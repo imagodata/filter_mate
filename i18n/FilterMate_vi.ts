@@ -22259,6 +22259,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>{} (trung bình)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (số lượng)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} trên mỗi {}</translation>
     </message>

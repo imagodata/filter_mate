@@ -22259,6 +22259,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>{} (media)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (número)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} por {}</translation>
     </message>

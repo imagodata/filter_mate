@@ -22259,6 +22259,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>{} (gemiddelde)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (aantal)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>

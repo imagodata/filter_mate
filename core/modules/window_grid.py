@@ -1,10 +1,10 @@
 """The page of the panels window: every widget of its panels a tile on a grid of twelve columns.
 
 Plain rules, no Qt: the cells a tile takes, where a tile the user moved or sized goes and what makes room for it, the
-first free place for a new one, the page with nothing set (each panel under the one before: its head, then its
-widgets, the figures first, then what chooses, then what shows; each as high as what it holds needs), what the
-zones of before give it, and the page of a window too narrow for twelve columns. What the user set is kept with the
-layout of the project, under ``grid`` of ``window`` (``clean``).
+first free place for a new one, the page with nothing set (each panel under the one before, or beside it when their
+widgets stand on one row: its head, then its widgets, the figures first, then what chooses, then what shows; each as
+high as what it holds needs), what the zones of before give it, and the page of a window too narrow for twelve
+columns. What the user set is kept with the layout of the project, under ``grid`` of ``window`` (``clean``).
 
 A tile is ``(column, row, columns wide, rows high)``. Its name is the id of a widget, ``MAP`` for the map of the
 project, ``head_of(panel)`` for the head of a panel (its name, what it keeps, its actions). Moving a tile never
@@ -15,7 +15,7 @@ way.
 from __future__ import annotations
 
 import math
-from itertools import islice
+from itertools import combinations_with_replacement, islice
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .panels_window import GAP, HEIGHT_STEP, MAP, MOST_TILES, ZONES_FROM, half_rows
@@ -32,6 +32,9 @@ WIDE_FROM = 1100  # px: a page this wide shows its twelve columns
 NARROW_FROM = ZONES_FROM  # px: narrower than this, one column (the window showed the columns of the dock before)
 MOST_HIGH = 100  # the rows a tile is high at most: the highest tile of the zones
 MOST_FITTED = 20  # the rows a tile takes by itself for what it holds, at most: a longer list, a longer record scrolls
+FIGURE_BESIDE = 2  # the columns of a figure that stands beside others of its group: together, one low tile
+LEAST_NARROW = 2  # the columns a tile takes at least on a page of six
+MOST_MAP = 32  # the rows the map is made to end with the tiles beside it, at most
 MOST_ITEMS = 2048
 MOST_COLUMNS = 48  # the most columns a page kept by a project was laid on
 MOST_NUMBER = 1000000  # a number read larger is no cell, a page no wider than this many pixels
@@ -187,6 +190,24 @@ def _within(cell: Cell, columns: int) -> Cell:
 def reading(items: Mapping[str, Cell]) -> List[str]:
     """The tiles as the page is read: from the top, each row from the left."""
     return sorted(items, key=lambda name: (items[name][1], items[name][0], name))
+
+
+def by_panel(items: Mapping[str, Cell]) -> List[str]:
+    """The tiles as the page is read when panels stand side by side: each head as the page is read, then the tiles
+    under it. A tile is under the nearest head above its columns; one with no head above them (the map at the top
+    right, what stands under it) is read with the head that starts last before it. The same as ``reading`` when every
+    head has its rows for itself."""
+    heads = [name for name in reading(items) if panel_of(name)]
+    under: Dict[str, List[str]] = {"": [], **{head: [] for head in heads}}
+    for name in reading(items):
+        if panel_of(name):
+            continue
+        x, y, wide, _high = items[name]
+        above = [head for head in heads if items[head][1] <= y]
+        over = [head for head in above if items[head][0] < x + wide and x < items[head][0] + items[head][2]]
+        low = max((items[head][1] for head in over or above), default=0)
+        under[next((head for head in over or above if items[head][1] == low), "")].append(name)
+    return under[""] + [name for head in heads for name in (head, *under[head])]
 
 
 def settled(items: Mapping[str, Cell], first: Optional[str] = None, columns: int = COLUMNS,
@@ -345,6 +366,19 @@ def _soonest(floor: Sequence[int], wide: int, last: Tuple[int, int]) -> Tuple[in
     return best if best is not None else (max(floor), 0)
 
 
+def _shares(widths: Sequence[int], room: int) -> List[List[Tuple[int, int]]]:
+    """How ``room`` columns go to the heads of panels side by side whose widgets take ``widths``: ``(column, columns
+    wide)`` of each, the columns left shared between them, the most even way first; the last one ends at the edge."""
+    spare = room - sum(widths)
+    cuts = combinations_with_replacement(range(spare + 1), len(widths) - 1)
+    ways = [[after - before for before, after in zip((0, *cut), (*cut, spare))] for cut in cuts]
+    out = []
+    for more in sorted(ways, key=lambda way: (sum(part * part for part in way), way)):
+        wide = [least + part for least, part in zip(widths, more)]
+        out.append([(sum(wide[:index]), wide[index]) for index in range(len(wide))])
+    return out
+
+
 def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], with_map: bool = False,
              order: Sequence[str] = (), sizes: Optional[Mapping[str, Size]] = None,
              columns: int = COLUMNS) -> Items:
@@ -354,8 +388,11 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     The map, when it is shown, at the top right. Then each panel under the one before: its head at the left, as
     wide as its row is free; then its widgets as the zones ordered them (the figures, what chooses, what shows:
     ``half_rows``, with the ``order`` the user gave them there), each of the size of its kind (of ``sizes`` for
-    those it names), where it lands the soonest after the one before. The page is read in that order. Of a head
-    ``sizes`` names, its rows alone are taken (what it holds needs them: a band of criteria under its name).
+    those it names), where it lands the soonest after the one before. Panels that follow each other stand side by
+    side while the widgets of all of them make one row. Beside the map, the widgets of a panel stay under its head;
+    those that start lower than it take the whole width, and the map ends with those before. The page is read in that
+    order, panel by panel (``by_panel``). Of a head ``sizes`` names, its rows alone are taken (what it holds needs
+    them: a band of criteria under its name).
     """
     columns = max(1, int(columns))
     sizes = sizes or {}
@@ -371,24 +408,68 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     def fitted(size: Size) -> Size:
         return max(1, min(int(size[0]), columns)), max(1, min(int(size[1]), MOST_HIGH))
 
+    def rows_of_head(panel: str) -> int:
+        return max(least_head[1], fitted(sizes.get(head_of(panel)) or least_head)[1])
+
+    least_head = fitted(least_of(HEAD))
+    edge = columns  # the columns beside the map, while there is one beside
     if with_map:
         wide, high = fitted(size_of(MAP))
         put(MAP, columns - wide, 0, wide, high)
-    foot = 0  # of the lowest tile of the panels set down so far
-    for panel, rows in panels:
-        wide, high = fitted(least_of(HEAD))
-        high = max(high, fitted(sizes.get(head_of(panel)) or (wide, high))[1])
-        y = max(foot, max(floor[:wide]))
-        while wide < columns and floor[wide] <= y:
-            wide += 1
-        last = put(head_of(panel), 0, y, wide, high)
-        foot = y + high
-        kinds_of = dict(rows)
-        for widget, _zone in half_rows(rows, order):
-            wide, high = fitted(sizes.get(widget) or size_of(kinds_of[widget]))
-            y, x = _soonest(floor, wide, last)
+        edge = columns - wide if columns - wide >= least_head[0] else columns
+    widgets = {panel: [(widget, fitted(sizes.get(widget) or size_of(dict(rows)[widget])))
+                       for widget, _zone in half_rows(rows, order)] for panel, rows in panels}
+    names = [panel for panel, _rows in panels]
+    head = (-1, -1)  # the place of the last head
+    feet = list(floor)  # in each column, the foot of the lowest panel
+
+    def beside(first: int) -> List[Tuple[str, int, int, int]]:
+        """``(panel, column, columns wide, row)`` of the panels side by side from the one numbered ``first``; [] when
+        it stands alone on its row. None starts beside a widget of a panel it is under, nor before the one it
+        follows."""
+        widths: List[int] = []
+        for panel in names[first:]:
+            wide = max(least_head[0], sum(size[0] for _widget, size in widgets[panel]))
+            if not widgets[panel] or sum(widths) + wide > edge:
+                break
+            widths.append(wide)
+        while len(widths) > 1:
+            for shares in _shares(widths, edge):
+                places = [(max(floor[x:x + wide]), x) for x, wide in shares]
+                if (all(y == max(feet[x:x + wide]) for (x, wide), (y, _x) in zip(shares, places))
+                        and all(one < other for one, other in zip([head] + places, places))):
+                    return [(panel, x, wide, y) for panel, (x, wide), (y, _x) in zip(names[first:], shares, places)]
+            widths.pop()
+        return []
+
+    index = 0
+    while index < len(names):
+        if edge < columns and max(floor[:edge]) >= floor[edge]:
+            edge = columns  # under the map
+        together = beside(index)
+        for panel, left, wide, y in together:
+            high = rows_of_head(panel)  # its own: the band of one, when it comes, moves nothing of the others
+            head = put(head_of(panel), left, y, wide, high)
+            x = left
+            for widget, size in widgets[panel]:
+                put(widget, x, y + high, *size)
+                x += size[0]
+            feet[left:left + wide] = [max(floor[left:left + wide])] * wide
+        if together:
+            index += len(together)
+            continue
+        panel = names[index]
+        index += 1
+        last = head = put(head_of(panel), 0, max(floor[:edge]), edge, rows_of_head(panel))
+        for widget, (wide, high) in widgets[panel]:
+            low = max(floor[:edge])
+            if edge < columns and (wide > edge or _soonest(floor[:edge], wide, last)[0] >= max(low, floor[edge])):
+                x, y, across, rows = out[MAP]  # a new row, lower than the map: it takes the whole width
+                put(MAP, x, y, across, max(rows, min(low, MOST_MAP)))
+                edge = columns
+            y, x = _soonest(floor[:edge], wide, last)
             last = put(widget, x, y, wide, high)
-            foot = max(foot, y + high)
+        feet[:edge] = [max(floor[:edge])] * edge
     return settled(out, None, columns)
 
 
@@ -433,17 +514,23 @@ def from_zones(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]]
 # --- a narrow window ---------------------------------------------------------------------------------------------
 
 def flowed(items: Mapping[str, Cell], columns: int) -> Items:
-    """The page in a window too narrow for its twelve columns: the tiles in the order the page is read, each where
-    it lands the soonest after the one before, as wide as its share of the page (the whole row in one column) and
-    as high as it is. Not kept: the page of twelve columns is the one the user sets."""
+    """The page in a window too narrow for its twelve columns: the tiles in the order the page is read, panel by panel
+    (``by_panel``), each where it lands the soonest after the one before, as wide as its share of the page (the whole
+    row in one column, never less than ``LEAST_NARROW`` columns) and as high as it is; the head of a panel that has
+    another one beside it takes its row: they come one under the other. Not kept: the page of twelve columns is the
+    one the user sets."""
     columns = max(1, int(columns))
     cells = {name: _within(cell, COLUMNS) for name, cell in items.items()}
+    heads = {name: cell for name, cell in cells.items() if panel_of(name)}
     floor = [0] * columns
     out: Items = {}
     last = (-1, -1)
-    for name in reading(cells):
-        _x, _y, wide, high = cells[name]
-        wide = max(1, min(columns, -(-wide * columns // COLUMNS)))
+    for name in by_panel(cells):
+        _x, y, wide, high = cells[name]
+        wide = max(min(LEAST_NARROW, columns), min(columns, -(-wide * columns // COLUMNS)))
+        if name in heads and any(y < other[1] + other[3] and other[1] < y + high
+                                 for beside, other in heads.items() if beside != name):
+            wide = columns
         y, x = last = _soonest(floor, wide, last)
         out[name] = (x, y, wide, high)
         floor[x:x + wide] = [y + high] * wide

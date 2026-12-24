@@ -22259,6 +22259,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>{} (Durchschnitt)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (Anzahl)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} pro {}</translation>
     </message>

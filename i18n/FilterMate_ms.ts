@@ -22259,6 +22259,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>{} (purata)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (bilangan)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} setiap {}</translation>
     </message>

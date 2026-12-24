@@ -317,6 +317,82 @@ def test_the_map_is_at_the_top_right_and_the_heads_as_wide_as_what_is_left():
     assert grid.arranged([]) == {}
 
 
+SHORT = [("m1", [("m1.w1", "pick")]), ("m2", [("m2.w1", "stat"), ("m2.w2", "pick")]), ("m3", [("m3.w1", "chart")])]
+
+
+def test_panels_whose_widgets_make_one_row_stand_side_by_side():
+    """A panel of one drop-down list left the rest of its row empty (audit of 23/12/2026, D4)."""
+    # Their heads share what their widgets leave, the last one ends at the edge of the page; the third panel does not
+    # fit beside them
+    assert grid.arranged(SHORT) == {
+        "head:m1": (0, 0, 4, 2), "m1.w1": (0, 2, 3, 4), "head:m2": (4, 0, 8, 2), "m2.w1": (4, 2, 3, 4),
+        "m2.w2": (7, 2, 3, 4), "head:m3": (0, 6, 12, 2), "m3.w1": (0, 8, 6, 12)}
+
+
+def test_a_panel_with_no_widget_or_more_than_a_row_of_them_has_its_row_for_itself():
+    for rows in ([], [("m0.w1", "chart"), ("m0.w2", "chart"), ("m0.w3", "stat")]):
+        page = grid.arranged([("m0", rows), SHORT[0], SHORT[2]])
+        assert page["head:m0"][:3] == (0, 0, 12), rows
+    three = grid.arranged([(panel, [(panel + ".w", "pick")]) for panel in ("a", "b", "c", "d", "e")])
+    assert [three["head:" + panel][:3] for panel in "abcde"] == [
+        (0, 0, 3), (3, 0, 3), (6, 0, 3), (9, 0, 3), (0, 6, 12)]
+
+
+def test_the_head_of_a_panel_that_takes_more_rows_moves_nothing_of_the_one_beside_it():
+    at_rest, chosen = grid.arranged(SHORT), grid.arranged(SHORT, sizes={"head:m1": (3, 5)})
+    assert chosen["head:m1"][3] == 5 and chosen["m1.w1"][1] == 5
+    assert all(chosen[name] == at_rest[name] for name in ("head:m2", "m2.w1", "m2.w2"))
+
+
+def test_panels_side_by_side_start_under_the_whole_of_those_before_never_beside_a_widget_of_them():
+    panels = [("c", [("c.w", "pick")]), ("d", [("d.w", "pick")])]
+    for before in ([("a", [("a.w", "pick")]), ("b", [("b.w1", "results"), ("b.w2", "values")])],  # one low, one high
+                   [("a", [("a.w1", "values"), ("a.w2", "results"), ("a.w3", "stat"), ("a.w4", "chart")])]):
+        page = grid.arranged(before + panels)
+        foot = max(y + high for name, (_x, y, _wide, high) in page.items() if not name.endswith(("c", "d", "c.w", "d.w")))
+        assert page["head:c"][1] == page["head:d"][1] == foot and grid.settled(page) == page
+        assert grid.by_panel(page)[-4:] == ["head:c", "c.w", "head:d", "d.w"]
+
+
+def test_beside_the_map_the_widgets_of_a_panel_stay_under_its_head_then_take_the_whole_width_under_it():
+    """« Open » stood alone under the map, away from its panel (audit of 23/12/2026, D4)."""
+    sizes = {"n1": (2, 5), "n2": (2, 5), "q": (3, 7), "l": (3, 7), "open": (3, 5), "types": (6, 11)}
+    rows = [("n1", "stat"), ("n2", "stat"), ("q", "pick"), ("l", "pick"), ("open", "pick"), ("types", "chart")]
+    page = grid.arranged([("m1", rows)], True, (), sizes)
+    assert page["open"] == (0, 14, 3, 5)
+    assert page["types"] == (0, 19, 6, 11) and page[MAP] == (6, 0, 6, 19)  # the map ends with the tiles before
+    page = grid.arranged([("m1", rows + [("more", "chart"), ("last", "chart")])], True, (), dict(sizes, more=(6, 11)))
+    assert page["more"] == (6, 19, 6, 11) and page["last"][0] == 0  # under the map, the whole width
+    # A map as high as MOST_MAP at most
+    tall = grid.arranged([("m1", [("a", "chart"), ("b", "chart"), ("c", "chart")])], True, (),
+                         {"a": (6, 10), "b": (6, 40)})
+    assert tall[MAP][3] == grid.MOST_MAP
+
+
+def test_beside_the_map_two_short_panels_stand_side_by_side_too():
+    page = grid.arranged(SHORT[:1] + [("m2", [("m2.w1", "pick")])], True)
+    assert page == {MAP: (6, 0, 6, 16), "head:m1": (0, 0, 3, 2), "m1.w1": (0, 2, 3, 4), "head:m2": (3, 0, 3, 2),
+                    "m2.w1": (3, 2, 3, 4)}
+
+
+def test_the_page_is_read_panel_by_panel_the_map_with_the_first():
+    page = grid.arranged(SHORT[:1] + [("m2", [("m2.w1", "pick")])], True)
+    assert grid.by_panel(page) == ["head:m1", MAP, "m1.w1", "head:m2", "m2.w1"]
+    assert grid.reading(page) == ["head:m1", "head:m2", MAP, "m1.w1", "m2.w1"]
+    assert grid.by_panel({"a": (0, 0, 3, 2), "head:m1": (0, 2, 12, 2), "b": (0, 4, 3, 2)}) == ["a", "head:m1", "b"]
+    assert grid.by_panel({}) == []
+
+
+def test_in_a_narrow_window_panels_side_by_side_come_one_under_the_other():
+    page = grid.arranged(SHORT)
+    for columns in (6, 1):
+        narrow = grid.flowed(page, columns)
+        assert grid.reading(narrow) == ["head:m1", "m1.w1", "head:m2", "m2.w1", "m2.w2", "head:m3", "m3.w1"]
+        assert all(narrow["head:m%d" % number][2] == columns for number in (1, 2, 3))
+    # Two figures beside each other: never one column of six each
+    assert grid.flowed({"a": (0, 0, 2, 4), "b": (2, 0, 2, 4)}, 6) == {"a": (0, 0, 2, 4), "b": (2, 0, 2, 4)}
+
+
 def test_a_size_given_replaces_that_of_the_kind():
     page = grid.arranged(PANELS, sizes={"m1.w1": (12, 8), "m2.w1": (99, 999)})
     assert page["m1.w1"] == (0, 14, 12, 8)
@@ -344,12 +420,12 @@ def test_the_page_with_nothing_set_is_sound_and_holds_every_widget(seed):
         names_only = [name for name in ordered if isinstance(name, str)]  # what is no name is left out of the order
         read = [name for panel, rows in panels
                 for name in ["head:" + panel] + [widget for widget, _zone in panels_window.half_rows(rows, names_only)]]
-        assert [name for name in grid.reading(page) if name != MAP] == read  # the page is read in that order
+        assert [name for name in grid.by_panel(page) if name != MAP] == read  # the page is read in that order
         assert sound(page, columns)
         assert grid.settled(page, None, columns) == page
         for narrow in (6, 1):
-            flowed = grid.flowed(page, narrow) if columns == 12 else page
-            assert [name for name in grid.reading(flowed) if name != MAP] == read
+            if columns == 12:
+                assert [name for name in grid.reading(grid.flowed(page, narrow)) if name != MAP] == read
 
 
 # --- what the zones give -----------------------------------------------------------------------------------------

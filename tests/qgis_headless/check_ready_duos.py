@@ -530,6 +530,41 @@ def main():
            dock._fm_layout_editor.editing))
     window.grab().save(str(SHOTS / "16_window.png"))
     shot("16_dashboard.png")
+    # The page of the window (audit of 23/12/2026, B5, D3, D4): « Lieux » was the name of the panel, of a list and of a
+    # figure; two figures took two wide tiles almost empty; « Ouvert » stood under the map, away from its panel
+    from filter_mate.core.modules import window_grid
+    size = window.size()
+    window.resize(1600, 900)
+    settle(1200)
+    board, rows = window.board, made[0]["rows"]
+    counts = [row["id"] for row in rows if row["kind"] == "stat" and row.get("aggregate") == "count"]
+    titles = [row["title"] for row in rows]
+    check("each count says it is one: no name twice in the panel, that of the panel is only its list",
+          len(counts) == 2 and all(board.tile(name).title.full().endswith("(count)") for name in counts)
+          and len(set(titles)) == len(titles), titles)
+    tiles = [board.tile(name) for name in counts]
+    check("the two figures of « In figures » are one low tile: side by side, no gap, their corners as one",
+          board.active and [tile.property("fm_joined") for tile in tiles] == ["first", "last"]
+          and tiles[0].geometry().right() + 1 == tiles[1].x() and tiles[0].height() == tiles[1].height(),
+          [(tile.property("fm_joined"), tile.geometry()) for tile in tiles])
+    window.grab().save(str(SHOTS / "16_window_1600.png"))
+    if not window.map_shown:
+        QTest.mouseClick(window.map_button, Qt.MouseButton.LeftButton)
+        settle(1500)
+    cells = board.shown_cells
+    beside = [name for key in keys for name, _kind in dict(board._panels)[key]
+              if name in cells and cells[name][1] < cells["map"][3]]
+    check("beside the map, each widget is under the head of its panel",
+          beside and all(any(cells[name][0] >= head[0] and cells[name][0] + cells[name][2] <= head[0] + head[2]
+                             and head[1] < cells[name][1]
+                             for head in (cells[window_grid.head_of(key)] for key in keys
+                                          if name in [row for row, _kind in dict(board._panels)[key]]))
+                         for name in beside), (beside, dict(cells)))
+    window.grab().save(str(SHOTS / "16_window_map.png"))
+    QTest.mouseClick(window.map_button, Qt.MouseButton.LeftButton)
+    settle(800)
+    window.resize(size)
+    settle(800)
     line = shown_line(modules.tab(made[0]["id"]))
     check("the line says the panels made, over the first one in the window", line is not None and line.text() == (
         f"{len(made)} panels added" if len(made) > 1 else "Panel added"), line.text() if line is not None else None)

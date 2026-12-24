@@ -22259,6 +22259,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <translation>{} (oʻrtacha)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (soni)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{}, {} boʻyicha</translation>
     </message>

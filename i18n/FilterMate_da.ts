@@ -22259,6 +22259,11 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <translation>{} (gennemsnit)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (antal)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} pr. {}</translation>
     </message>

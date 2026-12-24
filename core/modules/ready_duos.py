@@ -62,7 +62,7 @@ SHAPE_NAMES = frozenset(("x", "y", "z", "lon", "lat", "long", "longitude", "lati
 
 # The words, for the translation files: each goes through ``words`` (context « Modules »).
 CHOOSE, FIGURES, COMPARED = "Choose", "In figures", "Against the whole"
-CARD, LIST, MEAN, PER = "Card", "Results", "{} (average)", "{} per {}"
+CARD, LIST, COUNT, MEAN, PER = "Card", "Results", "{} (count)", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
@@ -192,7 +192,7 @@ def _plainly(widgets: Sequence[Widget]) -> str:
     for widget in widgets:
         title, kind = said(widget["title"]) if isinstance(widget["title"], tuple) else widget["title"], widget["kind"]
         if kind == "stat" and widget.get("aggregate") == "count":
-            counted.append(title)
+            counted.append(widget["title"][1] if widget["title"][:1] == (COUNT,) else title)
         elif kind == "spatial":
             metres, many = f"{widget['settings']['buffer_value']:g}", len(widget["targets"])
             around = (f"the {many} other layer{'s' * (many > 1)} within {metres} m of what is chosen above" if many
@@ -297,7 +297,8 @@ def _pick(layer: _Layer, key: str = "") -> Optional[Widget]:
 
 
 def _count(layer: _Layer) -> Widget:
-    return dict(kind="stat", layer=layer.id, aggregate="count", title=layer.name, card=FIGURES)
+    # Its title says it counts: the panel, its list and its figure all said « Places » (audit of 23/12/2026, B5)
+    return dict(kind="stat", layer=layer.id, aggregate="count", title=(COUNT, layer.name), card=FIGURES)
 
 
 def _choice_of(layer: _Layer, most: int = 2) -> List[Widget]:

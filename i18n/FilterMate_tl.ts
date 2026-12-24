@@ -22259,6 +22259,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>{} (average)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (bilang)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} bawat {}</translation>
     </message>

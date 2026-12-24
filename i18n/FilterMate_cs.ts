@@ -22252,6 +22252,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>{} (průměr)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (počet)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} na {}</translation>
     </message>

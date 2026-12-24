@@ -22259,6 +22259,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>{} (átlag)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (darab)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} {} szerint</translation>
     </message>

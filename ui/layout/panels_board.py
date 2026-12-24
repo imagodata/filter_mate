@@ -44,7 +44,7 @@ from __future__ import annotations
 import copy
 import logging
 import math
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont, QKeySequence, QPainter, QPalette, QPen
@@ -58,7 +58,9 @@ except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
 
 from ...core.modules import row_shape
 from ...core.modules import window_grid as grid
+from ...core.modules.model import shared_cards
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
+from ...core.modules.widget_types import COMPARE
 from ..widgets.scroll_cues import ScrollCues
 from ..widgets.undo_line import LINE_NAME as UNDO_LINE
 from ..widgets.wheel_guard import guard_input_wheel
@@ -71,6 +73,7 @@ FOLDED_ROWS = 2  # a tile folded by the user: as high as its name
 # What keeps the rows of its kind with nothing set, whatever it shows: the lines of the results come and go with each
 # filter, and the tiles under them would go up and down with them. More lines than its tile holds scroll in it.
 STEADY = ("results",)
+FIRST, MIDDLE, LAST = "first", "middle", "last"  # a figure drawn as one tile with those of its group
 # « Edit »
 EDGE = 7  # px: the band along the right edge, the bottom edge of a tile that sizes it
 RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
@@ -85,6 +88,14 @@ KEYS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, -
 
 def _title(row: Dict[str, Any]) -> str:
     return str(row.get("title") or row.get("field") or row.get("layer_name") or "")
+
+
+def _figures_together(rows: Sequence[Dict[str, Any]]) -> List[List[str]]:
+    """The figures of ``rows``, a panel in its order, that stand in one card of it, two at least: the page shows them
+    as one tile. Not those compared with the whole layer, each on a line of its own."""
+    figures = {row["id"] for row in rows if zone_of(row.get("kind")) == FIGURES and row.get("look") != COMPARE}
+    groups = [[row_id for row_id in ids if row_id in figures] for _name, ids in shared_cards(rows)]
+    return [group for group in groups if len(group) > 1]
 
 
 def _menu_button(parent: QWidget) -> QToolButton:
@@ -206,6 +217,15 @@ class _Tile(QFrame):
     def set_title(self, text: str, shown: bool = True) -> None:
         self.title.set_name(text)
         self.title.setVisible(bool(text) and shown)
+
+    def join(self, how: str) -> None:
+        """Drawn as one tile with the figures of its group beside it: ``FIRST``, ``MIDDLE``, ``LAST`` of them, or ""
+        when it stands alone (mockup.qss: ``fm_joined``)."""
+        if (self.property("fm_joined") or "") == how:
+            return
+        self.setProperty("fm_joined", how)
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def edges(self) -> int:
         """The height of the tile around what it holds: its name, its margins."""
@@ -773,6 +793,7 @@ class Board(Banner):
         self.shown_cells: grid.Items = {}  # as the window shows it: in fewer columns when it is narrow
         self.shown_columns = grid.COLUMNS
         self._head_rows: Dict[str, int] = {}  # the rows each head was given last
+        self._groups: List[List[str]] = []  # the figures that stand in one card of their panel, two at least
         self._syncing = self._deciding = self._placing = False
         self._editor = None  # the layout editor whose sessions it follows
         self.area = QScrollArea(window.stack)
@@ -1112,6 +1133,8 @@ class Board(Banner):
                 if row_id not in self._lent:
                     made = self._borrow(owner, row_id, member, kinds[row_id]) or made
             self._panels = [(key, [(row_id, kinds[row_id]) for _owner, row_id in rows]) for key, rows in plan]
+            self._groups = [group for _key, rows in plan for group in _figures_together(
+                [{**owner._rows.get(row_id, {}), "id": row_id} for owner, row_id in rows if row_id in self._lent])]
             self._seat()
             self._say_tiles()
             self.lay_out()
@@ -1361,7 +1384,7 @@ class Board(Banner):
         """The columns and the rows of each tile and of each head on a page with nothing set: a tile as wide as its
         kind and as high as what it holds needs (``grid.fitted_rows``), the results as high as their kind, of the
         size the user gave it in zones when they did, as high as its name when it is folded; a head as high as what
-        it holds."""
+        it holds. The figures of a group are narrower and as high as each other: together, one low tile."""
         adjustments = self.window.adjustments
         kinds = {row: kind for _key, rows in self._panels for row, kind in rows if row in self._lent}
         sizes = grid.zone_sizes(adjustments, kinds)
@@ -1377,6 +1400,11 @@ class Board(Banner):
                 high = grid.fitted_rows(kind, lent.frame.edges() + lent.natural + lent.unseen(), lent.grows,
                                         not lent.frame.figure)
             sizes[row] = (wide, high)
+        for group in self._groups:
+            if not any(isinstance(tiles, dict) and row in tiles for row in group):  # none sized in zones
+                rows = max(sizes[row][1] for row in group)
+                sizes.update((row, (grid.FIGURE_BESIDE, FOLDED_ROWS if self._lent[row].folded else rows))
+                             for row in group)
         for key, rows in self._head_rows.items():
             sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
         return sizes
@@ -1407,9 +1435,12 @@ class Board(Banner):
             mates = [grid.head_of(key)] + [row for row, _kind in rows]
             for name in mates:
                 if name not in page:
-                    page = grid.added(page, name, automatic[name][2:], [mate for mate in mates if mate in page])
+                    beside = [mate for mate in mates if mate in page]
+                    # A new panel goes under the page: its head on the whole row, whatever it has beside it by itself
+                    wide = automatic[name][2] if beside or not grid.panel_of(name) else grid.COLUMNS
+                    page = grid.added(page, name, (wide, automatic[name][3]), beside)
         if MAP in automatic and MAP not in page:  # shown since: at the top right, as on a page with nothing set
-            wide, high = automatic[MAP][2:]
+            wide, high = grid.size_of(MAP)
             left = grid.COLUMNS - wide
             for name, (x, y, across, rows) in list(page.items()):
                 if grid.panel_of(name) and x < left < x + across and y < high:
@@ -1459,6 +1490,7 @@ class Board(Banner):
         holds); what a tile offers its control (``offer``: not while a gesture lasts). The page as high as its
         lowest tile."""
         window_map = getattr(self.window, "window_map", None)
+        joined = self._joined(cells)
         for name, cell in cells.items():
             if name == skip:
                 continue
@@ -1468,12 +1500,32 @@ class Board(Banner):
             widget = window_map if name == MAP else self._heads.get(key) if key else lent.frame if lent else None
             if widget is None or not _alive(widget):
                 continue
+            how = joined.get(name, "")
+            if how in (FIRST, MIDDLE):  # up to the next figure of its group: no gap between them
+                wide = grid.rect_of((cell[0] + cell[2], *cell[1:]), width, columns)[0] - left
+            if lent is not None:
+                lent.frame.join(how)
             widget.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
             if lent is not None and offer:
                 self._offer(lent, high)
             if widget.isHidden():
                 widget.show()
         self.surface.setMinimumHeight(grid.page_height(cells) + 2 * PAGE_MARGIN)
+
+    def _joined(self, cells: grid.Items) -> Dict[str, str]:
+        """How each figure is drawn that stands beside another of its group, on the same rows: ``FIRST``, ``MIDDLE`` or
+        ``LAST`` of one tile. Each its own tile while the page is edited: it is moved and sized by itself."""
+        out: Dict[str, str] = {}
+        if self.editing:
+            return out
+        for group in self._groups:
+            shown = sorted((name for name in group if name in cells), key=lambda name: cells[name][1::-1])
+            for one, other in zip(shown, shown[1:]):
+                x, y, wide, high = cells[one]
+                if cells[other][:2] == (x + wide, y) and cells[other][3] == high:
+                    out[one] = MIDDLE if out.get(one) == LAST else FIRST
+                    out[other] = LAST
+        return out
 
     def page_width(self) -> int:
         """The width the tiles are laid on: that of the page as if its scroll bar showed, whether it does or not. A
@@ -1484,9 +1536,9 @@ class Board(Banner):
         return max(1, min(self.surface.width(), room) - 2 * PAGE_MARGIN)
 
     def jump_rows(self) -> List[Tuple[str, QWidget]]:
-        """``[(name, tile)]``: the tiles of the page as it is read, as the window shows it now."""
+        """``[(name, tile)]``: the tiles of the page as it is read, panel by panel, as the window shows it now."""
         out = []
-        for name in grid.reading(self.shown_cells):
+        for name in grid.by_panel(self.shown_cells):
             lent = self._lent.get(name)
             if lent is not None and _alive(lent.frame):
                 out.append((lent.frame.title.full(), lent.frame))
@@ -1531,6 +1583,7 @@ class Board(Banner):
         if on != self.editing:
             self.end_gesture(False)
             self.editing = on
+            self.place()  # the figures of a group: each its own tile while the page is edited
             self._grip_all()
             self._say_adds()
             if not on:

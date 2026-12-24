@@ -79,6 +79,7 @@ def words(message: str) -> str:
         ready_duos.COMPARED: _tr("Against the whole"),
         ready_duos.CARD: _tr("Card"),
         ready_duos.LIST: _tr("Results"),
+        ready_duos.COUNT: _tr("{} (count)"),
         ready_duos.MEAN: _tr("{} (average)"),
         ready_duos.PER: _tr("{} per {}"),
         ready_duos.WHY_KEYS: _tr("Keys {}"),

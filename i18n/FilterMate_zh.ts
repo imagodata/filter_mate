@@ -22259,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{}（平均值）</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{}（数量）</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{}，按{}统计</translation>
     </message>
