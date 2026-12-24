@@ -25,6 +25,11 @@ class ProjectFile(NamedTuple):
         """``(project_name, project_path)`` of its row."""
         return self.name, self.folder
 
+    @property
+    def place(self) -> str:
+        """In one text: the path of the file, the URI without the password, "" for one never saved."""
+        return f"{self.folder.rstrip('/')}/{self.name}" if self.on_disk else self.folder
+
 
 def project_file(project: Any) -> ProjectFile:
     """Where ``project`` (a QgsProject) is saved."""
