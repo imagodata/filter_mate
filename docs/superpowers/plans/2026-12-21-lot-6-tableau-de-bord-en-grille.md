@@ -867,6 +867,10 @@ l'archive validée, fusionnées au fur et à mesure.
   avant elle) ; après une scission, un widget neuf avec le même id, tout annulé, puis une valeur changée dans la même
   session : elle est appliquée. Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est
   retiré. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#199** (ce que les relectures de la #180 avaient laissé) : le total noté d'un gros GeoPackage est oublié quand son
+  fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
+  pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
+  estimation a son test. Aucune chaîne nouvelle.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -897,16 +901,27 @@ Suites encore à faire :
   par la #180 : les cibles de FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans
   `gpkg_ogr_contents` ; par la #181 : ce que lit le modèle (résultats d'outils, résumé du projet), la carte du chat,
   les refus d'un graphique et d'un cartogramme.
-- relevés par les relectures de la #180, laissés : depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et
-  vide, que les panneaux et les cibles laissent sans nombre (avant : « 0 shown ») ; un `reltuples` 0 suivi d'ajouts
-  enregistrés donne « ≈ 3 » (QGIS ajoute les entités enregistrées à son compte) ; un GeoPackage en édition redit
-  `MAX(fid) - MIN(fid) + 1` (comme avant dans les cibles) ; un premier comptage raté sur un disque froid (fait par la
-  #185) ; une entrée de `_wholes` d'un état
-  antérieur du fichier reste quand le nouveau comptage échoue ; « Exclure » quand le choix garde plus que `reltuples`
-  ne dit rien, et peut écrire « ≈ 5 → 400 » avec un `rest` exact ; sous PyQt5, un `Estimate` dans un `QVariant` est
-  un `PyQt_PyObject` (un futur `setData` l'afficherait vide) ; la branche « Ajouter avec filtre » de `left` qui rend
-  une estimation n'est pas testée (atteignable seulement par un filtre fait d'espaces) ; `ShownCounts.of` lit
-  `featureCount()` à chaque appel, donc redemande `pg_class` pour une table à -1.
+- relevés par les relectures de la #180, relus un à un le 24/12/2026 (la #199 en fait deux) et **laissés pour ces
+  raisons** : « Exclure » qui ne dit rien, ou écrit « ≈ 5 → 400 » avec un `rest` exact (`left` ne compare rien à une
+  estimation, gardé par Simon le 24/12/2026) ; depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et vide,
+  laissée sans nombre (seulement si des bases le montrent) ; un `reltuples` 0 suivi d'ajouts enregistrés donne « ≈ 3 »
+  (rien ne le distingue d'une table analysée à 3 lignes) ; un `Estimate` dans un `QVariant` de PyQt5 (aucun appelant) ;
+  `ShownCounts.of` redemande `pg_class` pour une table à -1 : à un changement du dock seulement (`figures`, la bande
+  d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
+  ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
+  GeoPackage en édition (#187).
+- relevé par les relectures de la #197, **à faire** : un widget déplacé ou rendu à la main en session, puis Abandonner
+  ou tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved`, comme sur `main`
+  depuis la #162) ; la règle de `split` (rien n'est dû si le panneau finit avec les réglages du début) y servirait, sans
+  perdre une passe due avant la session. Le tirage de gestes au hasard : `~/dev/fm-finish-2026-12-23/q1bench/`
+  (`review_176`, `compare.py`).
+- relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
+  fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
+  l'état du fichier le ferait recompter à chaque filtre posé, qui réécrit l'en-tête du GeoPackage) ; pour la même
+  raison, un filtre posé sur une autre grosse table du fichier peut faire oublier un total encore juste (un nombre
+  manque, aucun n'est faux) ; une fois oublié, chaque filtre différent recompte la table (0,25 s au plus), comme pour
+  une couche rencontrée filtrée ; `/vsimem/` note `MAX(fid) - MIN(fid) + 1` ; `_key` ne retire pas un `|subset=` suivi
+  de `|geometrytype=` (ordre non vérifié dans QGIS).
 - relevés par les relectures de la #178, laissés : la carte lance maintenant elle aussi le `count(*)` sans budget
   d'une requête filtrée lue trop tard, une fois par filtre (QGIS le garde), et `_estimated_postgres` lit les ids d'une
   requête dont `featureCount()` est exact ; jusqu'à 30 s après un `ANALYZE`, un filtre posé entre-temps ne dit pas

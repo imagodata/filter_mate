@@ -690,6 +690,15 @@ def test_what_postgresql_only_estimates_is_said_so(duo, served, told, places, mo
         "a selection of what the filter shows, the guess of the planner"
 
 
+def test_the_reltuples_noted_of_a_table_is_kept_when_postgresql_says_no_number_any_more(served, told, places):
+    """Said « ≈ », it stays where the number of a GeoPackage is forgotten (review of the follow-up of #180)."""
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "")
+    places.every = -1  # emptied by TRUNCATE, or its statistics gone
+    assert told.counted([places]) == []
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300")
+
+
 def test_a_table_postgresql_never_analysed_says_no_number(served, told, places):
     """``reltuples`` is 0 for a table never analysed (PostgreSQL 13 and before): not « ≈ 0 », the planner never guesses
     0 rows. What its filter keeps, read on the server, is said all the same."""
@@ -802,6 +811,29 @@ def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(tol
     places.edited, places.every = False, 150_000
     places.path = "/vsimem/places.gpkg"  # no state of its file: what QGIS says, not counted at each turn
     assert told.counted([places])[0][2] == criteria._number(150_000)
+
+
+def test_the_whole_of_a_geopackage_that_can_no_longer_be_counted_is_not_said(told, places, monkeypatch):
+    """Its file written since (120 000 features, then more), the new count past its budget: the number noted before is
+    of another state of the file, not « 57 of 120 000 » (review of #180). Counted again, it is said."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    table = {"count": 120_000}
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(feature_count, "exact_feature_count",
+                        lambda layer, budget=None: layer.shown if layer.subsetString() else table["count"])
+    monkeypatch.setattr(criteria.PanelCriteria, "_copied", staticmethod(lambda layer: table["count"]))
+    places.every = 150_000
+    assert told.counted([places])[0][2:4] == (criteria._number(120_000), "")
+    table["count"], places.every = None, 180_000
+    assert told.counted([places]) == []
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", "")
+    table["count"] = 140_000  # a second try, on a warm disk
+    places.filter("", 180_000)
+    assert told.counted([places])[0][2:4] == (criteria._number(140_000), "")
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", criteria._number(140_000))
 
 
 def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatch):

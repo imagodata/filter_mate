@@ -608,7 +608,9 @@ class PanelCriteria:
 
     def _note_wholes(self, layers: Any) -> None:
         """The features of the layers that hold no filter, for the day they hold one: a table or a layer in memory
-        is not counted again then."""
+        is not counted again then. A number noted before is forgotten once the layer is not counted any more (a large
+        GeoPackage written since, whose new count ran out of its budget): exact, or no number, even when what was
+        written is another table of the file. Not a ``reltuples``, said « ≈ »."""
         from ...adapters.qgis.feature_count import estimated_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         for layer in layers:
@@ -620,6 +622,8 @@ class PanelCriteria:
                     continue
                 if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
                     self._wholes[self._key(layer)] = ("", count)
+                elif count is not None and not estimated_count(layer):
+                    self._wholes.pop(self._key(layer), None)
             except (AttributeError, RuntimeError, TypeError):
                 logger.debug("The whole of a layer of a panel was not noted", exc_info=True)
 
