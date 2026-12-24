@@ -234,6 +234,64 @@ def test_without_the_rule_the_words_of_another_language_offer_nothing():
     assert "propose_panels" not in decide("Lee este proyecto y propón los tableros que le convienen").tools
 
 
+@pytest.mark.parametrize("text, skill, tool", [
+    ("Färbe die Gemeinden nach ihrer Einwohnerzahl ein", "cartography", "set_layer_style"),
+    ("Pinta los municipios según su población", "cartography", "set_layer_style"),
+    ("Cambia la simbologia dei comuni per popolazione", "cartography", "set_layer_style"),
+    ("Erstelle ein Drucklayout in A3 mit Legende", "layouts", "create_layout"),
+    ("Prepara una composición de impresión con la leyenda", "layouts", "create_layout"),
+    ("Voglio una carta dei comuni pronta per la stampa", "layouts", "create_layout"),
+    ("Quero um mapa dos municípios pronto para imprimir", "layouts", "create_layout"),
+    ("Erstelle ein Panel mit den Schulen und ihren Plätzen", "modules", "create_widget"),
+    ("Crea un pannello per i comuni e la loro popolazione", "modules", "create_widget"),
+    ("Cria um painel para os municípios", "modules", "create_widget"),
+    ("Lade die Straßen von Freiburg aus OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Descarga los edificios de Sevilla desde OSM", "openstreetmap", "add_osm_features"),
+    ("Aggiungi i ristoranti di Torino da OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Baixe as escolas de Lisboa do OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Füge den Kataster als WFS hinzu", "open-data", "add_service_layer"),
+    ("Lege ein neues Feld mit der Dichte an", "analysis", "add_field"),
+    ("Crea un formulario con una lista desplegable para el estado", "forms", "set_form"),
+    ("Prüfe das Glasfasernetz der Gemeinde", "telecom-fiber", ""),
+])
+def test_a_task_of_several_steps_is_understood_in_german_spanish_italian_and_portuguese(text, skill, tool):
+    """The words read were French and English only, of an interface in 34 languages (audit of 23/12/2026, C4)."""
+    offer = decide(text)
+    assert offer.skills == (skill,) and (not tool or tool in offer.tools), offer
+
+
+@pytest.mark.parametrize("text", [
+    "Zeige nur die Schulen mit mehr als 200 Plätzen",
+    "Filtra los municipios de más de 5000 habitantes",
+    "Mostra solo i comuni con più di 5000 abitanti",
+    "Mostre apenas os municípios com mais de 5000 habitantes",
+    "Guten Tag, wie geht es dir heute",
+])
+def test_a_plain_request_in_another_language_offers_nothing(text):
+    assert not decide(text), decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Welche Farben haben die Gemeinden?",
+    "¿Qué simbología tienen los municipios?",
+    "Propón una simbología para los municipios sin cambiar nada",
+    "Quale composizione di stampa mi consigli per i comuni?",
+])
+def test_a_question_in_another_language_joins_no_skill_nor_a_tool_that_changes(text):
+    offer = decide(text)
+    assert not offer.skills
+    if text.endswith("?"):
+        assert all(TOOLS[name].read_only for name in offer.tools), offer
+
+
+def test_the_words_of_other_languages_are_read_only_when_french_and_english_said_nothing():
+    assert set(po.ELSEWHERE) <= {rule.key for rule in po.RULES}
+    known = {rule.key: rule for rule in po.RULES}
+    assert all(known[key].skill for key in po.ELSEWHERE)  # the tasks that have a skill
+    text = "Colore les communes, puis Drucklayout"
+    assert decide(text).why == ("style", "skill:cartography")
+
+
 def test_a_rule_called_for_still_needs_its_tool_held_and_its_layers():
     held = {name: tool for name, tool in HELD.items() if name != "propose_panels"}
     assert "propose_panels" not in decide("Lee este proyecto", held=held, rules=("dashboard_asked",)).tools
