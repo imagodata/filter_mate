@@ -19,7 +19,7 @@ passes), la #178 (les comptes de PostgreSQL du bandeau et de la carte), la #180 
 EXPORTING) et la #181 (« ≈ » dans ce que lit l'agent). Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de la
-#163 ont laissé. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+#176 ont laissé (celles de la #163 ne laissent que l'API publique, à confirmer, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -320,8 +320,9 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     dans ce que lit l'agent : une clé `<…count>_estimated` dans les résultats d'outils, le résumé du projet, la carte
     du chat, les refus d'un graphique et d'un cartogramme (#181).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
-  encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, puis Oracle et MSSQL) ;
-  ce que celles de la #171, de la #173, de la #176, de la #178, de la #180 et de la #181 ont laissé.
+  encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, laissée à confirmer, puis Oracle et
+  MSSQL, sans serveur) ; ce que celles de la #176 (la suivante ; ses passes de l'agent pendant le tour attendent un
+  choix de Simon), de la #171, de la #173, de la #178, de la #180 et de la #181 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
