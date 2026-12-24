@@ -2612,7 +2612,7 @@
                          <number>100</number>
                         </property>
                         <property name="value">
-                         <number>5</number>
+                         <number>8</number>
                         </property>
                         <property name="showClearButton">
                          <bool>false</bool>

@@ -3142,11 +3142,11 @@ class CoverageModeController(BaseController):
         if checked('pushButton_checkable_filtering_buffer_value'):
             spin = getattr(dw, 'mQgsDoubleSpinBox_filtering_buffer_value', None)
             buffer_value = float(spin.value()) if spin is not None else 0.0
-        segments, buffer_type = 5, 'Round'
+        segments, buffer_type = 8, 'Round'
         if checked('pushButton_checkable_filtering_buffer_type'):
             seg = getattr(dw, 'mQgsSpinBox_filtering_buffer_segments', None)
             typ = getattr(dw, 'comboBox_filtering_buffer_type', None)
-            segments = int(seg.value()) if seg is not None else 5
+            segments = int(seg.value()) if seg is not None else 8
             buffer_type = combo_keys.chosen_key(typ) if typ is not None else 'Round'
         source_op = other_op = None
         if checked('pushButton_checkable_filtering_current_layer_combine_operator'):

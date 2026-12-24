@@ -1096,7 +1096,7 @@ class PropertyController(BaseController):
                 project_layers[layer_id][property_path[0]][property_path[1]] = widget.value()
 
             elif widget_type == 'QgsSpinBox':  # the segments of the buffer: those of a new layer (layer_management_task)
-                widget.setValue(5)
+                widget.setValue(8)
                 project_layers[layer_id][property_path[0]][property_path[1]] = widget.value()
 
             elif widget_type == 'LineEdit':

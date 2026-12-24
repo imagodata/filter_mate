@@ -7,7 +7,7 @@ source features, and above named a materialized view that was never created (eve
 PostgreSQL layer failed). ``FM_PG_SRC_COUNT`` sets the size of the source table (8000 and 12000:
 both sides of that former threshold). The source selection is the same 100 points whatever the
 size, so the expected result is the same: the target points within the radius of one of them,
-counted in SQL with the 5 segments per quarter circle FilterMate's buffers use.
+counted in SQL with the 8 segments per quarter circle FilterMate's buffers use.
 
     docker network create fm_pg_net
     docker run -d --name fm_pg --network fm_pg_net -e POSTGRES_PASSWORD=fm postgis/postgis:16-3.4
@@ -171,7 +171,7 @@ def s_setup():
     STATE['tgt_total'] = sql("SELECT count(*) FROM public.fm_tgt")[0][0]
     STATE['expected'] = sql(
         "SELECT count(*) FROM public.fm_tgt t WHERE EXISTS (SELECT 1 FROM public.fm_src s "
-        "WHERE s.id <= 100 AND ST_Intersects(t.geom, ST_Buffer(s.geom, s.radius, 'quad_segs=5')))")[0][0]
+        "WHERE s.id <= 100 AND ST_Intersects(t.geom, ST_Buffer(s.geom, s.radius, 'quad_segs=8')))")[0][0]
     src, tgt = pg_layer('fm_src', 'src'), pg_layer('fm_tgt', 'tgt')
     project.addMapLayers([src, tgt])
     check('PostGIS layers load', src.isValid() and tgt.isValid(),

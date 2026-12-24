@@ -142,7 +142,7 @@ class ShapelyGeometry(IGeometry):
             return b""
         return self._geometry.wkb
 
-    def buffer(self, distance: float, segments: int = 5) -> 'ShapelyGeometry':
+    def buffer(self, distance: float, segments: int = 8) -> 'ShapelyGeometry':
         """Buffer in the units of the CRS; ``segments`` per quarter circle, as QGIS counts them."""
         if self._geometry.is_empty:
             return ShapelyGeometry(None, self._crs)
@@ -212,7 +212,7 @@ class ShapelyGeometry(IGeometry):
 
 
 def source_union(geometries: Iterable[Any], buffer_distance: Optional[float] = None,
-                 segments: int = 5, crs: Optional[CoordinateReferenceSystem] = None) -> ShapelyGeometry:
+                 segments: int = 8, crs: Optional[CoordinateReferenceSystem] = None) -> ShapelyGeometry:
     """The one geometry targets are tested against: the valid union of the sources, buffered.
 
     Each source is made valid first (GEOS raises on an invalid polygon, which

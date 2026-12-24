@@ -254,7 +254,8 @@ class MaterializedViewHandler:
                 buffer_value=self.task.param_buffer_value,
                 buffer_expression=self.task.param_buffer_expression,
                 feature_count_estimate=getattr(self.task, '_cached_source_feature_count', 0),
-                session_id=self.task.session_id
+                session_id=self.task.session_id,
+                buffer_segments=getattr(self.task, 'param_buffer_segments', 8) or 8,
             )
 
             # Create optimizer and analyze

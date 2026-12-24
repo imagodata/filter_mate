@@ -180,7 +180,22 @@ class TestPostgis:
             source_schema='ref', source_table='src', source_geom_column='geom',
             spatial_filters=[{'table': 'zone', 'schema': 'ref', 'geom_column': 'geom', 'buffer': 5.0}])
         sql = FilterChainOptimizer(None, 'sess01')._build_exists_chain(context, 'ducts', 'geom', BBOX)
-        assert '''("ducts"."geom" && ST_Buffer(__source."geom", 5.0, 'quad_segs=5'))''' in sql
+        assert '''("ducts"."geom" && ST_Buffer(__source."geom", 5.0, 'quad_segs=8'))''' in sql
+
+    def test_the_chain_of_exists_draws_its_buffers_with_the_segments_of_the_panel(self):
+        """These queries wrote « quad_segs=5 » whatever the panel said (audit of 23/12/2026, B3)."""
+        filters = [{'table': 'zone', 'schema': 'ref', 'geom_column': 'geom', 'buffer': 5.0}]
+        said = FilterChainContext(source_schema='ref', source_table='src', source_geom_column='geom',
+                                  spatial_filters=filters, buffer_segments=12)
+        optimizer = FilterChainOptimizer(None, 'sess01')
+        assert "'quad_segs=12'" in optimizer._build_exists_chain(said, 'ducts', 'geom', BBOX)
+        unsaid = FilterChainContext(source_schema='ref', source_table='src', source_geom_column='geom',
+                                    spatial_filters=filters, buffer_segments=0)
+        assert "'quad_segs=8'" in optimizer._build_exists_chain(unsaid, 'ducts', 'geom', BBOX)
+        # another geometry, another view: the hash that names it tells them apart
+        other = FilterChainContext(source_schema='ref', source_table='src', source_geom_column='geom',
+                                   spatial_filters=filters)
+        assert optimizer._hash_filter_chain(said) != optimizer._hash_filter_chain(other)
 
 
 # ---------------------------------------------------------------------------

@@ -488,7 +488,7 @@ class TestFilteringSettings:
         controller = ctrl_module.CoverageModeController(dock)
         settings = controller._filtering_settings()
         assert settings["predicates"] == () and settings["buffer_value"] == 0.0
-        assert settings["buffer_type"] == "Round" and settings["buffer_segments"] == 5
+        assert settings["buffer_type"] == "Round" and settings["buffer_segments"] == 8
         assert settings["source_operator"] is None and settings["other_operator"] is None
         assert settings["targets"] == [] and settings["coverage_min"] == 0.0
 

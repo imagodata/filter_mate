@@ -405,7 +405,7 @@ class FilterEngineTask(QgsTask):
         self.param_buffer_expression = None
         self.param_buffer_value = None
         self.param_buffer_type = 0  # Default: Round (0), Flat (1), Square (2)
-        self.param_buffer_segments = 5  # Default: 5 segments for buffer precision
+        self.param_buffer_segments = 8  # Default: 8 segments per quarter circle, as GEOS and PostGIS
         self.param_use_centroids_source_layer = False  # Use centroids for source layer geometries
         self.param_use_centroids_distant_layers = False  # Use centroids for distant layer geometries
         self.param_source_schema = None
@@ -1616,7 +1616,7 @@ class FilterEngineTask(QgsTask):
             buffer_value=getattr(self, 'param_buffer_value', None),
             buffer_expression=getattr(self, 'param_buffer_expression', None),
             use_centroids=getattr(self, 'param_use_centroids_source_layer', False),
-            buffer_segments=getattr(self, 'param_buffer_segments', 5),
+            buffer_segments=getattr(self, 'param_buffer_segments', 8),
             buffer_type=self.task_parameters.get("filtering", {}).get("buffer_type", "Round"),
             primary_key_name=getattr(self, 'primary_key_name', None),
             session_id=getattr(self, 'session_id', None),
@@ -1665,7 +1665,7 @@ class FilterEngineTask(QgsTask):
             expression=self._source_selection_qgis_expression(),
             param_source_new_subset=getattr(self, 'param_source_new_subset', None),
             param_buffer_value=getattr(self, 'param_buffer_value', None),
-            param_buffer_segments=getattr(self, 'param_buffer_segments', 5),
+            param_buffer_segments=getattr(self, 'param_buffer_segments', 8),
             param_buffer_type=getattr(self, 'param_buffer_type', 0),
             param_buffer_expression=getattr(self, 'param_buffer_expression', None),
             has_to_reproject_source_layer=getattr(self, 'has_to_reproject_source_layer', False),
@@ -1752,7 +1752,7 @@ class FilterEngineTask(QgsTask):
     def _buffer_all_features(self, layer, buffer_dist):
         """Buffer all features. Delegates to GeometryHandler."""
         return self._geometry_handler.buffer_all_features(
-            layer, buffer_dist, getattr(self, 'param_buffer_segments', 5)
+            layer, buffer_dist, getattr(self, 'param_buffer_segments', 8)
         )
 
     def _dissolve_and_add_to_layer(self, geometries, buffered_layer):
@@ -2313,7 +2313,7 @@ class FilterEngineTask(QgsTask):
                 custom=custom,
                 buffer_expression=getattr(self, 'param_buffer_expression', None),
                 buffer_value=getattr(self, 'param_buffer_value', None),
-                buffer_segments=getattr(self, 'param_buffer_segments', 5),
+                buffer_segments=getattr(self, 'param_buffer_segments', 8),
                 task_parameters=getattr(self, 'task_parameters', None)
             )
         # Minimal fallback: return unmodified if not custom

@@ -47,7 +47,7 @@ def _join_style(buffer_type: str):
     return 2 if name in ('flat', 'square') else 1
 
 
-def buffer_geometry(geometry: QgsGeometry, value: float, segments: int = 5, buffer_type: str = 'Round') -> QgsGeometry:
+def buffer_geometry(geometry: QgsGeometry, value: float, segments: int = 8, buffer_type: str = 'Round') -> QgsGeometry:
     """Buffer ``geometry`` like the vector engine does (negative value = erosion).
 
     Args:
@@ -59,9 +59,9 @@ def buffer_geometry(geometry: QgsGeometry, value: float, segments: int = 5, buff
     if geometry is None or geometry.isEmpty() or not value:
         return QgsGeometry(geometry) if geometry is not None else QgsGeometry()
     try:
-        result = geometry.buffer(float(value), int(segments or 5), _end_cap(buffer_type), _join_style(buffer_type), 2.0)
+        result = geometry.buffer(float(value), int(segments or 8), _end_cap(buffer_type), _join_style(buffer_type), 2.0)
     except TypeError:
-        result = geometry.buffer(float(value), int(segments or 5))
+        result = geometry.buffer(float(value), int(segments or 8))
     if result is None or result.isEmpty():
         return QgsGeometry()
     return result

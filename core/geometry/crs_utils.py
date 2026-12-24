@@ -296,7 +296,7 @@ def create_metric_buffer(
     geometry: QgsGeometry,
     distance_meters: float,
     source_crs: QgsCoordinateReferenceSystem,
-    segments: int = 5
+    segments: int = 8
 ) -> Optional[QgsGeometry]:
     """
     Create buffer with metric distance, auto-handling CRS.
