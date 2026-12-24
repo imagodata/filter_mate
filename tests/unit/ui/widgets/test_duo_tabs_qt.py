@@ -91,7 +91,7 @@ def test_agent_exporting_the_list_and_the_creator_are_there_whatever_the_number_
     assert bar.chip("agent").isVisible() and bar.chip("exporting").isVisible()
     assert bar._more.isVisible() and bar._create.isVisible()
     # The keys that walk the row are said where the row is listed (A12, 23/12/2026)
-    assert bar._more.toolTip().split("\n") == ["Every panel", "Ctrl+PgDown: next tab · Ctrl+PgUp: previous tab"]
+    assert bar._more.toolTip().split("\n") == ["Every panel", "Ctrl+PgDown: Next · Ctrl+PgUp: Previous"]
     assert bar._more.accessibleName() == "Every panel"
     boxes = sorted((bar.chip(key).geometry() for key in seen(bar)), key=lambda box: box.x())
     assert all(left.right() < right.x() for left, right in zip(boxes, boxes[1:]))

@@ -22,6 +22,7 @@ except ImportError:
 
 from ...adapters.modules import store
 from ...core.modules import roles
+from ...infrastructure.wording import labelled
 
 
 def _tr(text: str) -> str:
@@ -46,13 +47,10 @@ def reasons() -> dict:
 
 
 def back_first(entry: str) -> str:
-    """« Explore: bring it back to the dock first »: the text of the entry ``entry`` of a panel out of the dock (the
-    panels window, a panel of QGIS), which waits for it to come back. A tip alone was read by nobody (audit of
-    23/12/2026, B6)."""
-    said = _tr("{entry}: bring it back to the dock first")
-    if isinstance(said, str) and "{entry}" in said:
-        return said.replace("{entry}", entry)
-    return QCoreApplication.translate("SectionPanels", "Bring back to the dock")
+    """« Explore: Bring back to the dock »: the text of the entry ``entry`` of a panel out of the dock (the panels
+    window, a panel of QGIS), which waits for it to come back: what to do first, in the words of the entry of the
+    same menu that does it. A tip alone was read by nobody (audit of 23/12/2026, B6)."""
+    return labelled(entry, QCoreApplication.translate("SectionPanels", "Bring back to the dock"))
 
 
 def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:

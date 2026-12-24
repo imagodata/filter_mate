@@ -119,6 +119,18 @@ class ExploringController(BaseController, LayerSelectionMixin):
         """
         logger.debug("ExploringController setup complete (widgets and signals owned by the dock)")
 
+    @staticmethod
+    def _keep_line_empty(picker) -> None:
+        """The line of the list of one feature empty while none is chosen, « Type a name » in grey, where QGIS
+        wrote « NULL » (audit of 23/12/2026, A9; ui/widgets/null_line.py). Whatever goes wrong, the list works."""
+        try:
+            from qgis.PyQt.QtCore import QCoreApplication
+            from ..widgets.null_line import keep_empty
+            said = QCoreApplication.translate("AgentWidgets", "Type a name")
+            keep_empty(picker, said if isinstance(said, str) else "")
+        except Exception:  # noqa: BLE001 - a line that reads « NULL » is no reason for the list to fail
+            logger.debug("The empty line of the list of one feature was not set", exc_info=True)
+
     def teardown(self) -> None:
         """Clean up exploring controller."""
         logger.debug("Tearing down ExploringController")
@@ -1409,6 +1421,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 if expr:
                                     feat_widget.setDisplayExpression(expr)
                             feat_widget.setAllowNull(True)
+                            self._keep_line_empty(feat_widget)
                         elif mode == 'multiple_selection' and layer_props:
                             if is_syncing:
                                 # During QGIS sync, only set layer if list widget doesn't exist
@@ -3454,6 +3467,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 picker_widget.setFetchGeometry(True)
                 picker_widget.setShowBrowserButtons(True)
                 picker_widget.setAllowNull(True)
+                self._keep_line_empty(picker_widget)
                 # FIX 2026-01-15: Force visual refresh to display features
                 picker_widget.update()
                 picker_widget.repaint()

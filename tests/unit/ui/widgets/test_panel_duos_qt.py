@@ -100,8 +100,8 @@ def test_placement_in_the_panels_window_waits_for_the_panel_to_come_back(three):
     assert [name for name, action in found.items() if not action.isEnabled()] == ["alone", "above", "duo"]
     # B6 (audit of 23/12/2026): a greyed placement says why in its entry, as a greyed role does
     assert [found[name].text() for name in ("alone", "above", "duo", "window")] == [
-        "Alone: bring it back to the dock first", "Above FILTERING: bring it back to the dock first",
-        "Duo: bring it back to the dock first", "Dashboard"]
+        "Alone: Bring back to the dock", "Above FILTERING: Bring back to the dock",
+        "Duo: Bring back to the dock", "Dashboard"]
     assert all(found[name].toolTip() == found[name].text() for name in ("alone", "above", "duo"))
     menu, sub, found = placement_menu(ctrl, "m1")  # the dock cannot let it go: no window for it
     assert found["alone"].isChecked() and not found["window"].isEnabled()
@@ -190,10 +190,10 @@ def test_out_of_the_dock_role_and_placement_wait_for_the_panel_to_come_back(thre
     dock._fm_sections.detached = {"module_m1"}  # in a panel of QGIS: not in the panels window
     menu, sub, found = role_menu(ctrl, "m1")
     assert found["read"].isChecked() and not found["explore"].isEnabled()
-    assert found["explore"].text() == found["explore"].toolTip() == "Explore: bring it back to the dock first"
+    assert found["explore"].text() == found["explore"].toolTip() == "Explore: Bring back to the dock"
     kept, place_sub, placed = placement_menu(ctrl, "m1")  # both menus kept: their entries go with them
     assert placed["alone"].isChecked() and not any(action.isEnabled() for action in placed.values())
-    assert placed["above"].text() == placed["above"].toolTip() == "Above FILTERING: bring it back to the dock first"
+    assert placed["above"].text() == placed["above"].toolTip() == "Above FILTERING: Bring back to the dock"
     assert placed["alone"].text() == "Alone"  # where the panel is: checked, it keeps its name
     writes = state.writes
     found["explore"].trigger()

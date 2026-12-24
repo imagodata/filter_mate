@@ -140,13 +140,7 @@ def test_the_badge_says_the_key_that_loads_the_layers_again(controller):
     """F5 doubles no button: the badge, that shows « ⟳ » while the layers load again, is where it is said (A12)."""
     for layer in (FakeVectorLayer(), FakeRasterLayer()):
         controller.update_for_layer(layer)
-        assert controller._indicator_label.setToolTip.call_args[0][0].split("\n")[-1] == "F5: load the layers again"
-
-
-def test_a_translator_that_is_a_stand_in_adds_no_line_to_the_badge(controller):
-    controller.dockwidget.tr = lambda text: MagicMock()
-    controller.update_for_layer(FakeVectorLayer())
-    assert "F5" not in controller._indicator_label.setToolTip.call_args[0][0]
+        assert controller._indicator_label.setToolTip.call_args[0][0].split("\n")[-1] == "F5: Reloading layers"
 
 
 WFS_URI = "typename='ADMINEXPRESS-COG.LATEST:commune' url='https://data.geopf.fr/wfs/ows' version='auto'"

@@ -35,7 +35,7 @@ from qgis.PyQt.QtWidgets import QMenu, QPushButton
 
 from ...core.modules.tabs import CONFIGURATION, FIXED
 from ...core.modules.duos import AGENT
-from ...infrastructure.wording import NEXT_TAB_KEYS, PREVIOUS_TAB_KEYS, keys_said
+from ...infrastructure.wording import NEXT_TAB_KEYS, PREVIOUS_TAB_KEYS, keys_said, labelled
 from ..layout.section_registry import REGISTRY
 from .section_rail import rail_class
 
@@ -63,12 +63,10 @@ def _step_tip(forth: bool) -> str:
 
 
 def _list_tip() -> str:
-    """The tooltip of the list of the row: what it lists, and the keys that walk the row without the mouse."""
-    keys = _tr("{forth}: next tab · {back}: previous tab")
-    try:
-        keys = keys.format(forth=keys_said(NEXT_TAB_KEYS), back=keys_said(PREVIOUS_TAB_KEYS))
-    except (AttributeError, KeyError, IndexError, ValueError):  # no catalogue (a unit test), a name lost
-        keys = f"{keys_said(NEXT_TAB_KEYS)}, {keys_said(PREVIOUS_TAB_KEYS)}"
+    """The tooltip of the list of the row: what it lists, and the keys that walk the row without the mouse, with the
+    words of the arrows beside a list (« Ctrl+PgDown: Next · Ctrl+PgUp: Previous »): nothing more to translate."""
+    keys = " \u00b7 ".join(labelled(keys_said(keys), _step_tip(forth))
+                           for keys, forth in ((NEXT_TAB_KEYS, True), (PREVIOUS_TAB_KEYS, False)))
     return _tr("Every panel") + "\n" + keys
 
 
