@@ -64,7 +64,8 @@ class JsonDelegate(QtWidgets.QStyledItemDelegate):
         """A row drawn under another name says its key: the documentation and the agent name it."""
         if event is not None and event.type() == QtCore.QEvent.Type.ToolTip and index.isValid() and index.column() == 0:
             name, key = labels.shown(index), labels.key_of(index)
-            if name != key and index.data(QtCore.Qt.ItemDataRole.ToolTipRole) == type(index.data(TypeRole)).__name__:
+            kind = type(index.data(TypeRole)).__name__  # what the tooltip says of a row that has nothing better
+            if name != key and index.data(QtCore.Qt.ItemDataRole.ToolTipRole) == kind:
                 QtWidgets.QToolTip.showText(event.globalPos(), key, view)
                 return True
         return super().helpEvent(event, view, option, index)

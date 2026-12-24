@@ -8,8 +8,9 @@ of them paid that turn ("Ajoute les bâtiments de Toulouse", "Colore les commune
 et export PDF" took 4 requests, 2 or 3 with the tools offered at once).
 
 ``decide`` reads the words of the request (French and English; for the tasks of several steps, German, Spanish, Italian
-and Portuguese too: ``ELSEWHERE``), the state of the project and the mode, and says which tools to offer and which skill to join (its instructions, as a ``load_skill`` already answered) before the first request
-of the model. The rule, which the instructions of the chat say to the model in other words:
+and Portuguese too: ``ELSEWHERE``), the state of the project and the mode, and says which tools to offer and which
+skill to join (its instructions, as a ``load_skill`` already answered) before the first request of the model. The rule,
+which the instructions of the chat say to the model in other words:
 
 - **one tool**: the words of a single action offer its tool (``set_layer_style`` for "colore", ``group_layers`` for "range
   dans un groupe"); the model keeps use_tools for what the words did not tell;
