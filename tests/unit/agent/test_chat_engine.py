@@ -1434,3 +1434,90 @@ def test_the_call_of_a_skill_the_user_asked_for_has_an_id_every_provider_accepts
     _engine, session, *_ = setup
     first, second = session.request_skill("cartography"), session.request_skill("export")
     assert re.fullmatch(r"[A-Za-z0-9]{9}", first.call_id) and first.call_id != second.call_id
+
+
+# --- the passes of the panels a turn asked, at its end (decision of Simon of 24/12/2026) -----------------------------
+
+class SettlingCheckpoint(Checkpoint):
+    """``settle`` keeps the continuation: what the turn owes runs until the test calls it."""
+
+    def __init__(self):
+        super().__init__()
+        self.settled = []
+
+    def settle(self, done):
+        self.settled.append(done)
+
+
+@pytest.fixture
+def settling():
+    tools = [READ, WRITE]
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    transport, listener, checkpoint = Transport(), Listener(), SettlingCheckpoint()
+    engine = ChatEngine(session, ToolExecutor(tools, {"read": lambda a: 1, "write": lambda a: {"ok": True}}),
+                        transport, listener, checkpoint)
+    return engine, transport, listener, checkpoint
+
+
+def _answered(engine, transport):
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("write")))
+    transport.emit(turn(STOP_END, TextPart("done")))
+
+
+def test_a_turn_is_recorded_once_what_it_owes_is_over(settling):
+    """The passes its calls asked run after its answer: the turn records them, so its Undo takes them back. Recorded
+    before (a pass started between two calls, or after the record), its Undo left the panel as the pass wrote it."""
+    engine, transport, listener, checkpoint = settling
+    _answered(engine, transport)
+    assert len(checkpoint.settled) == 1 and checkpoint.commits == 0 and not listener.outcomes
+    assert engine.busy and engine.settling
+    assert engine.send("next") is False and engine.push("more") is False  # no message more meanwhile
+    assert engine.update_context("Act") is False
+    checkpoint.settled[0]()
+    assert not engine.busy and not engine.settling
+    assert checkpoint.commits == 1 and listener.outcomes[0].status == "done"
+    assert listener.outcomes[0].changed_layers == ("layer",)
+    checkpoint.settled[0]()  # called again (a late timer): nothing more
+    assert checkpoint.commits == 1 and len(listener.outcomes) == 1
+
+
+def test_stop_while_a_turn_settles_records_it_at_once(settling):
+    engine, transport, listener, checkpoint = settling
+    _answered(engine, transport)
+    engine.cancel()
+    assert not engine.busy and checkpoint.commits == 1 and listener.outcomes[0].status == "done"
+    checkpoint.settled[0]()  # the passes end later: the turn is not recorded twice
+    assert checkpoint.commits == 1 and len(listener.outcomes) == 1
+
+
+def test_a_request_stopped_does_not_wait_for_its_passes(settling):
+    """One Stop is enough, and the plugin unloaded leaves nothing behind it."""
+    engine, transport, listener, checkpoint = settling
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, call("write")))
+    engine.cancel()
+    assert not engine.busy and checkpoint.settled == [] and checkpoint.commits == 1
+    assert listener.outcomes[0].status == "cancelled"
+
+
+def test_a_settle_that_fails_still_records_the_turn(settling):
+    engine, transport, listener, checkpoint = settling
+
+    def broken(done):
+        raise RuntimeError("no dock")
+    checkpoint.settle = broken  # the class has one, which the engine looks for
+    _answered(engine, transport)
+    assert not engine.busy and checkpoint.commits == 1 and len(listener.outcomes) == 1
+
+
+def test_a_stand_in_that_makes_up_settle_is_not_waited_for(setup):
+    """Read on the class: a MagicMock answers any attribute, and the request would never end."""
+    from unittest.mock import MagicMock
+    _engine, session, transport, listener, _checkpoint, _seen = setup
+    checkpoint = MagicMock()
+    checkpoint.commit.return_value = ()
+    engine = ChatEngine(session, ToolExecutor([READ], {"read": lambda a: 1}), transport, listener, checkpoint)
+    engine.send("hello")
+    transport.emit(turn(STOP_END, TextPart("Bonjour")))
+    assert not engine.busy and checkpoint.commit.call_count == 1 and not checkpoint.settle.called
