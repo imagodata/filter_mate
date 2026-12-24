@@ -490,9 +490,13 @@ class PanelCriteria:
         (adapters/qgis/feature_count.py): it is read there, within ``SHOWN_BUDGET``. A reading that takes longer is not
         asked again for that filter: the number it ended with is kept for it (not the guess of the planner, #130); one
         that gave none says the count of the provider instead, or with ``guess`` False, nothing for a PostgreSQL layer
-        whose count is the guess of the planner (the map of the relations, ``counted``). What such a layer shows is
-        read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it
-        is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
+        whose count is the guess of the planner (the map of the relations, ``counted``). A filtered GeoPackage never
+        says its own count: after such a reading, what was counted for its file as it is
+        (``feature_count.counted_before``: by that reading, or by the layers to filter), else no number; being edited,
+        it is not read (its file does not hold the edits) and says none, then is read once saved. But a layer of one
+        geometry type out of a mixed table, which QGIS counts by reading (``feature_count.read_by_qgis``). What a PostgreSQL
+        layer shows is read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its
+        filter, but while it is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
@@ -500,6 +504,9 @@ class PanelCriteria:
         held, key = self._held(layer), self._key(layer)
         if held:
             served = feature_count._estimated_postgres(layer)
+            geopackage = feature_count._is_geopackage(layer) and not feature_count.read_by_qgis(layer)
+            if geopackage and layer.isModified():  # not read while edited (its file does not hold the edits)
+                self._unread.pop(key, None)  # read once saved, whatever a reading before them gave
             kept = served and not layer.isModified()
             if not kept:  # what it showed before its edits is not said after them, saved or not
                 self._shown_counts.pop(key, None)
@@ -516,9 +523,13 @@ class PanelCriteria:
                     if late:
                         self._unread[key] = held  # not read again at each turn
                     return count, False
-                self._unread[key] = held
+                if not (geopackage and layer.isModified()):  # an edited GeoPackage is not read: read once saved
+                    self._unread[key] = held
             if not guess and served and feature_count.estimated_count(layer):
                 return -1, False  # a layer of a query counts itself by count(*): said on the map too
+            if geopackage:  # its own count may leave its filter out: what was counted for its file as it is, or none
+                count = feature_count.counted_before(layer)
+                return (-1 if count is None else count), False
         count = self._provider_count(layer)
         about = count >= 0 and feature_count.estimated_count(layer)
         if about and count == 0:  # reltuples 0: a table never analysed (PostgreSQL 13 and before), not an empty one
@@ -533,8 +544,9 @@ class PanelCriteria:
         filter. Being edited, the layer adds its edits to that -1 (« 2 » for 3 features added), or to the ``reltuples`` 0
         of a table never analysed (PostgreSQL 13 and before): not known either. A GeoPackage table of ``APPROX_FROM``
         rows or more without its row in ``gpkg_ogr_contents`` says ``MAX(fid) - MIN(fid) + 1``: it is counted, once for
-        its file as it is, or says no number (as the layers to filter, ``ShownCounts``). Not a file of ``/vsimem/``,
-        which has no state to keep a count for: it would be counted at each turn."""
+        its file as it is, or says no number (as the layers to filter, ``ShownCounts``); being edited, its edits are
+        added to the count of its file (``feature_count._whole_table``). Not a file of ``/vsimem/``, which has no state
+        to keep a count for: it would be counted at each turn."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.feature_count import estimated_count
         key = (layer.id(), layer.source() or "")
@@ -542,8 +554,9 @@ class PanelCriteria:
         if unknown is not None and _now() - unknown < SHOWN_LIFE:
             return -1
         count = layer.featureCount()
-        if isinstance(count, int) and count >= feature_count.APPROX_FROM and not (layer.subsetString() or "").strip() \
-                and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer):
+        if isinstance(count, int) and not (layer.subsetString() or "").strip() \
+                and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer) \
+                and (count >= feature_count.APPROX_FROM or layer.isModified()):
             whole = feature_count.exact_feature_count(layer)
             return -1 if whole is None else whole
         if isinstance(count, int) and estimated_count(layer):

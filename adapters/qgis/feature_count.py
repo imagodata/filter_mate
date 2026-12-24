@@ -40,7 +40,8 @@ counted (``SELECT COUNT(*)``, read only, within a budget of its own,
 ``TABLE_BUDGET``: the statement is interrupted past it) and there is no number past it; a count that failed is
 remembered while the file is as it is, so that a cold table does not freeze the interface at every call, and tried
 once more ``RETRY_AFTER`` seconds later (a disk cold at the first count is warm by then). A table being
-edited keeps the count of QGIS, which holds the edit buffer. A subset QGIS may run as a query of its
+edited adds to that count what its edit buffer adds (the count of QGIS holds the buffer, the file not), and has no
+number in a transaction. A subset QGIS may run as a query of its
 own (starting with SELECT or WITH), made of several queries (UNION,
 INTERSECT, EXCEPT: what it reads depends on the columns asked) or drawn at
 random (``random()``: another answer at each reading) has no number.
@@ -88,7 +89,8 @@ ARROW_BATCH = 2048  # features of a batch: the clock is looked at after each
 def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[int]:
     """The features ``layer`` shows; None when the provider does not know or the count could not be made exact.
 
-    ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset; that one is read by GDAL
+    ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset (but one of one geometry type out
+    of a mixed table, ``read_by_qgis``); that one is read by GDAL
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
     it is. A PostgreSQL layer with estimated metadata and a subset is read too (``_estimated_postgres``); without a
     subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``). Calling thread; the caller decides
@@ -101,11 +103,13 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
         subset = (layer.subsetString() or '') if geopackage else ''
         if not subset.strip():
             count = _known(layer.featureCount())
-            if geopackage and count is not None and count >= APPROX_FROM:
+            if geopackage and count is not None and (count >= APPROX_FROM or layer.isModified()):
                 return _whole_table(layer, count)
             if count is not None and estimated_count(layer):
                 return _estimate(layer, count)
             return count
+        if read_by_qgis(layer):  # QGIS reads it, its subset included: its count is right
+            return _known(layer.featureCount())
         if layer.isModified():  # the file does not hold the edits yet
             return None
         path, table, index = source_parts(layer.source())
@@ -123,6 +127,32 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
     return count
+
+
+def counted_before(layer: Any) -> Optional[int]:
+    """What ``exact_feature_count`` counted of a filtered GeoPackage layer for its file as it is now, without reading
+    anything; None when it counted nothing then, and for any other layer. For a caller that does not read the file
+    again at each call: ``featureCount()`` of such a layer can leave its subset out."""
+    table = _counted_table(layer)
+    key = _cache_key(*table) if table is not None else None
+    count = _CACHE.get(key) if key is not None else None
+    if not isinstance(count, int) or isinstance(count, bool):
+        return None
+    try:
+        _CACHE.move_to_end(key)
+    except KeyError:  # dropped meanwhile by a count of another thread
+        pass
+    return count
+
+
+def read_by_qgis(layer: Any) -> bool:
+    """Whether QGIS counts ``layer`` by reading its features, its subset included: an OGR layer of one geometry type
+    out of a mixed table (QgsOgrProvider::recalculateFeatureCount). Its ``featureCount()`` is right, filtered or not;
+    this module does not count it (``source_parts``)."""
+    try:
+        return bool(_options(layer.source() or '').get('geometrytype'))
+    except (RuntimeError, AttributeError):
+        return False
 
 
 RETRY_AFTER = 60.0  # seconds after which a table whose first count failed is counted once more
@@ -155,17 +185,25 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
 
     From ``APPROX_FROM`` rows QGIS does not count a table without a row for it in ``gpkg_ogr_contents``: it answers
     ``MAX(fid) - MIN(fid) + 1``, too many when fids have holes. ``count`` is kept when the table has its row of counts
-    (GDAL keeps it right), when the layer is being edited (it holds the edit buffer, which the file does not) or when
-    it is not a table this module reads (a layer of one geometry type out of a mixed table, QGIS counts it by
-    reading); else the table is counted, within ``TABLE_BUDGET`` seconds of its own. A count that fails, or is cut
-    by that budget, is remembered for the file as it is (a cold table of a million rows would otherwise freeze the
-    interface for the budget at every call): None until the file changes, but for one more try ``RETRY_AFTER`` seconds
-    after the first (a cold disk had the layer leave the band and the map of the panels for the whole session).
+    (GDAL keeps it right) or when it is not a table this module reads (a layer of one geometry type out of a mixed
+    table, QGIS counts it by reading); else the table is counted, within ``TABLE_BUDGET`` seconds of its own. A layer
+    being edited keeps ``count`` when its provider says fewer than ``APPROX_FROM`` (QGIS counted the table itself),
+    else adds its edits to the count of its file (``_edits``: its file does not hold them yet). A count that
+    fails, or is cut by that budget, is remembered for the file as it is (a cold table of a million rows would
+    otherwise freeze the interface for the budget at every call): None until the file changes, but for one more try
+    ``RETRY_AFTER`` seconds after the first (a cold disk had the layer leave the band and the map of the panels for the
+    whole session).
     """
     global _table_seconds
     try:
+        edits: Optional[int] = 0
         if layer.isModified():  # the file does not hold the edits yet: QGIS counts them in
-            return count
+            told = _known(layer.dataProvider().featureCount())
+            if told is None:
+                return None
+            if told < APPROX_FROM:  # counted by QGIS (or read from gpkg_ogr_contents): right, edits included
+                return count
+            edits = _edits(layer, count, told)
         path, table, index = source_parts(layer.source())
     except (RuntimeError, AttributeError):  # a layer deleted meanwhile
         return None
@@ -173,14 +211,17 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
         return count
     if path.startswith('/vsimem/'):
         # sqlite3 opens OS files, not GDAL virtual files. Read these through their GDAL provider instead.
-        return _read_count(path, table, index, '', TABLE_BUDGET)
+        counted = _read_count(path, table, index, '', TABLE_BUDGET)
+        return None if counted is None or edits is None else counted + edits
     key = _cache_key(path, table, index, '')
     failed = None
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
         found = _CACHE[key]
         if not isinstance(found, _Failed):
-            return count if found is _HAS_CONTENTS else found
+            if found is _HAS_CONTENTS:
+                return count
+            return None if edits is None else found + edits
         if found.tries > 1 or _clock() - found.at < RETRY_AFTER:
             return None
         failed = found  # once more: the disk was cold, maybe
@@ -207,7 +248,19 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
         _CACHE[key] = _Failed(_clock(), tries) if counted is None else counted
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    return count if counted is _HAS_CONTENTS else counted
+    if counted is None or counted is _HAS_CONTENTS:
+        return count if counted is _HAS_CONTENTS else None
+    return None if edits is None else counted + edits
+
+
+def _edits(layer: Any, count: int, told: int) -> Optional[int]:
+    """What the edits of ``layer`` add to the features of its file: ``count``, its ``featureCount()``, holds them
+    (features added less those deleted), ``told``, that of its provider, not. None in a transaction, where the
+    provider counts the edits on a connection of its own that another reader of the file does not see."""
+    transaction = getattr(layer.dataProvider(), 'transaction', None)
+    if callable(transaction) and transaction() is not None:
+        return None
+    return count - told
 
 
 _HAS_CONTENTS = object()  # the row of counts of GDAL for this table is there: what QGIS reads from it is right
@@ -351,12 +404,7 @@ def source_parts(source: str) -> Tuple[Optional[str], str, int]:
     out of a mixed table (QGIS counts it by reading, the table holds every type) and a path that is no local file.
     """
     parts = source.split('|')
-    options = {}
-    for part in parts[1:]:
-        key, _, value = part.partition('=')
-        if key == 'subset':  # the last option, and its text may hold "|"
-            break
-        options[key] = value
+    options = _options(source)
     try:
         index = int(options.get('layerid') or 0)
     except ValueError:
@@ -371,6 +419,19 @@ def source_parts(source: str) -> Tuple[Optional[str], str, int]:
     if options.get('geometrytype') or not (virtual or os.path.isfile(parts[0])):
         return None, '', 0
     return parts[0], options.get('layername', ''), index
+
+
+def _options(source: str) -> dict:
+    """The options of an OGR source, after its path: ``layername``, ``layerid``, ``geometrytype``…, their names in
+    lower case (QGIS reads them so, QgsOgrProviderMetadata::decodeUri)."""
+    options = {}
+    for part in source.split('|')[1:]:
+        key, _, value = part.partition('=')
+        key = key.lower()
+        if key == 'subset':  # the last option, and its text may hold "|"
+            break
+        options[key] = value
+    return options
 
 
 def _cache_key(path: str, table: str, index: int, subset: str) -> Optional[tuple]:
