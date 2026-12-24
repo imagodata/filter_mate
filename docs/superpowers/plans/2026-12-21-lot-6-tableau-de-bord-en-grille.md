@@ -852,12 +852,21 @@ l'archive validée, fusionnées au fur et à mesure.
   tampon et par un autre logiciel compte deux fois. Aucune chaîne nouvelle, aucune description d'outil changée.
 - **#197** (ce que les relectures de la #176 avaient laissé) : avec « Filtrer directement », un panneau scindé en
   session dont le panneau créé est supprimé avant « Terminé » reprend sa condition aux couches ; elle y restait, sans
-  panneau pour la retirer (sa passe n'attendait que les panneaux créés). `split` note dans `_deferred` les widgets partis
-  (`_widgets` : id, genre, couche, champ), et la passe part à la fin de la session si l'un d'eux n'est pas revenu :
-  scission annulée, rétablie, abandonnée, panneau neuf qui reprend l'id, sans cas particulier. Une première version, qui
-  élargissait la garde à la suppression, faisait filtrer Abandonner quand le panneau tenait une valeur non appliquée
-  (relecture Opus). Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est retiré. Aucune
-  chaîne nouvelle, aucune description d'outil changée.
+  panneau pour la retirer (sa passe n'attendait que les panneaux créés). `split` note dans `_deferred` l'id des
+  widgets partis, parmi ceux que le panneau avait au début de la session, et la passe part à la fin si l'un d'eux n'a
+  pas été rendu par Annuler ou Abandonner. Un widget qui revient autrement (rendu à la main, ou un neuf qui reprend
+  l'id) laisse la passe demandée, sauf si le panneau tient de nouveau ce qu'il a appliqué ou finit la session avec les
+  réglages du début ; un widget rendu puis retiré n'est plus de la scission (`_rows_changed`). Une passe due avant la
+  session n'est plus perdue quand le panneau est scindé avant qu'elle parte. Versions écartées par trois relectures
+  Opus et un tirage de gestes au hasard (320 parcours comparés à `main`) : élargir la garde à la suppression faisait
+  filtrer Abandonner quand le panneau tenait une valeur non appliquée ; reconnaître le widget à son id, son genre, sa
+  couche et son champ prenait un widget neuf semblable pour celui qui était parti ; comparer toujours aux réglages du
+  début perdait la passe d'un choix effacé dans une session d'avant. **Laissés** : un widget déplacé ou rendu à la
+  main, puis Abandonner, applique une valeur qu'une session d'avant avait laissée non appliquée (comme sur `main`,
+  `ask_moved`, #162 : à reprendre, la comparaison au début de la session y servirait, sans perdre les passes dues
+  avant elle) ; après une scission, un widget neuf avec le même id, tout annulé, puis une valeur changée dans la même
+  session : elle est appliquée. Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est
+  retiré. Aucune chaîne nouvelle, aucune description d'outil changée.
 - **#PRNUM** (ce que les relectures de la #180 avaient laissé) : le total noté d'un gros GeoPackage est oublié quand son
   fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
   pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
@@ -901,6 +910,11 @@ Suites encore à faire :
   d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
   ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
   GeoPackage en édition (#187).
+- relevé par les relectures de la #197, **à faire** : un widget déplacé ou rendu à la main en session, puis Abandonner
+  ou tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved`, comme sur `main`
+  depuis la #162) ; la règle de `split` (rien n'est dû si le panneau finit avec les réglages du début) y servirait, sans
+  perdre une passe due avant la session. Le tirage de gestes au hasard : `~/dev/fm-finish-2026-12-23/q1bench/`
+  (`review_176`, `compare.py`).
 - relevés par la relecture de la #PRNUM, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
   l'état du fichier le ferait recompter à chaque filtre posé, qui réécrit l'en-tête du GeoPackage) ; pour la même

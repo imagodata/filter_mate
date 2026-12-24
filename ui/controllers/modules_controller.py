@@ -53,9 +53,8 @@ def _edits_widget(editor):
     return editor.objectName() == "dialog_module_widget_editor"
 
 
-def _widgets(module):
-    """The widgets of ``module``, each told from another one given its id since: (id, kind, layer, field)."""
-    return {(row["id"], row.get("kind"), row.get("layer_id"), row.get("field")) for row in module["rows"]}
+def _row_ids(module):
+    return {row["id"] for row in module["rows"]}
 
 
 def _queue(queue, names, value):
@@ -105,7 +104,9 @@ class ModulesController(QObject):
         self._auto = {}
         # The passes a split, a merge or a move asked in an editing session, by panel, with what lets it start at its
         # end, one is enough: a panel still there (its id: those the split made; the panel itself), or a widget the
-        # split took from it that is not back (``_widgets``)
+        # split took from it, that it had when the session began and Undo did not give back: ``(its id, the settings of
+        # the panel then)``. Another one has its id: ``(None, those settings)``, that the panel no longer has
+        # (``_rows_changed``)
         self._deferred = {}
         # panel id -> [(the panel as it was, its entry)] of those deleted in a session of every panel while their pass
         # waited there: its Undo gives one back with its pass; another panel given its id takes none (``_found_again``)
@@ -670,7 +671,8 @@ class ModulesController(QObject):
                 continue  # still edited, or after one that is: at the end of its session
             del self._deferred[module_id]
             if (module is not None and module.get("applied_settings") != settings(module)
-                    and any(item in present if isinstance(item, str) else item not in _widgets(module)
+                    and any(item in present if isinstance(item, str)
+                            else item[1] != settings(module) if item[0] is None else item[0] not in _row_ids(module)
                             for item in made)):
                 released.append(module_id)
         lot = next((self._auto[name] for name in released if self._auto.get(name) is not None),
@@ -970,11 +972,29 @@ class ModulesController(QObject):
                 room.forget(model.section_key(module_id) for module_id in retired)
         fresh = not (exact or getattr(editor, "restoring", False))  # not brought back by Undo, Discard
         self._forget_in_window(previous, checked, set() if later else retired, came if fresh else (), fresh)
+        if fresh:
+            self._rows_changed(previous, checked)
         self._sync(checked)
         if not exact:
             self._lead_first(previous, checked)
         self._role_follows(previous, checked)
         return checked
+
+    def _rows_changed(self, previous, modules):
+        """A widget a split took from a panel, in a session, takes the split back when Undo gives it back
+        (``_resume_auto``). Come otherwise, given back by hand or another one with its id, free since, it leaves the pass
+        of the panel asked, unless the panel holds what it applied again, or ends the session with the settings it began
+        it with. Taken away once back, it is no longer of the split: no Redo makes it again, and what takes it away asks
+        by itself (``ask_moved``; reviews of 24/12/2026)."""
+        for module in modules:
+            name = module["id"]
+            if name not in self._deferred or name not in previous:
+                continue
+            was, now = _row_ids(previous[name]), _row_ids(module)
+            came = now - was if module.get("applied_settings") != settings(module) else ()
+            kept = [item for item in self._deferred[name] if isinstance(item, str) or item[0] not in was - now]
+            self._deferred[name] = tuple(
+                item if isinstance(item, str) or item[0] not in came else (None, item[1]) for item in kept)
 
     def _role_follows(self, previous, modules):
         """A panel the project links to FILTERING began to filter by itself by this save, or stopped (a layer ticked
@@ -1623,8 +1643,10 @@ class ModulesController(QObject):
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
-            if module_id in self._deferred:
-                continue  # it waits for the end of a session behind a panel asked before it: its pass is then
+            if module_id in self._deferred:  # it waits for the end of a session behind a panel asked before it, or after
+                if owed:  # its split: its pass is then, whatever becomes of that split
+                    self._deferred[module_id] = (*self._deferred[module_id], module_id)
+                continue
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
             if (owed and behind) or any(self._panel_editing(host) for host in hosts):
                 if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
@@ -1866,7 +1888,7 @@ class ModulesController(QObject):
         for index, module in enumerate(modules):
             if module["id"] in created:  # nothing applied yet, as a panel made in the dock (``create``)
                 modules[index] = dict(module, applied_settings=settings(dict(module, rows=[])))
-        left = _widgets(next(item for item in self.modules() if item["id"] == module_id))
+        left = _row_ids(next(item for item in self.modules() if item["id"] == module_id))
         saved = self.save(modules) or ()
         # The panels that apply by themselves take back what moved away, then write it again where it went: the
         # layers end with the filter they had (a pass at a time, the source first). In an editing session no pass
@@ -1877,7 +1899,10 @@ class ModulesController(QObject):
             if (module["id"] == module_id or module["id"] in created) and module.get("auto") \
                     and module.get("applied_settings") != settings(module):
                 if waits:  # with what a move of the session asked first, in its place (``ask_moved``)
-                    asked = created if module["id"] != module_id else left - _widgets(module)
+                    asked = created
+                    if module["id"] == module_id:
+                        start = editor.module_at_start(module_id) or {"rows": ()}  # made since, it applied nothing
+                        asked = [(row_id, settings(start)) for row_id in (left & _row_ids(start)) - _row_ids(module)]
                     self._deferred[module["id"]] = (*self._deferred.get(module["id"], ()), *asked)
                 else:
                     self._auto[module["id"]] = None

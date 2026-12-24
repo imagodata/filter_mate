@@ -393,16 +393,15 @@ def test_export_state_restored(dock, project):
     assert panel_options.export_state(None) is None and panel_options.restore_export_state(None, undo) is False
 
 
-def test_an_option_the_agent_turns_off_stays_off_at_export_until_its_turn_is_undone(dock, project):
-    """Export turns on the key of a field that holds something: not of one that was turned off (24/12/2026)."""
-    kept_off, before = panel_options.kept_off, {"EXPORTING": panel_options.export_state(dock)}
-    exporting = lambda: dock.CONFIG_DATA["CURRENT_PROJECT"]["EXPORTING"]  # noqa: E731
-    panel_options.set_export_options(dock, {"has_styles_to_export": False}, project=project)
-    assert kept_off.is_kept_off(exporting(), "HAS_STYLES_TO_EXPORT")
-    assert not kept_off.is_kept_off(exporting(), "HAS_PROJECTION_TO_EXPORT")
+def test_the_box_of_an_option_the_agent_turns_off_says_so(dock, project):
+    """Export writes the lines that are ticked (24/12/2026): the box is what counts, with the option."""
+    before = {"EXPORTING": panel_options.export_state(dock)}
+    box = dock.widgets["EXPORTING"]["HAS_STYLES_TO_EXPORT"]["WIDGET"]
+    panel_options.set_export_options(dock, {"has_styles_to_export": True}, project=project)
+    box.setChecked.assert_called_with(True)
     undo = _undo_of(before, {"EXPORTING": panel_options.export_state(dock)})
     assert panel_options.restore_export_state(dock, undo) is True
-    assert not kept_off.is_kept_off(exporting(), "HAS_STYLES_TO_EXPORT")  # never touched, as before the turn
+    box.setChecked.assert_called_with(False)
 
 
 def test_a_restored_state_is_the_one_kept(dock, project):

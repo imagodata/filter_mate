@@ -134,3 +134,15 @@ def test_a_tree_without_the_section_or_a_registry_that_fails_leaves_the_tree_as_
     assert _said(rows, "qfieldcloud") == ("", None, None)
 
     module.note_extensions(QtWidgets.QTreeView())  # no model yet
+
+
+def test_a_setting_changed_leaves_the_project_that_is_open(module):
+    """The tree and config.json hold the project of when they were made: its export options came back with a setting
+    changed, and the next save wrote them under the project that is open (2026-12-24)."""
+    project = {"EXPORTING": {"HAS_STYLES_TO_EXPORT": True}}
+    config = {"APP": {"theme": "dark"}, "gone": 1, "CURRENT_PROJECT": project}
+    module.ConfigModelManager._refill(config, {"APP": {"theme": "light"}, "CURRENT_PROJECT": {"EXPORTING": {}}})
+    assert config == {"APP": {"theme": "light"}, "CURRENT_PROJECT": project} and config["CURRENT_PROJECT"] is project
+    empty = {}
+    module.ConfigModelManager._refill(empty, {"CURRENT_PROJECT": {"EXPORTING": {}}})
+    assert empty == {"CURRENT_PROJECT": {"EXPORTING": {}}}  # none open yet: the one of the file

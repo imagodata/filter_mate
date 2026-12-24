@@ -334,7 +334,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     quand son nouveau comptage échoue (#PRNUM).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #171 (la suivante), de la #173, de la #178, de la #181, de la #184, de la #185, de la #187, de la #188 et de la #190 ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #171 (la suivante), de la #173, de la #178, de la #181, de la #184, de la #185, de la #187, de la #188, de la #190 et de la #197 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :

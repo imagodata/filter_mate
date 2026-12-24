@@ -2526,6 +2526,11 @@ class LayoutEditor(QObject):
             self._quietly(lambda: set_dirty(False))
         return True
 
+    def module_at_start(self, module_id):
+        """Panel ``module_id`` as the session began, that Discard gives back; None for one made since."""
+        modules = self._baseline["modules"] if self._baseline is not None else ()
+        return next((module for module in modules if module["id"] == module_id), None)
+
     def _session_panels(self, leaving=""):
         """The titles of the panels of the session, as the rails name them, but ``leaving``; None for every panel."""
         if self.editing_host is None:

@@ -110,7 +110,7 @@ class TestEnsureProjectBound:
 
 def test_unbind_project_resets_the_app_and_the_database_manager():
     app = SimpleNamespace(project_uuid="closed", _database_manager=SimpleNamespace(project_uuid="closed"),
-                          _fresh_reload_pending=True, _binding_failed=True)
+                          dockwidget=None, _fresh_reload_pending=True, _binding_failed=True)
     _method("unbind_project")(app)
     assert app.project_uuid is None and app._database_manager.project_uuid is None
     # a fresh reload this project did not use is not the next project's; the next project is tried again
@@ -126,7 +126,7 @@ def test_a_database_that_cannot_be_opened_is_not_tried_at_each_favorite():
     ensure = _method("ensure_project_bound")
     assert ensure(app) is False and ensure(app) is False
     assert calls == [1]
-    app._database_manager = None
+    app._database_manager = app.dockwidget = None
     _method("unbind_project")(app)  # the next project (QgsProject.cleared)
     ensure(app)
     assert calls == [1, 1]
@@ -193,3 +193,25 @@ def test_the_plugin_unloaded_releases_the_favorites():
     app = MagicMock(_unloading=False, _canvas_frozen_token=None)
     _method("cleanup", HEXAGONAL_AVAILABLE=False, POSTGRESQL_AVAILABLE=False)(app)
     app.favorites_manager.teardown.assert_called_once_with()
+
+
+def test_the_dock_takes_the_export_options_of_the_project_bound():
+    """2026-12-24: it kept those of the project before, and wrote them under the next one."""
+    exporting, dock = {"HAS_STYLES_TO_EXPORT": True}, MagicMock()
+    manager = MagicMock(db_file_path=None, project_uuid="next")
+    manager.initialize_database.side_effect = lambda config_data, **_: (
+        True, dict(config_data, CURRENT_PROJECT={"EXPORTING": exporting}))
+    app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, dockwidget=dock, CONFIG_DATA={"APP": {}})
+    app.PROJECT.absoluteFilePath.return_value = "/work/next.qgz"
+    _method("init_filterMate_db", os=__import__("os"), ENV_VARS={"CONFIG_JSON_PATH": "x"},
+            _get_option_value=lambda value, default: default)(app)
+    dock.take_export_options.assert_called_once_with(exporting)
+    assert dock.take_export_options.call_args[0][0] is exporting
+
+
+def test_a_project_closed_leaves_no_export_line_to_the_next():
+    """The database of the next one may not open: the folder of the project before was ticked in it."""
+    dock = MagicMock()
+    app = SimpleNamespace(project_uuid="before", _database_manager=None, dockwidget=dock)
+    _method("unbind_project")(app)
+    dock.take_export_options.assert_called_once_with(None)
