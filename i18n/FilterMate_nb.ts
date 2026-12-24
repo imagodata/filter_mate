@@ -7804,6 +7804,11 @@ Slå på MCP-serveren?</translation>
         <translation>Ferdighet i profilen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (utelatt)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Prosjektmodell</translation>
@@ -8507,6 +8512,299 @@ Slå på MCP-serveren?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Les dette prosjektet og foreslå dashbordene som passer til det</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>Analyser: prosessering, felt og koblinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>Infrastruktur og vedlikehold</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>Finn et bakgrunnskart for dette stedet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>Finn og sammenlign dybdedata</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>Utforsk og finpuss en løsning sammen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>Kartogrammer og uvanlige kart</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>Fargelegg, merk og ordne lagene</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>Tegn diagrammer og infografikk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>Konfigurer FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>Finn datasett og egnede kilder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>Lever data som filer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>Samordne stiler, temaer og utskriftsoppsett</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>Rediger dataene i et lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>Strømnett</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>Finn GIS-, dataviz- og beslektede skills</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>Skjemaer og relasjoner for dataregistrering</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>Forbered satellittbilder og NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>Utskriftsoppsett og atlas</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>Lag egne paneler og widgetene deres</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>Forbered områder etter reisetid</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>Hent data: filer, tjenester, bilder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>Hent det OpenStreetMap kartlegger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>Ordne eller del dine egne paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>Widgeter for bilder, punktskyer og statistikk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>Still inn EXPLORING, FILTERING og EXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>Undersøk QGIS-prosessering og finn utvidelser</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>Prosesseringsmodeller og modellbygger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>Velg kartets projeksjon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>Skriv PyQGIS for ekspertmodus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>Bruk QGIS-vinduet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>Objekter på et raster, SAM og FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>Sett sammen en ferdig stil: palett, uttrykk, ikoner</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>Tele- og fibernett</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>Tegn terrenget</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>Drikkevannsnett</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>Kjed sammen trinnene i en forespørsel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>Kart og stiler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>Paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>Analyse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>Nettverk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate og QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>Dine skills</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>Koblinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>Instruksjonene er på {size} tegn: høyst {limit}. Del den i to.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>Filen {file} er over {limit} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>Den er skrevet for FilterMate {version} eller nyere.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>SKILL.md heter «{given}»: mappen og navnet må være like.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>En skill fra FilterMate har det navnet: gi mappen og skillen nytt navn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>En skill i QGIS-profilen din har det navnet: prosjektets er utelatt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>Navn som begynner med «connector-» er reservert for koblingene.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>Det er en lenke: en skill er sin egen mappe, med sin egen SKILL.md.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>Den inneholder et tegn som ikke vises på skjermen ({where}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>Det er for mange: høyst {limit} leses.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>Den kan ikke leses ({error}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Denne mappen inneholder mer enn {limit} elementer: ingen leses.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Filen {file} følger ikke standarden: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>Hodet følger ikke standarden: {}</translation>
     </message>
 </context>
 <context>

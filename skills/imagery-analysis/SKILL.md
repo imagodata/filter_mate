@@ -8,7 +8,6 @@ metadata:
   audience: chat
   tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
   requires: propose_processing, describe_algorithm
-  risk: change
   trust: builtin
 ---
 

@@ -8,7 +8,6 @@ metadata:
   audience: chat
   tools: ask_user, describe_layer, map_context, agent_options, qgis_capabilities, show_settings_link
   requires: ask_user
-  risk: read
   trust: builtin
 ---
 

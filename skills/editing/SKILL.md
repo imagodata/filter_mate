@@ -1,13 +1,12 @@
 ---
 name: editing
 title: Edit the data of a layer
-description: change, delete or add features in the data itself
+description: change, delete or add features in the data
 metadata:
   version: 2
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: update_features, delete_features, add_features, select_features, preview_filter, field_values, apply_filter
-  risk: change
   trust: builtin
 ---
 

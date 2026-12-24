@@ -456,3 +456,42 @@ def test_a_link_put_in_place_of_skill_md_is_not_followed(tmp_path, monkeypatch):
     except OSError:
         text = None
     assert text is None or "another place" not in text
+
+
+@pytest.mark.parametrize("change, code, values", [
+    (lambda text: text + "x" * skills.MAX_BODY, skills.TOO_LONG, {"limit": skills.MAX_BODY}),
+    (lambda text: text.replace("name: naming", "name: other"), skills.OTHER_NAME, {"given": "other"}),
+    (lambda text: text.replace("plugin_min: 5.1.0", "plugin_min: 6.0.0"), skills.LATER, {"version": "6.0.0"}),
+    (lambda text: text + "\u200b", skills.HIDDEN, {}),
+    (lambda text: text.replace("title: Our naming rules\n", ""), skills.HEADER, {}),
+])
+def test_a_skill_left_out_says_why_in_words_a_screen_can_translate(tmp_path, change, code, values):
+    _write(tmp_path, "naming", text=change(SKILL.format(name="naming", requires="")))
+    errors = []
+    assert skills.read_folder(tmp_path, trust="user", errors=errors, running="5.1.5") == {}
+    line, = errors
+    assert (line.name, line.code, line.trust) == ("naming", code, "user")
+    assert str(line) == f"naming: {line.reason}"  # the log says what it said
+    assert {key: line.values[key] for key in values} == values
+
+
+def test_a_skill_for_a_later_filtermate_is_taken_when_the_version_is_not_known_or_reached(tmp_path):
+    text = SKILL.format(name="naming", requires="").replace("plugin_min: 5.1.0", "plugin_min: 5.2.0")
+    _write(tmp_path, "naming", text=text)
+    for running in ("", "5.2.0", "5.10.0"):
+        assert "naming" in skills.read_folder(tmp_path, trust="user", errors=[], running=running), running
+
+
+def test_the_former_risk_of_a_header_is_read_by_no_one_and_refused_by_no_one():
+    text = SKILL.format(name="naming", requires="")
+    assert "risk: change" in text
+    assert not hasattr(skills.parse(text), "risk") and skills.parse(text.replace("risk: change", "risk: any")).name
+    assert not any("risk:" in (path / "SKILL.md").read_text(encoding="utf-8").split("\n---\n")[0]
+                   for path in skills.SKILLS_DIR.iterdir() if (path / "SKILL.md").exists())
+
+
+def test_the_names_kept_for_filtermate_are_left_out_with_their_reason():
+    own = {name: skills.Skill(name=name, title="T", summary="S", body="B", trust="project")
+           for name in ("connector-x", "cartography")}
+    assert [(line.name, line.code, line.trust) for line in skills.set_extra(own)] == [
+        ("connector-x", skills.KEPT_NAME, "project"), ("cartography", skills.TAKEN, "project")]

@@ -259,9 +259,10 @@ _WIDGET_PROPERTIES = {
     "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "chart, stat"},
     "aggregate": {"type": "string", "enum": list(PANEL_AGGREGATES), "default": "count",
                   "description": "stat"},
-    # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it, and so does a refusal.
+    # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it (it names panel-widgets for a raster,
+    # a cloud, a photo: no room here for two names), and so does a refusal.
     "options": {"type": "object", "description": "see skill modules"},
-    # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
+    # summary: its keys are in the skill panel-widgets, and a key refused is answered with those of the field (the
     # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
     "statistics": {"type": "array", "items": {"type": "string"}},
     "title": {"type": "string", "maxLength": 60, "description": "User's words"}}

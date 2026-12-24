@@ -24,6 +24,7 @@ _NAME = 'filter_mate.adapters.task_builder'
 def module(monkeypatch):
     """The real module, loaded from its file (other tests leave a mock under its name)."""
     for package, path in (('filter_mate', _ROOT), ('filter_mate.adapters', _ROOT / 'adapters'),
+                          ('filter_mate.infrastructure', _ROOT / 'infrastructure'),
                           ('filter_mate.core', _ROOT / 'core'), ('filter_mate.core.filter', _ROOT / 'core' / 'filter')):
         if not isinstance(sys.modules.get(package), types.ModuleType) or not hasattr(sys.modules[package], '__path__'):
             stub = types.ModuleType(package)
