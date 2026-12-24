@@ -13314,6 +13314,11 @@ Napsauta ★-ilmaisinta ja valitse 'Lisaa nykyinen suodatin suosikkeihin' tallen
         <translation>Miten FilterMate toimii</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Muutama vaihe, jokaisessa painike, joka avaa sen, mistä vaihe kertoo: tekoälymallia ei tarvita</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Mitä kukin osio tekee, osiot QGIS-paneeleina, missä painikkeet ovat</translation>
@@ -24939,6 +24944,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Yleiset asetukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT tulee tai poistuu, kun QGIS käynnistetään uudelleen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

@@ -576,6 +576,7 @@ def _opened(chat, modules=("m1",)):
     dock._fm_modules = types.SimpleNamespace(modules=lambda: list(modules), add_panels=lambda: opened.append("duos"),
                                              ready=types.SimpleNamespace(showing=lambda: "duos" in opened))
     dock._fm_panels.show_all_in_window = lambda: opened.append("window")
+    dock._fm_panels.window_holds_all = lambda: False
     return opened
 
 
@@ -605,6 +606,23 @@ def test_a_button_that_cannot_open_breaks_nothing(world, chat):
     chat._parent_widget._fm_modules.ready = None
     for label in ("Open EXPORTING", "See the ready duos", "Open all panels in the panels window"):
         assert chat.panel.links[label]() is False
+
+
+def test_what_went_since_the_tour_was_told_is_said_or_made_again(world, chat):
+    """EXPORTING turned off after, every panel deleted: the buttons did nothing and said nothing (24/12/2026)."""
+    opened = _opened(chat)
+    world.tour.WelcomeTour(chat).show()
+    sections = chat._parent_widget._fm_sections
+    sections.open_section = lambda key, by_user=False: False
+    sections.section_shown = lambda key: key != "exporting"
+    said = len(chat.panel.said)
+    assert chat.panel.links["Open EXPORTING"]() is False
+    assert [text for kind, text in chat.panel.said[said:] if kind == "text"] == [
+        "Turned off in your settings: EXPORTING. Set up FilterMate brings a section back."]
+    assert chat.panel.links["Open EXPLORING + FILTERING"]() is False and len(chat.panel.said) == said + 2  # not turned off
+    chat._parent_widget._fm_panels.window_holds_all = lambda: None  # no panel can be there
+    assert chat.panel.links["Open all panels in the panels window"]() is True
+    assert opened == ["duos"]  # the page that makes some
 
 
 def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):

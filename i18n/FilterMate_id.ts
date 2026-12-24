@@ -13314,6 +13314,11 @@ Klik indikator ★ dan pilih 'Tambahkan filter saat ini ke favorit' untuk menyim
         <translation>Cara kerja FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Beberapa langkah, masing-masing dengan tombol yang membuka hal yang dibahasnya: tidak perlu model AI</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Fungsi tiap bagian, bagian sebagai panel QGIS, posisi tombol</translation>
@@ -24939,6 +24944,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Pengaturan umum</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT muncul atau hilang saat QGIS dimulai ulang.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

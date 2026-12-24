@@ -13314,6 +13314,11 @@ I-click ang ★ indicator at piliin ang 'Idagdag ang kasalukuyang filter sa mga 
         <translation>Paano gumagana ang FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Ilang hakbang, bawat isa ay may button na nagbubukas ng tinutukoy nito: hindi kailangan ng AI model</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Ang ginagawa ng bawat seksyon, ang mga seksyon bilang mga panel ng QGIS, kung nasaan ang mga button</translation>
@@ -24939,6 +24944,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Mga karaniwang setting</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>Lumalabas o nawawala ang AGENT kapag ni-restart ang QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

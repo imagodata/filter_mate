@@ -13314,6 +13314,11 @@ Kattintson a ★ jelzőre és válassza a 'Jelenlegi szűrő hozzáadása a kedv
         <translation>Hogyan működik a FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Néhány lépés, mindegyikben egy gomb, amely megnyitja, amiről szó van: nincs szükség MI-modellre</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Mit csinál az egyes szakasz, a szakaszok QGIS-panelként, hol vannak a gombok</translation>
@@ -24939,6 +24944,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Gyakori beállítások</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>Az AGENT a QGIS újraindításakor jelenik meg vagy tűnik el.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

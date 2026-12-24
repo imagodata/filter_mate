@@ -13314,6 +13314,11 @@ Fare clic sull'indicatore ★ e selezionare 'Aggiungi il filtro attuale ai prefe
         <translation>Come funziona FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Pochi passi, ciascuno con un pulsante che apre ciò di cui parla: non serve alcun modello di IA</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Cosa fa ogni sezione, le sezioni come pannelli di QGIS, dove stanno i pulsanti</translation>
@@ -24939,6 +24944,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Impostazioni comuni</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT compare o scompare al riavvio di QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

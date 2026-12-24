@@ -13314,6 +13314,11 @@ Klik paa ★-indikatoren og vaelg 'Tilfoej aktuelt filter til favoritter' for at
         <translation>Sådan fungerer FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Nogle få trin, hvert med en knap, der åbner det, det handler om: ingen AI-model nødvendig</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Hvad hver sektion gør, sektionerne som paneler i QGIS, hvor knapperne placeres</translation>
@@ -24939,6 +24944,11 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Almindelige indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT kommer eller forsvinder, når QGIS genstartes.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

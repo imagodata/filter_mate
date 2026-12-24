@@ -7,17 +7,20 @@ All notable changes to FilterMate will be documented in this file.
 - EXPORTING reads as the other sections: three cards, « Layers to export », « Format » and « Destination », where a
   column of icons and grey boxes stood. Each line has a check box, its name in words and its field beside or under it,
   the projection and the styles under the format. While there is nothing to export, « Export » is grey and says why. A
-  project that arranged the rows of EXPORTING keeps them, and they come back while the section is edited. The buttons
-  of the history panel are those of the rest of the dock.
+  project that arranged the rows of EXPORTING keeps them, and they come back while the section is edited. The projection
+  and the styles unticked stay unticked: Export turned them on again when their field held something. The buttons of the
+  history panel are those of the rest of the dock.
 - CONFIGURATION starts with the settings one looks for: the language, the theme, the layout, and the sections shown,
-  in a group that folds, applied at once. Under it, the first levels of the tree have names (« Buttons of EXPLORING »,
-  « Filters run by the servers ») where they showed their key (`EXPLORING tools`); the key stays in the tooltip, and
-  « Search a setting » finds one by its name, its key or its value.
+  in a group that folds, applied at once (AGENT comes or goes when QGIS restarts, and the group says so). Under it, the
+  first levels of the tree have names (« Buttons of EXPLORING », « Filters run by the servers ») where they showed their
+  key (`EXPLORING tools`); the key stays in the tooltip, and « Search a setting » finds one by its name, its key or its
+  value.
 - *How FilterMate works* is five numbered sentences, each with the button that opens what it speaks of: choose and
   filter, the panels and their ready duos, the panels window, EXPORTING, the settings. It was one long message per
   section, with nothing to click.
 - The language list offers the 34 languages FilterMate is translated in: twelve were missing (Arabic, Bulgarian,
-  Catalan, Czech, Greek, Hungarian, Japanese, Korean, Malay, Romanian, Thai, Ukrainian).
+  Catalan, Czech, Greek, Hungarian, Japanese, Korean, Malay, Romanian, Thai, Ukrainian). A language chosen while the list
+  says « As QGIS » is kept, the one QGIS shows included: the choice was lost.
 - The agent joins the right skill to a request written in German, Spanish, Italian or Portuguese: only French and
   English were read, and the model had to ask for it.
 - The skills of the agent are listed for people. After « / », each comes with its title in the language of the user,

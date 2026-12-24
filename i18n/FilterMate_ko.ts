@@ -13314,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMate 사용법</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>몇 단계로 되어 있으며, 각 단계의 버튼은 그 단계에서 말하는 것을 엽니다. AI 모델은 필요하지 않습니다</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>각 섹션의 기능, QGIS 패널로 쓰는 섹션, 버튼의 위치</translation>
@@ -24939,6 +24944,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>자주 쓰는 설정</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT는 QGIS를 다시 시작하면 나타나거나 사라집니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

@@ -13314,6 +13314,11 @@ Faceți clic pe indicatorul ★ și selectați 'Adăugați filtrul curent la fav
         <translation>Cum funcționează FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Câțiva pași, fiecare cu un buton care deschide lucrul despre care vorbește: nu este nevoie de niciun model de IA</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Ce face fiecare secțiune, secțiunile ca panouri ale QGIS, unde sunt butoanele</translation>
@@ -24939,6 +24944,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Setări uzuale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT apare sau dispare la repornirea QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

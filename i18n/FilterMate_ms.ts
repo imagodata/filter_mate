@@ -13314,6 +13314,11 @@ Klik penunjuk ★ dan pilih 'Tambah penapis semasa ke kegemaran' untuk menyimpan
         <translation>Cara FilterMate berfungsi</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Beberapa langkah, setiap satu dengan butang yang membuka apa yang diperkatakannya: tiada model AI diperlukan</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Fungsi setiap bahagian, bahagian sebagai panel QGIS, kedudukan butang</translation>
@@ -24939,6 +24944,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Tetapan biasa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT muncul atau hilang apabila QGIS dimulakan semula.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

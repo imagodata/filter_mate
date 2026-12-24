@@ -13314,6 +13314,11 @@ Haga clic en el indicador ★ y seleccione 'Añadir filtro actual a favoritos' p
         <translation>Cómo funciona FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Unos pocos pasos, cada uno con un botón que abre aquello de lo que habla: no hace falta ningún modelo de IA</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Qué hace cada sección, las secciones como paneles de QGIS, dónde están los botones</translation>
@@ -24939,6 +24944,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Ajustes habituales</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT aparece o desaparece al reiniciar QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

@@ -13314,6 +13314,11 @@ Birinchi sevimlingizni saqlash uchun ★ ko'rsatkichini bosing va 'Joriy filtrni
         <translation>FilterMate qanday ishlaydi</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Bir necha qadam, har birida u gapirgan joyni ochadigan tugma bor: AI modeli kerak emas</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Har bir bo'lim nima qiladi, bo'limlar QGIS panellari sifatida, tugmalar qayerda</translation>
@@ -24939,6 +24944,11 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>Asosiy sozlamalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT QGIS qayta ishga tushirilganda paydo bo‘ladi yoki yo‘qoladi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

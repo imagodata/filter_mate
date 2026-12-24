@@ -13314,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMate ทำงานอย่างไร</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>ไม่กี่ขั้นตอน แต่ละขั้นตอนมีปุ่มที่เปิดสิ่งที่ขั้นตอนนั้นพูดถึง ไม่ต้องใช้โมเดล AI</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>แต่ละส่วนทำอะไร ส่วนต่าง ๆ ในรูปแบบแผงของ QGIS ตำแหน่งของปุ่ม</translation>
@@ -24939,6 +24944,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/common_settings.py" line="2"/>
         <source>Common settings</source>
         <translation>การตั้งค่าทั่วไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT จะปรากฏหรือหายไปเมื่อรีสตาร์ต QGIS</translation>
     </message>
     <message>
         <location filename="../ui/widgets/common_settings.py" line="131"/>

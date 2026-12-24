@@ -124,6 +124,10 @@ class WelcomeTour:
                 opened = bool(sections.open_section(key, by_user=True)) or opened
         except Exception:
             logger.warning("Tour: %s was not opened", ", ".join(keys), exc_info=True)
+        off = [key.upper() for key in self.facts().off if key in keys] if not opened else []
+        if off and not self._chat.chat_busy():  # turned off since the tour was told: said, rather than nothing
+            self._chat.panel.add_text(_texts(", ".join(off))["off"])
+            self._chat.panel.end_answer()
         return opened
 
     def _ready_duos(self) -> bool:
@@ -138,9 +142,12 @@ class WelcomeTour:
             return False
 
     def _window(self) -> bool:
-        """The panels window, in front, with every panel of the project in it, as the button at the end of the row."""
+        """The panels window, in front, with every panel of the project in it, as the button at the end of the row.
+        No panel can be there (they were deleted since): the page that makes some."""
         panels = getattr(self._dock(), "_fm_panels", None)
         try:
+            if panels.window_holds_all() is None:
+                return self._ready_duos()
             panels.show_all_in_window()
             return True
         except Exception:
