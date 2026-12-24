@@ -238,7 +238,10 @@ def _assert_placed(boarded):
     margin = _board_module().PAGE_MARGIN
     width = board.page_width()  # as if its scroll bar showed: a bar that comes moves no tile
     columns = grid.columns_for(max(width, board.area.width() - 2 * margin))
-    assert board.shown_columns == columns and board.shown_cells == grid.shown(board._cells, columns)
+    kept = bool(board.window.grid_items)
+    assert board.shown_columns == columns and board.shown_cells == grid.shown(
+        board._cells, columns, grid.by_panel(board._cells, board._owners()) if kept else list(board._cells),
+        None if kept else board._asked)
     for name, cell in board.shown_cells.items():
         left, top, wide, high = grid.rect_of(cell, width, columns)
         assert _widget(boarded, name).geometry() == QtCore.QRect(margin + left, margin + top, wide, high), name
@@ -317,9 +320,14 @@ def test_the_page_is_laid_out_by_the_rules_each_panel_under_its_head(boarded):
     assert board._cells == _automatic(boarded)
     assert all(rows >= grid.least_of(grid.HEAD)[1] for rows in board._head_rows.values())
     assert _assert_placed(boarded) == grid.COLUMNS
-    order = grid.reading(board._cells)
+    order = grid.by_panel(board._cells)
     assert [name for name in order if grid.panel_of(name)] == [grid.head_of(key) for key in KEYS]
-    # Each panel under the one before, its head first; in it what chooses before what shows (the order of the zones)
+    # A list of values, a figure: side by side, each under its head; the panel with more than a row of widgets under
+    # them
+    first, second, third = (board._cells[grid.head_of(key)] for key in KEYS)
+    assert first[1] == second[1] and first[0] + first[2] == second[0] and second[0] + second[2] == grid.COLUMNS
+    assert board._cells["m2.w1"][:2] == (second[0], second[1] + second[3]) and third[:3:2] == (0, grid.COLUMNS)
+    # Panel after panel, its head first; in it what chooses before what shows (the order of the zones)
     for key, rows in (("module_m1", ["m1.w1"]), ("module_m2", ["m2.w1"]), ("module_m3", ["m3.w2", "m3.w1", "m3.w3"])):
         assert order[order.index(grid.head_of(key)) + 1:][:len(rows)] == rows
 
@@ -359,12 +367,12 @@ def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_o
     _flush()
     assert board.active and window.chosen_layout == "grid" and board._cells == cells  # the page of twelve kept
     assert _assert_placed(boarded) == grid.HALF
-    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    assert grid.reading(board.shown_cells) == grid.by_panel(cells)
     window.resize(600, 700)
     _flush()
     assert board.active and window.stack.currentWidget() is board.area  # never the columns again
     assert _assert_placed(boarded) == 1
-    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    assert grid.reading(board.shown_cells) == grid.by_panel(cells)
     assert all(cell[0] == 0 and cell[2] == 1 for cell in board.shown_cells.values())
     window.resize(1300, 700)
     _flush()
@@ -404,6 +412,127 @@ def test_a_page_kept_with_the_project_is_followed_a_tile_gone_left_out_a_new_one
 
 
 # --- lent and given back -------------------------------------------------------------------------------------------
+
+def test_the_figures_of_a_card_are_one_low_tile_each_its_own_while_the_page_is_edited(boarded):
+    """« Places 300 » and « Visits 1 212 » took two wide tiles almost empty (audit of 23/12/2026, D3)."""
+    window, board, tab = boarded.window, boarded.board, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", title, field=""), card=card) for number, title, card in (
+        (1, "Count", "In figures"), (2, "Total", "In figures"), (3, "Visits", "In figures"), (4, "Alone", ""))]
+    tab.set_module(module)
+    _flush()
+    names = ["m2.w1", "m2.w2", "m2.w3"]
+    assert board._groups == [names]
+    cells = board.shown_cells
+    assert [cells[name][2] for name in names] == [3] * 3  # on a page of 1300, two columns would cut them
+    window.resize(1500, 700)
+    _flush()
+    cells = board.shown_cells
+    assert [cells[name][2] for name in names] == [grid.FIGURE_BESIDE] * 3 and cells["m2.w4"][2] == 3
+    assert len({cells[name][1::2] for name in names}) == 1  # on the same rows
+    tiles = [board.tile(name) for name in names]
+    assert [tile.property("fm_joined") for tile in tiles] == ["first", "middle", "last"]
+    assert not board.tile("m2.w4").property("fm_joined")
+    assert [tile.geometry().right() + 1 for tile in tiles[:-1]] == [tile.x() for tile in tiles[1:]]  # no gap
+    assert board.tile("m2.w4").x() - tiles[-1].geometry().right() - 1 == grid.GAP
+    assert [name for name, _tile in board.jump_rows()][1:5] == ["Count", "Total", "Visits", "Alone"]
+    _edit(boarded)
+    assert not any(tile.property("fm_joined") for tile in tiles)
+    _assert_placed(boarded)
+    window.edit_button.click()
+    _flush()
+    assert [tile.property("fm_joined") for tile in tiles] == ["first", "middle", "last"]
+    # One of them moved away by the user: the others stay together
+    window.set_grid(grid.written(grid.moved(board._cells, "m2.w1", 0, 50)), by_user=True)
+    _flush()
+    assert [tile.property("fm_joined") for tile in tiles] == ["", "first", "last"]
+    # A size set in zones is that of the user: its group keeps the widths of its kind
+    window.set_grid({}, by_user=True)
+    window.set_adjustments({"tiles": {"m2.w2": {"span": 2}}})
+    _flush()
+    assert [board._cells[name][2] for name in names] == [3, 6, 3]
+
+
+def test_a_figure_in_a_narrow_tile_is_drawn_smaller_before_it_is_cut(boarded):
+    """Review of the lot: « 1 212 of 9 702 » lost its end in a tile of two columns, a number is no name to cut."""
+    label = importlib.import_module(PKG + ".ui.widgets.row_controls").FigureLabel("1 212 / 9 702")
+    large, small = label._fonts()
+    whole = label._needs(large, small)
+    assert label.sizeHint().width() >= whole and label._fitted(whole)[0] == large
+    for room in (whole - 1, int(whole * 0.8)):
+        number, beside = label._fitted(room)
+        assert label._needs(number, beside) <= room and beside == small
+        assert small.pointSizeF() <= number.pointSizeF() < large.pointSizeF()
+    number, _beside = label._fitted(10)  # no room at all: as small as the text beside it, then cut
+    assert number.pointSizeF() == pytest.approx(small.pointSizeF())
+
+
+def test_a_figure_whose_control_went_before_the_page_followed_its_panel_is_left_out_of_its_group(boarded):
+    """Review of the lot: the sizes asked between ``forget`` and ``sync`` named a tile that went (KeyError)."""
+    board, tab = boarded.board, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", "Count %d" % number, field=""), card="In figures")
+                      for number in (1, 2, 3)]
+    tab.set_module(module)
+    _flush()
+    assert board._groups == [["m2.w1", "m2.w2", "m2.w3"]]
+    lent = board._lent.pop("m2.w2")
+    assert "m2.w2" not in board.sizes() and board.sizes()["m2.w1"][0] == 3
+    board._lent["m2.w2"] = lent
+    board.forget("module_m2")
+    assert board._groups == [] and not any(name.startswith("m2.") for name in board.sizes())
+
+
+def test_a_widget_new_on_a_page_the_user_set_takes_the_rows_it_asks_for(boarded):
+    """Second review of the lot: it took those of the automatic page, where a list ends with its panel."""
+    kinds_of = [("a", [("a.p", "pick"), ("a.v", "values"), ("a.c", "chart")]), ("b", [("b.w", "pick")]),
+                ("c", [("c.w", "pick")])]
+    automatic = grid.arranged(kinds_of, sizes={"a.v": (3, 5), "a.c": (6, 20)})
+    assert automatic["a.v"][3] == 20
+    kept = {name: cell for name, cell in automatic.items() if name != "a.v"}
+    page = boarded.board._kept(kept, automatic, kinds_of, {panel: 2 for panel in "abc"}, set(), {"a.v": 5})
+    assert page["a.v"][3] == 5
+
+
+def test_a_double_click_on_an_edge_gives_the_automatic_width_of_the_page_as_wide_as_it_is_now(boarded):
+    """Second review of the lot: on a page the user set, that of the width the window had before."""
+    board, window, tab = boarded.board, boarded.window, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", "Count %d" % number, field=""), card="In figures")
+                      for number in (1, 2, 3)]
+    tab.set_module(module)
+    window.resize(1300, 800)
+    _flush()
+    _edit(boarded)
+    window.set_grid(grid.written(grid.sized(board._cells, "m2.w1", 5, 6)), by_user=True)
+    _flush()
+    assert board._auto_cells["m2.w1"][2] == 3 and board._cells["m2.w1"][2] == 5
+    window.resize(1800, 800)
+    _flush()
+    board.automatic_size("m2.w1", 1)
+    assert board._cells["m2.w1"][2] == grid.FIGURE_BESIDE == 2
+
+
+def test_the_map_shown_on_a_page_the_user_set_cuts_no_head(boarded):
+    """Review of the lot: a head that began at the fourth column was left two columns beside the map, away from its
+    widgets. The map then takes the whole width, over a page that stays as it was set."""
+    board = boarded.board
+    kinds_of = [("a", [("a.w", "values")]), ("b", [("b.w", "values"), ("b.v", "values")])]
+    kept = {"head:a": (0, 0, 4, 2), "a.w": (0, 2, 4, 6), "head:b": (4, 0, 8, 2), "b.w": (4, 2, 4, 6),
+            "b.v": (8, 2, 4, 6)}
+    automatic = grid.arranged(kinds_of, True)
+    heads = {"a": 2, "b": 2}
+    page = board._kept(kept, automatic, kinds_of, heads, set(), {})
+    high = grid.size_of(grid.MAP)[1]
+    assert page.pop(grid.MAP) == (0, 0, grid.COLUMNS, high)
+    assert page == {name: (x, y + high, wide, rows) for name, (x, y, wide, rows) in kept.items()}
+    # A head as wide as the page is only narrower beside it: the map at the top right
+    whole = {"head:a": (0, 0, 12, 2), "a.w": (0, 2, 4, 6), "head:b": (0, 8, 12, 2), "b.w": (0, 10, 4, 6),
+             "b.v": (4, 10, 4, 6)}
+    page = board._kept(whole, automatic, kinds_of, heads, set(), {})
+    assert page[grid.MAP] == (6, 0, 6, high) and page["head:a"] == (0, 0, 6, 2) and page["head:b"][2] == 6
+    assert all(page[grid.head_of(panel)][2] >= grid.least_of(grid.HEAD)[0] for panel in heads)
+
 
 def test_the_figure_is_larger_in_its_tile_and_as_it_was_back_in_its_row(boarded):
     value = _view(boarded.tabs["m2"], "m2.w1")[1].value
@@ -771,6 +900,19 @@ def _head_wide(boarded, key, columns):
     _flush()
 
 
+def _one_under_the_other(boarded):
+    """The page kept with the head of each panel on a row of its own."""
+    board, cells, row = boarded.board, {}, 0
+    for key, rows in board._panels:
+        for name, x in [(grid.head_of(key), 0)] + [(name, 3 * index) for index, (name, _kind) in enumerate(rows)]:
+            _x, _y, wide, high = board._cells[name]
+            cells[name] = (0, row, grid.COLUMNS, high) if grid.panel_of(name) else (x, row, 3, high)
+            row += high if grid.panel_of(name) else 0
+        row = grid.rows_of(cells)
+    boarded.window.set_grid(grid.written(cells), by_user=True)
+    _flush()
+
+
 def test_filtered_by_takes_no_room_from_the_buttons_of_the_margin_of_a_head(boarded):
     """Review of 24/12/2026: the chip counted as a button of the head, the buttons of its margin went under its name
     when it came, and the page grew by a line each time another panel filtered its layers."""
@@ -879,8 +1021,8 @@ def test_a_head_too_narrow_for_the_buttons_beside_its_name_takes_them_on_a_line_
 
 
 def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_none_cut(boarded):
-    """Three columns shown as two of six, a panel with every button (a point cloud has ten): under its name, its
-    buttons on as many lines as its width needs, each a row of the page; back on one line once the head is wide."""
+    """Three columns of the narrowest page of twelve, a panel with every button (a point cloud has ten): under its
+    name, its buttons on as many lines as its width needs, each a row of the page; back on one line once the head is wide."""
     window, board, tabs = boarded.window, boarded.board, boarded.tabs
     _duo(boarded)
     tabs["m1"].set_margin(True)
@@ -888,11 +1030,12 @@ def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_no
     head, margin, name = board.head("module_m1"), tabs["m1"].actions, grid.head_of("module_m1")
     margin.set_tools(margin.buttons)
     _flush()
-    window.resize(800, 700)
+    window.resize(1125, 700)
     _flush()
+    _one_under_the_other(boarded)
     _head_wide(boarded, "module_m1", 3)
     one_line = margin.line_width()
-    assert board.shown_columns == grid.HALF and board.shown_cells[name][2] == 2
+    assert board.shown_columns == grid.COLUMNS and board.shown_cells[name][2] == 3
     assert head.below.indexOf(margin) >= 0 and head.width() - 14 < one_line  # its contents margins: 10 and 4
     shown = [button for button in margin.buttons.values() if button.isVisible()]
     assert len(shown) == 11 and margin.height() == 2 * 22 + 2 and margin.width() < one_line
@@ -912,10 +1055,11 @@ def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_no
         button.y() for button in shown} == {0}
 
 
-def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded):
+def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded, monkeypatch):
     """Review: a layout disabled while the buttons were on more lines dropped the request of a change of them; enabled
     again on one line, it laid nothing out until the next resize, More left under the line, out of the margin."""
     window, tabs = boarded.window, boarded.tabs
+    monkeypatch.setattr(grid, "WIDE_FROM", 700)  # twelve columns in a narrow window: a head of three is narrow
     _duo(boarded)
     tabs["m1"].set_margin(True)
     _flush()
@@ -924,6 +1068,7 @@ def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded):
     margin.set_tools(every)
     window.resize(800, 700)
     _flush()
+    _one_under_the_other(boarded)
     _head_wide(boarded, "module_m1", 3)
     assert margin.height() == 2 * 22 + 2
     margin.set_tools(every[:-1])  # one less, still on two lines (a layer of the panel changed)

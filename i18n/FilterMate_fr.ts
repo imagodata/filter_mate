@@ -22169,6 +22169,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <translation>{} (moyenne)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (nombre)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} par {}</translation>
     </message>

@@ -22259,6 +22259,11 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <translation>{} (media)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (numero)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>

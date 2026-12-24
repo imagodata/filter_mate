@@ -22259,6 +22259,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>{} (keskiarvo)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (lukumäärä)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>

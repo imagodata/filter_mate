@@ -175,19 +175,20 @@ def zones_of(name, spans):
 
 
 def arranged(board, zone=None, key=None):
-    """The widgets on the page of the window as it is read (from the top, each row from the left): of the panel
+    """The widgets on the page of the window as it is read (panel by panel, each row from the left): of the panel
     ``key``, or of them all; of ``zone`` only (« figures », « rail »: what chooses, « tiles »: what shows), or all."""
     from filter_mate.core.modules.panels_window import zone_of
-    from filter_mate.core.modules.window_grid import reading
+    from filter_mate.core.modules.window_grid import by_panel
     lent = board._lent
-    return [name for name in reading(board.shown_cells) if name in lent
+    return [name for name in by_panel(board.shown_cells) if name in lent
             and (key is None or lent[name].member == key) and (zone is None or zone_of(lent[name].kind) == zone)]
 
 
 def page_read(board):
-    """The page of the window as it is read, but the map: the heads of the panels (``head:<panel>``) and the widgets."""
-    from filter_mate.core.modules.window_grid import reading
-    return [name for name in reading(board.shown_cells) if name != "map"]
+    """The page of the window as it is read, panel by panel, but the map: the heads of the panels (``head:<panel>``) and
+    the widgets."""
+    from filter_mate.core.modules.window_grid import by_panel
+    return [name for name in by_panel(board.shown_cells) if name != "map"]
 
 
 def page_order(holder):
@@ -2383,7 +2384,7 @@ def adjust_checks(scope):
     modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Kept count"))
     settle(1000)
     added = row_id(mixed, "Kept count")
-    read = window_grid.reading(board.shown_cells)
+    read = window_grid.by_panel(board.shown_cells)
     mates = [window_grid.head_of(m_key)] + [row for row, lent in board._lent.items()
                                             if lent.member == m_key and row != added]
     check("a widget added to a page set: a tile after those of its panel, the page set as it was",

@@ -311,10 +311,231 @@ def test_the_widgets_of_a_panel_come_as_the_zones_ordered_them():
 
 def test_the_map_is_at_the_top_right_and_the_heads_as_wide_as_what_is_left():
     assert grid.arranged(PANELS, with_map=True) == {
-        MAP: (6, 0, 6, 16), "head:m1": (0, 0, 6, 2), "m1.w2": (0, 2, 3, 4), "m1.w3": (3, 2, 3, 12),
+        MAP: (6, 0, 6, 26), "head:m1": (0, 0, 6, 2), "m1.w2": (0, 2, 3, 4), "m1.w3": (3, 2, 3, 12),
         "m1.w1": (0, 14, 6, 12), "head:m2": (0, 26, 12, 2), "m2.w1": (0, 28, 6, 12)}
     assert grid.arranged([], with_map=True) == {MAP: (6, 0, 6, 16)}
     assert grid.arranged([]) == {}
+
+
+SHORT = [("m1", [("m1.w1", "pick")]), ("m2", [("m2.w1", "stat"), ("m2.w2", "pick")]), ("m3", [("m3.w1", "chart")])]
+
+
+def test_panels_whose_widgets_make_one_row_stand_side_by_side():
+    """A panel of one drop-down list left the rest of its row empty (audit of 23/12/2026, D4)."""
+    # Their heads share what their widgets leave, the last one ends at the edge of the page; the third panel does not
+    # fit beside them
+    assert grid.arranged(SHORT) == {
+        "head:m1": (0, 0, 4, 2), "m1.w1": (0, 2, 3, 4), "head:m2": (4, 0, 8, 2), "m2.w1": (4, 2, 3, 4),
+        "m2.w2": (7, 2, 3, 4), "head:m3": (0, 6, 12, 2), "m3.w1": (0, 8, 6, 12)}
+
+
+def test_a_panel_with_no_widget_or_more_than_a_row_of_them_has_its_row_for_itself():
+    for rows in ([], [("m0.w1", "chart"), ("m0.w2", "chart"), ("m0.w3", "stat")]):
+        page = grid.arranged([("m0", rows), SHORT[0], SHORT[2]])
+        assert page["head:m0"][:3] == (0, 0, 12), rows
+    three = grid.arranged([(panel, [(panel + ".w", "pick")]) for panel in ("a", "b", "c", "d", "e")])
+    assert [three["head:" + panel][:3] for panel in "abcde"] == [
+        (0, 0, 3), (3, 0, 3), (6, 0, 3), (9, 0, 3), (0, 6, 12)]
+
+
+def test_the_head_of_a_panel_that_takes_more_rows_moves_nothing_of_the_one_beside_it():
+    at_rest, chosen = grid.arranged(SHORT), grid.arranged(SHORT, sizes={"head:m1": (3, 5)})
+    assert chosen["head:m1"][3] == 5 and chosen["m1.w1"][1] == 5
+    assert all(chosen[name] == at_rest[name] for name in ("head:m2", "m2.w1", "m2.w2"))
+
+
+def test_panels_side_by_side_start_under_the_whole_of_those_before_never_beside_a_widget_of_them():
+    panels = [("c", [("c.w", "pick")]), ("d", [("d.w", "pick")])]
+    for before in ([("a", [("a.w", "pick")]), ("b", [("b.w1", "results"), ("b.w2", "values")])],  # one low, one high
+                   [("a", [("a.w1", "values"), ("a.w2", "results"), ("a.w3", "stat"), ("a.w4", "chart")])]):
+        page = grid.arranged(before + panels)
+        foot = max(y + high for name, (_x, y, _wide, high) in page.items() if not name.endswith(("c", "d", "c.w", "d.w")))
+        assert page["head:c"][1] == page["head:d"][1] == foot and grid.settled(page) == page
+        assert grid.by_panel(page)[-4:] == ["head:c", "c.w", "head:d", "d.w"]
+
+
+def test_beside_the_map_the_widgets_of_a_panel_stay_under_its_head_then_take_the_whole_width_under_it():
+    """« Open » stood alone under the map, away from its panel (audit of 23/12/2026, D4)."""
+    sizes = {"n1": (2, 5), "n2": (2, 5), "q": (3, 7), "l": (3, 7), "open": (3, 5), "types": (6, 11)}
+    rows = [("n1", "stat"), ("n2", "stat"), ("q", "pick"), ("l", "pick"), ("open", "pick"), ("types", "chart")]
+    page = grid.arranged([("m1", rows)], True, (), sizes)
+    assert page["open"] == (0, 14, 3, 5)
+    assert page["types"] == (0, 19, 6, 11) and page[MAP] == (6, 0, 6, 19)  # the map ends with the tiles before
+    page = grid.arranged([("m1", rows + [("more", "chart"), ("last", "chart")])], True, (), dict(sizes, more=(6, 11)))
+    assert page["more"] == (6, 19, 6, 11) and page["last"][0] == 0  # under the map, the whole width
+    # A map as high as MOST_MAP at most
+    tall = grid.arranged([("m1", [("a", "chart"), ("b", "chart"), ("c", "chart")])], True, (),
+                         {"a": (6, 10), "b": (6, 40)})
+    assert tall[MAP][3] == grid.MOST_MAP
+
+
+def test_beside_the_map_two_short_panels_stand_side_by_side_too():
+    page = grid.arranged(SHORT[:1] + [("m2", [("m2.w1", "pick")])], True)
+    assert page == {MAP: (6, 0, 6, 16), "head:m1": (0, 0, 3, 2), "m1.w1": (0, 2, 3, 4), "head:m2": (3, 0, 3, 2),
+                    "m2.w1": (3, 2, 3, 4)}
+
+
+def test_the_page_is_read_panel_by_panel_the_map_with_the_first():
+    page = grid.arranged(SHORT[:1] + [("m2", [("m2.w1", "pick")])], True)
+    assert grid.by_panel(page) == ["head:m1", MAP, "m1.w1", "head:m2", "m2.w1"]
+    assert grid.reading(page) == ["head:m1", "head:m2", MAP, "m1.w1", "m2.w1"]
+    assert grid.by_panel({"a": (0, 0, 3, 2), "head:m1": (0, 2, 12, 2), "b": (0, 4, 3, 2)}) == ["a", "head:m1", "b"]
+    assert grid.by_panel({}) == []
+
+
+def test_in_a_narrow_window_panels_side_by_side_come_one_under_the_other():
+    page = grid.arranged(SHORT)
+    for columns in (6, 1):
+        narrow = grid.flowed(page, columns)
+        assert grid.reading(narrow) == ["head:m1", "m1.w1", "head:m2", "m2.w1", "m2.w2", "head:m3", "m3.w1"]
+        assert all(narrow["head:m%d" % number][2] == columns for number in (1, 2, 3))
+    # Two figures beside each other: never one column of six each
+    assert grid.flowed({"a": (0, 0, 2, 4), "b": (2, 0, 2, 4)}, 6) == {"a": (0, 0, 2, 4), "b": (2, 0, 2, 4)}
+
+
+PAIRS = [(panel, [(panel + ".w", "values"), (panel + ".x", "values")]) for panel in "abcdef"]
+
+
+def _of_heads(page, panels):
+    return {panel: page[grid.head_of(panel)][::2] for panel, _rows in panels}  # their column and their width
+
+
+@pytest.mark.parametrize("panel", "abcdef")
+def test_a_band_that_shows_and_a_list_that_grows_leave_every_panel_beside_the_one_it_was_beside(panel):
+    """Review of the lot: with a criterion of the first panel applied, those under it went one under the other, the
+    page half as high again."""
+    at_rest = grid.arranged(PAIRS)
+    assert _of_heads(at_rest, PAIRS) == {"a": (0, 6), "b": (6, 6), "c": (0, 6), "d": (6, 6), "e": (0, 6), "f": (6, 6)}
+    for more in ({"head:" + panel: (3, 5)}, {panel + ".w": (3, 15)}, {panel + ".x": (3, 4)}):
+        page = grid.arranged(PAIRS, sizes=more)
+        assert _of_heads(page, PAIRS) == _of_heads(at_rest, PAIRS), more
+        assert grid.settled(page) == page and grid.rows_of(page) <= grid.rows_of(at_rest) + 3
+        column = page["head:" + panel][0]
+        assert {name: cell for name, cell in page.items() if cell[0] < 6 and column == 6 or cell[0] >= 6 > column} == {
+            name: cell for name, cell in at_rest.items() if cell[0] < 6 and column == 6 or cell[0] >= 6 > column}
+
+
+def test_the_list_above_a_panel_is_made_to_end_with_its_own_never_a_figure():
+    two = [("c", [("c.w", "pick")]), ("d", [("d.w", "pick")])]
+    page = grid.arranged([("a", [("a.w1", "values"), ("a.w2", "values"), ("a.w3", "chart")])] + two,
+                         sizes={"a.w1": (3, 5), "a.w2": (3, 6), "a.w3": (6, 14)})
+    assert page["a.w1"] == (0, 2, 3, 5) and page["a.w2"] == (3, 2, 3, 14) and page["a.w3"] == (6, 2, 6, 14)
+    assert page["head:c"] == (0, 16, 6, 2) and page["head:d"] == (6, 16, 6, 2)
+    # Two figures beside a chart: made as high as it, they would be two empty tiles
+    page = grid.arranged([("a", [("a.w1", "stat"), ("a.w2", "stat"), ("a.w3", "chart")])] + two)
+    assert page["a.w1"][3] == page["a.w2"][3] == 4 and page["head:c"][2] != 6
+    # A list folded by the user stays folded
+    page = grid.arranged([("a", [("a.w1", "values"), ("a.w2", "chart")])] + two, sizes={"a.w1": (3, 2)})
+    assert page["a.w1"][3] == 2
+
+
+@pytest.mark.parametrize("who", ["a.1", "a.2", "a.3"])
+def test_a_line_more_under_a_figure_or_a_list_leaves_the_panels_under_it_side_by_side(who):
+    """Second review of the lot: « selected / total » under a figure, an error under a drop-down list, and the two
+    panels under them went one under the other: the page half as high again at each selection on the map."""
+    panels = [("a", [("a.1", "stat"), ("a.2", "period"), ("a.3", "pick")]), ("b", [("b.w", "chart")]),
+              ("c", [("c.w", "values")])]
+    at_rest = grid.arranged(panels)
+    assert _of_heads(at_rest, panels) == {"a": (0, 12), "b": (0, 7), "c": (7, 5)}
+    for more in (1, 2, 5):
+        page = grid.arranged(panels, sizes={who: (3, 4 + more)})
+        assert _of_heads(page, panels) == _of_heads(at_rest, panels)
+        assert {page["a.%d" % number][3] for number in (1, 2, 3)} == {4 + more}  # a row ends on one line
+        assert page["head:b"][1] == page["head:c"][1] == at_rest["head:b"][1] + more
+    # One folded by the user stays folded; those of a row above the last keep their height
+    page = grid.arranged(panels[:1], sizes={"a.1": (3, 6), "a.3": (3, 2)})
+    assert (page["a.1"][3], page["a.2"][3], page["a.3"][3]) == (6, 6, 2)
+    five = [("a", [("a.%d" % number, "pick") for number in range(5)])]
+    page = grid.arranged(five, sizes={"a.2": (3, 5)})
+    assert page["a.4"][1] > 0 and page["a.1"][3] == page["a.3"][3] == 4
+
+
+def test_a_list_is_never_made_to_end_with_the_panel_beside_its_own():
+    """Second review of the lot: three values made as high as the long record of the panel beside, nearly empty."""
+    panels = [("a", [("a.v", "values")]), ("b", [("b.p", "pick"), ("b.r", "record")]), ("c", [("c.w", "record")]),
+              ("d", [("d.w", "pick")])]
+    page = grid.arranged(panels, sizes={"a.v": (3, 5), "b.r": (4, 20)})
+    assert page["a.v"][3] == 5 and page["b.r"][3] == 20
+    # Whichever of the two panels above is the lowest, those under them stand at the same place
+    other = grid.arranged(panels, sizes={"a.v": (3, 20), "b.r": (4, 5)})
+    assert _of_heads(page, panels) == _of_heads(other, panels)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_who_stands_beside_whom_is_never_by_the_height_of_a_tile(seed):
+    rng = random.Random(seed)
+    names = ["stat", "pick", "period", "values", "range", "chart", "spatial", "record"]
+    panels = []
+    for number in range(rng.randrange(2, 7)):
+        rows = [("m%d.w%d" % (number, row), rng.choice(names)) for row in range(rng.randrange(1, 4))]
+        while sum(grid.size_of(kind)[0] for _name, kind in rows) > grid.COLUMNS:
+            rows.pop()
+        panels.append(("m%d" % number, rows))
+    pages = []
+    for _ in range(6):
+        sizes = {name: (grid.size_of(kind)[0], rng.randrange(3, 20)) for _panel, rows in panels for name, kind in rows}
+        sizes.update({grid.head_of(panel): (3, rng.randrange(2, 7)) for panel, _rows in panels})
+        page = grid.arranged(panels, sizes=sizes)
+        assert sound(page) and grid.settled(page) == page
+        for panel, rows in panels:  # none past the foot of its own panel
+            foot = max(page[name][1] + max(sizes[name][1], 0) for name, _kind in rows)
+            assert all(page[name][1] + page[name][3] <= foot for name, _kind in rows)
+        pages.append(_of_heads(page, panels))
+    assert all(page == pages[0] for page in pages)
+
+
+def test_in_six_columns_the_width_of_a_head_never_comes_from_its_height():
+    """Review of the lot, blocking: a head with another beside it by its height took its row, was lower there, was no
+    longer beside it, was narrow again: the page was laid out again and again, 342 times a second."""
+    panels = [("a", [("a.w", "stat")]), ("b", [("b.w", "pick")]), ("c", [("c.w", "pick"), ("c.x", "pick")])]
+    for with_map in (False, True):
+        for columns in (6, 1):
+            for who in "abc":
+                wide = set()
+                for rows in range(2, 9):
+                    sizes = {grid.head_of(who): (3, rows)}
+                    page = grid.arranged(panels, with_map, sizes=sizes)
+                    narrow = grid.flowed(page, columns, list(page), {name: size[1] for name, size in sizes.items()})
+                    assert sound(narrow, columns) and list(narrow) == list(page)
+                    wide.add(narrow[grid.head_of(who)][2])
+                assert len(wide) == 1 and (with_map or wide == {columns})
+
+
+def test_in_six_columns_the_map_stays_at_the_top_right_as_high_as_it_asks():
+    page = grid.arranged(SHORT, True, sizes={"m3.w1": (6, 30)})
+    asked = {MAP: grid.size_of(MAP)[1]}
+    narrow = grid.flowed(page, 6, list(page), asked)
+    assert narrow[MAP] == (3, 0, 3, 16) and narrow["head:m1"] == (0, 0, 3, 2)
+    one = grid.flowed(page, 1, list(page), asked)
+    assert one[MAP] == (0, 2, 1, 16) and one["head:m1"] == (0, 0, 1, 2)  # after the name of the first panel
+    # A map the user put elsewhere goes where the page is read
+    kept = {"head:m1": (0, 0, 12, 2), "m1.w1": (0, 2, 6, 6), MAP: (6, 2, 6, 20)}
+    assert grid.flowed(kept, 6) == {"head:m1": (0, 0, 6, 2), "m1.w1": (0, 2, 3, 6), MAP: (3, 2, 3, 20)}
+
+
+def test_the_map_ends_with_the_panels_beside_it_whatever_comes_next():
+    beside = [("m1", [("a", "values"), ("b", "values")])]
+    sizes = {"a": (3, 12), "b": (3, 20)}
+    for after in ([], [("m2", [("c", "chart"), ("d", "results")])], [("m2", [("c", "pick")]), ("m3", [("d", "pick")])]):
+        page = grid.arranged(beside + after, True, sizes=sizes)
+        assert page[MAP] == (6, 0, 6, 22), after
+        assert grid.settled(page) == page
+
+
+def test_a_widget_is_read_with_its_own_panel_when_its_head_is_narrower_than_what_it_heads():
+    page = {"head:z": (0, 0, 12, 2), "z.w": (0, 2, 3, 4), "head:a": (0, 6, 3, 2), "a.w": (0, 8, 3, 4),
+            "a.x": (3, 8, 3, 4), "head:b": (6, 6, 6, 2), "b.w": (6, 8, 3, 4)}
+    owners = {"z.w": "z", "a.w": "a", "a.x": "a", "b.w": "b"}
+    assert grid.by_panel(page, owners) == ["head:z", "z.w", "head:a", "a.w", "a.x", "head:b", "b.w"]
+    # Put by the user under the head of another panel: read there
+    page["a.x"] = (9, 8, 3, 4)
+    assert grid.by_panel(page, owners)[-3:] == ["head:b", "b.w", "a.x"]
+
+
+def test_a_figure_beside_others_takes_two_columns_only_where_they_show_it_whole():
+    assert grid.figure_columns(grid.FIGURES_FROM) == grid.FIGURE_BESIDE == 2
+    assert grid.figure_columns(grid.FIGURES_FROM - 1) == grid.size_of("stat")[0] == 3
+    assert grid.pitch(grid.FIGURES_FROM) * 2 - grid.GAP >= 220
 
 
 def test_a_size_given_replaces_that_of_the_kind():
@@ -344,12 +565,14 @@ def test_the_page_with_nothing_set_is_sound_and_holds_every_widget(seed):
         names_only = [name for name in ordered if isinstance(name, str)]  # what is no name is left out of the order
         read = [name for panel, rows in panels
                 for name in ["head:" + panel] + [widget for widget, _zone in panels_window.half_rows(rows, names_only)]]
-        assert [name for name in grid.reading(page) if name != MAP] == read  # the page is read in that order
+        assert [name for name in page if name != MAP] == read  # in the order the page is read
         assert sound(page, columns)
         assert grid.settled(page, None, columns) == page
         for narrow in (6, 1):
-            flowed = grid.flowed(page, narrow) if columns == 12 else page
-            assert [name for name in grid.reading(flowed) if name != MAP] == read
+            if columns == 12:
+                flowed = grid.flowed(page, narrow, list(page))
+                assert [name for name in grid.reading(flowed) if name != MAP] == read
+                assert sound(flowed, narrow) and [name for name in flowed if name != MAP] == read
 
 
 # --- what the zones give -----------------------------------------------------------------------------------------
