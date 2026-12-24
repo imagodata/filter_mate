@@ -151,6 +151,12 @@ def test_a_count_cut_by_the_budget_is_not_tried_again_until_the_file_changes(tmp
     layer = _layer(path, 1500)
     assert counts.exact_feature_count(layer) is None and counts.exact_feature_count(layer) is None
     assert _Cut.opened == 1  # the file is opened once, not at every call
+    # Tried once more a while later (a disk cold at the first count), then no more
+    now = [counts._clock() + counts.RETRY_AFTER]
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    assert counts.exact_feature_count(layer) is None and _Cut.opened == 2
+    now[0] += 10 * counts.RETRY_AFTER
+    assert counts.exact_feature_count(layer) is None and _Cut.opened == 2
     # The file changes: counted again (here with a connection that answers).
     monkeypatch.setattr(counts.sqlite3, "connect", real)
     database = sqlite3.connect(path)
@@ -195,3 +201,77 @@ def test_a_path_the_system_refuses_gives_no_number(tmp_path, monkeypatch):
     counts._CACHE.clear()
     monkeypatch.setattr(counts, "pathname2url", lambda path: (_ for _ in ()).throw(OSError("Bad path")))
     assert counts.exact_feature_count(_layer(path, 1500)) is None
+
+
+def test_a_count_that_failed_on_a_cold_disk_is_told_once_tried_again(tmp_path, monkeypatch):
+    """The first count of a table cut by its budget (a cold disk) left the layer without a number for the whole session,
+    out of the band and the map of the panels (review of #180): tried again ``RETRY_AFTER`` seconds later, it is told,
+    and nothing is tried before."""
+    path = str(tmp_path / "cold.gpkg")
+    _gpkg(path, 1500, holes=[7])
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    _Cut.opened = 0
+    real = sqlite3.connect
+    monkeypatch.setattr(counts.sqlite3, "connect", lambda *a, **k: _Cut(real(*a, **k)))
+    layer = _layer(path, 1500)
+    now = [1000.0]
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    assert counts.exact_feature_count(layer) is None
+    monkeypatch.setattr(counts.sqlite3, "connect", real)  # warm now
+    now[0] += counts.RETRY_AFTER - 1
+    assert counts.exact_feature_count(layer) is None  # not yet
+    now[0] += 1
+    assert counts.exact_feature_count(layer) == 1499
+    assert counts.exact_feature_count(layer) == 1499  # kept
+
+
+def _rewrite(path, fid):
+    """QGIS writes the file (a filter set, a feature deleted): another state of it."""
+    with sqlite3.connect(path) as database:
+        database.execute("DELETE FROM troncon WHERE fid = ?", (fid,))
+
+
+def test_a_table_a_second_try_could_not_count_gets_one_try_in_the_next_states_of_its_file(tmp_path, monkeypatch):
+    """Too big for the budget even on a warm disk: the next states of its file (QGIS writes it when a filter is set)
+    try it once, not twice (review of the retry); counted again some day, it gets its second try back."""
+    path = str(tmp_path / "big.gpkg")
+    _gpkg(path, 1500, holes=[7])
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    counts._SLOW.clear()
+    _Cut.opened = 0
+    real = sqlite3.connect
+    # The counts are cut (they open the file read only, by an URI); the writes of QGIS are not
+    monkeypatch.setattr(counts.sqlite3, "connect", lambda *a, **k: _Cut(real(*a, **k)) if a and a[0].startswith(
+        "file:") else real(*a, **k))
+    now = [1000.0]
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    assert counts.exact_feature_count(_layer(path, 1500)) is None
+    now[0] += counts.RETRY_AFTER
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 2
+    _rewrite(path, 8)
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 3
+    now[0] += counts.RETRY_AFTER
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 3
+    monkeypatch.setattr(counts.sqlite3, "connect", real)  # counted at last
+    _rewrite(path, 9)
+    assert counts.exact_feature_count(_layer(path, 1500)) == 1497 and not counts._SLOW
+
+
+def test_a_second_try_that_could_not_be_made_is_spent_all_the_same(tmp_path, monkeypatch):
+    """The table no longer read at the second try (``_NOT_TRIED``): not tried again at each call from then on."""
+    path = str(tmp_path / "odd.gpkg")
+    _gpkg(path, 1500)
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    counts._SLOW.clear()
+    answers, calls, now = [None, counts._NOT_TRIED], [], [1000.0]
+    monkeypatch.setattr(counts, "_count_rows", lambda *a: calls.append(a) or answers.pop(0))
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    layer = _layer(path, 1500)
+    assert counts.exact_feature_count(layer) is None
+    now[0] += counts.RETRY_AFTER
+    assert counts.exact_feature_count(layer) is None and len(calls) == 2
+    now[0] += 10 * counts.RETRY_AFTER
+    assert counts.exact_feature_count(layer) is None and len(calls) == 2

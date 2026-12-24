@@ -421,6 +421,32 @@ def test_what_postgresql_estimates_is_said_so_in_the_layers_to_filter(monkeypatc
         assert targets.TargetCounts.total(counts) == said
 
 
+def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(monkeypatch):
+    """A table counted on a cold disk ran out of its budget: the layers to filter asked nothing more in that state of the
+    layer, so it stayed without a number for the whole session (review of the retry of ``_whole_table``). Asked once more
+    ``RETRY_AFTER`` seconds later, then no more; a layer QGIS does not count is not asked again."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    asked, answers, now = [], {"big": [None, 150_000], "far": [None, None]}, [100.0]
+    monkeypatch.setattr(targets.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.id() == "wfs" else 150_000)
+    monkeypatch.setattr(feature_count, "exact_feature_count",
+                        lambda layer, budget=None: asked.append(layer.id()) or answers[layer.id()].pop(0))
+
+    def layer(name):
+        return types.SimpleNamespace(id=lambda: name, source=lambda: name + ".gpkg", isModified=lambda: False)
+    layers = [layer("big"), layer("far"), layer("wfs")]
+    shown = targets.ShownCounts()
+    assert shown.of(layers) == {"big": None, "far": None, "wfs": None} and asked == ["big", "far"]
+    now[0] += feature_count.RETRY_AFTER - 1
+    assert shown.of(layers)["big"] is None and asked == ["big", "far"]  # not yet
+    now[0] += 1
+    assert shown.of(layers) == {"big": 150_000, "far": None, "wfs": None} and asked == ["big", "far"] * 2
+    now[0] += 10 * feature_count.RETRY_AFTER
+    assert shown.of(layers)["big"] == 150_000 and asked == ["big", "far"] * 2  # once only
+
+
 def test_a_word_says_what_it_does_to_the_filter_there_is():
     phrase = native_filtering.FilteringCards.phrase
     assert phrase("refine", filtered=False) == phrase("replace", filtered=False) != phrase("replace")
