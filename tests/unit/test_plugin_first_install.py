@@ -68,7 +68,8 @@ def profile(tmp_path):
             iface=MagicMock(), pluginIsActive=False, app=None, plugin_dir=str(tmp_path), tr=lambda message: message,
             WHATS_NEW_VERSION=state.version, FIRST_OPENING_KEY=state.pending, onClosePlugin=MagicMock(),
             _show_whats_new=MagicMock(return_value=False), _show_discord_welcome=MagicMock(),
-            _init_extensions_dockwidget_ui=MagicMock(), setup_with_agent=MagicMock())
+            _init_extensions_dockwidget_ui=MagicMock(), setup_with_agent=MagicMock(),
+            _note_invalid_features=MagicMock(return_value=False))
         for name in _NAMES:
             setattr(made, name, types.MethodType(namespace[name], made))
         made._note_first_install()  # the constructor

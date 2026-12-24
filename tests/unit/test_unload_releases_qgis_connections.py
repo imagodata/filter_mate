@@ -134,7 +134,7 @@ def test_cleanup_thaws_the_canvas_a_canceled_filter_froze():
 def test_the_dependency_check_replaces_only_its_own_message():
     """2026-10-17 review: messages were removed by a match on the layer names; only FilterMate's go."""
     source = (ROOT / "filter_mate.py").read_text(encoding="utf-8")
-    body = source[source.index("    def _install_message_filter(self):"):source.index("    def _check_geometry_validation_settings")]
+    body = source[source.index("    def _install_message_filter(self):"):source.index("    def _note_invalid_features")]
     assert ".clearWidgets()" not in body and "remove_message_bar_items" not in body
     assert "bar.popWidget(previous)" in body and "self._dependency_message_item = bar.pushWidget(" in body
 
