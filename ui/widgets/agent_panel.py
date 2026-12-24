@@ -406,6 +406,7 @@ class AgentInput(QPlainTextEdit):
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_family: Callable[[str], str] = lambda name: ""  # the heading a skill is listed under after a lone "/"
+        self.skill_titled: Callable[[Any], bool] = lambda chosen: True  # whether its line says what it is (``matching``)
         # (name, what it does, the editable request it writes): the commands of the panel, offered with the skills. The
         # Designer workspace had four buttons for them (5.1.4).
         self.commands: Sequence[tuple] = ()
@@ -423,6 +424,7 @@ class AgentInput(QPlainTextEdit):
         self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self.completer.popup().installEventFilter(self)  # after that of the completer: this one is asked first
         self._mention_rows: list = []  # (label shown, text written) of the "@" popup, in its order
         self.completer.activated[QModelIndex].connect(self._insert_row)
         self.textChanged.connect(self._fit)
@@ -598,7 +600,7 @@ class AgentInput(QPlainTextEdit):
             self.completer.popup().hide()
             return
         if skill is not None and typed:
-            rows = matching(typed, rows)  # by the names, then by the words of the titles: the completer filters nothing
+            rows = matching(typed, rows, self.skill_titled)  # by the names, then by the words of the titles: the completer filters nothing
         self._mention_rows = rows
         self._completion_kind = 'skill' if skill is not None else 'layer'
         self._fill_names(rows, self.skill_family if skill is not None and not typed else None)
@@ -640,6 +642,34 @@ class AgentInput(QPlainTextEdit):
         model = self.completer.completionModel()
         found = (model.index(row, 0) for row in range(model.rowCount()))
         return next((index for index in found if index.flags() & Qt.ItemFlag.ItemIsEnabled), QModelIndex())
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt name
+        """The keys that move in the list of the skills go from one that can be chosen to another: the completer
+        stops on nothing past the last one, then on the heading at the top, and Qt 6 turns no page past a heading."""
+        if (event.type() == QEvent.Type.KeyPress and self._completion_kind == 'skill'
+                and watched is self.completer.popup() and self._move_choice(event.key())):
+            return True
+        return super().eventFilter(watched, event)
+
+    def _move_choice(self, key: int) -> bool:
+        """The list moved by ``key``: round from one end to the other by a row, up to the ends by a page. False: a key
+        that moves nothing here."""
+        steps = {Qt.Key.Key_Up: -1, Qt.Key.Key_Down: 1, Qt.Key.Key_PageUp: 1 - self.MOST_SKILLS,
+                 Qt.Key.Key_PageDown: self.MOST_SKILLS - 1}
+        if key not in steps:
+            return False
+        popup, model, step = self.completer.popup(), self.completer.completionModel(), steps[key]
+        rows = [row for row in range(model.rowCount()) if model.index(row, 0).flags() & Qt.ItemFlag.ItemIsEnabled]
+        if not rows:
+            return False
+        current = popup.currentIndex().row() if popup.currentIndex().isValid() else -1
+        at = rows.index(current) if current in rows else (-1 if step > 0 else len(rows))
+        at = (at + step) % len(rows) if abs(step) == 1 else max(0, min(len(rows) - 1, at + step))
+        popup.setCurrentIndex(model.index(rows[at], 0))
+        if rows[at] and rows[at] - 1 not in rows:
+            popup.scrollTo(model.index(rows[at] - 1, 0))  # its heading with it
+            popup.scrollTo(model.index(rows[at], 0))
+        return True
 
     def _insert_row(self, index: QModelIndex) -> None:
         """The "@..." typed becomes the row chosen: a name, or the id of one layer among homonyms."""

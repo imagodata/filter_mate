@@ -8792,6 +8792,16 @@ Slå på MCP-servern?</translation>
         <translation>Den kan inte läsas ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Den här mappen innehåller mer än {limit} poster: ingen läses.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Dess fil {file} följer inte standarden: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Dess huvud följer inte standarden: {}</translation>

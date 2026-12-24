@@ -104,6 +104,12 @@ _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extr
 _BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
 _CATALOGUE = r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)"
 _SOURCE_SETTINGS = r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"
+# What of a place no tag of OpenStreetMap says as well as the services and the catalogues the skill « open-data » tells
+# of, and the rules that name one of those.
+_OFFICIAL = (r"\b(?:parcel(?:le)?s?|cadastr\w*|departements?|communes?|arrondissements?|limites? administratives?|"
+             r"administrative (?:boundar(?:y|ies)|limits?)|natura ?2000|population|images? satellites?|satellite images?)\b")
+_OFFICIAL_RULES = ("service", "service_parcels", "open_data", "catalogue_lookup", "imagery", "elevation", "population",
+                   "basemap")
 _PROCESSING_HISTORY_WORDS = (
     r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
     r"historique (?:des traitements|processing)|compte[ -]rendu (?:du traitement|de traitement|d'execution)|"
@@ -113,9 +119,14 @@ _PROCESSING_HISTORY_WORDS = (
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
 # (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
-_PANEL = (r"(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|layers|"
-          r"navigateur|browser|de droite|de gauche|du bas|du haut))")
+# Nor is a panel on a roof.
+_PANEL = (r"(?<!solar )(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|"
+          r"layers|navigateur|browser|de droite|de gauche|du bas|du haut|solaires?|photovoltai\w*))")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
+_WIDGET_OR_PANEL = r"\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r")"
+_COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:photos?|images?|imagery)|"
+             r"images? (?:satellites?|aeriennes?)|satellite (?:images?|imagery)|nuages? de points|point clouds?|lidar|pixels?|"
+             r"resumes? statistiques?|statistical summar(?:y|ies)|tableau de statistiques|table of statistics)\b")
 # A widget changed (set_widget, 23/12/2026): « change mon widget », « change le titre du widget », « turn this widget
 # into a pie chart ». The words between the verb and « widget » say neither another clause (« et », « and »), nor a
 # widget made (« into a widget », « crée », « new »), nor one shown (« turn on »): read in the words themselves, a
@@ -233,11 +244,14 @@ RULES: Tuple[Rule, ...] = (
        + _PANEL + r".{0,30}\b(?:trop (?:long|charge|plein|grand)|too (?:long|crowded|full|busy|big))\b",
        "split_module", skill="panel-design", needs="vector"),
     # 24/12/2026: what reads a raster, a point cloud or a photo in a panel, and the table of one field, have a skill of
-    # their own. Read from the start of the request (a look ahead), so that it comes before the rule of panels below.
-    _r("panel_coverage", r"^(?=.*\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r"))(?=.*\b(?:rasters?|mnt|dem|orthophotos?|"
-       r"nuages? de points|point clouds?|lidar|pixels?|resume statistique|statistical summary|quartiles?|"
-       r"tableau de statistiques|table of statistics))", "create_widget", skill="panel-widgets", needs="layer",
-       not_words=_WIDGET_CHANGE),
+    # their own. Read from the start of the request, so that it comes before the rule of panels below: only when the
+    # widget is said to be of one (« un curseur sur le MNT »), or of what was said before (« J'ai un MNT. Ajoute un
+    # curseur pour ses altitudes »), not when the request names one elsewhere (« a panel of my buildings, the DEM
+    # stays under it »).
+    _r("panel_coverage", r"^[\s\S]*?(?:" + _WIDGET_OR_PANEL + r"[^,;.!?\n]{0,60}?" + _COVERAGE + r"(?!(?: \S+){0,2} (?:en "
+       r"(?:arriere[ -])?fond|dessous|under|behind|below|in the background|as (?:a )?background))"
+       r"|" + _COVERAGE + r"[\s\S]{0,120}?" + _WIDGET_OR_PANEL + r"[^,;.!?\n]{0,60}?\b(?:ses|son|sa|leurs?|its|their|"
+       r"altitudes?|pixels?)\b)", "create_widget", skill="panel-widgets", needs="layer", not_words=_WIDGET_CHANGE),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
@@ -598,10 +612,11 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
             if rule.key == "processing_map_review" and not mapped_review:
                 continue
             skill = rule.skill
-            # The user prefers an official source, or the request names one (« Ajoute les parcelles cadastrales de Toulouse »):
-            # its services and their filters, not the tags of OpenStreetMap
-            if rule.key == "data_of_place" and (not facts.prefers_osm or any(
-                    other.key in ("service", "service_parcels") for _place, other in spoken)):
+            # The user prefers an official source, or the request names one, or what one alone holds (« Ajoute les
+            # parcelles cadastrales de Toulouse », « Add the elevation of Grenoble »): its services and their filters, not
+            # the tags of OpenStreetMap
+            if rule.key == "data_of_place" and (not facts.prefers_osm or re.search(_OFFICIAL, clean) or any(
+                    other.key in _OFFICIAL_RULES for _place, other in spoken)):
                 skill = "open-data"
             if asking and skill not in ADVISING and rule not in asked:
                 continue

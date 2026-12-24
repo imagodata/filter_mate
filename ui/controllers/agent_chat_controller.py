@@ -484,6 +484,7 @@ class AgentChatController(QObject):
         self.panel.mention_source = self._layers_in_tree_order
         self.panel.input.skill_rows = self._skill_command_rows
         self.panel.input.skill_family = agent_skill_names.family
+        self.panel.input.skill_titled = lambda chosen: not isinstance(chosen, str) or bool(agent_skill_names.title(chosen))
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
         self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark

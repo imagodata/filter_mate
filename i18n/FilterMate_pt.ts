@@ -8792,6 +8792,16 @@ Ativar o servidor MCP?</translation>
         <translation>Não pode ser lido ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Esta pasta contém mais de {limit} elementos: nenhum é lido.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>O seu ficheiro {file} não segue a norma: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>O seu cabeçalho não segue a norma: {}</translation>

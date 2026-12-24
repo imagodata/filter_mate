@@ -8792,6 +8792,16 @@ MCP-Server einschalten?</translation>
         <translation>Er kann nicht gelesen werden ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Dieser Ordner enthält mehr als {limit} Einträge: Keiner wird gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Seine Datei {file} folgt nicht dem Standard: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Sein Kopf folgt nicht dem Standard: {}</translation>

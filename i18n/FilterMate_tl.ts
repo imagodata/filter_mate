@@ -8792,6 +8792,16 @@ I-on ang MCP server?</translation>
         <translation>Hindi ito mabasa ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Mahigit {limit} ang laman ng folder na ito: walang binabasa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Hindi sumusunod sa pamantayan ang file nitong {file}: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Hindi sumusunod sa pamantayan ang header nito: {}</translation>

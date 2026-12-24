@@ -118,7 +118,10 @@ def left_out(line: skills.LeftOut) -> str:
         skills.HIDDEN: _tr("It holds a character that does not show on screen ({where})."),
         skills.TOO_MANY: _tr("There are too many of them: {limit} at most are read."),
         skills.UNREADABLE: _tr("It cannot be read ({error})."),
+        skills.FULL: _tr("This folder holds more than {limit} entries: none is read."),
     }.get(line.code)
+    if line.code == skills.RESOURCES:
+        return _tr("Its file {file} does not follow the standard: {why}").format(file="requirements.json", why=line.reason)
     if said is None:
         return _tr("Its header does not follow the standard: {}").format(line.reason)
     return said.format(**values)
