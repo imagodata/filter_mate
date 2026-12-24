@@ -328,6 +328,9 @@ def main():
     shot("04_added.png")
     made = store.read_modules(project)
     check("six panels, three duos", len(made) == 6 and len(model.duos(made)) == 3, [m["title"] for m in made])
+    uppers = [module for module in made if module["id"] in model.duos(made)]
+    check("three duos around one layer, three icons on their tabs", len({module["icon"] for module in uppers}) == 3,
+          [(module["title"], module["icon"]) for module in uppers])
     from filter_mate.ui.widgets.undo_line import shown_line
     first = next(iter(model.duos(made)), "")
     line = shown_line(modules.tab(first)) if modules.tab(first) is not None else None

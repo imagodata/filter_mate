@@ -1109,7 +1109,9 @@ class ModulesController(QObject):
         if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
         if subject_icon and not source_id and module["icon"] == model.DEFAULT_ICON:
-            module["icon"] = icon_choice.panel_icon(module, module["icon"]) or module["icon"]
+            below = place == "bottom" and bool(mate)  # the panel below of a duo shows its icon on no tab
+            taken = () if below else icon_choice.siblings(modules, module["id"], mate)
+            module["icon"] = icon_choice.panel_icon(module, module["icon"], taken) or module["icon"]
         module["applied_settings"] = settings(dict(module, rows=[]))
         candidates = model.with_module(candidates, module)
         if mate:

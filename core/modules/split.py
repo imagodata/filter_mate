@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from . import kinds, model
+from . import icon_choice, kinds, model
 from .apply_plan import _ordered
 
 SPLIT_FROM = 7  # the widgets from which a panel is proposed as several
@@ -250,9 +250,9 @@ def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words:
          ) -> Tuple[List[Dict[str, Any]], Tuple[str, ...]]:
     """The panels of the project once ``split`` is made, and the ids of the panels it adds.
 
-    Each part after the first becomes a panel right after its source, with its place, its icon, its layout and its
-    options; its rows move with their choices and get the ids of their new panel (``model.moved_row``). What the
-    source applied stays its own until each panel is filtered again.
+    Each part after the first becomes a panel right after its source, with its place, its layout and its options, and
+    the icon that suits it beside the others (``icon_choice``); its rows move with their choices and get the ids of
+    their new panel (``model.moved_row``). What the source applied stays its own until each panel is filtered again.
 
     Raises:
         ModuleError: The project cannot take that many panels, or a row is gone.
@@ -268,6 +268,10 @@ def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words:
         result = model.with_module(result, panel)
         for position, row_id in enumerate(part.rows):
             result = model.moved_row(result, row_id, panel["id"], position)
-        result = model.changed_module(result, panel["id"], position=model._index(result, module_id) + offset)
+        # Its icon says what it shows, not once more what its source shows (audit of 23/12/2026, B1): one tab each
+        icon = icon_choice.panel_icon(result[model._index(result, panel["id"])], source["icon"],
+                                      icon_choice.siblings(result, panel["id"]))
+        result = model.changed_module(result, panel["id"], icon=icon,
+                                      position=model._index(result, module_id) + offset)
         created.append(panel["id"])
     return result, tuple(created)

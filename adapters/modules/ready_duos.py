@@ -384,9 +384,13 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
             for widgets in groups:
                 kept, made = _filled(kept, module["id"], widgets, words, project)
                 whole = whole and made > 0  # what chooses without what filters, or half a duo, is none
-            # The icon of its subject, as a panel the agent makes (core/modules/icon_choice.py, 22/12/2026)
+            # The icon of its subject, as a panel the agent makes (core/modules/icon_choice.py, 22/12/2026), unless a
+            # tab beside it has it: a pair is one tab, with the icon of its panel above (audit of 23/12/2026, B1)
             filled = next(tab for tab in kept if tab["id"] == module["id"])
-            icon = icon_choice.panel_icon(filled, filled["icon"])
+            paired = len(parts) == 2 and form != ready_duos.APART
+            taken = () if paired and place == "bottom" else icon_choice.siblings(
+                kept, module["id"], ids[0] if paired else "")
+            icon = icon_choice.panel_icon(filled, filled["icon"], taken)
             if icon != filled["icon"]:
                 kept = model.changed_module(kept, module["id"], icon=icon)
             ids.append(module["id"])

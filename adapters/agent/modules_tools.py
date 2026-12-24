@@ -566,9 +566,12 @@ class ModuleTools:
 
     @staticmethod
     def _picked(modules, module_id):
-        """``modules`` with the icon of the panel ``module_id`` chosen again from its title and its widgets."""
+        """``modules`` with the icon of the panel ``module_id`` chosen again from its title and its widgets. The
+        icon of a panel still empty is free: that one chooses again once it holds a widget (two panels made, then
+        filled: the first one filled keeps the icon of its subject)."""
         tab = next(tab for tab in modules if tab["id"] == module_id)
-        icon = icon_choice.panel_icon(tab, tab["icon"])
+        said = [other if model.widget_rows(other["rows"]) else dict(other, icon="") for other in modules]
+        icon = icon_choice.panel_icon(tab, tab["icon"], icon_choice.siblings(said, module_id))
         return modules if icon == tab["icon"] else model.changed_module(modules, module_id, icon=icon)
 
     def run(self, name, arguments, share_values=True):

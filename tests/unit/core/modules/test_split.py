@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 
-from core.modules import kinds, model, split
+from core.modules import icons, kinds, model, split
 from core.modules.spatial import make_spatial
 
 pytestmark = pytest.mark.unit
@@ -203,7 +203,7 @@ def test_a_split_moves_the_rows_with_their_choices_to_panels_placed_after_their_
     assert [row["kind"] for row in added["rows"]] == ["stat", "chart", "chart", "stat", "chart"]
     assert [row["id"] for row in added["rows"]] == [f"m3.w{number}" for number in range(1, 6)]
     assert (added["title"], added["place"], added["layout"], added["auto"], added["icon"]) == (
-        "Network · figures", "top", "groups", True, "layers.png")
+        "Network · figures", "top", "groups", True, icons.WORDS["road"])  # what it shows, not its source's once more
     assert added["applied"] == {} and split.proposal(kept) is None
 
 
