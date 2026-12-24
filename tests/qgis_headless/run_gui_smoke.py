@@ -7987,7 +7987,7 @@ def s_tools_wizard():
             TOOLS['chips'] = [chip.text() for chip in card._chips]
             _answer_card(untick=('Identify the selected features', 'Value pipette'))
         else:
-            _answer_card()
+            _answer_card(tick=('More settings',))  # the tools are asked behind it
         steps += 1
     TOOLS['card'] = chat._settings_cards[-1] if chat._settings_cards else None
     return waits(0.2)
