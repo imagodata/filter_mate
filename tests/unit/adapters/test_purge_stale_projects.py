@@ -50,6 +50,9 @@ def _load_database_manager():
     sys.modules[redaction_spec.name] = redaction
     redaction_spec.loader.exec_module(redaction)  # standard library only
 
+    _register(f"{_PKG}.core")
+    _register(f"{_PKG}.core.domain", str(_REPO / "core" / "domain"))  # export_lines: standard library only
+
     spec = importlib.util.spec_from_file_location(full, _REPO / "adapters" / "database_manager.py")
     module = importlib.util.module_from_spec(spec)
     module.__package__ = f"{_PKG}.adapters"

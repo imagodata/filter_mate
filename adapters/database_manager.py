@@ -27,6 +27,7 @@ from qgis.core import (
     QgsProject
 )
 
+from ..core.domain.export_lines import none_ticked
 from ..infrastructure.utils.task_utils import sqlite_connect
 from ..infrastructure.feedback import show_error
 from ..infrastructure.logging.redaction import mask_uri_secrets, scrub_secrets_in_place
@@ -457,6 +458,16 @@ class DatabaseManager:
 
         return subset_history_exists
 
+    @staticmethod
+    def _without_export_lines(project_settings: Dict[str, Any], config_data: Dict[str, Any]) -> Dict[str, Any]:
+        """A project FilterMate never saw starts from the settings of the one before, but for its lines of EXPORTING: none
+        is ticked (2026-12-24: the lines of a project are ticked when it opens, and Export writes those)."""
+        exporting = project_settings.get("EXPORTING")
+        if not isinstance(exporting, dict):
+            return project_settings
+        config_data["CURRENT_PROJECT"] = dict(project_settings, EXPORTING=none_ticked(exporting))
+        return config_data["CURRENT_PROJECT"]
+
     def _load_or_create_project(
         self,
         cursor,
@@ -526,6 +537,7 @@ class DatabaseManager:
         else:
             self._project_uuid = str(uuid.uuid4())
             logger.info(f"Creating new project entry in database: UUID={self._project_uuid[:8]}...")
+            project_settings = self._without_export_lines(project_settings, config_data)
             # FIX 2026-01-19: Use parameterized query for INSERT as well
             cursor.execute("""
                 INSERT INTO fm_projects VALUES(
@@ -620,7 +632,7 @@ class DatabaseManager:
 
                 if not tables_exist:
                     # Initialize fresh schema
-                    self._initialize_schema(cur, project_settings)
+                    self._initialize_schema(cur, self._without_export_lines(project_settings, config_data))
                     conn.commit()
                 else:
                     # Database already initialized - migrate if needed

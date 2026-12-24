@@ -599,6 +599,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._last_multiple_selection_fids = self._last_multiple_selection_layer_id = None
         self.predicates = self.project_props = self.layer_properties_tuples_dict = self.export_properties_tuples_dict = None
         self.buffer_property_has_been_init = False
+        self._export_lines_due = True  # the lines of EXPORTING are to be ticked as the project has them
         self.json_template_project_exporting = (
             '{"has_layers_to_export":false,"layers_to_export":[],'
             '"has_projection_to_export":false,"projection_to_export":"",'
@@ -2957,6 +2958,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             'comboBox_filtering_current_layer',
             'checkBox_filtering_use_centroids_source_layer'
         }
+
+        if not state:  # every key is turned off below, whatever the project holds: the lines of EXPORTING are read again
+            self._export_lines_due = True
 
         for wg in self.widgets:
             for wn in self.widgets[wg]:
@@ -5609,7 +5613,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def get_current_crs_authid(self):
         """v4.0 S18: Get current export CRS."""
-        return self.widgets["EXPORTING"]["PROJECTION_TO_EXPORT"]["WIDGET"].crs().authid() if self.widgets_initialized and self.has_loaded_layers else None
+        if not self.widgets_initialized or not self.has_loaded_layers:
+            return None
+        crs = self.widgets["EXPORTING"]["PROJECTION_TO_EXPORT"]["WIDGET"].crs()
+        return crs.authid() or crs.toWkt()  # a projection of the user may have no id
 
     def _validate_and_prepare_layer(self, layer):
         """Validate and prepare layer for change. Returns: (should_continue, layer, layer_props)"""
@@ -6557,6 +6564,24 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
         self._export_dialog_manager.set_exporting_properties()
         self._export_keys_written()
+
+    def take_export_options(self, exporting):
+        """Another project is open: its export options (its database, FilterMateApp.init_filterMate_db), in place of those
+        of the project before. None: the project was closed, or its options could not be read: no line is ticked.
+        Shown at once, and again when EXPORTING is next set: its lists are filled and the project has its projection."""
+        if self.project_props is None:
+            return
+        if not isinstance(exporting, dict):
+            from .core.domain.export_lines import none_ticked
+            exporting = none_ticked(self.project_props.get('EXPORTING') or {})
+        self.project_props['EXPORTING'] = exporting
+        self._export_lines_due = True
+        if self.widgets_initialized:
+            try:
+                self._export_dialog_manager.tick_lines_of_project()
+                self._export_keys_written()
+            except Exception as e:  # the project is bound all the same
+                logger.warning(f"The lines of EXPORTING could not be shown: {e}")
 
     def _export_keys_written(self):
         """The keys of EXPORTING were set without their signals: what shows them reads them again."""
@@ -7946,90 +7971,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             except Exception as e:
                 logger.warning(f"Failed to sync HAS_LAYERS_TO_EXPORT: {e}")
 
-            # FIX 2026-01-22 v4.3.7: Sync ALL export flags JUST-IN-TIME
-            # Qt restores widget states without emitting signals - sync all flags to match UI
+            # The options say what the panel shows: the lines that are ticked, with what their fields hold now.
             try:
-                exporting_props = self.project_props.get('EXPORTING', {})
-                from .core.export.kept_off import is_kept_off
-
-                # Sync HAS_DATATYPE_TO_EXPORT (value too: the user may have switched
-                # format after the flag was already on, e.g. SHP -> GPKG)
-                datatype_widget = self.widgets.get('EXPORTING', {}).get('DATATYPE_TO_EXPORT', {}).get('WIDGET')
-                if datatype_widget:
-                    current_datatype = datatype_widget.currentText()
-                    if current_datatype and current_datatype.strip():
-                        stored_datatype = exporting_props.get('DATATYPE_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_DATATYPE_TO_EXPORT', False) or stored_datatype != current_datatype:
-                            self.project_props['EXPORTING']['HAS_DATATYPE_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['DATATYPE_TO_EXPORT'] = current_datatype
-                            has_datatype_widget = self.widgets.get('EXPORTING', {}).get('HAS_DATATYPE_TO_EXPORT', {}).get('WIDGET')
-                            if has_datatype_widget and hasattr(has_datatype_widget, 'setChecked'):
-                                with SignalBlocker(has_datatype_widget):
-                                    has_datatype_widget.setChecked(True)
-
-                # Sync HAS_OUTPUT_FOLDER_TO_EXPORT (value too: a new .gpkg path
-                # picked after the flag was on must replace the stored one)
-                output_folder_widget = self.widgets.get('EXPORTING', {}).get('OUTPUT_FOLDER_TO_EXPORT', {}).get('WIDGET')
-                if output_folder_widget:
-                    current_folder = output_folder_widget.text() if hasattr(output_folder_widget, 'text') else ''
-                    if current_folder and current_folder.strip():
-                        stored_folder = exporting_props.get('OUTPUT_FOLDER_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_OUTPUT_FOLDER_TO_EXPORT', False) or stored_folder != current_folder:
-                            self.project_props['EXPORTING']['HAS_OUTPUT_FOLDER_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['OUTPUT_FOLDER_TO_EXPORT'] = current_folder
-                            has_folder_widget = self.widgets.get('EXPORTING', {}).get('HAS_OUTPUT_FOLDER_TO_EXPORT', {}).get('WIDGET')
-                            if has_folder_widget and hasattr(has_folder_widget, 'setChecked'):
-                                with SignalBlocker(has_folder_widget):
-                                    has_folder_widget.setChecked(True)
-
-                # Sync HAS_ZIP_TO_EXPORT (FilterMate 5: a ZIP path typed without the toggle counts too)
-                zip_widget = self.widgets.get('EXPORTING', {}).get('ZIP_TO_EXPORT', {}).get('WIDGET')
-                if zip_widget:
-                    current_zip = zip_widget.text() if hasattr(zip_widget, 'text') else ''
-                    if current_zip and current_zip.strip():
-                        stored_zip = exporting_props.get('ZIP_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_ZIP_TO_EXPORT', False) or stored_zip != current_zip:
-                            self.project_props['EXPORTING']['HAS_ZIP_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['ZIP_TO_EXPORT'] = current_zip
-                            has_zip_widget = self.widgets.get('EXPORTING', {}).get('HAS_ZIP_TO_EXPORT', {}).get('WIDGET')
-                            if has_zip_widget and hasattr(has_zip_widget, 'setChecked'):
-                                with SignalBlocker(has_zip_widget):
-                                    has_zip_widget.setChecked(True)
-
-                # Sync HAS_PROJECTION_TO_EXPORT
-                projection_widget = self.widgets.get('EXPORTING', {}).get('PROJECTION_TO_EXPORT', {}).get('WIDGET')
-                if projection_widget and hasattr(projection_widget, 'crs') \
-                        and not is_kept_off(exporting_props, 'HAS_PROJECTION_TO_EXPORT'):
-                    crs = projection_widget.crs()
-                    if crs and crs.isValid():
-                        current_wkt = crs.toWkt()
-                        stored_wkt = exporting_props.get('PROJECTION_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_PROJECTION_TO_EXPORT', False) or stored_wkt != current_wkt:
-                            self.project_props['EXPORTING']['HAS_PROJECTION_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['PROJECTION_TO_EXPORT'] = current_wkt
-                            has_proj_widget = self.widgets.get('EXPORTING', {}).get('HAS_PROJECTION_TO_EXPORT', {}).get('WIDGET')
-                            if has_proj_widget and hasattr(has_proj_widget, 'setChecked'):
-                                with SignalBlocker(has_proj_widget):
-                                    has_proj_widget.setChecked(True)
-
-                # Sync HAS_STYLES_TO_EXPORT
-                styles_widget = self.widgets.get('EXPORTING', {}).get('STYLES_TO_EXPORT', {}).get('WIDGET')
-                if styles_widget and not is_kept_off(exporting_props, 'HAS_STYLES_TO_EXPORT'):
-                    current_style = styles_widget.currentText() if hasattr(styles_widget, 'currentText') else ''
-                    if current_style and current_style.strip():
-                        stored_style = exporting_props.get('STYLES_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_STYLES_TO_EXPORT', False) or stored_style != current_style:
-                            self.project_props['EXPORTING']['HAS_STYLES_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['STYLES_TO_EXPORT'] = current_style
-                            has_styles_widget = self.widgets.get('EXPORTING', {}).get('HAS_STYLES_TO_EXPORT', {}).get('WIDGET')
-                            if has_styles_widget and hasattr(has_styles_widget, 'setChecked'):
-                                with SignalBlocker(has_styles_widget):
-                                    has_styles_widget.setChecked(True)
+                if self._export_dialog_manager.write_ticked_lines():
+                    self.setProjectVariablesEvent()  # as a click on a line does
             except Exception as e:
-                logger.warning(f"Failed to sync export flags: {e}")
+                logger.warning(f"Failed to read the lines of EXPORTING: {e}")
             self._export_keys_written()
 
-            # FilterMate 5 (after the flags above, so a folder typed without the toggle counts too):
+            # FilterMate 5 (after the lines above, whose folder, projection and ZIP they take):
             # raster / point cloud layers checked in EXPORTING are
             # written by their own exporters (GeoTIFF / COG, LAZ / COPC) as they
             # are filtered; the vector export only receives the vector layers.

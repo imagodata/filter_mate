@@ -548,6 +548,17 @@ class ConfigModelManager:
             ]
         return obj
 
+    @staticmethod
+    def _refill(config, fresh):
+        """``config`` holds ``fresh`` from now on, in place, but for the project that is open: the model and the file hold
+        the one of when they were made (2026-12-24: a setting changed brought back the export options of the last project
+        of the session before, which the next save wrote under the project that is open)."""
+        project = config.get("CURRENT_PROJECT")
+        config.clear()
+        config.update(fresh)
+        if isinstance(project, dict):
+            config["CURRENT_PROJECT"] = project
+
     def save_configuration_model(self):
         """Save current config model to file and sync ENV_VARS."""
         from ...config.config import ENV_VARS
@@ -566,8 +577,7 @@ class ConfigModelManager:
             # orphans those references and the next persist drops keys
             # that only existed on the orphaned dict.
             if isinstance(dw.CONFIG_DATA, dict):
-                dw.CONFIG_DATA.clear()
-                dw.CONFIG_DATA.update(serialized)
+                self._refill(dw.CONFIG_DATA, serialized)
             else:
                 dw.CONFIG_DATA = serialized
         else:
@@ -765,15 +775,14 @@ class ConfigModelManager:
                 # holders of the live reference (registry seed slices,
                 # app.CONFIG_DATA) are not orphaned.
                 if isinstance(dw.CONFIG_DATA, dict):
-                    dw.CONFIG_DATA.clear()
-                    dw.CONFIG_DATA.update(fresh_config)
+                    self._refill(dw.CONFIG_DATA, fresh_config)
                 else:
                     dw.CONFIG_DATA = fresh_config
                 # Keep ENV_VARS pointing at the same live dict.
                 live = ENV_VARS.get("CONFIG_DATA")
                 if isinstance(live, dict) and live is not dw.CONFIG_DATA:
                     live.clear()
-                    live.update(fresh_config)
+                    live.update(dw.CONFIG_DATA)
                 else:
                     ENV_VARS["CONFIG_DATA"] = dw.CONFIG_DATA
                 logger.info(f"Config reloaded from {config_path}")

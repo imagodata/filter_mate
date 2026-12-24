@@ -18,7 +18,6 @@ from ...core.agent.panel_options import (
     STYLE_FORMATS, LayerFacts, check_export_changes, check_layer_changes, resolve_layer,
 )
 from ...core.domain.api_requests import PREDICATES
-from ...core.export import kept_off
 
 NO_PANEL = "Open the FilterMate panel first: these options are those of its panels."
 NOT_SAVED = ("Set for this session: the project has no file yet, and FilterMate saves these options with the project "
@@ -437,8 +436,6 @@ def set_export_options(dock, changes: Dict[str, Any], project=None) -> Dict[str,
                                            crs_problem=_crs_problem, folder_problem=_folder_problem)
     if problems:
         raise ValueError("; ".join(problems))
-    for key, value in clean.items():
-        kept_off.note(_exporting(dock), key, bool(value))  # turned off here, Export leaves it off as well
     exporting = _apply_export(dock, clean)
     by_key = {key: name for name, key in EXPORT_KEYS.items()}
     said = {by_key[key]: exporting.get(key) for key in clean}  # what the panel keeps now
@@ -514,7 +511,7 @@ def export_state(dock) -> Any:
     if dock_problem(dock):
         return None
     exporting = _exporting(dock)
-    return {key: exporting[key] for key in (*EXPORT_KEYS.values(), kept_off.KEPT_OFF) if key in exporting}
+    return {key: exporting[key] for key in EXPORT_KEYS.values() if key in exporting}
 
 
 def restore_export_state(dock, part: Dict[str, Any]) -> bool:
@@ -524,7 +521,7 @@ def restore_export_state(dock, part: Dict[str, Any]) -> bool:
         return False
     if _editing_problem(dock, ("exporting",)):
         return False
-    allowed = {*EXPORT_KEYS.values(), kept_off.KEPT_OFF}
+    allowed = set(EXPORT_KEYS.values())
     values = {key: value for key, value in ((part.get("values") or {}).get("EXPORTING") or {}).items() if key in allowed}
     removed = [key for group, key in part.get("absent") or () if group == "EXPORTING" and key in allowed]
     _apply_export(dock, values, removed)
