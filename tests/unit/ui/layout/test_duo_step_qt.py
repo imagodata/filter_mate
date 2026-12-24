@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Ctrl+PgDown and Ctrl+PgUp walk the row of tabs, and its list shows the history of the project (DuoView.step and
 _show_history, DuoTabs.walk and set_history), on the real sections of a minimal dock."""
+import importlib
 import types
 
 from . import test_panels_apart_qt as apart
@@ -102,7 +103,7 @@ def test_the_list_of_the_row_at_the_top_ends_with_the_history_of_the_project(doc
     menu = dock.view.row.more_menu()
     last = menu.actions()[-1]
     assert last.objectName() == "action_duo_history" and last.text() == "Project history…"
-    assert menu.actions()[-2].isSeparator()
+    assert menu.actions()[-2].menu().objectName() == "menu_duo_layout" and menu.actions()[-3].isSeparator()
     last.trigger()
     assert opened == ["history"]
     lower = dock.view.lower_row.more_menu()
@@ -128,6 +129,37 @@ def test_the_history_entry_is_off_while_the_dock_has_no_history_to_show(dock):
     later = dock.view.row.more_menu()  # read when the list opens
     assert later.actions()[-1].isEnabled()
     for held in (menu, later, creator):
+        held.deleteLater()
+
+
+def test_the_list_offers_the_layouts_of_the_panel_with_their_drawing(dock, monkeypatch):
+    """« Layout ▸ » (audit of 23/12/2026, A7): the three names, each drawn, the one there is checked."""
+    preset = importlib.import_module(type(dock.view).__module__.rsplit(".", 1)[0] + ".layout_preset")
+    asked, now = [], ["hybrid"]
+    monkeypatch.setattr(preset, "preset_now", lambda _dock: now[0])
+    monkeypatch.setattr(preset, "put_soon", lambda _dock, name: asked.append(name))
+    creator = QtWidgets.QPushButton()
+    dock.view.set_panels(None, creator)
+    menu = dock.view.row.more_menu()
+    layouts = next(action.menu() for action in menu.actions() if action.menu() is not None)
+    entries = layouts.actions()
+    assert layouts.title() == "Layout" and [entry.text() for entry in entries] == ["Classic", "Hybrid", "Separate panels"]
+    assert [entry.isChecked() for entry in entries] == [False, True, False]
+    assert all(not entry.icon().isNull() and entry.toolTip() != entry.text() for entry in entries)
+    entries[2].trigger()
+    assert asked == ["panels"]
+    now[0] = "custom"  # a layout of the user's own: none is checked
+    later = dock.view.row.more_menu()
+    layouts = next(action.menu() for action in later.actions() if action.menu() is not None)
+    assert not any(entry.isChecked() for entry in layouts.actions())
+    monkeypatch.setattr(dock.view, "_editing", lambda: True)  # a layout session: said, and nothing moves
+    said = []
+    monkeypatch.setattr(dock.view, "_say_editing", said.append)
+    layouts.actions()[0].trigger()
+    assert asked == ["panels"] and len(said) == 1
+    lower = dock.view.lower_row.more_menu()
+    assert not any(action.menu() for action in lower.actions())
+    for held in (menu, later, lower, creator):
         held.deleteLater()
 
 

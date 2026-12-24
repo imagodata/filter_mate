@@ -11540,6 +11540,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A panelek összekapcsolásához vagy szétválasztásához fejezze be az elrendezés szerkesztését.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>A panel elrendezésének módosításához fejezze be a widgetek szerkesztését.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>A fülek mozgatásához fejezze be az elrendezés szerkesztését.</translation>
@@ -22254,6 +22259,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>{} (átlag)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (darab)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} {} szerint</translation>
     </message>
@@ -24190,6 +24200,11 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>Az AGENT a saját panelében, a FILTERING, az EXPORTING és a CONFIGURATION együtt egy másikban, a térkép mellett vagy lebegve, mindegyik a saját gombjaival; az EXPLORING a FilterMate-ben marad.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>Az AGENT a saját panelében, a FILTERING, az EXPORTING és a CONFIGURATION együtt egy másikban, a térkép mellett vagy lebegve, mindegyik a saját gombjaival; az EXPLORING a FilterMate-ben marad. Kis képernyőn az AGENT az egyik lapjuk.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Az elrendezésem megtartása</translation>
@@ -24453,6 +24468,21 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Változtatások megtekintése</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Kezdésnek ennyi elég. És azután?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>További beállítások</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Színek, nyelv, az EXPLORING gombjai, szűrés, exportálás.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -11540,6 +11540,11 @@ MCP-Server einschalten?</translation>
         <translation>Beenden Sie die Bearbeitung der Anordnung, um die Bedienfelder zu verknüpfen oder zu trennen.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Beenden Sie die Bearbeitung der Widgets, um die Anordnung des Bedienfelds zu ändern.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Beenden Sie die Bearbeitung der Anordnung, um die Tabs zu verschieben.</translation>
@@ -22254,6 +22259,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>{} (Durchschnitt)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (Anzahl)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} pro {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <translation>AGENT in einem eigenen Bedienfeld, FILTERING, EXPORTING und CONFIGURATION zusammen in einem anderen, neben der Karte oder schwebend, jeweils mit eigenen Schaltflächen; EXPLORING bleibt in FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT in einem eigenen Bedienfeld, FILTERING, EXPORTING und CONFIGURATION zusammen in einem anderen, neben der Karte oder schwebend, jeweils mit eigenen Schaltflächen; EXPLORING bleibt in FilterMate. Auf einem kleinen Bildschirm ist AGENT einer ihrer Reiter.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Meine Anordnung beibehalten</translation>
@@ -24453,6 +24468,21 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Änderungen ansehen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Das genügt für den Anfang. Und dann?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Weitere Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Farben, Sprache, Schaltflächen von EXPLORING, Filtern, Exportieren.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

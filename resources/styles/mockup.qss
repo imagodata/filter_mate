@@ -1663,6 +1663,18 @@
     border: 1px solid {fm_group_border};
     border-radius: 6px;
 }
+/* The figures of a group beside each other: one tile, a line between two of them. */
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="first"],
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="middle"] {
+    border-right: none;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="middle"],
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="last"] {
+    border-top-left-radius: 0px;
+    border-bottom-left-radius: 0px;
+}
 #dockWidgetContents QFrame#frame_panels_window_head {
     background: transparent;
     border: none;

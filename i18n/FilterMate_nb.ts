@@ -11540,6 +11540,11 @@ Slå på MCP-serveren?</translation>
         <translation>Fullfør redigeringen av oppsettet for å koble sammen eller skille panelene.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Fullfør redigeringen av widgetene for å endre oppsettet av panelet.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Fullfør redigeringen av oppsettet for å flytte fanene.</translation>
@@ -22254,6 +22259,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>{} (gjennomsnitt)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (antall)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <translation>AGENT i sitt eget panel, FILTERING, EXPORTING og CONFIGURATION sammen i et annet, ved siden av kartet eller flytende, hver med sine egne knapper; EXPLORING blir i FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT i sitt eget panel, FILTERING, EXPORTING og CONFIGURATION sammen i et annet, ved siden av kartet eller flytende, hver med sine egne knapper; EXPLORING blir i FilterMate. På en liten skjerm er AGENT en av fanene deres.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Behold min layout</translation>
@@ -24453,6 +24468,21 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Se endringene</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Dette er nok til å begynne. Og så?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Flere innstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Farger, språk, knappene i EXPLORING, filtrering, eksport.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>Приключете редактирането на разположението, за да свържете или разделите панелите.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Приключете редактирането на елементите, за да смените разположението на панела.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Приключете редактирането на разположението, за да преместите разделите.</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (средно)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (брой)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} на {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT в собствен панел, FILTERING, EXPORTING и CONFIGURATION заедно в друг, до картата или плаващи, всяка със свои бутони; EXPLORING остава във FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT в собствен панел, FILTERING, EXPORTING и CONFIGURATION заедно в друг, до картата или плаващи, всяка със свои бутони; EXPLORING остава във FilterMate. На малък екран AGENT е един от техните раздели.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Запазване на разположението ми</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Преглед на промените</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Това стига за начало. А после?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Още настройки</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Цветове, език, бутони на EXPLORING, филтриране, експортиране.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>ፓነሎቹን ለማገናኘት ወይም ለመለየት የአቀማመጥ አርትዖቱን ይጨርሱ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>የፓነሉን አቀማመጥ ለመቀየር የመግብሮቹን አርትዖት ይጨርሱ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>ትሮቹን ለማንቀሳቀስ የአቀማመጥ አርትዖቱን ይጨርሱ።</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (አማካይ)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (ብዛት)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} ለእያንዳንዱ {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT በራሱ ፓነል ውስጥ፣ FILTERING፣ EXPORTING እና CONFIGURATION በሌላ ፓነል ውስጥ አንድ ላይ፣ ከካርታው አጠገብ ወይም ተንሳፋፊ፣ እያንዳንዳቸው የራሳቸው አዝራሮች ያላቸው፤ EXPLORING በFilterMate ውስጥ ይቀራል።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT በራሱ ፓነል ውስጥ፣ FILTERING፣ EXPORTING እና CONFIGURATION በሌላ ፓነል ውስጥ አንድ ላይ፣ ከካርታው አጠገብ ወይም ተንሳፋፊ፣ እያንዳንዳቸው የራሳቸው አዝራሮች ያላቸው፤ EXPLORING በFilterMate ውስጥ ይቀራል። በትንሽ ማያ ገጽ ላይ AGENT ከእነሱ ትሮች አንዱ ነው።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>አቀማመጤን አቆይ</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>ለውጦቹን እይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>ለመጀመር ይህ በቂ ነው። ከዚያስ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>ተጨማሪ ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>ቀለሞች፣ ቋንቋ፣ የEXPLORING አዝራሮች፣ ማጣራት፣ ወደ ውጭ መላክ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

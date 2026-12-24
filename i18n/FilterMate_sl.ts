@@ -11540,6 +11540,11 @@ Vklopiti strežnik MCP?</translation>
         <translation>Končajte urejanje postavitve, da povežete ali ločite plošče.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Končajte urejanje gradnikov, da spremenite postavitev plošče.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Končajte urejanje postavitve, da premaknete zavihke.</translation>
@@ -22254,6 +22259,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>{} (povprečje)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (število)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} na {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <translation>AGENT v svoji plošči, FILTERING, EXPORTING in CONFIGURATION skupaj v drugi, ob zemljevidu ali plavajoče, vsak s svojimi gumbi; EXPLORING ostane v FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT v svoji plošči, FILTERING, EXPORTING in CONFIGURATION skupaj v drugi, ob zemljevidu ali plavajoče, vsak s svojimi gumbi; EXPLORING ostane v FilterMate. Na majhnem zaslonu je AGENT eden od njihovih zavihkov.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Ohrani mojo postavitev</translation>
@@ -24453,6 +24468,21 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Poglej spremembe</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Za začetek je to dovolj. In potem?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Več nastavitev</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Barve, jezik, gumbi EXPLORING, filtriranje, izvoz.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

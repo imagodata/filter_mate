@@ -19,7 +19,8 @@ With the two halves of the dock chosen separately, it lists the panels above, an
 those below (``serve_half``): its tabs only, and the list when some of them have no room.
 
 The list of the row at the top ends with « Project history… » (18/12/2026): the steps of every panel, to undo, redo
-and compare, were behind a right click on Undo that nobody guesses. The bar keeps its five buttons.
+and compare, were behind a right click on Undo that nobody guesses. The bar keeps its five buttons. Before it,
+« Layout ▸ » (audit of 23/12/2026, A7): Classic, Hybrid and Separate panels by name, with their drawing.
 
 The row at the top ends with the button of the panels window (the mockup of 16/12/2026, « Ouvrir la fenêtre »), while
 the project has panels of widgets: it opens the window with all of them, and stays pressed while they are there; a
@@ -131,6 +132,7 @@ def _tabs_class():
             self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
             self._history: Any = None  # called to show the history of the project, None without one
             self._history_there: Any = None  # called to know whether there is one to show now; None: always
+            self._layouts: Any = None  # (the layout there is, what puts another one), None where none can be put
             self._windowed: Optional[bool] = None  # the panels are in their window; None: no panel to show there
             self._to_window: Any = None  # called to open the panels window, or to bring its panels back
             self._window_shown = False  # its button is in the row (read by the size hints, before it is made)
@@ -196,6 +198,12 @@ def _tabs_class():
             """The list ends with « Project history… », which calls ``show``; off while ``there()`` is false (a dock
             that has no history to show)."""
             self._history, self._history_there = show, there
+
+        def set_layouts(self, now: Any, put: Any) -> None:
+            """The list offers « Layout ▸ », the layouts of the panel by name with their drawing, the one there is
+            checked. ``now()``: its name (core/domain/layout_presets.py; none is checked for a layout of the user's
+            own). ``put(name)``: put another one in place."""
+            self._layouts = (now, put)
 
         def set_window(self, windowed: Optional[bool], run: Any = None) -> None:
             """The button of the panels window: ``windowed`` False while panels of widgets are in the dock (a click
@@ -628,12 +636,37 @@ def _tabs_class():
                 action.setCheckable(True)
                 action.setChecked(bool(self._windowed))
                 action.triggered.connect(lambda _checked=False: self._on_window())
-            if self._history is not None and not self._below:
+            if self._layouts is not None and not self._below:
                 menu.addSeparator()
+                menu.addMenu(self._layout_menu(menu))
+            if self._history is not None and not self._below:
+                if self._layouts is None:
+                    menu.addSeparator()
                 action = menu.addAction(_tr("Project history…"))
                 action.setObjectName("action_duo_history")
                 action.setEnabled(self._history_there is None or bool(self._history_there()))
                 action.triggered.connect(lambda _checked=False: self._history())
+            return menu
+
+        def _layout_menu(self, parent: Any) -> Any:
+            """« Layout ▸ »: Classic, Hybrid, Separate panels, each with its drawing (audit of 23/12/2026, A7: they
+            were a row of the configuration tree, a card of the setup, and no menu)."""
+            from ..layout.layout_preset import words as layout_words
+            from . import layout_icons
+            now, put = self._layouts
+            name, dark = now(), bool(self._dark())
+            menu = QMenu(QCoreApplication.translate("SetupWizard", "Layout"), parent)
+            menu.setObjectName("menu_duo_layout")
+            menu.setToolTipsVisible(True)
+            words = layout_words()
+            for key in layout_icons.KEYS:
+                label, says = words[key]
+                action = menu.addAction(layout_icons.icon(key, dark), label)
+                action.setObjectName("action_duo_layout_" + key)
+                action.setToolTip(says)
+                action.setCheckable(True)
+                action.setChecked(key == name)
+                action.triggered.connect(lambda _checked=False, chosen=key: put(chosen))
             return menu
 
         def _from_list(self, key: str) -> None:

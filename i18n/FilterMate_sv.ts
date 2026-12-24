@@ -11540,6 +11540,11 @@ Slå på MCP-servern?</translation>
         <translation>Avsluta redigeringen av layouten för att länka eller skilja panelerna.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Avsluta redigeringen av widgetarna för att ändra panelens layout.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Avsluta redigeringen av layouten för att flytta flikarna.</translation>
@@ -22254,6 +22259,11 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>{} (medelvärde)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (antal)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <translation>AGENT i en egen panel, FILTERING, EXPORTING och CONFIGURATION tillsammans i en annan, bredvid kartan eller flytande, var och en med sina egna knappar; EXPLORING stannar i FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT i en egen panel, FILTERING, EXPORTING och CONFIGURATION tillsammans i en annan, bredvid kartan eller flytande, var och en med sina egna knappar; EXPLORING stannar i FilterMate. På en liten skärm är AGENT en av deras flikar.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Behåll min layout</translation>
@@ -24453,6 +24468,21 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Visa ändringarna</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Det räcker för att börja. Och sedan?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Fler inställningar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Färger, språk, knapparna i EXPLORING, filtrering, export.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

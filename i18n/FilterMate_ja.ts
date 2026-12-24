@@ -11540,6 +11540,11 @@ MCP サーバーをオンにしますか?</translation>
         <translation>パネルを連結または分離するには、レイアウトの編集を終了してください。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>パネルのレイアウトを変更するには、ウィジェットの編集を終了してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>タブを移動するには、レイアウトの編集を終了してください。</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{}（平均）</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{}（件数）</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{}（{}ごと）</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT は専用のパネルに、FILTERING、EXPORTING、CONFIGURATION はまとめて別のパネルに、地図の横またはフローティングで配置し、それぞれ専用のボタンを持ちます。EXPLORING は FilterMate に残ります。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT は専用のパネルに、FILTERING、EXPORTING、CONFIGURATION はまとめて別のパネルに、地図の横またはフローティングで配置し、それぞれ専用のボタンを持ちます。EXPLORING は FilterMate に残ります。小さな画面では、AGENT はそのタブの一つになります。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>自分のレイアウトを維持</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>変更内容を見る</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>始めるにはこれで十分です。次は？</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>その他の設定</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>色、言語、EXPLORING のボタン、フィルタ、エクスポート。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

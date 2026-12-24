@@ -11540,6 +11540,11 @@ Zapnout server MCP?</translation>
         <translation>Dokončete úpravu rozvržení, abyste mohli panely propojit nebo oddělit.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Dokončete úpravu prvků, abyste mohli změnit rozvržení panelu.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Dokončete úpravu rozvržení, abyste mohli přesouvat záložky.</translation>
@@ -22247,6 +22252,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>{} (průměr)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (počet)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} na {}</translation>
     </message>
@@ -24183,6 +24193,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>AGENT ve vlastním panelu, FILTERING, EXPORTING a CONFIGURATION spolu v jiném, vedle mapy nebo plovoucí, každá s vlastními tlačítky; EXPLORING zůstává ve FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT ve vlastním panelu, FILTERING, EXPORTING a CONFIGURATION spolu v jiném, vedle mapy nebo plovoucí, každá s vlastními tlačítky; EXPLORING zůstává ve FilterMate. Na malé obrazovce je AGENT jednou z jejich karet.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Ponechat moje rozvržení</translation>
@@ -24446,6 +24461,21 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Zobrazit změny</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Pro začátek to stačí. A co dál?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Další nastavení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Barvy, jazyk, tlačítka EXPLORING, filtrování, export.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>Termine la edición de la disposición para vincular o separar los paneles.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Termine la edición de los widgets para cambiar la disposición del panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Termine la edición de la disposición para mover las pestañas.</translation>
@@ -22254,6 +22259,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>{} (media)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (número)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} por {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <translation>AGENT en su propio panel, FILTERING, EXPORTING y CONFIGURATION juntos en otro, junto al mapa o flotantes, cada uno con sus propios botones; EXPLORING se queda en FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT en su propio panel, FILTERING, EXPORTING y CONFIGURATION juntos en otro, junto al mapa o flotantes, cada uno con sus propios botones; EXPLORING se queda en FilterMate. En una pantalla pequeña, AGENT es una de sus pestañas.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Mantener mi disposición</translation>
@@ -24453,6 +24468,21 @@ Procede de {1}, se comprueba con su suma SHA-256 y va a su perfil de QGIS. Despu
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Ver los cambios</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Con esto basta para empezar. ¿Y después?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Más ajustes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Colores, idioma, botones de EXPLORING, filtrado, exportación.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

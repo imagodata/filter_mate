@@ -11540,6 +11540,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Panelleri bağlamak veya ayırmak için düzen düzenlemesini bitirin.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Panelin düzenini değiştirmek için bileşenlerin düzenlenmesini bitirin.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Sekmeleri taşımak için düzen düzenlemesini bitirin.</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (ortalama)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (sayı)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{}, {} başına</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT kendi panelinde, FILTERING, EXPORTING ve CONFIGURATION başka bir panelde bir arada, haritanın yanında ya da yüzen panel olarak, her biri kendi düğmeleriyle; EXPLORING FilterMate'te kalır.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT kendi panelinde, FILTERING, EXPORTING ve CONFIGURATION başka bir panelde bir arada, haritanın yanında ya da yüzen panel olarak, her biri kendi düğmeleriyle; EXPLORING FilterMate'te kalır. Küçük bir ekranda AGENT onların sekmelerinden biridir.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Yerleşimimi koru</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Değişiklikleri gör</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Başlamak için bu kadarı yeterli. Ya sonra?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Diğer ayarlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Renkler, dil, EXPLORING düğmeleri, filtreleme, dışa aktarma.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -1469,10 +1469,12 @@ class ClassesControl(ValuesControl):
 
 class FigureLabel(QLabel):
     """The figure of a stat widget, large and bold; with a selection (« 12 / 224 », the text its host gives) the part
-    selected large, the total after it smaller and muted. Its text stays the plain text given: hosts and checks read
-    it as before."""
+    selected large, the total after it smaller and muted. In a place too narrow for both, the number is drawn smaller,
+    down to the size of the text beside it, before anything is cut: « 1 2… » is no count. Its text stays the plain text
+    given: hosts and checks read it as before."""
 
     SCALE = 1.6
+    STEP = 0.1  # smaller by this much at a time
     PART = " / "
 
     def __init__(self, text: str, parent=None) -> None:
@@ -1484,14 +1486,30 @@ class FigureLabel(QLabel):
         self._figure = (text, head, tail)
         self.setText(text)
 
-    def _fonts(self):
+    def _fonts(self, scale: float = SCALE):
         large = QFont(self.font())
         if large.pointSizeF() > 0:
-            large.setPointSizeF(large.pointSizeF() * self.SCALE)
+            large.setPointSizeF(large.pointSizeF() * scale)
         else:
-            large.setPixelSize(round(large.pixelSize() * self.SCALE))
+            large.setPixelSize(round(large.pixelSize() * scale))
         large.setBold(True)
         return large, QFont(self.font())
+
+    def _needs(self, large: QFont, small: QFont) -> int:
+        """The width both parts take, drawn with these fonts."""
+        head, tail = self._parts()
+        return QFontMetrics(large).horizontalAdvance(head) + (
+            QFontMetrics(small).horizontalAdvance(" " + tail) if tail else 0)
+
+    def _fitted(self, room: int):
+        """The fonts for a place ``room`` wide: the number as large as both parts still fit whole, never smaller than
+        the text beside it."""
+        scale = self.SCALE
+        fonts = self._fonts(scale)
+        while scale > 1.0 and self._needs(*fonts) > room:
+            scale = max(1.0, scale - self.STEP)
+            fonts = self._fonts(scale)
+        return fonts
 
     def _parts(self):
         text = self.text()
@@ -1502,16 +1520,13 @@ class FigureLabel(QLabel):
 
     def sizeHint(self):  # noqa: N802 - Qt
         large, small = self._fonts()
-        head, tail = self._parts()
-        width = QFontMetrics(large).horizontalAdvance(head) + (
-            QFontMetrics(small).horizontalAdvance(" " + tail) if tail else 0)
-        return QSize(width + 2, QFontMetrics(large).height() + 2)
+        return QSize(self._needs(large, small) + 2, QFontMetrics(large).height() + 2)
 
     def minimumSizeHint(self):  # noqa: N802 - Qt
         return QSize(0, self.sizeHint().height())
 
     def paintEvent(self, _event) -> None:  # noqa: N802 - Qt
-        large, small = self._fonts()
+        large, small = self._fitted(self.width())
         head, tail = self._parts()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)

@@ -11540,6 +11540,11 @@ Aktifkan server MCP?</translation>
         <translation>Selesaikan pengeditan tata letak untuk menautkan atau memisahkan panel.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Selesaikan pengeditan widget untuk mengubah tata letak panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Selesaikan pengeditan tata letak untuk memindahkan tab.</translation>
@@ -22254,6 +22259,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>{} (rata-rata)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (jumlah)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <translation>AGENT di panel sendiri, FILTERING, EXPORTING, dan CONFIGURATION bersama di panel lain, di samping peta atau mengambang, masing-masing dengan tombolnya sendiri; EXPLORING tetap di FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT di panel sendiri, FILTERING, EXPORTING, dan CONFIGURATION bersama di panel lain, di samping peta atau mengambang, masing-masing dengan tombolnya sendiri; EXPLORING tetap di FilterMate. Di layar kecil, AGENT menjadi salah satu tabnya.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Pertahankan tata letak saya</translation>
@@ -24453,6 +24468,21 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Lihat perubahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Ini cukup untuk memulai. Lalu?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Pengaturan lainnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Warna, bahasa, tombol EXPLORING, penyaringan, ekspor.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -11540,6 +11540,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>패널을 연결하거나 분리하려면 레이아웃 편집을 마치세요.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>패널 레이아웃을 변경하려면 위젯 편집을 마치세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>탭을 이동하려면 레이아웃 편집을 마치세요.</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (평균)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (개수)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} ({}당)</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT는 자체 패널에, FILTERING, EXPORTING, CONFIGURATION은 다른 패널 하나에 함께, 지도 옆에 두거나 플로팅으로 두며, 각각 자체 버튼을 가집니다. EXPLORING은 FilterMate에 남습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT는 자체 패널에, FILTERING, EXPORTING, CONFIGURATION은 다른 패널 하나에 함께, 지도 옆에 두거나 플로팅으로 두며, 각각 자체 버튼을 가집니다. EXPLORING은 FilterMate에 남습니다. 작은 화면에서는 AGENT가 그 탭 중 하나가 됩니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>내 레이아웃 유지</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>변경 사항 보기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>시작하기에는 이것으로 충분합니다. 그다음은?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>추가 설정</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>색상, 언어, EXPLORING 버튼, 필터링, 내보내기.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

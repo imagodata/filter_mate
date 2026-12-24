@@ -11540,6 +11540,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>पैनलों को जोड़ने या अलग करने के लिए लेआउट का संपादन समाप्त करें।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>पैनल का लेआउट बदलने के लिए विजेट का संपादन समाप्त करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>टैब हिलाने के लिए लेआउट का संपादन समाप्त करें।</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (औसत)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (संख्या)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} प्रति {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT अपने अलग पैनल में, FILTERING, EXPORTING और CONFIGURATION एक साथ दूसरे पैनल में, नक्शे के बगल में या तैरते हुए, हर एक के अपने बटन के साथ; EXPLORING FilterMate में ही रहता है।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT अपने अलग पैनल में, FILTERING, EXPORTING और CONFIGURATION एक साथ दूसरे पैनल में, नक्शे के बगल में या तैरते हुए, हर एक के अपने बटन के साथ; EXPLORING FilterMate में ही रहता है। छोटी स्क्रीन पर AGENT उनके टैब में से एक होता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>मेरा लेआउट रखें</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>बदलाव देखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>शुरू करने के लिए इतना काफ़ी है। और फिर?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>और सेटिंग्स</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>रंग, भाषा, EXPLORING के बटन, फ़िल्टर करना, निर्यात करना।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

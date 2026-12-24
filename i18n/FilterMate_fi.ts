@@ -11540,6 +11540,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Lopeta asettelun muokkaus, niin voit yhdistää tai erottaa paneelit.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Lopeta pienoisohjelmien muokkaus, niin voit vaihtaa paneelin asettelun.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Lopeta asettelun muokkaus, niin voit siirtää välilehtiä.</translation>
@@ -22254,6 +22259,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>{} (keskiarvo)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (lukumäärä)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>AGENT omassa paneelissaan, FILTERING, EXPORTING ja CONFIGURATION yhdessä toisessa, kartan vieressä tai irrallaan, kullakin omat painikkeensa; EXPLORING pysyy FilterMatessa.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT omassa paneelissaan, FILTERING, EXPORTING ja CONFIGURATION yhdessä toisessa, kartan vieressä tai irrallaan, kullakin omat painikkeensa; EXPLORING pysyy FilterMatessa. Pienellä näytöllä AGENT on yksi niiden välilehdistä.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Säilytä asetteluni</translation>
@@ -24453,6 +24468,21 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Näytä muutokset</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Tämä riittää alkuun. Entä sitten?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Lisää asetuksia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Värit, kieli, EXPLORINGin painikkeet, suodatus, vienti.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

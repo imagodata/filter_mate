@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>Ολοκληρώστε την επεξεργασία της διάταξης για να συνδέσετε ή να χωρίσετε τα πάνελ.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Ολοκληρώστε την επεξεργασία των γραφικών στοιχείων για να αλλάξετε τη διάταξη του πίνακα.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Ολοκληρώστε την επεξεργασία της διάταξης για να μετακινήσετε τις καρτέλες.</translation>
@@ -22254,6 +22259,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (μέσος όρος)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (πλήθος)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} ανά {}</translation>
     </message>
@@ -24190,6 +24200,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Το AGENT στον δικό του πίνακα, τα FILTERING, EXPORTING και CONFIGURATION μαζί σε έναν άλλο, δίπλα στον χάρτη ή αιωρούμενα, το καθένα με τα δικά του κουμπιά· το EXPLORING μένει στο FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>Το AGENT στον δικό του πίνακα, τα FILTERING, EXPORTING και CONFIGURATION μαζί σε έναν άλλο, δίπλα στον χάρτη ή αιωρούμενα, το καθένα με τα δικά του κουμπιά· το EXPLORING μένει στο FilterMate. Σε μικρή οθόνη, το AGENT είναι μία από τις καρτέλες τους.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Διατήρηση της διάταξής μου</translation>
@@ -24453,6 +24468,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Προβολή αλλαγών</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Αυτά αρκούν για αρχή. Και μετά;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Περισσότερες ρυθμίσεις</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Χρώματα, γλώσσα, κουμπιά του EXPLORING, φιλτράρισμα, εξαγωγή.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
