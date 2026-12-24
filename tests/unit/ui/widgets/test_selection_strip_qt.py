@@ -165,6 +165,9 @@ def test_what_is_kept_is_never_cut_in_the_middle_of_a_word(strip):
     assert value.shortened(whole, metrics.horizontalAdvance(whole)) == whole
     assert value.shortened(whole, metrics.horizontalAdvance(whole) - 2) == "28 …"
     assert value.shortened("89.0 k points", metrics.horizontalAdvance("89.0 k points") - 2) == "89.0 k …"
+    # A figure is never parted from its unit, a range from its end: nothing rather than « 89.0 … », read 89
+    assert value.shortened("89.0 k points", metrics.horizontalAdvance("89.0 k …") - 2) == "…"
+    assert value.shortened("200 – 260 · 38.9 %", metrics.horizontalAdvance("200 – 260 · 38.9 %") - 2) == "200 – 260 …"
     alone = value.shortened("Agglomération", metrics.horizontalAdvance("Agglomération") - 6)
     assert alone.endswith("…") and alone.startswith("Agglo")  # one word alone: its end gives way, not its middle
     strip.set_link("clear")

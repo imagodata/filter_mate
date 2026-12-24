@@ -25,7 +25,7 @@ translates the texts and refreshes it.
 import math
 import time
 from decimal import Decimal
-from typing import Callable, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 try:
     from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSize, Qt, pyqtSignal
@@ -271,6 +271,42 @@ def point_cloud_strip_value(kept: Optional[int], total: Optional[int], expressio
 CAPTION_LEAST = 60  # px: the name of the choice keeps a few letters while what it keeps has its room
 CAPTION_FLOOR = 24  # px: one letter and « … », where the band has room for no more beside the figure
 
+# What a cut never falls in (``whole_parts``): a sign and the figure after it, the two ends of a range, a figure and
+# its unit, as ``format_count`` (« 89.0 k ») and the areas (« 3.4 ha ») write them.
+SIGNS = frozenset(("≤", "≥", "<", ">", "~", "≈", "±", "+"))
+RANGES = frozenset(("–", "—", "-"))
+UNITS = frozenset(("k", "M", "G", "T", "%", "‰", "°", "mm", "cm", "m", "km", "m²", "km²", "ha", "m³", "px"))
+BREAKS = frozenset(("·", "|", "/"))  # what parts two things said: never the last thing kept before « … »
+
+
+def whole_parts(text: str) -> List[str]:
+    """``text`` in the parts a cut may fall between: its words, but a figure with its unit, a sign with its figure
+    and a range with its two ends each in one part. « 89.0 k points » cut at a word read « 89.0 … », 89 where
+    89 000 points were kept, and « 200 – 260 · 38.9 % » read « 200 – … » (review of 24/12/2026)."""
+    parts: List[str] = []
+    held = False  # the word before asks for the next one
+    for word in text.split(" "):
+        figure = bool(parts) and parts[-1].rsplit(" ", 1)[-1][:1].isdigit()
+        if parts and (held or word in RANGES or (word in UNITS and figure)):
+            parts[-1] += " " + word
+        else:
+            parts.append(word)
+        held = word in SIGNS or word in RANGES
+    return parts
+
+
+def cut_at_a_part(text: str, fits: Callable[[str], bool]) -> Optional[str]:
+    """The longest start of ``text`` that ``fits`` with « … » after it, cut between two of its parts; None when its
+    first part alone does not hold."""
+    parts = whole_parts(text)
+    for kept in range(len(parts) - 1, 0, -1):
+        if parts[kept - 1] in BREAKS:
+            continue
+        shorter = " ".join(parts[:kept]) + " …"
+        if fits(shorter):
+            return shorter
+    return None
+
 
 # ---------------------------------------------------------------------------
 # Widget
@@ -306,16 +342,17 @@ if QT_AVAILABLE:
             super().setText(self.shortened(self._full, width) if width else self._full)
 
         def shortened(self, text: str, width: int) -> str:
-            """``text`` in ``width``: whole, or its first words and « … », never a word cut in its middle while a
-            whole one holds; a first word too long alone loses its end."""
+            """``text`` in ``width``: whole, or its first parts and « … », never a word cut in its middle nor a
+            figure parted from its unit while a whole part holds (``whole_parts``); a first part too long alone
+            loses its end."""
             metrics = self.fontMetrics()
             if metrics.horizontalAdvance(text) <= width:
                 return text
-            words = text.split(" ")
-            for kept in range(len(words) - 1, 0, -1):
-                shorter = " ".join(words[:kept]) + " …"
-                if metrics.horizontalAdvance(shorter) <= width:
-                    return shorter
+            shorter = cut_at_a_part(text, lambda said: metrics.horizontalAdvance(said) <= width)
+            if shorter is not None:
+                return shorter
+            if " " in whole_parts(text)[0]:
+                return "…"  # no room for a figure and its unit: nothing rather than « 89.… » (the tooltip says it)
             return metrics.elidedText(text, Qt.TextElideMode.ElideRight, width)
 
     class SelectionStrip(QFrame):
@@ -664,10 +701,11 @@ if QT_AVAILABLE:
                 arrow = 0 if self._arrow.isHidden() else self._arrow.sizeHint().width() + layout.spacing()
                 fold = 0 if self._fold.isHidden() else self._fold.width() + layout.spacing()
                 room = self.width() - margins.left() - margins.right() - layout.spacing() - fold - arrow - kept - beside
-                if room < CAPTION_LEAST and " " in said:
+                parts = whole_parts(said)
+                if room < CAPTION_LEAST and len(parts) > 1:
                     # No room for the two: the word of what is kept goes whole before the name of the choice loses
-                    # its letters, « 28 … »; its figure stays (``_ElidedLabel.shortened``)
-                    figure = self._value.fontMetrics().horizontalAdvance(said.split(" ")[0] + " …") + 4
+                    # its letters, « 28 … »; its figure stays, with its unit (``_ElidedLabel.shortened``)
+                    figure = self._value.fontMetrics().horizontalAdvance(parts[0] + " …") + 4
                     room += kept - figure
                 if self._chips:  # labels while a name begun holds; else the names in words, what is kept readable
                     labelled = self._chips_fit(room)
