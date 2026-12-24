@@ -982,6 +982,16 @@ def test_a_second_panel_of_the_same_subject_takes_the_icon_of_its_first_widget(d
     assert icon_of(dock, first) == "theme_boundary.svg" and icon_of(dock, second) == "widget_range.svg"
 
 
+def test_two_panels_made_empty_then_filled_the_first_one_keeps_its_subject(dock, rows):  # noqa: F811
+    """Review: the second one, still empty, took the icon of the subject from the first as it was filled."""
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    first, second = (tools.run("create_module", {"title": title})["module"]["id"]
+                     for title in ("Communes", "Communes par surface"))
+    for made in (first, second):
+        tools.run("create_widget", {"module": made, "kind": "range", "layer": "communes", "field": "surface"})
+    assert icon_of(dock, first) == "theme_boundary.svg" and icon_of(dock, second) == "widget_range.svg"
+
+
 def test_an_icon_the_model_names_is_never_changed_by_the_widgets(dock, rows):  # noqa: F811
     tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
     made = tools.run("create_module", {"title": "Mon panneau", "icon": "star"})["module"]["id"]
