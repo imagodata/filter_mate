@@ -188,7 +188,7 @@ def reload_widgets(monkeypatch):
         _ensure_layer_signals_connected=MagicMock(),
         _setup_expression_widget_direct_connections=MagicMock(),
     )
-    controller = types.SimpleNamespace(_dockwidget=dock)
+    controller = types.SimpleNamespace(_dockwidget=dock, _keep_line_empty=lambda picker: None)
     method = _extract_method(
         ROOT / "ui" / "controllers" / "exploring_controller.py",
         "ExploringController", "_reload_exploration_widgets",
@@ -258,7 +258,7 @@ def reload_minimal_props(monkeypatch):
         _ensure_layer_signals_connected=MagicMock(),
         _setup_expression_widget_direct_connections=MagicMock(),
     )
-    controller = types.SimpleNamespace(_dockwidget=dock)
+    controller = types.SimpleNamespace(_dockwidget=dock, _keep_line_empty=lambda picker: None)
     method = _extract_method(
         ROOT / "ui" / "controllers" / "exploring_controller.py",
         "ExploringController", "_reload_exploration_widgets",
