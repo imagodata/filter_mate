@@ -211,6 +211,16 @@ def main():
     iface.messageBar().pushInfo("FilterMate", "check")
     check("the message bar takes messages", len(iface.messageBar().items()) >= 1)
     iface.messageBar().clearWidgets()
+    # The options of QGIS, which this window has not (asked by the note of the plugin on the invalid features
+    # Processing skips): said in its log, with where its settings are kept, and the log is shown
+    shown, before = window.log_dock.isVisible(), len(window.log_view.toPlainText())
+    window.log_dock.hide()
+    iface.showOptionsDialog(iface.mainWindow(), "processingOptions")
+    told = window.log_view.toPlainText()[before:]
+    check("asked for the options of QGIS, the window says in its log that it has none and where its settings are",
+          "no options window" in told and "processingOptions" in told and QSettings().fileName() in told
+          and window.log_dock.isVisible(), told[-300:])
+    window.log_dock.setVisible(shown)
 
     # --- projects -----------------------------------------------------------------------------------------------
     events = []
