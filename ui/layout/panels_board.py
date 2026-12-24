@@ -1428,15 +1428,16 @@ class Board(Banner):
         self._auto_cells = page
         if window.grid_items:
             folded = {row for row, lent in self._lent.items() if lent.folded}
-            page = self._kept(window.grid_items, page, panels, self._head_rows, folded)
+            page = self._kept(window.grid_items, page, panels, self._head_rows, folded, self._asked)
         self._cells = page
         self.place()
 
     @staticmethod
     def _kept(kept: grid.Items, automatic: grid.Items, panels: List[Tuple[str, List[Tuple[str, Optional[str]]]]],
-              head_rows: Dict[str, int], folded: Set[str]) -> grid.Items:
+              head_rows: Dict[str, int], folded: Set[str], asked: Dict[str, int]) -> grid.Items:
         """The page the project kept, with the tiles of now: those it no longer has are left out, a new one goes
-        after those of its panel; the map shown since at the top right, what it covers under it, or over the whole page
+        after those of its panel, of the rows it asks for (``asked``: not those it is given on the automatic page, to end
+        with its panel there); the map shown since at the top right, what it covers under it, or over the whole page
         when a head beside it would be cut; a head takes the rows it needs, a folded tile those of its name."""
         page = grid.pruned(kept, automatic)
         for key, rows in panels:
@@ -1446,7 +1447,7 @@ class Board(Banner):
                     beside = [mate for mate in mates if mate in page]
                     # A new panel goes under the page: its head on the whole row, whatever it has beside it by itself
                     wide = automatic[name][2] if beside or not grid.panel_of(name) else grid.COLUMNS
-                    page = grid.added(page, name, (wide, automatic[name][3]), beside)
+                    page = grid.added(page, name, (wide, asked.get(name, automatic[name][3])), beside)
         if MAP in automatic and MAP not in page:  # shown since: at the top right, as on a page with nothing set
             wide, high = grid.size_of(MAP)
             left = grid.COLUMNS - wide
@@ -1930,6 +1931,8 @@ class Board(Banner):
     def automatic_size(self, name: str, edges: int) -> None:
         """A double click on an edge: the width (``RIGHT``), the height (``BOTTOM``) of the tile as it has them on the
         page laid out by itself."""
+        if self._figure_columns != grid.figure_columns(self._full_width()):
+            self.lay_out()  # a page the user set stays as it is at any width: the automatic one is of the last layout
         automatic = self._auto_cells.get(name)
         if not self._can_hold(name) or automatic is None:
             return
