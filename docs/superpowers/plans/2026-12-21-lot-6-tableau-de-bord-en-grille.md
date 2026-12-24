@@ -810,7 +810,7 @@ l'archive validée, fusionnées au fur et à mesure.
   GeoPackage en édition) : un GeoPackage filtré ne dit plus jamais le `featureCount()` de QGIS, qui peut ignorer le
   filtre (le total de la table dit comme ce que garde le filtre). Après une lecture en retard ou coupée, le bandeau et
   la carte de Relations disent le compte fait pour son fichier tel qu'il est (`feature_count.counted_before` : cette
-  lecture, ou celle des cibles de FILTERING), sinon aucun nombre ; en édition aucun nombre, puis il est relu une fois
+  lecture, ou celle des cibles de FILTERING), sinon aucun nombre ; en édition aucun nombre (changé par la #190), puis il est relu une fois
   enregistré (`_unread` retiré). Une table de 100 000 lignes ou plus sans `gpkg_ogr_contents` en édition dit le compte
   de son fichier plus son tampon (`featureCount()` de la couche moins celui du fournisseur), partout où elle est
   comptée ; aucun nombre en transaction ; le compte de QGIS quand son fournisseur dit moins de 100 000 (il a compté la
@@ -838,6 +838,18 @@ l'archive validée, fusionnées au fur et à mesure.
   deux appels, jouées à la fin, reprises par l'Annuler du tour, rendues par son Rétablir, pour un widget retiré et un
   widget changé). Une relecture Opus, dix-sept constats, corrigés ou laissés ci-dessous. Aucune chaîne nouvelle, aucune
   description d'outil, aucun skill changé.
+- **#190** (Q12 du 24/12/2026 : le nombre d'un GeoPackage filtré en édition) : il disait « aucun nombre », il dit le
+  compte de son fichier sous le filtre plus son tampon (`feature_count._buffered`, `layer.featureCount()` moins celui
+  du fournisseur), partout où il est compté : bandeau, carte de Relations, couches à filtrer, agent. Mesuré dans QGIS
+  avant d'être codé (sonde `~/dev/fm-audit-2026-12-23/q12/`) : QGIS montre une entité ajoutée, dans le filtre ou non, et
+  encore celle modifiée pour en sortir, jusqu'à l'enregistrement. Aucun nombre en transaction, ni quand le tampon
+  enlève plus que le filtre ne garde. Le compte est gardé sans le tampon ; le bandeau relit une fois en entrant en
+  édition et une fois par état du fichier (`edited_state`), jamais à chaque tour ; un filtre trop lent pour son budget
+  n'est pas relu à chaque entité dessinée (`_SPENT`). Une relecture Opus : le nombre perdu après l'enregistrement quand
+  une lecture en retard précédait l'édition, la relecture à chaque édition, un nombre périmé dans `ShownCounts`,
+  corrigés. Laissés : une entité cachée par le filtre et supprimée par son id (un script) est ôtée du compte, comme
+  dans celui de QGIS ; un GeoPackage `/vsimem/` filtré est relu à chaque tour ; une entité supprimée à la fois dans le
+  tampon et par un autre logiciel compte deux fois. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,

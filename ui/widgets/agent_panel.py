@@ -12,7 +12,7 @@ import re
 import time
 import unicodedata
 from contextlib import contextmanager
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
     QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, Qt, QTimer,

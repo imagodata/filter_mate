@@ -319,6 +319,33 @@ def main(work):
     check("a big layer with edits in progress: its features, its edits included",
           holes.isModified() and holes.featureCount() - told == 1 and shown == expected, (shown, holes.featureCount()))
     holes.rollBack()
+    # The same under a filter (Q12 of 24/12/2026): QGIS shows what is added, in the filter or not, and what is changed to
+    # fall out of it, until it is saved. Its own count leaves the filter out: the file is counted and the edits added.
+    if getattr(feature_count, "_buffered", None) is not None:
+        population = holes.fields().indexOf("population")
+        check("the filter for the edits is set", holes.setSubsetString('"population" <= 5000'))  # fids 1 to 50, 40 left
+
+        def told_and_shown():
+            return exact_feature_count(holes), sum(1 for _feature in holes.getFeatures())
+        clean = told_and_shown()
+        holes.startEditing()
+        for value in (999_999, 100):
+            added = QgsFeature(holes.fields())
+            added.setAttribute("population", value)
+            added.setGeometry(QgsGeometry.fromWkt("POINT (600001 6200000)"))
+            holes.addFeature(added)
+        after_added = told_and_shown()
+        holes.changeAttributeValue(2, population, 999_999)
+        after_changed = told_and_shown()
+        holes.deleteFeature(3)
+        after_deleted = told_and_shown()
+        print(f"INFO a filtered layer being edited: QGIS featureCount() {holes.featureCount()}, told {after_deleted[0]}")
+        check("a filtered layer being edited: what QGIS shows", (clean, after_added, after_changed, after_deleted)
+              == ((40, 40), (42, 42), (42, 42), (41, 41)), (clean, after_added, after_changed, after_deleted))
+        saved = holes.commitChanges()
+        check("then once saved: what falls out of the filter is gone", saved and told_and_shown() == (39, 39),
+              (saved, told_and_shown()))
+        holes.setSubsetString("")
     # A row of counts missing, or NULL, for the table: QGIS falls back on its fids, so the table is counted.
     for label, statement in (("no row", "DELETE FROM gpkg_ogr_contents WHERE table_name = 'voie'"),
                              ("a NULL row", "UPDATE gpkg_ogr_contents SET feature_count = NULL WHERE table_name = 'voie'")):

@@ -92,7 +92,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
     ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset (but one of one geometry type out
     of a mixed table, ``read_by_qgis``); that one is read by GDAL
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
-    it is. A PostgreSQL layer with estimated metadata and a subset is read too (``_estimated_postgres``); without a
+    it is; its edits are added to that count (``_buffered``). A PostgreSQL layer with estimated metadata and a subset
+    is read too (``_estimated_postgres``); without a
     subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``). Calling thread; the caller decides
     whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
@@ -110,39 +111,50 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
             return count
         if read_by_qgis(layer):  # QGIS reads it, its subset included: its count is right
             return _known(layer.featureCount())
-        if layer.isModified():  # the file does not hold the edits yet
-            return None
+        edited, edits = layer.isModified(), _buffered(layer)  # the file does not hold them yet
         path, table, index = source_parts(layer.source())
     except (RuntimeError, AttributeError):  # a layer deleted meanwhile
         return None
-    if path is None or _QUERY.match(subset) or _NO_NUMBER.search(subset):
+    if edits is None or path is None or _QUERY.match(subset) or _NO_NUMBER.search(subset):
         return None
     key = _cache_key(path, table, index, subset)
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
-        return _CACHE[key]
-    count = _read_count(path, table, index, subset, COUNT_BUDGET if budget is None else budget)
+        return _known(_CACHE[key] + edits)
+    allowed = COUNT_BUDGET if budget is None else budget
+    if edited and key is not None and _SPENT.get(key, -1.0) >= allowed:
+        return None  # each edit would read it again, for as long and for nothing: the file is the same
+    count = _read_count(path, table, index, subset, allowed)
+    if count is None and key is not None:
+        _SPENT[key] = max(allowed, _SPENT.pop(key, allowed))
+        while len(_SPENT) > CACHE_SIZE:
+            _SPENT.popitem(last=False)
     if count is not None and key is not None:
         _CACHE[key] = count
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    return count
+    return None if count is None else _known(count + edits)
 
 
 def counted_before(layer: Any) -> Optional[int]:
-    """What ``exact_feature_count`` counted of a filtered GeoPackage layer for its file as it is now, without reading
-    anything; None when it counted nothing then, and for any other layer. For a caller that does not read the file
+    """What ``exact_feature_count`` counted of a filtered GeoPackage layer for its file as it is now, its edits added
+    (``_buffered``), without reading anything; None when it counted nothing then, and for any other layer. For a
+    caller that does not read the file
     again at each call: ``featureCount()`` of such a layer can leave its subset out."""
-    table = _counted_table(layer)
+    table = _counted_table(layer, edited=True)
     key = _cache_key(*table) if table is not None else None
     count = _CACHE.get(key) if key is not None else None
     if not isinstance(count, int) or isinstance(count, bool):
         return None
     try:
+        edits = _buffered(layer)
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile
+        return None
+    try:
         _CACHE.move_to_end(key)
     except KeyError:  # dropped meanwhile by a count of another thread
         pass
-    return count
+    return None if edits is None else _known(count + edits)
 
 
 def read_by_qgis(layer: Any) -> bool:
@@ -263,6 +275,32 @@ def _edits(layer: Any, count: int, told: int) -> Optional[int]:
     return count - told
 
 
+def _buffered(layer: Any) -> Optional[int]:
+    """What the edits of a filtered ``layer`` add to the features its file keeps under its subset (``_edits``); 0 when
+    it has none, None when it is not known.
+
+    QGIS shows a feature added out of the subset, and still shows one changed to fall out of it, until they are saved:
+    what is shown is the count of the file, more the features added, less those deleted (checked in QGIS 3.28, 3.44
+    and 4.4, 24/12/2026). A feature the subset hides, deleted by its id (a script only), is taken off all the same, as
+    in the count of QGIS."""
+    if not layer.isModified():
+        return 0
+    count, told = _known(layer.featureCount()), _known(layer.dataProvider().featureCount())
+    return None if count is None or told is None else _edits(layer, count, told)
+
+
+def edited_state(layer: Any) -> Any:
+    """What a count of ``layer`` answers to beside its filter and its own count, for who keeps one: False when it has no
+    edits, else its file as it is when it is counted there (a filtered GeoPackage), True for any other. Saved then
+    edited again between two looks, its filter keeps other features while its own count is the same."""
+    if not layer.isModified():
+        return False
+    table = _counted_table(layer, edited=True)
+    return (_cache_key(*table) if table is not None else None) or True
+
+
+# {what was counted, for its file as it is: the longest budget a count that gave nothing had}
+_SPENT: 'OrderedDict[tuple, float]' = OrderedDict()
 _HAS_CONTENTS = object()  # the row of counts of GDAL for this table is there: what QGIS reads from it is right
 _NOT_TRIED = object()  # nothing was read (no time, no name): nothing to remember
 
@@ -333,11 +371,12 @@ def _table_name(path: str, index: int) -> str:
         gdal.PopErrorHandler()
 
 
-def _counted_table(layer: Any) -> Optional[Tuple[str, str, int, str]]:
-    """``(path, table, index, subset)`` of a filtered GeoPackage layer counted here; None for any other."""
+def _counted_table(layer: Any, edited: bool = False) -> Optional[Tuple[str, str, int, str]]:
+    """``(path, table, index, subset)`` of a filtered GeoPackage layer counted here; None for any other, and for one
+    being edited unless ``edited`` (its file does not hold its edits)."""
     try:
         subset = (layer.subsetString() or '') if _is_geopackage(layer) else ''
-        if not subset.strip() or layer.isModified():
+        if not subset.strip() or (layer.isModified() and not edited):
             return None
         path, table, index = source_parts(layer.source())
     except (RuntimeError, AttributeError):

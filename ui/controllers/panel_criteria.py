@@ -104,7 +104,8 @@ class PanelCriteria:
         self._panels = panels
         # (layer, source): (the filter it had when counted, its features without one)
         self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
-        self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
+        # The filter under which what it shows was not read in time, (filter, its file as it is) for a GeoPackage being edited
+        self._unread: Dict[Tuple[str, str], Any] = {}
         # (layer, source): (the filter, when, what it showed): read in time, not read again for ``SHOWN_LIFE``
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
         # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
@@ -494,7 +495,7 @@ class PanelCriteria:
         whose count is the guess of the planner (the map of the relations, ``counted``). A filtered GeoPackage never
         says its own count: after such a reading, what was counted for its file as it is
         (``feature_count.counted_before``: by that reading, or by the layers to filter), else no number; being edited,
-        it is not read (its file does not hold the edits) and says none, then is read once saved. But a layer of one
+        its edits are added to it, and it is read again once saved. But a layer of one
         geometry type out of a mixed table, which QGIS counts by reading (``feature_count.read_by_qgis``). What a PostgreSQL
         layer shows is read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its
         filter, but while it is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
@@ -506,15 +507,15 @@ class PanelCriteria:
         if held:
             served = feature_count._estimated_postgres(layer)
             geopackage = feature_count._is_geopackage(layer) and not feature_count.read_by_qgis(layer)
-            if geopackage and layer.isModified():  # not read while edited (its file does not hold the edits)
-                self._unread.pop(key, None)  # read once saved, whatever a reading before them gave
+            # A GeoPackage saved has another file: read again then, whatever a reading before or during its edits gave
+            asked = (held, feature_count.edited_state(layer)) if geopackage and layer.isModified() else held
             kept = served and not layer.isModified()
             if not kept:  # what it showed before its edits is not said after them, saved or not
                 self._shown_counts.pop(key, None)
             known = self._shown_counts.get(key)
             if known is not None and known[0] == held and _now() - known[1] < SHOWN_LIFE:
                 return known[2], False
-            if self._unread.get(key) != held:
+            if self._unread.get(key) != asked:
                 start = _now()
                 count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
                 if isinstance(count, int) and not isinstance(count, bool):
@@ -522,10 +523,11 @@ class PanelCriteria:
                     if kept:  # read in time: kept SHOWN_LIFE seconds; late: kept for that filter, not read again
                         self._shown_counts[key] = (held, math.inf if late else start, count)
                     if late:
-                        self._unread[key] = held  # not read again at each turn
+                        self._unread[key] = asked  # not read again at each turn
+                    else:  # a late reading before its edits is not that of its file once they are saved
+                        self._unread.pop(key, None)
                     return count, False
-                if not (geopackage and layer.isModified()):  # an edited GeoPackage is not read: read once saved
-                    self._unread[key] = held
+                self._unread[key] = asked
             if not guess and served and feature_count.estimated_count(layer):
                 return -1, False  # a layer of a query counts itself by count(*): said on the map too
             if geopackage:  # its own count may leave its filter out: what was counted for its file as it is, or none
