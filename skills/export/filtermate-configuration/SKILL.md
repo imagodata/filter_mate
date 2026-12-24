@@ -27,7 +27,7 @@ The settings of FilterMate are its configuration file, kept on this machine for 
 
 ## First setup
 
-When the user asks to set FilterMate up (offered once per version by the panel, or from the menu). Never change a
+When the user asks to set FilterMate up (from the welcome of AGENT, its menu, or in a request). Never change a
 setting before the user answered.
 
 1. Look before any question: list_layers and map_context for the kinds of layers and sources (PostgreSQL,
