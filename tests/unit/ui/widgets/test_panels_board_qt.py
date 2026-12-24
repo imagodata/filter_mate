@@ -1585,6 +1585,82 @@ def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_
     assert not board.surface.findChildren(QtWidgets.QWidget, "widget_panels_window_grip")
 
 
+def test_how_the_page_is_edited_is_never_cut_a_line_of_its_own_then_two(boarded):
+    # 23/12/2026: at 1 600 px the banner read « …Alt+Shift+arrows size i… »
+    window, board = boarded.window, boarded.board
+    for button in window.action_buttons.values():
+        button.setText("")  # icons in QGIS
+    window.resize(1600, 700)
+    _edit(boarded)
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    words = note.fontMetrics().horizontalAdvance(note.text())
+    line = note.fontMetrics().height()
+    assert note.property("fm_note") == "help" and note.shown_text() == note.text()
+    assert note.width() >= words and note.height() < 2 * line  # whole, on one line: beside the buttons or under them
+    window.resize(1140, 700)  # the width it opens at: its buttons leave the line less than the words need
+    _flush()
+    assert window.notes_below and note.width() >= words and note.height() < 2 * line
+    assert window.notes.geometry().top() >= window.edit_button.geometry().bottom()  # under the line of the buttons
+    assert window.edit_button.isVisible() and window.edit_button.shown_text() == "Done"
+    high = window.bar.height()
+    window.resize(max(window.minimumSizeHint().width(), 640), 700)  # fewer than twelve columns: it says to widen it
+    _flush()
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    assert note.property("fm_note") == "help" and note.text().startswith("Widen the window")
+    assert note.shown_text() == note.text() and note.height() >= note.heightForWidth(note.width())  # never cut
+    assert window.notes.geometry().bottom() <= window.bar.height()
+    window.edit_button.click()  # « Done »: the banner as before
+    _flush()
+    board.refresh_banner()
+    _flush()
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "help"]
+    assert window.bar.height() <= high
+
+
+def test_the_help_of_the_banner_takes_a_second_line_in_a_width_narrower_than_its_words():
+    """As in the banner: its notes in a widget that never holds the banner wider (its width ignored), on a line of the
+    banner (``PanelsWindow._make_bar``)."""
+    banner = importlib.import_module(PKG + ".ui.layout.panels_banner")
+    holder = QtWidgets.QWidget()
+    lines = QtWidgets.QVBoxLayout(holder)
+    lines.setContentsMargins(0, 0, 0, 0)
+    notes = QtWidgets.QWidget(holder)
+    notes.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+    row = QtWidgets.QHBoxLayout(notes)
+    row.setContentsMargins(0, 0, 0, 0)
+    lines.addWidget(notes)
+    text = "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"
+    note = banner._Note(text, banner._Note.HELP, notes)
+    cut = banner._Note(text, "info", notes)
+    cut.hide()
+    row.addWidget(note)
+    row.addWidget(cut)
+    row.addStretch(1)
+    words, line = note.fontMetrics().horizontalAdvance(text), note.fontMetrics().height()
+    narrow = words // 2 + 20
+    try:
+        assert note.minimumSizeHint().width() >= words and note.sizeHint().width() >= words  # it asks for its line
+        assert cut.minimumSizeHint().width() == 0  # a note as the others gives way down to nothing
+        assert note.heightForWidth(words + 8) < 2 * line <= note.heightForWidth(words // 2)
+        assert holder.minimumSizeHint().width() < narrow  # the banner is never wider for it
+        holder.resize(narrow, holder.heightForWidth(narrow))
+        holder.show()
+        _flush()
+        assert note.width() <= narrow and note.height() > 1.5 * line and note.shown_text() == text  # two lines
+        assert holder.height() >= note.height()
+        note.grab()  # drawn on its lines without a fault
+        holder.resize(words + 40, holder.heightForWidth(words + 40))
+        _flush()
+        assert note.width() >= words and holder.heightForWidth(words + 40) < 2 * line
+    finally:
+        holder.hide()
+        holder.deleteLater()
+
+
 def test_out_of_edit_a_tile_dragged_moves_nothing(boarded):
     board, window = boarded.board, boarded.window
     cells = dict(board._cells)

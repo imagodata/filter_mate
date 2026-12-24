@@ -248,6 +248,16 @@ def test_columns_grid_and_map_show_their_drawing_when_the_banner_lacks_the_room_
         drawn.append(sum(1 for colour in middle if colour != ground))
     assert all(count >= 20 for count in drawn), drawn  # something is drawn in its middle, not an empty button
     assert window.tab_buttons["dashboard"].glyph == "" and not window.tab_buttons["dashboard"].shows_glyph()
+    # « Done », while the page is edited: a check mark rather than « … »
+    done = window.edit_button
+    assert done.glyph == "done"
+    window.say_editing(True)
+    _flush()
+    assert done.isVisible() and done.shows_glyph() and done.tip().startswith("Done")
+    done.grab()
+    window.resize(least + 900, 400)
+    _flush()
+    assert done.shown_text() == "Done" and not done.shows_glyph()
 
 
 def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):

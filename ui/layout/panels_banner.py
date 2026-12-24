@@ -48,8 +48,13 @@ def _module_id(key: str) -> str:
 class _Note(QLabel):
     """A note of the banner: cut with « … » when the banner lacks room (its tooltip says it whole), never sharply. What
     waits for the user, or went wrong, keeps a width to be read in, the line of a panel a smaller one: the others
-    give way first, down to nothing."""
+    give way first, down to nothing.
 
+    How the page is edited (``HELP``) is never cut (23/12/2026: « …Alt+Shift+arrows size i… » read nothing): it asks
+    for its whole line, so the banner gives it the line under its buttons when theirs lacks the room
+    (``PanelsWindow._fit_notes``), and there it takes a second line in a window narrower than its words."""
+
+    HELP = "help"
     LEAST = {"pending": 150, "error": 150, "status": 90}
 
     def __init__(self, text: str, kind: str, parent: QWidget) -> None:
@@ -59,17 +64,38 @@ class _Note(QLabel):
         self.setProperty("fm_note", kind)
         self.setToolTip(text)
         self._least = self.LEAST.get(kind, 0)
+        self._whole = kind == self.HELP
+        if self._whole:
+            self.setWordWrap(True)  # its height for the width it is given (QLabel.heightForWidth)
+
+    def _line(self) -> QSize:
+        """What its words take on one line."""
+        margins = self.contentsMargins()
+        metrics = self.fontMetrics()
+        # + 2: a width rounded down by the layout does not send its last word to a second line
+        return QSize(metrics.horizontalAdvance(self.text()) + margins.left() + margins.right() + 2 * self.margin() + 2,
+                     metrics.height() + margins.top() + margins.bottom() + 2 * self.margin())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return self._line() if self._whole else super().sizeHint()
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        if self._whole:
+            return self._line()
         hint = super().minimumSizeHint()
         return QSize(min(hint.width(), self._least), hint.height())
 
     def shown_text(self) -> str:
         """What the width leaves of its text."""
+        if self._whole:
+            return self.text()
         # One pixel of slack: a width rounded down by the layout does not cut a text that fits.
         return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width() + 1)
 
-    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+    def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._whole:
+            super().paintEvent(event)  # on as many lines as its width asks
+            return
         painter = QPainter(self)
         try:
             painter.setPen(self.palette().color(self.foregroundRole()))
@@ -339,7 +365,7 @@ class Banner(QWidget):
                 notes.append(("auto", "", _tr("Applies automatically: {}").format(", ".join(automatic))))
             self._titles = {key: state["title"] for key, state in states}
             if self.editing:  # its actions are those of the page: what waits for Filter waits until « Done »
-                notes = [("info", "", text) for text in self._edit_notes()]
+                notes = [(_Note.HELP, "", text) for text in self._edit_notes()]
             self._say(notes, busy)
             pending = [state["title"] for _key, state in states if state["pending"] and state["valid"]]
             applied = [state["title"] for _key, state in states if state["applied"]]

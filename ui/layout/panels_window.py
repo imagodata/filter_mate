@@ -110,12 +110,12 @@ def _alive(widget: Any) -> bool:
 class _Tab(QPushButton):
     """A button of words of the banner (its tabs, Columns | Grid, Map, Done): its word while the banner has the room
     for it, so that the window is no wider for its words: narrow, it still shows its columns. Short of it, its drawing
-    when it has one (``glyph``: Columns, Grid, Map; a word cut to « … » said nothing of the three, 23/12/2026), the
+    when it has one (``glyph``: Columns, Grid, Map, Done; a word cut to « … » said nothing of them, 23/12/2026), the
     word in its tooltip; else its word cut with « … »."""
 
     LEAST = 36
     GLYPH = 16  # px, the side of its drawing
-    COLUMNS, GRID, MAP = "columns", "grid", "map"
+    COLUMNS, GRID, MAP, DONE = "columns", "grid", "map", "done"
 
     def __init__(self, text: str, parent: QWidget, glyph: str = "") -> None:
         super().__init__(text, parent)
@@ -175,7 +175,8 @@ class _Tab(QPushButton):
         try:
             from ..styles.mockup_design import plugin_is_dark, tokens
             found = tokens(plugin_is_dark(self))
-            ink = QColor(found["fm_text" if self.isChecked() or self.underMouse() else "fm_text_muted"])
+            lit = self.isChecked() or self.underMouse()
+            ink = QColor(found["fm_accent_text" if self.glyph == self.DONE else "fm_text" if lit else "fm_text_muted"])
         except Exception:  # no theme read: the colour of the words of the window
             ink = self.palette().color(self.foregroundRole())
         if not self.isEnabled():
@@ -183,7 +184,8 @@ class _Tab(QPushButton):
         return ink
 
     def _draw_glyph(self, painter: QPainter) -> None:
-        """Columns: three bars side by side. Grid: a wide tile over two. Map: a sheet folded in three."""
+        """Columns: three bars side by side. Grid: a wide tile over two. Map: a sheet folded in three. Done: a
+        check mark."""
         side = float(self.GLYPH)
         box = QRectF((self.width() - side) / 2.0, (self.height() - side) / 2.0, side, side)
         pen = QPen(self._ink(), 1.3)
@@ -206,6 +208,12 @@ class _Tab(QPushButton):
                 painter.drawRoundedRect(QRectF(left, top, wide, upper), 1.0, 1.0)
                 painter.drawRoundedRect(QRectF(left, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
                 painter.drawRoundedRect(QRectF(left + half + 2.0, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
+            elif self.glyph == self.DONE:
+                pen.setWidthF(1.8)
+                painter.setPen(pen)
+                painter.drawPolyline(QPolygonF([QPointF(left + 1.5, top + high * 0.55),
+                                                QPointF(left + wide * 0.4, top + high - 0.5),
+                                                QPointF(left + wide - 1.5, top + 0.5)]))
             else:  # the map
                 third, lift = wide / 3.0, 1.6
                 top, high = box.top() + 2.0, side - 4.0
@@ -876,7 +884,7 @@ class PanelsWindow(QWidget):
             self.layout_buttons[name] = button
         self.layout_buttons[GRID].setChecked(True)
         # « Done » while the page is edited (« Edit the page », in the "⋯" of the banner: ui/layout/panels_board.py)
-        self.edit_button = _Tab(_tr("Done"), self.bar)
+        self.edit_button = _Tab(_tr("Done"), self.bar, glyph=_Tab.DONE)
         self.edit_button.setObjectName("pushButton_panels_window_done")
         self.edit_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
