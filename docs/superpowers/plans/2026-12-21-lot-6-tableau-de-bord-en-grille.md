@@ -795,6 +795,13 @@ l'archive validée, fusionnées au fur et à mesure.
   passe muette (une condition périmée qui reste sans rien dire, pire qu'une passe en trop). **À confirmer par Simon**
   (pris par défaut en autopilot) : `set_widget` de l'agent sans passe pour l'instant ; la passe en trop laissée plutôt
   que les empreintes.
+- **#185** (ce que les relectures de la #180 avaient laissé : un premier comptage raté sur un disque froid) : un
+  GeoPackage de 100 000 lignes ou plus sans `gpkg_ogr_contents` dont le premier comptage dépasse son budget est compté
+  une fois de plus 60 s plus tard (`RETRY_AFTER`, `_Failed(at, tries)`), puis plus tant que le fichier est le même ;
+  une table qu'un second essai ne compte pas non plus n'a qu'un essai dans les états suivants de son fichier (`_SLOW`) ;
+  `ShownCounts.of` redemande une fois, au même délai, un nombre qui lui manquait (il le gardait par état de la
+  couche). Avant, la couche restait sans nombre toute la séance, hors du bandeau, de la carte et des couches à filtrer.
+  Une relecture Opus. Aucune chaîne nouvelle.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -837,8 +844,8 @@ Suites encore à faire :
 - relevés par les relectures de la #180, laissés : depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et
   vide, que les panneaux et les cibles laissent sans nombre (avant : « 0 shown ») ; un `reltuples` 0 suivi d'ajouts
   enregistrés donne « ≈ 3 » (QGIS ajoute les entités enregistrées à son compte) ; un GeoPackage en édition redit
-  `MAX(fid) - MIN(fid) + 1` (comme avant dans les cibles) ; un premier comptage raté sur un disque froid est gardé
-  jusqu'à ce que le fichier change (la couche sort du bandeau et de la carte) ; une entrée de `_wholes` d'un état
+  `MAX(fid) - MIN(fid) + 1` (comme avant dans les cibles) ; un premier comptage raté sur un disque froid (fait par la
+  #185) ; une entrée de `_wholes` d'un état
   antérieur du fichier reste quand le nouveau comptage échoue ; « Exclure » quand le choix garde plus que `reltuples`
   ne dit rien, et peut écrire « ≈ 5 → 400 » avec un `rest` exact ; sous PyQt5, un `Estimate` dans un `QVariant` est
   un `PyQt_PyObject` (un futur `setData` l'afficherait vide) ; la branche « Ajouter avec filtre » de `left` qui rend
@@ -891,6 +898,12 @@ Suites encore à faire :
   un widget neuf qui porte déjà une condition à sa première sauvegarde ne demande rien (`create_widget` de l'agent
   non plus) ; `ModulesController.move_row` de A vers B dans une session de B, puis Discard : le widget quitte les deux
   panneaux (chemin peut-être inatteignable depuis l'interface).
+
+- relevés par la relecture de la #185, laissés : le total sans filtre d'une couche filtrée (`PanelCriteria._whole`,
+  `_wholes`) garde son `None` pour le même filtre, sans nouvel essai ; les tables qui ont échoué au même tour refont
+  leur essai ensemble 60 s plus tard (N × 0,25 s, sans budget partagé dans `_provider_count`) ; un `_Failed` évincé du
+  cache (64 places partagées) repart à un essai ; `_CACHE` et `_table_seconds` ne sont pas protégés pour plusieurs
+  fils (aucun appelant hors du fil principal trouvé) ; `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET`.
 
 ## Hors de ce lot
 
