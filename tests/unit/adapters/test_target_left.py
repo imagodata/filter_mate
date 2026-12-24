@@ -83,3 +83,13 @@ def test_what_postgresql_estimates_is_compared_with_nothing_and_what_comes_of_it
     found = reads.left(way, counts.Estimate(195), kept, kept, False, rest)
     assert found == said and isinstance(found, counts.Estimate) is estimate
     assert reads.left("replace", 195, 210, 210, False) is None, "a number counted is still compared"
+
+
+def test_add_to_a_filter_over_an_estimate_is_an_estimate():
+    """« Add » over a layer that shows an estimate: what is shown, and what the choice brings that is not. A choice
+    that brings less than nothing (old statistics) is not dropped, as for the other words (review of #180)."""
+    found = reads.left("add", counts.Estimate(195), 5, 20, True)
+    assert found == 210 and isinstance(found, counts.Estimate)
+    fewer = reads.left("add", counts.Estimate(195), 20, 5, True)
+    assert fewer == 180 and isinstance(fewer, counts.Estimate)
+    assert reads.left("add", 195, 20, 5, True) is None, "a number counted is still compared"
