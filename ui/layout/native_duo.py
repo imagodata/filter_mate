@@ -692,6 +692,11 @@ class NativeDuo(QObject):
         if self.exported is not None and key is not None and combo is not None:
             self.exported.list.set_in_use(key.isChecked() or not combo.checkedItems())
 
+    def sync_export_keys(self) -> None:
+        """The boxes of EXPORTING say what its keys hold: Export and the agent set them without their signals."""
+        if getattr(self, "exporting", None) is not None:
+            self.exporting.sync()
+
     def _use_export(self) -> None:
         key = getattr(self._dock, EXPORTED_KEY, None)
         if key is not None and not key.isChecked():
@@ -834,8 +839,8 @@ class NativeDuo(QObject):
             return
         self._lent_placed = lent
         editor = self._editor()
-        if editor is not None and not self._synced:
-            editor.sync()
+        if editor is not None and not self._synced and editor.sync() is False:
+            self._lent_placed = None  # it could not place them (a project opens): asked again at the next refresh
 
     def _place_strip(self, extras: Any) -> None:
         """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
@@ -879,6 +884,7 @@ class NativeDuo(QObject):
         if whole is not None:
             whole.schedule()
         self._sync_export()
+        NativeDuo.sync_export_keys(self)
         if self.filtering is not None:
             self.filtering.sync()
             self.filtering.list.set_figures(self.counts.figures())

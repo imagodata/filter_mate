@@ -89,9 +89,9 @@ class ExportBand(QFrame):
     def _layers(self) -> List[Tuple[str, Any]]:
         from qgis.core import QgsProject, QgsVectorLayer
 
-        combo, key = getattr(self._dock, LAYERS, None), getattr(self._dock, LAYERS_KEY, None)
-        if combo is None or key is None or not key.isChecked():
-            return []
+        combo = getattr(self._dock, LAYERS, None)
+        if combo is None:
+            return []  # the key of the list is not asked: Export writes the layers ticked, and turns it on again
         layers = [QgsProject.instance().mapLayer(combo._item_layer_id(item) or "") for item in combo._items()
                   if item.checkState() == Qt.CheckState.Checked]
         layers = [layer for layer in layers if layer is not None]

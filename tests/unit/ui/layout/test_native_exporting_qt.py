@@ -135,6 +135,32 @@ def test_a_key_that_gives_up_leaves_its_box_off(form):
     assert not key.isChecked() and not line.box.isChecked()
 
 
+def test_a_box_never_undoes_a_key_set_without_its_signals(form):
+    """Export and the agent set the keys with their signals blocked: the first click then turned the setting off."""
+    form.cards.set_on(True)
+    line, key = form.cards.lines["exporting.styles"], form.dock.pushButton_checkable_exporting_styles
+    key.blockSignals(True)
+    key.setChecked(True)
+    key.blockSignals(False)
+    assert not line.box.isChecked()
+    line.box.click()  # the user wants it on: it is
+    assert key.isChecked() and line.box.isChecked()
+    key.blockSignals(True)
+    key.setChecked(False)
+    key.blockSignals(False)
+    form.cards.sync()  # what the dock asks once it wrote the keys
+    assert not line.box.isChecked()
+
+
+def test_the_titles_follow_the_language(form, monkeypatch):
+    form.cards.set_on(True)
+    filtering = sys.modules[_PKG + ".ui.layout.native_filtering"]
+    monkeypatch.setattr(filtering, "_tr", lambda text: {"Format": "Formato"}.get(text, text))
+    for card in form.cards.cards:
+        _APP.sendEvent(card, QtCore.QEvent(QtCore.QEvent.Type.LanguageChange))
+    assert [card.title() for card in form.cards.cards] == ["Formato", "Destination"]
+
+
 @pytest.mark.parametrize("rows", [
     {"exporting": ["exporting.zip", "exporting.layers"]},  # in another order
     {"filtering": ["exporting.styles"]},  # one of them in another panel

@@ -20,6 +20,7 @@ except ImportError:
     from PyQt6.QtCore import pyqtSignal
 
 from .base_controller import BaseController
+from ...core.export import kept_off
 from ...infrastructure import combo_keys
 from ...infrastructure.signal_utils import SignalBlocker
 
@@ -1278,6 +1279,9 @@ class PropertyController(BaseController):
         group_state = group_widget.isChecked() if group_widget else True
 
         flag_value_changed = False
+
+        if property_path == group_property:  # its key: Export must not turn on again what was turned off
+            kept_off.note(project_props.setdefault('EXPORTING', {}), property_path[1].upper(), bool(group_state))
 
         if not group_state:
             # Group disabled - reset to defaults

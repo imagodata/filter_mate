@@ -68,14 +68,15 @@ class KeyLine(QWidget):
         self.beside = beside
         self.box.clicked.connect(self._press)
         original.installEventFilter(self)
-        original.toggled.connect(lambda _on=False: self.sync())
+        original.toggled.connect(self.sync)  # not a lambda: Qt lets go of it with the line
         self.sync()
 
-    def _press(self, _checked: bool = False) -> None:
-        self._original.click()  # the folder and the archive are asked then; given up, the key goes off again
+    def _press(self, checked: bool = False) -> None:
+        if self._original.isChecked() != checked:  # a key set without its signals already is as the user wants it
+            self._original.click()  # the folder and the archive are asked then; given up, the key goes off again
         self.sync()
 
-    def sync(self) -> None:
+    def sync(self, *_args: Any) -> None:
         blocked = self.box.blockSignals(True)
         self.box.setChecked(self._original.isChecked())
         self.box.blockSignals(blocked)

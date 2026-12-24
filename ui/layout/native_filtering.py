@@ -220,6 +220,7 @@ class FilterCard(RowCard):
         super().__init__(parent)
         self.setObjectName(name)
         self.setProperty("fm_row_group", True)
+        self._source = title
         self.setTitle(_tr(title))
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         for setter, value in (("setSaveCollapsedState", False), ("setSaveCheckedState", False)):
@@ -245,6 +246,11 @@ class FilterCard(RowCard):
             left = self.x() + (EDGE if self.isRightToLeft() else self.width() - EDGE - GRIP)
             self.heading.setGeometry(left, self.y() + (BAND - GRIP) // 2, GRIP, GRIP)
             self.heading.raise_()
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LanguageChange and getattr(self, "_source", ""):
+            self.setTitle(_tr(self._source))
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)

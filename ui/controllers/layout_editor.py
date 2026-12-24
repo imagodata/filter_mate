@@ -382,6 +382,7 @@ class LayoutEditor(QObject):
         self.session_changed.connect(self._links_follow)
         self.session_changed.connect(lambda: _pencils_follow(self.dock))
         self.restoring = False
+        self._lent_at = ()  # the rows lent when they were last placed (``_place``)
         self.closed = False
         self._generation = 0
         self._dragging = False
@@ -1126,12 +1127,14 @@ class LayoutEditor(QObject):
         self._end_session("project")
 
     def sync(self):
+        """The rows placed again. False when this is not the moment: they are not."""
         if self.closed or self.restoring or self._project_changing:
-            return
+            return False
         if self.editing and self.editing_host in self._hidden_hosts():
             self.finish(say=True)  # its section was turned off: nothing of it can be seen or edited (M2)
         self._collect()
         self._apply()
+        return True
 
     @staticmethod
     def _rail_order(saved, available):
@@ -1161,7 +1164,8 @@ class LayoutEditor(QObject):
         for host in self.hosts.values():
             self._empty(host.keys)
             self._empty(host.values)
-        for name in self._lent():
+        self._lent_at = self._lent()
+        for name in self._lent_at:
             if name in self.rows:
                 self.rows[name].holder.hide()
                 if name != "filtering.source":  # its button went with the chooser
@@ -1195,6 +1199,8 @@ class LayoutEditor(QObject):
             return
         with self._steady_panels():
             self._apply_state(panels)
+            if self._lent() != self._lent_at:
+                self._apply_state(False)  # a card took or gave back rows meanwhile: they are placed as they are lent now
         board = getattr(self._page_window, "board", None)
         if self._window and board is not None and getattr(board, "gesture", None) is None:  # never under a held tile
             self._quietly(board.decide)  # each widget under the panel it is placed in now (Move to, Undo)
