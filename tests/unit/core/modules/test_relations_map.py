@@ -225,6 +225,55 @@ def test_nothing_of_the_map_stands_on_anything_else(width):
         assert band[0] < x and x + w < band[0] + band[2] and band[1] < y and y + h <= band[1] + band[3]
 
 
+def test_with_panels_on_one_side_only_the_layers_stand_at_the_other_edge():
+    # 23/12/2026: at 1 600 px the layers stood in the middle, the panels at the right, the left 40 % of the map empty
+    def lone(side):
+        return build([dict(id="m1", title="Places", place=side, rows=[row(1, "values", "D", "name"), row(2, "stat", "P")]),
+                      dict(id="m3", title="Visits", place=side, rows=[row(1, "values", "V", "status", "m3")])],
+                     {}, NAMES, links_of)
+    for width in (relations_map.LEAST_WIDTH, 1600):
+        right = place(lone(BOTTOM), width)
+        assert {card[0] for card in right.cards.values()} == {relations_map.EDGE}  # at the left edge, as a panel
+        assert {band[0] for band in right.bands.values()} == {width - relations_map.EDGE - relations_map.SIDE}
+        wire = next(wire for wire in right.wires if (wire.panel, wire.row) == ("m1", "m1.w1"))
+        card = right.cards["D"]
+        assert wire.end[0] == card[0] + card[2] and wire.start[0] == right.nodes["m1", "m1.w1"][0]
+        assert wire.start[0] - wire.end[0] == width - 2 * relations_map.EDGE - relations_map.SIDE - card[2] \
+            + relations_map.PAD  # the whole width of the map between them
+        left = place(lone(TOP), width)
+        assert {band[0] for band in left.bands.values()} == {relations_map.EDGE}
+        ends = {card[0] + card[2] for card in left.cards.values()}
+        assert len({card[0] for card in left.cards.values()}) == 1  # one column
+        assert max(ends) == width - relations_map.EDGE - relations_map.AISLE  # the room of a link around them kept
+        boxes = [*left.bands.values(), *left.cards.values(), *right.bands.values()]
+        assert all(x >= 0 and x + w <= width for x, _y, w, _h in boxes)
+    both = place(drawn(), 1600)  # panels on both sides: the layers in the middle, as before
+    card = both.cards["P"]
+    assert abs((card[0] + card[2] / 2) - 800) <= 1
+    none = place(build([], {}, NAMES, links_of), 1600)
+    assert none.cards == {}
+
+
+def test_the_layers_at_the_left_edge_leave_the_room_the_keys_of_their_links_ask():
+    five = graph(SHAPES["five links between two layers"], sides=(BOTTOM, BOTTOM))
+    plan = place(five, 1600)
+    labels = [bond.label for bond in plan.bonds]
+    column = {card[0] for card in plan.cards.values()}
+    assert min(label[0] for label in labels) == relations_map.EDGE and len(column) == 1  # the leftmost key at the edge
+    assert relations_map.EDGE < min(column) < 800 - relations_map.CARD // 2  # moved right by that, not to the middle
+    assert place(five, 1600) == plan  # the same at each reading
+    one = place(graph(SHAPES["one child"], sides=(BOTTOM, BOTTOM)), 1600)
+    assert {card[0] for card in one.cards.values()} == {relations_map.EDGE}  # nothing asks for room: at the edge
+
+
+def test_a_panel_of_the_panels_window_is_told_so():
+    found = build(panels(), {"m1": "m2"}, NAMES, links_of, windowed=["m2", "m3", "m9"])
+    assert {band.panel: band.windowed for band in found.bands()} == {"m1": False, "m2": True, "m3": True, "m4": False}
+    assert [band.side for band in found.bands()] == [TOP, BOTTOM, BOTTOM, TOP]  # where it stands on the map: unchanged
+    assert not any(band.windowed for band in drawn().bands())
+    assert place(found, 1200) == place(drawn(), 1200)  # named another way, drawn at the same place
+
+
 def test_a_wire_goes_from_the_side_of_its_widget_to_the_field_it_reads():
     found = drawn()
     plan = place(found, 1200)
@@ -314,18 +363,24 @@ def test_a_second_link_to_a_layer_goes_around_the_layers_and_a_layer_linked_to_i
     around = plan.bonds[2]
     right = max(card[0] + card[2] for card in plan.cards.values())
     assert around.path[1][0] == around.path[2][0] > right and around.path[0][0] == plan.cards["D"][0] + plan.cards["D"][2]
+    assert around.path[1][0] < 1200 - relations_map.EDGE  # at the right of the layers, in the map: no panel there
+    both = build([dict(id="m1", title="All", place=TOP, rows=[row(1, "stat", "D"), row(2, "stat", "P")]),
+                  dict(id="m2", title="Low", place=BOTTOM, rows=[row(1, "stat", "V", module="m2")])], {}, NAMES,
+                 lambda layers: [link for link in links if link.parent in layers and link.child in layers])
+    around = place(both, 1200).bonds[2]
     assert around.path[1][0] < 1200 - relations_map.EDGE - relations_map.SIDE  # before the panels of the right
     assert around.label[0] + around.label[2] == around.path[1][0] + 10  # its key ends on its line
     assert not overlap(around.label, plan.bonds[0].label) and not overlap(around.label, plan.bonds[1].label)
 
 
-def graph(links, layers=None, guessed=()):
-    """A panel that counts each layer of ``links`` and of the links ``guessed``."""
+def graph(links, layers=None, guessed=(), sides=(TOP, BOTTOM)):
+    """A panel that counts each layer of ``links`` and of the links ``guessed``, and one that chooses in the last:
+    a duo, the first at the left and the second at the right; or both on one side (``sides``), each alone."""
     layers = layers or list(dict.fromkeys(name for link in (*links, *guessed) for name in (link.parent, link.child)))
     rows = [row(index, "stat", layer) for index, layer in enumerate(layers)]
-    return build([dict(id="m1", title="All", place=TOP, rows=rows),
-                  dict(id="m2", title="Low", place=BOTTOM, rows=[row(1, "values", layers[-1], "name", "m2")])],
-                 {"m1": "m2"}, {layer: layer for layer in layers},
+    return build([dict(id="m1", title="All", place=sides[0], rows=rows),
+                  dict(id="m2", title="Low", place=sides[1], rows=[row(1, "values", layers[-1], "name", "m2")])],
+                 {"m1": "m2"} if sides == (TOP, BOTTOM) else {}, {layer: layer for layer in layers},
                  lambda asked: [link for link in links if link.parent in asked and link.child in asked],
                  guessed_of=lambda asked: [link for link in guessed if link.parent in asked and link.child in asked])
 
@@ -366,13 +421,24 @@ def test_whatever_the_links_no_link_crosses_a_layer_and_each_one_reaches_its_two
     drawn_cleanly(graph(SHAPES[shape], ORDERS.get(shape)), shape, width, label_wide)
 
 
+@pytest.mark.parametrize("label_wide", [60, relations_map.LABEL])
+@pytest.mark.parametrize("width", [0, 972, 1600])
+@pytest.mark.parametrize("sides", [(BOTTOM, BOTTOM), (TOP, TOP)])
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+def test_with_panels_on_one_side_only_the_links_are_drawn_as_cleanly(shape, sides, width, label_wide):
+    drawn_cleanly(graph(SHAPES[shape], ORDERS.get(shape), sides=sides), shape, width, label_wide)
+
+
 def drawn_cleanly(found, shape, width, label_wide):
     """No link of ``found`` crosses a layer, each one reaches its two, no key stands on another one or on a layer."""
     plan = place(found, width, lambda link: label_wide)
     wide, tall = plan.size
     assert wide == max(width, least_width(found)) and least_width(found) >= relations_map.LEAST_WIDTH
     cards = plan.cards
-    inner, outer = relations_map.EDGE + relations_map.SIDE, wide - relations_map.EDGE - relations_map.SIDE
+    at_left, at_right = (any(pair[index] is not None for pair in found.duos) for index in (0, 1))
+    # Between the panels; on a side without one, up to the edge of the map
+    inner = relations_map.EDGE + (relations_map.SIDE if at_left else -1)
+    outer = wide - relations_map.EDGE - (relations_map.SIDE if at_right else -1)
     assert all(card[2] >= relations_map.CARD_LEAST and inner < card[0] and card[0] + card[2] < outer
                for card in cards.values()), cards
     boxes = [*plan.bands.values(), *cards.values()]
@@ -404,6 +470,9 @@ def drawn_cleanly(found, shape, width, label_wide):
         assert len(set(arms)) == min(len(arms), 3), (layer, arms)
     labels = [bond.label for bond in plan.bonds]
     assert all(label[2:] == (label_wide, relations_map.PILL) for label in labels)
+    assert all(label[0] + label[2] <= wide for label in labels), labels
+    if at_left != at_right and wide >= 1600:  # the layers at an edge of a map with room: no key out of it
+        assert all(label[0] >= relations_map.EDGE for label in labels), labels
     assert not [(one, other) for index, one in enumerate(labels) for other in labels[index + 1:] if overlap(one, other)]
     assert not [(one, card) for one in labels for card in cards.values() if overlap(one, card)]
     for bond in plan.bonds:  # the key of a link is said on its own line, or ends on it; a guessed one takes what is left

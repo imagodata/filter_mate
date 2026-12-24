@@ -684,7 +684,8 @@ class DuoView(QObject):
         """The band of each duo of the panels window, ``(its panels, its band)`` (``PanelsWindow.bands``), said and set
         here as that of the dock, at the same time. Each says its block alone: its choices, what its layers keep, and
         its « Unfilter » and « Clear » take back theirs, never those of another block (``only``; its block sets them,
-        PanelsWindow.unfilter_block). Seen at rest too, grey: the window has the room."""
+        PanelsWindow.unfilter_block). Its block shows it while it has something of its own to say or to set
+        (``PanelsWindow.bands_told``, 23/12/2026), as the dock shows its own."""
         if self.criteria is None or not bands:
             return
         criteria, found = self.criteria, self._criteria()

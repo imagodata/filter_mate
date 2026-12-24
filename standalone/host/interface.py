@@ -203,5 +203,10 @@ class StandaloneInterface(QObject):
     def openMessageLog(self, tabName=""):
         self._window.show_log()
 
+    def showOptionsDialog(self, parent=None, currentPage=""):
+        """QGIS opens its options here, on ``currentPage``. This window has none of its own: it says so in its log,
+        with the file that keeps its settings (those of Processing too), and shows the log."""
+        self._window.show_options(currentPage)
+
     def reloadConnections(self):
         self._window.sources.reload_connections()

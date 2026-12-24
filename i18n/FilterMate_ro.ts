@@ -11549,6 +11549,11 @@ Activați serverul MCP?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, și de „{panel}”</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrat de „{panel}”</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ Primul atribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Instalat în profilul dvs. QGIS: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Entitățile cu geometrie nevalidă lipsesc, fără avertisment, din ceea ce exportă FilterMate: opțiunea „{option}” din Processing.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, sus</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, tablou de bord</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

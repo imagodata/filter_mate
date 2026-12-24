@@ -11549,6 +11549,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, myös ”{panel}” suodattamana</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>suodatettu: ”{panel}”</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ Ensimmainen attribuutti: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Asennettu QGIS-profiiliisi: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Kohteet, joiden geometria on virheellinen, jäävät ilmoituksetta pois siitä, mitä FilterMate vie: Processingin asetus ”{option}”.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, ylhäällä</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

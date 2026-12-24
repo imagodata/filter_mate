@@ -939,6 +939,32 @@ def test_the_sign_stands_out_on_a_light_panel_and_on_a_dark_one():
 
 # --- the main button of the bar -----------------------------------------------------------------------------------
 
+def test_the_band_tells_the_head_of_its_block_what_to_make_of_it(band):
+    """23/12/2026, the panels window: shown while it has something of its own to say or to set, else the title of its
+    block alone, with « filtered by … » beside it when other blocks alone filtered its layers."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    assert band.head() == (words.QUIET, "", "")  # never said
+    band.say([], words.Said())
+    assert band.head() == (words.QUIET, "", "")
+    band.say([("module_m1", "w1", "Type = road", "")], words.Said())
+    assert band.head() == (words.SHOWN, "", "")
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    band.say([], theirs)
+    assert band.head() == (words.THEIRS, "filtered by « Filters, Mixed »",
+                           "12 of 48 places kept by « Filters, Mixed »")
+    band.say([], words.told(words.KEPT, [words.Counted("L", "places", "12", "48", held=True)], filtered=True))
+    assert band.head() == (words.SHOWN, "", "")  # its own filter
+    band.say([], "A plain text")
+    assert band.head() == (words.SHOWN, "", "")
+    band.say([], words.Said())
+    row = dict(id="m1.w9", kind="cross", settings=dict(geometric_predicates=["intersects"], buffer_value=0.0))
+    band.set_relation(("module_m1", row), lambda *args: True)
+    assert band.holds_relation() and band.head() == (words.SHOWN, "", "")  # its relation is set there, at rest too
+    band.set_relation(None)
+    assert band.head() == (words.QUIET, "", "")
+
+
 @pytest.fixture
 def bar(monkeypatch):
     """The dock as the main button reads it: its bar with the six buttons, what is open, where the bar is."""

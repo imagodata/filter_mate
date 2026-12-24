@@ -2465,6 +2465,9 @@ class ModulesController(QObject):
             if once:
                 self._read_once = self.modules()
             self._view.say_bands(bands)
+            told = getattr(window, "bands_told", None)
+            if callable(told):
+                told()  # each block shows its band or not, the banner says once what the others keep
         except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
             pass
         finally:

@@ -110,6 +110,23 @@ def _holds(link: Any, names: Dict[str, str]) -> str:
         parent=names.get(link.parent, link.parent), parent_field=link.parent_field)
 
 
+def band_name(band: Any) -> str:
+    """How the map names a panel: by where it opens. « Places, dashboard » in the panels window (it read « Places,
+    bottom » there, the half of the dock it would open in: 23/12/2026); in the dock, the half it opens in."""
+    if band.windowed:
+        return _tr("{panel}, dashboard").format(panel=band.title)
+    return (_tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")).format(panel=band.title)
+
+
+def _windowed(dock: Any) -> List[str]:
+    """The panels of the panels window, by their ids; none without it."""
+    try:
+        keys = dock._fm_panels.windowed()
+    except (AttributeError, RuntimeError):  # no panels yet, or the window gone with QGIS
+        return []
+    return [key[len("module_"):] for key in keys if isinstance(key, str) and key.startswith("module_")]
+
+
 def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]:
     """(the map, the names of the layers, the features each one shows) for the panels of the project of ``dock``;
     None without its panels."""
@@ -159,7 +176,8 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
         return list(ready_duos.guessed_between(found, project)) if len(found) > 1 else []
 
     vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
-    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of)
+    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of,
+                                windowed=_windowed(dock))
     criteria = getattr(getattr(controller, "_view", None), "criteria", None)  # what counts for the band of the dock
     figures = figures_of(criteria, [layers[card.layer] for card in drawn.cards if card.layer in vectors])
     # The names of the layers drawn only: another layer of the project renamed draws nothing again
@@ -630,6 +648,10 @@ class RelationsMap(QWidget):
         for before, after in zip(chain, chain[1:]):
             QWidget.setTabOrder(before, after)
 
+    def _band_key(self, band: Any) -> tuple:
+        """What the name of a panel is made of: made again when one of them changes."""
+        return band.title, band.side, band.windowed, self.editable
+
     def _remake(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``, making again only what changed (``show_map``)."""
         was, now = self.focus(), drawn.node(*self._focus) if self._focus is not None else None
@@ -644,13 +666,12 @@ class RelationsMap(QWidget):
         bands, mores, buttons, cards, pills = {}, {}, {}, {}, []
         for band in drawn.bands():
             made = self._band_made.get(band.panel)
-            if made is not None and made == (band.title, band.side, self.editable) and band.panel in self.band_labels:
+            if made is not None and made == self._band_key(band) and band.panel in self.band_labels:
                 bands[band.panel] = self.band_labels.pop(band.panel)
                 if band.panel in self.band_more:
                     mores[band.panel] = self.band_more.pop(band.panel)
             else:
-                words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
-                label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
+                label = _Cut(band_name(band), "label_relations_band_" + _name(band.panel), self)
                 label.setProperty("fm_relations", "band")
                 label.setToolTip(label.text())
                 label.show()
@@ -698,7 +719,7 @@ class RelationsMap(QWidget):
                       *self.cards.values(), *(pill for pill, _wide in old_pills.values())):
             self._dropped(child)
         self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = bands, mores, buttons, cards, pills
-        self._band_made = {band.panel: (band.title, band.side, self.editable) for band in drawn.bands()}
+        self._band_made = {band.panel: self._band_key(band) for band in drawn.bands()}
         self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable,
                                                     self._frees((node.panel, node.row)))
                            for band in drawn.bands() for node in band.nodes}
