@@ -13,7 +13,8 @@ What it holds (audit of the interface, 23/12/2026, lot « the dashboard, how it 
   writes it and a button; no dialog; it is kept as said, and no setting of QGIS is written (neither the validation of
   the digitizing nor the option of Processing);
 - its button opens the options of QGIS on the page of Processing and takes the notice away, the garbage collector
-  of Python run before (the slot of the button went with the notice it held, and QGIS died at the click);
+  of Python run before (the slot of the button went with the notice it held, and QGIS died at the click); the button
+  is looked for by its name alone (PyQt 5.15.6, QGIS 3.28, gives it back as a bare QObject);
 - it is never said again; and nothing is said of the two other values of the option, which keep the invalid features
   or stop on them aloud;
 - no exception.
@@ -28,7 +29,8 @@ import time
 import traceback
 
 from qgis.core import Qgis, QgsApplication, QgsFeatureRequest
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt import sip
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 import qgis.utils
@@ -119,7 +121,20 @@ def notices():
     current = bar.currentItem() if hasattr(bar, "currentItem") else None
     if current is not None and current not in items:
         items.insert(0, current)
-    return [item.text() for item in items if "FilterMate" in (item.title() or "") or "FilterMate" in (item.text() or "")]
+    return [item.text() for item in items
+            if "FilterMate" in (item.title() or "") or "FilterMate" in (item.text() or "")]
+
+
+def note_button(bar):
+    """The button of the note, by its name alone, then seen as the button it is.
+
+    Under PyQt 5.15.6 (QGIS 3.28) a widget made in Python no longer answers inherits() once its first Python object
+    is gone: found again, it comes back as a bare QObject, and findChild(QPushButton, …) passes over the button QGIS
+    still draws and still obeys (24/12/2026)."""
+    found = bar.findChild(QObject, BUTTON)
+    if found is not None and not isinstance(found, QPushButton):
+        found = sip.cast(found, QPushButton)
+    return found
 
 
 def main():
@@ -182,7 +197,7 @@ def main():
     check("the first opening shows no dialog", MODALS == [], MODALS)
     check("it says once that Processing skips the invalid features, by the name of the option in QGIS",
           len(said) == 1 and label in said[0] and "{option}" not in said[0] and "FilterMate" in said[0], said)
-    button = bar.findChild(QPushButton, BUTTON)
+    button = note_button(bar)
     check("the notice has a button to the settings", button is not None and button.isVisible() and button.isEnabled()
           and button.text() == QCoreApplication.translate("AgentPanel", "Open the settings"),
           None if button is None else (button.isVisible(), button.text()))
