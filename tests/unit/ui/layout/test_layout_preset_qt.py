@@ -97,6 +97,9 @@ class Panels:
         self.moves.append("detach_all")
         self.apart, self.movable = ["agent", "filtering"], False
 
+    def stack_short(self):
+        self.moves.append("stack_short")
+
     def attach_all(self, window=True):
         self.moves.append(("attach_all", window))
         self.apart, self.movable = [], True
@@ -147,6 +150,17 @@ def test_separate_panels_put_in_place_sets_then_moves_then_names(module, dock):
     assert calls[0] == ({AB: "sections"}, False, True)  # the settings while it is put: not named meanwhile
     assert calls[-1] == ({NAME: "panels"}, True, False) and len(calls) == 2
     assert dock._fm_panels.moves == ["detach_all"] and _name(dock) == "panels"
+
+
+def test_separate_panels_chosen_again_only_puts_agent_with_filtering_when_the_column_is_short(module, dock):
+    _set(dock.CONFIG_DATA, AB, "sections")
+    _set(dock.CONFIG_DATA, NAME, "panels")
+    dock._fm_panels = Panels(apart=["agent", "filtering"], movable=False)
+    module.put(dock, "panels")
+    assert dock._fm_panels.moves == ["stack_short"] and _name(dock) == "panels"
+    dock._fm_panels = Panels()
+    module.put(dock, "classic")
+    assert dock._fm_panels.moves == []
 
 
 def test_classic_put_back_brings_the_sections_back_but_the_panels_window(module, dock):

@@ -772,7 +772,7 @@ def s_setup_wizard():
         STATE['wizard_asked'].append([chip.text() for chip in _wizard_card()._chips])
         STATE['wizard_labels'].extend(label for buttons, _other, _field in _wizard_card()._groups
                                       for _button, label in buttons)
-        _answer_card(untick=('FILTERING',) if STATE['wizard_steps'] == 0 else ())
+        _answer_card(untick=('FILTERING',) if STATE['wizard_steps'] == 0 else (), tick=('More settings',))
         STATE['wizard_steps'] += 1
     STATE['wizard_card'] = chat._settings_cards[-1] if chat._settings_cards else None
     return waits(0.2)
@@ -3457,7 +3457,8 @@ def s_section_tabbed_dock():
     lower = ('filtering', 'exporting', 'configuration')
     ours = [d] + [panels.panel(key) for key in panels.detached()]
     check('tabbed dock: the other sections follow, none as a tab of the dock or of a panel of FilterMate',
-          set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set())
+          (set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set())
+           or has_agent and set(panels.groups()) == {lower + ('agent',)})  # a tab where the column is too short
           and not any(mate in ours for one in ours for mate in window.tabifiedDockWidgets(one)),
           f"{panels.groups()} "
           f"{[(one.objectName(), [w.objectName() for w in window.tabifiedDockWidgets(one)]) for one in ours]}")
@@ -3543,8 +3544,13 @@ def s_section_group():
     menu_action(menu, 'action_section_detach_all').trigger()
     QApplication.processEvents()
     lower = ('filtering', 'exporting', 'configuration')
-    if not check('group: taken out, FILTERING, EXPORTING and CONFIGURATION share a panel, AGENT has its own',
-                 panels.groups() == ((('agent',),) if has_agent else ()) + (lower,), str(panels.groups())):
+    shared = panels.panel('filtering').current() if panels.panel('filtering') is not None else None
+    taken_out = agent_in_its_panel(panels)
+    if not check('group: taken out, FILTERING, EXPORTING and CONFIGURATION share a panel, AGENT has its own or is one of '
+                 'their tabs on a short column', set(taken_out) in ([{lower, ('agent',)}, {lower + ('agent',)}]
+                                                                    if has_agent else [{lower}])
+                 and shared == 'filtering' and set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set()),
+                 f'{taken_out} {panels.groups()} {shared}'):
         panels.attach_all()
         return None
     stack = panels.panel('filtering')
@@ -3858,9 +3864,11 @@ def s_tour_links_check():
     d, chat = dock(), agent_chat()
     panels = d._fm_panels
     lower = tuple(key for key in present_sections() if key != 'agent')
-    check('tour: its link takes every section out, AGENT in its own panel and the others together, its thread '
+    # AGENT in its own panel, or a tab of theirs where the column is too short for three (section_panels.stack_fits)
+    apart = lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2
+    check('tour: its link takes every section out, AGENT in its own panel or with the others, its thread '
           'still in view', panels.detached() == present_sections() and d._fm_sections.is_open('agent')
-          and on_screen(chat.panel) and lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2,
+          and on_screen(chat.panel) and (apart or lower + ('agent',) in panels.groups()),
           f"groups={panels.groups()} agent in view={d._fm_sections.is_open('agent')}")
     grab_window('tour_every_section_apart')
     chat.show_tour()  # told again: what can be done now is to bring them back
@@ -3894,13 +3902,13 @@ def s_setup_layout():
     while _wizard_card() is not None and len(asked) < 30:  # every card, however many steps the setup has
         card = _wizard_card()
         asked.append([chip.text() for chip in card._chips])
-        if asked[-1] == ['Layout']:
+        if asked[-1][:1] == ['Layout']:
             WELCOME['layouts'] = [label for buttons, _other, _field in card._groups for _button, label in buttons]
             QApplication.processEvents()
             agent_chat().panel.thread.ensureWidgetVisible(card)
             QApplication.processEvents()
             grab('setup_layout_step')
-        _answer_card(tick=('Separate panels',))
+        _answer_card(tick=('Separate panels', 'More settings'))
     WELCOME['asked'] = asked
     card = chat._settings_cards[-1] if chat._settings_cards else None
     WELCOME['card'] = card
@@ -3916,8 +3924,8 @@ def s_setup_layout():
 def s_setup_layout_check():
     d = dock()
     panels, manager = d._fm_panels, d._action_bar_manager
-    check('setup: the layout is a step of its own, one question by name',
-          WELCOME['started'] is True and ['Layout'] in WELCOME['asked']
+    check('setup: the layout is the third card, by name, and it offers the other questions',
+          WELCOME['started'] is True and WELCOME['asked'][2:3] == [['Layout', 'Next']]
           and (WELCOME.get('layouts') or [])[:3] == ['Classic', 'Hybrid', 'Separate panels']  # Keep my layout: FM_ACTION_BAR
           and any(chips[:1] == ['Vector tools'] for chips in WELCOME['asked']) and _wizard_card() is None,
           f"{WELCOME['asked']} {WELCOME.get('layouts')}")
@@ -4987,6 +4995,18 @@ def s_explo_filter_check():
               f"agent={sections.is_open('agent')} top={sections.top.height()} rail={sections.top_rail.height()}")
     action_button('undo_filter').click()
     return lambda: not layer('dem').source().endswith('.vrt') and tasks_idle()
+
+
+def agent_in_its_panel(panels):
+    """AGENT in a panel of its own: every section out, it is a tab of the panel of FILTERING where the column is too
+    short for three panels (``stack_fits``, the window of the bench). The groups there were, for the check."""
+    groups = panels.groups()
+    if 'agent' in panels.detached() and panels.panel('agent') is panels.panel('filtering'):
+        panels.detach('agent')
+        QApplication.processEvents()
+        panels.raise_panel('filtering')
+        QApplication.processEvents()
+    return groups
 
 
 def s_explo_all():

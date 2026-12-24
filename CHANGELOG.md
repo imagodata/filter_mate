@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The layouts of the panel are within a click. « Layout ▸ », in the list of the row of tabs, offers Classic, Hybrid and
+  Separate panels, each with a small drawing, the one there is checked: they were a row of the configuration tree or a
+  card of the setup, by name only. The card of the setup shows the same drawings.
+- Separate panels no longer stacks three panels in a column too short for them (EXPLORING was left its title on a
+  screen of 1 000 pixels): AGENT is then a tab of the panel of FILTERING, EXPORTING and CONFIGURATION, and has its own
+  panel where the height allows, or where QGIS keeps it on another side of the map. « Take every section out of
+  FilterMate » does the same.
+- The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
+  on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
 - The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and
   « Visites », when only the open tab says its name). The first keeps the icon of its subject; the next ones, made by
   « + », the agent, « Split into panels » or a widget dropped on Relations, take the one of their first widget (a

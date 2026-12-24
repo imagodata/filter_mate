@@ -118,6 +118,7 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button, open_at=open_at)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
+        self.row.set_layouts(self._layout_now, self._layout_asked)
         self._say_window()
 
     def _say_window(self) -> None:
@@ -126,6 +127,19 @@ class DuoView(QObject):
         panels = getattr(self._sections._dock, "_fm_panels", None)
         holds = getattr(panels, "window_holds_all", None)
         self.row.set_window(holds() if callable(holds) else None, getattr(panels, "toggle_window", None))
+
+    def _layout_now(self) -> str:
+        from .layout_preset import preset_now
+        return preset_now(self._sections._dock)
+
+    def _layout_asked(self, name: str) -> None:
+        """A layout of the list, « Layout ▸ » (ui/layout/layout_preset.py). Not during a layout session, as the chain:
+        the panels edited stay in view, and it says why."""
+        if self._editing():
+            self._say_editing(_tr("Finish editing the widgets to change the layout of the panel."))
+            return
+        from .layout_preset import put_soon
+        put_soon(self._sections._dock, name)
 
     def _show_history(self) -> None:
         """« Project history… » of the list: the steps of the panels and of the dock, where a right click on Undo

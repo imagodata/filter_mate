@@ -69,9 +69,10 @@ def test_a_panel_of_many_widgets_is_split_as_filtermate_proposes(project):
     assert made["title"] == "routes" and ids(made) == ["m2.w1", "m2.w2", "m2.w3"]
     assert [row["field"] for row in made["rows"]] == ["nature", "largeur", "nature"]
     assert made["rows"][0]["chosen"] == ["Chemin", "Nationale"]  # a widget keeps its choices where it goes
-    # right after its source, with its place, its icon, its layout and the way it applies
+    # right after its source, with its place, its layout and the way it applies; the icon of its first widget, for the
+    # two tabs not to show the same one (icon_choice)
     assert {key: made[key] for key in ("place", "icon", "layout", "auto")} == {
-        "place": "top", "icon": "layers.png", "layout": "groups", "auto": True}
+        "place": "top", "icon": "theme_road.svg", "layout": "groups", "auto": True}
     # what it applies is nothing yet, as a panel made in the dock
     assert made["applied_settings"] == modules_tools.settings(dict(made, rows=[]))
     project._fm_modules.save.assert_called_once()

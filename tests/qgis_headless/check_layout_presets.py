@@ -13,7 +13,12 @@ What it holds:
   every section that can leave the dock out, each with its own buttons; Classic brings them back, one bar for all;
 - a section taken out or brought back by hand makes the layout custom, and put back it is the layout it was;
   every section taken out and brought back (as the tour does) leaves the name as it found it;
-- the bar put at the top by the agent is custom; choosing custom puts nothing and the name says what there is.
+- the bar put at the top by the agent is custom; choosing custom puts nothing and the name says what there is;
+- « Layout ▸ », in the list of the row of tabs, offers the three with their drawing, the one there is checked, and puts
+  the one chosen in place (audit of 23/12/2026, A7);
+- on a window of 1 000 pixels Separate panels stacks two panels, not three: AGENT is a tab of the panel of FILTERING,
+  and EXPLORING shows its chooser; on a higher one AGENT has its own panel, and it keeps the place QGIS gave it on
+  another side of the map.
 """
 import faulthandler
 import json
@@ -35,6 +40,7 @@ faulthandler.dump_traceback_later(45, repeat=True)
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
 RESULTS, ERRORS = [], []
 START = time.monotonic()
 NAME = "APP.DOCKWIDGET.LAYOUT_PRESET"
@@ -226,6 +232,109 @@ def main():
     check("the bar put back under the sections by hand is Classic", until(lambda: value(NAME) == "classic", 5),
           value(NAME))
     settle(600)
+
+    # --- « Layout ▸ », in the list of the row of tabs -----------------------------------------------------------------
+    window = qgis.utils.iface.mainWindow()
+    row = dock._fm_sections.view.row
+    menu_name = "menu_duo_layout"
+    lower = ("filtering", "exporting", "configuration")
+
+    def layouts():
+        """The entries of « Layout ▸ », read as the list opens."""
+        menu = row.more_menu()
+        submenu = next((action.menu() for action in menu.actions()
+                        if action.menu() is not None and action.menu().objectName() == menu_name), None)
+        return menu, ([] if submenu is None else submenu.actions())
+
+    def choose(name):
+        menu, entries = layouts()
+        next(entry for entry in entries if entry.objectName() == "action_duo_layout_" + name).trigger()
+        menu.deleteLater()
+        settle(1200)
+
+    def heights():
+        return {"dock": dock.height(), **{key: panels.panel(key).height() for key in panels.detached()}}
+
+    def grab(name):
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        window.grab().save(str(SHOTS / name))
+
+    window.resize(1600, 1000)
+    settle(600)
+    menu, entries = layouts()
+    check("the list of the row of tabs offers the three layouts, each drawn, Classic checked",
+          [entry.objectName()[len("action_duo_layout_"):] for entry in entries] == ["classic", "hybrid", "panels"]
+          and [entry.isChecked() for entry in entries] == [True, False, False]
+          and all(not entry.icon().isNull() and len(entry.toolTip()) > 30 for entry in entries),
+          [(entry.text(), entry.isChecked(), entry.toolTip()) for entry in entries])
+    if entries:
+        entries[0].parent().popup(dock.mapToGlobal(dock.rect().center()))
+        settle(300)
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        entries[0].parent().grab().save(str(SHOTS / "layout_menu.png"))
+        entries[0].parent().close()
+    menu.deleteLater()
+    choose("panels")
+    check("Separate panels chosen there, on a window of 1 000 pixels: AGENT is a tab of the panel of FILTERING",
+          panels.groups() == (lower + ("agent",),) and value(NAME) == "panels", (panels.groups(), value(NAME), heights()))
+    check("EXPLORING keeps the height of its chooser", dock.height() >= 280, heights())
+    check("FILTERING, which was open, is the tab shown", panels.panel("filtering").current() == "filtering",
+          panels.panel("filtering").current())
+    grab("separate_1000.png")
+    menu, entries = layouts()
+    check("and it is the one checked", [entry.isChecked() for entry in entries] == [False, False, True])
+    menu.deleteLater()
+    choose("classic")
+    check("Classic chosen there brings every section back", place() == "dock" and value(NAME) == "classic",
+          (panels.groups(), value(NAME)))
+    grab("classic_1000.png")
+
+    # Shorter still (a laptop, QGIS not maximized): the dock has no height to give AGENT, which leaves first and was
+    # left beside the dock, a column of its own (review of 24/12/2026)
+    for high in (760, 700):
+        window.resize(1600, high)
+        settle(900)
+        choose("panels")
+        check("on a window of %d pixels too, never beside the dock" % high,
+              panels.groups() == (lower + ("agent",),) and value(NAME) == "panels", (panels.groups(), heights()))
+        grab("separate_%d.png" % high)
+        choose("classic")
+
+    window.resize(1600, 1500)
+    settle(900)
+    choose("panels")
+    check("on a window of 1 500 pixels AGENT has its own panel", set(panels.groups()) == {lower, ("agent",)},
+          (panels.groups(), heights(), window.height()))
+    check("three panels in the column, each with room for more than its title",
+          dock.height() >= 280 and panels.panel("agent").height() >= 200, heights())
+    grab("separate_1500.png")
+    window.resize(1600, 1000)
+    settle(900)
+    choose("panels")
+    check("chosen again on a window that is shorter now: AGENT goes with FILTERING",
+          panels.groups() == (lower + ("agent",),) and value(NAME) == "panels", (panels.groups(), heights()))
+    choose("classic")
+    window.resize(1600, 1000)
+    settle(900)
+
+    # AGENT put on the other side of the map by the user: QGIS keeps the place, no third panel in the column
+    from qgis.PyQt.QtCore import Qt
+    panels.detach("agent")
+    settle(400)
+    window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, panels.panel("agent"))
+    settle(600)
+    choose("panels")
+    check("AGENT, already in a panel of its own on the left, stays there",
+          set(panels.groups()) == {lower, ("agent",)}
+          and window.dockWidgetArea(panels.panel("agent")) == Qt.DockWidgetArea.LeftDockWidgetArea,
+          (panels.groups(), heights()))
+    choose("classic")
+    choose("panels")
+    kept = panels.groups()
+    side = window.dockWidgetArea(panels.panel("agent")) == Qt.DockWidgetArea.LeftDockWidgetArea
+    check("taken out again it comes back there, or is a tab: never a third panel of the column",
+          (set(kept) == {lower, ("agent",)} and side) or kept == (lower + ("agent",),), (kept, side, heights()))
+    choose("classic")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

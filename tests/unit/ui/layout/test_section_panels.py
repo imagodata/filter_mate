@@ -366,6 +366,15 @@ def test_panel_sizing_reads_the_setting():
         assert panels.panel_sizing(config) == "auto"  # the default, and anything else
 
 
+def test_three_panels_share_a_column_only_when_each_shows_more_than_its_title():
+    """« Separate panels » on a screen of 1 000 pixels left 170 to EXPLORING (audit of 23/12/2026, A7)."""
+    three = (panels.DOCK_ROOM, panels.ROWS_ROOM, panels.AGENT_ROOM)
+    assert not panels.stack_fits(820, three)  # a screen of 1 000 px: AGENT is a tab of the panel of FILTERING
+    assert not panels.stack_fits(900, three)  # of 1 080
+    assert panels.stack_fits(1240, three)  # of 1 440: a panel of its own
+    assert panels.stack_fits(820, three[:2])  # the two that are left have the room
+
+
 def test_a_rigid_panel_gets_its_need_and_the_dock_the_rest():
     # FILTERING out under the dock: 1000 px for both, the rows need 260
     assert panels.column_heights([(ELASTIC, 300, 0, 700), (RIGID, 120, 260, 300)], 1000) == [740, 260]
