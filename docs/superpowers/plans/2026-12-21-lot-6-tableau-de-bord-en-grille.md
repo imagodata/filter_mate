@@ -867,7 +867,7 @@ l'archive validée, fusionnées au fur et à mesure.
   avant elle) ; après une scission, un widget neuf avec le même id, tout annulé, puis une valeur changée dans la même
   session : elle est appliquée. Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est
   retiré. Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (ce que les relectures de la #180 avaient laissé) : le total noté d'un gros GeoPackage est oublié quand son
+- **#199** (ce que les relectures de la #180 avaient laissé) : le total noté d'un gros GeoPackage est oublié quand son
   fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
   pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
   estimation a son test. Aucune chaîne nouvelle.
@@ -901,7 +901,7 @@ Suites encore à faire :
   par la #180 : les cibles de FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans
   `gpkg_ogr_contents` ; par la #181 : ce que lit le modèle (résultats d'outils, résumé du projet), la carte du chat,
   les refus d'un graphique et d'un cartogramme.
-- relevés par les relectures de la #180, relus un à un le 24/12/2026 (la #PRNUM en fait deux) et **laissés pour ces
+- relevés par les relectures de la #180, relus un à un le 24/12/2026 (la #199 en fait deux) et **laissés pour ces
   raisons** : « Exclure » qui ne dit rien, ou écrit « ≈ 5 → 400 » avec un `rest` exact (`left` ne compare rien à une
   estimation, gardé par Simon le 24/12/2026) ; depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et vide,
   laissée sans nombre (seulement si des bases le montrent) ; un `reltuples` 0 suivi d'ajouts enregistrés donne « ≈ 3 »
@@ -915,7 +915,7 @@ Suites encore à faire :
   depuis la #162) ; la règle de `split` (rien n'est dû si le panneau finit avec les réglages du début) y servirait, sans
   perdre une passe due avant la session. Le tirage de gestes au hasard : `~/dev/fm-finish-2026-12-23/q1bench/`
   (`review_176`, `compare.py`).
-- relevés par la relecture de la #PRNUM, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
+- relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
   l'état du fichier le ferait recompter à chaque filtre posé, qui réécrit l'en-tête du GeoPackage) ; pour la même
   raison, un filtre posé sur une autre grosse table du fichier peut faire oublier un total encore juste (un nombre
