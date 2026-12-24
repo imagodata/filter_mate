@@ -11549,6 +11549,11 @@ Turn the MCP server on?</source>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, επίσης από το «{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>φιλτραρισμένο από «{panel}»</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Εγκαταστάθηκε στο προφίλ QGIS σας: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
+        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
+        <translation>Η Επεξεργασία παραλείπει τα στοιχεία με μη έγκυρη γεωμετρία (η επιλογή της «{option}»): μένουν εκτός όσων εξάγει το FilterMate, χωρίς καμία ειδοποίηση.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, πάνω</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, πίνακας ελέγχου</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

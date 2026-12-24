@@ -11549,6 +11549,11 @@ MCP-Server einschalten?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, auch durch „{panel}“</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>gefiltert durch „{panel}“</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ Erstes Attribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">In Ihrem QGIS-Profil installiert: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
+        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
+        <translation>Verarbeitung überspringt Objekte mit ungültiger Geometrie (Option „{option}“): Sie fehlen ohne Hinweis in dem, was FilterMate exportiert.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, oben</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

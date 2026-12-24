@@ -11549,6 +11549,11 @@ Slå på MCP-serveren?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, også av «{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrert av «{panel}»</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ Foerste attributt: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Installert i QGIS-profilen din: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
+        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
+        <translation>Processing hopper over objekter med ugyldig geometri (innstillingen «{option}»): de utelates uten varsel fra det FilterMate eksporterer.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, øverst</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, dashbord</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

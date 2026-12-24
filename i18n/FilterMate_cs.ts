@@ -11549,6 +11549,11 @@ Zapnout server MCP?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, také blokem „{panel}“</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrováno panelem „{panel}“</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13276,6 +13281,11 @@ První atribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Nainstalováno ve vašem profilu QGIS: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
+        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
+        <translation>Processing přeskakuje prvky s neplatnou geometrií (volba „{option}“): z toho, co FilterMate exportuje, vypadnou bez jakéhokoli upozornění.</translation>
     </message>
 </context>
 <context>
@@ -23010,6 +23020,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, nahoře</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

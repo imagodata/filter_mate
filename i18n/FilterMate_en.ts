@@ -11544,6 +11544,11 @@ Turn the MCP server on?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, also by « {panel} »</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtered by « {panel} »</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13272,6 +13277,11 @@ First attribute: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Installed in your QGIS profile: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
+        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
+        <translation>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</translation>
     </message>
 </context>
 <context>
@@ -23022,6 +23032,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, top</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
