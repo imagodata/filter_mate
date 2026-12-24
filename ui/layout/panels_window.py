@@ -159,6 +159,12 @@ class _Tab(QPushButton):
             option.text = ""  # its drawing says it (``paintEvent``)
         return option
 
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        for mate in self.mates:
+            if mate is not self and _alive(mate):
+                mate.update()  # drawn or written with it, its own width unchanged or not
+
     def shown_text(self) -> str:
         """What the width leaves of its word: none of it when its drawing takes its place."""
         return self._option().text
