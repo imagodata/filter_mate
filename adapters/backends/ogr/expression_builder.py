@@ -1234,7 +1234,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         from qgis.core import QgsFeatureRequest, QgsGeometry
 
         params = self.task_params if isinstance(self.task_params, dict) else {}
-        segments = int(params.get('buffer_segments', 5) or 5)
+        segments = int(params.get('buffer_segments', 8) or 8)
         cap = str(params.get('buffer_endcap_style', 'round')).lower()
         dynamic = bool(buffer_expression and str(buffer_expression).strip())
         distance = 0.0 if dynamic else float(buffer_value or 0.0)
@@ -1292,7 +1292,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         from qgis.core import QgsFeatureRequest
 
         params = self.task_params if isinstance(self.task_params, dict) else {}
-        segments = int(params.get('buffer_segments', 5) or 5)
+        segments = int(params.get('buffer_segments', 8) or 8)
         cap = str(params.get('buffer_endcap_style', 'round')).lower()
         dynamic = bool(buffer_expression and str(buffer_expression).strip())
         distance = 0.0 if dynamic else float(buffer_value or 0.0)
@@ -1598,7 +1598,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
             # (they were hard-coded to 8 segments, round) and reuse the
             # buffered layer across the target layers of the task.
             params = self.task_params if isinstance(self.task_params, dict) else {}
-            segments = int(params.get('buffer_segments', 5) or 5)
+            segments = int(params.get('buffer_segments', 8) or 8)
             cap_styles = {'round': 0, 'flat': 1, 'square': 2}
             end_cap = cap_styles.get(str(params.get('buffer_endcap_style', 'round')).lower(), 0)
             cache = self._buffered_source_cache()
@@ -1670,7 +1670,7 @@ class OGRExpressionBuilder(GeometricFilterPort):
         )
 
         params = self.task_params if isinstance(self.task_params, dict) else {}
-        segments = int(params.get('buffer_segments', 5) or 5)
+        segments = int(params.get('buffer_segments', 8) or 8)
         cap = str(params.get('buffer_endcap_style', 'round')).lower()
         cache = self._buffered_source_cache()
         try:

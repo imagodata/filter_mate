@@ -11065,6 +11065,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Bufer uchlari</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Belgilangan: bu fazoviy filtr yoqilgan. Belgilanmagan: o‘chirilgan.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Ifoda bo‘yicha masofa</translation>
@@ -11178,11 +11183,6 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
         <source>Counting the features to filter…</source>
         <translation>Filtrlanadigan obyektlar sanalmoqda…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} ta tanlangan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
@@ -13284,6 +13284,11 @@ Birinchi atribut: {1}</translation>
         <translation type="obsolete">QGIS profilingizga o'rnatildi: {0}</translation>
     </message>
     <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
         <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
         <translation>Geometriyasi yaroqsiz obyektlar FilterMate eksport qiladigan natijaga ogohlantirishsiz kirmaydi: Processing'ning «{option}» parametri.</translation>
@@ -14593,16 +14598,6 @@ Obyektlar: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>MAXSUS TANLASH</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRLASH</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EKSPORT QILISH</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17345,6 +17340,16 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>O‘rganish: bu dokda FILTERING panel ostida ochilmaydi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>FILTERING ustida: fazoviy filtri qatlamlaridan belgini olib tashlang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>FILTERING ustida: bu dokda FILTERING panel ostida ochilmaydi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Filtrlash: fazoviy filtr qo‘shing va uning qatlamlarini belgilang</translation>
@@ -17378,6 +17383,21 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>FILTERING ustida</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Dumaloq</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Tekis</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Kvadrat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

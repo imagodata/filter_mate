@@ -11065,6 +11065,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Hujung penimbal</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Ditanda: penapis ruang ini aktif. Tidak ditanda: ia dimatikan.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Jarak melalui ungkapan</translation>
@@ -11178,11 +11183,6 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
         <source>Counting the features to filter…</source>
         <translation>Mengira fitur untuk ditapis…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} dipilih</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
@@ -13284,6 +13284,11 @@ Atribut pertama: {1}</translation>
         <translation type="obsolete">Dipasang dalam profil QGIS anda: {0}</translation>
     </message>
     <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
         <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
         <translation>Fitur dengan geometri tidak sah tertinggal daripada apa yang dieksport FilterMate, tanpa makluman: pilihan « {option} » dalam Processing.</translation>
@@ -14593,16 +14598,6 @@ Fitur: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>PEMILIHAN TERSUAI</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>PENAPISAN</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>PENGEKSPORTAN</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17345,6 +17340,16 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <translation>Teroka: FILTERING tidak dibuka di bawah panel dalam dok ini</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Di atas FILTERING: nyahtanda lapisan penapis ruangnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Di atas FILTERING: FILTERING tidak dibuka di bawah panel dalam dok ini</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Tapis: tambah penapis ruang dan tandakan lapisannya</translation>
@@ -17378,6 +17383,21 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Di atas FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Bulat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Rata</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Segi empat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

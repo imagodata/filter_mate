@@ -35,6 +35,7 @@ from qgis.PyQt.QtWidgets import QMenu, QPushButton
 
 from ...core.modules.tabs import CONFIGURATION, FIXED
 from ...core.modules.duos import AGENT
+from ...infrastructure.wording import NEXT_TAB_KEYS, PREVIOUS_TAB_KEYS, keys_said, labelled
 from ..layout.section_registry import REGISTRY
 from .section_rail import rail_class
 
@@ -59,6 +60,14 @@ def _step_tip(forth: bool) -> str:
     if forth:
         return QCoreApplication.translate("AgentWidgets", "Next")
     return QCoreApplication.translate("AgentWidgets", "Previous")
+
+
+def _list_tip() -> str:
+    """The tooltip of the list of the row: what it lists, and the keys that walk the row without the mouse, with the
+    words of the arrows beside a list (« Ctrl+PgDown: Next · Ctrl+PgUp: Previous »): nothing more to translate."""
+    keys = " \u00b7 ".join(labelled(keys_said(keys), _step_tip(forth))
+                           for keys, forth in ((NEXT_TAB_KEYS, True), (PREVIOUS_TAB_KEYS, False)))
+    return _tr("Every panel") + "\n" + keys
 
 
 def _plain(name: str) -> str:
@@ -141,7 +150,7 @@ def _tabs_class():
             self._more.setText("")
             self._more.setObjectName("pushButton_duo_list")
             self._more.setFixedSize(SQUARE, ROW_HEIGHT)
-            self._more.setToolTip(_tr("Every panel"))
+            self._more.setToolTip(_list_tip())
             self._more.setAccessibleName(_tr("Every panel"))
             self._create = QPushButton("+", self)
             self._create.setObjectName("pushButton_duo_create")

@@ -11065,6 +11065,11 @@ Turn the MCP server on?</source>
         <translation>ปลายบัฟเฟอร์</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>ติ๊ก: ตัวกรองเชิงพื้นที่นี้เปิดอยู่ ไม่ติ๊ก: ปิดอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>ระยะทางด้วยนิพจน์</translation>
@@ -11178,11 +11183,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
         <source>Counting the features to filter…</source>
         <translation>กำลังนับฟีเจอร์ที่จะกรอง…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>เลือก {count}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
@@ -13284,6 +13284,11 @@ First attribute: {1}</source>
         <translation type="obsolete">ติดตั้งในโปรไฟล์ QGIS ของคุณแล้ว: {0}</translation>
     </message>
     <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
         <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
         <translation>ฟีเจอร์ที่มีเรขาคณิตไม่ถูกต้องจะไม่อยู่ในสิ่งที่ FilterMate ส่งออก โดยไม่มีการแจ้งเตือน: ตัวเลือก “{option}” ของ Processing</translation>
@@ -14593,16 +14598,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>การเลือกแบบกำหนดเอง</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>การกรอง</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>การส่งออก</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17345,6 +17340,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>สำรวจ: FILTERING จะไม่เปิดใต้แผงใน dock นี้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>เหนือ FILTERING: เอาติ๊กเลเยอร์ของตัวกรองเชิงพื้นที่ออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>เหนือ FILTERING: FILTERING จะไม่เปิดใต้แผงใน dock นี้</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>กรอง: เพิ่มตัวกรองเชิงพื้นที่แล้วติ๊กเลเยอร์ของมัน</translation>
@@ -17378,6 +17383,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>เหนือ FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>กลม</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>แบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>สี่เหลี่ยม</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

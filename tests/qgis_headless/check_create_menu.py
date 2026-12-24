@@ -298,8 +298,11 @@ def main():
     menu, _said = entries()
     sub = action(menu, "menu_create_filter_by").menu()
     by_type = next((item for item in sub.actions() if item.objectName() == "action_create_filter_by_type"), None)
-    check("filter by lists the fields", by_type is not None and [item.objectName() for item in sub.actions()] == [
-        "action_create_filter_by_" + name for name in ("fid", "id", "nom", "type")],
+    # B6 (audit of 23/12/2026): the fields one reads first, those named like a key under a line
+    check("filter by lists the fields, the keys last", by_type is not None and [
+        item.objectName() for item in sub.actions() if not item.isSeparator()] == [
+        "action_create_filter_by_" + name for name in ("nom", "type", "fid", "id")]
+        and sub.actions()[2].isSeparator(),
         [item.objectName() for item in sub.actions()])
     if by_type is not None:
         by_type.trigger()

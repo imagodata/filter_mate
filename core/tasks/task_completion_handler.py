@@ -17,6 +17,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.ports.qgis_port import get_qgis_factory
 from ...infrastructure.signal_utils import SignalBlocker
+from ...infrastructure.wording import labelled
 
 try:
     from ...infrastructure.perf_timer import perf_mark_start, perf_mark_end
@@ -211,7 +212,7 @@ def _say_cut_by_extent(layer: Any, subset: str) -> None:
         from ...adapters.qgis.remote_materializer import mark_extent_result
         from ...filtermate_core.domain.source_capability import extent_subset_in
         mark_extent_result(layer, extent_subset_in(subset))
-        message = f"{layer.name()}: {_remote_message('by_extent_refused')}"
+        message = labelled(layer.name(), _remote_message('by_extent_refused'))
         logger.warning(f"  ↪ {message}")
         iface.messageBar().pushWarning("FilterMate", message)
     except (ImportError, RuntimeError, AttributeError) as exc:
@@ -283,7 +284,7 @@ def _note_invalid_layer(failures: Optional[List[str]], refusals: Optional[List[T
         name = 'Unknown'
     logger.warning(f"  ✗ Filter not set, layer invalid: {name}")
     if failures is not None:
-        failures.append(f"{name}: {reason}")
+        failures.append(labelled(name, reason))
     _note_refused(refusals, layer, reason)
 
 
@@ -588,7 +589,7 @@ def apply_pending_subset_requests(
                         "FilterMate", Qgis.MessageLevel.Critical
                     )
                     if failures is not None:
-                        failures.append(f"{layer.name()}: {error_msg}")
+                        failures.append(labelled(layer.name(), error_msg))
                     _note_refused(refusals, layer, error_msg)
 
         except Exception as e:  # catch-all safety net: subset application must not crash finished()
@@ -606,7 +607,7 @@ def apply_pending_subset_requests(
                     "FilterMate", Qgis.MessageLevel.Critical
                 )
                 if failures is not None:
-                    failures.append(f"{layer.name() if layer else 'Unknown'}: {e}")
+                    failures.append(labelled(layer.name() if layer else 'Unknown', e))
                 _note_refused(refusals, layer, str(e))
 
         # Track last-touched DB path so the next iteration knows whether the

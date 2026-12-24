@@ -4,6 +4,30 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Words and cuts of the dock. The sections keep their names in every language (« FILTERING », « EXPORTING »: the
+  stacked layout read « FILTRAGE » and « EXPORT » in French). The ends of a buffer are said in the language of the
+  user (« Rond », « Plat », « Carré ») in FILTERING and in the form of a spatial filter, kept by their key. A title
+  and what it says are joined by one sentence of the catalogue, with the colon each language writes (« Places :
+  Défiltrer », no longer « Places: Défiltrer »). The counts of the bands no longer take the gender of a word they do
+  not name, in French (« 36 lieux sur 48 », « 28 entités »). The first list of EXPLORING leaves its line empty while
+  nothing is chosen, « Type a name » in grey, where QGIS wrote « NULL ». A check box or a radio button of a card of
+  the agent, of the page « + » and of the guided setup goes to the next line where it was cut (« Conserver
+  l'historique des filtres dans le p »); the yellow band cuts what it keeps at a word (« 28 … », no longer
+  « 28 co…rnées »), and the name of an edit session gives way to a pencil rather than running under its buttons. The
+  line « 3 panels added · Undo » keeps a room of its own under the page and no longer covers the last widget.
+- The keys are written in the tooltips of what they do: Ctrl+Z and Ctrl+Y on Undo and Redo (the action bar, an edit
+  session, the page of the panels window), Ctrl+Shift+E on the pencils, Ctrl+PgDown and Ctrl+PgUp on the list of the
+  tabs, F5 on the badge of the layer, the way the system writes them. The box before the relation of the band says
+  that it turns the spatial filter on.
+- « Filter “layer” by » lists the fields one reads first, those named like a key (`fid`, `id`, `quartier_id`) last,
+  under a line. « Placement ▸ » writes in a greyed entry why it cannot be chosen, as « Role ▸ » does (« Alone: Bring
+  back to the dock », « Above FILTERING: untick the layers of its spatial filter »), and a role that waits for its
+  panel to come back to the dock says so the same way.
+- A buffer has 8 segments per quarter circle by default, as GEOS, PostGIS and QGIS (5 before: a round buffer kept
+  38 trees of 40 where 8 keep the 40): the spin box of a new layer, the settings of a new panel, and every engine
+  when the switch of the buffer type is off. A layer whose switch is on keeps the segments it saved. Two families
+  of PostgreSQL queries wrote `quad_segs=5` whatever the panel said (the table of a buffer by expression, the chain
+  of EXISTS): they read the segments of the task.
 - The passes the agent asks of the panels that apply by themselves (« Filter directly ») wait for the end of its
   request: a widget it removes, moves or splits off, a widget it changes in its place, « Filter directly » it turns
   on. Started between two of its steps, a pass could refuse the next one (« Wait for the filtering operation… »),

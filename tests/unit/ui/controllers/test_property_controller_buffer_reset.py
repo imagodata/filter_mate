@@ -84,7 +84,7 @@ class TestSpinBoxReset:
         prop.PropertyController._reset_layer_property_widget(
             None, spin, "QgsSpinBox", ("filtering", "buffer_segments"), "L1", project_layers,
             types.SimpleNamespace(id=lambda: "L1"), False, types.SimpleNamespace())
-        assert spin.value() == 5 == project_layers["L1"]["filtering"]["buffer_segments"]
+        assert spin.value() == 8 == project_layers["L1"]["filtering"]["buffer_segments"]
 
     def test_reset_of_an_export_puts_the_spinbox_back_to_zero(self):
         spin = SpinBox(25.0)

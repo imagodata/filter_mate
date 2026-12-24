@@ -523,7 +523,7 @@ class GeometryHandler:
         self,
         layer: QgsVectorLayer,
         buffer_dist: float,
-        segments: int = 5,
+        segments: int = 8,
     ) -> List:
         """Buffer all features from layer.
 

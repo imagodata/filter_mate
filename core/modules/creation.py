@@ -5,11 +5,16 @@ design.md): « Explore “layer” » makes a panel with one list to choose a fe
 Pure: the layers are read by the caller, which gives their names, their fields and how a row finds its layer."""
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import profile
 from .choosers import PERIOD, PICK, SINGLE
 from .model import MAX_TITLE
+
+try:
+    from ...filtermate_core.domain.stable_key import looks_like_key_name
+except ImportError:  # standalone evaluation imports core/ as its root, unit tests the repository root
+    from filtermate_core.domain.stable_key import looks_like_key_name
 
 
 def _field_named(text: str, fields: Sequence[str]) -> str:
@@ -98,6 +103,25 @@ __all__: List[str] = ["shown_field", "exploration_panel", "copy_title", "unique_
 
 
 MOST_FIELDS = 30  # the fields « Filter by » lists, then « Other fields… »
+
+
+def readable_first(names: Sequence[str]) -> Tuple[List[int], int]:
+    """The order « Filter by » lists the fields of a layer in: those one reads (a name, a type, a note) in their
+    order, then those named like a key (``fid``, ``id``, ``quartier_id``) in theirs. A list that opened on three
+    identifiers hid what one filters by (audit of 23/12/2026, B6).
+
+    Args:
+        names: The names of the fields, in the order of the layer.
+
+    Returns:
+        The indexes of ``names`` in the order to list them, and how many of them come before the first key: 0 for
+        a layer of keys alone, which keeps its order.
+    """
+    keys = [index for index, name in enumerate(names) if looks_like_key_name(name)]
+    if len(keys) == len(names):
+        return list(range(len(names))), 0
+    read = [index for index in range(len(names)) if index not in keys]
+    return read + keys, len(read)
 
 
 def field_widget(layer_id: str, field: Optional[profile.FieldProfile], name: str) -> Dict[str, Any]:

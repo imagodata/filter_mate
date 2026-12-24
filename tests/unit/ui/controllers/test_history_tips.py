@@ -92,3 +92,13 @@ def test_a_refused_step_says_why_instead_of_what_it_is(tips):
     why = "Undo refused: F3 changed Roads, set back since by the go-back to before: F1. Undo the go-back first."
     assert tips.button_tip(True, "", KIND_VECTOR, 0, available=False, refused=why).split("\n") == [
         why, "History: vector filters of the dock", "Right-click: the history of the project"]
+
+
+def test_the_keys_are_said_with_what_the_click_does_and_only_then(tips):
+    """« Undo: Clip (Ctrl+Z) »: the keys after the first line (A12); none where the click would do nothing."""
+    assert tips.button_tip(True, "Clip", KIND_VECTOR, 1, keys="Ctrl+Z").split("\n")[:2] == [
+        "Undo: Clip (Ctrl+Z)", "History: vector filters of the dock"]
+    assert tips.button_tip(False, "", KIND_VECTOR, 1, available=True, keys="Ctrl+Y").split("\n")[0] == "Redo (Ctrl+Y)"
+    assert tips.button_tip(True, keys="Ctrl+Z").split("\n")[0] == "Nothing to undo."
+    refused = tips.button_tip(True, "Clip", KIND_VECTOR, 1, available=True, refused="Set back since.", keys="Ctrl+Z")
+    assert refused.split("\n")[0] == "Set back since."

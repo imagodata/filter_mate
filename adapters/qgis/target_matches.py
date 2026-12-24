@@ -27,7 +27,7 @@ class Relation:
     predicates: Tuple[str, ...]  # labels of filtermate_core.domain.filter_options
     distance: float = 0.0
     ends: int = 0  # 0 round, 1 flat, 2 square
-    segments: int = 5
+    segments: int = 8
     centroid: bool = False  # of the features chosen
     way: str = REPLACE  # what becomes of the filter the targets have
 

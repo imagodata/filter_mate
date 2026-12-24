@@ -345,7 +345,7 @@ def follow_cross_filter(dock, source: str, targets: Sequence[str], predicates: S
         # The panel combines the filter of the source too once the box is ticked: a cross filter keeps it as it is,
         # AND keeps it (OR or AND NOT would widen it or take the features picked away).
         filtering.update(other_layers_combine_operator=operator, source_layer_combine_operator="AND")
-    if buffer:  # the buffer of a cross filter is round, five segments: the panel's own when its type is unticked
+    if buffer:  # the buffer of a cross filter is round, eight segments: the panel's own when its type is unticked
         filtering.update(buffer_value=float(buffer), has_buffer_type=False, buffer_type="Round")
     clean, problems = check_layer_changes({}, filtering, layer=target, layers=facts, predicates=PREDICATES,
                                           expression_problem=lambda _text: "", fields=())

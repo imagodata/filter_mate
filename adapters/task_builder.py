@@ -20,6 +20,8 @@ import logging
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ..infrastructure import combo_keys
+
 if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer, QgsProject
 
@@ -44,7 +46,7 @@ class FilteringConfig:
     Extracted from UI widgets and PROJECT_LAYERS.
     """
     buffer_value: float = 0.0
-    buffer_segments: int = 5
+    buffer_segments: int = 8
     buffer_type: str = "Round"
     has_geometric_predicates: bool = False
     geometric_predicates: List[str] = field(default_factory=list)
@@ -239,10 +241,10 @@ class TaskParameterBuilder:
                 dw.mQgsSpinBox_filtering_buffer_segments.value() >= 1):
             config.buffer_segments = dw.mQgsSpinBox_filtering_buffer_segments.value()
         else:
-            config.buffer_segments = 5  # Default value
+            config.buffer_segments = 8  # Default value
 
         if hasattr(dw, 'comboBox_filtering_buffer_type'):
-            config.buffer_type = dw.comboBox_filtering_buffer_type.currentText()
+            config.buffer_type = combo_keys.chosen_key(dw.comboBox_filtering_buffer_type)
 
         # Geometric predicates
         if hasattr(dw, 'pushButton_checkable_filtering_geometric_predicates'):
@@ -536,10 +538,10 @@ class TaskParameterBuilder:
             if spinbox_val >= 1:
                 current_val = spinbox_val
             else:
-                current_val = 5  # Default value
+                current_val = 8  # Default value
         else:
-            current_val = 5  # Default value when not checked
-        stored_val = task_parameters["filtering"].get("buffer_segments", 5)
+            current_val = 8  # Default value when not checked
+        stored_val = task_parameters["filtering"].get("buffer_segments", 8)
         if current_val != stored_val:
             logger.info(f"SYNC buffer_segments: {stored_val} → {current_val}")
             task_parameters["filtering"]["buffer_segments"] = current_val
@@ -547,7 +549,7 @@ class TaskParameterBuilder:
 
         # SYNC buffer_type
         if hasattr(dw, 'comboBox_filtering_buffer_type'):
-            current_val = dw.comboBox_filtering_buffer_type.currentText()
+            current_val = combo_keys.chosen_key(dw.comboBox_filtering_buffer_type)
             stored_val = task_parameters["filtering"].get("buffer_type", "Round")
             if current_val != stored_val:
                 logger.info(f"SYNC buffer_type: {stored_val} → {current_val}")

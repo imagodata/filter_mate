@@ -56,7 +56,7 @@ class BufferConfig:
         is_expression: Whether distance is from expression (dynamic per feature)
     """
     distance: float
-    segments: int = 5
+    segments: int = 8
     end_cap_style: BufferEndCapStyle = BufferEndCapStyle.ROUND
     join_style: BufferJoinStyle = BufferJoinStyle.ROUND
     mitre_limit: float = 2.0
@@ -150,7 +150,7 @@ class BufferService:
     """
 
     # Default configuration
-    DEFAULT_SEGMENTS = 5
+    DEFAULT_SEGMENTS = 8
     DEFAULT_MAX_WKT_LENGTH = 100000  # 100KB
 
     # WKT precision by CRS type

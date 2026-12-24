@@ -69,6 +69,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.raster_filter_criteria import DERIVATIVE_BOUNDS, RasterDerivative, RasterSelection, RasterSelectionMode
 from ..selection_strip import percent_text
+from ....infrastructure.wording import labelled
 from .histogram_widget import histogram_quantile, normalize_range, spin_bounds
 
 try:
@@ -1120,7 +1121,7 @@ class RasterExploringPanel(QWidget):
         for derivative, value in terrain.items():
             parts.append(self.tr("Derived value: {0}").format(format_pixel_value(value, self._range_decimals(), nodata))
                          if derivative == "custom" else
-                         f"{self._quantity_name(derivative)}: {format_derived_value(derivative, value, nodata)}")
+                         labelled(self._quantity_name(derivative), format_derived_value(derivative, value, nodata)))
         return " · ".join(parts)
 
     def _quantity_name(self, derivative: RasterDerivative) -> str:
@@ -3341,7 +3342,7 @@ class RasterExploringPanel(QWidget):
             if derivative == "custom":
                 parts.append(self.tr("Derived value: {0}").format(format_pixel_value(value, self._range_decimals(), nodata)))
                 continue
-            parts.append(f"{self._quantity_name(derivative)}: {format_derived_value(derivative, value, nodata)}")
+            parts.append(labelled(self._quantity_name(derivative), format_derived_value(derivative, value, nodata)))
         self._pixel_coordinates_label.setText("  ·  ".join(parts))
         rows = []
         for hx, hy, value, band, shown in self._history:
@@ -3360,7 +3361,8 @@ class RasterExploringPanel(QWidget):
                 format_pixel_value(terrain.get("custom"), self._range_decimals(), nodata)))
         elif self._derivative.is_terrain:
             name = self._derivative_combo.currentText()
-            self._quantity_label.setText(f"{name}: {format_derived_value(self._derivative, terrain.get(self._derivative), nodata)}")
+            self._quantity_label.setText(
+                labelled(name, format_derived_value(self._derivative, terrain.get(self._derivative), nodata)))
         else:
             self._quantity_label.setText("")
         self._refresh_band_rows()

@@ -256,7 +256,7 @@ class LayersManagementEngineTask(QgsTask):
             '"use_centroids_source_layer":false,"use_centroids_distant_layers":false,'
             '"has_buffer_value":false,"buffer_value":0.0,"buffer_value_property":false,'
             '"buffer_value_expression":"","has_buffer_type":false,"buffer_type":"Round",'
-            '"buffer_segments":5,"has_simplify_tolerance":false,"simplify_tolerance":0.0 }'
+            '"buffer_segments":8,"has_simplify_tolerance":false,"simplify_tolerance":0.0 }'
         )
 
         global ENV_VARS

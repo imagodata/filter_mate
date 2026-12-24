@@ -62,6 +62,7 @@ SOURCES = \
     ../infrastructure/feedback/__init__.py \
     ../infrastructure/feedback_forms.py \
     ../infrastructure/invalid_features_note.py \
+    ../infrastructure/wording.py \
     ../processing/algorithms/batch_filter_algorithm.py \
     ../processing/algorithms/common.py \
     ../processing/algorithms/cross_filter_algorithm.py \
@@ -102,6 +103,7 @@ SOURCES = \
     ../ui/widgets/icon_grid.py \
     ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
+    ../ui/widgets/end_caps.py \
     ../ui/controllers/agent_error_texts.py \
     ../ui/controllers/agent_look.py \
     ../ui/controllers/agent_card_texts.py \

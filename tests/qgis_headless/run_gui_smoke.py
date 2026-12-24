@@ -2232,8 +2232,9 @@ def s_agent_panel():
           and smallest_bottom <= splitter.widget(1).minimumHeight() + 2 and d.toolBox_tabTools.maximumHeight() > 10000,
           f"top {smallest_top} (min {sections.top.minimumSizeHint().height()}), bottom {smallest_bottom} "
           f"(min {splitter.widget(1).minimumHeight()}), total {total}")
-    # The titles of the lower sections come from the .ui and are translated (FILTRAGE, EXPORT in French): compare
-    # with their translation, so that the smoke also passes with --lang fr.
+    # The titles of the lower sections come from the .ui. FILTERING and EXPORTING are names: they are not translated
+    # any more (« FILTRAGE », « EXPORT » were read in the stacked dock, audit of 23/12/2026) and no catalogue has
+    # them, so that their translation is the name itself. CONFIGURATION is a word and may be translated.
     lower_titles = {page: QCoreApplication.translate('FilterMateDockWidgetBase', name) for page, name in
                     ((d.FILTERING, 'FILTERING'), (d.EXPORTING, 'EXPORTING'), (d.CONFIGURATION, 'CONFIGURATION'))}
     check('stacks: the lower one keeps its three sections in order',

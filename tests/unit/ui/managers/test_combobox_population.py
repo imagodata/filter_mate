@@ -21,6 +21,7 @@ LABELS = ["Intersect", "Contain", "Disjoint", "Equal", "Touch", "Overlap", "Are 
 
 def _load():
     for name, path in (("", _ROOT), (".ui", _ROOT / "ui"), (".ui.managers", _ROOT / "ui" / "managers"),
+                       (".ui.widgets", _ROOT / "ui" / "widgets"),
                        (".infrastructure", _ROOT / "infrastructure"), (".core", _ROOT / "core"),
                        (".core.domain", _ROOT / "core" / "domain")):
         package = types.ModuleType(_PKG + name)
@@ -35,12 +36,15 @@ manager_module = _load()
 class _Combo:
     def __init__(self):
         self.items = []
+        self.keys = []
 
     def clear(self):
         self.items = []
+        self.keys = []
 
-    def addItem(self, text):
+    def addItem(self, text, data=None):
         self.items.append(text)
+        self.keys.append(data)
 
     def addItems(self, texts):
         self.items.extend(texts)
@@ -63,6 +67,8 @@ def labels_as_written(monkeypatch):
     """The context of the labels has no translation: they are matched as English text."""
     monkeypatch.setattr(manager_module, "QCoreApplication",
                         SimpleNamespace(translate=lambda context, text: text))
+    monkeypatch.setattr(sys.modules[f"{_PKG}.ui.widgets.end_caps"], "QCoreApplication",
+                        SimpleNamespace(translate=lambda context, text: text))
 
 
 def _dock(integration=None, widgets=None):
@@ -81,6 +87,17 @@ def test_without_a_controller_the_combos_are_filled_from_the_catalog():
     manager.filtering_populate_buffer_type_combobox()
     assert dock.comboBox_filtering_geometric_predicates.items == LABELS and dock.predicates == LABELS
     assert dock.buffer_types.items == ["Round", "Flat", "Square"]
+    assert dock.buffer_types.keys == ["Round", "Flat", "Square"]
+
+
+def test_the_ends_of_the_buffer_show_a_word_and_keep_their_key(monkeypatch):
+    """« Bouts du tampon : Round » was read in a French dock (audit of 23/12/2026, A9)."""
+    french = {"Round": "Rond", "Flat": "Plat", "Square": "Carré"}
+    monkeypatch.setattr(manager_module, "end_cap_word", lambda key: french.get(key, key))
+    dock = _dock()
+    manager_module.ComboboxPopulationManager(dock).filtering_populate_buffer_type_combobox()
+    assert dock.buffer_types.items == ["Rond", "Plat", "Carré"]
+    assert dock.buffer_types.keys == ["Round", "Flat", "Square"]
 
 
 def test_the_list_of_the_controller_is_shown_as_it_is():

@@ -26,7 +26,7 @@ APP.initQgis()
 
 from qgis.gui import QgsMapCanvas, QgsMapToolPan  # noqa: E402
 from qgis.PyQt.QtCore import QEvent, QPoint, QSize, pyqtSignal  # noqa: E402
-from qgis.PyQt.QtGui import QColor, QContextMenuEvent, QImage, QPainter  # noqa: E402
+from qgis.PyQt.QtGui import QColor, QContextMenuEvent, QImage, QKeySequence, QPainter  # noqa: E402
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QPushButton, QWidget  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +62,11 @@ def check(name, condition, detail=""):
     print(("PASS " if condition else "FAIL ") + name + (f" -- {detail}" if not condition and detail else ""), flush=True)
     if not condition:
         FAILURES.append(name)
+
+
+def keys_of(keys):
+    """``keys`` as the system writes them: what a tooltip says after what its button does."""
+    return QKeySequence(keys).toString(QKeySequence.SequenceFormat.NativeText)
 
 
 def wait(condition, seconds=10.0):
@@ -317,7 +322,7 @@ def main():
           marks["Blue squares, east_a alone"] == "Undo" and marks["East squares"] == ""
           and marks["West square"] == "" and controller.agent_walk() == (True, None), marks)
     check("its tooltip names it", undo.toolTip().startswith(
-        "Undo: Blue squares, east_a alone\nHistory: turns of the agent") and redo.toolTip().startswith(
+        "Undo: Blue squares, east_a alone (" + keys_of("Ctrl+Z") + ")\nHistory: turns of the agent") and redo.toolTip().startswith(
         "Nothing to redo."), (undo.toolTip(), redo.toolTip()))
     dock.tabTools_current_index = 0  # FILTERING open: East squares, in the scope of zones, keeps the hand
     controller.refresh()
@@ -497,25 +502,27 @@ def main():
     redo.setEnabled(True)
     controller.schedule_refresh()
     wait(lambda: "East squares" in undo.toolTip(), 2)
-    check("Undo names the vector filter, its history, how far, the right-click", undo.toolTip().split("\n") == [
-        "Undo: East squares", "History: vector filters of the dock", "Steps to undo: 1",
-        "Right-click: the history of the project"], undo.toolTip())
-    check("Redo names the filter undone", redo.toolTip().startswith("Redo: West square\n"), redo.toolTip())
+    check("Undo names the vector filter and its keys, its history, how far, the right-click",
+          undo.toolTip().split("\n") == [
+              "Undo: East squares (" + keys_of("Ctrl+Z") + ")", "History: vector filters of the dock",
+              "Steps to undo: 1", "Right-click: the history of the project"], undo.toolTip())
+    check("Redo names the filter undone and its keys", redo.toolTip().startswith(
+        "Redo: West square (" + keys_of("Ctrl+Y") + ")\n"), redo.toolTip())
     integration.coverage_controller.active_layer = dem
     controller.refresh()
     check("a raster current: Undo names its operation and its history", undo.toolTip().startswith(
-        "Undo: Clip the DEM\nHistory: raster / point cloud filters of dem\nSteps to undo: 1"), undo.toolTip())
+        "Undo: Clip the DEM (" + keys_of("Ctrl+Z") + ")\nHistory: raster / point cloud filters of dem\nSteps to undo: 1"), undo.toolTip())
     integration.coverage_controller.active_layer = None
     dock.agent_open = True
     controller.refresh()
     check("AGENT open: Undo names the turn", undo.toolTip().startswith(
-        "Undo: Blue squares, east_a alone\nHistory: turns of the agent"), undo.toolTip())
+        "Undo: Blue squares, east_a alone (" + keys_of("Ctrl+Z") + ")\nHistory: turns of the agent"), undo.toolTip())
     dock.agent_open = False
     dock.setEnabled(False)  # the dock off for a moment (a task): the buttons with it, their next step all the same
     controller.refresh()
     dock.setEnabled(True)
     check("the dock off for a moment: Undo and Redo still say what they would do",
-          undo.toolTip().startswith("Undo: East squares\n") and redo.toolTip().startswith("Redo: West square\n"),
+          undo.toolTip().startswith("Undo: East squares") and redo.toolTip().startswith("Redo: West square"),
           (undo.toolTip(), redo.toolTip()))
     dock.tabTools_current_index = 1  # another section open: Undo and Redo walk nothing
     controller.refresh()

@@ -67,6 +67,15 @@ class FilterChainContext:
     buffer_expression: Optional[str] = None  # Dynamic buffer expression (v4.3.5)
     feature_count_estimate: int = 0
     session_id: Optional[str] = None
+    buffer_segments: int = 8  # per quarter circle, as the other engines read them: these queries wrote 5 whatever
+
+
+def _quad_segs(context: "FilterChainContext") -> int:
+    """The segments per quarter circle of the buffers of ``context``: a whole number, 1 at least, 8 when unsaid."""
+    try:
+        return max(1, int(getattr(context, "buffer_segments", 8) or 8))
+    except (TypeError, ValueError):
+        return 8
 
 
 @dataclass
@@ -313,11 +322,11 @@ class FilterChainOptimizer:
 
             # Also handle non-qualified field refs if they appear
             # This ensures all field references use __source
-            source_geom = f"ST_Buffer({source_geom}, {buffer_expr}, 'quad_segs=5')"
+            source_geom = f"ST_Buffer({source_geom}, {buffer_expr}, 'quad_segs={_quad_segs(context)}')"
 
         elif context.buffer_value:
             # Static buffer value
-            source_geom = f"ST_Buffer({source_geom}, {context.buffer_value}, 'quad_segs=5')"
+            source_geom = f"ST_Buffer({source_geom}, {context.buffer_value}, 'quad_segs={_quad_segs(context)}')"
 
         # Build optimized EXISTS
         test = sql_predicate_call(predicate, f'"{distant_table}"."{distant_geom_column}"', source_geom, 'postgresql')
@@ -454,7 +463,7 @@ class FilterChainOptimizer:
             # Build filter geometry reference
             filter_geom_ref = f'f."{filter_geom}"'
             if filter_buffer:
-                filter_geom_ref = f"ST_Buffer({filter_geom_ref}, {filter_buffer}, 'quad_segs=5')"
+                filter_geom_ref = f"ST_Buffer({filter_geom_ref}, {filter_buffer}, 'quad_segs={_quad_segs(context)}')"
 
             # Build EXISTS subquery
             filter_test = sql_predicate_call(predicate, src_geom, filter_geom_ref, 'postgresql')
@@ -502,7 +511,7 @@ WITH DATA
             # Build source geometry in EXISTS
             src_geom = f'__source."{filter_geom}"'
             if filter_buffer:
-                src_geom = f"ST_Buffer({src_geom}, {filter_buffer}, 'quad_segs=5')"
+                src_geom = f"ST_Buffer({src_geom}, {filter_buffer}, 'quad_segs={_quad_segs(context)}')"
 
             # Build EXISTS
             test = sql_predicate_call(predicate, f'"{distant_table}"."{distant_geom_column}"', src_geom, 'postgresql')
@@ -530,6 +539,9 @@ WITH DATA
             chain_str += f"buffer_expr={context.buffer_expression}"
         elif context.buffer_value:
             chain_str += f"buffer={context.buffer_value}"
+        # A buffer drawn with other segments is another geometry: not the view made for the first ones
+        if context.buffer_expression or context.buffer_value or any(f.get('buffer') for f in context.spatial_filters):
+            chain_str += f"|segs={_quad_segs(context)}"
 
         return hashlib.md5(chain_str.encode(), usedforsecurity=False).hexdigest()
 

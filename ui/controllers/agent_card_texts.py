@@ -16,6 +16,7 @@ from typing import Any, Iterable, List, Mapping, Optional, Sequence
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.call_words import SEPARATOR, named_arguments, plain_number
+from ...infrastructure.wording import labelled
 
 # Where an address of add_layer leads.
 LOCAL_FILE = "local"  # a file of this computer
@@ -43,7 +44,7 @@ def readable(value: Any, yes: str = "Yes", no: str = "No") -> str:
     if isinstance(value, (int, float)):
         return plain_number(value)
     if isinstance(value, Mapping):
-        return "; ".join(f"{str(name).replace('_', ' ')}: {readable(item, yes, no)}" for name, item in value.items()
+        return "; ".join(labelled(str(name).replace('_', ' '), readable(item, yes, no)) for name, item in value.items()
                          if item is not None and item != "" and item != [] and item != {})
     if isinstance(value, (list, tuple)):
         return ", ".join(readable(item, yes, no) for item in value)

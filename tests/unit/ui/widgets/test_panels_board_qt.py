@@ -1694,6 +1694,8 @@ def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_
     assert window.edit_button.isVisible() and window.edit_button.text() == "Done"
     assert all(button.isVisible() for button in window.edit_actions.values())
     assert not window.edit_actions["undo"].isEnabled() and not window.edit_actions["redo"].isEnabled()
+    assert [window.edit_actions[step].toolTip() for step in ("undo", "redo")] == ["Undo (Ctrl+Z)", "Redo (Ctrl+Y)"]
+    assert [window.edit_actions[step].accessibleName() for step in ("undo", "redo")] == ["Undo", "Redo"]
     board.refresh_banner()
     assert [note.text() for note in _notes(boarded)] == [
         "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"]

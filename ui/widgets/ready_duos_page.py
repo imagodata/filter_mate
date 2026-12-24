@@ -16,6 +16,7 @@ from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, Q
 
 from ...core.modules.ready_duos import ABOVE
 from . import placement_icons
+from .wrapped_choice import WrappedRadioButton
 
 NAME_MOST = 96  # px: the name of a duo beside what it holds; longer ones wrap
 
@@ -228,15 +229,15 @@ class ReadyDuosPage(QFrame):
         if self.forms:
             return
         for key, text in forms:
-            radio = QRadioButton(text.replace("&", "&&"), self._body)
+            # A long sentence wraps under itself and does not widen the dock: « Tableau de bord : sur la page de la
+            # fenêtre des pannea » was read at 380 px (audit of 23/12/2026, B4)
+            radio = WrappedRadioButton(text.replace("&", "&&"), self._body)
             radio.setObjectName("radioButton_ready_duos_form")
             radio.setProperty("fm_form", key)
             radio.setCursor(Qt.CursorShape.PointingHandCursor)
             if key in placement_icons.FORMS:  # drawn as in « Placement ▸ » of a panel (lot 3 of 21/12/2026)
                 radio.setIcon(placement_icons.icon(placement_icons.FORMS[key], self._dark()))
                 radio.setIconSize(placement_icons.SIZE)
-            # A long sentence of another language is cut, it does not widen the dock
-            radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             radio.clicked.connect(lambda _checked=False: self._form_clicked())
             radio.toggled.connect(lambda _on=False: self._say_form())
             radio.toggled.connect(lambda _on=False: self._can_add())  # the number of panels follows the form
