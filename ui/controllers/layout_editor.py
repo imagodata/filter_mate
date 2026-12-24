@@ -173,6 +173,7 @@ def _type_name(name):
 
 logger = logging.getLogger("FilterMate")
 BAR_MOST = 56  # px: the bar of a session is one line of buttons, beside two lines of words at most
+MODE_MARK = "\u270e"  # ✎: what the bar says where « EDIT LAYOUT » itself has no room (``LayoutEditor._say_mode``)
 
 
 def _group_of(widget):
@@ -1840,9 +1841,29 @@ class LayoutEditor(QObject):
         whole = self._save_error or (short + " · " + named if named else short)
         if self.mode_label.text() != whole:
             self.mode_label.setText(whole)
-        if width and not self._save_error and self.toolbar.layout().heightForWidth(width) > BAR_MOST:
+        row = self.toolbar.layout()
+        if width and not self._save_error and (row.heightForWidth(width) > BAR_MOST or self._mode_cut(whole, width)):
             self.mode_label.setText(short)
+            # In French « MODIFIER LA DISPOSITION » took three lines and touched « ⋯ » at 394 px (audit of
+            # 23/12/2026, B7): where its longest word has no room, or the bar is still too high, a pencil says it
+            if self._mode_cut(short, width) or row.heightForWidth(width) > BAR_MOST:
+                self.mode_label.setText(MODE_MARK)
         self.mode_label.setToolTip(whole)
+        self.mode_label.setAccessibleName(whole)
+
+    def _mode_cut(self, words, width):
+        """The bar ``width`` wide leaves the name of the session less room than its longest word: a label that wraps
+        cannot break a word, it would run under the buttons beside it."""
+        row = self.toolbar.layout()
+        margins = row.contentsMargins()
+        taken = margins.left() + margins.right()
+        for index in range(row.count()):
+            widget = row.itemAt(index).widget()
+            if widget is None or widget is self.mode_label or widget.isHidden():
+                continue
+            taken += widget.sizeHint().width() + row.spacing()
+        metrics = self.mode_label.fontMetrics()
+        return max((metrics.horizontalAdvance(word) for word in words.split()), default=0) > width - taken
 
     def _pin_bar(self):
         """Keep the bar of the session at the top of the page that scrolls, whatever is scrolled.

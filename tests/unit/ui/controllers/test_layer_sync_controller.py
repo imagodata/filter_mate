@@ -61,6 +61,15 @@ def _ensure_sync_mocks():
             pkg.__package__ = pkg_name
             sys.modules[pkg_name] = pkg
 
+    # What the controller reads a combo by: the real one, whatever stands for the package in this run
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"{ROOT}.infrastructure.combo_keys",
+                                                  _project_root / "infrastructure" / "combo_keys.py")
+    combo_keys = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(combo_keys)
+    sys.modules[spec.name] = combo_keys
+    setattr(sys.modules[f"{ROOT}.infrastructure"], "combo_keys", combo_keys)
+
     # Mock qgis modules
     qgis_mocks = {
         "qgis": MagicMock(),
