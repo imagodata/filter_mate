@@ -690,6 +690,15 @@ def test_what_postgresql_only_estimates_is_said_so(duo, served, told, places, mo
         "a selection of what the filter shows, the guess of the planner"
 
 
+def test_the_reltuples_noted_of_a_table_is_kept_when_postgresql_says_no_number_any_more(served, told, places):
+    """Said « ≈ », it stays where the number of a GeoPackage is forgotten (review of the follow-up of #180)."""
+    assert told.counted([places])[0][2:4] == ("≈\u00a0300", "")
+    places.every = -1  # emptied by TRUNCATE, or its statistics gone
+    assert told.counted([places]) == []
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300")
+
+
 def test_a_table_postgresql_never_analysed_says_no_number(served, told, places):
     """``reltuples`` is 0 for a table never analysed (PostgreSQL 13 and before): not « ≈ 0 », the planner never guesses
     0 rows. What its filter keeps, read on the server, is said all the same."""

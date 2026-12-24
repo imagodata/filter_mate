@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band of the panels no longer says « 57 of 120 000 » with the number a large GeoPackage held before its file was
+  written again, once that file, seen without a filter, takes too long to count: it says « 57 ».
 - With « Filter directly », a panel split while its layout is edited, then the panel it made deleted before « Done »:
   the condition that went with it leaves the layers. It stayed on them, with no panel to take it back.
 - EXPORTING reads as the other sections: three cards, « Layers to export », « Format » and « Destination », where a
