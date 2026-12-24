@@ -678,12 +678,21 @@ def test_a_panel_other_blocks_filtered_names_them_beside_its_name_and_the_banner
     for key in KEYS[1:]:
         head = board.head(key)
         assert head.band.isHidden() and head.by.isVisible() and head.by.full() == "filtered by « Filters, Mixed »"
-        assert head.by.toolTip() == "12 of 48 places kept by « Filters, Mixed »"
+        # its tooltip: what the layers keep, then what its « × » does
+        assert head.by.toolTip().split("\n") == ["12 of 48 places kept by « Filters, Mixed »",
+                                                 "× Remove the filter of the layers of the panels"]
         assert board.shown_cells[grid.head_of(key)][3] == least  # still one line
         assert head.title.geometry().right() <= head.by.geometry().left()  # beside its name, not over it
         assert head.by.width() <= max(head.by.LEAST, head.width() // 2)
     own = board.head(KEYS[0])
     assert own.band.isVisible() and own.by.isHidden()  # its own filter: its band, with its « Unfilter »
+    # The « × » of the chip is the « Unfilter » of the band it stands for (review of 24/12/2026: the band out of
+    # sight, a panel others filtered had no way left to remove that filter)
+    asked = []
+    window.unfilter_block = lambda block, layer_id=None: asked.append(block)
+    QtTest = importlib.import_module(BINDING + ".QtTest")
+    QtTest.QTest.mouseClick(board.head(KEYS[1]).by, QtCore.Qt.MouseButton.LeftButton)
+    assert asked == [window.block_of(KEYS[1])]
     kept = [note.text() for note in _notes(boarded) if note.property("fm_note") == "kept"]
     assert kept == ["12 of 48 places kept by « Filters, Mixed »"] == window.kept_notes  # once for the two panels
     window.set_layout("columns")  # in columns: beside the title of its block
@@ -760,6 +769,36 @@ def _head_wide(boarded, key, columns):
     cells[name] = (x, y, columns, high)
     boarded.window.set_grid(grid.written(cells), by_user=True)
     _flush()
+
+
+def test_filtered_by_takes_no_room_from_the_buttons_of_the_margin_of_a_head(boarded):
+    """Review of 24/12/2026: the chip counted as a button of the head, the buttons of its margin went under its name
+    when it came, and the page grew by a line each time another panel filtered its layers."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin = board.head("module_m1"), tabs["m1"].actions
+    assert head.margin is margin
+    # as narrow as its buttons stay beside its name: a column less and they go under it
+    columns = next(wide for wide in range(2, 13) if (_head_wide(boarded, "module_m1", wide) or True)
+                   and board.head("module_m1").inline.indexOf(margin) >= 0)
+    head = board.head("module_m1")
+    rows, least = board.shown_cells[grid.head_of("module_m1")][3], window.block_of("module_m1").minimumSizeHint()
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    _band_said(boarded, "module_m1", figures=theirs)
+    head = board.head("module_m1")
+    assert head.by.full() == "filtered by « Filters, Mixed »" and not head.by.isHidden()
+    assert head.inline.indexOf(margin) >= 0 and head.below.indexOf(margin) < 0  # its buttons stay on its line
+    assert board.shown_cells[grid.head_of("module_m1")][3] == rows  # and the page is as it was
+    assert board.shown_cells[grid.head_of("module_m1")][2] == columns
+    assert head.by.minimumSizeHint().width() == 0  # it asks for none: what its name leaves
+    assert window.block_of("module_m1").minimumSizeHint() == least  # nor does it hold its block wider
+    assert head.by.geometry().right() <= margin.geometry().left()
+    head.by.resize(10, head.by.height())
+    assert not head.by.drawn()  # less than its « … »: nothing drawn, rather than a frame around nothing
+    head.by.grab()
 
 
 def test_the_head_of_the_panel_that_holds_the_margin_shows_its_buttons_in_a_row_and_gives_them_back_in_columns(

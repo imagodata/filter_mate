@@ -231,6 +231,14 @@ def test_columns_grid_and_map_show_their_drawing_when_the_banner_lacks_the_room_
     assert [button.shown_text() for button in buttons] == ["Columns", "Grid", "Map"]
     assert not any(button.shows_glyph() for button in buttons)
     assert all(button.tip() == button.toolTip() for button in buttons)
+    # Together: the longest word cut alone, the three of them drawn (review of 24/12/2026: « Columns » drawn beside
+    # « Grid » and « Map » written read as two kinds of buttons, and under Qt 6 it was so at the least width)
+    assert all(button.mates == tuple(buttons) for button in buttons)
+    width = next((wide for wide in range(least + 600, least, -4) if (window.resize(wide, 400) or _flush() or True)
+                  and any(button._cut()[1] for button in buttons)), None)
+    assert width is not None
+    assert all(button.shows_glyph() and button.shown_text() == "" for button in buttons), [
+        (button.width(), button._cut()[1]) for button in buttons]
     window.resize(least, 400)  # as narrow as its banner lets it be
     _flush()
     assert all(button.shows_glyph() and button.shown_text() == "" for button in buttons), [
@@ -248,13 +256,20 @@ def test_columns_grid_and_map_show_their_drawing_when_the_banner_lacks_the_room_
         drawn.append(sum(1 for colour in middle if colour != ground))
     assert all(count >= 20 for count in drawn), drawn  # something is drawn in its middle, not an empty button
     assert window.tab_buttons["dashboard"].glyph == "" and not window.tab_buttons["dashboard"].shows_glyph()
-    # « Done », while the page is edited: a check mark rather than « … »
+    # « Done », while the page is edited: its word while it fits (the fonts of Qt 6 leave it at the least width), a
+    # check mark rather than « … » when it is cut; alone, it follows no other button
     done = window.edit_button
-    assert done.glyph == "done"
+    assert done.glyph == "done" and tuple(done.mates) == ()
     window.say_editing(True)
     _flush()
-    assert done.isVisible() and done.shows_glyph() and done.tip().startswith("Done")
+    assert done.isVisible() and done.shows_glyph() == done._cut()[1]
+    done.setFixedWidth(done.GLYPH + 8)  # the room of its drawing, less than its word in any font: cut for sure
+    _flush()
+    assert done.shows_glyph() and done.shown_text() == "" and done.tip().startswith("Done"), (
+        done.width(), done.fontMetrics().horizontalAdvance("Done"))
     done.grab()
+    done.setMinimumWidth(0)
+    done.setMaximumWidth(16777215)
     window.resize(least + 900, 400)
     _flush()
     assert done.shown_text() == "Done" and not done.shows_glyph()
@@ -425,6 +440,19 @@ def test_the_first_time_the_window_opens_wide_on_its_page_and_a_column_per_panel
     assert panels.to_window("module_m1")
     _flush()
     assert rules.MIN_WIDTH <= window.width() < 700  # no narrower than its banner lets it be
+    assert panels.attach("module_m1")
+    _flush()
+    # its page chosen, a layout session on its panels: it shows them in columns, and opens as wide as columns
+    # (review of 24/12/2026: it opened 70 % wide on one column)
+    window.set_layout("grid")
+    window.dock._fm_layout_editor = types.SimpleNamespace(editing=True, closed=False, editing_host=None,
+                                                          edits_window=lambda: False, is_editing=lambda key: True)
+    assert window.board.page_chosen() is False
+    assert panels.to_window("module_m1")
+    _flush()
+    assert rules.MIN_WIDTH <= window.width() < 700
+    window.dock._fm_layout_editor = None
+    assert window.board.page_chosen() is True
 
 
 def test_a_section_of_filtermate_and_the_last_one_of_the_dock_stay(setup):

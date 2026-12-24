@@ -22,8 +22,7 @@ from typing import Any, Optional
 logger = logging.getLogger("FilterMate")
 
 SEEN_KEY = "FilterMate/invalid_features_note_seen"
-OPTION_KEY = "Processing/Configuration/FILTER_INVALID_GEOMETRIES"  # where Processing keeps it; absent at its default
-OPTION = "FILTER_INVALID_GEOMETRIES"
+OPTION = "FILTER_INVALID_GEOMETRIES"  # kept in ``Processing/Configuration/…``, absent at its default
 # 0: « Do not filter (better performance) »; 2, the default: « Stop algorithm execution when a geometry is invalid »
 SKIP = 1  # « Skip (ignore) features with invalid geometries »
 OPTIONS_PAGE = "processingOptions"  # the page of Processing in the options of QGIS (processing/gui/ConfigDialog.py)
@@ -42,22 +41,18 @@ def _settings() -> Any:
     return QgsSettings()
 
 
-def skips(settings: Any = None) -> bool:
-    """Whether Processing is set to skip the features with an invalid geometry: as Processing reads its option
-    (``dataobjects.createContext``), else as its settings keep it."""
-    value: Any = None
+def skips() -> bool:
+    """Whether what FilterMate runs in Processing skips the features with an invalid geometry: the option as
+    Processing reads it for its contexts (``dataobjects.createContext``), those FilterMate carries to its workers
+    (``capture_processing_settings``). Processing not loaded, or its options not read yet: none of its contexts
+    skips (they stop on an invalid geometry, or check none), whatever its settings keep: nothing to say then."""
     try:
         from processing.core.ProcessingConfig import ProcessingConfig
-        value = ProcessingConfig.getSetting(getattr(ProcessingConfig, OPTION, OPTION))
-    except Exception:  # Processing is not loaded: what its settings keep
-        value = None
-    if value is None:
-        try:
-            value = (settings if settings is not None else _settings()).value(OPTION_KEY, None)
-        except Exception:
-            return False
+        value: Any = ProcessingConfig.getSetting(getattr(ProcessingConfig, OPTION, OPTION))
+    except Exception:
+        return False
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        return False  # kept another way by a version of Processing: nothing said of what is not read
+        return False  # None, or kept another way by a version of Processing: nothing said of what is not read
     try:
         return int(value) == SKIP
     except ValueError:
@@ -99,7 +94,7 @@ def maybe_note(iface: Any, settings: Optional[Any] = None) -> bool:
     try:
         settings = settings if settings is not None else _settings()
         seen = settings.value(SEEN_KEY, False)
-        if str(seen).lower() in ("true", "1") or not skips(settings):
+        if str(seen).lower() in ("true", "1") or not skips():
             return False
         from qgis.core import Qgis
         from qgis.PyQt.QtCore import QCoreApplication

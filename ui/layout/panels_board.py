@@ -360,7 +360,8 @@ class _PanelHead(QFrame):
         used = self.plus.sizeHint().width() + row.spacing() if self.plus.isHidden() else 0
         for index in range(row.count()):
             item = row.itemAt(index)
-            if item.widget() is self.title or item.layout() is self.inline or item.isEmpty():
+            # « filtered by … » asks for no room: it takes what its name leaves, the buttons stay on its line
+            if item.widget() in (self.title, self.by) or item.layout() is self.inline or item.isEmpty():
                 continue
             used += item.sizeHint().width() + row.spacing()
         inline = self.inline.contentsMargins()
@@ -910,6 +911,11 @@ class Board(Banner):
 
     # --- columns or the page -------------------------------------------------------------
 
+    def page_chosen(self) -> bool:
+        """Whether the window opens on its page: chosen, and no layout session on its panels (their rows are edited
+        in columns). For the width it opens at the first time (``SectionPanels._show_window``)."""
+        return use_grid(self.window.chosen_layout, self._edited())
+
     def decide(self) -> None:
         """The page or columns, as chosen, edited or not; the page as the panels are now."""
         if self._deciding:
@@ -1233,9 +1239,15 @@ class Board(Banner):
         hosts = self.window.band_hosts()
         for key, head in self._heads.items():
             block = hosts.get(key)
-            told = (block.by_words, block.kept) if block is not None and _alive(block) else ("", "")
-            if _alive(head):
-                head.by.say(*told)
+            if not _alive(head):
+                continue
+            if block is None or not _alive(block):
+                head.by.act(None)
+                head.by.say("", "")
+                continue
+            # Its « × » as that of the chip of the block: its « Unfilter », asked first
+            head.by.act(lambda block=block: self.window.unfilter_block(block))
+            head.by.say(block.by_words, block.by_tip)
 
     @staticmethod
     def _lend_margin(head: _PanelHead, tab: Any) -> None:

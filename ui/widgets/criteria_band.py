@@ -454,6 +454,11 @@ class CriteriaBand(QFrame):
         state = head(figures, chosen, self.holds_relation())
         return (state, by_words(figures, _words), said_text(figures)) if state == THEIRS else (state, "", "")
 
+    @staticmethod
+    def unfilter_words() -> str:
+        """What its « Unfilter » does, as its tooltip says it: for who stands for it while it is not shown."""
+        return _tr("Remove the filter of the layers of the panels")
+
     def set_unfilter(self, unfilter: Optional[Callable[[], None]],
                      one: Optional[Callable[[str], None]] = None) -> None:
         """Who removes the filter of the layers the band counts, while its link says « Unfilter »; ``one``, of a

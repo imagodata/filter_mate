@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QRectF, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QPainter, QPen
@@ -110,9 +110,15 @@ class ByChip(QLabel):
     """« filtered by « Filters, Mixed » » beside the title of a block of the panels window, or of a panel of its page,
     that shows no band: other blocks alone filtered its layers (``band_words.THEIRS``, 23/12/2026: each panel that
     only reads said the whole sentence again in a band of its own). A chip drawn here, cut with « … » when it lacks
-    the room; its tooltip says what the layers keep, that the banner of the window says once."""
+    the room; its tooltip says what the layers keep, that the banner of the window says once.
 
-    PAD, LEAST = 7, 56
+    It never asks for room: it takes what the name beside it leaves, at most half of their line (``LEAST`` at
+    least, set by who holds it), and draws nothing in less than its « … » takes; the buttons of a head stay on its
+    line (review of 24/12/2026: it sent them under the name, and a block was 60 px wider at least with it).
+    ``on_click``: what its « × » does, the « Unfilter » of the band it stands for (asked first: the filter is not of
+    this block); none, it is words alone."""
+
+    PAD, LEAST, CROSS = 7, 56, 13
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
@@ -120,7 +126,32 @@ class ByChip(QLabel):
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self._full = ""
+        self.on_click: Optional[Callable[[], None]] = None
         self.hide()
+
+    def act(self, on_click: Optional[Callable[[], None]]) -> None:
+        """What a click on it does (its « × »), None for nothing."""
+        had = self.on_click is not None
+        self.on_click = on_click
+        if had != (on_click is not None):
+            if on_click is None:
+                self.unsetCursor()
+            else:
+                self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.updateGeometry()
+            self.update()
+
+    def _cross(self) -> int:
+        """The room of its « × », none without a click."""
+        return self.CROSS if self.on_click is not None else 0
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if (self.on_click is not None and event.button() == Qt.MouseButton.LeftButton
+                and self.rect().contains(event.pos())):
+            event.accept()
+            self.on_click()
+            return
+        super().mouseReleaseEvent(event)
 
     def say(self, text: str, tip: str = "") -> None:
         """``text`` beside the title, "" for none; ``tip``: the sentence of what the layers keep."""
@@ -140,17 +171,23 @@ class ByChip(QLabel):
     def shown_text(self) -> str:
         """What its width leaves of its words."""
         return self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight,
-                                             max(0, self.width() - 2 * self.PAD) + 1)
+                                             max(0, self.width() - 2 * self.PAD - self._cross()) + 1)
+
+    def drawn(self) -> bool:
+        """Whether its width leaves it anything to draw: its « … » at least."""
+        return self.width() >= 2 * self.PAD + self._cross() + self.fontMetrics().horizontalAdvance("\u2026")
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
         metrics = self.fontMetrics()
-        return QSize(metrics.horizontalAdvance(self._full) + 2 * self.PAD + 2, metrics.height() + 4)
+        # Two pixels over its words, not four: the head of a block is ``TITLE_BUTTON + 6`` high, and squashed it
+        return QSize(metrics.horizontalAdvance(self._full) + 2 * self.PAD + self._cross() + 2, metrics.height() + 2)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
-        hint = self.sizeHint()
-        return QSize(min(hint.width(), self.LEAST), hint.height())
+        return QSize(0, self.sizeHint().height())
 
     def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        if not self.drawn():
+            return
         try:
             from ..styles.mockup_design import plugin_is_dark, tokens
             found = tokens(plugin_is_dark(self))
@@ -167,8 +204,12 @@ class ByChip(QLabel):
             box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
             painter.drawRoundedRect(box, box.height() / 2.0, box.height() / 2.0)
             painter.setPen(ink)
-            painter.drawText(self.rect().adjusted(self.PAD, 0, -self.PAD, 0),
+            cross = self._cross()
+            painter.drawText(self.rect().adjusted(self.PAD, 0, -self.PAD - cross, 0),
                              int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading), self.shown_text())
+            if cross:
+                painter.drawText(self.rect().adjusted(self.width() - self.PAD - cross, 0, -self.PAD + 2, 0),
+                                 int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), "\u00d7")
         finally:
             painter.end()
 

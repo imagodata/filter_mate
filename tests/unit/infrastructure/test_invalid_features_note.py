@@ -96,15 +96,20 @@ def processing(monkeypatch):
                                          ("skip", False), (True, False), (1.0, False), (object(), False)])
 def test_only_skip_is_worth_a_note(processing, value, told):
     processing(value)
-    assert note.skips(FakeSettings()) is told
+    assert note.skips() is told
 
 
-def test_without_processing_the_option_is_read_where_processing_keeps_it(monkeypatch, processing):
-    monkeypatch.setitem(sys.modules, "processing.core.ProcessingConfig", None)  # its import fails
-    assert note.skips(FakeSettings({note.OPTION_KEY: "1"})) and note.skips(FakeSettings({note.OPTION_KEY: 1}))
-    assert not note.skips(FakeSettings()) and not note.skips(FakeSettings({note.OPTION_KEY: "2"}))  # absent: default
-    processing(None)  # loaded, and the option at its default: what the settings keep is read too
-    monkeypatch.undo()
+def test_without_processing_nothing_is_skipped_whatever_its_settings_keep(monkeypatch, processing):
+    # The contexts of FilterMate are those of Processing (dataobjects.createContext): not loaded, or its options
+    # not read yet (None), none of them skips. The note said « skips » of what the settings kept (review, 24/12)
+    kept = {"Processing/Configuration/FILTER_INVALID_GEOMETRIES": "1"}
+    for loaded in (True, False):
+        if not loaded:
+            monkeypatch.setitem(sys.modules, "processing.core.ProcessingConfig", None)  # its import fails
+        processing(None)
+        iface, settings = FakeIface(), FakeSettings(kept)
+        assert note.skips() is False
+        assert note.maybe_note(iface, settings) is False and iface.bar.pushed == [] and settings.values == kept
 
 
 def test_the_note_is_shown_once_and_writes_no_setting_of_qgis(processing):

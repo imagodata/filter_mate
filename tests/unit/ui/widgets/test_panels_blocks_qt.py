@@ -511,7 +511,9 @@ def test_a_block_other_blocks_filtered_shows_no_band_they_are_named_beside_its_t
     for block in (read, other):
         assert block.band.isHidden() and block.band_slot.isHidden() and not block.band_shown
         assert block.by.isVisible() and block.by.full() == "filtered by « Roads, Notes »"
-        assert block.by.toolTip() == "12 of 48 places kept by « Roads, Notes »" == block.kept
+        assert block.kept == "12 of 48 places kept by « Roads, Notes »"
+        # its tooltip: what the layers keep, then what its « × » does
+        assert block.by.toolTip().split("\n") == [block.kept, "× Remove the filter of the layers of the panels"]
         assert block.by.accessibleName() == block.by.full()
         assert block.by.geometry().left() >= block.title.geometry().left()  # beside its title, on its line
         assert block.by.width() <= max(block.by.LEAST, block.header.width() // 2)  # its title keeps half of it
@@ -520,9 +522,16 @@ def test_a_block_other_blocks_filtered_shows_no_band_they_are_named_beside_its_t
         QtWidgets.QLabel, "label_panels_window_note")]
     assert notes.count(("kept", "12 of 48 places kept by « Roads, Notes »")) == 1
     read.by.grab()  # drawn without a fault
+    # Its « × » is the « Unfilter » of the band it stands for: the layers of its duo (asked first when it says who)
+    QtTest = importlib.import_module(QtCore.__name__.rsplit(".", 1)[0] + ".QtTest")
+    QtTest.QTest.mouseClick(read.by, QtCore.Qt.MouseButton.LeftButton)
+    assert ("take", ("module_m3", "module_m4"), ("L",), ()) in criteria.asked
+    assert read.by.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
     window.resize(700, 700)  # narrow: cut with « … », never over its title
     _flush()
-    assert read.by.shown_text().endswith("…") or read.by.shown_text() == read.by.full()
+    assert read.by.width() < read.by.sizeHint().width()  # less than its words: cut
+    assert read.by.shown_text().endswith("…") and read.by.shown_text() != read.by.full()
+    assert read.title.geometry().right() < read.by.geometry().left()  # beside its title, never over it
     criteria.kept = {}
     _said(window)  # their filter removed: the title alone again, nothing more in the banner
     assert all(block.by.isHidden() and block.band.isHidden() for block in (own, read, other))

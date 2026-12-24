@@ -121,6 +121,9 @@ class _Tab(QPushButton):
     def __init__(self, text: str, parent: QWidget, glyph: str = "") -> None:
         super().__init__(text, parent)
         self.glyph = glyph
+        # The buttons that go to their drawing with it, itself among them (``together``): Columns, Grid and Map are
+        # one row, and the longest word alone drawn beside the two others written read as two kinds of buttons
+        self.mates: Sequence["_Tab"] = ()
         # No wider than its word, and narrower when the banner lacks room (a button does not shrink by itself)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         if glyph:
@@ -130,13 +133,29 @@ class _Tab(QPushButton):
         hint = super().sizeHint()
         return QSize(min(hint.width(), self.LEAST), hint.height())
 
-    def _option(self) -> QStyleOptionButton:
+    @staticmethod
+    def together(tabs: Sequence["_Tab"]) -> None:
+        """``tabs`` go to their drawing together: as soon as the word of one of them lacks the room."""
+        tabs = tuple(tabs)
+        for tab in tabs:
+            tab.mates = tabs
+
+    def _cut(self) -> Tuple[QStyleOptionButton, bool]:
+        """Its option with what its width leaves of its word, and whether that is less than its word."""
         option = QStyleOptionButton()
         self.initStyleOption(option)
         room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
         # One pixel of slack: a width rounded down by the layout does not cut a word that fits.
         option.text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room + 1)
-        if self.glyph and option.text != self.text():
+        return option, option.text != self.text()
+
+    def _option(self) -> QStyleOptionButton:
+        option, cut = self._cut()
+        if self.glyph and not cut:
+            # A mate in view that is cut: all of them drawn (a mate that never showed has no width of its own yet)
+            cut = any(mate is not self and _alive(mate) and mate.glyph and mate.isVisible() and mate._cut()[1]
+                      for mate in self.mates)
+        if self.glyph and cut:
             option.text = ""  # its drawing says it (``paintEvent``)
         return option
 
@@ -506,6 +525,8 @@ class _Block(QFrame):
         self.title = _Title(self.header)
         row.addWidget(self.title, 1)
         self.by = ByChip(self.header)  # « filtered by … », while its band is not shown (``follow_band``)
+        # Its « × »: the « Unfilter » of the band it stands for, that asks first (the filter is of other blocks)
+        self.by.act(lambda: window.unfilter_block(self))
         row.addWidget(self.by, 0, Qt.AlignmentFlag.AlignVCenter)
         # The tools of the block, before its "⋯": the place of the pencil that edits its panels (claude/duo-edit puts
         # its button here, ``tools.addWidget``), as in the header of a half of the dock.
@@ -537,7 +558,8 @@ class _Block(QFrame):
         # 23/12/2026): it was always there, « No criterion · Nothing chosen: everything is shown » at the head of
         # every panel, and the page of the window began with as many grey bands as it has panels.
         self.band_shown = False
-        self.by_words, self.kept = "", ""  # « filtered by … » beside its title, and what its layers keep
+        # « filtered by … » beside its title, what its layers keep (the banner says it once), the tooltip of the chip
+        self.by_words, self.kept, self.by_tip = "", "", ""
         from ..widgets.criteria_band import CriteriaBand
         self.band_slot = QWidget(self)
         self.band_slot.setObjectName("widget_panels_window_band")
@@ -574,13 +596,15 @@ class _Block(QFrame):
         state, by, kept = self.band.head()
         shown = state == SHOWN
         moved = shown != self.band_shown
-        self.band_shown, self.by_words, self.kept = shown, by, kept
+        # The tooltip of the chip: what the layers keep, then what its « × » does
+        tip = "{}\n\u00d7 {}".format(kept, self.band.unfilter_words()) if by and kept else kept
+        self.band_shown, self.by_words, self.kept, self.by_tip = shown, by, kept, tip
         if self.band.isHidden() == shown:
             self.band.setVisible(shown)
         if self.band_slot.isHidden() == shown:
             self.band_slot.setVisible(shown)
         self.by.setMaximumWidth(max(ByChip.LEAST, self.header.width() // 2))
-        self.by.say(by, kept)
+        self.by.say(by, self.by_tip)
         return moved
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
@@ -937,6 +961,7 @@ class PanelsWindow(QWidget):
         row.addWidget(self.more_button)
         # The map of the project among the blocks or on the page, or not: a light button as columns and grid.
         self.map_button = _Tab(_tr("Map"), self.bar, glyph=_Tab.MAP)
+        _Tab.together([*self.layout_buttons.values(), self.map_button])
         self.map_button.setObjectName("pushButton_panels_window_map")
         self.map_button.setCheckable(True)
         self.map_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -1306,6 +1331,8 @@ class PanelsWindow(QWidget):
             configure()  # off the page: its margin beside its rows again, as the dock shows it (ModuleTab)
         self._arrange()
         self.board.decide()
+        if not self.members:
+            self.kept_notes = []  # no block left to say it: not said again when a panel comes back
         self.say_bands()
         return page
 
