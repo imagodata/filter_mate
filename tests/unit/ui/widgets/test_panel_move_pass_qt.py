@@ -655,6 +655,7 @@ def test_a_pass_a_call_of_the_agent_asks_waits_for_the_end_of_its_turn(applied):
     ctrl._auto_apply()
     assert not applied.ran and list(ctrl._auto) == ["m1"]
     assert ctrl.passes_pending() is False  # none runs nor waits for its turn: the end of the turn lets them go
+    ctrl._auto_timer.stop()  # it timed out during the turn, for nothing
     assert ctrl.release_turn() is True and ctrl._auto_timer.isActive() and not ctrl._turn_held
     assert ctrl.passes_pending() is True
     ctrl._auto_apply()

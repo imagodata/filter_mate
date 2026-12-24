@@ -516,6 +516,22 @@ def test_a_message_sent_while_the_passes_of_a_turn_end_goes_next(ctrl_module, co
     assert len(transport.starts) == 1 and controller._last_request == "original request"
 
 
+def test_a_mode_picked_while_the_passes_of_a_turn_end_is_for_the_next_request(ctrl_module, controller):
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("original request")
+    was = controller._request_posture
+    other = next(name for name in ("respond", "act") if name != was)
+    controller.panel.set_running_posture.reset_mock()
+    engine._settling = lambda: None
+    controller._on_posture_changed(other)
+    assert controller._posture == other and controller._request_posture == was
+    controller.panel.set_running_posture.assert_not_called()
+    engine._settling = None  # the request still runs: it takes the mode, as before
+    controller._on_posture_changed(other)
+    assert controller._request_posture == other
+
+
 def test_push_while_idle_starts_a_regular_exchange(ctrl_module, controller):
     engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""
