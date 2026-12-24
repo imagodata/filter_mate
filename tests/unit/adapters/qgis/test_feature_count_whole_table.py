@@ -32,10 +32,13 @@ def _gpkg(path, rows, holes=(), contents=False, row=True):
     database.close()
 
 
-def _layer(path, said, modified=False):
-    """A GeoPackage layer as QGIS tells it: no subset, and the count it estimated from the fids."""
+def _layer(path, said, modified=False, told=None, transaction=None):
+    """A GeoPackage layer as QGIS tells it: no subset, and the count it estimated from the fids, ``said``; that of its
+    provider, ``told``, leaves its edits out (``said`` by default)."""
+    provider = SimpleNamespace(storageType=lambda: "GPKG", featureCount=lambda: said if told is None else told,
+                               transaction=lambda: transaction)
     return SimpleNamespace(
-        providerType=lambda: "ogr", dataProvider=lambda: SimpleNamespace(storageType=lambda: "GPKG"),
+        providerType=lambda: "ogr", dataProvider=lambda: provider,
         subsetString=lambda: "", featureCount=lambda: said, isModified=lambda: modified,
         source=lambda: f"{path}|layername=troncon")
 
@@ -63,11 +66,68 @@ def test_the_table_of_counts_needs_a_number_for_this_table(tmp_path, row):
     assert counts.exact_feature_count(_layer(path, 1500)) == 1300
 
 
-def test_a_layer_being_edited_keeps_the_count_of_qgis_with_its_buffer(tmp_path):
+def test_a_layer_being_edited_adds_its_edits_to_the_count_of_its_file(tmp_path, monkeypatch):
+    """QGIS says ``MAX(fid) - MIN(fid) + 1`` with its edit buffer: 1 500 + 3 added - 1 deleted. Its file holds 1 499
+    features and not the edits: 1 501, the table counted once for the file as it is (review of #180: 1 502 was
+    said)."""
     path = str(tmp_path / "holes.gpkg")
     _gpkg(path, 1500, holes=[7])
     counts.APPROX_FROM = 1000
-    assert counts.exact_feature_count(_layer(path, 1503, modified=True)) == 1503
+    counts._CACHE.clear()
+    read, real = [], counts._count_rows
+    monkeypatch.setattr(counts, "_count_rows", lambda *args: read.append(args) or real(*args))
+    assert counts.exact_feature_count(_layer(path, 1502, modified=True, told=1500)) == 1501
+    assert counts.exact_feature_count(_layer(path, 1504, modified=True, told=1500)) == 1503 and len(read) == 1, \
+        "one more feature drawn: the count of the file is kept"
+    assert counts.exact_feature_count(_layer(path, 1500)) == 1499 and len(read) == 1, "the edits undone"
+    assert counts.exact_feature_count(_layer(path, 999, modified=True, told=1500)) == 998 and len(read) == 1, \
+        "501 deleted: the count of the layer under the threshold, that of its provider still the fids"
+    assert counts.exact_feature_count(_layer(path, 1502, modified=True, told=-1)) is None, "a provider that does not know"
+    assert counts.exact_feature_count(_layer(path, 1502, modified=True, told=1500, transaction=object())) is None, \
+        "in a transaction the provider counts edits the file does not show another reader"
+    assert len(read) == 1
+
+
+def test_a_layer_being_edited_that_qgis_counted_itself_keeps_its_count_without_reading(tmp_path, monkeypatch):
+    """Its provider says fewer than ``APPROX_FROM``: QGIS counted the table itself, and its count with the edits is
+    right, past the threshold too (review: the file was read, and said no number when that reading was cut)."""
+    path = str(tmp_path / "holes.gpkg")
+    _gpkg(path, 1500, holes=[7])
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    read = []
+    monkeypatch.setattr(counts, "_count_rows", lambda *args: read.append(args))
+    assert counts.exact_feature_count(_layer(path, 1003, modified=True, told=998)) == 1003
+    assert counts.exact_feature_count(_layer(path, 900, modified=True, told=899)) == 900
+    assert not read
+
+
+def test_a_layer_being_edited_in_a_transaction_keeps_a_count_that_needs_no_edit_added(tmp_path, monkeypatch):
+    """Its row of counts, or a layer of one geometry type out of a mixed table: what QGIS says is right (review)."""
+    path = str(tmp_path / "contents.gpkg")
+    _gpkg(path, 1200, contents=True)
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    assert counts.exact_feature_count(_layer(path, 1203, modified=True, told=1200, transaction=object())) == 1203
+    monkeypatch.setattr(counts, "source_parts", lambda source: (None, "", 0))
+    assert counts.exact_feature_count(_layer(path, 1203, modified=True, told=1200, transaction=object())) == 1203
+
+
+def test_a_layer_being_edited_with_its_row_of_counts_keeps_the_count_of_qgis(tmp_path):
+    path = str(tmp_path / "contents.gpkg")
+    _gpkg(path, 1200, contents=True)
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+    assert counts.exact_feature_count(_layer(path, 1203, modified=True, told=1200)) == 1203
+
+
+def test_a_virtual_file_being_edited_adds_its_edits_to_what_gdal_reads_of_it(monkeypatch):
+    monkeypatch.setattr(counts, "source_parts", lambda source: ("/vsimem/holes.gpkg", "troncon", 0))
+    monkeypatch.setattr(counts, "_read_count", lambda *args: 1499)
+    counts.APPROX_FROM = 1000
+    assert counts.exact_feature_count(_layer("/vsimem/holes.gpkg", 1502, modified=True, told=1500)) == 1501
+    monkeypatch.setattr(counts, "_read_count", lambda *args: None)
+    assert counts.exact_feature_count(_layer("/vsimem/holes.gpkg", 1502, modified=True, told=1500)) is None
 
 
 def test_the_table_of_counts_of_gdal_is_trusted(tmp_path):

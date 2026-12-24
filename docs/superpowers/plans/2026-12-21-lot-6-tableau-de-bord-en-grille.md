@@ -802,6 +802,20 @@ l'archive validée, fusionnées au fur et à mesure.
   `ShownCounts.of` redemande une fois, au même délai, un nombre qui lui manquait (il le gardait par état de la
   couche). Avant, la couche restait sans nombre toute la séance, hors du bandeau, de la carte et des couches à filtrer.
   Une relecture Opus. Aucune chaîne nouvelle.
+- **#187** (ce que les relectures de la #178 et de la #180 avaient laissé : un GeoPackage filtré lu trop tard, un gros
+  GeoPackage en édition) : un GeoPackage filtré ne dit plus jamais le `featureCount()` de QGIS, qui peut ignorer le
+  filtre (le total de la table dit comme ce que garde le filtre). Après une lecture en retard ou coupée, le bandeau et
+  la carte de Relations disent le compte fait pour son fichier tel qu'il est (`feature_count.counted_before` : cette
+  lecture, ou celle des cibles de FILTERING), sinon aucun nombre ; en édition aucun nombre, puis il est relu une fois
+  enregistré (`_unread` retiré). Une table de 100 000 lignes ou plus sans `gpkg_ogr_contents` en édition dit le compte
+  de son fichier plus son tampon (`featureCount()` de la couche moins celui du fournisseur), partout où elle est
+  comptée ; aucun nombre en transaction ; le compte de QGIS quand son fournisseur dit moins de 100 000 (il a compté la
+  table) ; les gardes d'`exact_feature_count` et de `_provider_count` y envoient toute couche en édition (des
+  suppressions sous le seuil). Une couche d'un type de géométrie d'une table mélangée garde le compte de QGIS, qui la
+  lit filtre compris (`read_by_qgis`), désormais aussi dans les cibles et pour l'agent ; les options d'une source OGR
+  sont lues sans la casse, comme QGIS. Vérifié dans QGIS 3.28, 3.44 et 4.4 (`check_gpkg_feature_count.py`, 62 sur
+  62 : en édition QGIS dit 150 001, 130 001 entités ; une table mélangée filtrée, 25 et 25). Deux relectures Opus.
+  Aucune chaîne nouvelle.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -904,6 +918,21 @@ Suites encore à faire :
   leur essai ensemble 60 s plus tard (N × 0,25 s, sans budget partagé dans `_provider_count`) ; un `_Failed` évincé du
   cache (64 places partagées) repart à un essai ; `_CACHE` et `_table_seconds` ne sont pas protégés pour plusieurs
   fils (aucun appelant hors du fil principal trouvé) ; `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET`.
+- relevés par les relectures de la #187, laissés : après une lecture coupée puis un fichier réécrit, un GeoPackage
+  filtré avec `gpkg_ogr_contents` et moins de 100 000 lignes ne dit plus rien, alors que son `featureCount()` serait
+  sans doute juste ; toute écriture du fichier (un filtre posé sur une autre table du même GeoPackage, QGIS 3.28 et
+  après réécrit l'en-tête) efface pour la session le compte d'une couche marquée « non relue » (piste : l'état du
+  fichier dans `_unread`) ; un filtre `SELECT` / `WITH`, `UNION` ou `random()`, un chemin non local (`/vsizip/`,
+  `/vsicurl/`) ne disent plus rien dans le bandeau (comme dans les cibles ; QGIS compte peut-être un `SELECT`
+  exactement) ; chaque retour à l'état propre sans enregistrer (annuler jusqu'au bout, `rollBack`) relance une
+  lecture de 0,3 s sur le fil principal ; en transaction, une table de 100 000 lignes ou plus ouvre son fichier pour
+  savoir si `gpkg_ogr_contents` la compte (un `COUNT(*)` dépensé pour rendre rien, un fichier verrouillé en journal
+  rollback) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()`, et une couche en édition sous le seuil
+  peut maintenant le consommer ; un comptage déclenché de façon synchrone pendant `commitChanges` verrait les
+  suppressions deux fois (spéculatif : le bandeau passe par une minuterie) ; antérieurs : un GeoPackage `/vsimem/`
+  sans filtre de 100 000 lignes ou plus dit `MAX(fid) - MIN(fid) + 1` dans le bandeau (et le note comme total), un
+  GeoPackage non local sans filtre dit le compte de QGIS dans `_whole_table`, un `/vsimem/` filtré lu à temps est relu
+  à chaque tour.
 
 ## Hors de ce lot
 

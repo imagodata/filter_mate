@@ -797,8 +797,73 @@ def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(tol
     told._wholes.clear()
     table["count"] = None  # past its budget: no number rather than MAX(fid) - MIN(fid) + 1
     assert told.counted([places]) == [] and told._wholes == {}
+    table["count"], places.every, places.edited = 98_000, 99_999, True  # deletions: under the threshold, not its provider
+    assert told.counted([places])[0][2] == criteria._number(98_000), "being edited: counted all the same"
+    places.edited, places.every = False, 150_000
     places.path = "/vsimem/places.gpkg"  # no state of its file: what QGIS says, not counted at each turn
     assert told.counted([places])[0][2] == criteria._number(150_000)
+
+
+def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatch):
+    """``featureCount()`` of a filtered GeoPackage can leave its filter out (930 for the 7 communes it keeps,
+    adapters/qgis/feature_count.py): after a reading past its budget, what was counted for its file as it is, else no
+    number, never the whole table said as what the filter keeps (review of #178). Being edited, it is not read (its
+    file does not hold the edits): no number, and read once saved."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
+    counted = {}  # what the cache of the counts holds for the file as it is
+
+    def read(layer, budget=None):
+        if not layer.subsetString():
+            return layer.featureCount()
+        clock.readings += 1
+        clock.now += clock.step
+        if layer.isModified() or layer.shown is None:
+            return None
+        counted[layer.subsetString()] = layer.shown
+        return layer.shown
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(feature_count, "exact_feature_count", read)
+    monkeypatch.setattr(feature_count, "counted_before", lambda layer: (
+        None if layer.isModified() else counted.get(layer.subsetString())))
+    monkeypatch.setattr(criteria, "_now", lambda: clock.now)
+    monkeypatch.setattr(places, "featureCount", lambda: places.every)  # its filter left out: the whole table
+    assert told.counted([places])[0][2:4] == ("300", "")
+    places.filter('"type" = 1', 57)
+    clock.step = 1.0  # a filter that keeps few features of a large table: read through it
+    for _turn in range(3):
+        assert told.counted([places])[0][2:4] == ("57", "300"), "the number it ended with, not 300"
+    assert clock.readings == 1 and told._showing(places) == 57
+    counted.clear()  # the file written since
+    for _turn in range(3):
+        assert told.counted([places]) == [], "no number rather than the whole table"
+    assert told._showing(places) == -1 and clock.readings == 1, "nor read again for that filter"
+    places.edited = True
+    assert told.counted([places]) == [], "being edited: no number"
+    places.edited = False  # saved
+    assert told.counted([places])[0][2] == "57" and clock.readings == 3, \
+        "read again once saved, under the filter a reading before had left out (review)"
+    places.filter('"type" = 2', None)  # past its budget with no number
+    assert told.counted([places]) == [] and told._showing(places) == -1 and clock.readings == 4
+    clock.step = 0.01
+    places.edited = True
+    places.filter('"type" = 3', 80)
+    for _turn in range(3):
+        assert told.counted([places]) == [], "being edited: no number"
+    places.edited = False  # saved
+    assert told.counted([places])[0][2] == "80", "read once saved, not left out for that filter"
+
+
+def test_a_layer_of_one_geometry_type_out_of_a_mixed_table_says_the_count_qgis_reads(told, places, monkeypatch):
+    """QGIS counts it by reading, its filter included (QgsOgrProvider): its count is right, and this module does not
+    read it (``feature_count.read_by_qgis``; review)."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(places, "source", lambda: f"{places.path}|layername=places|geometrytype=Point"
+                        + (f"|subset={places.subset}" if places.subset else ""))
+    places.filter('"type" = 1', 57)
+    assert [told.counted([places])[0][2] for _turn in range(2)] == ["57", "57"]
 
 
 def test_another_project_forgets_what_was_counted(duo, told, places):
