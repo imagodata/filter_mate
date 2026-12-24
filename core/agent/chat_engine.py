@@ -97,6 +97,9 @@ class Checkpoint(Protocol):
     def commit(self) -> Sequence[str]:
         """Close the request; names of the layers it really changed."""
 
+    # Optional: ``settle(done)``, called before ``commit`` at the end of a request, calls ``done`` once what the turn
+    # still owes is over (the passes of the panels its calls asked); the request stays busy meanwhile.
+
 
 class ChatListener(Protocol):
     def on_text(self, text: str) -> None:
@@ -152,6 +155,8 @@ class ChatEngine:
         self._defer = defer
         self._delay = delay
         self._busy = False
+        # The end of a request that waits for what its turn owes (``_finish``, ``Checkpoint.settle``): ends the wait
+        self._settling: Optional[Callable[[], None]] = None
         self._running_tools = False
         self._cancelled = False
         self._generation = 0  # an event of an earlier request, or of a response tried again, is stale
@@ -165,6 +170,12 @@ class ChatEngine:
     @property
     def busy(self) -> bool:
         return self._busy
+
+    @property
+    def settling(self) -> bool:
+        """The answer is in and the request waits for what its turn owes (``Checkpoint.settle``): it takes no message
+        more, and is busy until then."""
+        return self._settling is not None
 
     def offer_tools(self, tools, handlers: Optional[Mapping[str, Handler]] = None) -> None:
         """A family of tools, or the tools of a connector with their ``handlers``, offered from the next turn on, to
@@ -247,6 +258,9 @@ class ChatEngine:
         """Stop the current request. What already changed stays, and can be undone."""
         if not self._busy:
             return
+        if self._settling is not None:  # the request is over and waits for the passes of its turn: no more
+            self._settling()
+            return
         self._cancelled = True
         if self._running_tools:  # a tool may spin the event loop: it finishes first, see _run_tools
             return
@@ -262,7 +276,7 @@ class ChatEngine:
         A provider still streaming its old answer is aborted and asked again with the text already shown and the
         correction. The undo point stays open; no second exchange is started alongside this one.
         """
-        if not self._busy or self._cancelled or not text.strip():
+        if not self._busy or self._cancelled or self._settling is not None or not text.strip():
             return False
         self._pushed.append(text.strip())
         self._steer_model()
@@ -270,7 +284,7 @@ class ChatEngine:
 
     def update_context(self, note: str) -> bool:
         """Send the latest mode to the next model turn and reconsider calls from the earlier mode."""
-        if not self._busy or self._cancelled or not note:
+        if not self._busy or self._cancelled or self._settling is not None or not note:
             return False
         self._context_update = note
         self._steer_model()
@@ -585,11 +599,36 @@ class ChatEngine:
         self._finish(ChatOutcome(status, error=error, kept_steps=kept))
 
     def _finish(self, outcome: ChatOutcome) -> None:
+        """End the request. With a checkpoint that settles (``Checkpoint.settle``), what its turn owes runs first and
+        the request stays busy until it is over (the passes of the panels its calls asked, which waited for its end:
+        decision of Simon of 24/12/2026); then the turn is recorded with it, and the listener told."""
+        if self._settling is not None:
+            return  # already ended, waiting for what its turn owes
         pending, self._pushed = tuple(self._pushed), []
         self._context_update = ""
-        self._busy = False
         self._handle = None
         self._generation += 1
+        # Optional, read on its class: a stand-in that makes up any attribute (a MagicMock) has none
+        # A request stopped ends at once, the plugin unloaded among them: its passes start after its record
+        if outcome.status == OUTCOME_CANCELLED or not callable(getattr(type(self._checkpoint), "settle", None)):
+            self._close(outcome, pending)
+            return
+        over = []
+
+        def close():
+            if not over:  # once: called by the checkpoint, or by a Stop meanwhile
+                over.append(True)
+                self._settling = None
+                self._close(outcome, pending)
+        self._settling = close
+        try:
+            self._checkpoint.settle(close)
+        except Exception:
+            logger.exception("Agent: what the turn owes was not waited for")
+            close()
+
+    def _close(self, outcome: ChatOutcome, pending: Tuple[str, ...]) -> None:
+        self._busy = False
         try:
             changed = tuple(self._checkpoint.commit())
         except Exception:

@@ -215,7 +215,8 @@ def dock(monkeypatch):
         return [layer.getFeature(fid) for fid in fids], '"pk" IN ({})'.format(', '.join(map(str, fids)))
 
     controller = SimpleNamespace(_dockwidget=dock, get_exploring_features=get_exploring_features,
-                                 handle_exploring_features_result=MagicMock(return_value=[]))
+                                 handle_exploring_features_result=MagicMock(return_value=[]),
+                                 _keep_line_empty=lambda picker: None)
     in_controllers = {'__package__': f'{PACKAGE}.ui.controllers', 'QgsVectorLayer': _Layer,
                       'QgsFeature': _Feature}
     for name in ('exploring_features_changed', 'get_current_features', '_get_multiple_selection_features'):
