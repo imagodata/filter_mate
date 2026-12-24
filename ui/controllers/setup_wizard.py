@@ -6,9 +6,11 @@ of the thread, and what follows Apply. The setup applies its settings itself, ou
 history of the agent (a model never undoes them): a link puts them back. Nothing is sent to any provider.
 
 The layout is asked by name (Classic, Hybrid, Separate panels: core/domain/layout_presets.py). Part of it is not
-a setting: where the sections go, all in the FilterMate panel or in panels of QGIS (AGENT in its own, FILTERING,
-EXPORTING and CONFIGURATION together: ui/layout/section_panels.py). It shows on the same card, moves with Apply,
-and comes back with the same link.
+a setting: where the sections go, all in the FilterMate panel or in panels of QGIS (FILTERING, EXPORTING and
+CONFIGURATION together, AGENT apart where the height allows: ui/layout/section_panels.py). It shows on the same card,
+moves with Apply, and comes back with the same link.
+
+Three cards are enough to start; the third one offers the others (« More settings »).
 """
 from __future__ import annotations
 
@@ -42,7 +44,7 @@ def _headers() -> Dict[str, str]:
             "tools_vector": _tr("Vector tools"), "tools_raster": _tr("Raster tools"),
             "tools_point_cloud": _tr("Cloud tools"), "project": _tr("Project"),
             "after": _tr("Filtering"), "targets": _tr("Targets"), "groups": _tr("Groups"),
-            "raster_format": _tr("Rasters"), "point_cloud_format": _tr("Clouds")}
+            "raster_format": _tr("Rasters"), "point_cloud_format": _tr("Clouds"), wizard.THEN: _tr("Next")}
 
 
 def _questions() -> Dict[str, str]:
@@ -65,6 +67,7 @@ def _questions() -> Dict[str, str]:
         "groups": _tr("When you export to a file, keep the groups of the layer tree"),
         "raster_format": _tr("Format of the rasters exported"),
         "point_cloud_format": _tr("Format of the point clouds exported"),
+        wizard.THEN: _tr("This is enough to start. And then?"),
     }
 
 
@@ -75,6 +78,7 @@ def _labels(facts: wizard.ProjectFacts) -> Dict[str, Dict[str, tuple]]:
         return _tr("{} in this project").format(count) if count else ""
 
     from .exploring_tool_choice import labels as tool_labels
+    from ..layout.layout_preset import words as layout_words
     from ...core.domain.exploring_tools import KINDS
 
     return {
@@ -105,14 +109,7 @@ def _labels(facts: wizard.ProjectFacts) -> Dict[str, Dict[str, tuple]]:
                     "normal": (_tr("Normal"), ""), "hidpi": (_tr("Large (4K, Retina)"), "")},
         "language": {"auto": (_tr("As QGIS"), "")},
         "layout": {
-            wizard.CLASSIC: (_tr("Classic"), _tr("The default: one panel, where a click on a tab opens two "
-                                                 "sections; the buttons in one bar under them.")),
-            wizard.HYBRID: (_tr("Hybrid"), _tr("The same panel; each section has its own buttons in its margin, as "
-                                               "EXPLORING.")),
-            wizard.PANELS: (_tr("Separate panels"),
-                            _tr("AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another "
-                                "one, beside the map or floating, each with its own buttons; EXPLORING stays in "
-                                "FilterMate.")),
+            **layout_words(),
             wizard.CUSTOM: (_tr("Keep my layout"), _tr("Yours is none of these three: it stays as it is.")),
         },
         "project": {"remember": (_tr("Remember \"Do not ask again for this project\""),
@@ -129,6 +126,9 @@ def _labels(facts: wizard.ProjectFacts) -> Dict[str, Dict[str, tuple]]:
         "raster_format": {"COG": (_tr("Cloud Optimized GeoTIFF"), ""), "GTiff": (_tr("GeoTIFF"), "")},
         "point_cloud_format": {"LAZ": (_tr("LAZ (compressed)"), ""), "LAS": (_tr("LAS"), ""),
                                "COPC": (_tr("COPC (cloud optimized)"), "")},
+        wizard.THEN: {wizard.SEE_CHANGES: (_tr("See the changes"), ""),
+                      wizard.MORE: (_tr("More settings"),
+                                    _tr("Colours, language, buttons of EXPLORING, filtering, exporting."))},
     }
 
 
@@ -251,11 +251,13 @@ class SetupWizard:
             options, by_label = [], {}
             for choice in ask.choices:
                 label, description = words.get(choice.key) or (self._other_label(ask.key, choice.key), "")
-                options.append(Option(label, description, choice.selected))
+                drawn = choice.key if ask.key == "layout" and choice.key != wizard.CUSTOM else ""
+                options.append(Option(label, description, choice.selected, drawn))
                 by_label[label] = choice.key
             questions.append(Question(headers[ask.key], texts[ask.key], tuple(options), ask.multi))
             keys_by_label.append((ask.key, by_label))
-        more = wizard.next_step([*self._done, step], self._values, self._answers) is not None
+        # The card of the layout asks what comes next itself: its button does not say it before the answer
+        more = step == wizard.LAYOUT or wizard.next_step([*self._done, step], self._values, self._answers) is not None
         card_texts = {"answer": _tr("Next") if more else _tr("See the changes"),
                       "close": _tr("Stop the setup"), "other": "", "no_answer": _tr("Setup stopped.")}
         card = self._chat.panel.add_question_card(card_texts, questions, free_other=False)

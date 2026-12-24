@@ -820,6 +820,7 @@ class QuestionCard(QFrame):
         self._headings: List[QLabel] = []
         self._muted: List[QLabel] = []
         self._choices = []  # every radio / check box, for the theme
+        self._drawn = []  # those with a drawing beside their label (the layouts of the setup): (button, its key)
         self._fields: List[QLineEdit] = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
@@ -851,6 +852,8 @@ class QuestionCard(QFrame):
                 group.addButton(button)
                 self._choices.append(button)
                 buttons.append((button, option.label))
+                if option.drawing:
+                    self._drawn.append((button, option.drawing))
                 button.setChecked(bool(getattr(option, "selected", False)))
                 column.addWidget(button)
                 if option.description:
@@ -954,6 +957,10 @@ class QuestionCard(QFrame):
         _sheet(self.result, look_of.text("consequence", palette, dark))
         for choice in self._choices:
             _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
+        for button, key in self._drawn:  # in the colours of the theme, as the page « + » draws its forms
+            from . import layout_icons
+            button.setIconSize(layout_icons.SIZE)
+            button.setIcon(layout_icons.icon(key, dark))
         for field in self._fields:
             _sheet(field, look_of.field(palette))
         _sheet(self.answer_button, look_of.button(look_of.PRIMARY, palette, dark))

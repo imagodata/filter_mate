@@ -11540,6 +11540,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Selesaikan penyuntingan susun atur untuk memautkan atau mengasingkan panel.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Selesaikan penyuntingan widget untuk menukar susun atur panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Selesaikan penyuntingan susun atur untuk mengalihkan tab.</translation>
@@ -24190,6 +24195,11 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>AGENT dalam panelnya sendiri, FILTERING, EXPORTING dan CONFIGURATION bersama dalam panel lain, di sebelah peta atau terapung, masing-masing dengan butangnya sendiri; EXPLORING kekal dalam FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT dalam panelnya sendiri, FILTERING, EXPORTING dan CONFIGURATION bersama dalam panel lain, di sebelah peta atau terapung, masing-masing dengan butangnya sendiri; EXPLORING kekal dalam FilterMate. Pada skrin kecil, AGENT ialah salah satu tabnya.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Kekalkan reka letak saya</translation>
@@ -24453,6 +24463,21 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Lihat perubahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Ini cukup untuk bermula. Kemudian?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Tetapan lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Warna, bahasa, butang EXPLORING, penapisan, eksport.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

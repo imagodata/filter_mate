@@ -11540,6 +11540,11 @@ I-on ang MCP server?</translation>
         <translation>Tapusin ang pag-edit ng ayos para ikonekta o paghiwalayin ang mga panel.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Tapusin ang pag-edit ng mga widget para baguhin ang ayos ng panel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Tapusin ang pag-edit ng ayos para ilipat ang mga tab.</translation>
@@ -24190,6 +24195,11 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>Ang AGENT ay nasa sarili nitong panel, ang FILTERING, EXPORTING at CONFIGURATION ay magkakasama sa isa pa, sa tabi ng mapa o lumulutang, bawat isa ay may sariling mga button; nananatili ang EXPLORING sa FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>Ang AGENT ay nasa sarili nitong panel, ang FILTERING, EXPORTING at CONFIGURATION ay magkakasama sa isa pa, sa tabi ng mapa o lumulutang, bawat isa ay may sariling mga button; nananatili ang EXPLORING sa FilterMate. Sa maliit na screen, isa sa mga tab nila ang AGENT.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Panatilihin ang aking layout</translation>
@@ -24453,6 +24463,21 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Tingnan ang mga pagbabago</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Sapat na ito para makapagsimula. At pagkatapos?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Iba pang setting</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Mga kulay, wika, mga button ng EXPLORING, pag-filter, pag-export.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

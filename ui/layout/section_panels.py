@@ -16,6 +16,8 @@
   EXPORTING and CONFIGURATION go together, as in the dock), else it gets a new panel: below the dock when the dock
   can spare the height, beside it otherwise. Afterwards QGIS puts each panel back where the user left it (it
   knows a panel by its object name, that of its first section).
+* Every section taken out at once (the menu, « Separate panels »), AGENT has its own panel, or is a tab of the panel of
+  FILTERING where the column is too short for three panels one under the other (``stack_fits``).
 * The widgets are those of the dock, moved: everything wired to them keeps working, nothing is kept in step. The
   page of a section keeps its place in the tool box, so the indexes the code relies on do not move.
 * A section in a panel takes its buttons with it (ui/layout/section_bars.py), and they act whatever is open in the
@@ -169,6 +171,9 @@ PANEL_MIN_HEIGHT = 180
 EXPLORING_SHARE = 0.45  # of the room the dock had, for EXPLORING placed above it the first time
 PANEL_MAX_SHARE = 0.55  # of the room the dock had: it keeps EXPLORING, which needs the larger part
 TITLE_ROOM = 30  # the title bar of the panel, above its contents
+# What a panel needs, its title included, to show more than its title: the chooser of EXPLORING whole, the rows of
+# FILTERING, a request of AGENT with its answer (``stack_fits``).
+DOCK_ROOM, ROWS_ROOM, AGENT_ROOM = 320, 480, 300
 STARTUP_SETTLE_MS = 1500  # after the panels of the last time are restored, before any pass (SectionPanels.hold)
 PRESS_FORGET_MS = 10000  # a press on a dock whose release never came is forgotten after this
 _UNSEEN = object()  # what a panel showed open before it was ever looked at
@@ -183,6 +188,13 @@ def panel_height(hint: int, room: int, spare: int) -> int:
     if spare < PANEL_MIN_HEIGHT:
         return 0
     return int(max(PANEL_MIN_HEIGHT, min(hint, room * PANEL_MAX_SHARE, spare)))
+
+
+def stack_fits(room: int, needs: Iterable[int]) -> bool:
+    """Whether panels one under the other in a column of ``room`` pixels each get what they need (``needs``). On a
+    screen of 1 000 pixels three of them did not: EXPLORING was left 170, its title and nothing else (audit of
+    23/12/2026, A7); AGENT is then a tab of the panel of FILTERING instead of a third panel."""
+    return room >= sum(needs)
 
 
 PANEL_SIZING_AUTO, PANEL_SIZING_MANUAL = "auto", "manual"  # APP.DOCKWIDGET.PANEL_SIZING
@@ -1020,7 +1032,8 @@ class SectionPanels:
 
     def detach_all(self) -> List[str]:
         """Every section that can leave the dock, taken out: FILTERING, EXPORTING and CONFIGURATION together, as in
-        the dock, AGENT in its own panel. EXPLORING stays: the dock is then its panel (it leaves by its own menu
+        the dock, AGENT in its own panel, or as one of their tabs where it would be the third of a column too short
+        for three (``_share_when_short``). EXPLORING stays: the dock is then its panel (it leaves by its own menu
         entry, on purpose); with EXPLORING already apart, the last section stays. Those that left.
 
         A section that joins a panel is the one it shows, and a place QGIS kept may be behind another tab. What
@@ -1039,10 +1052,34 @@ class SectionPanels:
                       and current is self._page(key)), "filtering")
         left = [key for key in would_leave(self.in_dock()) if self.open_smart(key)]
         if left:
+            if "agent" in left:  # not the panel the user gave it before
+                self._share_when_short()
             self._open_first(below)
             # after QGIS laid the tabs out
             QTimer.singleShot(0, lambda: self._bring_forward(below, agent_open, dock_front))
         return left
+
+    def _share_when_short(self) -> bool:
+        """AGENT, just taken out, joins the panel of FILTERING, EXPORTING and CONFIGURATION when the column they
+        are in with the dock has not the height for one more (``stack_fits``). It keeps the panel QGIS put
+        elsewhere: on another side, floating, beside. True when it joined."""
+        window, agent = self._main_window(), self._home.get("agent")
+        key = next((name for name in BOTTOM if name in self._home and not self.in_window(name)), None)
+        rows = self._home.get(key) if key is not None else None
+        if window is None or agent is None or rows is None or rows is agent or len(agent.members) > 1:
+            return False
+        try:
+            self._settle_layouts(window)
+            column = [] if rows.isFloating() else self._column(window, rows)
+            if agent not in column:
+                return False
+            needs = {rows: ROWS_ROOM, agent: AGENT_ROOM}  # the others: the dock, EXPLORING in a panel above it
+            ours = [holder for holder in column if holder is self._dock or holder in self._panels]
+            if stack_fits(sum(holder.height() for holder in ours), [needs.get(holder, DOCK_ROOM) for holder in ours]):
+                return False
+        except RuntimeError:  # a panel went away
+            return False
+        return self.move("agent", rows, front=False)
 
     def _open_first(self, below: str) -> Optional[str]:
         """``below`` open in its panel, else FILTERING in its own; the one that was, None when both are in the

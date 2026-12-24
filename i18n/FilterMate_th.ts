@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>แก้ไขเค้าโครงให้เสร็จก่อน จึงจะเชื่อมหรือแยกแผงได้</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>แก้ไขวิดเจ็ตให้เสร็จก่อน จึงจะเปลี่ยนเค้าโครงของแผงได้</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>แก้ไขเค้าโครงให้เสร็จก่อน จึงจะย้ายแท็บได้</translation>
@@ -24190,6 +24195,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT อยู่ในแผงของตัวเอง ส่วน FILTERING, EXPORTING และ CONFIGURATION อยู่รวมกันในอีกแผงหนึ่ง ข้างแผนที่หรือแบบลอย โดยแต่ละส่วนมีปุ่มของตัวเอง ส่วน EXPLORING ยังอยู่ใน FilterMate</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT อยู่ในแผงของตัวเอง ส่วน FILTERING, EXPORTING และ CONFIGURATION อยู่รวมกันในอีกแผงหนึ่ง ข้างแผนที่หรือแบบลอย โดยแต่ละส่วนมีปุ่มของตัวเอง ส่วน EXPLORING ยังอยู่ใน FilterMate บนหน้าจอขนาดเล็ก AGENT จะเป็นหนึ่งในแท็บเหล่านั้น</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>คงการจัดวางของฉัน</translation>
@@ -24453,6 +24463,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>ดูการเปลี่ยนแปลง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>เท่านี้ก็พอสำหรับเริ่มต้น แล้วต่อไปล่ะ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>การตั้งค่าเพิ่มเติม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>สี ภาษา ปุ่มของ EXPLORING การกรอง การส่งออก</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

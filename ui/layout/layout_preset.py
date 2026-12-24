@@ -17,7 +17,7 @@ values outside the three layouts are still read, the interface no longer offers 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from ...core.domain import layout_presets as presets
 
@@ -32,6 +32,27 @@ _SECTION = ("APP", "DOCKWIDGET")
 _naming = False
 # A layout is being put in place: its settings and its sections change one after the other, the name waits.
 _putting = False
+
+
+def _tr(text: str) -> str:
+    from qgis.PyQt.QtCore import QCoreApplication
+    return QCoreApplication.translate("SetupWizard", text)
+
+
+def words() -> Dict[str, Tuple[str, str]]:
+    """Each layout as it is offered: ``(its name, what it is)``. The setup and « Layout ▸ », in the list of the row of
+    tabs, say the same (their drawings: ui/widgets/layout_icons.py)."""
+    return {
+        presets.CLASSIC: (_tr("Classic"),
+                          _tr("The default: one panel, where a click on a tab opens two sections; the buttons in one bar "
+                              "under them.")),
+        presets.HYBRID: (_tr("Hybrid"),
+                         _tr("The same panel; each section has its own buttons in its margin, as EXPLORING.")),
+        presets.PANELS: (_tr("Separate panels"),
+                         _tr("AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, "
+                             "beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On "
+                             "a small screen, AGENT is one of their tabs.")),
+    }
 
 
 def naming() -> bool:

@@ -11540,6 +11540,11 @@ Turn the MCP server on?</source>
         <translation>أنهِ تعديل التخطيط لربط اللوحتين أو فصلهما.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>أنهِ تعديل عناصر الواجهة لتغيير تخطيط اللوحة.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>أنهِ تعديل التخطيط لنقل علامات التبويب.</translation>
@@ -24190,6 +24195,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>AGENT في لوحة خاصة به، وFILTERING وEXPORTING وCONFIGURATION معًا في لوحة أخرى، بجانب الخريطة أو عائمة، لكل منها أزراره الخاصة؛ ويبقى EXPLORING في FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT في لوحة خاصة به، وFILTERING وEXPORTING وCONFIGURATION معًا في لوحة أخرى، بجانب الخريطة أو عائمة، لكل منها أزراره الخاصة؛ ويبقى EXPLORING في FilterMate. على شاشة صغيرة، يكون AGENT إحدى علامات تبويبها.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>الإبقاء على تخطيطي</translation>
@@ -24453,6 +24463,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>عرض التغييرات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>هذا يكفي للبدء. وماذا بعد؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>إعدادات أخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>الألوان واللغة وأزرار EXPLORING والتصفية والتصدير.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

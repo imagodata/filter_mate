@@ -44,30 +44,59 @@ def test_answering_as_ticked_changes_nothing(values):
     step = wizard.next_step(done, values, answers)
     while step is not None:
         questions = wizard.step_questions(step, values, wizard.ProjectFacts(), answers)
-        answers.record(step, {ask.key: [choice.key for choice in ask.choices if choice.selected]
-                              for ask in questions})
+        answers.record(step, _as_ticked(questions))
         done.append(step)
         step = wizard.next_step(done, values, answers)
     assert done == list(wizard.STEPS)
     assert wizard.changes(values, answers) == []
 
 
-def test_sections_turned_off_skip_their_step(values):
+def _as_ticked(questions, more=True):
+    """The answers as the card opens, « More settings » ticked with ``more``."""
+    chosen = {ask.key: [choice.key for choice in ask.choices if choice.selected] for ask in questions}
+    if more and wizard.THEN in chosen:
+        chosen[wizard.THEN] = [wizard.MORE]
+    return chosen
+
+
+def test_three_cards_are_enough_to_start(values):
+    """The sections, the data, the layout, then the changes; the others with « More settings » (audit of 23/12/2026, A5)."""
+    answers, done, asked = wizard.Answers(), [], []
+    step = wizard.next_step(done, values, answers)
+    while step is not None:
+        questions = wizard.step_questions(step, values, wizard.ProjectFacts(), answers)
+        asked.append([ask.key for ask in questions])
+        answers.record(step, _as_ticked(questions, more=False))
+        done.append(step)
+        step = wizard.next_step(done, values, answers)
+    assert done == list(wizard.FIRST) and asked == [["sections"], ["data", "size"], ["layout", "then"]]
+    assert wizard.changes(values, answers) == []
+
+
+def _answers_of(sections, data, size="keep", more=False):
+    """What the first three cards were answered."""
     answers = wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": ["agent"], "data": [], "size": ["keep"]})
-    assert wizard.next_step([wizard.FEATURES], values, answers) == wizard.LOOK
-    assert wizard.next_step([wizard.FEATURES, wizard.LOOK], values, answers) == wizard.LAYOUT
-    assert wizard.next_step([wizard.FEATURES, wizard.LOOK, wizard.LAYOUT], values, answers) == wizard.EXPLORING
-    assert wizard.next_step([wizard.FEATURES, wizard.LOOK, wizard.LAYOUT, wizard.EXPLORING], values, answers) is None
+    answers.record(wizard.FEATURES, {"sections": sections})
+    answers.record(wizard.DATA, {"data": data, "size": [size]})
+    if more:
+        answers.record(wizard.LAYOUT, {wizard.THEN: [wizard.MORE]})
+    return answers
+
+
+def test_sections_turned_off_skip_their_step(values):
+    answers = _answers_of(["agent"], [], more=True)
+    assert wizard.next_step([wizard.FEATURES], values, answers) == wizard.DATA
+    assert wizard.next_step([wizard.FEATURES, wizard.DATA], values, answers) == wizard.LAYOUT
+    assert wizard.next_step(wizard.FIRST, values, answers) == wizard.LOOK
+    assert wizard.next_step([*wizard.FIRST, wizard.LOOK], values, answers) == wizard.EXPLORING
+    assert wizard.next_step([*wizard.FIRST, wizard.LOOK, wizard.EXPLORING], values, answers) is None
     asked = {change["path"]: change["value"] for change in wizard.changes(values, answers)}
     assert asked == {wizard.FILTERING_ON: False, wizard.EXPORTING_ON: False, wizard.RASTER_ON: False,
                      wizard.POINT_CLOUD_ON: False}
 
 
 def test_the_user_may_turn_the_agent_off_a_model_may_not(settings, values):
-    answers = wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": ["filtering", "exporting"], "data": ["rasters", "point_clouds"],
-                                     "size": ["keep"]})
+    answers = _answers_of(["filtering", "exporting"], ["rasters", "point_clouds"])
     asked = wizard.changes(values, answers)
     assert asked == [{"path": wizard.AGENT_ON, "value": False}]
     assert wizard.AGENT_ON.startswith(AGENT_SECTION)
@@ -83,24 +112,19 @@ def test_by_user_never_reaches_a_private_setting(settings):
 
 
 def test_large_layers_with_web_services(values):
-    answers = wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": ["filtering", "exporting", "agent"],
-                                     "data": ["rasters", "point_clouds", "web"], "size": ["large"]})
+    answers = _answers_of(["filtering", "exporting", "agent"], ["rasters", "point_clouds", "web"], "large")
     asked = {change["path"]: change["value"] for change in wizard.changes(values, answers)}
     assert asked[wizard.WFS_TIMEOUT] == 120
     assert wizard.PG_TIMEOUT not in asked  # PostgreSQL not ticked: its timeout is left as it is
     assert wizard.FILTERING_ON not in asked  # already on
-    answers.record(wizard.FEATURES, {"sections": ["filtering", "exporting", "agent"],
-                                     "data": ["postgres"], "size": ["large"]})
+    answers = _answers_of(["filtering", "exporting", "agent"], ["postgres"], "large")
     asked = {change["path"]: change["value"] for change in wizard.changes(values, answers)}
     assert asked[wizard.PG_TIMEOUT] == 180.0 and wizard.WFS_TIMEOUT not in asked
 
 
 def test_a_question_not_asked_changes_nothing(values):
     """Point clouds left out: their target switch and their export format are not asked, and stay."""
-    answers = wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": ["filtering", "exporting", "agent"], "data": ["rasters"],
-                                     "size": ["keep"]})
+    answers = _answers_of(["filtering", "exporting", "agent"], ["rasters"])
     questions = wizard.step_questions(wizard.FILTERING, values, wizard.ProjectFacts(), answers)
     targets = [ask for ask in questions if ask.key == "targets"][0]
     assert [choice.key for choice in targets.choices] == ["rasters"]
@@ -120,7 +144,7 @@ def test_a_value_set_elsewhere_is_offered_ticked(values):
 
 def test_the_project_ticks_its_kinds_of_data(values):
     facts = wizard.ProjectFacts(postgres=2, web=1)
-    data = wizard.step_questions(wizard.FEATURES, values, facts, wizard.Answers())[1]
+    data = wizard.step_questions(wizard.DATA, values, facts, wizard.Answers())[0]
     assert {choice.key for choice in data.choices if choice.selected} == {"rasters", "point_clouds", "postgres", "web"}
 
 
@@ -134,8 +158,7 @@ def _answer_as_ticked(values):
     step = wizard.next_step(done, values, answers)
     while step is not None:
         questions = wizard.step_questions(step, values, wizard.ProjectFacts(), answers)
-        answers.record(step, {ask.key: [choice.key for choice in ask.choices if choice.selected]
-                              for ask in questions})
+        answers.record(step, _as_ticked(questions))
         done.append(step)
         step = wizard.next_step(done, values, answers)
     return answers
@@ -168,8 +191,9 @@ def test_a_section_written_as_false_text_is_off(values):
 
 def _layout(values, facts):
     """The choices of the layout question, and those ticked."""
-    (ask,) = wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())
+    ask, then = wizard.step_questions(wizard.LAYOUT, values, facts, wizard.Answers())
     assert ask.key == "layout" and not ask.multi
+    assert [(choice.key, choice.selected) for choice in then.choices] == [("changes", True), ("more", False)]
     return [choice.key for choice in ask.choices], [choice.key for choice in ask.choices if choice.selected]
 
 
@@ -298,8 +322,7 @@ def test_remembering_the_answers_is_asked_with_the_tools_and_ticked_by_default(v
 
 
 def test_the_question_of_the_project_is_asked_whatever_data_is_kept(values):
-    answers = wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": [], "data": [], "size": ["keep"]})
+    answers = _answers_of([], [])
     assert len(_project_question(values, answers)) == 1  # EXPLORING is always there
 
 
@@ -320,15 +343,14 @@ def test_not_remembering_the_answers_is_a_change(values):
 TOOLS = wizard.TOOL_SETTINGS
 
 
-def _tools_step(values, data, answers=None):
-    answers = answers or wizard.Answers()
-    answers.record(wizard.FEATURES, {"sections": ["filtering", "exporting", "agent"], "data": data, "size": ["keep"]})
+def _tools_step(values, data):
+    answers = _answers_of(["filtering", "exporting", "agent"], data)
     questions = wizard.step_questions(wizard.EXPLORING, values, wizard.ProjectFacts(), answers)
     return answers, [ask for ask in questions if ask.key.startswith("tools_")]  # "project" comes after them
 
 
-def test_the_tools_step_comes_after_the_layout_and_before_the_sections_it_precedes_in_the_panel():
-    assert wizard.STEPS.index(wizard.EXPLORING) == wizard.STEPS.index(wizard.LAYOUT) + 1
+def test_the_tools_step_comes_after_the_look_and_before_the_sections_it_precedes_in_the_panel():
+    assert wizard.STEPS.index(wizard.EXPLORING) == wizard.STEPS.index(wizard.LOOK) + 1
     assert wizard.STEPS.index(wizard.EXPLORING) < wizard.STEPS.index(wizard.FILTERING)
 
 
@@ -341,7 +363,7 @@ def test_vector_layers_are_always_asked_the_other_kinds_when_their_data_is_ticke
     assert [ask.key for ask in questions] == ["tools_vector", "tools_raster", "tools_point_cloud"]
     assert [ask.key for ask in _tools_step(values, ["rasters"])[1]] == ["tools_vector", "tools_raster"]
     assert [ask.key for ask in _tools_step(values, ["point_clouds"])[1]] == ["tools_vector", "tools_point_cloud"]
-    assert [ask.key for ask in _tools_step(values, [])[1]] == ["tools_vector"]  # turned off in FEATURES: not asked
+    assert [ask.key for ask in _tools_step(values, [])[1]] == ["tools_vector"]  # turned off in DATA: not asked
 
 
 def test_a_kind_of_data_left_as_it_is_is_asked_as_the_settings_say(values):
@@ -406,7 +428,7 @@ def test_ticking_a_tool_again_empties_the_setting(values):
 
 
 def test_a_kind_not_asked_changes_nothing_even_when_hidden_tools_are_set(values):
-    """Rasters turned off in FEATURES: their question is not asked, what the setting holds stays."""
+    """Rasters turned off in DATA: their question is not asked, what the setting holds stays."""
     values = dict(values, **{TOOLS["raster"]: "zoom"})
     answers, questions = _tools_step(values, [])
     answers.record(wizard.EXPLORING, {ask.key: [c.key for c in ask.choices] for ask in questions})

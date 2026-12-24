@@ -11540,6 +11540,11 @@ Bật máy chủ MCP?</translation>
         <translation>Hãy hoàn tất việc chỉnh sửa bố cục để liên kết hoặc tách các bảng.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Hãy hoàn tất việc chỉnh sửa các tiện ích để đổi bố cục của bảng.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Hãy hoàn tất việc chỉnh sửa bố cục để di chuyển các tab.</translation>
@@ -24190,6 +24195,11 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>AGENT trong một bảng điều khiển riêng, FILTERING, EXPORTING và CONFIGURATION cùng nhau trong một bảng khác, cạnh bản đồ hoặc nổi, mỗi phần có các nút riêng; EXPLORING vẫn ở trong FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT trong một bảng điều khiển riêng, FILTERING, EXPORTING và CONFIGURATION cùng nhau trong một bảng khác, cạnh bản đồ hoặc nổi, mỗi phần có các nút riêng; EXPLORING vẫn ở trong FilterMate. Trên màn hình nhỏ, AGENT là một trong các thẻ của chúng.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Giữ bố cục của tôi</translation>
@@ -24453,6 +24463,21 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Xem các thay đổi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Chừng này là đủ để bắt đầu. Rồi sao nữa?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Thêm cài đặt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Màu sắc, ngôn ngữ, các nút của EXPLORING, lọc, xuất.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -248,12 +248,13 @@ def chat(world):
     return chat
 
 
-def _answer(world, chat, untick=(), pick=(), tick=()):
+def _answer(world, chat, untick=(), pick=(), tick=(), more=True):
     """Answer the card that waits as it is ticked, but for ``untick`` and ``tick`` (labels) and ``pick`` ((header,
-    label))."""
+    label)); ``more``: « More settings » on the card of the layout, so that every question is asked."""
     setup = chat.wizard
     questions = chat.panel.questions[-1]
     chosen = []
+    pick = [*pick, ("Next", "More settings")] if more else pick
     for question in questions:
         labels = [option.label for option in question.options
                   if (option.selected or option.label in tick) and option.label not in untick]
@@ -285,18 +286,33 @@ def _layout_question(world, chat):
     """The setup started and answered as ticked up to the layout: its question."""
     chat.wizard = world.setup.SetupWizard(chat)
     chat.wizard.start()
-    _answer(world, chat)  # features
-    _answer(world, chat)  # look
+    _answer(world, chat)  # the sections
+    _answer(world, chat)  # the data
     return chat.panel.questions[-1]
 
 
 def test_the_layout_is_asked_by_name_ticked_as_it_is(world, chat):
     layout = _layout_question(world, chat)
-    assert [question.header for question in layout] == ["Layout"]
+    assert [question.header for question in layout] == ["Layout", "Next"]
     assert [(option.label, option.selected) for option in layout[0].options] == [
         ("Classic", True), ("Hybrid", False), ("Separate panels", False)]  # nothing apart: no "Keep my layout"
+    assert [option.drawing for option in layout[0].options] == ["classic", "hybrid", "panels"]  # as « + » draws its forms
     assert layout[0].options[0].description.startswith("The default: one panel")
     assert "in its margin" in layout[0].options[1].description
+
+
+def test_three_cards_then_the_changes_unless_more_settings_is_ticked(world, chat):
+    """Six cards in a row were too long for a first launch (audit of 23/12/2026, A5)."""
+    chat.wizard = world.setup.SetupWizard(chat)
+    chat.wizard.start()
+    while chat.wizard.running:
+        _answer(world, chat, pick=[("Layout", "Hybrid")], more=False)
+    assert [[question.header for question in card] for card in chat.panel.questions] == [
+        ["Sections"], ["Data", "Size"], ["Layout", "Next"]]
+    assert [card.lines for card in chat.panel.cards if card.lines] == [[f"{AB}: bottom → sections"]]
+    then = chat.panel.questions[-1][1]
+    assert [(option.label, option.selected) for option in then.options] == [
+        ("See the changes", True), ("More settings", False)]
 
 
 def test_a_layout_of_its_own_is_kept_ticked_and_changes_nothing(world, chat):
@@ -305,6 +321,7 @@ def test_a_layout_of_its_own_is_kept_ticked_and_changes_nothing(world, chat):
     layout = _layout_question(world, chat)[0]
     assert [(option.label, option.selected) for option in layout.options] == [
         ("Classic", False), ("Hybrid", False), ("Separate panels", False), ("Keep my layout", True)]
+    assert layout.options[-1].drawing == ""  # a layout of the user's own is none of the three
     while chat.wizard.running:
         _answer(world, chat)
     assert [card for card in chat.panel.cards if card.lines] == [] and world.applied == []
@@ -553,7 +570,7 @@ def test_the_links_of_the_tour_wait_for_the_end_of_a_request(world, chat):
 def test_a_panel_without_sections_to_move_offers_the_layouts_in_the_dock(world, chat):
     chat._parent_widget._fm_panels = None
     layout = _layout_question(world, chat)
-    assert [question.header for question in layout] == ["Layout"]
+    assert [question.header for question in layout] == ["Layout", "Next"]
     assert [option.label for option in layout[0].options] == ["Classic", "Hybrid"]
 
 
@@ -597,8 +614,8 @@ def test_the_panels_window_is_no_arrangement_of_the_setup_nor_of_the_tour(world,
     panels.windowed = ("module_m1",)
     chat.wizard = world.setup.SetupWizard(chat)
     chat.wizard.start()
-    _answer(world, chat)  # features
-    _answer(world, chat)  # look
+    _answer(world, chat)  # the sections
+    _answer(world, chat)  # the data
     layout = chat.panel.questions[-1]
     assert [option.label for option in layout[0].options if option.selected] == ["Classic"]
     assert len(layout[0].options) == 3  # nothing apart but the window: "Keep my layout" is not a choice
@@ -639,7 +656,7 @@ def _tools_card(chat):
 def test_the_tools_are_asked_one_card_a_kind_with_the_buttons_shown_ticked(world, chat):
     chat.wizard = world.setup.SetupWizard(chat)
     chat.wizard.start()
-    for _step in range(3):  # features, look, layout: the tools come next
+    for _step in range(4):  # the sections, the data, the layout, the look: the tools come next
         _answer(world, chat)
     questions = chat.panel.questions[-1]
     assert [question.header for question in questions] == ["Vector tools", "Raster tools", "Cloud tools", "Project"]
@@ -657,8 +674,9 @@ def test_the_tools_are_asked_one_card_a_kind_with_the_buttons_shown_ticked(world
 def test_a_kind_of_data_turned_off_is_not_asked(world, chat):
     chat.wizard = world.setup.SetupWizard(chat)
     chat.wizard.start()
+    _answer(world, chat)
     _answer(world, chat, untick=("Rasters (images, DEMs)", "Point clouds (LiDAR)"))
-    for _step in range(2):
+    for _step in range(2):  # the layout, the look
         _answer(world, chat)
     assert [question.header for question in chat.panel.questions[-1]] == ["Vector tools", "Project"]
 
@@ -717,7 +735,7 @@ def test_a_model_connected_is_not_offered_by_the_tour(world, chat):
 def test_the_project_question_says_what_it_remembers_and_is_ticked_as_it_is(world, chat):
     chat.wizard = world.setup.SetupWizard(chat)
     chat.wizard.start()
-    for _step in range(3):
+    for _step in range(4):
         _answer(world, chat)
     project = chat.panel.questions[-1][-1]
     assert project.header == "Project" and project.multi_select

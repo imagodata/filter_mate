@@ -41,6 +41,7 @@ def _load():
         modules = [importlib.import_module(f"{_PKG}.{name}")
                    for name in ("ui.widgets.row_controls", "ui.widgets.agent_thread", "core.agent.widgets",
                                 "ui.layout.action_bar_manager", "ui.widgets.coverage_panels.histogram_widget")]
+        importlib.import_module(f"{_PKG}.ui.widgets.layout_icons")  # the card of the setup asks for it when it is drawn
     finally:
         for name, previous in saved.items():
             if previous is None:
@@ -456,6 +457,16 @@ class TestQuestionCard:
         assert card.answer_button.isEnabled()
         field.returnPressed.emit()
         assert answered == [[([], "the forest tracks")]]
+
+    def test_a_choice_with_a_drawing_shows_it_beside_its_label(self, thread):
+        """The layouts of the setup (audit of 23/12/2026, A5): drawn, in the colours of the theme."""
+        questions_module = sys.modules[type(_questions()[0]).__module__]
+        layout = questions_module.Question("Layout", "Where?", (
+            questions_module.Option("Classic", "One bar", True, "classic"), questions_module.Option("Keep my layout")))
+        card = thread.add_question_card(_TEXTS, [layout], free_other=False)
+        (classic, _label), (kept, _other_label) = card._groups[0][0]
+        assert not classic.icon().isNull() and classic.iconSize().width() == 28 and kept.icon().isNull()
+        assert classic.heightForWidth(300) >= classic.iconSize().height()
 
     def test_closing_the_card_declines(self, thread):
         card = thread.add_question_card(_TEXTS, _questions()[:1])

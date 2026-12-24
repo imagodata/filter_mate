@@ -11540,6 +11540,11 @@ Slå MCP-serveren til?</translation>
         <translation>Afslut redigeringen af layoutet for at forbinde eller adskille panelerne.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Afslut redigeringen af widgetterne for at ændre panelets layout.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Afslut redigeringen af layoutet for at flytte fanerne.</translation>
@@ -24190,6 +24195,11 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <translation>AGENT i sit eget panel, FILTERING, EXPORTING og CONFIGURATION sammen i et andet, ved siden af kortet eller flydende, hver med sine egne knapper; EXPLORING bliver i FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT i sit eget panel, FILTERING, EXPORTING og CONFIGURATION sammen i et andet, ved siden af kortet eller flydende, hver med sine egne knapper; EXPLORING bliver i FilterMate. På en lille skærm er AGENT en af deres faner.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Behold mit layout</translation>
@@ -24453,6 +24463,21 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Se ændringerne</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Det er nok til at komme i gang. Og derefter?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Flere indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Farver, sprog, knapper i EXPLORING, filtrering, eksport.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

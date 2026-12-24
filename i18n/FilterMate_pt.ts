@@ -11540,6 +11540,11 @@ Ativar o servidor MCP?</translation>
         <translation>Termine a edição da disposição para ligar ou separar os painéis.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Termine a edição dos widgets para mudar a disposição do painel.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Termine a edição da disposição para mover os separadores.</translation>
@@ -24190,6 +24195,11 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <translation>AGENT no seu próprio painel, FILTERING, EXPORTING e CONFIGURATION juntos noutro, ao lado do mapa ou flutuantes, cada um com os seus próprios botões; EXPLORING fica no FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT no seu próprio painel, FILTERING, EXPORTING e CONFIGURATION juntos noutro, ao lado do mapa ou flutuantes, cada um com os seus próprios botões; EXPLORING fica no FilterMate. Num ecrã pequeno, AGENT é um dos seus separadores.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Manter a minha disposição</translation>
@@ -24453,6 +24463,21 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Ver as alterações</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Isto chega para começar. E depois?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Mais definições</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Cores, idioma, botões do EXPLORING, filtragem, exportação.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

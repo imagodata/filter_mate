@@ -11540,6 +11540,11 @@ De MCP-server inschakelen?</translation>
         <translation>Rond het bewerken van de indeling af om de panelen te koppelen of los te maken.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Rond het bewerken van de widgets af om de indeling van het paneel te wijzigen.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Rond het bewerken van de indeling af om de tabbladen te verplaatsen.</translation>
@@ -24190,6 +24195,11 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <translation>AGENT in een eigen paneel, FILTERING, EXPORTING en CONFIGURATION samen in een ander, naast de kaart of zwevend, elk met eigen knoppen; EXPLORING blijft in FilterMate.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT in een eigen paneel, FILTERING, EXPORTING en CONFIGURATION samen in een ander, naast de kaart of zwevend, elk met eigen knoppen; EXPLORING blijft in FilterMate. Op een klein scherm is AGENT een van hun tabbladen.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="116"/>
         <source>Keep my layout</source>
         <translation>Mijn indeling behouden</translation>
@@ -24453,6 +24463,21 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../ui/controllers/setup_wizard.py" line="180"/>
         <source>See the changes</source>
         <translation>Wijzigingen bekijken</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Dit is genoeg om te beginnen. En daarna?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Meer instellingen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Kleuren, taal, knoppen van EXPLORING, filteren, exporteren.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>

@@ -6,6 +6,10 @@ and ``changes`` turns every answer into settings of ``config.default.json``. The
 before and after; nothing changes until Apply. No model reads or chooses anything here: the answers are the user's
 own, which is why the setup may turn the AGENT section off (settings_reference.plan(by_user=True)).
 
+Three cards are enough to start: the sections, the data, the layout. The third one ends with « See the changes » or
+« More settings », which asks the others (colours, tools, filtering, exporting): six cards in a row were too long for a
+first launch (audit of 23/12/2026, A5).
+
 A step is a list of questions; a question has a key, one or several choices, and the choices ticked when it opens:
 the settings as they are, so answering without touching anything changes nothing.
 
@@ -49,10 +53,14 @@ POINT_CLOUD_FORMAT = OPTIONS + "CROSS_FILTER.point_cloud_export_format"
 # layers carry other settings than this computer's (adapters/layer_settings_question.py).
 REMEMBER_ANSWERS = OPTIONS + "LAYER_SETTINGS.remember_answers"
 
-# Steps, in the order they come; FILTERING and EXPORTING only when the section is kept.
-FEATURES, LOOK, LAYOUT, EXPLORING, FILTERING, EXPORTING = ("features", "look", "layout", "exploring", "filtering",
-                                                            "exporting")
-STEPS = (FEATURES, LOOK, LAYOUT, EXPLORING, FILTERING, EXPORTING)
+# Steps, in the order they come: the first three always, the others with « More settings »; FILTERING and EXPORTING
+# only when the section is kept.
+FEATURES, DATA, LAYOUT, LOOK, EXPLORING, FILTERING, EXPORTING = ("features", "data", "layout", "look", "exploring",
+                                                                 "filtering", "exporting")
+FIRST = (FEATURES, DATA, LAYOUT)
+STEPS = (*FIRST, LOOK, EXPLORING, FILTERING, EXPORTING)
+# What comes after the third card: the changes to apply, or the other questions first.
+THEN, SEE_CHANGES, MORE = "then", "changes", "more"
 
 # The tools the rail of EXPLORING shows for each kind of layer: one question per kind (vector layers always, rasters
 # and point clouds when the data is ticked), a choice per button that can be hidden, the shown ones ticked. The
@@ -239,7 +247,7 @@ def kept_sections(values: Mapping[str, Any], answers: Answers) -> Set[str]:
 
 
 def kept_data(values: Mapping[str, Any], answers: Answers) -> Set[str]:
-    chosen = answers.get(FEATURES, "data")
+    chosen = answers.get(DATA, "data")
     if chosen is not None:
         return set(chosen)
     return {name for name, path in DATA_SWITCHES.items() if read_switch(path, values.get(path, ABSENT))}
@@ -248,18 +256,21 @@ def kept_data(values: Mapping[str, Any], answers: Answers) -> Set[str]:
 def step_questions(step: str, values: Mapping[str, Any], facts: ProjectFacts, answers: Answers) -> List[Ask]:
     """The questions of ``step``, their choices ticked as the settings are now."""
     if step == FEATURES:
+        return [_switches("sections", SECTION_SWITCHES, values)]
+    if step == DATA:
         data = [Choice("rasters", is_on(values, RASTER_ON)), Choice("point_clouds", is_on(values, POINT_CLOUD_ON)),
                 Choice("postgres", facts.postgres > 0), Choice("web", facts.web > 0)]
-        return [_switches("sections", SECTION_SWITCHES, values), Ask("data", tuple(data), multi=True),
+        return [Ask("data", tuple(data), multi=True),
                 Ask("size", tuple(Choice(size, size == "keep") for size in SIZES))]
     if step == LOOK:
         return [_one_of("theme", THEMES, values.get(THEME)), _one_of("profile", PROFILES, values.get(UI_PROFILE)),
                 _one_of("language", LANGUAGES, values.get(LANGUAGE))]
     if step == LAYOUT:
         now = layout_presets.preset_of(values, facts.layout)
-        return [Ask("layout", tuple(Choice(name, name == now) for name in layout_choices(values, facts)))]
+        return [Ask("layout", tuple(Choice(name, name == now) for name in layout_choices(values, facts))),
+                Ask(THEN, (Choice(SEE_CHANGES, True), Choice(MORE)))]
     if step == EXPLORING:
-        data = kept_data(values, answers)  # a kind of data turned off in FEATURES has no rail to ask about
+        data = kept_data(values, answers)  # a kind of data turned off in DATA has no rail to ask about
         tools = [_tools(kind, values) for kind in TOOL_KINDS if kind not in TOOLS_DATA or TOOLS_DATA[kind] in data]
         return tools + [_switches("project", PROJECT_SWITCHES, values)]
     if step == FILTERING:
@@ -281,9 +292,10 @@ def step_questions(step: str, values: Mapping[str, Any], facts: ProjectFacts, an
 
 
 def next_step(done: Sequence[str], values: Mapping[str, Any], answers: Answers) -> Optional[str]:
-    """The step after those ``done``; None when the setup has asked everything."""
+    """The step after those ``done``; None when the setup has asked everything: the first three cards, and the others
+    when « More settings » was ticked on the third."""
     sections = kept_sections(values, answers)
-    for step in STEPS:
+    for step in STEPS if MORE in (answers.get(LAYOUT, THEN) or ()) else FIRST:
         if step in done:
             continue
         if step in (FILTERING, EXPORTING) and step not in sections:
@@ -309,11 +321,11 @@ def changes(values: Mapping[str, Any], answers: Answers) -> List[Dict[str, Any]]
             wanted[path] = sorted(chosen)[0]
 
     switches(FEATURES, "sections", SECTION_SWITCHES)
-    switches(FEATURES, "data", DATA_SWITCHES)
-    size = sorted(answers.get(FEATURES, "size") or ["keep"])[0]
+    switches(DATA, "data", DATA_SWITCHES)
+    size = sorted(answers.get(DATA, "size") or ["keep"])[0]
     if size in SIZE_VALUES:
         wanted.update(SIZE_VALUES[size])
-        data = answers.get(FEATURES, "data") or ()
+        data = answers.get(DATA, "data") or ()
         for kind, values_of in (("postgres", POSTGRES_VALUES), ("web", WEB_VALUES)):
             if kind in data:
                 wanted.update(values_of["large" if size == "large" else "other"])
@@ -333,7 +345,7 @@ def changes(values: Mapping[str, Any], answers: Answers) -> List[Dict[str, Any]]
             wanted[path] = exploring_tools.setting_from_shown(kind, set(chosen) | unasked)
     switches(EXPLORING, "project", PROJECT_SWITCHES)
     switches(FILTERING, "after", AFTER_FILTER_SWITCHES)
-    data = answers.get(FEATURES, "data")
+    data = answers.get(DATA, "data")
     switches(FILTERING, "targets", {name: path for name, path in TARGET_SWITCHES.items()
                                     if data is None or name in data})
     switches(EXPORTING, "groups", GROUP_SWITCHES)
