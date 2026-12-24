@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and
+  « Visites », when only the open tab says its name). The first keeps the icon of its subject; the next ones, made by
+  « + », the agent, « Split into panels » or a widget dropped on Relations, take the one of their first widget (a
+  range, a chart, a list) when a tab beside them already shows the subject. A pair is one tab, with the icon of its
+  panel above. The panels a project has keep theirs: « Icon ▸ » changes it.
 - Words and cuts of the dock. The sections keep their names in every language (« FILTERING », « EXPORTING »: the
   stacked layout read « FILTRAGE » and « EXPORT » in French). The ends of a buffer are said in the language of the
   user (« Rond », « Plat », « Carré ») in FILTERING and in the form of a spatial filter, kept by their key. A title

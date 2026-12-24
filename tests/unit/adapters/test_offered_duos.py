@@ -20,6 +20,7 @@ pytestmark = pytest.mark.unit
 ready_duos = importlib.import_module(_PKG + ".core.modules.ready_duos")
 adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
 kinds = importlib.import_module(_PKG + ".core.modules.kinds")
+icons = importlib.import_module(_PKG + ".core.modules.icons")
 WidgetError = importlib.import_module(_PKG + ".core.modules.errors").WidgetError
 Link = importlib.import_module(_PKG + ".core.modules.facets").Link
 
@@ -99,6 +100,23 @@ def test_a_panel_above_and_one_below_are_the_same_two_without_the_duo(dock, offe
     assert [(panel["title"], panel["place"]) for panel in panels] == [
         ("Places", "bottom"), ("Places", "top"), ("Visits", "bottom"), ("Visits", "top")]
     assert uppers == [panels[1]["id"], panels[3]["id"]] and model.duos(dock.saved["modules"]) == {}
+
+
+def test_the_panels_around_one_layer_have_each_their_icon_on_the_tabs(dock, made):  # noqa: F811
+    """Three pins for « Lieux », « Note » and « Visites » (audit of 23/12/2026, B1). A pair is one tab, with the icon
+    of its panel above: the one below keeps the icon of the subject, which hides none."""
+    pin, columns = icons.WORDS["pin"], icons.WORDS["chart_columns"]
+    around = ready_duos.Offer(ready_duos.KEYS, ("Lieux",), (ready_duos.WHY_KEY, "id"),
+                              (duo("Lieux", "lieux"), duo("Visites", "lieux")))
+    found = {}
+    for form in (ready_duos.DUO, ready_duos.APART, ready_duos.SINGLE):
+        dock.saved["modules"] = [dict(TAB)]
+        panels, _firsts = tools(dock).create_offered([around], ("lieux",), form=form)
+        found[form] = [(panel["title"], panel["place"], panel["icon"]) for panel in panels]
+    assert found[ready_duos.DUO] == [("Lieux", "bottom", pin), ("Lieux", "top", pin),
+                                     ("Visites", "bottom", pin), ("Visites", "top", columns)]
+    assert found[ready_duos.APART][:2] == [("Lieux", "bottom", pin), ("Lieux", "top", columns)]  # two tabs
+    assert found[ready_duos.SINGLE] == [("Lieux", "bottom", pin), ("Visites", "bottom", columns)]
 
 
 def test_a_single_panel_holds_the_widgets_of_both_what_is_chosen_first(dock, offers, made):  # noqa: F811

@@ -564,7 +564,7 @@ class ModuleTools:
     def _picked(modules, module_id):
         """``modules`` with the icon of the panel ``module_id`` chosen again from its title and its widgets."""
         tab = next(tab for tab in modules if tab["id"] == module_id)
-        icon = icon_choice.panel_icon(tab, tab["icon"])
+        icon = icon_choice.panel_icon(tab, tab["icon"], icon_choice.siblings(modules, module_id))
         return modules if icon == tab["icon"] else model.changed_module(modules, module_id, icon=icon)
 
     def run(self, name, arguments, share_values=True):
