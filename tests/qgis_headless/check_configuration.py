@@ -9,7 +9,9 @@ What it holds (audit of the interface, 23/12/2026, A8):
 - the first levels of the tree read as words, their key in the tooltip; the keys written stay the keys;
 - the search finds a setting by its name and by its key;
 - a layout chosen there is taken, the group says it after;
+- a language is chosen from « As QGIS », also the one shown already, and « As QGIS » again (review of 24/12/2026);
 - « How FilterMate works » shows its five steps, and the buttons open what they say;
+- AGENT switched off says when it goes; the plugin loaded without AGENT, the group still applies what is chosen;
 - no exception.
 """
 import faulthandler
@@ -25,7 +27,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QAbstractButton, QApplication, QCheckBox, QDialog, QTreeView
+from qgis.PyQt.QtWidgets import QApplication, QDialog, QTreeView
 import qgis.utils
 
 faulthandler.enable()
@@ -131,6 +133,14 @@ def deep(config, *path):
     return config.get("value") if isinstance(config, dict) and "value" in config else config
 
 
+def differences(one, other, path=""):
+    """Where two configurations differ: the profile holds more than what is chosen here."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        return [found for key in sorted(set(one) | set(other))
+                for found in differences(one.get(key, "(none)"), other.get(key, "(none)"), f"{path}.{key}")]
+    return [] if one == other else [f"{path[1:]}: {str(one)[:60]} -> {str(other)[:60]}"]
+
+
 def main():
     profile = Path(QgsApplication.qgisSettingsDirPath())
     require("disposable QGIS profile", profile.is_relative_to(WORK))
@@ -161,9 +171,9 @@ def main():
     labels = sys.modules["filter_mate.ui.widgets.json_view.labels"]
 
     def exporting():
-        """The button of EXPORTING in the row at the top of the dock."""
-        return [button.text() for button in dock.findChildren(QAbstractButton)
-                if button.isVisible() and button.text().strip() == "EXPORTING" and not isinstance(button, QCheckBox)]
+        """The button of EXPORTING in the row at the top of the dock, an icon only while it is closed."""
+        chip = view.row.chip("exporting")
+        return chip is not None and chip.isVisible()
 
     def shot(name, widget=None):
         settle(300)
@@ -200,28 +210,43 @@ def main():
         field.activated.emit(field.currentIndex())
         settle(900)
 
-    theme = ("APP", "DOCKWIDGET", "COLORS", "ACTIVE_THEME")
-    before = config_of(profile)
+    dockwidget = ("APP", "DOCKWIDGET")
+    theme, language = dockwidget + ("COLORS", "ACTIVE_THEME"), dockwidget + ("LANGUAGE",)
+    choose("theme", "light")
+    before = config_of(profile)  # written once from here: the defaults a first write adds are in it
     choose("theme", "dark")
     after = config_of(profile)
-    check("a theme chosen there is in the configuration of the profile", json.dumps(before) != json.dumps(after)
-          and '"dark"' in json.dumps(after), theme)
+    check("a theme chosen there is in the configuration of the profile, and nothing else moves",
+          deep(after, *theme) == "dark" and [entry.split(":")[0] for entry in differences(before, after)] == [
+              ".".join(theme) + ".value"], differences(before, after))
     shot("02_dark.png")
     choose("theme", "auto")
-    check("QGIS's theme again: the file is as before", config_of(profile) == before,
-          "the file differs from what it was")
+    check("QGIS's theme again", deep(config_of(profile), *theme) == "auto", deep(config_of(profile), *theme))
+    before = config_of(profile)
+    shown = plugin._current_locale
+    other = "de" if shown != "de" else "it"
+    for wanted, seen in ((other, other), ("auto", shown), (shown, shown), ("auto", shown)):
+        choose("language", wanted)
+        check(f"the language chosen is kept, and shown: {'QGIS' if wanted == 'auto' else 'one'}",
+              deep(config_of(profile), *language) == wanted and plugin._current_locale == seen
+              and card.fields["language"].currentData() == wanted,
+              (wanted, deep(config_of(profile), *language), plugin._current_locale, card.fields["language"].currentData()))
+        if wanted == other:
+            shot("02_other_language.png")
     card.boxes["exporting"].click()
     settle(1200)
     check("EXPORTING switched off there leaves the row of tabs", not card.boxes["exporting"].isChecked()
-          and not exporting(), exporting())
+          and not exporting() and not card.later.isVisible(), exporting())
     shot("03_without_exporting.png")
     card.boxes["exporting"].click()
     settle(1200)
-    check("switched on again: the file is as before", config_of(profile) == before, "the file differs")
+    check("switched on again: the file is as before", exporting() and not differences(before, config_of(profile)),
+          differences(before, config_of(profile)))
 
     # --- the words of the tree -----------------------------------------------------------------------------------------
-    view.choose("configuration")
-    settle(500)
+    if not tree.isVisible():
+        view.choose("configuration")
+        settle(500)
     model = QTreeView.model(tree)
     said, keys = [], []
 
@@ -244,7 +269,7 @@ def main():
     search, matches = box._search_input, box._match_label
     check("the search says what it looks for, whole", search.isVisible() and search.fontMetrics().horizontalAdvance(
         search.placeholderText()) < search.width() - 24, (search.placeholderText(), search.width()))
-    key, name = next((key, text) for key, text in words.items() if key == "EXPLORING tools")
+    key, name = next((key, text) for key, text in words.items() if key == "EXPLORING_TOOLS")
     for typed in (name, key):
         search.setText(typed)
         settle(700)
@@ -277,6 +302,40 @@ def main():
     check("How FilterMate works is told in the thread", chat.show_tour())
     settle(900)
     shot("06_tour.png")
+
+    # --- without AGENT ------------------------------------------------------------------------------------------------
+    view.choose("configuration")
+    settle(500)
+    agent = ("APP", "OPTIONS", "AGENT", "enabled")
+    card.boxes["agent"].click()
+    settle(900)
+    check("AGENT switched off is kept, and the group says when it goes", deep(config_of(profile), *agent) is False
+          and card.later.isVisible() and card.later.height() >= card.later.heightForWidth(card.later.width()) - 1,
+          (deep(config_of(profile), *agent), card.later.text(), card.later.isVisible()))
+    shot("07_agent_off.png")
+    qgis.utils.unloadPlugin("filter_mate")
+    settle(1500)
+    require("the plugin is loaded again", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    settle(1000)
+    plugin.run()
+    require("its dock too", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                   and plugin.app.dockwidget.widgets_initialized and idle()))
+    settle(2000)
+    dock = plugin.app.dockwidget
+    view, card = dock._fm_sections.view, dock.config_common
+    if not card.isVisible():
+        view.choose("configuration")
+        settle(600)
+    check("without AGENT, nothing waits for a restart", "agent" not in dock._fm_sections._pages
+          and not card.boxes["agent"].isChecked() and not card.later.isVisible(), card.later.isVisible())
+    choose("theme", "dark")
+    check("without AGENT, what is chosen is applied all the same", deep(config_of(profile), *theme) == "dark"
+          and card.fields["theme"].currentData() == "dark", (deep(config_of(profile), *theme), ERRORS[-1:]))
+    choose("theme", "auto")
+    card.boxes["agent"].click()
+    settle(900)
+    check("AGENT asked again says when it comes", deep(config_of(profile), *agent) is True and card.later.isVisible())
     check("no dialog opened by itself", MODALS == [], MODALS)
     check("no exception", ERRORS == [], ERRORS)
 

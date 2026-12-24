@@ -71,7 +71,7 @@ def main():
     duplicate = QgsVectorLayer(str(path), layer.name(), "ogr")
     reopened.addMapLayer(duplicate)
     check("ambiguous name is never resolved arbitrarily", store.layer_of(reference, reopened) is None)
-    future = json.dumps({"version": 2, "modules": [{"id": "m1", "future": {"data": [1, 2]}}]})
+    future = json.dumps({"version": model.VERSION + 1, "modules": [{"id": "m1", "future": {"data": [1, 2]}}]})
     reopened.writeEntry(store.SCOPE, store.KEY, future)
     reopened.setDirty(False)
     check("future version is not overwritten or cleared", not store.writable(reopened)

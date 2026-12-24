@@ -660,6 +660,32 @@ def steps(dock, layers, click, shot, view):
     check("a layer taken away leaves the field", cards.field.names() == ["Lieux"], cards.field.names())
     shot("11_end.png")
 
+    # --- a project that arranged the rows of EXPORTING, and one that did not (review of 24/12/2026) ------------------
+    project, keys = QgsProject.instance(), ("layers", "projection", "styles", "format", "folder", "zip")
+    ordinary, arranged = str(WORK / "ordinary.qgz"), str(WORK / "arranged.qgz")
+    until(lambda: not editor._busy(), 30)
+    require("the ordinary project is saved", project.write(ordinary), project.error())
+    require("EXPORTING is edited", editor.begin_panel("exporting"))
+    require("a row moves", editor.move_row("exporting.zip", "exporting", 0))
+    editor.finish()
+    settle(600)
+    require("the arranged project is saved", project.write(arranged), project.error())
+    for name, path, in_cards in (("ordinary", ordinary, True), ("arranged", arranged, False), ("ordinary", ordinary, True)):
+        require(f"the {name} project opens", project.read(path), project.error())
+        until(lambda: dock.current_layer is not None and idle() and not editor._busy(), 60)
+        settle(1500)
+        if not editor.hosts["exporting"].page.isVisible():
+            click("exporting")
+        settle(400)
+        seen = {key: editor.rows["exporting." + key].holder.isVisible() for key in keys}
+        fields = [editor.rows["exporting." + key].control.isVisible() for key in keys[1:]]
+        check(f"EXPORTING of the {name} project has all its settings, {'in cards' if in_cards else 'in its rows'}",
+              native.exporting.on is in_cards and all(fields) and native.exported.isVisible()
+              and all(card.isVisible() for card in native.exporting.cards) is in_cards
+              and all(on is not in_cards for key, on in seen.items() if key != "layers"),
+              (native.exporting.on, seen, fields))
+        shot(f"13_export_{'cards' if in_cards else 'rows'}.png")
+
 
 def plain_raster():
     """A GeoTIFF of 40 x 40 cells over the city."""
