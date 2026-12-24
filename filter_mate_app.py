@@ -3244,6 +3244,8 @@ class FilterMateApp:
         self._binding_failed = False  # the next project is tried again
         # A fresh reload not used by this project (no layer registered) is not the next project's
         self._fresh_reload_pending = False
+        if self.dockwidget is not None:
+            self.dockwidget.take_export_options(None)  # nor are its lines of EXPORTING, if the next cannot be bound
 
     def init_filterMate_db(self):
         """Initialize FilterMate Spatialite database with required schema. Delegates to DatabaseManager."""
@@ -3277,6 +3279,8 @@ class FilterMateApp:
             # Sync db_file_path and project_uuid from DatabaseManager
             self.db_file_path = self._database_manager.db_file_path
             self.project_uuid = self._database_manager.project_uuid
+            if self.dockwidget is not None:
+                self.dockwidget.take_export_options((self.CONFIG_DATA.get("CURRENT_PROJECT") or {}).get("EXPORTING"))
 
             # Configure FavoritesService with SQLite database
             # Note: set_database() already calls _load_favorites() internally, then takes the favorites of the
