@@ -105,6 +105,7 @@ def backend_module(monkeypatch):
     monkeypatch.setitem(sys.modules, sql_utils.__name__, sql_utils)
     modules = {}
     for name, path in (("ui.styles.mockup_design", "ui/styles/mockup_design.py"),
+                       ("infrastructure.wording", "infrastructure/wording.py"),
                        ("ui.controllers.backend_controller", "ui/controllers/backend_controller.py")):
         spec = importlib.util.spec_from_file_location(f"{_PKG}.{name}", _ROOT / path)
         module = importlib.util.module_from_spec(spec)
@@ -133,6 +134,19 @@ def test_vector_layer_badge_shows_the_feature_count(controller):
     controller.update_for_layer(FakeVectorLayer(features=1234))
     tooltip = controller._indicator_label.setToolTip.call_args[0][0]
     assert "Layer: zones (1,234 features)" in tooltip
+
+
+def test_the_badge_says_the_key_that_loads_the_layers_again(controller):
+    """F5 doubles no button: the badge, that shows « ⟳ » while the layers load again, is where it is said (A12)."""
+    for layer in (FakeVectorLayer(), FakeRasterLayer()):
+        controller.update_for_layer(layer)
+        assert controller._indicator_label.setToolTip.call_args[0][0].split("\n")[-1] == "F5: load the layers again"
+
+
+def test_a_translator_that_is_a_stand_in_adds_no_line_to_the_badge(controller):
+    controller.dockwidget.tr = lambda text: MagicMock()
+    controller.update_for_layer(FakeVectorLayer())
+    assert "F5" not in controller._indicator_label.setToolTip.call_args[0][0]
 
 
 WFS_URI = "typename='ADMINEXPRESS-COG.LATEST:commune' url='https://data.geopf.fr/wfs/ows' version='auto'"

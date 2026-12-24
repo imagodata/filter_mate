@@ -42,6 +42,31 @@ def test_braces_in_what_is_said_are_kept(monkeypatch):
     assert wording.labelled("{layer}", "{count} of {total}") == "{layer}: {count} of {total}"
 
 
+def test_the_keys_follow_the_first_line_of_a_tooltip(monkeypatch):
+    """« Undo (Ctrl+Z) », « Every panel (…) » then its other lines: the keys are read with what they do (A12)."""
+    monkeypatch.setattr(wording, "keys_said", lambda keys: keys)
+    assert wording.with_keys("Undo", wording.UNDO_KEYS) == "Undo (Ctrl+Z)"
+    assert wording.with_keys("Edit panel layout", wording.EDIT_KEYS) == "Edit panel layout (Ctrl+Shift+E)"
+    assert wording.with_keys("Undo: Clip\nHistory: DEM", "Ctrl+Z") == "Undo: Clip (Ctrl+Z)\nHistory: DEM"
+
+
+def test_keys_are_said_as_they_are_bound_when_qt_has_no_word_for_them(monkeypatch):
+    """A stand-in of Qt (a unit test) answers no text: the keys as the shortcut was given them."""
+    assert wording.keys_said("F5") == "F5"
+    import qgis.PyQt.QtGui as gui
+    monkeypatch.setattr(gui, "QKeySequence", MagicMock(), raising=False)
+    assert wording.keys_said(wording.REDO_KEYS) == "Ctrl+Y"
+
+
+def test_the_keys_said_are_the_keys_bound():
+    """The tooltips name the keys ``keyboard_shortcuts_for`` binds: one changed without the other is a lie."""
+    bound = (ROOT / "filter_mate_dockwidget.py").read_text(encoding="utf-8")
+    for keys in (wording.REDO_KEYS, wording.EDIT_KEYS, wording.NEXT_TAB_KEYS, wording.PREVIOUS_TAB_KEYS,
+                 wording.RELOAD_KEYS):
+        assert f'"{keys}"' in bound, keys
+    assert wording.UNDO_KEYS == "Ctrl+Z" and "QKeySequence.StandardKey.Undo" in bound
+
+
 # What the interface still joins by itself with « : », and why: none of it is a sentence shown in the language of
 # the user (reasons kept for the log, texts sent to the model, a path and its table).
 _LEFT = {

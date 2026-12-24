@@ -161,10 +161,18 @@ def project(monkeypatch):
 def integration_module(monkeypatch, project):
     # Empty package paths: the lazy imports of the real controllers (cross filter
     # service, pdal, dock additions) fail and are skipped, as they allow.
-    for name in ("", ".ui", ".ui.controllers"):
+    for name in ("", ".ui", ".ui.controllers", ".infrastructure"):
         package = types.ModuleType(_PKG + name)
         package.__path__ = []
         monkeypatch.setitem(sys.modules, _PKG + name, package)
+    # The two helpers the coverage controller reads its combos and joins its words with: real, they import nothing.
+    for name in ("combo_keys", "wording"):
+        spec = importlib.util.spec_from_file_location(f"{_PKG}.infrastructure.{name}",
+                                                      _ROOT / "infrastructure" / f"{name}.py")
+        helper = importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules, spec.name, helper)
+        spec.loader.exec_module(helper)
+        setattr(sys.modules[f"{_PKG}.infrastructure"], name, helper)
     base = types.ModuleType(f"{_PKG}.ui.controllers.base_controller")
     base.BaseController = BaseController
     monkeypatch.setitem(sys.modules, base.__name__, base)

@@ -18,7 +18,7 @@ from qgis.PyQt.QtWidgets import QDialog, QInputDialog, QLineEdit
 
 from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
-from ...infrastructure.wording import labelled
+from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from ...adapters.agent.settings import (
     AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
     target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode, cloud_ref,
@@ -1177,9 +1177,10 @@ class AgentChatController(QObject):
         # Said as Undo and Redo say the other histories (history_tips): the step, the history, how far. The history
         # panel, when set up, says it itself, with its right-click (HistoryController).
         return {"can_undo": can_undo, "can_redo": can_redo,
-                "undo_tip": button_tip(True, last, KIND_AGENT, len(applied), available=can_undo, right_click=False),
+                "undo_tip": button_tip(True, last, KIND_AGENT, len(applied), available=can_undo, right_click=False,
+                                       keys=keys_said(UNDO_KEYS)),
                 "redo_tip": button_tip(False, following, KIND_AGENT, len(undone), available=can_redo,
-                                       right_click=False)}
+                                       right_click=False, keys=keys_said(REDO_KEYS))}
 
     def describe_call(self, call: ToolCallPart) -> str:
         """A step of a turn, in the words of the thread, on one line."""

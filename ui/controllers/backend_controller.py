@@ -18,6 +18,7 @@ from qgis.core import QgsVectorLayer
 
 from .base_controller import BaseController
 from ...infrastructure.database.sql_utils import sanitize_sql_identifier
+from ...infrastructure.wording import RELOAD_KEYS, keys_said
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
@@ -701,6 +702,10 @@ class BackendController(BaseController):
                 tooltip += f"\nLayer: {layer.name()} (? features)"
         if is_forced:
             tooltip += "\n⚡ Manually forced"
+        # F5 is said nowhere else: the layers are loaded again, this badge shows « ⟳ » meanwhile (A12, 23/12/2026).
+        reload, keys = self._tr("{keys}: load the layers again"), keys_said(RELOAD_KEYS)
+        if isinstance(reload, str) and isinstance(keys, str) and "{keys}" in reload:
+            tooltip += "\n" + reload.replace("{keys}", keys)
 
         self._indicator_label.setToolTip(tooltip)
 

@@ -36,7 +36,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
                                  QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from ...core.domain.compare_states import pin_before, together
-from ...infrastructure.wording import labelled
+from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
                                              PANEL_KEY_PREFIX, back_first, can_go_back, changed_layers,
                                              effects_before, gone_back_over, holding, last_of_panel, states_before,
@@ -1164,7 +1164,8 @@ class HistoryController(QObject):
                                              focus.undo_left if undo else focus.redo_left, focus.source_of(undo),
                                              available=bool(refs), went_back=back,
                                              refused=focus.refused[0 if undo else 1],
-                                             first=focus.first[0 if undo else 1]))
+                                             first=focus.first[0 if undo else 1],
+                                             keys=keys_said(UNDO_KEYS if undo else REDO_KEYS)))
             except RuntimeError:  # the dock is being deleted
                 return
 

@@ -837,7 +837,11 @@ def test_a_refused_entry_leaves_the_tooltip_of_the_pencil_alone(layout_editor, m
         editor.toggle.click()
     finally:
         ctrl._feedback = None
-    assert not editor.editing and editor.toggle.toolTip() == "Edit panel layout"
+    assert not editor.editing and editor.toggle.toolTip() == "Edit panel layout (Ctrl+Shift+E)"
+    assert editor.toggle.accessibleName() == "Edit panel layout"  # the keys are read, not spoken as its name
+    assert editor.undo_button.toolTip() == "Undo layout change (Ctrl+Z)"
+    assert editor.redo_button.toolTip() == "Redo layout change (Ctrl+Y)"
+    assert editor.finish_button.toolTip() == "Finish editing layout"
 
 
 def test_the_bar_follows_exploring_into_a_panel_that_scrolls(exploring_editor):
