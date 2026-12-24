@@ -67,13 +67,13 @@ def card(monkeypatch, tmp_path):
 
     settings = types.ModuleType(_PKG + ".adapters.agent.plugin_settings")
     settings.current_values = lambda paths: {path: values[path] for path in paths if path in values}
-    settings.apply_values = apply_values
     monkeypatch.setitem(sys.modules, settings.__name__, settings)
     monkeypatch.setattr(sys.modules[_PKG + ".adapters.agent"], "plugin_settings", settings, raising=False)
     monkeypatch.setattr(common.CommonSettings, "_layout_now", lambda self: state["layout"])
     refused = []
     monkeypatch.setattr(common.CommonSettings, "_refused", lambda self, text: refused.append(text))
-    dock = types.SimpleNamespace(_fm_sections=types.SimpleNamespace(view=types.SimpleNamespace(ask_layout=asked.append)))
+    dock = types.SimpleNamespace(_fm_sections=types.SimpleNamespace(view=types.SimpleNamespace(ask_layout=asked.append)),
+                                 _config_model_manager=types.SimpleNamespace(apply_settings=apply_values))
     window = QtWidgets.QWidget()
     window.resize(327, 500)
     layout = QtWidgets.QVBoxLayout(window)

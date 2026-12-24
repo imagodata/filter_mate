@@ -126,10 +126,10 @@ class ConfigModelManager:
         leaking into JSON. Defers the save to next event loop tick so it doesn't
         interfere with the delegate's setModelData still in progress.
         No tree rebuild — the tree already shows the correct value from setModelData.
-        """
-        if self._language_change_pending:
-            return
 
+        An editor of the tree sets the text of the value, then the value: two itemChanged, the first one still with
+        the language there was. That one asks for nothing, and of several choices before the next tick the last wins.
+        """
         from qgis.PyQt.QtCore import Qt
         try:
             # Use the item's own model (not config_view.model which may be a proxy)
@@ -156,18 +156,18 @@ class ConfigModelManager:
             if not new_locale:
                 return
 
-            # Ignore if this matches the currently active translator locale
-            # (spurious itemChanged when editor opens / setEditorData runs)
-            from qgis.utils import plugins
-            from ...core.domain.plugin_package import PLUGIN_PACKAGE
-            plugin = plugins.get(PLUGIN_PACKAGE)
-            active_locale = getattr(plugin, '_current_locale', None) if plugin else None
-            if new_locale == active_locale:
+            # Against the language of the configuration, not the one shown: « auto » may show French, and French
+            # chosen then is a choice to keep. Also what the editor of the row writes when it opens: nothing new.
+            chosen = self._chosen_language()
+            if self._language_change_pending:
+                self._pending_locale = new_locale if new_locale != chosen else None  # back to it: nothing to do
+                return
+            if new_locale == chosen:
                 return
 
             self._language_change_pending = True
             self._pending_locale = new_locale
-            logger.info(f"Live language change: {active_locale} -> {new_locale}")
+            logger.info(f"Live language change: {chosen} -> {new_locale}")
 
             # Defer everything to next event loop tick
             # (setModelData is still in progress — retranslateUi during it can cause issues)
@@ -177,6 +177,12 @@ class ConfigModelManager:
         except Exception as e:
             self._language_change_pending = False
             logger.warning(f"_try_live_language_change failed: {e}")
+
+    def _chosen_language(self):
+        """The language of the configuration in use (« auto »: the one of QGIS), None when it holds none."""
+        app = (getattr(self.dockwidget, 'CONFIG_DATA', None) or {}).get('APP')
+        lang = (app.get('DOCKWIDGET') or {}).get('LANGUAGE') if isinstance(app, dict) else None
+        return lang.get('value') if isinstance(lang, dict) else lang
 
     def _deferred_language_apply(self):
         """Apply language change: reload translator, retranslate UI, save to disk.

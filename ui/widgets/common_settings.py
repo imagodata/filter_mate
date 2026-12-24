@@ -83,6 +83,12 @@ class CommonSettings(RowCard):
             row.addWidget(box)
         row.addStretch(1)
         body.addWidget(boxes)
+        self.later = QLabel(self)  # AGENT was turned on or off, and the dock is still as it was
+        self.later.setObjectName("label_common_later")
+        self.later.setWordWrap(True)
+        self.later.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.later.hide()
+        body.addWidget(self.later)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -101,6 +107,7 @@ class CommonSettings(RowCard):
         for key, text in (("language", _tr("Language")), ("theme", _tr("Theme")), ("layout", _tr("Layout")),
                           ("sections", _tr("Sections"))):
             self.names[key].setText(text)
+        self.later.setText(_tr("AGENT comes or goes when QGIS restarts."))
         for key in LINES:
             self.fields[key].setAccessibleName(self.names[key].text())
         tips = {"filtering": _tr("Filter layers by the features selected in EXPLORING. Off: the source layer is chosen "
@@ -188,6 +195,8 @@ class CommonSettings(RowCard):
             box.blockSignals(True)
             box.setChecked(wizard.read_switch(path, values.get(path, wizard.ABSENT)))
             box.blockSignals(False)
+        pages = getattr(getattr(self._dock, "_fm_sections", None), "_pages", None)
+        self.later.setVisible(pages is not None and ("agent" in pages) != self.boxes["agent"].isChecked())
 
     # --- a choice of the user --------------------------------------------------------------------
 
@@ -210,8 +219,12 @@ class CommonSettings(RowCard):
         now = plugin_settings.current_values(list(values))
         if all(now.get(path) == value and type(now.get(path)) is type(value) for path, value in values.items()):
             return
+        # The manager of the dock itself, not the one AGENT gives its tools: there is none while AGENT is off.
+        manager = getattr(self._dock, "_config_model_manager", None)
         try:
-            plugin_settings.apply_values(values)
+            if manager is None:
+                raise RuntimeError("the FilterMate panel is not ready")
+            manager.apply_settings(values)
         except RuntimeError as error:  # put back as it was
             logger.warning(f"Common settings: not applied: {error}")
             self._refused(_tr("Nothing changed: the settings could not be applied."))
@@ -219,7 +232,7 @@ class CommonSettings(RowCard):
 
     def _refused(self, text: str) -> None:
         from ...infrastructure.feedback import show_warning
-        show_warning("FilterMate", text)
+        show_warning(text)
 
     # --- Qt ---------------------------------------------------------------------------------------
 
@@ -229,9 +242,13 @@ class CommonSettings(RowCard):
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
-        if event.type() == QEvent.Type.LanguageChange and getattr(self, "boxes", None):
+        if not getattr(self, "later", None):
+            return  # still being made
+        if event.type() == QEvent.Type.LanguageChange:
             self._say()
             self.schedule()
+        elif event.type() == QEvent.Type.PaletteChange and self.isVisible():
+            self.schedule()  # the pictures of the layouts are drawn for a light or a dark theme
 
 
 def install(dock: Any, layout: Any) -> Optional[CommonSettings]:
