@@ -121,6 +121,7 @@ SOURCES = \
     ../ui/layout/stack_room.py \
     ../ui/layout/duo_view.py \
     ../ui/layout/native_duo.py \
+    ../ui/layout/native_exporting.py \
     ../ui/layout/native_filtering.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \
@@ -141,6 +142,7 @@ SOURCES = \
     ../ui/widgets/shared_card.py \
     ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \
+    ../ui/widgets/common_settings.py \
     ../ui/widgets/criteria_band.py \
     ../ui/layout/layout_preset.py \
     ../ui/layout/section_panels.py \
@@ -206,6 +208,7 @@ SOURCES = \
     ../ui/widgets/backend_indicator.py \
     ../ui/widgets/custom_widgets.py \
     ../ui/widgets/json_view/datatypes.py \
+    ../ui/widgets/json_view/labels.py \
     ../ui/widgets/json_view/model.py \
     ../ui/widgets/json_view/searchable_view.py \
     ../ui/widgets/coverage_panels/histogram_widget.py \

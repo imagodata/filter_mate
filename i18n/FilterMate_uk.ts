@@ -10000,6 +10000,99 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Розширення</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Відкривати разом із проєктом</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Ім’я в обраному</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Інтерфейс</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Функції та продуктивність</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Показувані повідомлення</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Бік вікна</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>Кнопки EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Кнопки на полях</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Вигляд</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Копії віддалених шарів</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Локальні копії вебслужб</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Джерела агента</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Фільтри, які виконують сервери</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Налаштування</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Мова</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Розмір панелі</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Розташування</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Turn the MCP server on?</source>
         <source>filtered by « {panel} »</source>
         <translation>відфільтровано панеллю «{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Призначення</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Шари для експорту</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Формат</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>Як працює FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Кілька кроків, у кожному кнопка, що відкриває те, про що в ньому йдеться: модель ШІ не потрібна</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{0} found</source>
         <translation>Знайдено: {0}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Знайти налаштування</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Знайти налаштування за назвою, ключем або значенням (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>Розділ AGENT зникає після перезапуску QGIS. Щоб повернути його: {}.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Основні налаштування</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT з’являється або зникає під час перезапуску QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Власне</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Підключити модель</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate за кілька кроків: кнопка під кожним відкриває те, про що в ньому йдеться. AGENT, де ви це читаєте, робить те саме й за фразою.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Виберіть об’єкти в EXPLORING: «Фільтрувати» залишає на карті те, чого вони торкаються в шарах, позначених у FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Виберіть об’єкти в EXPLORING: «Фільтрувати» залишає на карті лише їх.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>За допомогою «+» створіть панелі зі списків, повзунків і діаграм або візьміть готову пару: дві панелі, де вибір в одній фільтрує іншу.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>Вікно панелей показує всі ваші панелі на одній сторінці з картою; його вкладка «Зв’язки» малює, яка з них фільтрує яку.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION починається з мови, теми, розташування та розділів; «Налаштувати FilterMate» запитує решту налаштувань, по кілька за раз.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Відкрити {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Переглянути готові пари</translation>
     </message>
 </context>
 <context>

@@ -1,55 +1,50 @@
 # -*- coding: utf-8 -*-
-"""How FilterMate works, told in the AGENT thread with no model: what each section does, how a section leaves the
-panel for its own panel of QGIS, is grouped with another one and comes back, and where the buttons are.
+"""How FilterMate works, told in the AGENT thread with no model: a few steps of one sentence, each with a button that
+opens what it speaks of.
 
-Plain Python, no QGIS: from what the panel shows now (``DockFacts``), the paragraphs to say and the links to offer,
-in the order they come. The words are in ui/controllers/welcome_tour.py. Nothing here is read by a model nor sent
-anywhere.
+It was a page of prose, nine views of the thread high, that hardly named the custom panels and said nothing of the duos,
+of the panels window nor of its Relations (audit of 23/12/2026, A6).
+
+Plain Python, no QGIS: from what the dock offers now (``DockFacts``), what is told and in which order. The words, and what
+the buttons do, are in ui/controllers/welcome_tour.py. Nothing here is read by a model nor sent anywhere.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import List, Tuple
 
-SECTIONS = ("exploring", "filtering", "exporting", "agent", "configuration")
 MAY_BE_OFF = ("filtering", "exporting")  # APP.OPTIONS.<SECTION>.enabled; without AGENT there is no thread to tell it in
-TEXT, LINK = "text", "link"
+INTRO, STEP, NOTE, LINK = "intro", "step", "note", "link"
+# The steps, in their order: choose and filter; make panels, or take a duo; see them on one page; write files; settings
+CHOOSE, CHOOSE_ALONE, PANELS, WINDOW, EXPORT, SETTINGS = "choose", "choose_alone", "panels", "window", "export", "settings"
 
 
 @dataclass(frozen=True)
 class DockFacts:
-    """What the panel shows now."""
+    """What the dock offers now."""
 
     off: Tuple[str, ...] = ()  # the sections turned off, among MAY_BE_OFF
-    # Each stack lists its sections in a rail of chips (ui/widgets/section_rail.py); False with the headers stacked
-    # one above the other (APP.DOCKWIDGET.SECTION_HEADERS), which is told with the word "header".
-    rail: bool = False
-    tabs: bool = False  # one row of tabs (ui/layout/duo_view.py); its halves have a header each, told as such
-    panels: bool = False  # a section can be shown in its own panel of QGIS (ui/layout/section_panels.py)
-    apart: Tuple[str, ...] = ()  # the sections that are in their own panel
-    can_move: bool = False  # one more section can leave the panel
+    panels: bool = False  # panels of widgets can be made (ui/controllers/modules_controller.py)
+    made: bool = False  # the project has some: the panels window has something to show
     model_ready: bool = False  # a provider is connected
 
 
 def steps(facts: DockFacts) -> List[Tuple[str, str]]:
-    """``(kind, key)`` in the order told: ``TEXT`` a paragraph, ``LINK`` a button that does what was just said.
-
-    A section turned off is not described: one line names those that are, and the setup that brings them back.
-    The links move the sections only when there is something to move."""
-    told: List[Tuple[str, str]] = [(TEXT, "intro")]
-    if facts.rail or facts.tabs:
-        told.append((TEXT, "rail" if facts.rail else "tabs"))
-    told += [(TEXT, key) for key in SECTIONS if key not in facts.off]
-    if any(key in MAY_BE_OFF for key in facts.off):
-        told.append((TEXT, "off"))
+    """``(kind, key)`` in the order told. ``STEP``: a sentence, numbered, and the button that goes with it; the step of the
+    panels window has none while there is no panel to put in it. A section turned off has no step: a ``NOTE`` names it
+    before the settings, that bring it back."""
+    told: List[Tuple[str, str]] = [(INTRO, INTRO), (STEP, CHOOSE_ALONE if "filtering" in facts.off else CHOOSE)]
     if facts.panels:
-        told += [(TEXT, "panels" if facts.rail else "panels_headers"),
-                 (TEXT, "groups" if facts.rail else "groups_headers")]
-        if facts.can_move:
-            told.append((LINK, "detach_all"))
-        if facts.apart:
-            told.append((LINK, "attach_all"))
-    told += [(TEXT, "buttons"), (LINK, "setup")]
+        told += [(STEP, PANELS), (STEP, WINDOW)]
+    if "exporting" not in facts.off:
+        told.append((STEP, EXPORT))
+    if any(key in MAY_BE_OFF for key in facts.off):
+        told.append((NOTE, "off"))
+    told.append((STEP, SETTINGS))
     if not facts.model_ready:
         told.append((LINK, "connect"))
     return told
+
+
+def has_button(key: str, facts: DockFacts) -> bool:
+    return key != WINDOW or facts.made

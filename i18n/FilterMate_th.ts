@@ -10000,6 +10000,99 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>ส่วนขยาย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>เปิดพร้อมโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>ชื่อบนรายการโปรด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>ส่วนติดต่อผู้ใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>ฟีเจอร์และประสิทธิภาพ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>ข้อความที่แสดง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>ด้านของหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>ปุ่มของ EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>ปุ่มที่ขอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>ลักษณะที่ปรากฏ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>สำเนาของชั้นข้อมูลระยะไกล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>สำเนาในเครื่องของบริการเว็บ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>แหล่งข้อมูลของเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>ตัวกรองที่เซิร์ฟเวอร์ประมวลผล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>การตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>ภาษา</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>ขนาดของแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>การจัดวาง</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Turn the MCP server on?</source>
         <source>filtered by « {panel} »</source>
         <translation>กรองโดย “{panel}”</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>ปลายทาง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>เลเยอร์ที่จะส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>รูปแบบ</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>FilterMate ทำงานอย่างไร</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>ไม่กี่ขั้นตอน แต่ละขั้นตอนมีปุ่มที่เปิดสิ่งที่ขั้นตอนนั้นพูดถึง ไม่ต้องใช้โมเดล AI</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{0} found</source>
         <translation>พบ {0} รายการ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ค้นหาการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ค้นหาการตั้งค่าตามชื่อ คีย์ หรือค่า (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>ส่วน AGENT จะหายไปหลังรีสตาร์ต QGIS หากต้องการนำกลับมา: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>การตั้งค่าทั่วไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT จะปรากฏหรือหายไปเมื่อรีสตาร์ต QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>กำหนดเอง</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>เชื่อมต่อโมเดล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate ในไม่กี่ขั้นตอน: ปุ่มใต้แต่ละขั้นตอนจะเปิดสิ่งที่ขั้นตอนนั้นพูดถึง AGENT ที่คุณกำลังอ่านอยู่นี้ก็ทำให้ได้จากประโยคเดียวเช่นกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>เลือกฟีเจอร์ใน EXPLORING: กรอง จะคงไว้บนแผนที่เฉพาะสิ่งที่ฟีเจอร์เหล่านั้นสัมผัสในชั้นข้อมูลที่ทำเครื่องหมายไว้ใน FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>เลือกฟีเจอร์ใน EXPLORING: กรอง จะคงไว้บนแผนที่เฉพาะฟีเจอร์เหล่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>ใช้ “+” สร้างแผงที่มีรายการ แถบเลื่อน และแผนภูมิ หรือใช้ดูโอสำเร็จรูป: สองแผงที่สิ่งที่คุณเลือกในแผงหนึ่งจะกรองอีกแผงหนึ่ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>หน้าต่างแผงแสดงแผงทั้งหมดของคุณในหน้าเดียวพร้อมแผนที่ แท็บความสัมพันธ์จะวาดให้เห็นว่าแผงใดกรองแผงใด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION เริ่มต้นด้วยภาษา ธีม การจัดวาง และส่วนต่าง ๆ ส่วน ตั้งค่า FilterMate จะถามการตั้งค่าอื่นทีละสองสามตัวเลือก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>เปิด {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>ดูดูโอสำเร็จรูป</translation>
     </message>
 </context>
 <context>

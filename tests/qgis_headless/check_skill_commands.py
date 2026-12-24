@@ -146,6 +146,7 @@ assert {f'filtermate_{name}' for name in ('telecom-fiber', 'electric-networks', 
 print('PASS business skills: slash completion, actual loading, MCP prompts; no expert mode or model calls', flush=True)
 assert not project.isDirty() and len(project.mapLayers()) == 1
 out = os.environ.get('FM_SKILL_COMMAND_OUTPUT', '/audit/fm-skill-commands.json')
+Path(out).parent.mkdir(parents=True, exist_ok=True)
 Path(out).write_text(json.dumps({'qgis': Qgis.QGIS_VERSION, 'checks_passed': True,
                                 'providers_serialized': ['anthropic', 'openai', 'ollama'],
                                 'network_requests': 0}, indent=2))

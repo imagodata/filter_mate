@@ -1,5 +1,6 @@
 from qgis.PyQt import QtWidgets, QtCore, QtGui
 
+from . import labels
 from .datatypes import DataType, TypeRole, text_color
 
 
@@ -59,6 +60,16 @@ class JsonDelegate(QtWidgets.QStyledItemDelegate):
         """Slightly taller rows for better readability."""
         return QtCore.QSize(option.rect.width(), 28)
 
+    def helpEvent(self, event, view, option, index):
+        """A row drawn under another name says its key: the documentation and the agent name it."""
+        if event is not None and event.type() == QtCore.QEvent.Type.ToolTip and index.isValid() and index.column() == 0:
+            name, key = labels.shown(index), labels.key_of(index)
+            kind = type(index.data(TypeRole)).__name__  # what the tooltip says of a row that has nothing better
+            if name != key and index.data(QtCore.Qt.ItemDataRole.ToolTipRole) == kind:
+                QtWidgets.QToolTip.showText(event.globalPos(), key, view)
+                return True
+        return super().helpEvent(event, view, option, index)
+
     def paint(self, painter, option, index):
         """Enhanced painting with type badges and styled text."""
         # Let custom DataType paint handle value column if implemented
@@ -110,7 +121,7 @@ class JsonDelegate(QtWidgets.QStyledItemDelegate):
         painter.setPen(text_color(option, index))
 
         # Draw key text
-        key_text = index.data(QtCore.Qt.ItemDataRole.DisplayRole) or ''
+        key_text = labels.shown(index)
         text_rect = QtCore.QRect(x_offset, rect.top(), rect.width() - x_offset + rect.left() - 4, rect.height())
 
         # For containers, append child count

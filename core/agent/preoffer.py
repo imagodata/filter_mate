@@ -7,9 +7,10 @@ rewrite the cache of the provider from the tools on. 2026-11-29, measured on the
 of them paid that turn ("Ajoute les bâtiments de Toulouse", "Colore les communes par population" and "Mise en page A3
 et export PDF" took 4 requests, 2 or 3 with the tools offered at once).
 
-``decide`` reads the words of the request (French and English), the state of the project and the mode, and says which
-tools to offer and which skill to join (its instructions, as a ``load_skill`` already answered) before the first request
-of the model. The rule, which the instructions of the chat say to the model in other words:
+``decide`` reads the words of the request (French and English; for the tasks of several steps, German, Spanish, Italian
+and Portuguese too: ``ELSEWHERE``), the state of the project and the mode, and says which tools to offer and which
+skill to join (its instructions, as a ``load_skill`` already answered) before the first request of the model. The rule,
+which the instructions of the chat say to the model in other words:
 
 - **one tool**: the words of a single action offer its tool (``set_layer_style`` for "colore", ``group_layers`` for "range
   dans un groupe"); the model keeps use_tools for what the words did not tell;
@@ -507,6 +508,101 @@ def wants_filtered_zip(text: str) -> bool:
                 and not _QUESTION.search(words) and not _ASKING_RE.search(words))
 
 
+# --- the same tasks in German, Spanish, Italian and Portuguese ---------------------------------------------------------
+# The rules above read French and English, the languages the requests were measured in; the interface speaks 34 (audit of
+# 23/12/2026, C4). Here, by the key of its rule, what says a task that has a skill. Read only when no rule of above spoke:
+# a request they understand goes as it did. As ``plain`` writes the words: no accent (« höhenlinien » is « hohenlinien »).
+# A request in French or in English that calls for no rule is read here too: verbs in the forms of an order, never their
+# stem (« crea » is in « create », « import » in « importantes », « mach » in « machine »), and a noun is no verb
+# (« puntos de carga »).
+_ADD_ELSEWHERE = (r"\b(?:hinzufug(?:en|e)|fuge?|lade|laden|herunterladen|importiere?n?|^hol(?:en)?|hole?n? (?:mir|uns|sie|die|den|das|alle|bitte)|"
+                  r"anad(?:e|a|ir|eme|enos)|agreg(?:a|ar|ue|ame)|(?<!de )(?<!la )(?<!una )(?<!carga [yeo] )(?:carga|descarga)(?:r|me)?|"
+                  r"(?:car|descar)gue|(?<!no )(?<!non )(?<!nao )importa(?:r|re|me|mi)?|importe (?:o|a|os|as)|"
+                  r"aggiung(?:i|ere|imi|a)|(?<!di )(?<!la )(?<!una )(?:carica|scarica)(?:re|mi)?|"
+                  r"adicion(?:e|a|ar)|(?:des)?carreg(?:a|ar|ue)|baix(?:e|ar|a (?:o|a|os|as))|acrescent(?:e|a|ar))\b.{0,60}")
+# The panel is what is made: only what may stand between a verb and its object (not « una capa con un panel »).
+_MAKE_ELSEWHERE = (r"\b(?:erstell(?:e|en)?|mach(?:e|en)?|baue?n?|crea(?:r|re|me|mi|nos)?|cree|cria(?:r)?|crie|prepar(?:a|ar|are|e|ame|ami)|haz(?:me)?|"
+                   r"hacer|fai|fammi|fare|faca|fazer|monta(?:r|re|me)?|mochte|brauche|will|quiero|quisiera|necesito|vorrei|voglio|quero|queria|preciso de)"
+                   r"(?: (?:mir|uns|bitte|doch|me|ein\w*|das|den|un|uno|una|um|uma|el|il|o|neue\w*|nuev[oa]|nuovo|novo|otro|altro|outro|weitere\w*|"
+                   r"kleine\w*|pequeno|piccolo))* ")
+
+
+def _brought(named: str) -> str:
+    """Something ``named`` is asked for; a German verb may come after it (« den Kataster als WFS hinzufügen »)."""
+    return _ADD_ELSEWHERE + named + "|" + named + r".{0,60}\b(?:hinzufugen|herunterladen|importieren|einfugen)\b"
+
+
+ELSEWHERE: Mapping[str, str] = {
+    "crs_advice": (r"\b(?:welche\w*|beste\w*|passende\w*) (?:projektion|kbs)\b|"
+                   r"\b(?:que|(?:cual (?:es |seria )?)?(?:la |el )?mejor|cual(?: es)?(?: la| el)?) (?:proyeccion|src)\b|"
+                   r"\bche proiezione\b|\b(?:(?:quale (?:e |sarebbe )?)?(?:la |il )?migliore?|quale(?: e)?(?: la| il)?) (?:proiezione|src)\b|"
+                   r"\b(?:que|(?:qual (?:e |seria )?)?(?:a |o )?melhor|qual(?: e)?(?: a| o)?) (?:projecao|src)\b"),
+    "style": (r"\beinfarb(?:en|e|t|ung)\b|\bfarben? (?:die|den|das|alle|jede\w*|mir)\b|\bfarbe .{2,80}\bein\W*$|\bfarbig dar\w*|\bsymbolisier\w*|"
+              r"\bsimbologi[ae]\w*|\bsimboliza(?:r|cion)?\b|\b(?:pinta|pinte|colora) (?:los|las|el|la|os|as|o|a|i|gli|le|il|de|di|en|em|com|con)\b|"
+              r"\b(?:colorea(?:r)?|coloree|colorare|colorir|pintar)\b"),
+    "cartogram": r"\b(?:kartogramm|cartogramm|anamorfosi|anamorfosis|sechseck(?:karte|raster|gitter))\w*",
+    "contours": r"\b(?:hohenlinien|curvas de nivel|curve di livello|isolinee)\b",
+    "relief": r"\b(?:schummerung|gelandeschummerung|ombreggiatura|sombreado del (?:relieve|terreno)|relieve sombreado|relevo sombreado)\b",
+    "layout_make": (r"\b(?:drucklayout|kartenlayout|drucklayouts|composicion de impresion|composicion de mapa|maquetacion|"
+                    r"composizione di stampa|composicao de impressao)\b"),
+    "print_ready": (r"\bdruckfertig\w*|\bzum (?:aus)?drucken\b|\blist[oa]s? para imprimir\b|\bpront[oaie] (?:per la stampa|da stampare)\b|"
+                    r"\bpront[oa]s? para (?:imprimir|impressao)\b"),
+    "atlas": r"\b(?:eine seite pro|una pagina por|una pagina per|uma pagina por)\b",
+    "panel_make": _MAKE_ELSEWHERE + r"(?:panel|pannello|painel|bedienfeld)\b(?! (?:solar|fotovolt)\w*)",
+    "dashboard_asked": r"\b(?:tablero de (?:mando|control)|cuadro de mandos?|cruscotto|painel de controle)\b",
+    "infographic": r"\binfogra[fp]\w*",
+    "service": _brought(r"\b(?:wfs|wms|wmts|inspire|kataster\w*|catastr\w*|catasto|catastal\w*|cadastr\w*)\b"),
+    "imagery": r"\b(?:satellitenbild\w*|imagen(?:es)? (?:de )?satelit\w*|immagin[ei] satellitar[ei]|image(?:m|ns) (?:de )?satelite)\b",
+    "elevation": _brought(r"\b(?:dgm|mdt|mde|dtm|gelandemodell|hohenmodell|modelo digital|modello digitale)\b"),
+    "osm": _brought(r"\b(?:openstreetmap|osm)\b"),
+    "processing": (r"\b(?:puffer|pufferzone\w*|zona de influencia|area de influencia|zona cuscinetto|verschneid\w*|disolver|"
+                   r"dissolver|dissolvi|zonenstatistik\w*|estadisticas? zonal\w*|statistic\w* zonal\w*|estatisticas? zona\w*)\b"),
+    "field_calc": r"\b(?:neues feld|berechnetes feld|nuevo campo|campo calculado|nuovo campo|campo calcolato|novo campo)\b",
+    "form": (r"\b(?:formulare?s?|formularios?|pflichtfeld\w*|auswahlliste|campo obligatorio|lista desplegable|"
+             r"campo obbligatorio|menu a tendina|scheda di inserimento|campo obrigatorio|lista suspensa)\b"),
+    "model": r"\b(?:verarbeitungsmodell\w*|modelo de procesamiento|modello di processing|modelo de processamento)\b",
+    "deliver": (r"\b(?:schicke?n?|verschicke?n?|sende|senden|manda(?:r|re|me|mi)?|envia(?:r|me)?|envie|entregar|entregue|comparte|compartir|"
+                r"invia(?:re|mi)?|consegnare|condividi|condividere|partilhar?|compartilhar?)\b.{0,80}"
+                r"\b(?:kunden?|kundin|kolleg(?:en|in)|clientes?|clienti|colegas?|collega|colleghi)\b|"
+                r"\b(?:fur (?:einen|den|meinen|unseren)|para (?:un|el|mi|um|o|meu|o meu)|per (?:un|il|il mio)) (?:kunden|kollegen|cliente|colega|collega)\b"),
+    "electric": r"\b(?:stromnetz\w*|umspannwerk\w*|red electrica|rete elettrica|rede eletrica|subestacion\w*|subestac\w*|sottostazion\w*)\b",
+    "fibre": r"\b(?:glasfaser\w*|fibra optica|fibra ottica)\b",
+    "water": r"\b(?:wassernetz\w*|trinkwasser\w*|red de agua|rete idrica|rede de agua)\b",
+}
+_QUESTION_ELSEWHERE = re.compile(r"^\W*(?:welche\w*|was|wie(?: viele)?|warum|gibt es|que|cual(?:es)?|cuant\w*|por que|hay|quale|quali|quant\w*|"
+                                 r"perche|come|c'e|ci sono|qual|quais|como|existe\w*)\b")
+# « Kannst du … ? », « ¿Puedes … ? »: an order put politely, its question mark asks for nothing
+_POLITE_ELSEWHERE = re.compile(r"^\W*(?:(?:kannst|konntest|wurdest) du|(?:konnen|konnten|wurden) sie|puedes?|podrias?|puoi|potresti|"
+                               r"potrebbe|(?:voce )?pode(?:s|ria|rias)?)\b")
+_ASKING_ELSEWHERE = re.compile(r"\b(?:ohne|sin|senza|sem)\b.{0,20}\b(?:andern|zu andern|cambiar|modificar\w*|modificare|alterar|mudar)\b|"
+                               r"\b(?:schlage?n? (?:mir|uns|bitte|doch|etwas)|vorschlag\w*|vorzuschlagen|empfiehl\w*|empfehl\w*|propon\w*|"
+                               r"sugier\w*|recomiend\w*|aconsej\w*|sugger\w*|consiglia(?:mi|re)?|mi consigli|raccomand\w*|sugir\w*|"
+                               r"recomend\w*|compara\w*|vergleich\w*|confront\w*)\b")
+
+
+def _asks(text: str, elsewhere: bool) -> bool:
+    """The request asks for advice, not for the task. ``elsewhere``: no rule in French or English spoke."""
+    if _POLITE_ELSEWHERE.search(text) is not None:
+        text = text.rstrip(" ?")
+    return _ASKING_RE.search(text) is not None or (elsewhere and _ASKING_ELSEWHERE.search(text) is not None)
+
+
+_COMPILED_ELSEWHERE: Dict[str, re.Pattern] = {}
+
+
+def _elsewhere(text: str) -> List[Tuple[int, Rule]]:
+    """The rules the words of ``ELSEWHERE`` call for, each with its place in the request."""
+    if not _COMPILED_ELSEWHERE:
+        _COMPILED_ELSEWHERE.update((key, re.compile(words)) for key, words in ELSEWHERE.items())
+    found = []
+    for rule in RULES:
+        pattern = _COMPILED_ELSEWHERE.get(rule.key)
+        match = pattern.search(text) if pattern is not None else None
+        if match is not None:
+            found.append((match.start(), rule))
+    return found
+
+
 def _compiled(rule: Rule) -> Tuple[Optional[re.Pattern], ...]:
     got = _COMPILED.get(rule.key)
     if got is None:
@@ -563,6 +659,10 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
         position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
         if position >= 0:
             spoken.append((position, rule))
+    elsewhere = not spoken  # said in neither French nor English: German, Spanish, Italian, Portuguese
+    if elsewhere:
+        spoken = _elsewhere(clean)
+        reading = reading or _QUESTION_ELSEWHERE.search(clean) is not None
     if not spoken:
         return Offer()
     spoken.sort(key=lambda item: item[0])
@@ -606,7 +706,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
         why.append(rule.key)
     joined: List[str] = []
     room = facts.room
-    asking = _ASKING_RE.search(clean) is not None
+    asking = _asks(clean, elsewhere)
     if skills and not answers_only:
         for _position, rule in spoken:
             if rule.key == "processing_map_review" and not mapped_review:

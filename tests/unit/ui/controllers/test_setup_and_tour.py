@@ -559,14 +559,6 @@ def test_one_link_comes_back_after_several_setups(world, chat):
     assert world.applied[-1] == {world.wizard.ACTION_BAR: "sections"}
 
 
-def test_the_links_of_the_tour_wait_for_the_end_of_a_request(world, chat):
-    panels = chat._parent_widget._fm_panels
-    world.tour.WelcomeTour(chat).show()
-    chat.busy = True
-    chat.panel.links["Take every section out of FilterMate"]()
-    assert panels.detached() == () and "Wait" in chat.status[-1]
-
-
 def test_a_panel_without_sections_to_move_offers_the_layouts_in_the_dock(world, chat):
     chat._parent_widget._fm_panels = None
     layout = _layout_question(world, chat)
@@ -577,39 +569,73 @@ def test_a_panel_without_sections_to_move_offers_the_layouts_in_the_dock(world, 
 # --- the tour ----------------------------------------------------------------------------------------------------------
 
 
-def test_the_tour_tells_each_section_then_offers_what_it_said(world, chat):
+def _opened(chat, modules=("m1",)):
+    """What the buttons of the tour open, in the order asked."""
+    dock, opened = chat._parent_widget, []
+    dock._fm_sections.open_section = lambda key, by_user=False: opened.append((key, by_user)) or True
+    dock._fm_modules = types.SimpleNamespace(modules=lambda: list(modules), add_panels=lambda: opened.append("duos"),
+                                             ready=types.SimpleNamespace(showing=lambda: "duos" in opened))
+    dock._fm_panels.show_all_in_window = lambda: opened.append("window")
+    dock._fm_panels.window_holds_all = lambda: False
+    return opened
+
+
+def test_the_tour_is_five_sentences_each_with_the_button_that_opens_what_it_says(world, chat):
+    opened = _opened(chat)
+    world.ready = True
     assert world.tour.WelcomeTour(chat).show() is True
-    said = chat.panel.said
-    texts = [text for kind, text in said if kind == "text"]
-    assert texts[1].startswith("One row at the top opens everything: AGENT first")
-    assert [text.split()[0] for text in texts[2:7]] == ["EXPLORING", "FILTERING", "EXPORTING", "AGENT",
-                                                        "CONFIGURATION"]
-    assert any("Right-click its header" in text for text in texts)
-    assert said.count(("end", "")) == len(texts)  # each paragraph on its own
-    assert [text for kind, text in said if kind == "link"] == [
-        "Take every section out of FilterMate", "Set up FilterMate", "Connect a model"]
+    said = [entry for entry in chat.panel.said if entry[0] != "end"]
+    assert [kind for kind, _text in said] == ["text"] + ["text", "link"] * 5
+    assert [text[:6] for kind, text in said[1:] if kind == "text"] == [f"**{n}.**" for n in range(1, 6)]
+    assert sum(len(text) for _kind, text in said) < 1100  # nine views of the thread before (audit of 23/12/2026, A6)
+    links = [text for kind, text in said if kind == "link"]
+    assert links == ["Open EXPLORING + FILTERING", "See the ready duos", "Open all panels in the panels window",
+                     "Open EXPORTING", "Set up FilterMate"]
+    for label in links + ["See the ready duos"]:  # clicked again, the page of the duos stays
+        chat.panel.links[label]()
+    assert opened == [("exploring", True), ("filtering", True), "duos", "window", ("exporting", True)]
+    assert chat.started == ["setup"]
 
 
-def test_the_links_of_the_tour_do_what_they_say(world, chat):
-    panels = chat._parent_widget._fm_panels
+def test_a_button_that_cannot_open_breaks_nothing(world, chat):
+    """The dock of the fixture has neither pages nor a panels window: it is logged, the thread stays as it is."""
+    _opened(chat)
     world.tour.WelcomeTour(chat).show()
-    chat.panel.links["Take every section out of FilterMate"]()
-    assert panels.detached() == DETACHABLE and chat.shown == ["agent"]
-    chat.panel.links["Set up FilterMate"]()
+    del chat._parent_widget._fm_sections.open_section
+    del chat._parent_widget._fm_panels.show_all_in_window
+    chat._parent_widget._fm_modules.ready = None
+    for label in ("Open EXPORTING", "See the ready duos", "Open all panels in the panels window"):
+        assert chat.panel.links[label]() is False
+
+
+def test_what_went_since_the_tour_was_told_is_said_or_made_again(world, chat):
+    """EXPORTING turned off after, every panel deleted: the buttons did nothing and said nothing (24/12/2026)."""
+    opened = _opened(chat)
+    world.tour.WelcomeTour(chat).show()
+    sections = chat._parent_widget._fm_sections
+    sections.open_section = lambda key, by_user=False: False
+    sections.section_shown = lambda key: key != "exporting"
+    said = len(chat.panel.said)
+    assert chat.panel.links["Open EXPORTING"]() is False
+    assert [text for kind, text in chat.panel.said[said:] if kind == "text"] == [
+        "Turned off in your settings: EXPORTING. Set up FilterMate brings a section back."]
+    assert chat.panel.links["Open EXPLORING + FILTERING"]() is False and len(chat.panel.said) == said + 2  # not turned off
+    chat._parent_widget._fm_panels.window_holds_all = lambda: None  # no panel can be there
+    assert chat.panel.links["Open all panels in the panels window"]() is True
+    assert opened == ["duos"]  # the page that makes some
+
+
+def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):
+    _opened(chat, modules=())
+    world.tour.WelcomeTour(chat).show()
+    assert any(text.startswith("**3.** The panels window") for kind, text in chat.panel.said if kind == "text")
+    assert "Open all panels in the panels window" not in chat.panel.links and "See the ready duos" in chat.panel.links
     chat.panel.links["Connect a model"]()
-    assert chat.started == ["setup"] and chat.opened == ["provider"]
-
-    chat.panel.said.clear()
-    world.tour.WelcomeTour(chat).show()  # told again with every section apart: the link brings them back
-    links = [text for kind, text in chat.panel.said if kind == "link"]
-    assert links[0] == "Merge every section back into FilterMate"
-    chat.panel.links[links[0]]()
-    assert panels.detached() == ()
+    assert chat.opened == ["provider"]
 
 
-def test_the_panels_window_is_no_arrangement_of_the_setup_nor_of_the_tour(world, chat):
-    """Its panels are not "apart" for the layout question, and "everything in FilterMate" leaves them in it: "as
-    before" could not reopen it."""
+def test_the_panels_window_is_no_arrangement_of_the_setup(world, chat):
+    """Its panels are not "apart" for the layout question."""
     panels = chat._parent_widget._fm_panels = FakePanels(groups=[["module_m1"]])
     panels.windowed = ("module_m1",)
     chat.wizard = world.setup.SetupWizard(chat)
@@ -619,13 +645,6 @@ def test_the_panels_window_is_no_arrangement_of_the_setup_nor_of_the_tour(world,
     layout = chat.panel.questions[-1]
     assert [option.label for option in layout[0].options if option.selected] == ["Classic"]
     assert len(layout[0].options) == 3  # nothing apart but the window: "Keep my layout" is not a choice
-
-    panels.panels.append(["filtering"])
-    chat.panel.said.clear()
-    world.tour.WelcomeTour(chat).show()
-    assert ("link", "Merge every section back into FilterMate") in chat.panel.said
-    chat.panel.links["Merge every section back into FilterMate"]()
-    assert panels.detached() == ("module_m1",)
 
 
 def test_the_tour_names_a_section_turned_off(world, chat):
@@ -698,23 +717,6 @@ def test_unticking_a_tool_is_a_change_and_the_link_puts_it_back(world, chat):
     assert world.applied == [{vector: "identify, reset", cloud: "value_pipette, zone, reset"}]
     assert chat.wizard.revert() is True
     assert world.applied[-1] == {vector: "reset", cloud: "zone, reset"}
-
-
-def test_with_the_two_rails_the_tour_speaks_of_them(world, chat):
-    chat._parent_widget._fm_sections.headers = "rails"
-    world.tour.WelcomeTour(chat).show()
-    texts = [text for kind, text in chat.panel.said if kind == "text"]
-    assert texts[1].startswith("The panel has two stacks, each with a rail")
-    assert any(text.startswith("By default every section is in this panel") for text in texts)
-
-
-def test_with_the_headers_stacked_the_tour_speaks_of_headers(world, chat):
-    chat._parent_widget._fm_sections.headers = "stacked"
-    world.tour.WelcomeTour(chat).show()
-    texts = [text for kind, text in chat.panel.said if kind == "text"]
-    assert not any("rail" in text for text in texts)
-    assert any("Right-click its header" in text for text in texts)
-    assert any("Right-click the header of a section, or the title of a panel" in text for text in texts)
 
 
 def test_the_tour_waits_for_the_end_of_a_request(world, chat):

@@ -1685,7 +1685,8 @@ class AgentChatController(QObject):
                 row = get_setting(plugin_settings.settings_rows(), str(arguments.get("path") or ""))
             except LookupError as exc:
                 raise ToolFailure(str(exc)) from None
-            label = _tr("Show in the configuration: {}").format(one_line(row["where"], 120))
+            from ..widgets.json_view.labels import where  # as the tree writes it
+            label = _tr("Show in the configuration: {}").format(one_line(where(row["where"]), 120))
             path = row["path"]
             self._links.append(lambda: self._reveal_setting(path))
         elif target == "feedback":
@@ -6422,9 +6423,10 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _lines_of(rows, left_out=()):
+        from ..widgets.json_view.labels import where  # as the tree writes it
         effects = {"now": _tr("applied at once"), "next use": _tr("used from the next filter or export"),
                    "after restarting QGIS": _tr("after restarting QGIS")}
-        lines = [f"{one_line(row['where'], 120)}: {json.dumps(row['before'], ensure_ascii=False)} → "
+        lines = [f"{one_line(where(row['where']), 120)}: {json.dumps(row['before'], ensure_ascii=False)} → "
                  f"{json.dumps(row['after'], ensure_ascii=False)} ({effects.get(row['effect'], row['effect'])})"
                  for row in rows if row["before"] != row["after"]]
         return lines + [f"✗ {one_line(reason, 160)}" for reason in left_out]

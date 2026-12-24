@@ -111,6 +111,7 @@ class DuoView(QObject):
         self.slot.hide()
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
+        self.export_band.emptied.connect(lambda _empty: self._sync_main())
 
     def set_panels(self, criteria: Any, create_button: Any, link: Any = None, open_at: Any = None) -> None:
         """What the custom panels choose, the button that creates one, hidden with the rail it is in, what makes
@@ -118,7 +119,7 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button, open_at=open_at)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
-        self.row.set_layouts(self._layout_now, self._layout_asked)
+        self.row.set_layouts(self._layout_now, self.ask_layout)
         self._say_window()
 
     def _say_window(self) -> None:
@@ -132,8 +133,8 @@ class DuoView(QObject):
         from .layout_preset import preset_now
         return preset_now(self._sections._dock)
 
-    def _layout_asked(self, name: str) -> None:
-        """A layout of the list, « Layout ▸ » (ui/layout/layout_preset.py). Not during a layout session, as the chain:
+    def ask_layout(self, name: str) -> None:
+        """A layout of the list, « Layout ▸ », or of « Common settings » (ui/widgets/common_settings.py). Not during a layout session, as the chain:
         the panels edited stay in view, and it says why."""
         if self._editing():
             self._say_editing(_tr("Finish editing the widgets to change the layout of the panel."))

@@ -119,6 +119,7 @@ class ExportDialogManager:
             else:
                 state = False
                 dw.widgets["EXPORTING"]["OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].clear()
+                dw.widgets["EXPORTING"]["HAS_OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].setChecked(False)  # none was chosen
         else:
             dw.widgets["EXPORTING"]["OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].clear()
 
@@ -167,6 +168,7 @@ class ExportDialogManager:
             else:
                 state = False
                 dw.widgets["EXPORTING"]["ZIP_TO_EXPORT"]["WIDGET"].clear()
+                dw.widgets["EXPORTING"]["HAS_ZIP_TO_EXPORT"]["WIDGET"].setChecked(False)  # none was chosen
         else:
             dw.widgets["EXPORTING"]["ZIP_TO_EXPORT"]["WIDGET"].clear()
         dw.project_property_changed('has_zip_to_export', state)

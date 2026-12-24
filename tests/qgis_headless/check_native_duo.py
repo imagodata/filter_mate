@@ -434,14 +434,46 @@ def steps(dock, layers, click, shot, view):
     settle(400)
     check("no layer to export yet", view.export_band.isVisible() and native.exported.names() == [],
           view.export_band.label.full_text())
+    export = dock.pushButton_action_export
+    check("Export is not in colour with nothing to export, and can still be clicked",
+          export.property("fm_main") == "idle" and export.isEnabled() and bool(export.text()),
+          export.property("fm_main"))
+    exporting = native.exporting
+    check("EXPORTING in cards", exporting.on and exporting.layers.isVisible()
+          and all(card.isVisible() for card in exporting.cards)
+          and not any(editor.rows[name].holder.isVisible() or editor.rows[name].button.isVisible()
+                      for name in exporting.lent()), (exporting.on, exporting.lent()))
+    over = [(line.objectName(), line.geometry(), line.label.text()) for line in exporting.lines.values()
+            if not line.parentWidget().rect().contains(line.geometry())]
+    check("each setting inside its card", not over, over)
+    shot("08_export_empty.png")
     check("the same field", pick(native.exported, "Lieux", "Arbres"))
     settle(300)
     check("its key is on, and the band says what is written",
           dock.pushButton_checkable_exporting_layers.isChecked()
           and all(word in view.export_band.label.full_text() for word in ("57", "65", "Lieux", "Arbres")),
           view.export_band.label.full_text())
-    check("Export acts", dock.pushButton_action_export.isEnabled())
+    check("Export acts", export.isEnabled() and export.property("fm_main") == "on", export.property("fm_main"))
+    line, key = exporting.lines["exporting.format"], dock.pushButton_checkable_exporting_datatype
+    was = key.isChecked()
+    line.box.click()
+    settle(200)
+    check("a box is the key of its setting", key.isChecked() != was and line.box.isChecked() == key.isChecked()
+          and dock.comboBox_exporting_datatype.isEnabled() == key.isChecked(), (was, key.isChecked()))
     shot("08_export.png")
+    if key.isChecked() != was:
+        line.box.click()
+    until(lambda: not editor._busy(), 30)
+    editor.begin_panel("exporting")
+    settle(600)
+    check("EXPORTING edited: its rows, to be moved", not exporting.on and not exporting.layers.isVisible()
+          and all(editor.rows["exporting." + name].holder.isVisible() for name in
+                  ("layers", "projection", "styles", "format", "folder", "zip")) and native.exported.isVisible())
+    shot("08_export_edited.png")
+    editor.finish()
+    settle(600)
+    check("edited no longer: its cards", exporting.on and exporting.layers.isVisible()
+          and exporting.layers.isAncestorOf(native.exported) and native.exported.isVisible())
     click("exploring")
     settle(500)
 
@@ -627,6 +659,32 @@ def steps(dock, layers, click, shot, view):
     settle(1500)
     check("a layer taken away leaves the field", cards.field.names() == ["Lieux"], cards.field.names())
     shot("11_end.png")
+
+    # --- a project that arranged the rows of EXPORTING, and one that did not (review of 24/12/2026) ------------------
+    project, keys = QgsProject.instance(), ("layers", "projection", "styles", "format", "folder", "zip")
+    ordinary, arranged = str(WORK / "ordinary.qgz"), str(WORK / "arranged.qgz")
+    until(lambda: not editor._busy(), 30)
+    require("the ordinary project is saved", project.write(ordinary), project.error())
+    require("EXPORTING is edited", editor.begin_panel("exporting"))
+    require("a row moves", editor.move_row("exporting.zip", "exporting", 0))
+    editor.finish()
+    settle(600)
+    require("the arranged project is saved", project.write(arranged), project.error())
+    for name, path, in_cards in (("ordinary", ordinary, True), ("arranged", arranged, False), ("ordinary", ordinary, True)):
+        require(f"the {name} project opens", project.read(path), project.error())
+        until(lambda: dock.current_layer is not None and idle() and not editor._busy(), 60)
+        settle(1500)
+        if not editor.hosts["exporting"].page.isVisible():
+            click("exporting")
+        settle(400)
+        seen = {key: editor.rows["exporting." + key].holder.isVisible() for key in keys}
+        fields = [editor.rows["exporting." + key].control.isVisible() for key in keys[1:]]
+        check(f"EXPORTING of the {name} project has all its settings, {'in cards' if in_cards else 'in its rows'}",
+              native.exporting.on is in_cards and all(fields) and native.exported.isVisible()
+              and all(card.isVisible() for card in native.exporting.cards) is in_cards
+              and all(on is not in_cards for key, on in seen.items() if key != "layers"),
+              (native.exporting.on, seen, fields))
+        shot(f"13_export_{'cards' if in_cards else 'rows'}.png")
 
 
 def plain_raster():

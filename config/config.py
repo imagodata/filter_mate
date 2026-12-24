@@ -185,6 +185,7 @@ def _set_option_value(options_dict, key, new_value):
 _METADATA_KEYS = frozenset({
     "description",
     "choices",
+    "available_translations",  # the names of the choices of LANGUAGE: as many as there are, or none is shown
     "min",
     "max",
     "applies_to",

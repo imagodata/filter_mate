@@ -70,7 +70,19 @@
           "sl",
           "tl",
           "am",
-          "uz"
+          "uz",
+          "uk",
+          "cs",
+          "hu",
+          "ro",
+          "bg",
+          "el",
+          "ca",
+          "ja",
+          "ko",
+          "th",
+          "ms",
+          "ar"
         ],
         "description": "Interface language: 'auto' (use QGIS locale), or force specific language",
         "available_translations": [
@@ -95,7 +107,19 @@
           "sl (Slovenščina)",
           "tl (Tagalog)",
           "am (አማርኛ)",
-          "uz (Oʻzbekcha)"
+          "uz (Oʻzbekcha)",
+          "uk (Українська)",
+          "cs (Čeština)",
+          "hu (Magyar)",
+          "ro (Română)",
+          "bg (Български)",
+          "el (Ελληνικά)",
+          "ca (Català)",
+          "ja (日本語)",
+          "ko (한국어)",
+          "th (ไทย)",
+          "ms (Bahasa Melayu)",
+          "ar (العربية)"
         ]
       },
       "UI_PROFILE": {

@@ -14,6 +14,7 @@ try:
     from qgis.PyQt.QtGui import QShortcut
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
+from . import labels
 from .view import JsonView
 
 
@@ -78,7 +79,7 @@ class SearchableJsonView(QtWidgets.QWidget):
 
         # Search input
         self._search_input = QtWidgets.QLineEdit()
-        self._search_input.setPlaceholderText(self.tr("Search configuration... (Ctrl+F)"))
+        self._say_search()
         self._search_input.setClearButtonEnabled(True)
         try:
             from qgis.core import QgsApplication
@@ -91,7 +92,7 @@ class SearchableJsonView(QtWidgets.QWidget):
 
         # Match count label
         self._match_label = QtWidgets.QLabel("")
-        self._match_label.setFixedWidth(60)
+        self._match_label.hide()  # no room kept while nothing is searched: the prompt of the field was cut
         self._match_label.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
         search_layout.addWidget(self._match_label)
 
@@ -103,6 +104,18 @@ class SearchableJsonView(QtWidgets.QWidget):
 
         # Apply search bar styling
         self._apply_search_styling()
+
+    def _say_search(self):
+        """What the field is for: few words, that a dock of 327 px shows whole (A8)."""
+        self._search_input.setPlaceholderText(self.tr("Search a setting"))
+        self._search_input.setToolTip(self.tr("Search a setting by its name, its key or its value (Ctrl+F)"))
+
+    def changeEvent(self, event):  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.Type.LanguageChange and hasattr(self, "_search_input"):
+            self._say_search()
+            if hasattr(self, "_json_view"):
+                self._json_view.viewport().update()  # the names of the first levels (labels.py)
 
     def _connect_signals(self):
         """Connect signal handlers."""
@@ -182,6 +195,7 @@ class SearchableJsonView(QtWidgets.QWidget):
     def _on_search_changed(self, text):
         """Handle search text changes."""
         self.searchTextChanged.emit(text)
+        self._match_label.setVisible(bool(text))
 
         if not text:
             self._match_label.setText("")
@@ -224,6 +238,7 @@ class SearchableJsonView(QtWidgets.QWidget):
         """Clear the search input."""
         self._search_input.clear()
         self._match_label.setText("")
+        self._match_label.hide()
         self._clear_highlights()
 
     def _find_matches(self, search_text, parent=None):
@@ -251,7 +266,9 @@ class SearchableJsonView(QtWidgets.QWidget):
             key_index = model.index(row, 0, parent)
             key_text = model.data(key_index, QtCore.Qt.ItemDataRole.DisplayRole)
 
-            if key_text and search_lower in str(key_text).lower():
+            # The name drawn, and the key under it: the documentation writes FEEDBACK_LEVEL
+            if any(search_lower in str(text).lower()
+                   for text in (key_text, labels.shown(key_index), labels.key_of(key_index)) if text):
                 matches.append(key_index)
 
             # Check value column (1)

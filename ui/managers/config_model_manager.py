@@ -108,6 +108,16 @@ class ConfigModelManager:
         # Live-apply language change immediately (don't wait for OK)
         if input_data is not None:
             self._try_live_language_change(input_data)
+        self._sync_common()
+
+    def _sync_common(self):
+        """« Common settings » says what the configuration holds now, once this change is over."""
+        card = getattr(self.dockwidget, 'config_common', None)
+        if card is not None:
+            try:
+                card.schedule()
+            except RuntimeError:  # the dock is going away
+                pass
 
     def _try_live_language_change(self, item):
         """Apply language change live: reload translator, retranslate, save.
@@ -116,10 +126,10 @@ class ConfigModelManager:
         leaking into JSON. Defers the save to next event loop tick so it doesn't
         interfere with the delegate's setModelData still in progress.
         No tree rebuild — the tree already shows the correct value from setModelData.
-        """
-        if self._language_change_pending:
-            return
 
+        An editor of the tree sets the text of the value, then the value: two itemChanged, the first one still with
+        the language there was. That one asks for nothing, and of several choices before the next tick the last wins.
+        """
         from qgis.PyQt.QtCore import Qt
         try:
             # Use the item's own model (not config_view.model which may be a proxy)
@@ -146,27 +156,34 @@ class ConfigModelManager:
             if not new_locale:
                 return
 
-            # Ignore if this matches the currently active translator locale
-            # (spurious itemChanged when editor opens / setEditorData runs)
-            from qgis.utils import plugins
-            from ...core.domain.plugin_package import PLUGIN_PACKAGE
-            plugin = plugins.get(PLUGIN_PACKAGE)
-            active_locale = getattr(plugin, '_current_locale', None) if plugin else None
-            if new_locale == active_locale:
+            # Against the language of the configuration, not the one shown: « auto » may show French, and French
+            # chosen then is a choice to keep. Also what the editor of the row writes when it opens: nothing new.
+            chosen = self._chosen_language()
+            if self._language_change_pending:
+                self._pending_locale = new_locale if new_locale != chosen else None  # back to it: nothing to do
                 return
-
-            self._language_change_pending = True
-            self._pending_locale = new_locale
-            logger.info(f"Live language change: {active_locale} -> {new_locale}")
-
-            # Defer everything to next event loop tick
-            # (setModelData is still in progress — retranslateUi during it can cause issues)
-            from qgis.PyQt.QtCore import QTimer
-            QTimer.singleShot(0, self._deferred_language_apply)
+            if new_locale == chosen:
+                return
+            logger.info(f"Live language change: {chosen} -> {new_locale}")
+            self._ask_language(new_locale)
 
         except Exception as e:
             self._language_change_pending = False
             logger.warning(f"_try_live_language_change failed: {e}")
+
+    def _ask_language(self, locale):
+        """Show ``locale`` and save it, once the event under way is over: the editor still sets the row, and the panel
+        cannot take its new words meanwhile."""
+        from qgis.PyQt.QtCore import QTimer
+        self._language_change_pending = True
+        self._pending_locale = locale
+        QTimer.singleShot(0, self._deferred_language_apply)
+
+    def _chosen_language(self):
+        """The language of the configuration in use (« auto »: the one of QGIS), None when it holds none."""
+        app = (getattr(self.dockwidget, 'CONFIG_DATA', None) or {}).get('APP')
+        lang = (app.get('DOCKWIDGET') or {}).get('LANGUAGE') if isinstance(app, dict) else None
+        return lang.get('value') if isinstance(lang, dict) else lang
 
     def _deferred_language_apply(self):
         """Apply language change: reload translator, retranslate UI, save to disk.
@@ -329,6 +346,7 @@ class ConfigModelManager:
                 'CONFIG_JSON_PATH', dw.plugin_dir + '/config/config.json'
             )
             atomic_json_write(config_path, self._sanitize_for_json(dw.CONFIG_DATA), indent=4)
+            self._sync_common()
         except Exception as e:
             logger.error(f"Error reloading configuration model: {e}")
 
@@ -367,12 +385,16 @@ class ConfigModelManager:
                     raise RuntimeError(f"{path} is not in the configuration tree")
                 if path in missing:
                     self.data_changed_configuration_model(item)  # already holds its value: run the handlers
+                    if path == 'APP.DOCKWIDGET.LANGUAGE':
+                        self._ask_language(value)  # the configuration holds it as well: it would pass for no change
                 else:
                     self._edit_leaf(item, value)  # itemChanged: the handlers of an edit in the tree
                 applied.append(path)
             return applied
         except Exception as exc:  # all or none: the configuration in use goes back to what it was
             logger.warning(f"Settings of the agent not applied: {exc}")
+            if 'APP.DOCKWIDGET.LANGUAGE' in values:
+                self._pending_locale = None  # it goes back with the rest: not applied at the next tick
             kinds_before, targets_before = self._layer_kind_flags(), self._target_option_flags()
             dw.CONFIG_DATA.clear()
             dw.CONFIG_DATA.update(saved)
@@ -813,6 +835,13 @@ class ConfigModelManager:
                 dw.config_view.note_rows()
             except Exception as e:
                 logger.debug(f"Extensions not noted in the tree: {e}")
+
+            # The settings most people look for, over the tree, in the words of the setup (audit of 23/12/2026, A8)
+            try:
+                from ..widgets import common_settings
+                common_settings.install(dw, dw.CONFIGURATION.layout())
+            except Exception as e:
+                logger.warning(f"Common settings not shown over the tree: {e}")
 
             # Connect signal using centralized method
             self.connect_config_model_signal()
