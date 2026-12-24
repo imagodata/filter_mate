@@ -139,7 +139,8 @@ def test_its_button_opens_the_options_of_processing_and_closes_it(processing):
     clicked(False)
     assert iface.options == [("main", note.OPTIONS_PAGE)] and how == ()
     # read, the note goes by the slot of its item, queued: after the click, never inside it
-    assert closes == item.dismiss and len(queued) == 1 and iface.bar.popped == []
+    from qgis.PyQt.QtCore import Qt
+    assert closes == item.dismiss and queued == (Qt.ConnectionType.QueuedConnection,) and iface.bar.popped == []
 
 
 def test_the_slot_of_its_button_holds_neither_its_item_nor_the_bar(processing):
@@ -154,8 +155,9 @@ def test_the_slot_of_its_button_holds_neither_its_item_nor_the_bar(processing):
     (clicked, _how), _closes = button.slots
     held = [cell.cell_contents for cell in clicked.__closure__ or ()]
     assert held == [iface]  # what opens the options, nothing of the note
-    assert not any(value is item or value is iface.bar or value is button
-                   for value in list(held) + list(vars(clicked).values()))
+    kept = (list(held) + list(vars(clicked).values()) + list(clicked.__defaults__ or ())
+            + list((clicked.__kwdefaults__ or {}).values()))  # a default of an argument holds as a cell does
+    assert not any(value is item or value is iface.bar or value is button for value in kept)
 
 
 def test_an_item_without_the_slot_that_closes_it_is_still_shown(processing):
