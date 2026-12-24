@@ -16,7 +16,10 @@ merged into one): one line for each place, the last offer taking the place of th
 
 The line stands at the bottom of what shows of the host: a page that scrolls in an area keeps it at the foot of the
 area, over the foot of a panel (``PanelFooter``) when that one shows, and right of its margin of actions
-(``ActionMargin``), whose buttons float over the panel and stay in sight. It goes after ``seconds`` (the time stops
+(``ActionMargin``), whose buttons float over the panel and stay in sight. A host laid out in a column keeps a room of
+its height under its last widget while the line shows, as the foot of a panel does: « 3 panels added · Undo » covered
+the last widget of the first panel until it was closed (audit of 23/12/2026, B4). The line then stands in a margin of
+its own; over a page scrolled elsewhere it still floats at the foot of what shows, and the end of the page is clear. It goes after ``seconds`` (the time stops
 while the mouse is over it), by its cross, once used, and when its host closes, or stays hidden (a dock laid out again
 hides and shows its pages: that keeps the line). ``dismiss_undo(host)`` takes it away earlier. ``line.gone`` says it
 went: what would change what ``undo`` puts back waits for it (the pass of two panels merged that filter directly).
@@ -27,13 +30,16 @@ import logging
 from typing import Any, Callable, Optional
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QAbstractScrollArea, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget
+from qgis.PyQt.QtWidgets import (
+    QAbstractScrollArea, QBoxLayout, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QWidget,
+)
 
 from .panel_footer import FOOTER_NAME
 
 logger = logging.getLogger("FilterMate")
 
 LINE_NAME = "frame_undo_line"
+ROOM_NAME = "widget_undo_line_room"  # its place under the last widget of its host, while it shows
 SECONDS = 8.0  # to read a line and reach its button
 SAID_SECONDS = 5.0  # a refusal, in its place
 BACK_SECONDS = 3.0  # left once the mouse leaves it
@@ -79,6 +85,7 @@ class UndoLine(QFrame):
         self._viewport: Any = None
         self._footer: Any = None
         self._actions: Any = None
+        self._room: Any = None  # its place in the column of its host (``_reserve``)
         self.label = QLabel(text, self)
         self.label.setObjectName("label_undo_line")
         self.label.setTextFormat(Qt.TextFormat.PlainText)
@@ -157,6 +164,7 @@ class UndoLine(QFrame):
                 except RuntimeError:  # it went first
                     pass
         self._viewport = self._footer = self._actions = None
+        self._free(host)
         try:
             self.hide()
             self.deleteLater()
@@ -180,6 +188,7 @@ class UndoLine(QFrame):
             layout = self.layout()
             height = layout.totalHeightForWidth(width) if layout.hasHeightForWidth() else layout.totalSizeHint().height()
             height = max(height, self.button.sizeHint().height() + 8)
+            self._reserve(footer, height + MARGIN)
             bottom = host.height()
             if viewport is not None:  # a page taller than its area: the foot of the area, where it scrolled to
                 bottom = min(bottom, viewport.height() - host.y())
@@ -188,6 +197,36 @@ class UndoLine(QFrame):
             self.setGeometry(left, max(0, bottom - height - MARGIN), width, height)
             self.raise_()
         except RuntimeError:  # the host or its area goes away
+            pass
+
+    def _reserve(self, footer: Any, height: int) -> None:
+        """A room ``height`` high under the last widget of a host laid out in a column, above the room of the foot of
+        its panel: the line stands there, over none of what the host shows. Another host is left as it is."""
+        layout = self._host.layout()
+        if not isinstance(layout, QBoxLayout) or layout.direction() != QBoxLayout.Direction.TopToBottom:
+            return
+        if self._room is None:
+            self._room = QWidget(self._host)
+            self._room.setObjectName(ROOM_NAME)
+            below = getattr(footer, "room", None)
+            at = layout.indexOf(below) if below is not None else -1
+            layout.insertWidget(at, self._room)  # -1: at the end
+        if self._room.minimumHeight() != height or self._room.maximumHeight() != height:
+            self._room.setFixedHeight(height)
+
+    def _free(self, host: Any) -> None:
+        """Its room given back to the host: what it shows takes its place again."""
+        room, self._room = self._room, None
+        if room is None:
+            return
+        try:
+            layout = host.layout() if host is not None else None
+            if layout is not None:
+                layout.removeWidget(room)
+            room.hide()
+            room.setParent(None)  # out of its host at once: nothing finds it while it waits to be deleted
+            room.deleteLater()
+        except RuntimeError:  # deleted with its host
             pass
 
     def _watch(self) -> Any:
