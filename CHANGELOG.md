@@ -26,6 +26,10 @@ All notable changes to FilterMate will be documented in this file.
   no setting of QGIS is written: the first time the panel opens while Processing is set to « Skip (ignore) features
   with invalid geometries », one message of the bar of QGIS says they are left out of what FilterMate exports, with
   a button that opens the options of Processing; never again after that.
+- A GeoPackage table of 100 000 rows or more whose first count ran out of its budget (a cold disk) is counted once
+  more a minute later, in the panels and in the layers to filter of FILTERING: it stayed without a number, out of the
+  band and the map of the panels, for the whole session. A table a second try cannot count either gets one try only in
+  the next states of its file.
 - With « Filter directly », a widget changed in its place by its form or the settings of its tile asks the pass of
   its panel, as a widget moved or removed does: at the end of the session, the panel takes back the condition the
   widget wrote as it was and writes the new one. Before, the old condition stayed on the layers until the next choice.

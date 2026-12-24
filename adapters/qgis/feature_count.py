@@ -38,7 +38,8 @@ without ``gpkg_ogr_contents``: that count is ``MAX(fid) - MIN(fid) + 1``, more
 than the features when fids have holes (deleted features), so the table is
 counted (``SELECT COUNT(*)``, read only, within a budget of its own,
 ``TABLE_BUDGET``: the statement is interrupted past it) and there is no number past it; a count that failed is
-remembered while the file is as it is, so that a cold table does not freeze the interface at every call. A table being
+remembered while the file is as it is, so that a cold table does not freeze the interface at every call, and tried
+once more ``RETRY_AFTER`` seconds later (a disk cold at the first count is warm by then). A table being
 edited keeps the count of QGIS, which holds the edit buffer. A subset QGIS may run as a query of its
 own (starting with SELECT or WITH), made of several queries (UNION,
 INTERSECT, EXCEPT: what it reads depends on the columns asked) or drawn at
@@ -124,7 +125,21 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
     return count
 
 
-_FAILED = object()  # in the cache: this table was tried in this state of its file and could not be counted
+RETRY_AFTER = 60.0  # seconds after which a table whose first count failed is counted once more
+# The tables a second try could not count either, (path, table, index): too big for the budget even on a warm disk,
+# they get no second try in the next states of their file (QGIS writes the file when a filter is set on it)
+_SLOW: 'OrderedDict[tuple, None]' = OrderedDict()
+
+
+class _Failed:
+    """In the cache: this table was tried ``tries`` times in this state of its file and could not be counted, the last
+    time at ``at`` (``_clock``)."""
+    __slots__ = ("at", "tries")
+
+    def __init__(self, at: float, tries: int) -> None:
+        self.at, self.tries = at, tries
+
+
 _table_seconds = 0.0  # what counting whole tables has taken, for the callers that share one budget between layers
 
 
@@ -144,7 +159,8 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
     it is not a table this module reads (a layer of one geometry type out of a mixed table, QGIS counts it by
     reading); else the table is counted, within ``TABLE_BUDGET`` seconds of its own. A count that fails, or is cut
     by that budget, is remembered for the file as it is (a cold table of a million rows would otherwise freeze the
-    interface for the budget at every call): None until the file changes.
+    interface for the budget at every call): None until the file changes, but for one more try ``RETRY_AFTER`` seconds
+    after the first (a cold disk had the layer leave the band and the map of the panels for the whole session).
     """
     global _table_seconds
     try:
@@ -159,19 +175,36 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
         # sqlite3 opens OS files, not GDAL virtual files. Read these through their GDAL provider instead.
         return _read_count(path, table, index, '', TABLE_BUDGET)
     key = _cache_key(path, table, index, '')
+    failed = None
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
         found = _CACHE[key]
-        return count if found is _HAS_CONTENTS else None if found is _FAILED else found
+        if not isinstance(found, _Failed):
+            return count if found is _HAS_CONTENTS else found
+        if found.tries > 1 or _clock() - found.at < RETRY_AFTER:
+            return None
+        failed = found  # once more: the disk was cold, maybe
     started = _clock()
     try:
         counted = _count_rows(path, table, index, TABLE_BUDGET)
     finally:
         _table_seconds += _clock() - started
     if counted is _NOT_TRIED:
+        if failed is not None:  # the second try is spent all the same: not one at each call from now on
+            _CACHE[key] = _Failed(_clock(), failed.tries + 1)
         return None
+    where = (path, table, index)
+    if counted is None:
+        tries = failed.tries + 1 if failed is not None else 2 if where in _SLOW else 1
+        if tries > 1:
+            _SLOW[where] = None
+            _SLOW.move_to_end(where)
+            while len(_SLOW) > CACHE_SIZE:
+                _SLOW.popitem(last=False)
+    else:
+        _SLOW.pop(where, None)
     if key is not None:  # its row of counts too: the panels ask twice a second, not opening the file each time
-        _CACHE[key] = _FAILED if counted is None else counted
+        _CACHE[key] = _Failed(_clock(), tries) if counted is None else counted
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
     return count if counted is _HAS_CONTENTS else counted
