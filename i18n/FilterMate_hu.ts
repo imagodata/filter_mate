@@ -8792,6 +8792,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Nem olvasható ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Ez a mappa több mint {limit} elemet tartalmaz: egyik sem kerül beolvasásra.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>A(z) {file} fájlja nem követi a szabványt: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>A fejléce nem követi a szabványt: {}</translation>

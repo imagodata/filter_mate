@@ -8792,6 +8792,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>읽을 수 없습니다({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>이 폴더에는 항목이 {limit}개보다 많습니다. 아무것도 읽지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>파일 {file}이(가) 표준을 따르지 않습니다: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>헤더가 표준을 따르지 않습니다: {}</translation>

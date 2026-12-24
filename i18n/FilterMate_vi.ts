@@ -8792,6 +8792,16 @@ Bật máy chủ MCP?</translation>
         <translation>Không đọc được ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Thư mục này chứa hơn {limit} mục: không mục nào được đọc.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Tệp {file} của nó không theo chuẩn: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Phần đầu của nó không theo chuẩn: {}</translation>

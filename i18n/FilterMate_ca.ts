@@ -8792,6 +8792,16 @@ Vols activar el servidor MCP?</translation>
         <translation>No es pot llegir ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Aquesta carpeta conté més de {limit} elements: no se'n llegeix cap.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>El seu fitxer {file} no segueix l'estàndard: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>La seva capçalera no segueix l'estàndard: {}</translation>

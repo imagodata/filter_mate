@@ -8792,6 +8792,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>इसे पढ़ा नहीं जा सकता ({error})।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>इस फ़ोल्डर में {limit} से अधिक प्रविष्टियाँ हैं: कोई भी नहीं पढ़ी जाती।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>इसकी फ़ाइल {file} मानक के अनुसार नहीं है: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>इसका शीर्षक मानक के अनुसार नहीं है: {}</translation>

@@ -8792,6 +8792,16 @@ De MCP-server inschakelen?</translation>
         <translation>Hij kan niet worden gelezen ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Deze map bevat meer dan {limit} items: geen enkel wordt gelezen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Het bestand {file} volgt de standaard niet: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>De kop volgt de standaard niet: {}</translation>

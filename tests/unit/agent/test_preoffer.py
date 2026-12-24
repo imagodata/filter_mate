@@ -443,6 +443,58 @@ def test_the_cadastre_and_its_parcels_bring_the_service_and_its_skill(text):
 
 
 @pytest.mark.parametrize("text", [
+    "Ajoute un jeu de données des arbres de Paris depuis data.gouv",
+    "Charge une scène Landsat de Toulouse",
+    "Affiche les images satellite de Lyon",
+    "Ajoute l'orthophoto de Toulouse",
+    "Add the elevation of Grenoble",
+    "Ajoute la population de Toulouse",
+    "Add worldpop population of Nairobi",
+    "Ajoute les départements de France",
+    "Je veux les parcelles cadastrales de Blagnac",
+    "Trouve les parcelles de Blagnac",
+])
+def test_what_an_official_source_holds_joins_its_skill_not_the_tags_of_openstreetmap(text):
+    """Review of the skills cut in two: one alone is joined, that of OpenStreetMap was for all of these."""
+    assert decide(text).skills == ("open-data",), text
+
+
+def test_what_a_place_holds_joins_the_skill_of_openstreetmap():
+    for text in ("Ajoute les bâtiments de Toulouse", "Ajoute les arrêts de bus de Lyon depuis OpenStreetMap",
+                 "Add the restaurants of Nairobi"):
+        assert decide(text).skills == ("openstreetmap",), text
+
+
+MIXED = po.Facts(kinds=frozenset({"vector", "raster"}), layers=5, sources=frozenset({"ign_wfs"}), posture="act")
+
+
+@pytest.mark.parametrize("text", [
+    "Ajoute un curseur sur le MNT",
+    "Crée un panneau avec un curseur sur le MNT",
+    "J'ai un raster dans le projet.\nAjoute un widget pour choisir ses valeurs",
+    "J'ai un MNT dans le projet. Ajoute un curseur pour l'altitude",
+    "Ajoute un widget pour cliquer un objet sur la photo aérienne",
+    "Ajoute un widget sur l'image satellite",
+    "Add a widget with the statistical summary of the income",
+])
+def test_a_widget_of_a_raster_or_a_photo_joins_the_skill_that_says_them(text):
+    assert decide(text, MIXED).skills == ("panel-widgets",), text
+
+
+@pytest.mark.parametrize("text, skills", [
+    ("Crée un panneau pour explorer les communes par population, avec l'orthophoto en fond", ("modules",)),
+    ("Crée un panneau pour les communes avec l'orthophoto en fond", ("modules",)),
+    ("Create a panel to filter my buildings by height, the DEM stays under it", ("modules",)),
+    ("Add a widget for the quartile of income and a chart of communes", ("modules",)),
+    ("Trouve où poser un panneau solaire d'après le MNT", ()),
+    ("Find where a solar panel fits on the DEM", ()),
+])
+def test_a_raster_named_beside_a_panel_is_not_what_its_widgets_read(text, skills):
+    """Second review: a raster named anywhere took the place of the skill of the panels."""
+    assert decide(text, MIXED).skills == skills, text
+
+
+@pytest.mark.parametrize("text", [
     "Mets la couche des parcelles sous celle des routes.",
     "Affiche les parcelles de plus de 500 m2 en rouge.",
     "Montre les parcelles de la couche PCI qui touchent la route.",

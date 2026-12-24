@@ -8792,6 +8792,16 @@ Turn the MCP server on?</source>
         <translation>Δεν μπορεί να διαβαστεί ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Αυτός ο φάκελος περιέχει περισσότερα από {limit} στοιχεία: δεν διαβάζεται κανένα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Το αρχείο του {file} δεν ακολουθεί το πρότυπο: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Η κεφαλίδα του δεν ακολουθεί το πρότυπο: {}</translation>

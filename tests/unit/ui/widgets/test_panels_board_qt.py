@@ -483,6 +483,36 @@ def test_a_figure_whose_control_went_before_the_page_followed_its_panel_is_left_
     assert board._groups == [] and not any(name.startswith("m2.") for name in board.sizes())
 
 
+def test_a_widget_new_on_a_page_the_user_set_takes_the_rows_it_asks_for(boarded):
+    """Second review of the lot: it took those of the automatic page, where a list ends with its panel."""
+    kinds_of = [("a", [("a.p", "pick"), ("a.v", "values"), ("a.c", "chart")]), ("b", [("b.w", "pick")]),
+                ("c", [("c.w", "pick")])]
+    automatic = grid.arranged(kinds_of, sizes={"a.v": (3, 5), "a.c": (6, 20)})
+    assert automatic["a.v"][3] == 20
+    kept = {name: cell for name, cell in automatic.items() if name != "a.v"}
+    page = boarded.board._kept(kept, automatic, kinds_of, {panel: 2 for panel in "abc"}, set(), {"a.v": 5})
+    assert page["a.v"][3] == 5
+
+
+def test_a_double_click_on_an_edge_gives_the_automatic_width_of_the_page_as_wide_as_it_is_now(boarded):
+    """Second review of the lot: on a page the user set, that of the width the window had before."""
+    board, window, tab = boarded.board, boarded.window, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", "Count %d" % number, field=""), card="In figures")
+                      for number in (1, 2, 3)]
+    tab.set_module(module)
+    window.resize(1300, 800)
+    _flush()
+    _edit(boarded)
+    window.set_grid(grid.written(grid.sized(board._cells, "m2.w1", 5, 6)), by_user=True)
+    _flush()
+    assert board._auto_cells["m2.w1"][2] == 3 and board._cells["m2.w1"][2] == 5
+    window.resize(1800, 800)
+    _flush()
+    board.automatic_size("m2.w1", 1)
+    assert board._cells["m2.w1"][2] == grid.FIGURE_BESIDE == 2
+
+
 def test_the_map_shown_on_a_page_the_user_set_cuts_no_head(boarded):
     """Review of the lot: a head that began at the fourth column was left two columns beside the map, away from its
     widgets. The map then takes the whole width, over a page that stays as it was set."""
@@ -492,14 +522,14 @@ def test_the_map_shown_on_a_page_the_user_set_cuts_no_head(boarded):
             "b.v": (8, 2, 4, 6)}
     automatic = grid.arranged(kinds_of, True)
     heads = {"a": 2, "b": 2}
-    page = board._kept(kept, automatic, kinds_of, heads, set())
+    page = board._kept(kept, automatic, kinds_of, heads, set(), {})
     high = grid.size_of(grid.MAP)[1]
     assert page.pop(grid.MAP) == (0, 0, grid.COLUMNS, high)
     assert page == {name: (x, y + high, wide, rows) for name, (x, y, wide, rows) in kept.items()}
     # A head as wide as the page is only narrower beside it: the map at the top right
     whole = {"head:a": (0, 0, 12, 2), "a.w": (0, 2, 4, 6), "head:b": (0, 8, 12, 2), "b.w": (0, 10, 4, 6),
              "b.v": (4, 10, 4, 6)}
-    page = board._kept(whole, automatic, kinds_of, heads, set())
+    page = board._kept(whole, automatic, kinds_of, heads, set(), {})
     assert page[grid.MAP] == (6, 0, 6, high) and page["head:a"] == (0, 0, 6, 2) and page["head:b"][2] == 6
     assert all(page[grid.head_of(panel)][2] >= grid.least_of(grid.HEAD)[0] for panel in heads)
 

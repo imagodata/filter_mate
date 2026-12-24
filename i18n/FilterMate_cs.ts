@@ -8792,6 +8792,16 @@ Zapnout server MCP?</translation>
         <translation>Nelze ho přečíst ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Tato složka obsahuje více než {limit} položek: žádná se nečte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Jeho soubor {file} neodpovídá standardu: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Jeho hlavička neodpovídá standardu: {}</translation>

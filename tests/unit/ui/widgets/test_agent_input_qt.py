@@ -226,6 +226,35 @@ def test_a_lone_slash_lists_the_skills_under_their_families_and_never_chooses_a_
     panel.close()
 
 
+def test_the_arrows_and_the_pages_of_the_list_never_stop_on_a_heading_nor_on_nothing():
+    """Second review of the lot: Down on the last skill chose nothing, then the heading at the top, and Return then
+    inserted the first skill."""
+    panel = _panel()
+    panel.input.commands = ()
+    names = ['a%02d' % number for number in range(40)]
+    panel.input.skill_rows = lambda: [('/%s — Skill' % name, name) for name in names]
+    panel.input.skill_family = lambda name: "Family %d" % (names.index(name) // 5)
+    panel.input.setFocus()
+    QtTest.QTest.keyClicks(panel.input, '/')
+    _run()
+    popup = panel.input.completer.popup()
+
+    def chosen(key):
+        QtTest.QTest.keyClick(popup, key)
+        return popup.currentIndex().data()
+
+    assert chosen(Qt.Key_Up) == '/a39 — Skill' and chosen(Qt.Key_Down) == '/a00 — Skill'
+    seen = [chosen(Qt.Key_Down) for _ in range(39)]
+    assert seen == ['/%s — Skill' % name for name in names[1:]]
+    page = panel.input.MOST_SKILLS - 1
+    assert chosen(Qt.Key_PageUp) == '/%s — Skill' % names[39 - page]
+    assert [chosen(Qt.Key_PageUp) for _ in range(6)][-1] == '/a00 — Skill'
+    assert [chosen(Qt.Key_PageDown) for _ in range(6)][-1] == '/a39 — Skill'
+    QtTest.QTest.keyClick(popup, Qt.Key_Return)
+    assert panel.input.text() == '/a39 '
+    panel.close()
+
+
 def test_letters_after_the_slash_find_a_word_of_a_title_without_headings():
     panel = _panel()
     panel.input.commands = ()

@@ -8792,6 +8792,16 @@ Aktifkan server MCP?</translation>
         <translation>Tidak dapat dibaca ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Folder ini berisi lebih dari {limit} entri: tidak ada yang dibaca.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Berkasnya {file} tidak mengikuti standar: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Kepalanya tidak mengikuti standar: {}</translation>

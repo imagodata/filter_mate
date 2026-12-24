@@ -8792,6 +8792,16 @@ Turn the MCP server on?</source>
         <translation>อ่านไม่ได้ ({error})</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>โฟลเดอร์นี้มีมากกว่า {limit} รายการ: ไม่มีรายการใดถูกอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>ไฟล์ {file} ไม่เป็นไปตามมาตรฐาน: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>ส่วนหัวไม่เป็นไปตามมาตรฐาน: {}</translation>

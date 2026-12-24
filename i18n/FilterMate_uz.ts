@@ -8792,6 +8792,16 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Uni o‘qib bo‘lmaydi ({error}).</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Bu jildda {limit} tadan ortiq element bor: hech biri o‘qilmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Uning {file} fayli standartga mos emas: {why}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
         <source>Its header does not follow the standard: {}</source>
         <translation>Uning sarlavhasi standartga mos emas: {}</translation>

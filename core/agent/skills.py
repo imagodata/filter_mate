@@ -120,9 +120,10 @@ def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int
 
 # Why a skill is left out, for a screen to say it in the language of the user (ui/controllers/agent_skill_names.py);
 # HEADER is any other fault of the standard, whose words are the message itself.
-HEADER, TOO_LONG, TOO_BIG, LATER, OTHER_NAME, TAKEN, IN_PROFILE, KEPT_NAME, LINK, HIDDEN, TOO_MANY, UNREADABLE = (
+(HEADER, TOO_LONG, TOO_BIG, LATER, OTHER_NAME, TAKEN, IN_PROFILE, KEPT_NAME, LINK, HIDDEN, TOO_MANY, UNREADABLE, FULL,
+ RESOURCES) = (
     "header", "too_long", "too_big", "later", "other_name", "taken", "in_profile", "kept_name", "link", "hidden",
-    "too_many", "unreadable")
+    "too_many", "unreadable", "full", "resources")
 
 
 class SkillError(ValueError):
@@ -461,7 +462,7 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
         return found
     if entries is None:
         if errors is not None:
-            errors.append(LeftOut(safe_name(folder.name), f"more than {MAX_ENTRIES} entries, not read", TOO_MANY, trust,
+            errors.append(LeftOut(safe_name(folder.name), f"more than {MAX_ENTRIES} entries, not read", FULL, trust,
                                   limit=MAX_ENTRIES))
         return found
     for entry in entries:
@@ -490,7 +491,7 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
                 try:
                     resources = skill_resources.parse(manifest)
                 except ValueError as exc:
-                    raise SkillError(str(exc)) from None
+                    raise SkillError(str(exc), RESOURCES) from None
                 displayed = skill_resources.shown(resources)
                 if hidden_character(displayed):
                     raise SkillError("requirements.json contains a character that does not show", HIDDEN,
