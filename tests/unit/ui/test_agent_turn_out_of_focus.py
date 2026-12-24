@@ -617,7 +617,8 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
     modules = {".core": {}, ".core.modules": {},
                ".core.modules.model": {"history_key": lambda module_id: "filtermate_module:" + module_id},
                ".core.services": {}, ".core.services.cross_filter_service": {
-                   "get_cross_filter_service": lambda: types.SimpleNamespace(history=cross)}}
+                   "get_cross_filter_service": lambda: types.SimpleNamespace(history=cross)},
+               ".infrastructure": {}, ".infrastructure.wording": {"labelled": labelled}}
     for suffix, names in modules.items():
         module = types.ModuleType(_PKG + suffix)
         module.__path__ = []
@@ -829,7 +830,8 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
                            label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
-                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS)
+                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)
     focus = world.history.focus()
     namespace["_show_tips"](world.history, focus)
     tip = shown[0].split("\n")
@@ -1095,7 +1097,8 @@ def test_with_agent_open_the_tooltip_says_the_go_back_comes_first_only_when_it_d
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
                            label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
-                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS)
+                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)
     focus = world.history.focus()
     assert focus.undo == (api.undo[-1],)
     namespace["_show_tips"](world.history, focus)
@@ -1506,7 +1509,8 @@ def test_the_tooltips_say_the_whole_click_on_unfilter_a_panel_took_a_part_of(api
                       UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                       REDO_BUTTON="pushButton_action_redo_filter", button_tip=_tips().button_tip, label_of=label_of,
                       went_back=went_back, of_panels=of_panels, together=together,
-                      of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS)["_show_tips"]
+                      of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)["_show_tips"]
     show(world.history, world.history.focus())
     assert shown[0].split("\n")[0] == "Undo: Places: Unfilter Roads · Unfilter: Towns (Ctrl+Z)"
     said_with, world.dock._fm_modules.said_with = world.dock._fm_modules.said_with, MagicMock(side_effect=RuntimeError)

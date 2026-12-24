@@ -1017,7 +1017,7 @@ class HistoryController(QObject):
             self._say(labelled(label, text) if label else text)
             self._after_change()
             return True
-        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels))
+        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels, labelled))
         if skipped:
             text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(skipped))
         self._say(text, warning=bool(skipped))
@@ -1158,7 +1158,7 @@ class HistoryController(QObject):
             back = (getattr(refs[0], "went_back_before", "") if refs and focus.history_of(undo) == KIND_AGENT
                     and went_back(refs[0]) else None)
             try:
-                label = (together(self._click_words(refs, undo)) if of_panels(refs) or of_unfilter(refs)
+                label = (together(self._click_words(refs, undo), labelled) if of_panels(refs) or of_unfilter(refs)
                          else label_of(refs[0]) if refs else "")
                 button.setToolTip(button_tip(undo, label, focus.history_of(undo),
                                              focus.undo_left if undo else focus.redo_left, focus.source_of(undo),

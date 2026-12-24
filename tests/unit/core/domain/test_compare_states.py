@@ -273,3 +273,29 @@ def test_the_labels_of_one_click_are_said_together():
     assert together(["Places: Port", "Places: Café"]) == "Places: Port, Café"
     assert together(["Places: Port", "Visits: Done", "Places: Port"]) == "Places: Port · Visits: Done"
     assert together(["Places"]) == "Places" and together([]) == "" and together([""]) == ""
+
+
+@pytest.mark.parametrize("pattern", ["{label}\u00a0: {text}", "{label}\uff1a{text}", "{label}\u1366 {text}",
+                                     "\u00ab {label} \u00bb, {text}.", "{label}: {text}"])
+def test_they_are_read_back_the_way_the_language_joined_them(pattern):
+    """A title and what it says are joined by a sentence of the catalogue (``wording.labelled``): read by ": " alone,
+    the two steps of a duo stayed two labels in Chinese, « Places：Port · Places：Café » (review of 24/12/2026)."""
+    from core.domain.compare_states import together
+
+    def joined(label, text):
+        return pattern.format(label=label, text=text)
+    said = together([joined("Places", "Port"), joined("Places", "Café"), joined("Visits", "Done")], joined)
+    assert said == joined("Places", "Port, Café") + " · " + joined("Visits", "Done")
+    assert together([joined("Places", "Port"), "Places: Café", "Alone"], joined) == (
+        joined("Places", "Port, Café") + " · Alone")  # one written the plain way is read too
+    assert together(["Places", ""], joined) == "Places"
+
+
+def test_a_sentence_that_writes_the_text_first_or_cannot_be_filled_is_not_read_back():
+    from core.domain.compare_states import together
+    backwards = together(["Port (Places)", "Café (Places)"], lambda label, text: f"{text} ({label})")
+    assert backwards == "Port (Places) · Café (Places)"
+
+    def broken(label, text):
+        raise KeyError(label)
+    assert together(["Places: Port", "Places: Café"], broken) == "Places: Port, Café"  # the plain way
