@@ -5727,7 +5727,11 @@ class AgentChatController(QObject):
         if not isinstance(data.get("feature_count"), int) or data["feature_count"] < 0:
             return ""
         total = data.get("total_count")
-        return f"{data['feature_count']:,} / {total:,}" if isinstance(total, int) and total >= 0 else f"{data['feature_count']:,}"
+
+        def said(key: str) -> str:  # « ≈ » before what PostgreSQL only estimates (tool_executor._estimates_said)
+            return f"{'≈ ' if data.get(key + '_estimated') is True else ''}{data[key]:,}"
+        return f"{said('feature_count')} / {said('total_count')}" if isinstance(total, int) and total >= 0 \
+            else said("feature_count")
 
     def confirm_many(self, calls, title: str = "") -> bool:
         """One question for several actions of a turn (or of a recipe): all of them, or none."""

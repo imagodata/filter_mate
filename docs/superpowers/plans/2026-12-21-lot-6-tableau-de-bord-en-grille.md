@@ -767,6 +767,18 @@ l'archive validée, fusionnées au fur et à mesure.
   autopilot) : un entier marqué plutôt qu'un drapeau à côté de chaque nombre ; un GeoPackage compté ou sans nombre
   plutôt que « ≈ » devant `MAX(fid) - MIN(fid) + 1` ; un `reltuples` 0 sans nombre partout, comme les panneaux, même
   si depuis PostgreSQL 14 il dit une table analysée et vide.
+- **#181** (ce que les relectures de la #163 avaient laissé, troisième partie : le « ≈ » dans ce que lit l'agent) :
+  JSON écrit un `Estimate` comme un nombre ; `tool_executor.bounded_json`, par où passe tout résultat d'outil, met
+  `"<clé>_estimated": true` à côté de toute clé finissant par `count` qui en tient un (`feature_count`, `count`…),
+  jamais par-dessus une clé du même nom posée par l'outil, sans copier un résultat qui n'en a pas, à 32 niveaux au
+  plus. Le résumé du projet écrit « ≈ 1200 features », la carte du chat après `apply_filter` « 12 / ≈ 1,200 », les
+  refus d'un graphique et d'un cartogramme « ≈ N » ; le repli `featureCount()` de `features_to_read` est marqué.
+  Aucune description d'outil, aucun skill, aucune consigne ne change (l'archive `--cloud` passe sans réexport des
+  textes). Aucune chaîne nouvelle à traduire. Une relecture Opus : la clé posée par l'outil écrasée, une copie de
+  chaque résultat, la profondeur, la branche morte de `project_summary` corrigés ; le reste ci-dessous. **À confirmer
+  par Simon** (pris par défaut en autopilot) : une clé sœur `<clé>_estimated` plutôt qu'un texte « ≈ 1200 » à la
+  place du nombre (le modèle compare et additionne des nombres) ; l'API publique REST et MCP laissée (son contrat
+  pydantic changerait pour des clients extérieurs).
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -787,13 +799,12 @@ Suites encore à faire :
   et le formulaire ne demandent pas de passe ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
   plus ; `remove_widget` tire le panneau du préfixe de l'id ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
-- relevés par les relectures de la #163, laissés : l'agent et l'API publique écrivent encore une estimation sans « ≈ »
-  (le widget « count » de l'agent, `_cheap_count` ; la carte du chat après `apply_filter`, « 12 / 1,200 » ; ce que
-  lit le modèle : `project_summary._layer_line`, `introspection._vector_details`, `project_control._summary`, la
-  liste de `accessors/qgis.py`, où la marque se perd en JSON ; le message d'erreur de `public_api/charts.py`) ; Oracle
-  et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit). Faits par la #178 : la requête
-  filtrée lue trop tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour ; par la #180 : les cibles de
-  FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans `gpkg_ogr_contents`.
+- relevés par les relectures de la #163, laissés : l'API publique REST et MCP écrit encore une estimation sans « ≈ »
+  (contrat pydantic) ; Oracle et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit).
+  Faits par la #178 : la requête filtrée lue trop tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour ;
+  par la #180 : les cibles de FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans
+  `gpkg_ogr_contents` ; par la #181 : ce que lit le modèle (résultats d'outils, résumé du projet), la carte du chat,
+  les refus d'un graphique et d'un cartogramme.
 - relevés par les relectures de la #180, laissés : depuis PostgreSQL 14, un `reltuples` 0 dit une table analysée et
   vide, que les panneaux et les cibles laissent sans nombre (avant : « 0 shown ») ; un `reltuples` 0 suivi d'ajouts
   enregistrés donne « ≈ 3 » (QGIS ajoute les entités enregistrées à son compte) ; un GeoPackage en édition redit
@@ -835,6 +846,10 @@ Suites encore à faire :
   imbriqués ; invalider dans `need()` relancerait la page, qui se refait à chaque LayoutRequest d'un en-tête) ; le RTL
   changé à chaud sur plusieurs lignes ; le tiroir ouvert en édition rétrécit les en-têtes, dont la rangée peut alors
   gagner une ligne ; `_seen_now` rattrape toute exception en debug (une régression de `place` y serait muette).
+- relevés par les relectures de la #181, laissés : un `Estimate` posé seul dans une liste (sans clé) n'est pas marqué ;
+  le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
+  `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations
+  enregistrées avant la #181 n'ont pas la clé ; le serveur MCP autonome et l'API REST (voir la #163).
 
 ## Hors de ce lot
 

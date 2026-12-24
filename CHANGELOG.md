@@ -14,6 +14,11 @@ All notable changes to FilterMate will be documented in this file.
   disabled and reads « Connect to FilterMate Cloud to start ». On a project without a layer the layer chooser reads
   « Add a layer to the project to start », and the relation and the distance of FILTERING no longer stand alone under
   its cards before the band of EXPLORING is there.
+- The agent says « ≈ » of what PostgreSQL only estimates: the answers of its tools carry
+  `"feature_count_estimated": true` beside a count that is the `reltuples` of a table opened with estimated metadata
+  (JSON writes the number alone), the summary of the project writes « ≈ 1200 features », the card of the chat
+  « 12 / ≈ 1,200 », and the refusals of a chart or a cartogram « shows ≈ N features ». No description of a tool, no
+  skill and no instruction changes.
 - « ≈ » in front of what PostgreSQL estimates in the layers to filter of FILTERING too (« ≈ 1 200 shown »,
   « ≈ 1 200 → 12 », « ≈ 1 212 kept »), in the band and the list of the layers to export and in the message after
   Unfilter or Reset: the

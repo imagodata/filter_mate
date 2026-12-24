@@ -102,6 +102,14 @@ def test_what_postgresql_cannot_estimate_is_no_number(counts, estimate, modified
     assert found == said and (found is None or isinstance(found, counts.Estimate))
 
 
+def test_the_guess_of_the_planner_read_for_a_limit_is_marked_an_estimate(counts):
+    """``features_to_read`` falls back on ``featureCount()`` when the filter is not read in time: for a table with
+    estimated metadata, the guess of the planner, said « ≈ » in the messages of the charts (23/12/2026)."""
+    found = counts.features_to_read(_Layer(_SPATIAL, estimate=40), 0)
+    assert found == 40 and isinstance(found, counts.Estimate)
+    assert type(counts.features_to_read(_Layer(_SPATIAL, estimated=False, estimate=40), 0)) is int
+
+
 def test_estimatedmetadata_is_read_whatever_its_case_and_quotes(counts):
     assert counts._estimated_postgres(_Layer(_SPATIAL))
     for written in ("estimatedmetadata='true'", "EstimatedMetadata=TRUE", "estimatedmetadata='1'"):
