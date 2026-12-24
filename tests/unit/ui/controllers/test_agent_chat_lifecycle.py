@@ -511,6 +511,36 @@ def test_push_preserves_a_different_draft(ctrl_module, controller):
     controller.panel.clear_input.assert_not_called()
 
 
+def test_a_message_sent_while_the_passes_of_a_turn_end_goes_next(ctrl_module, controller):
+    """The answer is in and the request waits for the passes of the panels its calls asked (24/12/2026): it takes no
+    message more, which waits in the queue for its end instead of being refused with the draft kept."""
+    engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = "and the rivers"
+    controller._on_send("original request")
+    engine._settling = lambda: None  # as ChatEngine._finish leaves it while the passes run
+    assert controller._on_push("and the rivers")
+    controller.panel.queue_message.assert_called_once_with("and the rivers", controller._request_posture, first=False)
+    controller.panel.clear_input.assert_called_once()
+    controller.panel.add_user.assert_called_once_with("original request")  # not shown before it goes
+    assert len(transport.starts) == 1 and controller._last_request == "original request"
+
+
+def test_a_mode_picked_while_the_passes_of_a_turn_end_is_for_the_next_request(ctrl_module, controller):
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("original request")
+    was = controller._request_posture
+    other = next(name for name in ("respond", "act") if name != was)
+    controller.panel.set_running_posture.reset_mock()
+    engine._settling = lambda: None
+    controller._on_posture_changed(other)
+    assert controller._posture == other and controller._request_posture == was
+    controller.panel.set_running_posture.assert_not_called()
+    engine._settling = None  # the request still runs: it takes the mode, as before
+    controller._on_posture_changed(other)
+    assert controller._request_posture == other
+
+
 def test_push_while_idle_starts_a_regular_exchange(ctrl_module, controller):
     engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""

@@ -32,7 +32,8 @@ from qgis.PyQt.QtWidgets import QLabel, QPushButton, QToolButton
 import qgis.utils
 
 faulthandler.enable()
-faulthandler.dump_traceback_later(45, repeat=True)
+# Near the end of the time given only: written while the recipe runs, it brought QGIS 4.4 down (Python 3.13)
+faulthandler.dump_traceback_later(280)
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])

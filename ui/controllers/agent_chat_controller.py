@@ -4296,7 +4296,9 @@ class AgentChatController(QObject):
         self._mode = posture_to_mode(self._posture)
         write_posture(self._posture)
         engine = self._engine
-        if engine is not None and engine.busy and not self._abandoned and self._posture != self._request_posture:
+        settling = getattr(engine, "settling", False) is True  # its answer is in: the mode is for the next request
+        if (engine is not None and engine.busy and not settling and not self._abandoned
+                and self._posture != self._request_posture):
             self._set_request_posture(self._posture)
             self.panel.set_running_posture(self._request_posture)
             engine.update_context(self._level_part() + " Apply this mode to the rest of the current request. "
@@ -4388,6 +4390,12 @@ class AgentChatController(QObject):
             self.panel.set_status(_tr('Skill request queued; it will load before the next request.')
                                   if requested_skill(text) is not None else
                                   _tr("Message queued with the selected mode; the running request keeps its permissions."))
+            return True
+        if getattr(engine, "settling", False) is True:
+            # Its answer is in and the passes of its turn end (``ChatEngine.settling``): this one goes next, as a request
+            self.panel.queue_message(text, chosen, first=queued)
+            if not queued and self.panel.input.text().strip() == text.strip():
+                self.panel.clear_input()
             return True
         if not engine.push(text):
             return False

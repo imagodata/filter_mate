@@ -63,6 +63,14 @@ All notable changes to FilterMate will be documented in this file.
   when the switch of the buffer type is off. A layer whose switch is on keeps the segments it saved. Two families
   of PostgreSQL queries wrote `quad_segs=5` whatever the panel said (the table of a buffer by expression, the chain
   of EXISTS): they read the segments of the task.
+- The passes the agent asks of the panels that apply by themselves (« Filter directly ») wait for the end of its
+  request: a widget it removes, moves or splits off, a widget it changes in its place, « Filter directly » it turns
+  on. Started between two of its steps, a pass could refuse the next one (« Wait for the filtering operation… »),
+  and one its last step asked could end after the request was recorded, its Undo then leaving the panel and its
+  layers as that pass wrote them. The request now ends once its passes are over (one minute at most, and a request
+  stopped does not wait), its Undo takes them back with what asked them, and a message sent meanwhile goes next. A
+  widget it changes in its place now asks the pass of its panel (it asked none, and the condition of the widget as
+  it was stayed on the layers until the next choice). A pass the user asks still starts at once.
 - A filtered GeoPackage never says the count QGIS gives it, which can leave the filter out (the whole table said as
   what the filter keeps): when what it shows could not be read in time, the band of the panels and the map of the
   relations say the count made for its file as it is (by that reading, or by the layers to filter), else no number;
