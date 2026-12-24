@@ -106,6 +106,10 @@ class ModulesController(QObject):
         # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
         # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
         self._owed = set()
+        # The panels whose pass a call of the agent asked (``hold``): it waits in ``_auto`` for the end of the turn,
+        # whose record then holds it (``release_turn``, ``adapters/agent/turn_checkpoint.py``; Simon, 24/12/2026)
+        self._turn_held = set()
+        self._turn_open = False  # between ``begin_turn`` and ``release_turn``: only then is a pass held
         self._owed_run = None  # the panel whose pass under way was owed: asked again, it stays owed (``_pass_done``)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
@@ -667,6 +671,7 @@ class ModulesController(QObject):
             self._auto.pop(name, None)  # in the order asked
             self._auto[name] = lot
             self._owed.add(name)
+        self._let_go(released)
         if self._auto:
             self._auto_timer.start(0)
 
@@ -736,6 +741,8 @@ class ModulesController(QObject):
         self._deferred.clear()
         self._gone.clear()
         self._owed.clear()
+        self._turn_held.clear()
+        self._turn_open = False
         self._owed_run = None
         self._held.clear()
         self._held_picks.clear()
@@ -1333,12 +1340,11 @@ class ModulesController(QObject):
             return None
         return layer.id()
 
-    def save_widget(self, module_id, description, row_id="", worth=False, said=(), ask=True):
+    def save_widget(self, module_id, description, row_id="", worth=False, said=(), ask=True, hold=False):
         """The widget ``description`` saved in the panel ``module_id``, in the place of ``row_id`` when given (its
         form, the agent's set_widget): its id, place, size and what it chose stay as ``_prepared_widget`` keeps them.
         ``ask``: a widget changed in its place asks the pass of a panel that applies by itself (``ask_moved``);
-        set_widget of the agent asks none until its passes wait for the end of its turn (the next call of the turn
-        would be refused while one runs)."""
+        ``hold``: set_widget of the agent, whose pass waits for the end of its turn (``ask_moved``)."""
         modules, row = self._prepared_widget(module_id, description, row_id, worth, said)
         old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
@@ -1347,7 +1353,7 @@ class ModulesController(QObject):
             # itself takes back the condition it wrote and writes the new one, at the end of the session
             # (``ask_moved``). Asked nothing, the condition of the widget as it was stayed on the layers until the next
             # choice (review of #176). A name changed changes no condition: nothing is asked.
-            self.ask_after_save(modules, module_id)
+            self.ask_after_save(modules, module_id, hold=hold)
         was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
         if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
             self._margin.near_soon(module_id, cleared=True)
@@ -1490,6 +1496,7 @@ class ModulesController(QObject):
             self._tries.pop(name, None)
             self._auto[name] = lot
             self._auto_timer.start(0)
+        self._let_go(names)
         if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
         else:  # it filters by itself: what the other panels wait for is selected with its new choice
@@ -1570,6 +1577,7 @@ class ModulesController(QObject):
             return
         self._tries.pop(module_id, None)
         self._auto.setdefault(module_id, None)
+        self._let_go((module_id,))
         self._auto_timer.start(APPLY_DELAY_MS)
 
     def _auto_apply(self):
@@ -1579,8 +1587,8 @@ class ModulesController(QObject):
         for it to be free. Never during the editing session of the panel, nor for a panel whose choice is invalid,
         nor for what its layers already hold.
         """
-        if self._closed or self._loading or not self._auto:
-            return
+        if self._closed or self._loading or not any(name not in self._turn_held for name in self._auto):
+            return  # none, or only passes that wait for the end of a turn of the agent (``release_turn``)
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
@@ -1596,6 +1604,8 @@ class ModulesController(QObject):
                 return  # a pass started: the next ones when it is over
             if module_id not in self._auto:
                 continue  # dropped meanwhile: the follower of a pass refused at once (``_release``)
+            if module_id in self._turn_held:
+                continue  # asked by a call of the agent: at the end of its turn (``release_turn``)
             lot = self._auto.pop(module_id)
             owed = module_id in self._owed
             self._owed.discard(module_id)
@@ -1625,6 +1635,7 @@ class ModulesController(QObject):
                     self._auto.pop(name, None)
                     self._auto[name] = lot
                     self._following.add(name)
+                    self._turn_held.discard(name)  # with the pass it follows, even one the agent asked
             self._owed_run = module_id if owed else None  # asked again when not ready, it stays owed
             self.run(module_id, "filter", auto=True, lot=lot)
 
@@ -1663,7 +1674,7 @@ class ModulesController(QObject):
             return
         self.ask_moved(before, source.module_id(), target.module_id())
 
-    def ask_moved(self, before, *names):
+    def ask_moved(self, before, *names, hold=False):
         """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
         relations, the other half of a duo); ``before``: the panels just before the move. Those of them that apply by
         themselves and whose conditions the move changed take back what went away, then write it again where it went,
@@ -1679,7 +1690,11 @@ class ModulesController(QObject):
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
-        value changed in the session stays unapplied, as it would without the move (review of lot 6)."""
+        value changed in the session stays unapplied, as it would without the move (review of lot 6).
+
+        ``hold``: asked by a call of the agent, the pass waits for the end of its turn (``release_turn``): started in the
+        middle of it, it refused the next call (« Wait for the filtering operation… ») and ended after the record of the
+        turn, whose Undo then left the panel as changed by the user (decision of Simon of 24/12/2026)."""
         if self._closed or self._loading:
             return
         was = {module["id"]: module for module in before}
@@ -1710,13 +1725,54 @@ class ModulesController(QObject):
             self._tries.pop(name, None)
             self._owed.add(name)
         _queue(self._auto, asked, lambda _name: lot)
+        if hold and self._turn_open:
+            self._turn_held.update(asked)
+        else:
+            self._let_go(asked)
         self._auto_timer.start(APPLY_DELAY_MS)
 
-    def ask_after_save(self, before, module_id):
+    def _let_go(self, names):
+        """The user asks the passes of ``names``: at once, though a call of the agent asked them before (``hold``), with
+        those held that wait before them. The panel a widget left passes before the one it went to (``ask_moved``): a
+        choice in the second one alone made it pass first, and the condition moved was lost (review of 24/12/2026)."""
+        if self._turn_held.isdisjoint(names):
+            return
+        order = list(self._auto)
+        last = max((order.index(name) for name in names if name in self._auto), default=-1)
+        self._turn_held.difference_update(names, order[:last + 1])
+
+    def begin_turn(self):
+        """A turn of the agent opens (``TurnCheckpoint.begin``): the passes its calls ask (``hold``) wait for its end.
+        Out of one (a script, a bench that runs the tools alone), they start at once: nothing would let them go."""
+        self._turn_open = True
+
+    def release_turn(self, start=True):
+        """The turn of the agent is over: the passes its calls asked (``hold``) start now, in the order they were
+        asked, as one asked at the time. True when one waits for it (``passes_pending`` then says when they are over).
+        ``start`` False: its project closes, they go with it."""
+        self._turn_open = False
+        held, self._turn_held = self._turn_held, set()
+        held = {name for name in held if name in self._auto}
+        if not start:
+            for name in held:
+                del self._auto[name]
+                self._owed.discard(name)
+            return False
+        if held and not (self._closed or self._loading):
+            self._auto_timer.start(0)
+        return bool(held)
+
+    def passes_pending(self):
+        """A pass of a panel that applies by itself runs, or waits for its turn: the end of a turn of the agent waits
+        for those its calls asked (``adapters/agent/turn_checkpoint.py``)."""
+        return not (self._closed or self._loading) and (self._feedback is not None or any(
+            name not in self._turn_held for name in self._auto))
+
+    def ask_after_save(self, before, module_id, hold=False):
         """``ask_moved`` for a widget saved in its place: the save is done, so a pass that cannot be asked is only
         logged, never said as a save that failed (review: the form then kept a write already made as pending)."""
         try:
-            self.ask_moved(before, module_id)
+            self.ask_moved(before, module_id, hold=hold)
         except Exception:  # noqa: BLE001 - saved: the panel waits for its next choice, as before
             logger.warning("No pass asked for the panel %s after a widget saved", module_id, exc_info=True)
 
@@ -1814,6 +1870,7 @@ class ModulesController(QObject):
                 else:
                     self._auto[module["id"]] = None
                     self._owed.add(module["id"])
+                    self._let_go((module["id"],))
         if self._auto:
             self._auto_timer.start(APPLY_DELAY_MS)
         return created
@@ -2166,7 +2223,7 @@ class ModulesController(QObject):
     def can_set_direct(self):
         return not self._closed and not self._loading and not self._direct_refusal()
 
-    def set_direct(self, on, quiet=False):
+    def set_direct(self, on, quiet=False, hold=False):
         """« Filter directly » ticked or not, in the options of a panel or of EXPLORING and FILTERING (the mockup of
         2026-12-16): from now on each choice in every panel filters by itself, without the Filter button, and so does a
         choice in a panel made later or in EXPLORING; unticked, a choice selects on the map again and waits for Filter.
@@ -2176,7 +2233,8 @@ class ModulesController(QObject):
         or for Filter: nobody chose it there since (it may be the feature EXPLORING fell on). Unticked, the layers keep
         the filter they have. It took the place of « Apply automatically » of the bar of a layout session, that was the
         option of one panel. ``quiet``: an undo or a redo of a turn of the agent puts it back, and what waits keeps
-        waiting, no pass in the middle of it (``adapters/agent/turn_effects.py``).
+        waiting, no pass in the middle of it (``adapters/agent/turn_effects.py``). ``hold``: ticked by a call of the
+        agent, the passes of what waits start at the end of its turn (``ask_moved``, ``release_turn``).
 
         Raises:
             ModuleError: While a panel works or a layout is edited, or in a project that cannot be written.
@@ -2220,6 +2278,10 @@ class ModulesController(QObject):
                 self._tries.pop(name, None)
                 self._auto.pop(name, None)  # asked again, in this order
                 self._auto[name] = lot
+            if hold and self._turn_open:
+                self._turn_held.update(waiting)
+            else:
+                self._let_go(waiting)
             if waiting:
                 self._auto_timer.start(0)
         elif not on and not quiet:  # an undo puts back the selection of the map itself
@@ -2680,8 +2742,11 @@ class ModulesController(QObject):
             except RuntimeError:  # drawn again meanwhile
                 pass
         if canceled:
-            self._auto.clear()
-            self._owed.clear()
+            # Not those the agent asked, which wait for the end of its turn: the condition of a widget it removed
+            # would stay on the layers without a word
+            for name in [name for name in self._auto if name not in self._turn_held]:
+                del self._auto[name]
+            self._owed.intersection_update(self._auto)
             self._following.clear()
         elif failed:
             for name in self._following:  # the pass it followed did nothing: neither does its own
@@ -2692,6 +2757,7 @@ class ModulesController(QObject):
             del self._held_picks[module_id]
             if not canceled and module_id in self._tabs:
                 self._auto.setdefault(module_id, None)
+                self._let_go((module_id,))
         for module_id, rows in list(self._held.items()):  # those its own result did not take (``_apply_report``)
             del self._held[module_id]
             tab = self._tabs.get(module_id)
@@ -2764,6 +2830,7 @@ class ModulesController(QObject):
             if clicked:
                 tab.show_picks(clicked)
                 self._auto.setdefault(module_id, None)  # its pass follows (``_release``), unless it would write what is there
+                self._let_go((module_id,))
             if merged:
                 del self._held[module_id]
                 saved = next((item for item in modules if item["id"] == module_id), None)
@@ -2771,11 +2838,13 @@ class ModulesController(QObject):
                 if current.get("auto") and saved is not None and settings(saved) != settings(updated):
                     self._tries.pop(module_id, None)
                     self._auto[module_id] = lot  # its pass follows (``_release``)
+                    self._let_go((module_id,))
                 for module in modules:  # so does that of the panel it works with, whose card follows the choice
                     if (module.get("auto") and module["id"] != module_id
                             and any(item["id"] in followed for item in module["rows"])):
                         self._tries.pop(module["id"], None)
                         self._auto[module["id"]] = lot
+                        self._let_go((module["id"],))
         from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         linked = {reason: [name for name, why in report.skipped.items() if why == reason]

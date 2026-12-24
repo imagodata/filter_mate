@@ -550,8 +550,8 @@ def test_a_widget_renamed_by_its_form_asks_no_pass(formed):
 
 @pytest.mark.parametrize("ask", [True, False])
 def test_a_widget_changed_in_its_place_out_of_a_session_asks_the_pass_of_its_panel_at_once(formed, ask):
-    """``save_widget`` out of any session (a form retried); set_widget of the agent asks none (``ask``): its pass would
-    start between two calls of its turn, and refuse the next one."""
+    """``save_widget`` out of any session (a form retried); ``ask`` False asks none (set_widget of the agent asks its
+    pass now, held for the end of its turn: ``test_set_widget_of_the_agent_asks_its_pass_for_the_end_of_its_turn``)."""
     ctrl, state = formed.ctrl, formed.state
     row = ctrl.save_widget("m1", dict(kind="range", layer="Numbers", field="count"), "m1.w2", ask=ask)
     assert row["id"] == "m1.w2" and _range_of(state)["layer_id"] == "Numbers" and not ctrl._deferred
@@ -632,3 +632,168 @@ def test_a_pass_owed_before_the_session_stays_due_though_its_form_is_undone(form
     assert _range_of(state)["layer_id"] == "Zones"
     editor.finish()
     assert list(ctrl._auto) == ["m1"]
+
+
+# --- the passes a call of the agent asks, at the end of its turn (decision of Simon of 24/12/2026) -------------------
+
+def _removed_by_the_agent(applied, hold=True):
+    """The agent removes the range of m1 (``ModuleTools._ask_passes``): its panel takes back its condition."""
+    ctrl = applied.ctrl
+    before = ctrl.modules()
+    ctrl.save(model.without_row(ctrl.modules(), "m1.w2"))
+    assert _rows_of(applied.state, "m1") == ["stat"]
+    ctrl.ask_moved(before, "m1", hold=hold)
+
+
+def test_a_pass_a_call_of_the_agent_asks_waits_for_the_end_of_its_turn(applied):
+    """Started between two calls, it refused the next one (« Wait for the filtering operation… ») and ended after the
+    record of the turn, whose Undo left the panel as the pass wrote it."""
+    ctrl = applied.ctrl
+    ctrl.begin_turn()
+    _removed_by_the_agent(applied)
+    assert list(ctrl._auto) == ["m1"] and ctrl._turn_held == {"m1"}
+    ctrl._auto_apply()
+    assert not applied.ran and list(ctrl._auto) == ["m1"]
+    assert ctrl.passes_pending() is False  # none runs nor waits for its turn: the end of the turn lets them go
+    assert ctrl.release_turn() is True and ctrl._auto_timer.isActive() and not ctrl._turn_held
+    assert ctrl.passes_pending() is True
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)] and not ctrl._auto
+    assert ctrl.release_turn() is False  # nothing more waits
+
+
+def test_out_of_a_turn_a_pass_the_tools_ask_starts_at_once(applied):
+    """A script or a bench that runs the tools alone: nothing would let a pass held go."""
+    ctrl = applied.ctrl
+    _removed_by_the_agent(applied)
+    assert not ctrl._turn_held
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
+def test_a_pass_held_lets_the_others_start(applied):
+    ctrl, other = applied.ctrl, applied.other
+    ctrl.begin_turn()
+    _removed_by_the_agent(applied)
+    ctrl._auto[other] = None  # a pass the user asked meanwhile, after it
+    assert ctrl.passes_pending() is True
+    ctrl._auto_apply()
+    assert applied.ran == [(other, "filter", True)] and list(ctrl._auto) == ["m1"]
+
+
+def test_a_pass_the_user_asks_starts_at_once_though_the_agent_held_it(applied):
+    ctrl = applied.ctrl
+    ctrl.begin_turn()
+    before = ctrl.modules()
+    ctrl.save(model.with_row(ctrl.modules(), "m1", _value(ctrl, "m1", 1, low=5)))  # the agent changes the range
+    ctrl.ask_moved(before, "m1", hold=True)
+    assert ctrl._turn_held == {"m1"}
+    ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), _value(ctrl, "m1", 1, low=7))  # then the user chooses
+    assert "m1" not in ctrl._turn_held
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
+def test_a_pass_a_gesture_of_the_user_asks_is_no_longer_held(applied):
+    ctrl = applied.ctrl
+    ctrl.begin_turn()
+    before = ctrl.modules()
+    _removed_by_the_agent(applied)
+    ctrl.ask_moved(before, "m1")  # the same pass, asked by a gesture of the user (a move, a removal in the dock)
+    assert "m1" not in ctrl._turn_held
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
+def test_filter_directly_turned_on_by_the_agent_starts_what_waits_at_the_end_of_its_turn(applied):
+    ctrl, state = applied.ctrl, applied.state
+    ctrl.set_direct(False)
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"][1]["low"] = 6  # a choice that waits for Filter
+    ctrl.begin_turn()
+    ctrl.set_direct(True, hold=True)
+    assert "m1" in ctrl._auto and "m1" in ctrl._turn_held
+    ctrl._auto_apply()
+    assert not applied.ran
+    ctrl.release_turn()
+    ctrl._auto_apply()
+    assert ("m1", "filter", True) in applied.ran
+
+
+def test_filter_directly_turned_on_by_the_user_starts_what_waits_at_once(applied):
+    ctrl, state = applied.ctrl, applied.state
+    ctrl.set_direct(False)
+    for module in state.data:
+        if module["id"] == "m1":
+            module["rows"][1]["low"] = 6
+    ctrl.begin_turn()
+    ctrl._turn_held.add("m1")  # asked by a call of the agent before
+    ctrl.set_direct(True)
+    assert "m1" in ctrl._auto and "m1" not in ctrl._turn_held
+
+
+def test_the_follower_of_a_pass_the_user_asks_is_not_held(applied, monkeypatch):
+    ctrl, other = applied.ctrl, applied.other
+    monkeypatch.setattr(ctrl, "_followers", lambda module_id: [other] if module_id == "m1" else [])
+    monkeypatch.setattr(ctrl, "run", lambda module_id, command, auto=False, lot=None: applied.ran.append(module_id))
+    ctrl.begin_turn()
+    ctrl._turn_held.add(other)
+    ctrl._auto["m1"] = None
+    ctrl._auto_apply()
+    assert applied.ran == ["m1"] and other in ctrl._auto and other not in ctrl._turn_held
+
+
+def test_a_choice_in_the_panel_a_widget_went_to_frees_the_one_it_left_too(applied):
+    """The agent moves a widget, the user chooses in the panel it went to: that one alone would pass first, and the
+    panel left would then take the condition off the layers (review of 24/12/2026)."""
+    ctrl, other = applied.ctrl, applied.other
+    ctrl.begin_turn()
+    before = ctrl.modules()
+    ctrl.save(model.moved_row(ctrl.modules(), "m1.w2", other, 0))
+    ctrl.ask_moved(before, "m1", other, hold=True)
+    assert ctrl._turn_held == {"m1", other}
+    ctrl._row_changed(ctrl._generation, ctrl.tab(other), _value(ctrl, other, 0, low=7))
+    ctrl._auto_apply()
+    assert [name for name, *_rest in applied.ran] == ["m1", other]
+
+
+def test_a_pass_the_user_cancels_leaves_those_the_agent_asked(applied):
+    ctrl, other = applied.ctrl, applied.other
+    ctrl.begin_turn()
+    _removed_by_the_agent(applied)
+    ctrl._auto[other] = None
+    ctrl._owed.add(other)
+    ctrl._feedback = types.SimpleNamespace(cancel=lambda: None)
+    ctrl._release(canceled=True)
+    assert list(ctrl._auto) == ["m1"] and ctrl._owed == {"m1"} and ctrl._turn_held == {"m1"}
+
+
+def test_the_passes_of_a_project_that_closes_go_with_it(applied):
+    ctrl, other = applied.ctrl, applied.other
+    ctrl.begin_turn()
+    _removed_by_the_agent(applied)
+    ctrl._auto[other] = None  # of the user
+    assert ctrl.release_turn(start=False) is False
+    assert list(ctrl._auto) == [other] and not ctrl._turn_held and "m1" not in ctrl._owed
+
+
+def test_a_project_changed_lets_nothing_wait(applied):
+    ctrl = applied.ctrl
+    ctrl.begin_turn()
+    _removed_by_the_agent(applied)
+    ctrl.reload()  # another project
+    assert not ctrl._turn_held and not ctrl._turn_open
+
+
+def test_set_widget_of_the_agent_asks_its_pass_for_the_end_of_its_turn(formed):
+    """set_widget asked none before (``ask=False``): the condition of the widget as it was stayed on the layers."""
+    ctrl, state = formed.ctrl, formed.state
+    ctrl.begin_turn()
+    ctrl.save_widget("m1", dict(kind="range", layer="Numbers", field="count"), "m1.w2", hold=True)
+    assert _range_of(state)["layer_id"] == "Numbers" and list(ctrl._auto) == ["m1"] and ctrl._turn_held == {"m1"}
+    ctrl._auto_apply()
+    assert not formed.ran
+    ctrl.release_turn()
+    ctrl._auto_apply()
+    assert formed.ran == [("m1", "filter", True)]
