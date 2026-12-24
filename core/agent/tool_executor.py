@@ -86,8 +86,36 @@ def _fewer_rows(value: Any, limit: int) -> Optional[str]:
     return best
 
 
+ESTIMATES_DEPTH = 32  # levels of a result looked into for a count; a count is never deeper than a few
+
+
+def _estimates_said(value: Any, depth: int = 0) -> Any:
+    """``value`` with ``"<key>_estimated": true`` next to each count PostgreSQL only estimates (``Estimate`` of
+    adapters/qgis/feature_count.py: an int with ``estimated``, the ``reltuples`` of a table opened with estimated
+    metadata, without a filter), which JSON writes as a plain number (decision of Simon of 23/12/2026: « ≈ »). Only
+    beside a key that names a count (``…count``): not in a dict whose keys are names of layers, where it would be one
+    more layer; never over a key already there. ``value`` itself, not a copy, when it holds no such count."""
+    if depth > ESTIMATES_DEPTH:
+        return value
+    if isinstance(value, dict):
+        said, changed = {}, False
+        for key, item in value.items():
+            said[key] = _estimates_said(item, depth + 1)
+            changed = changed or said[key] is not item
+            mark = f"{key}_estimated" if isinstance(key, str) and key.endswith("count") else None
+            if mark is not None and getattr(item, "estimated", False) is True and mark not in value:
+                said[mark], changed = True, True
+        return said if changed else value
+    if isinstance(value, (list, tuple)):
+        items = [_estimates_said(item, depth + 1) for item in value]
+        return items if any(new is not old for new, old in zip(items, value)) else value
+    return value
+
+
 def bounded_json(value: Any, limit: int = MAX_RESULT_CHARS) -> str:
-    """``value`` as JSON text; a long answer is cut and says so, it never fills the conversation."""
+    """``value`` as JSON text; a long answer is cut and says so, it never fills the conversation. A number PostgreSQL
+    only estimates is said so (``_estimates_said``)."""
+    value = _estimates_said(value)
     text = _dumps(value)
     if len(text) <= limit:
         return text

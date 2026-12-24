@@ -297,7 +297,8 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
     """How many features reading ``layer`` goes through, for a limit on the reads of the main thread.
 
     The exact count, else ``featureCount()``: a GeoPackage count that left the subset out is the count of the whole
-    table, never fewer than the layer shows. -1 when the provider does not know.
+    table, never fewer than the layer shows. -1 when the provider does not know. What PostgreSQL only estimates is an
+    ``Estimate`` (the guess of its planner for a filter not read within the budget).
     """
     count = exact_feature_count(layer, budget)
     if count is None:
@@ -305,6 +306,8 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
             count = layer.featureCount()
         except (RuntimeError, AttributeError):
             return -1
+        if isinstance(count, int) and count > 0 and estimated_count(layer):
+            count = Estimate(count)
     return count if isinstance(count, int) else -1
 
 

@@ -4,6 +4,7 @@
 The modules are loaded for real under a synthetic package (their relative imports reach ``core`` and ``adapters``);
 QGIS stays mocked by the root conftest, with the two Qt modules it does not mock.
 """
+import json
 import importlib
 import pathlib
 import sys
@@ -497,6 +498,16 @@ def test_closing_the_dock_stops_a_dictation_under_way():
                            panel=SimpleNamespace(pause_queued=lambda: None), _engine=None, _replay_stop=False)
     chat_controller.AgentChatController.stop(host)
     assert cancelled == [1] and host._replay_stop is True
+
+
+def test_the_card_of_a_filter_says_what_postgresql_only_estimates():
+    """« 12 / ≈ 1,200 »: the total of a table opened with estimated metadata (``total_count_estimated``, written by
+    ``tool_executor.bounded_json``), 23/12/2026."""
+    def card(answer):
+        return chat_controller.AgentChatController._kept_count(SimpleNamespace(is_error=False, content=json.dumps(answer)))
+    assert card({"feature_count": 12, "total_count": 1200, "total_count_estimated": True}) == "12 / ≈ 1,200"
+    assert card({"feature_count": 12, "total_count": 1200}) == "12 / 1,200"
+    assert card({"feature_count": 1200, "feature_count_estimated": True}) == "≈ 1,200"
 
 
 def test_the_address_kept_with_a_conversation_carries_no_secret():
