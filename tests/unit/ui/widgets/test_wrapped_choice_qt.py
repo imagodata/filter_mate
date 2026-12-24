@@ -150,3 +150,49 @@ def test_the_icon_of_a_radio_stands_between_its_mark_and_its_text():
            if image.pixelColor(x, y) == QtGui.QColor("#ff0000")]
     assert len(red) >= 200 and max(y for _x, y in red) < 2 * box.fontMetrics().height() + 8
     host.close()
+
+
+@pytest.mark.parametrize("made", [wrapped.WrappedCheckBox, wrapped.WrappedRadioButton])
+def test_written_from_the_right_the_text_leaves_its_room_to_the_mark(made):
+    """In Arabic the style draws the mark on the right: the text took the whole width and ran under it (review of
+    24/12/2026). It stands on its left, as wide as on the other side, and its icon between the two."""
+    drawing = QtGui.QPixmap(16, 16)
+    drawing.fill(QtGui.QColor("#ff0000"))
+    boxes = []
+    for direction in (Qt.LayoutDirection.LeftToRight, Qt.LayoutDirection.RightToLeft):
+        box = made(LONG)
+        box.setLayoutDirection(direction)
+        box.setIcon(QtGui.QIcon(drawing))
+        box.setIconSize(QtCore.QSize(16, 16))
+        boxes.append(box)
+    host = _column(200, *boxes)
+    rects = []
+    for box in boxes:
+        option = wrapped._option(box)
+        probe = QtWidgets.QStyleOptionButton(option)
+        probe.rect = wrapped._first_line(box, option, box.width())
+        mark = box.style().subElementRect(box.MARK, probe, box)
+        text = wrapped._text_rect(box, option, box.width())
+        image = box.grab().toImage()
+        red = [x for y in range(image.height()) for x in range(image.width())
+               if image.pixelColor(x, y) == QtGui.QColor("#ff0000")]
+        assert not mark.intersects(text), (mark, text)
+        assert len(red) >= 200 and not (min(red) <= text.right() and max(red) >= text.left()), (min(red), text)
+        rects.append((mark, text, min(red), max(red)))
+    (mark, text, red, _), (mirrored, beside, _, mirrored_red) = rects
+    assert mark.right() < red < text.left() and beside.right() < mirrored_red < mirrored.left()
+    assert text.width() == beside.width() and boxes[0].height() == boxes[1].height()
+    assert wrapped._flags(wrapped._option(boxes[1])) & int(getattr(Qt.AlignmentFlag.AlignRight, "value",
+                                                                   Qt.AlignmentFlag.AlignRight))
+    host.close()
+
+
+@pytest.mark.parametrize("made, plain", [(wrapped.WrappedCheckBox, QtWidgets.QCheckBox),
+                                         (wrapped.WrappedRadioButton, QtWidgets.QRadioButton)])
+def test_a_line_break_in_its_text_is_counted_once(made, plain):
+    """The hint of Qt counts the lines of « a, line break, b » and so did the lines after the first one."""
+    box, one, two = made("a\nb"), plain("a"), plain("a\nb")
+    host = _column(300, box, one, two)
+    assert box.heightForWidth(300) == two.sizeHint().height() > one.sizeHint().height()
+    assert wrapped._one_line(box) == one.sizeHint().height()
+    host.close()

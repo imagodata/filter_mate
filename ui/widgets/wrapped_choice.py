@@ -7,9 +7,10 @@ of 23/12/2026, A5 and B4). A sentence of another language is longer still. Here 
 ``QRadioButton`` (its text, its group, its signals, its style sheet): only how it is drawn and how high it asks to
 be change. The mark stands on the first line; the text wraps under itself, beside the mark.
 
-The width is never asked by the text: the box takes what its column gives, as a label that wraps does.
+The width is never asked by the text: the box takes what its column gives, as a label that wraps does. Where the
+language is written from the right (Arabic), the mark stands on the right and the text beside it, on its left.
 """
-from typing import Any
+from typing import Any, Tuple
 
 from qgis.PyQt.QtCore import QPoint, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QIcon
@@ -27,8 +28,17 @@ def _int(flag: Any) -> int:
     return int(getattr(flag, "value", flag))
 
 
-FLAGS = (_int(Qt.AlignmentFlag.AlignLeft) | _int(Qt.AlignmentFlag.AlignTop) | _int(Qt.TextFlag.TextWordWrap)
-         | _int(Qt.TextFlag.TextShowMnemonic))
+WRAP = _int(Qt.AlignmentFlag.AlignTop) | _int(Qt.TextFlag.TextWordWrap) | _int(Qt.TextFlag.TextShowMnemonic)
+FLAGS = WRAP | _int(Qt.AlignmentFlag.AlignLeft)  # from the left; ``_flags`` for the side of a box
+
+
+def _from_the_right(option: QStyleOptionButton) -> bool:
+    return option.direction == Qt.LayoutDirection.RightToLeft
+
+
+def _flags(option: QStyleOptionButton) -> int:
+    """The text against its mark: from the right where the language is written from the right, as Qt draws a box."""
+    return WRAP | _int(Qt.AlignmentFlag.AlignRight if _from_the_right(option) else Qt.AlignmentFlag.AlignLeft)
 
 
 def _option(box: Any) -> QStyleOptionButton:
@@ -38,8 +48,15 @@ def _option(box: Any) -> QStyleOptionButton:
 
 
 def _one_line(box: Any) -> int:
-    """The height Qt gives the box when its text holds on one line: a short text looks as it did."""
-    return box.QT.sizeHint(box).height()
+    """The height Qt gives the box when its text holds on one line: a short text looks as it did. Worked out as
+    ``QCheckBox.sizeHint`` does, for one line: the hint of Qt counts the lines of a text that holds a line break,
+    which the lines after the first one count already (``_height_for_width``)."""
+    option = _option(box)
+    height = box.style().itemTextRect(box.fontMetrics(), QRect(), _int(Qt.TextFlag.TextShowMnemonic), False,
+                                      "x").height()
+    if not option.icon.isNull():
+        height = max(height, option.iconSize.height())
+    return box.style().sizeFromContents(box.CONTENTS_TYPE, option, QSize(0, height), box).height()
 
 
 def _first_line(box: Any, option: QStyleOptionButton, width: int) -> QRect:
@@ -48,23 +65,32 @@ def _first_line(box: Any, option: QStyleOptionButton, width: int) -> QRect:
     return QRect(0, max(0, (_one_line(box) - height) // 2), max(1, width), height)
 
 
-def _text_left(box: Any, option: QStyleOptionButton, width: int) -> int:
-    """Where the text starts: after the mark, and after the icon when the box has one."""
+def _beside(box: Any, option: QStyleOptionButton) -> int:
+    """What the mark, and the icon when the box has one, take of its width."""
     probe = QStyleOptionButton(option)
-    probe.rect = _first_line(box, option, width)
-    left = box.style().subElementRect(box.CONTENTS, probe, box).left()
+    probe.direction = Qt.LayoutDirection.LeftToRight  # measured from the left: the same width on the other side
+    probe.rect = _first_line(box, option, TALL)
+    taken = box.style().subElementRect(box.CONTENTS, probe, box).left()
     if not option.icon.isNull():
-        left += option.iconSize.width() + ICON_GAP
-    return left
+        taken += option.iconSize.width() + ICON_GAP
+    return taken
+
+
+def _text_span(box: Any, option: QStyleOptionButton, width: int) -> Tuple[int, int]:
+    """Where the text starts and how wide it may be: beside the mark and the icon, which stand on the side the
+    language is written from (the style mirrors them, the text must leave them their room)."""
+    taken = min(_beside(box, option), max(0, width - 1))
+    room = max(1, width - taken)
+    return (0 if _from_the_right(option) else taken), room
 
 
 def _text_rect(box: Any, option: QStyleOptionButton, width: int) -> QRect:
-    left = min(_text_left(box, option, width), max(0, width - 1))
+    left, wide = _text_span(box, option, width)
     first = _first_line(box, option, width)
     metrics = box.fontMetrics()
-    room = QRect(0, 0, max(1, width - left), TALL)
+    room = QRect(0, 0, wide, TALL)
     height = metrics.boundingRect(room, FLAGS, option.text).height() if option.text else metrics.height()
-    return QRect(left, first.top() + max(0, (first.height() - metrics.height()) // 2), room.width(), height)
+    return QRect(left, first.top() + max(0, (first.height() - metrics.height()) // 2), wide, height)
 
 
 def _wrap(box: Any) -> None:
@@ -88,7 +114,7 @@ def _height_for_width(box: Any, width: int) -> int:
 
 def _minimum_size_hint(box: Any) -> QSize:
     """A few words beside its mark: the width is never asked by the text, the column decides."""
-    least = _text_left(box, _option(box), TALL) + box.fontMetrics().averageCharWidth() * LEAST_WORDS
+    least = _beside(box, _option(box)) + box.fontMetrics().averageCharWidth() * LEAST_WORDS
     return QSize(min(least, box.QT.sizeHint(box).width()), _one_line(box))
 
 
@@ -112,12 +138,12 @@ def _paint(box: Any, _event: Any) -> None:
     text = _text_rect(box, option, box.width())
     if not option.icon.isNull():
         size = option.iconSize
-        at = QRect(text.left() - size.width() - ICON_GAP,
-                   mark.rect.top() + (mark.rect.height() - size.height()) // 2, size.width(), size.height())
+        beside = text.right() + 1 + ICON_GAP if _from_the_right(option) else text.left() - size.width() - ICON_GAP
+        at = QRect(beside, mark.rect.top() + (mark.rect.height() - size.height()) // 2, size.width(), size.height())
         option.icon.paint(painter, at, Qt.AlignmentFlag.AlignCenter,
                           QIcon.Mode.Normal if box.isEnabled() else QIcon.Mode.Disabled)
     if option.text:
-        box.style().drawItemText(painter, text, FLAGS, option.palette, box.isEnabled(), option.text,
+        box.style().drawItemText(painter, text, _flags(option), option.palette, box.isEnabled(), option.text,
                                  box.foregroundRole())
     if focused and option.state & QStyle.StateFlag.State_KeyboardFocusChange:
         ring = QStyleOptionFocusRect()
@@ -133,6 +159,7 @@ class WrappedCheckBox(QCheckBox):
     """A check box whose text wraps (see the head of this file)."""
 
     QT = QCheckBox
+    CONTENTS_TYPE = QStyle.ContentsType.CT_CheckBox
     CONTROL = QStyle.ControlElement.CE_CheckBox
     MARK = QStyle.SubElement.SE_CheckBoxIndicator
     CONTENTS = QStyle.SubElement.SE_CheckBoxContents
@@ -152,6 +179,7 @@ class WrappedRadioButton(QRadioButton):
     """A radio button whose text wraps (see the head of this file)."""
 
     QT = QRadioButton
+    CONTENTS_TYPE = QStyle.ContentsType.CT_RadioButton
     CONTROL = QStyle.ControlElement.CE_RadioButton
     MARK = QStyle.SubElement.SE_RadioButtonIndicator
     CONTENTS = QStyle.SubElement.SE_RadioButtonContents
