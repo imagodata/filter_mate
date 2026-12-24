@@ -26,7 +26,7 @@ All notable changes to FilterMate will be documented in this file.
 - The skills of the agent are listed for people. After « / », each comes with its title in the language of the user,
   under the name of its family (data, map and styles, panels, analysis, networks, FilterMate and QGIS), where the list
   showed the English line the model reads, in the order of the alphabet. Letters typed after « / » find the start of a
-  name, then a word of a title, whatever its accents (« /équi »). The Library, the thread and a collection say the same
+  name, then a word of a title, whatever its accents (« /réseau »). The Library, the thread and a collection say the same
   titles. The names (`/modules`, `/open-data`) stay.
 - Two skills more, cut from two that had no room left (9,000 characters at most): `openstreetmap` (the features of a
   place by their tags) from `open-data`, `panel-widgets` (rasters, point clouds, photos, the statistics of a field)
