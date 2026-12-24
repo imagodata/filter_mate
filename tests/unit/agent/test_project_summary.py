@@ -66,6 +66,26 @@ def test_the_map_and_the_place_of_each_layer():
         "- communes (vector, 586 features)", "- ortho (raster, EPSG:4326, group: Fonds, hidden)"]
 
 
+def _estimate_class():
+    """``Estimate`` of adapters/qgis/feature_count.py, the module loaded alone (the package ``adapters`` needs QGIS)."""
+    import importlib.util
+    import pathlib
+    path = pathlib.Path(__file__).resolve().parents[3] / "adapters" / "qgis" / "feature_count.py"
+    spec = importlib.util.spec_from_file_location("fm_feature_count_estimate_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Estimate
+
+
+def test_a_count_postgresql_only_estimates_is_said_so():
+    """The ``reltuples`` of a table opened with estimated metadata (``feature_count.Estimate``), in the rows read in
+    QGIS: « ≈ » (23/12/2026)."""
+    Estimate = _estimate_class()
+    text = project_summary([{"name": "zones", "layer_kind": "vector", "feature_count": Estimate(1200)},
+                            {"name": "trees", "layer_kind": "vector", "feature_count": 7}], view=VIEW)
+    assert "- zones (vector, ≈ 1200 features)" in text and "- trees (vector, 7 features)" in text
+
+
 def test_a_view_in_degrees_keeps_its_decimals_and_names_its_crs():
     view = {**VIEW, "canvas_crs": "EPSG:4326", "extent": [1.3, 43.5, 1.5, 43.7]}
     line = project_summary([{"name": "a"}], view=view).splitlines()[1]

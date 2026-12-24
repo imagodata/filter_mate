@@ -561,6 +561,17 @@ class TestExchange:
         assert seen == [] and offered == ["elev"] and answer.is_error
 
 
+def _estimate_class():
+    """``Estimate`` of adapters/qgis/feature_count.py, the module loaded alone (the package ``adapters`` needs QGIS)."""
+    import importlib.util
+    import pathlib
+    path = pathlib.Path(__file__).resolve().parents[3] / "adapters" / "qgis" / "feature_count.py"
+    spec = importlib.util.spec_from_file_location("fm_feature_count_estimate_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Estimate
+
+
 class TestExecutor:
     def run(self, handler, the_call):
         return ToolExecutor([READ], {"read": handler}).execute(the_call)
@@ -607,6 +618,28 @@ class TestExecutor:
             raise RuntimeError("/home/secret/path.gpkg")
         result = self.run(handler, call("read", name="x"))
         assert result.is_error and "secret" not in result.content
+
+    def test_a_count_postgresql_only_estimates_is_said_so_next_to_it(self):
+        """``feature_count.Estimate`` (an int with ``estimated``): JSON writes the number alone, a key beside it says
+        it is an estimate; nothing is added for a number counted (23/12/2026)."""
+        from core.agent.tool_executor import _estimates_said
+        Estimate = _estimate_class()
+        answer = json.loads(bounded_json({"layers": [{"name": "zones", "feature_count": Estimate(1200)},
+                                                     {"name": "roads", "feature_count": 30}],
+                                          "total_count": Estimate(5), "nested": ({"count": Estimate(2)},)}))
+        assert answer == {"layers": [{"name": "zones", "feature_count": 1200, "feature_count_estimated": True},
+                                     {"name": "roads", "feature_count": 30}],
+                          "total_count": 5, "total_count_estimated": True,
+                          "nested": [{"count": 2, "count_estimated": True}]}
+        kept = {"kept": {"zones": Estimate(1200), "roads": 3}, "count_estimated": "theirs", "count": Estimate(1)}
+        assert json.loads(bounded_json(kept)) == {"kept": {"zones": 1200, "roads": 3}, "count_estimated": "theirs",
+                                                  "count": 1}, "no layer more, no key overwritten"
+        plain = {"rows": ((1, 2), (3, 4)), "count": 7, "ok": True}
+        assert _estimates_said(plain) is plain, "nothing estimated: the answer itself, not a copy"
+        deep = {"count": Estimate(1)}
+        for _level in range(3000):
+            deep = {"next": deep}
+        assert '"count": 1' in bounded_json(deep, 10 ** 7), "deeper than a count ever is: left as it is"
 
     def test_long_result_is_bounded_and_says_so(self):
         text = bounded_json('"' * (MAX_RESULT_CHARS * 2))

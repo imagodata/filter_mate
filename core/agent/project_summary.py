@@ -91,8 +91,9 @@ def _drawn_line(view: Mapping[str, Any]) -> str:
 def _layer_line(row: Mapping[str, Any], project_crs: str) -> str:
     parts = [str(row.get("layer_kind") or "layer")]
     count = row.get("feature_count")
-    if isinstance(count, int) and count >= 0:
-        parts.append(f"{count} features")
+    if isinstance(count, int) and count >= 0:  # « ≈ » before what PostgreSQL only estimates (feature_count.Estimate)
+        about = getattr(count, "estimated", False) is True
+        parts.append(f"{'≈ ' if about else ''}{count} features")
     crs = str(row.get("crs_authid") or "")
     if crs and project_crs and crs != project_crs:
         parts.append(crs)
