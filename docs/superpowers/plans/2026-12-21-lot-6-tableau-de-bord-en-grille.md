@@ -795,12 +795,24 @@ Suites encore à faire :
   session dont un panneau créé est supprimé et reste absent ne demande pas la passe du panneau scindé ;
   `_found_again` compare au panneau tel qu'il était rendu à la suppression (modifié, supprimé puis Abandonner : passe
   perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent partent pendant son tour (l'outil
-  suivant est refusé « Wait for the filtering operation… », l'Annuler du tour voit « changé depuis ») ; `set_widget`
+  suivant est refusé « Wait for the filtering operation… », l'Annuler du tour voit « changé depuis ») : une passe
+  écrit `applied` et `applied_settings` sur le panneau à sa fin (`ModulesController`, après `report`), et le tour
+  photographie les panneaux à la sienne (`TurnEffects.finish`) ; partie pendant le tour, elle bloque l'outil
+  suivant (`save` refuse tant que `_feedback` tient) ; finie après, l'Annuler compare le panneau à la photo
+  (`_without_auto` n'ôte que `auto`) et le laisse comme changé par l'utilisateur. Deux voies, **à trancher par
+  Simon** (relevé du 24/12/2026, rien codé) : retenir les passes de l'agent jusqu'à la fin du tour, puis les faire
+  entrer dans le tour (son Annuler les reprend) ; ou comparer les panneaux sans `applied` ni `applied_settings`
+  (l'Annuler rendrait alors un `applied` qui ne dit plus ce que tiennent les couches) ; `set_widget`
   et le formulaire ne demandent pas de passe ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
   plus ; `remove_widget` tire le panneau du préfixe de l'id ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
 - relevés par les relectures de la #163, laissés : l'API publique REST et MCP écrit encore une estimation sans « ≈ »
   (contrat pydantic) ; Oracle et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit).
+  Pris par défaut en autopilot le 24/12/2026, rien codé, **à confirmer par Simon** : l'API publique reste ainsi.
+  `LayerSummary` et `LayerDetails` (`filtermate_api/accessors/results.py`) sont aussi ce que lit l'agent (`asdict`) :
+  un champ `feature_count_estimated` y mettrait une clé de plus sur chaque couche de chaque liste, contre le régime
+  de tokens, et un champ posé seulement quand il est vrai changerait le contrat des clients REST et MCP (le serveur
+  MCP relaie la réponse REST). Oracle et MSSQL attendent un serveur.
   Faits par la #178 : la requête filtrée lue trop tard, le total noté perdu, `reltuples` -1 redemandé à chaque tour ;
   par la #180 : les cibles de FILTERING, EXPORTING, le message après Défiltrer, le GeoPackage sans
   `gpkg_ogr_contents` ; par la #181 : ce que lit le modèle (résultats d'outils, résumé du projet), la carte du chat,
