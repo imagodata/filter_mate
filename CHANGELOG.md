@@ -9,6 +9,7 @@ All notable changes to FilterMate will be documented in this file.
   follow each other stand side by side while the widgets of all of them make one row. Beside the map, the widgets of a
   panel stay under its name (« Ouvert » stood alone under the map); those that come lower take the whole width, the
   map ending with those before. A narrow window reads the page panel by panel. A page set by the user stays as it is.
+  The number of a figure is drawn smaller in a narrow tile rather than cut (« 1 212 of 9… »).
 - A proposed count says it is one: « Lieux (nombre) » and « Visites (nombre) », where « Lieux » was at once the name of
   the panel, of a list and of a figure.
 - The layouts of the panel are within a click. « Layout ▸ », in the list of the row of tabs, offers Classic, Hybrid and

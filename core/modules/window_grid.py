@@ -33,8 +33,11 @@ NARROW_FROM = ZONES_FROM  # px: narrower than this, one column (the window showe
 MOST_HIGH = 100  # the rows a tile is high at most: the highest tile of the zones
 MOST_FITTED = 20  # the rows a tile takes by itself for what it holds, at most: a longer list, a longer record scrolls
 FIGURE_BESIDE = 2  # the columns of a figure that stands beside others of its group: together, one low tile
+FIGURES_FROM = 1400  # px: on a page narrower than this, a figure needs the columns of one that stands alone
 LEAST_NARROW = 2  # the columns a tile takes at least on a page of six
 MOST_MAP = 32  # the rows the map is made to end with the tiles beside it, at most
+LOW = 4  # the rows of a kind that shows one line, one figure: made higher, it would only be emptier
+MOST_BESIDE = 4  # the panels side by side on a row, at most: as many as heads of their least width
 MOST_ITEMS = 2048
 MOST_COLUMNS = 48  # the most columns a page kept by a project was laid on
 MOST_NUMBER = 1000000  # a number read larger is no cell, a page no wider than this many pixels
@@ -143,6 +146,12 @@ def fitted_rows(kind: Optional[str], pixels: object, grows: bool = False, scroll
     return min(rows, MOST_FITTED) if scrolls else rows
 
 
+def figure_columns(width: float) -> int:
+    """The columns of a figure that stands beside others of its group, on a page ``width`` wide: fewer than alone
+    when that is room enough for « 1 212 of 9 702 » and for its name."""
+    return FIGURE_BESIDE if width >= FIGURES_FROM else size_of("stat")[0]
+
+
 def rows_of(items: Mapping[str, Cell]) -> int:
     """The rows of the page: down to the foot of its lowest tile."""
     return max((cell[1] + cell[3] for cell in items.values()), default=0)
@@ -192,11 +201,13 @@ def reading(items: Mapping[str, Cell]) -> List[str]:
     return sorted(items, key=lambda name: (items[name][1], items[name][0], name))
 
 
-def by_panel(items: Mapping[str, Cell]) -> List[str]:
+def by_panel(items: Mapping[str, Cell], owners: Optional[Mapping[str, str]] = None) -> List[str]:
     """The tiles as the page is read when panels stand side by side: each head as the page is read, then the tiles
-    under it. A tile is under the nearest head above its columns; one with no head above them (the map at the top
-    right, what stands under it) is read with the head that starts last before it. The same as ``reading`` when every
-    head has its rows for itself."""
+    under it. A tile is under the nearest head above its columns, or under that of its own panel (``owners``: the
+    panel of each widget) when it is nearer still: a head may be narrower than what it heads. One with no head above it
+    (the map at the top right, what stands under it) is read with the head that starts last before it. The same as
+    ``reading`` when every head has its rows for itself."""
+    owners = owners or {}
     heads = [name for name in reading(items) if panel_of(name)]
     under: Dict[str, List[str]] = {"": [], **{head: [] for head in heads}}
     for name in reading(items):
@@ -206,7 +217,11 @@ def by_panel(items: Mapping[str, Cell]) -> List[str]:
         above = [head for head in heads if items[head][1] <= y]
         over = [head for head in above if items[head][0] < x + wide and x < items[head][0] + items[head][2]]
         low = max((items[head][1] for head in over or above), default=0)
-        under[next((head for head in over or above if items[head][1] == low), "")].append(name)
+        nearest = [head for head in over or above if items[head][1] == low]
+        own = head_of(owners.get(name, ""))
+        if own in above and (own in nearest or items[own][1] > low):
+            nearest = [own]
+        under[nearest[0] if nearest else ""].append(name)
     return under[""] + [name for head in heads for name in (head, *under[head])]
 
 
@@ -382,28 +397,39 @@ def _shares(widths: Sequence[int], room: int) -> List[List[Tuple[int, int]]]:
 def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], with_map: bool = False,
              order: Sequence[str] = (), sizes: Optional[Mapping[str, Size]] = None,
              columns: int = COLUMNS) -> Items:
-    """The page with nothing set. ``panels`` are ``(panel, [(widget, kind), …])`` in the order of the blocks of
-    the window, the upper panel of a duo before its lower one.
+    """The page with nothing set, its tiles in the order they are read. ``panels`` are ``(panel, [(widget, kind),
+    …])`` in the order of the blocks of the window, the upper panel of a duo before its lower one.
 
     The map, when it is shown, at the top right. Then each panel under the one before: its head at the left, as
     wide as its row is free; then its widgets as the zones ordered them (the figures, what chooses, what shows:
     ``half_rows``, with the ``order`` the user gave them there), each of the size of its kind (of ``sizes`` for
-    those it names), where it lands the soonest after the one before. Panels that follow each other stand side by
-    side while the widgets of all of them make one row. Beside the map, the widgets of a panel stay under its head;
-    those that start lower than it take the whole width, and the map ends with those before. The page is read in that
-    order, panel by panel (``by_panel``). Of a head ``sizes`` names, its rows alone are taken (what it holds needs
-    them: a band of criteria under its name).
+    those it names), where it lands the soonest after the one before. Beside the map, the widgets of a panel stay
+    under its head; those that start lower than it take the whole width, and the map ends with those before. Of a
+    head ``sizes`` names, its rows alone are taken (what it holds needs them: a band of criteria under its name).
+
+    Panels that follow each other stand side by side while the widgets of all of them make one row, each under what
+    is above its own columns: a band that shows in one, a list that has a line more, moves what is under it and
+    nothing else. So what says who stands beside whom, how wide, is what the widgets are, never how high they came:
+    a head is never set beside a widget of a panel it is under, the list or the chart above it is made to end with
+    its panel (``footing``).
     """
     columns = max(1, int(columns))
     sizes = sizes or {}
     order = [name for name in order if isinstance(name, str)]
     floor = [0] * columns
+    lowest = [""] * columns  # in each column, the lowest tile
     out: Items = {}
 
     def put(name: str, x: int, y: int, wide: int, high: int) -> Tuple[int, int]:
         out[name] = (x, y, wide, high)
         floor[x:x + wide] = [y + high] * wide
+        lowest[x:x + wide] = [name] * wide
         return y, x
+
+    def ends(name: str, foot: int) -> None:
+        """The tile ``name``, with nothing under it, made to end at the row ``foot``."""
+        x, y, wide, high = out[name]
+        put(name, x, y, wide, max(high, foot - y))
 
     def fitted(size: Size) -> Size:
         return max(1, min(int(size[0]), columns)), max(1, min(int(size[1]), MOST_HIGH))
@@ -413,64 +439,96 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
 
     least_head = fitted(least_of(HEAD))
     edge = columns  # the columns beside the map, while there is one beside
+    kinds = {widget: kind for _panel, rows in panels for widget, kind in rows}
+    widgets = {panel: [(widget, fitted(sizes.get(widget) or size_of(kinds[widget])))
+                       for widget, _zone in half_rows(rows, order)] for panel, rows in panels}
+    # What may be made higher: the map, and what shows several lines, unless it is folded (as high as a name alone)
+    high_ones = {MAP} | {widget for rows in widgets.values() for widget, (_wide, high) in rows
+                         if size_of(kinds[widget])[1] > LOW and high > least_head[1]}
+    names = [panel for panel, _rows in panels]
+    feet = [0] * columns  # in each column, the foot of the lowest panel
+    uneven = [False] * columns  # in each column, whether the lowest panel holds one of ``high_ones``
     if with_map:
         wide, high = fitted(size_of(MAP))
         put(MAP, columns - wide, 0, wide, high)
-        edge = columns - wide if columns - wide >= least_head[0] else columns
-    widgets = {panel: [(widget, fitted(sizes.get(widget) or size_of(dict(rows)[widget])))
-                       for widget, _zone in half_rows(rows, order)] for panel, rows in panels}
-    names = [panel for panel, _rows in panels]
-    head = (-1, -1)  # the place of the last head
-    feet = list(floor)  # in each column, the foot of the lowest panel
+        if columns - wide >= least_head[0]:
+            edge = columns - wide
+        feet[columns - wide:], uneven[columns - wide:] = [high] * wide, [True] * wide
 
-    def beside(first: int) -> List[Tuple[str, int, int, int]]:
-        """``(panel, column, columns wide, row)`` of the panels side by side from the one numbered ``first``; [] when
-        it stands alone on its row. None starts beside a widget of a panel it is under, nor before the one it
-        follows."""
+    def under_map() -> None:
+        """The page goes on under the map, on its whole width: the map ends with what stands beside it."""
+        nonlocal edge
+        ends(MAP, min(max(floor[:edge]), MOST_MAP))
+        feet[edge:] = floor[edge:]
+        edge = columns
+
+    def footing(x: int, wide: int) -> Optional[Dict[str, int]]:
+        """What makes a head over these columns start under the panels above them, never beside one of their
+        widgets: the tile to make higher and its foot, {} for none, None when the head cannot stand there."""
+        foot = max(feet[x:x + wide])
+        free = [name for name in dict.fromkeys(lowest[x:x + wide]) if name in high_ones
+                and all(lowest[column] == name for column in range(out[name][0], out[name][0] + out[name][2]))]
+        if MAP in free and foot - out[MAP][1] > max(MOST_MAP, out[MAP][3]):
+            free.remove(MAP)
+        if free:
+            return {max(free, key=lambda name: out[name][1] + out[name][3]): foot}
+        # Figures, drop-down lists: as high as each other, unless a list or a chart of their panel is higher
+        return {} if not any(uneven[x:x + wide]) and max(floor[x:x + wide]) == foot else None
+
+    def beside(first: int) -> List[Tuple[str, int, int]]:
+        """``(panel, column, columns wide)`` of the panels side by side from the one numbered ``first``, what is
+        above them made to end with its panel; [] when it stands alone on its row."""
         widths: List[int] = []
         for panel in names[first:]:
             wide = max(least_head[0], sum(size[0] for _widget, size in widgets[panel]))
-            if not widgets[panel] or sum(widths) + wide > edge:
+            if not widgets[panel] or sum(widths) + wide > edge or len(widths) == MOST_BESIDE:
                 break
             widths.append(wide)
         while len(widths) > 1:
             for shares in _shares(widths, edge):
-                places = [(max(floor[x:x + wide]), x) for x, wide in shares]
-                if (all(y == max(feet[x:x + wide]) for (x, wide), (y, _x) in zip(shares, places))
-                        and all(one < other for one, other in zip([head] + places, places))):
-                    return [(panel, x, wide, y) for panel, (x, wide), (y, _x) in zip(names[first:], shares, places)]
+                under = [footing(x, wide) for x, wide in shares]
+                if None not in under:
+                    for name, foot in [item for tile in under for item in (tile or {}).items()]:
+                        ends(name, foot)
+                    return [(panel, x, wide) for panel, (x, wide) in zip(names[first:], shares)]
             widths.pop()
         return []
 
     index = 0
     while index < len(names):
         if edge < columns and max(floor[:edge]) >= floor[edge]:
-            edge = columns  # under the map
+            under_map()
         together = beside(index)
-        for panel, left, wide, y in together:
-            high = rows_of_head(panel)  # its own: the band of one, when it comes, moves nothing of the others
-            head = put(head_of(panel), left, y, wide, high)
+        for panel, left, wide in together:
+            y, high = max(floor[left:left + wide]), rows_of_head(panel)
+            put(head_of(panel), left, y, wide, high)
             x = left
             for widget, size in widgets[panel]:
                 put(widget, x, y + high, *size)
                 x += size[0]
             feet[left:left + wide] = [max(floor[left:left + wide])] * wide
+            uneven[left:left + wide] = [any(widget in high_ones for widget, _size in widgets[panel])] * wide
         if together:
             index += len(together)
             continue
         panel = names[index]
         index += 1
-        last = head = put(head_of(panel), 0, max(floor[:edge]), edge, rows_of_head(panel))
+        last = put(head_of(panel), 0, max(floor[:edge]), edge, rows_of_head(panel))
         for widget, (wide, high) in widgets[panel]:
             low = max(floor[:edge])
             if edge < columns and (wide > edge or _soonest(floor[:edge], wide, last)[0] >= max(low, floor[edge])):
-                x, y, across, rows = out[MAP]  # a new row, lower than the map: it takes the whole width
-                put(MAP, x, y, across, max(rows, min(low, MOST_MAP)))
-                edge = columns
+                under_map()  # a new row, lower than the map: it takes the whole width
             y, x = _soonest(floor[:edge], wide, last)
             last = put(widget, x, y, wide, high)
         feet[:edge] = [max(floor[:edge])] * edge
-    return settled(out, None, columns)
+        uneven[:edge] = [any(widget in high_ones for widget, _size in widgets[panel])] * edge
+    if edge < columns and max(floor[:edge]) > floor[edge]:
+        under_map()
+    page = settled(out, None, columns)
+    read = [name for name in out if name != MAP]
+    if with_map:
+        read.insert(1 if edge < columns or read else 0, MAP)  # with the first panel
+    return {name: page[name] for name in read}
 
 
 def whole_height(value: object) -> bool:
@@ -513,33 +571,63 @@ def from_zones(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]]
 
 # --- a narrow window ---------------------------------------------------------------------------------------------
 
-def flowed(items: Mapping[str, Cell], columns: int) -> Items:
-    """The page in a window too narrow for its twelve columns: the tiles in the order the page is read, panel by panel
-    (``by_panel``), each where it lands the soonest after the one before, as wide as its share of the page (the whole
-    row in one column, never less than ``LEAST_NARROW`` columns) and as high as it is; the head of a panel that has
-    another one beside it takes its row: they come one under the other. Not kept: the page of twelve columns is the
-    one the user sets."""
+def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str]] = None,
+           rows: Optional[Mapping[str, int]] = None) -> Items:
+    """The page in a window too narrow for its twelve columns: the tiles in the order the page is read (``names``;
+    panel by panel when not given: ``by_panel``), each where it lands the soonest after the one before, as wide as
+    its share of the page (the whole row in one column, never less than ``LEAST_NARROW`` columns) and as high as it
+    is, or as it asks (``rows``: those of tiles made higher for the page of twelve columns). A head takes its row:
+    panels side by side come one under the other. The map at the top right stays there while that leaves a head its
+    least width: the heads that start beside it take the columns it leaves. How wide a head is never comes from how
+    high it is: what it holds would need other rows at that width, then other columns, and so on. Not kept: the page
+    of twelve columns is the one the user sets."""
     columns = max(1, int(columns))
     cells = {name: _within(cell, COLUMNS) for name, cell in items.items()}
-    heads = {name: cell for name, cell in cells.items() if panel_of(name)}
+    named = [name for name in names if name in cells] if names is not None else by_panel(cells)
+    named = list(dict.fromkeys([*named, *reading(cells)]))
     floor = [0] * columns
     out: Items = {}
-    last = (-1, -1)
-    for name in by_panel(cells):
-        _x, y, wide, high = cells[name]
-        wide = max(min(LEAST_NARROW, columns), min(columns, -(-wide * columns // COLUMNS)))
-        if name in heads and any(y < other[1] + other[3] and other[1] < y + high
-                                 for beside, other in heads.items() if beside != name):
-            wide = columns
-        y, x = last = _soonest(floor, wide, last)
+
+    def put(name: str, x: int, y: int, wide: int) -> Tuple[int, int]:
+        high = (rows or {}).get(name, cells[name][3])
         out[name] = (x, y, wide, high)
         floor[x:x + wide] = [y + high] * wide
-    return settled(out, None, columns)
+        return y, x
+
+    def share(name: str) -> int:
+        return max(min(LEAST_NARROW, columns), min(columns, -(-cells[name][2] * columns // COLUMNS)))
+
+    edge = columns  # the columns beside the map, while there is one beside
+    if MAP in cells and cells[MAP][1] == 0 and cells[MAP][0] + cells[MAP][2] == COLUMNS and panel_of(named[0]):
+        left = columns - share(MAP)
+        if left >= min(columns, least_of(HEAD)[0]):
+            put(MAP, left, 0, share(MAP))
+            edge = left
+    last = (-1, -1)
+    for name in named:
+        if name in out:
+            continue
+        if panel_of(name):
+            if edge < columns and max(floor[:edge]) >= floor[edge]:
+                edge = columns  # under the map
+            last = put(name, 0, max(floor[:edge]), edge)
+            continue
+        wide = share(name)
+        y, x = _soonest(floor, wide, last)
+        last = put(name, x, y, wide)
+        if x + wide > edge:
+            edge = columns
+    page = settled(out, None, columns)
+    return {name: page[name] for name in named}
 
 
-def shown(items: Mapping[str, Cell], columns: int) -> Items:
-    """The tiles as a page of ``columns`` columns shows them (``columns_for``)."""
-    return dict(items) if columns >= COLUMNS else flowed(items, columns)
+def shown(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str]] = None,
+          rows: Optional[Mapping[str, int]] = None) -> Items:
+    """The tiles as a page of ``columns`` columns shows them (``columns_for``), in the order they are read."""
+    if columns < COLUMNS:
+        return flowed(items, columns, names, rows)
+    named = [name for name in names if name in items] if names is not None else by_panel(items)
+    return {name: items[name] for name in dict.fromkeys([*named, *reading(items)])}
 
 
 # --- what a project keeps ----------------------------------------------------------------------------------------

@@ -794,6 +794,8 @@ class Board(Banner):
         self.shown_columns = grid.COLUMNS
         self._head_rows: Dict[str, int] = {}  # the rows each head was given last
         self._groups: List[List[str]] = []  # the figures that stand in one card of their panel, two at least
+        self._figure_columns = grid.FIGURE_BESIDE  # the columns of each, by the width of the page
+        self._asked: Dict[str, int] = {}  # the rows each tile asks for, before one is made to end with its panel
         self._syncing = self._deciding = self._placing = False
         self._editor = None  # the layout editor whose sessions it follows
         self.area = QScrollArea(window.stack)
@@ -1009,6 +1011,7 @@ class Board(Banner):
         self._give_back([lent for lent in self._lent.values() if lent.member == key])
         self._drop_head(key)
         self._panels = [(panel, rows) for panel, rows in self._panels if panel != key]
+        self._groups = [group for group in self._groups if all(row_id in self._lent for row_id in group)]
 
     def _drop_head(self, key: str) -> None:
         """The head of ``key`` off the page: its band back in its block, its pencil back on its line, the margin of its
@@ -1384,7 +1387,8 @@ class Board(Banner):
         """The columns and the rows of each tile and of each head on a page with nothing set: a tile as wide as its
         kind and as high as what it holds needs (``grid.fitted_rows``), the results as high as their kind, of the
         size the user gave it in zones when they did, as high as its name when it is folded; a head as high as what
-        it holds. The figures of a group are narrower and as high as each other: together, one low tile."""
+        it holds. The figures of a group are as high as each other, narrower where the page has the width
+        (``grid.figure_columns``): together, one low tile."""
         adjustments = self.window.adjustments
         kinds = {row: kind for _key, rows in self._panels for row, kind in rows if row in self._lent}
         sizes = grid.zone_sizes(adjustments, kinds)
@@ -1401,9 +1405,10 @@ class Board(Banner):
                                         not lent.frame.figure)
             sizes[row] = (wide, high)
         for group in self._groups:
-            if not any(isinstance(tiles, dict) and row in tiles for row in group):  # none sized in zones
+            group = [row for row in group if row in sizes]  # but one whose control went before the page followed
+            if group and not any(isinstance(tiles, dict) and row in tiles for row in group):  # none sized in zones
                 rows = max(sizes[row][1] for row in group)
-                sizes.update((row, (grid.FIGURE_BESIDE, FOLDED_ROWS if self._lent[row].folded else rows))
+                sizes.update((row, (self._figure_columns, FOLDED_ROWS if self._lent[row].folded else rows))
                              for row in group)
         for key, rows in self._head_rows.items():
             sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
@@ -1416,7 +1421,10 @@ class Board(Banner):
         window = self.window
         panels = [(key, [(row, kind) for row, kind in rows if row in self._lent]) for key, rows in self._panels]
         self._head_rows = self._measured()
-        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), self.sizes())
+        self._figure_columns = grid.figure_columns(self._full_width())
+        sizes = self.sizes()
+        self._asked = {MAP: grid.size_of(MAP)[1], **{name: size[1] for name, size in sizes.items()}}
+        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), sizes)
         self._auto_cells = page
         if window.grid_items:
             folded = {row for row, lent in self._lent.items() if lent.folded}
@@ -1428,8 +1436,8 @@ class Board(Banner):
     def _kept(kept: grid.Items, automatic: grid.Items, panels: List[Tuple[str, List[Tuple[str, Optional[str]]]]],
               head_rows: Dict[str, int], folded: Set[str]) -> grid.Items:
         """The page the project kept, with the tiles of now: those it no longer has are left out, a new one goes
-        after those of its panel; the map shown since at the top right, what it covers under it; a head takes the
-        rows it needs, a folded tile those of its name."""
+        after those of its panel; the map shown since at the top right, what it covers under it, or over the whole page
+        when a head beside it would be cut; a head takes the rows it needs, a folded tile those of its name."""
         page = grid.pruned(kept, automatic)
         for key, rows in panels:
             mates = [grid.head_of(key)] + [row for row, _kind in rows]
@@ -1442,9 +1450,13 @@ class Board(Banner):
         if MAP in automatic and MAP not in page:  # shown since: at the top right, as on a page with nothing set
             wide, high = grid.size_of(MAP)
             left = grid.COLUMNS - wide
-            for name, (x, y, across, rows) in list(page.items()):
-                if grid.panel_of(name) and x < left < x + across and y < high:
+            across_it = {name: cell for name, cell in page.items()
+                         if grid.panel_of(name) and cell[0] < left < cell[0] + cell[2] and cell[1] < high}
+            if all(left - cell[0] >= grid.least_of(grid.HEAD)[0] for cell in across_it.values()):
+                for name, (x, y, _across, rows) in across_it.items():
                     page[name] = (x, y, left - x, rows)  # a head beside it: as wide as its row is free
+            else:
+                left, wide = 0, grid.COLUMNS  # over the page: every tile where the user set it, lower
             page = grid.settled({**page, MAP: (left, 0, wide, high)}, MAP, grid.COLUMNS, grid.KEPT)
         for name in list(page):
             _x, _y, wide, high = page[name]
@@ -1459,15 +1471,16 @@ class Board(Banner):
         one. The page as high as its lowest tile."""
         if not self.active or self._placing or self.gesture is not None:
             return
+        full, kept = self._full_width(), bool(self.window.grid_items)
+        if self._groups and not kept and grid.figure_columns(full) != self._figure_columns:
+            self.lay_out()  # the figures of a group are narrower, or wider, on a page of this width: it places them
+            return
         self._placing = True
         try:
-            width = self.page_width()
-            # The columns by the width of the area, its scroll bar in it or not: a page higher in twelve columns than
-            # in six would show its bar, lose its twelve columns with the width the bar takes, then its bar, and so on
-            # and the drawer of the settings beside it counted as its own: it keeps the columns it has without it (its
-            # tiles narrower), never fewer under the hands of the one who edits it
-            columns = grid.columns_for(max(width, self.area.width() - 2 * PAGE_MARGIN) + self.window.drawer_room())
-            cells = grid.shown(self._cells, columns)
+            width, columns = self.page_width(), grid.columns_for(full)
+            # Read in the order it was laid out, of the rows each tile asks for; one the user set, as it stands
+            cells = (grid.shown(self._cells, columns, grid.by_panel(self._cells, self._owners())) if kept
+                     else grid.shown(self._cells, columns, list(self._cells), self._asked))
             self._put(cells, columns, width)
             window_map = getattr(self.window, "window_map", None)
             if MAP not in cells and window_map is not None and window_map.parentWidget() is self.surface:
@@ -1483,6 +1496,17 @@ class Board(Banner):
             self._said_last = None
             self._said.start()
         self._refit.start()  # the heads at the width they have now
+
+    def _full_width(self) -> int:
+        """The width that says how many columns the page has: that of its area, its scroll bar in it or not (a page
+        higher in twelve columns than in six would show its bar, lose its twelve columns with the width the bar takes,
+        then its bar, and so on), and the drawer of the settings beside it counted as its own: it keeps the columns it
+        has without it (its tiles narrower), never fewer under the hands of the one who edits it."""
+        return max(self.page_width(), self.area.width() - 2 * PAGE_MARGIN) + self.window.drawer_room()
+
+    def _owners(self) -> Dict[str, str]:
+        """The panel of each widget of the page."""
+        return {row: key for key, rows in self._panels for row, _kind in rows}
 
     def _put(self, cells: grid.Items, columns: int, width: int, skip: Optional[str] = None,
              offer: bool = True) -> None:
@@ -1538,7 +1562,7 @@ class Board(Banner):
     def jump_rows(self) -> List[Tuple[str, QWidget]]:
         """``[(name, tile)]``: the tiles of the page as it is read, panel by panel, as the window shows it now."""
         out = []
-        for name in grid.by_panel(self.shown_cells):
+        for name in self.shown_cells:  # in that order (``grid.shown``)
             lent = self._lent.get(name)
             if lent is not None and _alive(lent.frame):
                 out.append((lent.frame.title.full(), lent.frame))
@@ -1911,7 +1935,7 @@ class Board(Banner):
             return
         _x, _y, wide, high = self._cells[name]
         cells = grid.sized(self._cells, name, automatic[2] if edges & RIGHT else wide,
-                           automatic[3] if edges & BOTTOM else high, self.least(name))
+                           self._asked.get(name, automatic[3]) if edges & BOTTOM else high, self.least(name))
         if cells != self._cells:
             self._commit(cells)
 
