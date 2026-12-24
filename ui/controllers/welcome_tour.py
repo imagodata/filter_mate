@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""How FilterMate works, in the AGENT thread, with no model: a paragraph per section, how the sections go to their
-own panels of QGIS, are grouped and merged back, where the buttons are, and links that do it.
+"""How FilterMate works, in the AGENT thread, with no model: a few steps of one sentence, each with a button that opens
+what it speaks of.
 
-What is told and in which order is plain Python (core/agent/tour.py); here are the words, and what the links do.
+What is told and in which order is plain Python (core/agent/tour.py); here are the words, and what the buttons do.
 Nothing is sent to any provider and nothing is kept in the conversation: a model never reads it.
 """
 from __future__ import annotations
@@ -28,62 +28,33 @@ def title() -> str:
 
 def _texts(off: str) -> Dict[str, str]:
     return {
-        "intro": _tr("How FilterMate works, section by section. No AI model is needed to read this, and nothing "
-                     "is sent anywhere."),
-        "rail": _tr("The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the "
-                    "top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, "
-                    "drag it along the rail to put the sections in another order."),
-        "tabs": _tr("One row at the top opens everything: AGENT first, then a tab for each pair of panels that go "
-                    "together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two "
-                    "panels, one on each side of the handle; the line above each one has its name, its menu and an "
-                    "arrow that folds it."),
-        "exploring": _tr("EXPLORING holds the current layer and what you pick in it: features of a vector layer, a "
-                         "range of values or classes of a raster, classes or heights of a point cloud. The other "
-                         "sections work on what it selects."),
-        "filtering": _tr("FILTERING filters the layers you tick by that selection: those that intersect it, lie "
-                         "within a distance of it... Filter applies, Undo and Redo walk the history, Compare shows "
-                         "the map before and after, Unfilter removes the filters."),
-        "exporting": _tr("EXPORTING writes the layers as they are filtered: GeoPackage, Shapefile, KML, GeoTIFF, "
+        tour.INTRO: _tr("FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you "
+                        "read this, does them from a sentence too."),
+        tour.CHOOSE: _tr("Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in "
+                         "FILTERING."),
+        tour.CHOOSE_ALONE: _tr("Choose features in EXPLORING: Filter keeps only them on the map."),
+        tour.PANELS: _tr("With « + », make panels of lists, sliders and charts, or take a ready duo: two panels, where "
+                         "what you choose in one filters the other."),
+        tour.WINDOW: _tr("The panels window shows all your panels on one page with a map; its Relations tab draws which "
+                         "one filters which."),
+        tour.EXPORT: _tr("EXPORTING writes the layers as they are filtered: GeoPackage, Shapefile, KML, GeoTIFF, "
                          "LAZ..."),
-        "agent": _tr("AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a "
-                     "FilterMate Cloud account. Each request can be undone."),
-        "configuration": _tr("CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few "
-                             "choices, and shows each setting before and after."),
+        tour.SETTINGS: _tr("CONFIGURATION starts with the language, the theme, the layout and the sections; Set up "
+                           "FilterMate asks the other settings, a few choices at a time."),
         "off": _tr("Turned off in your settings: {}. Set up FilterMate brings a section back.").format(off),
-        "panels": _tr("By default every section is in this panel, and nothing moves unless you ask. A section can "
-                      "leave it: right-click its chip in its rail, then choose to open it in its own panel. It "
-                      "becomes a panel of QGIS, to drag beside the map, to tab with the Layers panel or to float on "
-                      "another screen. The last section left here stays. EXPLORING holds the layer the other "
-                      "sections work on: once separated from FILTERING, it shows its own list to choose that "
-                      "layer."),
-        # With the headers stacked (APP.DOCKWIDGET.SECTION_HEADERS): the same, said of a header.
-        "panels_headers": _tr("A section can leave this panel. Right-click its header, then choose to open it in "
-                              "its own panel: it becomes a panel of QGIS, to drag beside the map, to tab with the "
-                              "Layers panel or to float on another screen. The last section left here stays. "
-                              "EXPLORING holds the layer the other sections work on: once separated from "
-                              "FILTERING, it shows its own list to choose that layer."),
-        "groups": _tr("A panel holds one section or several, listed in a rail as here. Drag the chip of a section "
-                      "onto another panel to group them, onto FilterMate to merge it back, or out of every panel to "
-                      "give it a new one; two panels of FilterMate put together as tabs become one. A right-click on "
-                      "a chip, or on the title of a panel, offers the same moves. Closing a panel merges its "
-                      "sections back. QGIS puts every panel back where you left it."),
-        # With the headers stacked: the dock has no chip to drag, the menu of a header does the same.
-        "groups_headers": _tr("A panel holds one section or several. Right-click the header of a section, or "
-                              "the title of a panel, to group it with another panel or to merge it back into "
-                              "FilterMate; two panels of FilterMate put together as tabs become one. Closing a "
-                              "panel merges its sections back. QGIS puts every panel back where you left it."),
-        "buttons": _tr("The buttons act in their own section: Filter, Undo, Redo, Compare and Unfilter with "
-                       "FILTERING, Export with EXPORTING. A section in its own panel takes its buttons with it; the "
-                       "setup can also show them under each section."),
     }
 
 
 def _links() -> Dict[str, str]:
+    """The words of the button of each step."""
     return {
-        # The words of the menu of a section header (ui/layout/section_panels.py): one translation for both.
-        "detach_all": QCoreApplication.translate("SectionPanels", "Take every section out of FilterMate"),
-        "attach_all": QCoreApplication.translate("SectionPanels", "Merge every section back into FilterMate"),
-        "setup": _tr("Set up FilterMate"),
+        tour.CHOOSE: _tr("Open {}").format("EXPLORING + FILTERING"),
+        tour.CHOOSE_ALONE: _tr("Open {}").format("EXPLORING"),
+        tour.PANELS: _tr("See the ready duos"),
+        # The words of the menu of a panel (ui/layout/section_panels.py): one translation for both.
+        tour.WINDOW: QCoreApplication.translate("SectionPanels", "Open all panels in the panels window"),
+        tour.EXPORT: _tr("Open {}").format("EXPORTING"),
+        tour.SETTINGS: _tr("Set up FilterMate"),
         "connect": _tr("Connect a model"),
     }
 
@@ -97,31 +68,27 @@ class WelcomeTour:
     def _dock(self) -> Any:
         return getattr(self._chat, "_parent_widget", None)
 
-    def _panels(self) -> Any:
-        return getattr(self._dock(), "_fm_panels", None)
+    def _modules(self) -> Any:
+        """The panels of widgets of the dock (ui/controllers/modules_controller.py)."""
+        return getattr(self._dock(), "_fm_modules", None)
 
     def facts(self) -> tour.DockFacts:
-        """What the panel shows now; a panel that cannot be read shows everything, in one piece."""
+        """What the dock offers now; a dock that cannot be read is told as it comes, every section on."""
         from ...adapters.agent.settings import load_settings
-        sections = getattr(self._dock(), "_fm_sections", None)
-        shown = getattr(sections, "section_shown", None)
-        off, apart, can_move = (), (), False
-        listed = getattr(sections, "headers", None) if getattr(sections, "top_rail", None) is not None else None
-        panels = self._panels()
+        shown = getattr(getattr(self._dock(), "_fm_sections", None), "section_shown", None)
+        modules = self._modules()
+        off, made = (), False
         try:
             if callable(shown):
                 off = tuple(key for key in tour.MAY_BE_OFF if shown(key) is False)
-            if panels is not None:
-                apart = tuple(panels.detached())
-                can_move = any(panels.can_detach(key) for key in tour.SECTIONS)
+            made = modules is not None and bool(modules.modules())
         except Exception:
             logger.debug("Tour: the sections of the panel were not read", exc_info=True)
         try:
             ready = bool(load_settings().ready)
         except Exception:
             ready = False
-        return tour.DockFacts(off=off, rail=listed == "rails", tabs=listed == "rail", panels=panels is not None,
-                              apart=apart, can_move=can_move, model_ready=ready)
+        return tour.DockFacts(off=off, panels=modules is not None, made=made, model_ready=ready)
 
     def show(self) -> bool:
         """Tell it in the thread. False while a request runs: its answer is being written there."""
@@ -130,38 +97,52 @@ class WelcomeTour:
         if chat.chat_busy():  # another application at work does not keep the tour from being told
             return not wait_for_chat(chat)
         facts = self.facts()
-        texts = _texts(", ".join(key.upper() for key in facts.off))
-        labels = _links()
+        texts, labels = _texts(", ".join(key.upper() for key in facts.off)), _links()
         runs: Dict[str, Callable[[], Any]] = {
-            "detach_all": lambda: self._move(apart=True), "attach_all": lambda: self._move(apart=False),
-            "setup": chat.start_setup, "connect": lambda: chat.open_settings(tab="provider"),
+            tour.CHOOSE: lambda: self._open("exploring", "filtering"), tour.CHOOSE_ALONE: lambda: self._open("exploring"),
+            tour.PANELS: self._ready_duos, tour.WINDOW: self._window, tour.EXPORT: lambda: self._open("exporting"),
+            tour.SETTINGS: chat.start_setup, "connect": lambda: chat.open_settings(tab="provider"),
         }
-        panel = chat.panel
+        panel, number = chat.panel, 0
         for kind, key in tour.steps(facts):
-            if kind == tour.LINK:
+            if kind != tour.LINK:
+                number += kind == tour.STEP
+                panel.add_text(f"**{number}.** {texts[key]}" if kind == tour.STEP else texts[key])
+                panel.end_answer()  # each one on its own
+            if kind == tour.LINK or (kind == tour.STEP and tour.has_button(key, facts)):
                 panel.add_link(labels[key], runs[key])
-            else:
-                panel.add_text(texts[key])
-                panel.end_answer()  # each paragraph on its own
         return True
 
-    def _move(self, apart: bool) -> bool:
-        """Every section out of FilterMate, in panels of QGIS, or all back in it; AGENT, where this is read, stays
-        in view."""
-        from .setup_wizard import wait_for_chat
-        panels = self._panels()
-        if panels is None or wait_for_chat(self._chat):  # AGENT moves too: not under a request being answered
-            return False
+    # --- what the buttons open: as a click on its tab would, AGENT gives way and its thread stays as it is ----------
+
+    def _open(self, *keys: str) -> bool:
+        """The sections ``keys``, wherever they are: in the dock or in a panel of their own."""
+        sections = getattr(self._dock(), "_fm_sections", None)
+        opened = False
         try:
-            if apart:
-                panels.detach_all()
-            else:
-                panels.attach_all(window=False)  # the panels window is no part of the tour
+            for key in keys:
+                opened = bool(sections.open_section(key, by_user=True)) or opened
         except Exception:
-            logger.exception("Tour: the sections could not be moved")
+            logger.warning("Tour: %s was not opened", ", ".join(keys), exc_info=True)
+        return opened
+
+    def _ready_duos(self) -> bool:
+        """The page of « + » with the duos of the project; the dialog of a panel where the dock has no row of tabs."""
+        modules = self._modules()
+        try:
+            if not modules.ready.showing():  # shown already: it stays, a second click does not close it
+                modules.add_panels()
+            return True
+        except Exception:
+            logger.warning("Tour: the ready duos were not opened", exc_info=True)
             return False
-        chat = self._chat
-        show = getattr(chat, "_show_agent_soon", None) or getattr(chat, "_show_agent", None)
-        if callable(show):
-            show()
-        return True
+
+    def _window(self) -> bool:
+        """The panels window, in front, with every panel of the project in it, as the button at the end of the row."""
+        panels = getattr(self._dock(), "_fm_panels", None)
+        try:
+            panels.show_all_in_window()
+            return True
+        except Exception:
+            logger.warning("Tour: the panels window was not opened", exc_info=True)
+            return False

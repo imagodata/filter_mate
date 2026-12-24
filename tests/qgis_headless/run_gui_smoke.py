@@ -3841,52 +3841,42 @@ def s_tour():
     panel.tour_action.trigger()
     QApplication.processEvents()
     text = panel.thread.toPlainText()
-    told = [words for words in ('a rail that lists its sections', 'EXPLORING holds', 'FILTERING filters',
-                                'EXPORTING writes', 'AGENT does', 'CONFIGURATION lists',
-                                'By default every section is in this panel', 'A panel holds one section or several',
-                                'The buttons act') if words in text]
+    told = [words for words in ('Choose features in EXPLORING', 'take a ready duo', 'its Relations tab',
+                                'EXPORTING writes', 'CONFIGURATION starts with') if words in text]
     links = list(thread_links())
-    check('tour: told in the AGENT thread, which opens: each section, the panels, the buttons, then the links',
-          d._fm_sections.is_open('agent') and len(told) == 9 and links[:1] == ['Take every section out of FilterMate']
-          and 'Set up FilterMate' in links, f"told={len(told)} links={links}")
+    check('tour: told in the AGENT thread, which opens: five steps, each with the button of what it says',
+          d._fm_sections.is_open('agent') and len(told) == 5
+          and links[:4] == ['Open EXPLORING + FILTERING', 'See the ready duos', 'Open EXPORTING', 'Set up FilterMate'],
+          f"told={told} links={links}")  # the panels window has none: the project has no panel to put in it
     check('tour: nothing is kept in the conversation, no model is asked', not chat._transcript
           and chat._engine is None)
     labels = [label for label in panel.thread.findChildren(QLabel) if label.isVisible()]
     check('tour: no paragraph wider than the thread', all(label.width() <= panel.thread.width() for label in labels),
           str(max((label.width() for label in labels), default=0)))
+    bar = panel.thread.verticalScrollBar()
+    check('tour: two views of the thread at most, nine before (audit of 23/12/2026)',
+          bar.maximum() <= bar.pageStep(), f"{bar.maximum()} under a view of {bar.pageStep()}")
     grab('tour')
-    thread_links()['Take every section out of FilterMate'].click()
-    return waits(0.6)
+    thread_links()['Open EXPORTING'].click()
+    return waits(0.4)
 
 
 def s_tour_links_check():
-    """The links of the tour do what was just said: every section out of FilterMate, then all of them back."""
-    d, chat = dock(), agent_chat()
-    panels = d._fm_panels
-    lower = tuple(key for key in present_sections() if key != 'agent')
-    # AGENT in its own panel, or a tab of theirs where the column is too short for three (section_panels.stack_fits)
-    apart = lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2
-    check('tour: its link takes every section out, AGENT in its own panel or with the others, its thread '
-          'still in view', panels.detached() == present_sections() and d._fm_sections.is_open('agent')
-          and on_screen(chat.panel) and (apart or lower + ('agent',) in panels.groups()),
-          f"groups={panels.groups()} agent in view={d._fm_sections.is_open('agent')}")
-    grab_window('tour_every_section_apart')
-    chat.show_tour()  # told again: what can be done now is to bring them back
-    QApplication.processEvents()
-    links = list(thread_links())
-    back = 'Merge every section back into FilterMate'
-    WELCOME['links'] = links
-    if back in links:
-        thread_links()[back].click()
-    return waits(0.6)  # AGENT comes back folded: its section opens once Qt has laid the dock out
-
-
-def s_tour_merged_check():
+    """The buttons of the tour open what their step speaks of."""
     d = dock()
-    check('tour: told again with the sections apart, its link merges them back, AGENT open in the dock',
-          'Merge every section back into FilterMate' in WELCOME['links'] and d._fm_panels.detached() == ()
-          and d._fm_sections.is_open('agent') and on_screen(agent_chat().panel),
-          f"links={WELCOME['links']} apart={d._fm_panels.detached()} agent open={d._fm_sections.is_open('agent')}")
+    check('tour: its button opens EXPORTING', d._fm_sections.bottom_key() == 'exporting' and on_screen(d.EXPORTING),
+          str(d._fm_sections.bottom_key()))
+    d._fm_sections.open_top('agent')
+    QApplication.processEvents()
+    thread_links()['Open EXPLORING + FILTERING'].click()
+    return waits(0.4)
+
+
+def s_tour_back_check():
+    d = dock()
+    check('tour: then EXPLORING and FILTERING, and the thread keeps what was told', d._fm_sections.is_open('exploring')
+          and d._fm_sections.bottom_key() == 'filtering' and 'Set up FilterMate' in thread_links(),
+          f"{d._fm_sections.is_open('exploring')} {d._fm_sections.bottom_key()}")
     leave_welcome()
     return settled()
 
@@ -4186,7 +4176,7 @@ def s_welcome_wire_done():
     return settled()
 
 
-WELCOME_STEPS = [s_tour, s_tour_links_check, s_tour_merged_check, s_setup_layout, s_setup_layout_check, s_setup_layout_back,
+WELCOME_STEPS = [s_tour, s_tour_links_check, s_tour_back_check, s_setup_layout, s_setup_layout_check, s_setup_layout_back,
                  s_welcome_by_state, s_welcome_wire_raster, s_welcome_wire_raster_check, s_welcome_wire_vector_check,
                  s_welcome_wire_selection_check, s_welcome_wire_filter_check, s_welcome_wire_done]
 

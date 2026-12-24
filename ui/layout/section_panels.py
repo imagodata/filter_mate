@@ -1299,8 +1299,13 @@ class SectionPanels:
         there, back to the dock."""
         if self.window_holds_all():
             self.all_from_window()
-        elif not self.all_to_window():
-            self._show_window(front=True)  # nothing more could go: what it holds comes in front
+        else:
+            self.show_all_in_window()  # nothing more can go: what it holds comes in front
+
+    def show_all_in_window(self) -> None:
+        """The panels window in front with every panel of widgets in it: never back to the dock (the tour)."""
+        if self.window_holds_all() or not self.all_to_window():
+            self._show_window(front=True)
 
     def retitle_window(self, key: Optional[str] = None) -> None:
         """A panel renamed: its title in the window too."""
