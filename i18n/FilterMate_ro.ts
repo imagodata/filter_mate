@@ -11065,6 +11065,11 @@ Activați serverul MCP?</translation>
         <translation>Capetele zonei tampon</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Bifat: acest filtru spațial este activ. Nebifat: este dezactivat.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Distanță printr-o expresie</translation>
@@ -11178,11 +11183,6 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
         <source>Counting the features to filter…</source>
         <translation>Se numără entitățile de filtrat…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} alese</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
@@ -13284,6 +13284,11 @@ Primul atribut: {1}</translation>
         <translation type="obsolete">Instalat în profilul dvs. QGIS: {0}</translation>
     </message>
     <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
         <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
         <translation>Entitățile cu geometrie nevalidă lipsesc, fără avertisment, din ceea ce exportă FilterMate: opțiunea „{option}” din Processing.</translation>
@@ -14593,16 +14598,6 @@ Entități: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>SELECȚIE PERSONALIZATĂ</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRARE</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EXPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17345,6 +17340,16 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Explorează: FILTERING nu se deschide sub un panou în acest dock</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Deasupra FILTERING: debifați straturile filtrului său spațial</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Deasupra FILTERING: FILTERING nu se deschide sub un panou în acest dock</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Filtrează: adăugați un filtru spațial și bifați-i straturile</translation>
@@ -17378,6 +17383,21 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Deasupra FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Rotund</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Plat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Pătrat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

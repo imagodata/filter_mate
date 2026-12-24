@@ -53,6 +53,7 @@ from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, GRID, MA
                                            clean_adjustments, clean_map, kept_order, layout_of, map_beside_columns,
                                            map_cut, map_split, moved, with_map, zone_of)
 from ...core.modules.window_grid import read as read_grid
+from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, with_keys
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .panels_banner import ByChip
 from .section_registry import REGISTRY
@@ -912,8 +913,8 @@ class PanelsWindow(QWidget):
         # Discard says it in the words of the bar of a session of the dock.
         self.edit_actions: Dict[str, QPushButton] = {}
         for command, source_name, text, tip in (
-                ("undo", "pushButton_action_undo_filter", _tr("Undo"), _tr("Undo")),
-                ("redo", "pushButton_action_redo_filter", _tr("Redo"), _tr("Redo")),
+                ("undo", "pushButton_action_undo_filter", _tr("Undo"), with_keys(_tr("Undo"), UNDO_KEYS)),
+                ("redo", "pushButton_action_redo_filter", _tr("Redo"), with_keys(_tr("Redo"), REDO_KEYS)),
                 ("reset", "", _tr("Reset"), _tr("Reset the layout of the window")),
                 ("discard", "", QCoreApplication.translate("LayoutEditor", "Discard"),
                  QCoreApplication.translate("LayoutEditor", "Discard layout edits"))):
@@ -928,7 +929,7 @@ class PanelsWindow(QWidget):
             else:
                 button.setText(text)
             button.setToolTip(tip)
-            button.setAccessibleName(tip)
+            button.setAccessibleName(text if command in ("undo", "redo") else tip)
             button.hide()
             row.addWidget(button)
             self.edit_actions[command] = button

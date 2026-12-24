@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Se
 
 from ...core.agent.widgets import CHART
 from ...core.modules import facet_rows, model
+from ...infrastructure.wording import labelled
 from ...core.modules.apply_plan import settings
 from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
 from ...core.modules.criteria import Criterion, criteria, without_choice
@@ -124,7 +125,7 @@ class PanelCriteria:
         """``{section key: its criteria}``, for every panel."""
         from ...adapters.qgis.point_cloud_classes import class_name
         from ..widgets.period_control import said_period
-        return {model.section_key(name): criteria(module, class_name, said_period)
+        return {model.section_key(name): criteria(module, class_name, said_period, labelled)
                 for name, module in self._shown().items()}
 
     def chosen(self, keys: Sequence[str]) -> Dict[Tuple[str, str], Tuple[str, str, bool]]:

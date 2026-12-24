@@ -213,9 +213,10 @@ def _sub(menu):
 def test_filter_by_lists_the_fields_by_their_alias(menu, monkeypatch):
     built = _built(menu)
     sub = _sub(built)
-    assert [action.text() for action in sub.actions()] == ["id", "nom", "Type d'aménité"]
-    assert [action.objectName() for action in sub.actions()] == [
-        "action_create_filter_by_id", "action_create_filter_by_nom", "action_create_filter_by_type"]
+    # B6 (audit of 23/12/2026): what one reads first, the keys under a line
+    assert [action.text() for action in sub.actions()] == ["nom", "Type d'aménité", "", "id"]
+    assert sub.actions()[2].isSeparator() and [action.objectName() for action in sub.actions()] == [
+        "action_create_filter_by_nom", "action_create_filter_by_type", "", "action_create_filter_by_id"]
     many = [Field(f"f{number:02}") for number in range(31)]
     monkeypatch.setattr(Layer, "fields", lambda self: many)
     again = _built(menu)

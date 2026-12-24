@@ -15,6 +15,7 @@ This replaces the 164-line dockwidget_widgets_configuration() method.
 """
 
 from qgis.PyQt.QtCore import QObject, QCoreApplication
+from ...infrastructure import combo_keys
 from ...infrastructure.logging import get_app_logger
 
 logger = get_app_logger()
@@ -497,9 +498,13 @@ class ConfigurationManager(QObject):
             "BUFFER_TYPE": {
                 "TYPE": "ComboBox",
                 "WIDGET": d.comboBox_filtering_buffer_type,
+                # The key of the entry, not the word it shows (``combo_keys``). And this signal, not
+                # ``currentIndexChanged``: the row of the buffer and the cards of the duo listen to that one, and the
+                # signal manager takes a signal somebody listens to for one already connected (it would connect nothing).
                 "SIGNALS": [(
                     "currentTextChanged",
-                    lambda state, x='buffer_type': d.layer_property_changed(x, state)
+                    lambda _text, x='buffer_type': d.layer_property_changed(
+                        x, combo_keys.chosen_key(d.comboBox_filtering_buffer_type))
                 )]
             },
             "BUFFER_SEGMENTS": {

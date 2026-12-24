@@ -25,7 +25,7 @@ SETTING_KEYS = ("geometric_predicates", "source_layer_combine_operator", "other_
 MAX_EXPRESSION, MAX_SEGMENTS = 1000, 100
 MAX_BY_LAYER, MAX_BY_LAYER_KEY = 50, 200  # the entries of by_layer and the length of a layer id in it
 DEFAULT_SETTINGS = dict(geometric_predicates=["Intersect"], source_layer_combine_operator="",
-                        other_layers_combine_operator="", buffer_value=0.0, buffer_type="Round", buffer_segments=5,
+                        other_layers_combine_operator="", buffer_value=0.0, buffer_type="Round", buffer_segments=8,
                         buffer_value_expression="", use_centroids_source_layer=False, simplify_tolerance=0.0)
 
 

@@ -401,8 +401,13 @@ class CriteriaBand(QFrame):
         fit_relation_row(self._predicate, self._distance)
         self._touched = set()
         tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
-        for widget in (self._own, self._use, self._predicate):
+        for widget in (self._own, self._predicate):
             widget.setToolTip(tip or _tr("Relation"))
+        # The box has no word beside it (18/12/2026): its tooltip says what ticking it does, then what the filter
+        # is. Nothing told that it turns the spatial filter on (audit of 23/12/2026, B2)
+        does = _tr("Checked: this spatial filter is on. Unchecked: it is off.")
+        self._use.setToolTip(does + "\n" + tip if tip else does)
+        self._use.setAccessibleDescription(does)
 
     def _relation_changed(self, *_args: Any) -> None:
         """Written when it is on; off or proposed, kept here until it is checked."""

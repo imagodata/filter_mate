@@ -287,7 +287,7 @@ class TestBuildPointCloudLayerProperties:
         assert filtering["buffer_value_expression"] == ""
         assert filtering["has_buffer_type"] is False
         assert filtering["buffer_type"] == "Round"
-        assert filtering["buffer_segments"] == 5
+        assert filtering["buffer_segments"] == 8
         assert filtering["has_simplify_tolerance"] is False
         assert filtering["simplify_tolerance"] == 0.0
         assert isinstance(filtering["simplify_tolerance"], float)

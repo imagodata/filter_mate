@@ -11065,6 +11065,11 @@ Slå på MCP-serveren?</translation>
         <translation>Bufferender</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Avkrysset: dette romlige filteret er på. Ikke avkrysset: det er av.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Avstand med et uttrykk</translation>
@@ -11178,11 +11183,6 @@ Slå på MCP-serveren?</translation>
         <location filename="../ui/controllers/target_counts.py" line="148"/>
         <source>Counting the features to filter…</source>
         <translation>Teller objektene som skal filtreres…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} valgt</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
@@ -13284,6 +13284,11 @@ Foerste attributt: {1}</translation>
         <translation type="obsolete">Installert i QGIS-profilen din: {0}</translation>
     </message>
     <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
         <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
         <translation>Objekter med ugyldig geometri utelates uten varsel fra det FilterMate eksporterer: innstillingen «{option}» i Processing.</translation>
@@ -14593,16 +14598,6 @@ Objekter: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>TILPASSET VALG</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRERING</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EKSPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17345,6 +17340,16 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <translation>Utforsk: FILTERING åpnes ikke under et panel i denne dokken</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Over FILTERING: fjern avkrysningen for lagene i det romlige filteret</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Over FILTERING: FILTERING åpnes ikke under et panel i denne dokken</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Filtrer: legg til et romlig filter og kryss av for lagene</translation>
@@ -17378,6 +17383,21 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Over FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Rund</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Flat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Firkantet</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

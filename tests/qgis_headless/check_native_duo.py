@@ -592,10 +592,10 @@ def steps(dock, layers, click, shot, view):
     settle(900)
     kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
     check("the buffer is written for its layer", (kept["buffer_type"], kept["buffer_segments"], kept["buffer_value"])
-          == (ends.currentText(), 9, 90), kept)
+          == (ends.currentData(), 9, 90) and kept["buffer_type"] == "Square", kept)  # the key, not its word
     qgis.utils.iface.setActiveLayer(places)
     settle(1200)
-    check("another layer has its own", (ends.currentIndex(), segments.value(), spin.value()) == (0, 5, 0),
+    check("another layer has its own", (ends.currentIndex(), segments.value(), spin.value()) == (0, 8, 0),
           (ends.currentIndex(), segments.value()))
     qgis.utils.iface.setActiveLayer(quarters)
     settle(1200)

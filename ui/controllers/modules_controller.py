@@ -8,6 +8,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
+from ...infrastructure.wording import labelled
 from ...core.modules import (choosers, duo_links, duos, icon_choice, model, roles, row_shape, similar_objects,
                              split)
 from ...core.modules.apply_plan import follows, last_spatial, settings
@@ -1108,7 +1109,9 @@ class ModulesController(QObject):
         if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
         if subject_icon and not source_id and module["icon"] == model.DEFAULT_ICON:
-            module["icon"] = icon_choice.panel_icon(module, module["icon"]) or module["icon"]
+            below = place == "bottom" and bool(mate)  # the panel below of a duo shows its icon on no tab
+            taken = () if below else icon_choice.siblings(modules, module["id"], mate)
+            module["icon"] = icon_choice.panel_icon(module, module["icon"], taken) or module["icon"]
         module["applied_settings"] = settings(dict(module, rows=[]))
         candidates = model.with_module(candidates, module)
         if mate:
@@ -2596,7 +2599,7 @@ class ModulesController(QObject):
             if command == "reset":
                 self._slow.pop(module_id, None)
                 result = runner.unfilter(module, rows=shared_choice.neutral(module)["rows"], picks=tab.picks(),
-                                         said=f"{module['title']}: {_tr('Reset all')}", released=released)
+                                         said=labelled(module['title'], _tr('Reset all')), released=released)
             else:
                 result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only),
                                           released=released)
@@ -2629,18 +2632,18 @@ class ModulesController(QObject):
         from ...adapters.qgis.point_cloud_classes import class_name
         from ..widgets.period_control import said_period
         try:
-            chosen = [criterion.text for criterion in criteria(module, class_name, said_period)]
+            chosen = [criterion.text for criterion in criteria(module, class_name, said_period, labelled)]
         except Exception:  # the words of its history are a help: a row they cannot read does not keep it from filtering
             logger.debug("A pass not put into words", exc_info=True)
             return module["title"]
-        return f"{module['title']}: {', '.join(chosen) or _tr('no choice')}"
+        return labelled(module['title'], ', '.join(chosen) or _tr('no choice'))
 
     def _said_unfilter(self, module, only=None):
         """"Places: Unfilter", with the layers when they are not all those the panel filters."""
         held = list(module.get("applied") or ())
         layers = [self._project.mapLayer(key) for key in held if only is not None and key in only]
         names = [layer.name() for layer in layers if layer is not None] if len(layers) < len(held) else []
-        return f"{module['title']}: {_tr('Unfilter')}" + (f" {', '.join(names)}" if names else "")
+        return labelled(module['title'], _tr('Unfilter') + (f" {', '.join(names)}" if names else ""))
 
     def _reset_asked(self, generation, tab):
         """« Reset all » clicked in a panel (``ModuleTab.reset_asked``)."""

@@ -107,7 +107,7 @@ class QGISGeometryAdapter(IGeometry):
             return b""
         return self._geometry.asWkb()
 
-    def buffer(self, distance: float, segments: int = 5) -> 'QGISGeometryAdapter':
+    def buffer(self, distance: float, segments: int = 8) -> 'QGISGeometryAdapter':
         """
         Create buffer around geometry.
 

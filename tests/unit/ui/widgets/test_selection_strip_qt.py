@@ -156,6 +156,36 @@ def test_without_room_for_a_label_the_names_are_said_in_words_and_what_is_kept_s
     assert strip.chips() and strip.chips()[0].text() == "Centre  ×" and strip._caption.isHidden()
 
 
+def test_what_is_kept_is_never_cut_in_the_middle_of_a_word(strip):
+    """« → 28 concernées » was read « → 28 co…rnées » at 327 px (audit of 23/12/2026, B2): the figure stays, the
+    word that has no room goes whole, and the tooltip says both."""
+    value = strip._value
+    metrics = value.fontMetrics()
+    whole = "28 concernées"
+    assert value.shortened(whole, metrics.horizontalAdvance(whole)) == whole
+    assert value.shortened(whole, metrics.horizontalAdvance(whole) - 2) == "28 …"
+    assert value.shortened("89.0 k points", metrics.horizontalAdvance("89.0 k points") - 2) == "89.0 k …"
+    # A figure is never parted from its unit, a range from its end: nothing rather than « 89.0 … », read 89
+    assert value.shortened("89.0 k points", metrics.horizontalAdvance("89.0 k …") - 2) == "…"
+    assert value.shortened("200 – 260 · 38.9 %", metrics.horizontalAdvance("200 – 260 · 38.9 %") - 2) == "200 – 260 …"
+    alone = value.shortened("Agglomération", metrics.horizontalAdvance("Agglomération") - 6)
+    assert alone.endswith("…") and alone.startswith("Agglo")  # one word alone: its end gives way, not its middle
+    strip.set_link("clear")
+    strip.set_state("chosen")
+    strip.set_content("vector", "Centre", whole)
+    strip.set_chips(["Centre"])
+    seen = set()
+    for width in range(420, 286, -6):  # the widths a narrow dock goes through: whole, or its figure and « … »
+        strip.resize(width, 40)
+        settled()
+        assert value.text() in (whole, "28 …"), (width, value.text())
+        assert value.toolTip() == whole
+        seen.add(value.text())
+        if value.text() != whole:  # the name of the choice keeps its letters while the word of the count goes
+            assert strip.chips() or strip._caption.text()[:1] == "C", (width, strip._caption.text())
+    assert seen == {whole, "28 …"}
+
+
 def test_a_label_gives_back_its_key_and_a_double_click_is_one_cross(strip, monkeypatch):
     dropped = []
     strip.dropped.connect(dropped.append)

@@ -30,7 +30,7 @@ def prepare_postgresql_source_geom(
     buffer_value: float = None,
     buffer_expression: str = None,
     use_centroids: bool = False,
-    buffer_segments: int = 5,
+    buffer_segments: int = 8,
     buffer_type: str = "Round",
     primary_key_name: str = None,
     session_id: str = None,

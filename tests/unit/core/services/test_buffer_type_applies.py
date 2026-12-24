@@ -5,6 +5,7 @@ In FilterMate 5 the buffer type switch is hidden (merged into the buffer
 value row); ``has_buffer_type`` stayed False after a layer change and a
 Flat / Square buffer came out Round (story 2, Muret noise).
 """
+import re
 import importlib.util
 import pathlib
 import sys
@@ -49,16 +50,57 @@ def _extract(**filtering):
 @pytest.mark.parametrize("filtering, expected_type, expected_segments", [
     # the hidden switch left False, a buffer active: the panel's type applies
     ({"has_buffer_value": True, "has_buffer_type": False, "buffer_type": "Flat", "buffer_segments": 8}, 1, 8),
-    ({"has_buffer_value": True, "has_buffer_type": False, "buffer_type": "Square"}, 2, 5),
-    ({"has_buffer_value": True, "has_buffer_type": True, "buffer_type": "Flat"}, 1, 5),
+    ({"has_buffer_value": True, "has_buffer_type": False, "buffer_type": "Square"}, 2, 8),
+    ({"has_buffer_value": True, "has_buffer_type": True, "buffer_type": "Flat"}, 1, 8),
     # older layers / favorites with the switch on: unchanged
-    ({"has_buffer_value": False, "has_buffer_type": True, "buffer_type": "Flat"}, 1, 5),
-    # no buffer at all: default Round, 5 segments
-    ({"has_buffer_value": False, "has_buffer_type": False, "buffer_type": "Flat"}, 0, 5),
+    ({"has_buffer_value": False, "has_buffer_type": True, "buffer_type": "Flat"}, 1, 8),
+    # the segments an older layer saved are its own
+    ({"has_buffer_value": True, "has_buffer_type": True, "buffer_type": "Round", "buffer_segments": 5}, 0, 5),
+    # no buffer at all: default Round, 8 segments (5 until 24/12/2026: a round buffer missed 2 trees of 40)
+    ({"has_buffer_value": False, "has_buffer_type": False, "buffer_type": "Flat"}, 0, 8),
 ])
 def test_buffer_type_applies_with_an_active_buffer(filtering, expected_type, expected_segments):
     result = _extract(**filtering)
     assert result == {"type": expected_type, "segments": expected_segments}
+
+
+_FIVE = re.compile(r"quad_segs=5\b|segments['\"]?\s*(:\s*int\s*)?[=,:]\s*5\b|segments\s+or\s+5\b|else\s+5\b")
+
+
+def test_no_buffer_is_born_with_five_segments():
+    """8 segments per quarter circle wherever a buffer is drawn without the panel saying how many, as GEOS and
+    PostGIS do: with 5, a round buffer kept 38 trees of 40 (16/12/2026; audit of 23/12/2026, B3)."""
+    found = []
+    sources = [PLUGIN_ROOT / "filter_mate_dockwidget.py", PLUGIN_ROOT / "filter_mate_app.py"]
+    for folder in ("adapters", "core", "filtermate_core", "infrastructure", "ui"):
+        sources.extend(sorted((PLUGIN_ROOT / folder).rglob("*.py")))
+    for path in sources:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "segment" in line.lower() and _FIVE.search(line):
+                found.append(f"{path.relative_to(PLUGIN_ROOT).as_posix()}:{number}: {line.strip()}")
+    assert not found, "\n".join(found)
+    form = (PLUGIN_ROOT / "filter_mate_dockwidget_base.ui").read_text(encoding="utf-8")
+    spin = form[form.index('name="mQgsSpinBox_filtering_buffer_segments"'):]
+    spin = spin[:spin.index("</widget>")]
+    assert re.search(r'<property name="value">\s*<number>8</number>', spin)
+    new_layer = (PLUGIN_ROOT / "core" / "tasks" / "layer_management_task.py").read_text(encoding="utf-8")
+    assert '"buffer_segments":8,' in new_layer
+
+
+def test_the_dock_writes_the_end_of_a_buffer_by_a_signal_of_its_own():
+    """The signal manager connects the slot of the dock only where the signal has no listener yet
+    (``isSignalConnected``). The row of the buffer and the cards of the duo listen to ``currentIndexChanged``: moved
+    there, the write of the end was never connected and the layer kept « Round » under a combo that said « Square »
+    (bench ``check_native_duo``, 24/12/2026). And it is the key of the entry that is written, not its word."""
+    declared = (PLUGIN_ROOT / "ui" / "managers" / "configuration_manager.py").read_text(encoding="utf-8")
+    block = declared.split('"BUFFER_TYPE": {', 1)[1].split('"BUFFER_SEGMENTS": {', 1)[0]
+    assert '"currentTextChanged"' in block and '"currentIndexChanged"' not in block
+    assert "combo_keys.chosen_key(d.comboBox_filtering_buffer_type)" in block
+    for path, listened in (("ui/layout/mockup_layout.py", "combo.currentIndexChanged.connect(type_changed)"),
+                           ("ui/layout/native_filtering.py", "self._of(ENDS).currentIndexChanged.connect(")):
+        source = (PLUGIN_ROOT / path).read_text(encoding="utf-8")
+        assert listened in source, path
+        assert "currentTextChanged.connect(type_changed)" not in source
 
 
 def test_the_task_hands_the_end_cap_to_the_backends():

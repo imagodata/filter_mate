@@ -259,7 +259,7 @@ def test_the_editor_of_a_spatial_filter_asks_its_settings_in_order(spatial_form)
                          expression='"label"', targets=["Numbers"], centroid_targets=["Numbers"],
                          settings=dict(geometric_predicates=["Intersect"], source_layer_combine_operator="",
                                        other_layers_combine_operator="", buffer_value=0.0, buffer_type="Round",
-                                       buffer_segments=5, buffer_value_expression="",
+                                       buffer_segments=8, buffer_value_expression="",
                                        use_centroids_source_layer=False, simplify_tolerance=0.0),
                          filter_source=True)
     editor.close()

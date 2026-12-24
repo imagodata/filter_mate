@@ -95,7 +95,7 @@ class SpatialiteSourceContext:
 
     # 2026-09-13: static buffers are applied once here (QGIS) instead of
     # ST_Buffer() in every subset string; these describe that buffer.
-    param_buffer_segments: int = 5
+    param_buffer_segments: int = 8
     param_buffer_type: int = 0  # 0=Round, 1=Flat, 2=Square
     param_buffer_expression: Optional[str] = None
     buffer_applied_in_wkt: bool = False  # set by process_spatialite_geometries()
@@ -321,7 +321,7 @@ def _apply_static_buffer(geometry: Any, context: 'SpatialiteSourceContext') -> O
         return None
     if context.param_buffer_expression and str(context.param_buffer_expression).strip():
         return None
-    segments = max(int(context.param_buffer_segments or 5), 1)
+    segments = max(int(context.param_buffer_segments or 8), 1)
     try:
         buffered = None
         try:
@@ -961,7 +961,7 @@ def build_spatialite_query(
     custom: bool,
     buffer_expression: str = None,
     buffer_value: float = None,
-    buffer_segments: int = 5,
+    buffer_segments: int = 8,
     buffer_type: str = "Round",
     task_parameters: dict = None
 ) -> str:

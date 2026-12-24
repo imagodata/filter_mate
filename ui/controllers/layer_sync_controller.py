@@ -19,6 +19,7 @@ from qgis.PyQt.QtCore import pyqtSignal
 from qgis.core import QgsVectorLayer, QgsProject
 
 from .base_controller import BaseController
+from ...infrastructure import combo_keys
 from ...infrastructure.signal_utils import SignalBlocker
 
 if TYPE_CHECKING:
@@ -1003,8 +1004,8 @@ class LayerSyncController(BaseController):
                         index = dw._combine_operator_to_index(stored_value)
                     else:
                         index = 0
-                else:
-                    index = widget.findText(str(stored_value) if stored_value else '')
+                else:  # by the key of the entry where it has one (the ends of the buffer), by its text
+                    index = combo_keys.index_of_key(widget, stored_value)
                     if index == -1:
                         index = 0
                 widget.setCurrentIndex(index)

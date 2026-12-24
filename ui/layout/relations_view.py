@@ -2283,7 +2283,8 @@ class RelationsPage(QWidget):
         made = ""
         try:
             moved = model.find_row(controller.modules(), row)[1]
-            icon = icon_choice.panel_icon(dict(title=title, rows=[moved]), model.DEFAULT_ICON) or model.DEFAULT_ICON
+            icon = icon_choice.panel_icon(dict(title=title, rows=[moved]), model.DEFAULT_ICON,
+                                          icon_choice.siblings(controller.modules())) or model.DEFAULT_ICON
             made = controller.create(unique_title(controller.modules(), title),
                                      place=(module or {}).get("place") or "bottom", icon=icon, allow_empty=True,
                                      by_user=True, subject_icon=True)

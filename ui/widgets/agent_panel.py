@@ -39,6 +39,7 @@ from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
 )
 from ...core.agent.example_places import Place, draw_places
+from ...infrastructure.wording import labelled
 from ...core.agent.mentions import mention_rows
 from ...core.agent.skill_commands import completion_prefix
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
@@ -2618,7 +2619,7 @@ class AgentPanel(QFrame):
             action.setChecked(each == self._posture)
         label = self._mode_actions[self._posture][1]
         self.mode_button.setText(f"{label} \u25be")  # the word of the mode, and the arrow of a menu
-        self.mode_button.setAccessibleName(f"{_tr('What the agent may do')}: {label}")
+        self.mode_button.setAccessibleName(labelled(_tr('What the agent may do'), label))
         self.mode_button.setToolTip(label + '\n' + _tr(
             "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
             "Act changes the project and brings in the data of the sources you enabled; it asks before files written, "
@@ -3765,7 +3766,7 @@ class AgentSettingsDialog(QDialog):
                     continue  # code is confirmed at every run
                 box.addItem(label, value)
             box.setCurrentIndex(max(box.findData(rules.get(name, "")), 0))
-            box.setAccessibleName(f"{title}: {_tr('Rule')}")
+            box.setAccessibleName(labelled(title, _tr('Rule')))
             self.tool_rules.setItemWidget(item, 2, box)
             self._rule_boxes[name] = box
         self.tool_rules.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)

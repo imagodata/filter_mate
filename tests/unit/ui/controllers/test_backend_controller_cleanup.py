@@ -153,6 +153,7 @@ def backend_module(monkeypatch, feedback):
         feedback.show_info, feedback.show_success, feedback.show_warning)
     monkeypatch.setitem(sys.modules, fb.__name__, fb)
     for name, path in (("infrastructure.database.temp_objects", "infrastructure/database/temp_objects.py"),
+                       ("infrastructure.wording", "infrastructure/wording.py"),
                        ("ui.controllers.backend_controller", "ui/controllers/backend_controller.py")):
         spec = importlib.util.spec_from_file_location(f"{_PKG}.{name}", _ROOT / path)
         module = importlib.util.module_from_spec(spec)

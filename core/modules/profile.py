@@ -249,7 +249,8 @@ def to_module(proposal: Proposal, modules: Sequence[Dict[str, Any]] = ()) -> Dic
     tab = model.make_module(modules, proposal.title, **options)
     for spec in proposal.rows:
         tab["rows"].append(kinds.get(spec["kind"]).make(_base(spec, model.new_row_id(tab)), **spec["options"]))
-    tab["icon"] = icon_choice.panel_icon(tab, tab["icon"])  # its subject, as a panel the agent makes (22/12/2026)
+    # Its subject, as a panel the agent makes (22/12/2026), unless a tab beside it has that icon (23/12/2026, B1)
+    tab["icon"] = icon_choice.panel_icon(tab, tab["icon"], icon_choice.siblings(modules, tab["id"]))
     return model.with_module(modules, tab)[-1]
 
 

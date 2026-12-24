@@ -165,6 +165,38 @@ class TestBand:
         assert strip.point_cloud_band(["Building"], 10, 100, detected=(1, 120.0, False)) == ("1 object(s)", "120 m²")
 
 
+@pytest.mark.parametrize("text, parts", [
+    ("28 entités", ["28", "entités"]),
+    ("36 lieux sur 48", ["36", "lieux", "sur", "48"]),
+    ("89.0 k points · 1.2 %", ["89.0 k", "points", "·", "1.2 %"]),
+    ("≤ 89.0 k points", ["≤ 89.0 k", "points"]),
+    ("200 – 260 · 38.9 %", ["200 – 260", "·", "38.9 %"]),
+    ("3.4 ha", ["3.4 ha"]),
+    ("12.3 M points", ["12.3 M", "points"]),
+    ("Slope 10 – 25 ° · 4.0 %", ["Slope", "10 – 25 °", "·", "4.0 %"]),
+    ("all points · 1.2 M", ["all", "points", "·", "1.2 M"]),
+    ("Zone M 12", ["Zone", "M", "12"]),  # a letter is a unit after a figure only
+    ("", [""]),
+])
+def test_a_cut_never_parts_a_figure_from_its_unit_nor_a_range_from_its_end(text, parts):
+    """« 89.0 … » read 89 where 89 000 points were kept, « 200 – … » lost the end of its range (review of 24/12/2026)."""
+    assert strip.whole_parts(text) == parts
+    assert " ".join(strip.whole_parts(text)) == text
+
+
+def test_what_is_kept_is_cut_between_two_of_its_parts():
+    def up_to(count):
+        return lambda said: len(said) <= count
+    assert strip.cut_at_a_part("89.0 k points · 1.2 %", up_to(16)) == "89.0 k points …"  # never « points · … »
+    assert strip.cut_at_a_part("89.0 k points · 1.2 %", up_to(13)) == "89.0 k …"
+    assert strip.cut_at_a_part("89.0 k points · 1.2 %", up_to(7)) is None  # « 89.0 … » is never said
+    assert strip.cut_at_a_part("200 – 260 · 38.9 %", up_to(12)) == "200 – 260 …"
+    assert strip.cut_at_a_part("200 – 260 · 38.9 %", up_to(9)) is None
+    assert strip.cut_at_a_part("≤ 89.0 k points", up_to(12)) == "≤ 89.0 k …"
+    assert strip.cut_at_a_part("28 entités", up_to(5)) == "28 …"
+    assert strip.cut_at_a_part("3.4 ha", up_to(3)) is None
+
+
 def test_names_match_the_dock_style_selectors():
     qss = (_ROOT / "resources" / "styles" / "mockup.qss").read_text(encoding="utf-8")
     for name in (strip.STRIP_NAME, strip.VALUE_NAME):

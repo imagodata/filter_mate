@@ -24,6 +24,7 @@ from ...adapters.modules import layout_store
 from ...core.modules import model as module_model
 from ...core.modules import kinds, panel_layout, row_shape
 from ...core.modules.model import section_key as model_section_key
+from ...infrastructure.wording import EDIT_KEYS, REDO_KEYS, UNDO_KEYS, with_keys
 from ..layout.exploring_layout import BESIDE_THE_CHOICE, GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
 from ..layout.mockup_layout import BAND as ROW_BAND
@@ -127,7 +128,7 @@ class _WindowPencil(QPushButton):
         self.setFixedSize(TITLE_BUTTON, TITLE_BUTTON)
         self.setIconSize(QSize(14, 14))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(tr("Edit panel layout"))
+        self.setToolTip(edit_tip())
         self.setAccessibleName(tr("Edit panel layout"))
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.clicked.connect(self._clicked)
@@ -173,6 +174,12 @@ def _type_name(name):
 
 logger = logging.getLogger("FilterMate")
 BAR_MOST = 56  # px: the bar of a session is one line of buttons, beside two lines of words at most
+MODE_MARK = "\u270e"  # ✎: what the bar says where « EDIT LAYOUT » itself has no room (``LayoutEditor._say_mode``)
+
+
+def edit_tip() -> str:
+    """The tooltip of a pencil: what it opens, and the keys that open it from the panel the keyboard is in."""
+    return with_keys(tr("Edit panel layout"), EDIT_KEYS)
 
 
 def _group_of(widget):
@@ -474,7 +481,7 @@ class LayoutEditor(QObject):
         self.toggle.setIconSize(QSize(14, 14))
         self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle.setAccessibleName(tr("Edit panel layout"))
-        self.toggle.setToolTip(tr("Edit panel layout"))
+        self.toggle.setToolTip(edit_tip())
         # By Tab, not by a click: the panel the keyboard is in is the one the click edits.
         self.toggle.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.toggle.clicked.connect(self.pencil_clicked)
@@ -511,14 +518,14 @@ class LayoutEditor(QObject):
         self.redo_button = QPushButton(self.toolbar)
         self.abandon_button = QPushButton(tr("Discard"), self.toolbar)
         self.finish_button = QPushButton(tr("Done"), self.toolbar)
-        for button, name, tip, callback in (
-            (self.undo_button, "undo", "Undo layout change", self.undo),
-            (self.redo_button, "redo", "Redo layout change", self.redo),
-            (self.abandon_button, "discard", "Discard layout edits", self._discard_clicked),
-            (self.finish_button, "done", "Finish editing layout", self.finish),
+        for button, name, tip, keys, callback in (
+            (self.undo_button, "undo", "Undo layout change", UNDO_KEYS, self.undo),
+            (self.redo_button, "redo", "Redo layout change", REDO_KEYS, self.redo),
+            (self.abandon_button, "discard", "Discard layout edits", "", self._discard_clicked),
+            (self.finish_button, "done", "Finish editing layout", "", self.finish),
         ):
             button.setObjectName("pushButton_layout_" + name)
-            button.setToolTip(tr(tip))
+            button.setToolTip(with_keys(tr(tip), keys) if keys else tr(tip))
             button.setAccessibleName(tr(tip))
             button.clicked.connect(callback)
             row.addWidget(button)
@@ -1350,7 +1357,7 @@ class LayoutEditor(QObject):
         self._edited_hosts = set(self._window) or set(self._duo) or (
             {self.editing_host} if self.editing_host is not None else set())
         self._selected = None  # the row of the last session, maybe of another panel, is not this one's (M9)
-        self.toggle.setToolTip(tr("Edit panel layout"))
+        self.toggle.setToolTip(edit_tip())
         self.history.begin(self._baseline)
         self.session += 1
         self._set_editing(True)
@@ -1840,9 +1847,29 @@ class LayoutEditor(QObject):
         whole = self._save_error or (short + " · " + named if named else short)
         if self.mode_label.text() != whole:
             self.mode_label.setText(whole)
-        if width and not self._save_error and self.toolbar.layout().heightForWidth(width) > BAR_MOST:
+        row = self.toolbar.layout()
+        if width and not self._save_error and (row.heightForWidth(width) > BAR_MOST or self._mode_cut(whole, width)):
             self.mode_label.setText(short)
+            # In French « MODIFIER LA DISPOSITION » took three lines and touched « ⋯ » at 394 px (audit of
+            # 23/12/2026, B7): where its longest word has no room, or the bar is still too high, a pencil says it
+            if self._mode_cut(short, width) or row.heightForWidth(width) > BAR_MOST:
+                self.mode_label.setText(MODE_MARK)
         self.mode_label.setToolTip(whole)
+        self.mode_label.setAccessibleName(whole)
+
+    def _mode_cut(self, words, width):
+        """The bar ``width`` wide leaves the name of the session less room than its longest word: a label that wraps
+        cannot break a word, it would run under the buttons beside it."""
+        row = self.toolbar.layout()
+        margins = row.contentsMargins()
+        taken = margins.left() + margins.right()
+        for index in range(row.count()):
+            widget = row.itemAt(index).widget()
+            if widget is None or widget is self.mode_label or widget.isHidden():
+                continue
+            taken += widget.sizeHint().width() + row.spacing()
+        metrics = self.mode_label.fontMetrics()
+        return max((metrics.horizontalAdvance(word) for word in words.split()), default=0) > width - taken
 
     def _pin_bar(self):
         """Keep the bar of the session at the top of the page that scrolls, whatever is scrolled.
@@ -2039,7 +2066,7 @@ class LayoutEditor(QObject):
             self._park_edit_ui,
             self._exploring_drag.clear_handles,
             lambda: self.toggle.setChecked(False),
-            lambda: self.toggle.setToolTip(tr("Edit panel layout")),
+            lambda: self.toggle.setToolTip(edit_tip()),
             lambda: self.exploring_button.setVisible(False),
             lambda: self.panel_button.setVisible(False),
             lambda: self.toolbar.setVisible(False),
@@ -2095,7 +2122,7 @@ class LayoutEditor(QObject):
         if not self.is_editing("exploring"):
             self._exploring_drag.clear_handles()
         self.toggle.setChecked(self.editing and not self._window)  # the pencil of the dock: no panel of the window
-        self.toggle.setToolTip(tr("Edit panel layout"))  # it never ends the session: Done and Discard do
+        self.toggle.setToolTip(edit_tip())  # it never ends the session: Done and Discard do
         self.exploring_button.setVisible(self.is_editing("exploring"))
         self.panel_button.setVisible(self.editing and self.editing_host is not None)
         self.toolbar.setVisible(self.editing)

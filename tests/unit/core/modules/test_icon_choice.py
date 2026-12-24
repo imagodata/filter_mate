@@ -48,3 +48,44 @@ def test_the_word_of_an_icon_is_the_one_the_agent_names_it_by():
     assert icon_choice.word_of("theme_parcel.svg") == "parcel"
     assert icon_choice.word_of("filter.png") == "filter_multi"  # a kept name, the same drawing
     assert icon_choice.word_of("logo.png") == "" and icon_choice.word_of(None) == ""
+
+
+def _panel(name, icon, place="bottom", duo=None):
+    return {"id": name, "title": name, "icon": icon, "place": place, "rows": [], **({"duo": duo} if duo else {})}
+
+
+PIN, RANGE, VALUES = (icons.WORDS[word] for word in ("pin", "widget_range", "widget_values"))
+
+
+def test_the_panels_of_one_layer_do_not_all_get_its_icon():
+    """Three pins for « Lieux », « Note » and « Visites » (audit of 23/12/2026, B1): the first keeps the subject, the
+    next ones say their first widget whose icon is free."""
+    place = {"layer_name": "Lieux"}
+    first = {"title": "Lieux", "rows": [dict(place, kind="pick")]}
+    note = {"title": "Note", "rows": [dict(place, kind="range", field="note"), dict(place, kind="stat")]}
+    visits = {"title": "Visites", "rows": [dict(place, kind="range"), dict(place, kind="values")]}
+    assert [icon_choice.panel_icon(panel) for panel in (first, note, visits)] == [PIN] * 3
+    taken = set()
+    found = []
+    for panel in (first, note, visits):
+        found.append(icon_choice.panel_icon(panel, None, taken))
+        taken.add(found[-1])
+    assert found == [PIN, RANGE, VALUES]
+
+
+def test_a_subject_taken_with_no_free_icon_among_its_widgets_keeps_it():
+    panel = {"title": "Lieux", "rows": [{"kind": "range"}, {"kind": "unknown"}]}
+    assert icon_choice.panel_icon(panel, None, {PIN, RANGE}) == PIN
+    assert icon_choice.panel_icon({"title": "Lieux", "rows": []}, None, {PIN}) == PIN
+    assert icon_choice.panel_icon({"title": "x", "rows": []}, None, {PIN}) is None
+
+
+def test_the_siblings_are_the_icons_the_tabs_show():
+    """A duo is one tab, with the icon of its panel above; an old name counts for the drawing it shares."""
+    modules = [_panel("m1", PIN), _panel("m2", RANGE, "top"), _panel("m3", VALUES, duo="m2"),
+               _panel("m4", "layer.png")]
+    assert icon_choice.siblings(modules, "m1") == {RANGE, PIN}  # « layer.png » is drawn as the pin; m3 is under m2
+    assert icon_choice.siblings(modules, "m2") == {PIN}
+    assert icon_choice.siblings(modules, "m3") == set()  # it shows on no tab
+    assert icon_choice.siblings(modules) == {PIN, RANGE}
+    assert icon_choice.siblings(modules[:2], "m2", "m1") == set()  # about to open with m1, which leaves its tab

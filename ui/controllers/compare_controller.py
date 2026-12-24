@@ -311,7 +311,10 @@ class CompareController(QObject):
         if where == "panels" or (callable(owns) and owns() is True and not (where in ("vector", "coverage") and takes)):
             found = modules.steps(anywhere=True)  # None while the panels close or load
             undone = found[0] if found else ()  # the two steps of a duo filtered at once, the newest first
-            return map_from_operations(undone[::-1]) if undone else BeforeMap()
+            if not undone:
+                return BeforeMap()
+            from ...infrastructure.wording import labelled  # their labels, read back as they were written
+            return map_from_operations(undone[::-1], labelled)
         coverage = getattr(self._integration, "coverage_controller", None) if self._integration is not None else None
         layer = getattr(coverage, "active_layer", None) if coverage is not None else None
         if layer is not None:

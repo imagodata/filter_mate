@@ -31,7 +31,8 @@ def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, An
 
 
 def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None,
-             period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> List[Criterion]:
+             period: Optional[Callable[[Mapping[str, Any]], str]] = None,
+             labelled: Optional[Callable[[Any, Any], str]] = None) -> List[Criterion]:
     """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``). A zone
     is drawn once for all the rasters of the panel, and said once.
 
@@ -39,6 +40,8 @@ def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = Non
         named: The name of a class of LiDAR points in the words of the user, for a list that shows names
             (``coding``); None: its code.
         period: The period a widget chose in the words of the user; None: its first and last days.
+        labelled: A title and what it says in one sentence of the language of the user (« Type : 5 » in French,
+            ``infrastructure.wording``); None: « Type: 5 ».
     """
     found, zoned = [], False
     # A spatial filter that reads the list of its layer is said by its title while the list chooses, as one that
@@ -46,7 +49,7 @@ def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = Non
     for row, still in zip(as_read(module["rows"]), as_read(model.neutral(module)["rows"])):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
-        text = _text(row, named, period)
+        text = _text(row, named, period, labelled or _labelled)
         if row.get("kind") == MAP_ZONE:
             text, zoned = "" if zoned else text, zoned or bool(text)
         if text:
@@ -70,13 +73,18 @@ def number(value: Any) -> str:
     return f"{value:.6g}"
 
 
-def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Callable[[Any], str] = number) -> str:
+def _labelled(label: Any, text: Any) -> str:
+    return f"{label}: {text}"
+
+
+def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Callable[[Any], str] = number,
+            labelled: Callable[[Any, Any], str] = _labelled) -> str:
     """``cafe, bar``, or ``Type: 5``, or ``Type: 3 / 4`` when the whole list is known."""
     if not values:
-        return f"{_title(row)}: 0"
+        return labelled(_title(row), 0)
     if len(values) <= NAMED:
         return ", ".join("NULL" if value is None else said(value) for value in values)
-    return f"{_title(row)}: {len(values)}" + (f" / {total}" if total else "")
+    return labelled(_title(row), f"{len(values)}" + (f" / {total}" if total else ""))
 
 
 def _namer(row: Mapping[str, Any], named: Optional[Callable[[Any], str]]) -> Callable[[Any], str]:
@@ -93,7 +101,8 @@ def _days(row: Mapping[str, Any]) -> str:
 
 
 def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
-          period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> str:
+          period: Optional[Callable[[Mapping[str, Any]], str]] = None,
+          labelled: Callable[[Any, Any], str] = _labelled) -> str:
     kind = row.get("kind")
     if kind == "range":
         low, high, least, most = (row.get(name) for name in ("low", "high", "minimum", "maximum"))
@@ -104,7 +113,7 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
         return f"{_title(row)} ≤ {number(high)}" if high is not None else ""
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
-                       _namer(row, named))
+                       _namer(row, named), labelled)
     if kind == "pick" and row.get("mode") == "custom_selection":
         return _title(row) if row.get("expression") else ""
     if kind in CHOOSE_ONE:
@@ -113,22 +122,22 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
         first = str(row.get("name") or row["chosen"][0])
         return f"{first} +{len(row['chosen']) - 1}" if len(row["chosen"]) > 1 else first
     if kind == PERIOD:
-        return f"{_title(row)}: {(period or _days)(row)}"
+        return labelled(_title(row), (period or _days)(row))
     if kind == MAP_CHOICE:
-        return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
+        return labelled(_title(row), number(len(row['chosen']))) if row["chosen"] else ""
     if kind == MAP_ZONE:
         size, unit = area_text(row.get("area"))
         return " ".join(filter(None, (_title(row), size and number(float(size)), unit))) if row["wkt"] else ""
     if kind == "spatial":
         if _custom(row):
             return _title(row)
-        return f"{_title(row)}: {len(row.get('chosen') or [])}" if chooses(row) else ""
+        return labelled(_title(row), len(row.get('chosen') or [])) if chooses(row) else ""
     if kind == "chart":
         picked = row.get("applied_pick") or {}
         if "low" in picked and "high" in picked:
             return f"{_title(row)} {number(picked['low'])} – {number(picked['high'])}"
         values = list(picked.get("values") or [])
         if picked.get("others"):
-            return f"{_title(row)}: {len(values) + 1}"
-        return _values(row, values) if values else ""
+            return labelled(_title(row), len(values) + 1)
+        return _values(row, values, labelled=labelled) if values else ""
     return ""

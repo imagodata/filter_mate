@@ -113,6 +113,9 @@ def ctrl_module(monkeypatch):
     base.BaseController = FakeBaseController
     monkeypatch.setitem(sys.modules, base.__name__, base)
     _load_real('ui.cursors', 'ui/cursors.py')
+    # What the controller reads a combo by, and how it joins a name to what it says: the real ones
+    _load_real('infrastructure.combo_keys', 'infrastructure/combo_keys.py')
+    _load_real('infrastructure.wording', 'infrastructure/wording.py')
     # The core has no place under this package: the controller falls back on the top-level one.
     layer_kind = importlib.import_module("filtermate_core.domain.layer_kind")
     source_capability = importlib.import_module("filtermate_core.domain.source_capability")
@@ -485,7 +488,7 @@ class TestFilteringSettings:
         controller = ctrl_module.CoverageModeController(dock)
         settings = controller._filtering_settings()
         assert settings["predicates"] == () and settings["buffer_value"] == 0.0
-        assert settings["buffer_type"] == "Round" and settings["buffer_segments"] == 5
+        assert settings["buffer_type"] == "Round" and settings["buffer_segments"] == 8
         assert settings["source_operator"] is None and settings["other_operator"] is None
         assert settings["targets"] == [] and settings["coverage_min"] == 0.0
 

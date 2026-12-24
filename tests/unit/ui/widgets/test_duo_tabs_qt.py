@@ -90,6 +90,9 @@ def test_agent_exporting_the_list_and_the_creator_are_there_whatever_the_number_
     bar = row(360, [f"Panel {number}" for number in range(30)], current="module_t17")
     assert bar.chip("agent").isVisible() and bar.chip("exporting").isVisible()
     assert bar._more.isVisible() and bar._create.isVisible()
+    # The keys that walk the row are said where the row is listed (A12, 23/12/2026)
+    assert bar._more.toolTip().split("\n") == ["Every panel", "Ctrl+PgDown: Next · Ctrl+PgUp: Previous"]
+    assert bar._more.accessibleName() == "Every panel"
     boxes = sorted((bar.chip(key).geometry() for key in seen(bar)), key=lambda box: box.x())
     assert all(left.right() < right.x() for left, right in zip(boxes, boxes[1:]))
     ends = [box.right() for box in boxes] + [bar._more.geometry().right(), bar._create.geometry().right()]
@@ -1193,7 +1196,10 @@ def test_the_band_of_a_duo_proposes_a_spatial_filter_with_a_choice_never_at_rest
     band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=True)
     assert not band._own.isHidden() and not band.holds_relation(), "with a choice: proposed, not holding"
     assert not band._use.isChecked() and band._predicate.currentData() == "Intersect" and band._distance.value() == 50.0
-    assert band._use.toolTip() == "Places around what is kept in Districts" and band.maximumHeight() > low
+    # the box without a word says what ticking it does, then what the filter is (audit of 23/12/2026, B2)
+    assert band._use.toolTip() == ("Checked: this spatial filter is on. Unchecked: it is off.\n"
+                                   "Places around what is kept in Districts")
+    assert band._predicate.toolTip() == "Places around what is kept in Districts" and band.maximumHeight() > low
     band._distance.setValue(120.0)
     assert not band._relation_timer.isActive() and written == [], "proposed: nothing written while unchecked"
     band._use.setChecked(True)
