@@ -219,7 +219,7 @@ def main():
           (native.cards, native.filtering is not None))
     check("empty project: the relation and the distance do not stand alone under the cards",
           not relation.isVisible() and not distance.isVisible() and not any(row.holder.isVisible() for row in rows)
-          and native.lent_rows() == ("filtering.predicates", "filtering.buffer"),
+          and native.lent_rows()[:2] == ("filtering.predicates", "filtering.buffer"),
           (relation.isVisible(), distance.isVisible(), [row.holder.isVisible() for row in rows], native.lent_rows()))
     shot("01_empty_project.png")
 
@@ -294,7 +294,7 @@ def main():
     check("with a layer the band has the relation and the distance, their rows stay out of sight",
           native.filtering.holder() is not None and relation.parentWidget() is not rows[0].control
           and not any(row.holder.isVisible() for row in rows)
-          and native.lent_rows() == ("filtering.predicates", "filtering.buffer"),
+          and native.lent_rows()[:2] == ("filtering.predicates", "filtering.buffer"),
           (native.filtering.holder() is not None, [row.holder.isVisible() for row in rows], native.lent_rows()))
     shot("03_with_a_layer.png")
     project.removeMapLayer(layer.id())

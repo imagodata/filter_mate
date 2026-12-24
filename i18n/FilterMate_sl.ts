@@ -10000,6 +10000,99 @@ Vklopiti strežnik MCP?</translation>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Razširitve</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Odpri s projektom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Ime pri priljubljenih</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Vmesnik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Funkcije in zmogljivost</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Prikazana sporočila</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Stran okna</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>Gumbi razdelka EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Gumbi robov</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Videz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Kopije oddaljenih slojev</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Lokalne kopije spletnih storitev</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Viri agenta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Filtri, ki jih izvajajo strežniki</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Nastavitve</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Jezik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Velikost plošče</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Postavitev</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Vklopiti strežnik MCP?</translation>
         <source>filtered by « {panel} »</source>
         <translation>filtrirano s ploščo »{panel}«</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Cilj</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Sloji za izvoz</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Oblika zapisa</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Kliknite kazalnik ★ in izberite 'Dodaj trenutni filter med priljubljene', da s
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>Kako deluje FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Nekaj korakov, vsak z gumbom, ki odpre tisto, o čemer govori: model UI ni potreben</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <source>{0} found</source>
         <translation>Najdeno: {0}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Poišči nastavitev</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Poišči nastavitev po imenu, ključu ali vrednosti (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>Razdelek AGENT izgine po ponovnem zagonu QGIS. Za vrnitev: {}.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Pogoste nastavitve</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT se pojavi ali izgine ob ponovnem zagonu QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Po meri</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Mapa: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Poveži model</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate v nekaj korakih: gumb pod vsakim odpre tisto, o čemer govori. AGENT, kjer to berete, jih opravi tudi na podlagi stavka.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Izberite objekte v EXPLORING: Filtriraj na karti obdrži tisto, česar se dotikajo v slojih, označenih v FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Izberite objekte v EXPLORING: Filtriraj na karti obdrži samo njih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>Z »+« izdelajte plošče s seznami, drsniki in grafikoni ali vzemite pripravljeno dvojico: dve plošči, kjer izbira v eni filtrira drugo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>Okno plošč prikaže vse vaše plošče na eni strani s karto; njegov zavihek Relacije nariše, katera filtrira katero.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION se začne z jezikom, temo, postavitvijo in razdelki; Nastavi FilterMate vpraša po drugih nastavitvah, po nekaj izbir naenkrat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Odpri {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Oglejte si pripravljene dvojice</translation>
     </message>
 </context>
 <context>

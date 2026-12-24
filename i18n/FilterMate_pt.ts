@@ -10000,6 +10000,99 @@ Ativar o servidor MCP?</translation>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Extensões</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Abrir com o projeto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Nome nos favoritos</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Interface</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Funções e desempenho</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Mensagens mostradas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Lado da janela</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>Botões do EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Botões das margens</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Aparência</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Cópias das camadas remotas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Cópias locais dos serviços web</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Fontes do agente</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Filtros executados pelos servidores</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Definições</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Tamanho do painel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Disposição</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Ativar o servidor MCP?</translation>
         <source>filtered by « {panel} »</source>
         <translation>filtrado por «{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Destino</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Camadas a exportar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Clique no indicador ★ e selecione 'Adicionar filtro atual aos favoritos' para 
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>Como funciona o FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Alguns passos, cada um com um botão que abre aquilo de que fala: não é preciso nenhum modelo de IA</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <source>{0} found</source>
         <translation>{0} encontrados</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Procurar uma definição</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Procurar uma definição pelo nome, pela chave ou pelo valor (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>A secção AGENT desaparece após reiniciar o QGIS. Para a recuperar: {}.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Definições habituais</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>O AGENT aparece ou desaparece ao reiniciar o QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Personalizada</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Pasta: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Ligar um modelo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>O FilterMate em alguns passos: o botão sob cada um abre aquilo de que fala. O AGENT, onde lê isto, também os faz a partir de uma frase.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Escolha elementos no EXPLORING: Filtrar mantém no mapa o que eles tocam nas camadas assinaladas no FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Escolha elementos no EXPLORING: Filtrar mantém apenas esses no mapa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>Com “+”, faça painéis de listas, controlos deslizantes e gráficos, ou use um duo já pronto: dois painéis, em que o que escolhe num filtra o outro.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>A janela de painéis mostra todos os seus painéis numa página com um mapa; o separador Relações desenha qual filtra qual.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION começa pelo idioma, o tema, a disposição e as secções; Configurar o FilterMate pergunta as outras definições, algumas escolhas de cada vez.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Abrir {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Ver os duos já prontos</translation>
     </message>
 </context>
 <context>

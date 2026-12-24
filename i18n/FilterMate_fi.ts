@@ -10000,6 +10000,99 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Laajennukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Avaa projektin mukana</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Nimi suosikeissa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Käyttöliittymä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Toiminnot ja suorituskyky</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Näytettävät viestit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Ikkunan puoli</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>EXPLORING-osion painikkeet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Reunusten painikkeet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Ulkoasu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Etätasojen kopiot</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Verkkopalvelujen paikalliset kopiot</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Agentin lähteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Palvelinten suorittamat suodattimet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Asetukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Kieli</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Paneelin koko</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Asettelu</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>filtered by « {panel} »</source>
         <translation>suodatettu: ”{panel}”</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Kohde</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Vietävät tasot</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Muoto</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Napsauta ★-ilmaisinta ja valitse 'Lisaa nykyinen suodatin suosikkeihin' tallen
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>Miten FilterMate toimii</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Muutama vaihe, jokaisessa painike, joka avaa sen, mistä vaihe kertoo: tekoälymallia ei tarvita</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <source>{0} found</source>
         <translation>{0} löydetty</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Etsi asetusta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Etsi asetusta sen nimellä, avaimella tai arvolla (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>AGENT-osio poistuu QGISin uudelleenkäynnistyksen jälkeen. Palauttaaksesi sen: {}.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Yleiset asetukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT tulee tai poistuu, kun QGIS käynnistetään uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Mukautettu</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Kansio: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Liitä malli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate muutamassa vaiheessa: kunkin alla oleva painike avaa sen, mistä vaihe kertoo. AGENT, jossa luet tätä, tekee ne myös lauseen perusteella.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Valitse kohteita EXPLORING-osiossa: Suodata jättää kartalle sen, mitä ne koskettavat FILTERING-osiossa valituilla tasoilla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Valitse kohteita EXPLORING-osiossa: Suodata jättää kartalle vain ne.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>Tee ”+”-painikkeella paneeleja luetteloista, liukusäätimistä ja kaavioista, tai ota valmis duo: kaksi paneelia, joissa toisessa tekemäsi valinta suodattaa toista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>Paneeli-ikkuna näyttää kaikki paneelisi yhdellä sivulla kartan kanssa; sen Suhteet-välilehti piirtää, mikä suodattaa mitäkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION alkaa kielestä, teemasta, asettelusta ja osioista; Määritä FilterMate kysyy muut asetukset, muutama valinta kerrallaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Avaa {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Näytä valmiit duot</translation>
     </message>
 </context>
 <context>

@@ -240,6 +240,22 @@ def test_the_band_of_exporting_names_the_layers_and_their_features():
     assert "1\u202f500" in export_band.words([("Arbres", 1500)]) or "1 500" in export_band.words([("Arbres", 1500)])
 
 
+def test_the_band_of_exporting_tells_when_there_is_nothing_to_export():
+    band = export_band.ExportBand(types.SimpleNamespace(), None)
+    heard, layers = [], [("Arbres", 3)]
+    band.emptied.connect(heard.append)
+    band._layers = lambda: list(layers)
+    band._read()
+    assert heard == [] and not band.empty
+    layers.clear()
+    band._read()
+    band._read()
+    assert heard == [True] and band.empty
+    layers.append(("Arbres", 3))
+    band._read()
+    assert heard == [True, False] and not band.empty
+
+
 @pytest.fixture
 def form():
     window = QtWidgets.QWidget()
@@ -800,7 +816,7 @@ def test_under_a_panel_the_layers_to_filter_are_counted_and_its_choice_is_not_th
     counts = types.SimpleNamespace(figures=lambda: {}, outcomes=lambda: {}, follow_select=lambda: None,
                                    schedule=lambda: asked.append("counted"))
     duo = types.SimpleNamespace(choice=types.SimpleNamespace(sync=lambda: None), _dock=types.SimpleNamespace(),
-                                _sync_export=lambda: None, filtering=cards, counts=counts)
+                                sync_export_keys=lambda: None, filtering=cards, counts=counts)
     native_duo.NativeDuo.sync(duo)
     assert asked == ["counted"], "the relation in the band of the panels: what the panel chose is counted"
     cards.holder = lambda: None

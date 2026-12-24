@@ -307,14 +307,14 @@ class FilterMate:
             add_to_toolbar=False,
             status_tip=self.tr(u'A few choices, then every setting before and after: no AI model needed'))
 
-        # What each section does, the sections as panels of QGIS, the buttons: told in the AGENT panel (no model)
+        # What FilterMate does, in a few steps: told in the AGENT panel (no model)
         self._tour_action = self.add_action(
             icon_path,
             text=self.tr(u'How FilterMate works'),
             callback=self.show_how_it_works,
             parent=self.iface.mainWindow(),
             add_to_toolbar=False,
-            status_tip=self.tr(u'What each section does, the sections as panels of QGIS, where the buttons are'))
+            status_tip=self.tr(u'A few steps, each with a button that opens what it speaks of: no AI model needed'))
 
         # Action to reset configuration and database
         reset_icon_path = os.path.join(self.plugin_dir, 'icons', 'parameters.png')
@@ -357,7 +357,7 @@ class FilterMate:
             ('_setup_action', self.tr(u'Set up FilterMate'),
              self.tr(u'A few choices, then every setting before and after: no AI model needed')),
             ('_tour_action', self.tr(u'How FilterMate works'),
-             self.tr(u'What each section does, the sections as panels of QGIS, where the buttons are')),
+             self.tr(u'A few steps, each with a button that opens what it speaks of: no AI model needed')),
             ('_reset_action', self.tr(u'Reset configuration and database'),
              self.tr(u'Reset the default configuration and delete the SQLite database')),
         )

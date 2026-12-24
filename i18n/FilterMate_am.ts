@@ -10000,6 +10000,99 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>ቅጥያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>ከፕሮጀክቱ ጋር ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>በተወዳጆች ላይ ያለ ስም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>በይነገጽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>ባህሪያት እና አፈጻጸም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>የሚታዩ መልዕክቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>የመስኮቱ ጎን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>የEXPLORING አዝራሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>የህዳጎች አዝራሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>ገጽታና መልክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>የርቀት ንብርብሮች ቅጂዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>የድር አገልግሎቶች አካባቢያዊ ቅጂዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>የወኪሉ ምንጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>በአገልጋዮቹ የሚሠሩ ማጣሪያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>ቋንቋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>የፓነሉ መጠን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>አቀማመጥ</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11857,6 +11950,21 @@ Turn the MCP server on?</source>
         <source>filtered by « {panel} »</source>
         <translation>በ« {panel} » ተጣርቷል</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>መድረሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>የሚላኩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>ቅርጸት</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13204,6 +13312,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="306"/>
         <source>How FilterMate works</source>
         <translation>FilterMate እንዴት እንደሚሰራ</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>ጥቂት ደረጃዎች፣ እያንዳንዳቸው ስለሚናገሩት ነገር የሚከፍት አዝራር ያላቸው፦ የAI ሞዴል አያስፈልግም</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="310"/>
@@ -22973,6 +23086,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{0} found</source>
         <translation>{0} ተገኝቷል</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ቅንብር ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ቅንብርን በስሙ፣ በቁልፉ ወይም በእሴቱ ፈልግ (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24940,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>የAGENT ክፍል QGIS ከተጀመረ በኋላ ይጠፋል። ለመመለስ፡ {}።</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>የተለመዱ ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT የሚመጣው ወይም የሚጠፋው QGIS እንደገና ሲጀመር ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>ብጁ</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>ሞዴል አገናኝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate በጥቂት ደረጃዎች፦ ከእያንዳንዱ በታች ያለው አዝራር ስለ እሱ የሚናገረውን ይከፍታል። ይህን የሚያነቡበት AGENT ከአረፍተ ነገርም ያከናውናቸዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>በEXPLORING ውስጥ ባህሪያትን ይምረጡ፦ አጣራ በFILTERING ውስጥ ምልክት በተደረገባቸው ንብርብሮች የሚነኩትን ብቻ በካርታው ላይ ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>በEXPLORING ውስጥ ባህሪያትን ይምረጡ፦ አጣራ እነሱን ብቻ በካርታው ላይ ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>በ“+” የዝርዝሮች፣ የተንሸራታቾች እና የገበታዎች ፓነሎችን ይሥሩ፣ ወይም ዝግጁ ዱኦ ይውሰዱ፦ በአንዱ የመረጡት ሌላውን የሚያጣራባቸው ሁለት ፓነሎች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>የፓነሎች መስኮት ሁሉንም ፓነሎችዎን ከካርታ ጋር በአንድ ገጽ ያሳያል፤ የግንኙነቶች ትሩ የትኛው የትኛውን እንደሚያጣራ ይስላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION በቋንቋ፣ በገጽታ፣ በአቀማመጥ እና በክፍሎች ይጀምራል፤ FilterMateን አዋቅር ሌሎቹን ቅንብሮች በአንድ ጊዜ ጥቂት ምርጫዎች ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>{} ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>ዝግጁ ዱኦዎችን ይመልከቱ</translation>
     </message>
 </context>
 <context>

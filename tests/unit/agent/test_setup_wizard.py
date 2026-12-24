@@ -136,10 +136,10 @@ def test_a_question_not_asked_changes_nothing(values):
 
 
 def test_a_value_set_elsewhere_is_offered_ticked(values):
-    current = dict(values, **{wizard.LANGUAGE: "de"})
+    current = dict(values, **{wizard.LANGUAGE: "ja"})
     language = [ask for ask in wizard.step_questions(wizard.LOOK, current, wizard.ProjectFacts(), wizard.Answers())
                 if ask.key == "language"][0]
-    assert [choice.key for choice in language.choices if choice.selected] == ["de"]
+    assert [choice.key for choice in language.choices if choice.selected] == ["ja"]
 
 
 def test_the_project_ticks_its_kinds_of_data(values):

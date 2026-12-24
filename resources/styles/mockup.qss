@@ -1352,6 +1352,19 @@
     background-color: {fm_group_border};
     color: {fm_text_disabled};
 }
+/* Nothing to act on (« No layer to export »): written, and it can be clicked to be told so, but not in colour. */
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"] {
+    background-color: transparent;
+    color: {fm_text_muted};
+    border: 1px solid {fm_group_border};
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 0px 10px 0px 10px;
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"]:hover,
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"]:pressed {
+    background-color: {fm_hover};
+}
 
 /* --- Splitter and scroll bars ------------------------------------------- */
 

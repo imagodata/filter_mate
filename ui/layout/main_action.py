@@ -19,6 +19,7 @@ from qgis.PyQt.QtWidgets import QHBoxLayout, QSizePolicy, QSpacerItem
 from .section_bars import ACTION_ORDER
 
 MAIN = "fm_main"  # "on" for the written button, "away" for the one that does not serve
+IDLE = "idle"  # MAIN of the written button with nothing to act on: written still, without its colour
 FILTER, EXPORT = "pushButton_action_filter", "pushButton_action_export"
 BESIDE = ("pushButton_action_undo_filter", "pushButton_action_redo_filter", "pushButton_action_compare",
           "pushButton_action_unfilter")
@@ -88,13 +89,16 @@ class MainAction:
         inside = [button for button in (filtering, export) if button is not None and layout is not None
                   and layout.indexOf(button) >= 0]  # a section in its own panel took its buttons there
         dark = bool(getattr(getattr(dock, "_icon_manager", None), "is_dark_mode", False))
-        state = (on, exporting, tuple(button.objectName() for button in inside), dark) if on else None
+        # « No layer to export », says the band above: Export does not call for a click in its colour (A13)
+        idle = exporting and bool(getattr(getattr(sections.view, "export_band", None), "empty", False))
+        state = (on, exporting, idle, tuple(button.objectName() for button in inside), dark) if on else None
         if state == self._state and not again:
             return
         self._state = state
         for button, serves in ((filtering, not exporting), (export, exporting)):
             if button is not None:
-                self._dress(button, "" if not on or button not in inside else "on" if serves else "away", dark)
+                self._dress(button, "" if not on or button not in inside else "away" if not serves
+                            else IDLE if idle else "on", dark)
         if isinstance(layout, QHBoxLayout):
             if on:
                 arrange(layout)
@@ -103,27 +107,28 @@ class MainAction:
 
     def _dress(self, button: Any, role: str, dark: bool) -> None:
         height, size = self._manager._get_button_height(), self._manager._get_icon_size()
-        name = button.objectName()
+        name, written = button.objectName(), role in ("on", IDLE)
         if _role(button) != role:
             button.setProperty(MAIN, role)
             button.style().unpolish(button)
             button.style().polish(button)
-        if role == "on":
+        if written:
             from ..styles.mockup_design import content_font
             button.setFont(content_font(self._dock))  # as the tabs: the form writes Filter in 12 points
-        button.setText({FILTER: _tr("Filter"), EXPORT: _tr("Export")}[name] if role == "on" else "")
-        button.setIconSize(QSize(size, size) if role != "on" else QSize(16, 16))
+        button.setText({FILTER: _tr("Filter"), EXPORT: _tr("Export")}[name] if written else "")
+        button.setIconSize(QSize(size, size) if not written else QSize(16, 16))
         button.setLayoutDirection(self._dock.layoutDirection())  # the form has Export the other way round
         from ..styles.mockup_design import render_icon, tokens
         colors = tokens(dark)
-        icon = render_icon(ICONS[name], dark, colors["fm_accent_text"] if role == "on" else None)
+        icon = render_icon(ICONS[name], dark, colors[{"on": "fm_accent_text", IDLE: "fm_text_muted"}[role]]
+                           if written else None)
         if icon is not None:
             icon = QIcon(icon)  # the one given is kept for the next who asks: not changed here
-            if role == "on":
+            if written:
                 off = render_icon(ICONS[name], dark, colors["fm_text_disabled"])
                 icon.addPixmap(off.pixmap(QSize(32, 32)), QIcon.Mode.Disabled)
             button.setIcon(icon)
-        if role == "on":
+        if written:
             text = button.fontMetrics().horizontalAdvance(button.text())
             button.setFixedSize(max(LEAST_WIDTH, text + 16 + 44), height)
         elif role == "away":

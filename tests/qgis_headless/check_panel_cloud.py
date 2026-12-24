@@ -362,8 +362,8 @@ def main():
     check("back on a vector layer, every widget of features is offered",
           enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
                       "chart"], enabled)
-    check("and the list shown offers its seven lines for them",
-          lines() == ["range", "values", "pick", "results", "spatial", "stat", "chart"], lines())
+    check("and the list shown offers its six lines for them: « Choose » stands for a list and values to tick",
+          lines() == ["range", "pick", "results", "spatial", "stat", "chart"], lines())
     form.close()
     form.deleteLater()
 

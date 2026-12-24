@@ -396,7 +396,15 @@ class HistoryPanel(QFrame):
             f"QTreeWidget#treeWidget_fm_history {{ background: {palette['fm_list']}; color: {palette['fm_text']};"
             f" border: 1px solid {palette['fm_group_border']}; }}"
             f"QTreeWidget#treeWidget_fm_history::item:selected {{ background: {palette['fm_active']};"
-            f" color: {palette['fm_text']}; }}")
+            f" color: {palette['fm_text']}; }}"
+            # Its buttons as those of the dock, not the grey ones of the platform (A13)
+            f"QFrame#{PANEL_NAME} QPushButton {{ background: {palette['fm_list']}; color: {palette['fm_text']};"
+            f" border: 1px solid {palette['fm_group_border']}; border-radius: 4px; padding: 5px 10px; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:hover, QFrame#{PANEL_NAME} QPushButton:pressed"
+            f" {{ background: {palette['fm_active']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:focus {{ border-color: {palette['fm_accent']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:disabled {{ background: transparent;"
+            f" color: {palette['fm_text_disabled']}; }}")
 
 
 def same_revision(old: Optional[tuple], new: tuple) -> bool:

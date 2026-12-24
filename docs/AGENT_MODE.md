@@ -1414,6 +1414,8 @@ the conversation. What is offered stays offered, so the next request starts like
 same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
 The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
 ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
+When neither French nor English said anything, `ELSEWHERE` reads the tasks that have a skill in German, Spanish,
+Italian and Portuguese, by the key of the same rules; any other language offers nothing, and the model asks as it did.
 A skill that the words of the request joined and that the model loads again answers short, with the names of the tools
 left to add, and brings no family of tools (`_joined_skills` in the controller, `skill_loader` in the bench). The list that
 load_skill sends is one line of at most 66 characters for each skill, the words one skill owns in its line only

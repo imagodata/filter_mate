@@ -6556,6 +6556,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def set_exporting_properties(self):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
         self._export_dialog_manager.set_exporting_properties()
+        self._export_keys_written()
+
+    def _export_keys_written(self):
+        """The keys of EXPORTING were set without their signals: what shows them reads them again."""
+        native = getattr(self, '_fm_native', None)
+        if native is not None:
+            native.sync_export_keys()
 
     def _set_widget_value(self, widget_data, value, prop_name=None):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
@@ -7943,6 +7950,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             # Qt restores widget states without emitting signals - sync all flags to match UI
             try:
                 exporting_props = self.project_props.get('EXPORTING', {})
+                from .core.export.kept_off import is_kept_off
 
                 # Sync HAS_DATATYPE_TO_EXPORT (value too: the user may have switched
                 # format after the flag was already on, e.g. SHP -> GPKG)
@@ -7990,7 +7998,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
                 # Sync HAS_PROJECTION_TO_EXPORT
                 projection_widget = self.widgets.get('EXPORTING', {}).get('PROJECTION_TO_EXPORT', {}).get('WIDGET')
-                if projection_widget and hasattr(projection_widget, 'crs'):
+                if projection_widget and hasattr(projection_widget, 'crs') \
+                        and not is_kept_off(exporting_props, 'HAS_PROJECTION_TO_EXPORT'):
                     crs = projection_widget.crs()
                     if crs and crs.isValid():
                         current_wkt = crs.toWkt()
@@ -8005,7 +8014,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
                 # Sync HAS_STYLES_TO_EXPORT
                 styles_widget = self.widgets.get('EXPORTING', {}).get('STYLES_TO_EXPORT', {}).get('WIDGET')
-                if styles_widget:
+                if styles_widget and not is_kept_off(exporting_props, 'HAS_STYLES_TO_EXPORT'):
                     current_style = styles_widget.currentText() if hasattr(styles_widget, 'currentText') else ''
                     if current_style and current_style.strip():
                         stored_style = exporting_props.get('STYLES_TO_EXPORT', '')
@@ -8018,6 +8027,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                                     has_styles_widget.setChecked(True)
             except Exception as e:
                 logger.warning(f"Failed to sync export flags: {e}")
+            self._export_keys_written()
 
             # FilterMate 5 (after the flags above, so a folder typed without the toggle counts too):
             # raster / point cloud layers checked in EXPORTING are
