@@ -1105,9 +1105,13 @@ class SectionPanels:
             needs = {rows: ROWS_ROOM, agent: AGENT_ROOM}  # the others: the dock, EXPLORING in a panel above it
             ours = [holder for holder in column if holder is self._dock or holder in self._panels]
             room = sum(holder.height() for holder in ours)
-            if stack_fits(room, [needs.get(holder, DOCK_ROOM) for holder in ours + ([agent] if beside else [])]):
+            wanted = [needs.get(holder, DOCK_ROOM) for holder in ours + ([agent] if beside else [])]
+            if stack_fits(room, wanted):
                 if beside:
                     window.splitDockWidget(rows, agent, Qt.Orientation.Vertical)
+                    # Not half of the room of FILTERING, whose rows take it back: its need, and half of what is left
+                    window.resizeDocks([rows, agent], [ROWS_ROOM, AGENT_ROOM + max(0, room - sum(wanted)) // 2],
+                                       Qt.Orientation.Vertical)
                     _agent_beside(False)
                 return False
         except RuntimeError:  # a panel went away
