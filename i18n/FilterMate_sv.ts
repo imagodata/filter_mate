@@ -11180,11 +11180,6 @@ Slå på MCP-servern?</translation>
         <translation>Räknar objekten som ska filtreras…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} valda</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} matchande</translation>
@@ -14593,16 +14588,6 @@ Objekt: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>ANPASSAT VAL</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRERING</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EXPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>

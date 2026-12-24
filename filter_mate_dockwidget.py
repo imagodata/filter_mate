@@ -16,6 +16,8 @@ import weakref
 from typing import Optional
 
 # Import logging for error handling
+from .infrastructure import combo_keys
+from .infrastructure.wording import labelled
 from .infrastructure.logging import get_app_logger
 from .infrastructure.perf_timer import perf_mark_start, perf_mark_end
 from .infrastructure.signal_utils import SignalBlocker
@@ -5763,8 +5765,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                         elif widget_type == 'ComboBox':
                             if prop_tuple[1] in ('source_layer_combine_operator', 'other_layers_combine_operator'):
                                 widget.setCurrentIndex(self._combine_operator_to_index(stored_value))
-                            else:
-                                idx = widget.findText(str(stored_value) if stored_value else "")
+                            else:  # by the key of the entry where it has one (the ends of the buffer), by its text
+                                idx = combo_keys.index_of_key(widget, stored_value)
                                 widget.setCurrentIndex(max(idx, 0))
                         elif widget_type == 'QgsFieldExpressionWidget':
                             widget.setLayer(layer)
@@ -7760,7 +7762,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 del panel.set_status
         if said:
             text, error = said[-1]
-            (show_warning if error else show_info)(f"{label}: {text}" if label else text)
+            (show_warning if error else show_info)(labelled(label, text) if label else text)
 
     # The Unfilter button's controller (ui/controllers/unfilter_menu_controller.py): None until installed, and when it
     # could not be (the historical Unfilter then runs alone).

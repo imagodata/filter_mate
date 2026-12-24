@@ -11180,11 +11180,6 @@ Turn the MCP server on?</source>
         <translation>Подсчёт объектов для фильтрации…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} выбрано</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} подходящих</translation>
@@ -14593,16 +14588,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>ПОЛЬЗОВАТЕЛЬСКИЙ ВЫБОР</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>ФИЛЬТРАЦИЯ</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>ЭКСПОРТ</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>

@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import QDialog, QInputDialog, QLineEdit
 
 from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
+from ...infrastructure.wording import labelled
 from ...adapters.agent.settings import (
     AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
     target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode, cloud_ref,
@@ -4016,7 +4017,7 @@ class AgentChatController(QObject):
             raise ToolFailure("The conversation is over.")
         for remote in remote_tools:
             self._tools[remote.spec.name] = remote.spec
-            self._connector_labels[remote.spec.name] = f"{source.title}: {remote.spec.title}"
+            self._connector_labels[remote.spec.name] = labelled(source.title, remote.spec.title)
         # Owned by the chat like the others: its Stop ends what they wait for.
         self._engine.offer_tools([remote.spec for remote in remote_tools], self._chat_owned(handlers))
 
@@ -4851,9 +4852,10 @@ class AgentChatController(QObject):
             REMOVE_WIDGET: lambda: _tr("Widget {} removed").format(args.get("widget_id", "")),
             "set_widget": lambda: _tr("Widget: {}").format(args.get("title") or args.get("field")
                                                            or args.get("widget_id", "")),
-            "create_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": " + args.get("title", ""),
-            "set_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": "
-            + (args.get("title") or args.get("module_id", "")),
+            "create_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                                              args.get("title", "")),
+            "set_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                                           args.get("title") or args.get("module_id", "")),
             "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
             + args.get("module_id", ""),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
@@ -5461,7 +5463,7 @@ class AgentChatController(QObject):
     # --- what another application does (AgentMcpBridge) --------------------------
 
     def label_of(self, call: ToolCallPart, client: str) -> str:
-        return one_line(f"{client}: {self._describe(call)}")
+        return one_line(labelled(client, self._describe(call)))
 
     def journal(self, call: ToolCallPart, result: ToolResultPart, client: str) -> None:
         """A line in the thread, without cutting an answer being written."""

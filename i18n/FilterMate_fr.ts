@@ -8440,7 +8440,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="597"/>
         <source>{} selected of {}</source>
-        <translation>{} sélectionnées sur {}</translation>
+        <translation>Sélection : {} sur {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="359"/>
@@ -10533,22 +10533,22 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="32"/>
         <source>{count} of {total} {layer} chosen</source>
-        <translation>{count} {layer} choisis sur {total}</translation>
+        <translation>{count} {layer} sur {total}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="33"/>
         <source>{count} {layer} chosen</source>
-        <translation>{count} {layer} choisis</translation>
+        <translation>{count} {layer}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="34"/>
         <source>{count} of {total} {layer} kept</source>
-        <translation>{count} {layer} gardés sur {total}</translation>
+        <translation>{count} {layer} sur {total}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="35"/>
         <source>{count} {layer} kept</source>
-        <translation>{count} {layer} gardés</translation>
+        <translation>{count} {layer}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="36"/>
@@ -10598,7 +10598,7 @@ Activer le serveur MCP ?</translation>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="492"/>
         <source>{count} kept</source>
-        <translation>{count} gardés</translation>
+        <translation>{count} entités</translation>
     </message>
     <message>
         <location filename="../ui/widgets/selection_strip.py" line="478"/>
@@ -10981,19 +10981,14 @@ Activer le serveur MCP ?</translation>
         <translation>Comptage des entités à filtrer…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} choisis</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
-        <translation>{count} concernées</translation>
+        <translation>{count} entités</translation>
     </message>
     <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
-        <translation>{count} affichés</translation>
+        <translation>{count} visibles</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
@@ -13194,11 +13189,11 @@ Premier attribut : {1}</translation>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>Les couches suivantes sont en cours d&apos;édition :
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+QGIS ne peut pas appliquer de filtre tant qu&apos;une couche est en édition.
+Que voulez-vous faire ?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
@@ -14389,16 +14384,6 @@ Entités : {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>SÉLECTION PERSONNALISÉE</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRAGE</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EXPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -20268,7 +20253,7 @@ Le raster est dessiné comme sur la carte, en vraies couleurs. Le calcul se fait
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>Échec de l&apos;export de la couche &apos;{0}&apos; : {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>

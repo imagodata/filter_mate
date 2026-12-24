@@ -20,6 +20,7 @@ except ImportError:
     from PyQt6.QtCore import pyqtSignal
 
 from .base_controller import BaseController
+from ...infrastructure import combo_keys
 from ...infrastructure.signal_utils import SignalBlocker
 
 if TYPE_CHECKING:
@@ -1079,7 +1080,7 @@ class PropertyController(BaseController):
 
             elif widget_type == 'ComboBox':
                 widget.setCurrentIndex(0)
-                project_layers[layer_id][property_path[0]][property_path[1]] = widget.currentText()
+                project_layers[layer_id][property_path[0]][property_path[1]] = combo_keys.chosen_key(widget)
 
             elif widget_type == 'QgsFieldExpressionWidget':
                 if current_layer is not None:

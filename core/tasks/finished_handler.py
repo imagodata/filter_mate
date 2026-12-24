@@ -35,6 +35,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...infrastructure.logging import setup_logger
+from ...infrastructure.wording import labelled
 from ...config.config import ENV_VARS
 
 # E6: Task completion handler functions (reused, not duplicated)
@@ -662,7 +663,7 @@ class FinishedHandler:
         parts = []
         for reason, names in list(groups.items())[:3]:
             listed = ", ".join(names[:3]) + (f" (+{len(names) - 3})" if len(names) > 3 else "")
-            parts.append(f"{listed}: {reason}")
+            parts.append(labelled(listed, reason))
         shown = "; ".join(parts) + (f" (+{len(groups) - 3})" if len(groups) > 3 else "")
         message = QCoreApplication.translate(
             "FinishedHandler", "Filter not applied, previous filter kept: {0}"

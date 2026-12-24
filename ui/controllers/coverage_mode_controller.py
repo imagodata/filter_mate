@@ -26,6 +26,8 @@ from functools import partial
 from typing import Any, Callable, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from .base_controller import BaseController
+from ...infrastructure import combo_keys
+from ...infrastructure.wording import labelled
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
@@ -2730,7 +2732,7 @@ class CoverageModeController(BaseController):
         if code is None:
             message = self.tr("No classified point under the click")
             if previewed:
-                message = f"{message}: {hidden}"
+                message = labelled(message, hidden)
         elif previewed and extend and code in panel.checked_class_codes():
             message = self.tr("Class {0} is already checked").format(code) + f": {hidden}"
         elif not panel.select_class(code, extend):
@@ -3145,7 +3147,7 @@ class CoverageModeController(BaseController):
             seg = getattr(dw, 'mQgsSpinBox_filtering_buffer_segments', None)
             typ = getattr(dw, 'comboBox_filtering_buffer_type', None)
             segments = int(seg.value()) if seg is not None else 5
-            buffer_type = typ.currentText() if typ is not None else 'Round'
+            buffer_type = combo_keys.chosen_key(typ) if typ is not None else 'Round'
         source_op = other_op = None
         if checked('pushButton_checkable_filtering_current_layer_combine_operator'):
             to_operator = getattr(dw, '_index_to_combine_operator', None)
@@ -3557,7 +3559,7 @@ class CoverageModeController(BaseController):
         for outcome in failures:
             layer = self._map_layer(outcome.layer_id)
             name = self._layer_name(layer) if layer is not None else outcome.layer_id
-            parts.append(f"{name}: {outcome.message or failed}")
+            parts.append(labelled(name, outcome.message or failed))
         return '; '.join(parts)[:300]
 
     def _emptied_text(self, outcomes) -> str:
@@ -3657,7 +3659,7 @@ class CoverageModeController(BaseController):
             if getattr(self, '_torn_down', False):
                 return
             written = [r.path for r in results if r.success]
-            failed = [f"{r.path}: {r.message}" for r in results if not r.success]
+            failed = [labelled(r.path, r.message) for r in results if not r.success]
             if zip_path and written:
                 archive = self._zip_exports(zip_path, written)
                 if archive:

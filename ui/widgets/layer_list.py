@@ -15,6 +15,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .check_field import CheckField
+from ...infrastructure.wording import labelled
 from .custom_widgets import CENTROID_ROLE, TARGET_HINT_ROLE, ItemDelegate
 
 ROW = 26  # px, as the mockup; more with a larger font
@@ -417,4 +418,4 @@ class LayersField(CheckField):
         rows = self.list.checked_rows()
         figures = [(self.list.said(index), self.list.figure(index)) for index in rows]
         self.set_names([name for name, _figure in figures],
-                       [f"{name}: {figure}" if figure else name for name, figure in figures], self.list.in_use())
+                       [labelled(name, figure) if figure else name for name, figure in figures], self.list.in_use())

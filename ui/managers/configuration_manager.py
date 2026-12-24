@@ -15,6 +15,7 @@ This replaces the 164-line dockwidget_widgets_configuration() method.
 """
 
 from qgis.PyQt.QtCore import QObject, QCoreApplication
+from ...infrastructure import combo_keys
 from ...infrastructure.logging import get_app_logger
 
 logger = get_app_logger()
@@ -497,9 +498,10 @@ class ConfigurationManager(QObject):
             "BUFFER_TYPE": {
                 "TYPE": "ComboBox",
                 "WIDGET": d.comboBox_filtering_buffer_type,
-                "SIGNALS": [(
-                    "currentTextChanged",
-                    lambda state, x='buffer_type': d.layer_property_changed(x, state)
+                "SIGNALS": [(  # the key of the entry, not the word it shows (``keyed_combo``)
+                    "currentIndexChanged",
+                    lambda _index, x='buffer_type': d.layer_property_changed(
+                        x, combo_keys.chosen_key(d.comboBox_filtering_buffer_type))
                 )]
             },
             "BUFFER_SEGMENTS": {

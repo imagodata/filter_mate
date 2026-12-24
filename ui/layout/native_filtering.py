@@ -14,6 +14,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize
 from qgis.PyQt.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ..widgets.criteria_band import fit_relation_row
+from ...infrastructure.wording import labelled
 from ..widgets.row_card import BAND, EDGE, RowCard
 from .mockup_layout import fit_group
 from .widget_rows import GRIP
@@ -384,7 +385,7 @@ def _figure(before: int, after: int) -> str:
 
 
 def told(lines: Sequence[Tuple[str, int, int]]) -> str:
-    return "\n".join(f"{layer}: {_figure(before, after)}" for layer, before, after in lines)
+    return "\n".join(labelled(layer, _figure(before, after)) for layer, before, after in lines)
 
 
 class FilteringCards(QObject):

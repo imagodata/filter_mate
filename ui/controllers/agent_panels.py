@@ -16,6 +16,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProject
 
 from ...adapters.agent import modules_tools
+from ...infrastructure.wording import labelled
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
 from ...core.agent.messages import ToolCallPart
 from ...core.agent.postures import RESPOND
@@ -52,7 +53,7 @@ def _refusal(error):
 def _duo_line(duo):
     """A duo of an offer in a few words, as « + » says it: its name, what stands above, what stands below."""
     above, below = duo.said(duo_words)
-    return f"{duo.named(duo_words)}: {above} / {below}"
+    return labelled(duo.named(duo_words), f"{above} / {below}")
 
 
 def propose(chat, arguments):

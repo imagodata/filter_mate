@@ -20,6 +20,8 @@ import logging
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ..infrastructure import combo_keys
+
 if TYPE_CHECKING:
     from qgis.core import QgsVectorLayer, QgsProject
 
@@ -242,7 +244,7 @@ class TaskParameterBuilder:
             config.buffer_segments = 5  # Default value
 
         if hasattr(dw, 'comboBox_filtering_buffer_type'):
-            config.buffer_type = dw.comboBox_filtering_buffer_type.currentText()
+            config.buffer_type = combo_keys.chosen_key(dw.comboBox_filtering_buffer_type)
 
         # Geometric predicates
         if hasattr(dw, 'pushButton_checkable_filtering_geometric_predicates'):
@@ -547,7 +549,7 @@ class TaskParameterBuilder:
 
         # SYNC buffer_type
         if hasattr(dw, 'comboBox_filtering_buffer_type'):
-            current_val = dw.comboBox_filtering_buffer_type.currentText()
+            current_val = combo_keys.chosen_key(dw.comboBox_filtering_buffer_type)
             stored_val = task_parameters["filtering"].get("buffer_type", "Round")
             if current_val != stored_val:
                 logger.info(f"SYNC buffer_type: {stored_val} → {current_val}")

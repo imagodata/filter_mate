@@ -36,6 +36,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
                                  QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from ...core.domain.compare_states import pin_before, together
+from ...infrastructure.wording import labelled
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
                                              PANEL_KEY_PREFIX, back_first, can_go_back, changed_layers,
                                              effects_before, gone_back_over, holding, last_of_panel, states_before,
@@ -960,7 +961,7 @@ class HistoryController(QObject):
             if left:
                 text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
             label = label_of(refs[0])
-            self._say(f"{label}: {text}" if label else text)
+            self._say(labelled(label, text) if label else text)
         self._after_change()
         return True
 
@@ -1013,7 +1014,7 @@ class HistoryController(QObject):
         if not restored and not skipped and not taken and not said:
             # Its layers all gone since: nothing changed, the step taken
             text = _agent_tr("Nothing to restore.") if undo else _agent_tr("Nothing to redo.")
-            self._say(f"{label}: {text}" if label else text)
+            self._say(labelled(label, text) if label else text)
             self._after_change()
             return True
         text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels))

@@ -113,6 +113,9 @@ def ctrl_module(monkeypatch):
     base.BaseController = FakeBaseController
     monkeypatch.setitem(sys.modules, base.__name__, base)
     _load_real('ui.cursors', 'ui/cursors.py')
+    # What the controller reads a combo by, and how it joins a name to what it says: the real ones
+    _load_real('infrastructure.combo_keys', 'infrastructure/combo_keys.py')
+    _load_real('infrastructure.wording', 'infrastructure/wording.py')
     # The core has no place under this package: the controller falls back on the top-level one.
     layer_kind = importlib.import_module("filtermate_core.domain.layer_kind")
     source_capability = importlib.import_module("filtermate_core.domain.source_capability")

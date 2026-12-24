@@ -20,6 +20,7 @@ from qgis.PyQt.QtGui import QColor, QPainter, QPen
 from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from ..controllers.action_tips import unfilter_tip
+from ...infrastructure.wording import labelled
 
 logger = logging.getLogger("FilterMate")
 WAIT_MS = 50  # banner Filter: how often it looks whether the pass of the panel before is over
@@ -463,14 +464,14 @@ class Banner(QWidget):
                 if state["pending"]:
                     waits = _tr("{}: changes to apply").format(state["title"])
                     if said and state.get("slow"):
-                        waits = "{}: {}".format(state["title"], said)  # why it waits: its slow targets
+                        waits = labelled(state["title"], said)  # why it waits: its slow targets
                     elif said and text.startswith(_waits()):
                         waits = "{} · {}".format(waits, said)
                     notes.append(("pending", key, waits))  # its line may still be that of before the change
                 elif said and self.active:  # the line of the panel is not in view on the page: the banner says it
-                    told.append(("status", key, "{}: {}".format(state["title"], said)))
+                    told.append(("status", key, labelled(state["title"], said)))
                 if error and text:
-                    notes.append(("error", key, "{}: {}".format(state["title"], text)))
+                    notes.append(("error", key, labelled(state["title"], text)))
             notes += told  # after what waits for the user
             automatic = [state["title"] for _key, state in states if state["auto"]]
             if automatic and len(automatic) == len(states):
