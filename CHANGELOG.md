@@ -26,6 +26,11 @@ All notable changes to FilterMate will be documented in this file.
   no setting of QGIS is written: the first time the panel opens while Processing is set to « Skip (ignore) features
   with invalid geometries », one message of the bar of QGIS says they are left out of what FilterMate exports, with
   a button that opens the options of Processing; never again after that.
+- With « Filter directly », a widget changed in its place by its form or the settings of its tile asks the pass of
+  its panel, as a widget moved or removed does: at the end of the session, the panel takes back the condition the
+  widget wrote as it was and writes the new one. Before, the old condition stayed on the layers until the next choice.
+  A name changed asks nothing, nor a session discarded for a panel that held what it applied. The agent's
+  `set_widget` asks no pass yet: one would start between two calls of its turn.
 - The first launch, in a profile of QGIS that never had FilterMate: no dialog stands before the panel (« What's new »
   is for an update and is kept as seen; the Discord invitation waits for the next session of QGIS), and no card « Set up
   FilterMate? » stands in front of the welcome of AGENT, which has the link of the setup (the menus start it too; the

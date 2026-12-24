@@ -779,6 +779,22 @@ l'archive validée, fusionnées au fur et à mesure.
   par Simon** (pris par défaut en autopilot) : une clé sœur `<clé>_estimated` plutôt qu'un texte « ≈ 1200 » à la
   place du nombre (le modèle compare et additionne des nombres) ; l'API publique REST et MCP laissée (son contrat
   pydantic changerait pour des clients extérieurs).
+- **#184** (ce que les relectures de la #176 avaient laissé : `set_widget` et le formulaire ne demandaient pas de
+  passe) : avec « Filtrer directement », un widget changé à sa place par son formulaire (`module_editors.commit`) ou
+  par les réglages de sa tuile (`save_widget`, `retype_row`) demande la passe de son panneau par `ask_moved`, à la fin
+  de la session, comme un widget déplacé ou retiré ; un nom changé ne demande rien (`settings` ne lit que les
+  conditions). La demande suit la sauvegarde (`ask_after_save`) : une passe qui ne peut être demandée est journalisée,
+  jamais dite comme une sauvegarde ratée. Un panneau n'est qu'une fois dans `_deferred` (le formulaire redemande à
+  chaque pause). L'outil `set_widget` de l'agent n'en demande pas (`ask=False`) : elle partirait entre deux appels du
+  tour et ferait refuser le suivant (« Wait for the filtering operation… »), tant que les passes de l'agent
+  n'attendent pas la fin de son tour (le choix de Simon ci-dessous, au reste de la #176). Aucune chaîne nouvelle,
+  aucune description d'outil changée. Trois relectures Opus : des empreintes de « ce que le panneau était avant »
+  (au début de la session et avant le premier geste) ont été essayées pour qu'un Discard n'applique pas une valeur
+  laissée non appliquée avant la session, puis retirées : la fusion de jumeaux, une passe due hors session, une
+  session suivie dans un autre panneau et un id repris devaient chacun les tenir à jour, et chaque oubli rendait une
+  passe muette (une condition périmée qui reste sans rien dire, pire qu'une passe en trop). **À confirmer par Simon**
+  (pris par défaut en autopilot) : `set_widget` de l'agent sans passe pour l'instant ; la passe en trop laissée plutôt
+  que les empreintes.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -803,8 +819,9 @@ Suites encore à faire :
   Simon** (relevé du 24/12/2026, rien codé) : retenir les passes de l'agent jusqu'à la fin du tour, puis les faire
   entrer dans le tour (son Annuler les reprend) ; ou comparer les panneaux sans `applied` ni `applied_settings`
   (l'Annuler rendrait alors un `applied` qui ne dit plus ce que tiennent les couches) ; `set_widget`
-  et le formulaire ne demandent pas de passe ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
-  plus ; `remove_widget` tire le panneau du préfixe de l'id ; faux négatifs de `follows` / `_filtered` sur les couches
+  de l'agent ne demande pas de passe (le formulaire et la tuile, si, depuis la #184), en attendant ce choix ; le garde `"applied_settings" not in module` d'`ask_moved` ne sert
+  plus ; `remove_widget` tire le panneau du préfixe de l'id (sans défaut : `model._row` refuse un id qui ne commence
+  pas par celui de son panneau, et `moved_row` en donne un nouveau, relu le 24/12/2026) ; faux négatifs de `follows` / `_filtered` sur les couches
   liées.
 - relevés par les relectures de la #163, laissés : l'API publique REST et MCP écrit encore une estimation sans « ≈ »
   (contrat pydantic) ; Oracle et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit).
@@ -862,6 +879,18 @@ Suites encore à faire :
   le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
   `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations
   enregistrées avant la #181 n'ont pas la clé ; le serveur MCP autonome et l'API REST (voir la #163).
+
+- relevés par les relectures de la #184, laissés : un Discard, ou un Done qui rend le panneau tel qu'il était, applique
+  une valeur que le panneau tenait sans l'avoir appliquée avant la session (un choix dont une session ouverte pendant
+  la pause a jeté la passe, une passe annulée), comme après un déplacement depuis la #162 (les empreintes essayées
+  pour l'éviter rendaient des passes muettes) ; de même après une scission puis le formulaire du panneau scindé ; un
+  formulaire suivi dans un autre panneau (`_follow_editing`) peut relâcher sa passe en pleine session, et Discard
+  garde alors sur les couches la condition d'un geste annulé ; pour un filtre spatial, `settings` compte
+  l'`expression` d'étiquette et le `mode` (une passe qui réécrit le même filtre) ; Discard ne défait pas le formulaire
+  d'un widget prêté à un autre panneau (`_restore_snapshot` ne rend que les panneaux édités ; avant la #184 aussi) ;
+  un widget neuf qui porte déjà une condition à sa première sauvegarde ne demande rien (`create_widget` de l'agent
+  non plus) ; `ModulesController.move_row` de A vers B dans une session de B, puis Discard : le widget quitte les deux
+  panneaux (chemin peut-être inatteignable depuis l'interface).
 
 ## Hors de ce lot
 

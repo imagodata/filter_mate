@@ -498,3 +498,137 @@ def test_a_pass_refused_at_once_drops_its_follower_without_an_error(real_passes,
     assert list(ctrl._auto) == ["m1", upper]
     ctrl._auto_apply()
     assert not ctrl._auto and not ctrl._owed
+
+
+# --- a widget changed in its place (review of #176) -------------------------------------------------------------------
+
+from .test_panel_inline_edit_qt import inline_panel  # noqa: E402,F401 - fixture
+from .test_widget_edit_lock_qt import widget_dialogs  # noqa: E402,F401 - fixture
+
+
+@pytest.fixture
+def formed(inline_panel):  # noqa: F811
+    """The panel of the forms (m1: a count, a range of depth on Zones chosen from 3), applying by itself and holding
+    what it applied; the passes it starts are noted, none run."""
+    editor, ctrl, state, _project, _dock, _entries, _dialogs = inline_panel
+    state.direct = True
+    _apply_all(ctrl, state)
+    ran = []
+    ctrl.run = lambda module_id, command, auto=False, lot=None: ran.append((module_id, command, auto))
+    return types.SimpleNamespace(editor=editor, ctrl=ctrl, state=state, ran=ran)
+
+
+def _range_of(state):
+    return next(module for module in state.data if module["id"] == "m1")["rows"][1]
+
+
+@pytest.mark.parametrize("ended", ["finish", "abandon"])
+def test_a_widget_whose_form_changes_its_condition_asks_the_pass_of_its_panel_at_the_end_of_the_session(formed, ended):
+    """Its form reads another layer: the panel takes back the range of depth it wrote on Zones, at the end of the
+    session of the form; Discard asks nothing. Asked nothing, the range stayed on Zones until the next choice."""
+    editor, ctrl, state = formed.editor, formed.ctrl, formed.state
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w2")
+    form.layer.setCurrentIndex(form.layer.findData("Numbers"))
+    ctrl._inline.flush()
+    assert _range_of(state)["layer_id"] == "Numbers" and not ctrl._auto and list(ctrl._deferred) == ["m1"]
+    getattr(editor, ended)()
+    assert not ctrl._deferred and list(ctrl._auto) == (["m1"] if ended == "finish" else [])
+    ctrl._auto_apply()
+    assert formed.ran == ([("m1", "filter", True)] if ended == "finish" else [])
+
+
+def test_a_widget_renamed_by_its_form_asks_no_pass(formed):
+    editor, ctrl = formed.editor, formed.ctrl
+    assert editor.begin_panel("module_m1")
+    ctrl._inline.form("m1.w2").title.setText("Depth")
+    ctrl._inline.flush()
+    assert _range_of(formed.state)["title"] == "Depth" and not ctrl._deferred
+    editor.finish()
+    assert not ctrl._auto and not formed.ran
+
+
+@pytest.mark.parametrize("ask", [True, False])
+def test_a_widget_changed_in_its_place_out_of_a_session_asks_the_pass_of_its_panel_at_once(formed, ask):
+    """``save_widget`` out of any session (a form retried); set_widget of the agent asks none (``ask``): its pass would
+    start between two calls of its turn, and refuse the next one."""
+    ctrl, state = formed.ctrl, formed.state
+    row = ctrl.save_widget("m1", dict(kind="range", layer="Numbers", field="count"), "m1.w2", ask=ask)
+    assert row["id"] == "m1.w2" and _range_of(state)["layer_id"] == "Numbers" and not ctrl._deferred
+    assert list(ctrl._auto) == (["m1"] if ask else []) and ctrl._auto_timer.isActive() is ask
+    ctrl._auto_apply()
+    assert formed.ran == ([("m1", "filter", True)] if ask else [])
+
+
+def _unapplied(formed, low=6):
+    """m1 holds a value it did not apply (a choice made then a session opened before its pass): its range from 6, its
+    layers from 3."""
+    _range_of(formed.state)["low"] = low
+    formed.ctrl._sync(formed.ctrl.modules())
+    module = next(item for item in formed.state.data if item["id"] == "m1")
+    assert module["applied_settings"] != apply_plan.settings(module)
+
+
+def test_a_form_kept_asks_the_pass_though_its_panel_held_a_value_left_unapplied(formed):
+    """The session changed the conditions of the panel: its pass applies it whole, the value left unapplied with it
+    (as a move, #162)."""
+    editor, ctrl = formed.editor, formed.ctrl
+    _unapplied(formed)
+    assert editor.begin_panel("module_m1")
+    form = ctrl._inline.form("m1.w2")
+    form.layer.setCurrentIndex(form.layer.findData("Numbers"))
+    ctrl._inline.flush()
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"]
+
+
+def test_a_pass_that_cannot_be_asked_leaves_the_form_saved(formed, monkeypatch):
+    """The widget is written: a pass that cannot be asked is logged, never said as a save that failed (the form then
+    kept the write as pending, and Retry refused it)."""
+    editor, ctrl, state = formed.editor, formed.ctrl, formed.state
+    assert editor.begin_panel("module_m1")
+
+    def refused(*_args):
+        raise RuntimeError("wrapped C/C++ object of type QWidget has been deleted")
+    monkeypatch.setattr(ctrl, "ask_moved", refused)
+    form = ctrl._inline.form("m1.w2")
+    form.layer.setCurrentIndex(form.layer.findData("Numbers"))
+    assert ctrl._inline.flush() is True
+    assert _range_of(state)["layer_id"] == "Numbers" and not ctrl._inline._pending and not form._dirty
+
+
+def test_a_widget_changed_twice_in_a_session_waits_once(formed):
+    """Each save that changes its condition asks again (the form of a spatial filter at each pause in typing, the
+    settings of a tile): the panel waits once for the end of the session, in the order asked."""
+    editor, ctrl, state = formed.editor, formed.ctrl, formed.state
+    assert editor.begin_panel("module_m1")
+    for low in (5, 6):  # as two saves of a form or of the settings of a tile that each change its condition
+        before = ctrl.modules()
+        ctrl.save(model.with_row(before, "m1", dict(_range_of(state), low=low)))
+        ctrl.ask_moved(before, "m1")
+        assert _range_of(state)["low"] == low
+    assert ctrl._deferred == {"m1": ("m1",)} and not ctrl._auto
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"]
+
+
+def test_a_pass_owed_before_the_session_stays_due_though_its_form_is_undone(formed):
+    """A widget removed out of any session owes the pass of its panel; a session opened before it starts makes it wait
+    (``_auto_apply``). A form changed then undone there takes back only the form: the pass of the removal stays due."""
+    editor, ctrl, state = formed.editor, formed.ctrl, formed.state
+    module = next(item for item in state.data if item["id"] == "m1")
+    module["rows"].append(dict(module["rows"][1], id="m1.w3", title="depth again", low=4))
+    _apply_all(ctrl, state)
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w3")
+    assert list(ctrl._auto) == ["m1"] and "m1" in ctrl._owed
+    assert editor.begin_panel("module_m1")
+    ctrl._auto_apply()
+    assert list(ctrl._deferred) == ["m1"] and not ctrl._auto
+    form = ctrl._inline.form("m1.w2")
+    form.layer.setCurrentIndex(form.layer.findData("Numbers"))
+    ctrl._inline.flush()
+    assert ctrl._deferred == {"m1": ("m1",)}
+    editor.undo()
+    assert _range_of(state)["layer_id"] == "Zones"
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"]
