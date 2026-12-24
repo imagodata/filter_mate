@@ -11065,6 +11065,11 @@ Bật máy chủ MCP?</translation>
         <translation>Đầu vùng đệm</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Đã chọn: bộ lọc không gian này đang bật. Bỏ chọn: nó đang tắt.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Khoảng cách theo biểu thức</translation>
@@ -13277,6 +13282,11 @@ Thuoc tinh dau tien: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Đã cài đặt trong hồ sơ QGIS của bạn: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
     </message>
     <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
@@ -17330,6 +17340,16 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <translation>Khám phá: FILTERING không mở dưới một bảng trong dock này</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Phía trên FILTERING: bỏ chọn các lớp của bộ lọc không gian của nó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Phía trên FILTERING: FILTERING không mở dưới một bảng trong dock này</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Lọc: thêm một bộ lọc không gian và chọn các lớp của nó</translation>
@@ -17363,6 +17383,21 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Phía trên FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Tròn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Phẳng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Vuông</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

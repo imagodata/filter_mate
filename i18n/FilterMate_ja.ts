@@ -11065,6 +11065,11 @@ MCP サーバーをオンにしますか?</translation>
         <translation>バッファの端</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>チェックあり: この空間フィルタは有効です。チェックなし: 無効です。</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>式による距離</translation>
@@ -13277,6 +13282,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">QGIS プロファイルにインストール済み: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
     </message>
     <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
@@ -17330,6 +17340,16 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>探索: このドックではパネルの下に FILTERING は開きません</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>FILTERING の上: 空間フィルタのレイヤのチェックを外してください</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>FILTERING の上: このドックではパネルの下に FILTERING は開きません</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>フィルタ: 空間フィルタを追加し、そのレイヤにチェックを入れてください</translation>
@@ -17363,6 +17383,21 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>FILTERING の上</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>丸</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>フラット</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>四角</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>

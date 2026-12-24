@@ -11065,6 +11065,11 @@ Turn the MCP server on?</source>
         <translation>Άκρα της ζώνης (buffer)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Επιλεγμένο: αυτό το χωρικό φίλτρο είναι ενεργό. Μη επιλεγμένο: είναι ανενεργό.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Απόσταση με έκφραση</translation>
@@ -13277,6 +13282,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Εγκαταστάθηκε στο προφίλ QGIS σας: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
     </message>
     <message>
         <location filename="../infrastructure/invalid_features_note.py" line="75"/>
@@ -17330,6 +17340,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Εξερεύνηση: το FILTERING δεν ανοίγει κάτω από πίνακα σε αυτό το dock</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Πάνω από FILTERING: αποεπιλέξτε τα επίπεδα του χωρικού του φίλτρου</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Πάνω από FILTERING: το FILTERING δεν ανοίγει κάτω από πίνακα σε αυτό το dock</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
         <source>Filter: add a spatial filter and tick its layers</source>
         <translation>Φιλτράρισμα: προσθέστε ένα χωρικό φίλτρο και επιλέξτε τα επίπεδά του</translation>
@@ -17363,6 +17383,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Πάνω από FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Στρογγυλό</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Επίπεδο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Τετράγωνο</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
