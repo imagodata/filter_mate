@@ -19,7 +19,8 @@ What it holds, on a GeoPackage of 48 places (a type: 24 cafe, 12 bar, 8 museum, 
 - the two panels work together: closed in the dock, the other panel catches up when it is shown; side by side (one
   in a panel of QGIS of its own), a value unticked in one, the count and the pie of the other follow without Filter;
 - a filter widget moved to a panel of its own takes its condition with it: the layer ends with the same filter, each
-  panel holds its own part, and Unfilter of one leaves the part of the other.
+  panel holds its own part, and Unfilter of one leaves the part of the other;
+- a panel made by a split then deleted before Done takes its condition off the layer; Discard writes nothing.
 """
 import faulthandler
 import json
@@ -387,6 +388,40 @@ def main():
     modules.run(age, "unfilter")
     check("Unfilter of the other clears the layer", until(lambda: done() and layer.subsetString() == "", 30),
           layer.subsetString())
+
+    # --- a panel made by a split, then deleted before Done: its condition leaves the layer ----------------------------
+    types = control(pid, "Types")
+    for index in range(types.values.count()):
+        if types.values.item(index).data(Qt.ItemDataRole.UserRole) == "bar":
+            types.values.item(index).setCheckState(Qt.CheckState.Checked)
+    types.flush()
+    require("the fixture: the panel filters by its types alone",
+            until(lambda: done() and "bar" in layer.subsetString() and "old" not in layer.subsetString(), 30),
+            layer.subsetString())
+    typed = layer.subsetString()
+    kinds_panel, = modules.split(pid, parts=[{"title": "Kinds", "widgets": [row_id(pid, "Types")]}])
+    settle(500)
+    modules.delete(kinds_panel)
+    settle(2500)  # longer than the pause of a pass
+    check("the panel deleted in the session, the layer waits for Done",
+          editor.editing and stored(kinds_panel) is None and layer.subsetString() == typed,
+          (editor.editing, layer.subsetString()))
+    editor.abandon()
+    settle(2500)
+    check("Discard gives the widget back and writes nothing",
+          done() and layer.subsetString() == typed and "values" in [row["kind"] for row in stored(pid)["rows"]],
+          (layer.subsetString(), stored(pid)["rows"]))
+    kinds_panel, = modules.split(pid, parts=[{"title": "Kinds", "widgets": [row_id(pid, "Types")]}])
+    settle(500)
+    modules.delete(kinds_panel)
+    settle(500)
+    editor.finish()
+    check("after Done, the condition that went with the panel deleted is no longer on the layer",
+          until(lambda: done() and layer.subsetString() == "", 30), layer.subsetString())
+    check("the panel split holds what it applied, nothing waits",
+          not modules._deferred and not modules._auto
+          and stored(pid).get("applied_settings") == fingerprint(stored(pid)),
+          (dict(modules._deferred), dict(modules._auto)))
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
 
 

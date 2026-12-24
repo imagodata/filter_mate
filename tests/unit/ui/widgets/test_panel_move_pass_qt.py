@@ -399,6 +399,101 @@ def test_a_panel_a_split_made_deleted_in_the_session_and_given_back_by_undo_keep
     assert list(ctrl._auto) == ["m1", created[0]]
 
 
+def _split_then_deleted(applied):
+    """In a session, the range of m1 split off, and the panel made deleted: its condition is of no panel."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    created, = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    assert editor.editing and list(ctrl._deferred) == ["m1", created]
+    ctrl.delete(created)
+    assert created not in {module["id"] for module in state.data} and _rows_of(state, "m1") == ["stat"]
+    return editor, ctrl, state, created
+
+
+def test_a_panel_split_takes_back_the_condition_that_went_with_a_panel_made_then_deleted(applied):
+    """The panel split asked its pass for the panels made alone: with none left at the end of the session, the
+    condition of the widget stayed on its layers, which no panel held any more (follow-up of #176)."""
+    editor, ctrl, _state, _created = _split_then_deleted(applied)
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"] and not ctrl._deferred
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)]
+
+
+@pytest.mark.parametrize("steps", [1, 2])
+def test_a_panel_split_then_its_part_deleted_both_taken_back_asks_what_is_there(applied, steps):
+    """The deletion undone, both panels ask; the split undone too, nothing: the panel holds what it applied."""
+    editor, ctrl, state, created = _split_then_deleted(applied)
+    for _step in range(steps):
+        editor.undo()
+    assert _rows_of(state, "m1") == (["stat"] if steps == 1 else ["stat", "range"])
+    editor.finish()
+    assert list(ctrl._auto) == (["m1", created] if steps == 1 else []) and not ctrl._deferred
+
+
+def test_a_panel_split_then_its_part_deleted_both_redone_asks_its_pass(applied):
+    editor, ctrl, state, _created = _split_then_deleted(applied)
+    for step in (editor.undo, editor.undo, editor.redo, editor.redo):
+        step()
+    assert _rows_of(state, "m1") == ["stat"] and len(state.data) == 2
+    editor.finish()
+    assert list(ctrl._auto) == ["m1"]
+
+
+def _unapplied_choice(ctrl):
+    """A value of m1 changed in the session, its pause over: saved, applied by no pass."""
+    ctrl._row_changed(ctrl._generation, ctrl.tab("m1"), _value(ctrl, "m1", 1, low=5))
+    ctrl._auto_apply()
+    changed = next(module for module in ctrl.modules() if module["id"] == "m1")
+    assert changed["rows"][1]["low"] == 5 and changed["applied_settings"] != apply_plan.settings(changed)
+    assert not ctrl._auto
+
+
+@pytest.mark.parametrize("deleted", [True, False])
+@pytest.mark.parametrize("ended", ["discard", "undo", "undo then a value"])
+def test_a_split_taken_back_applies_no_value_left_unapplied(applied, deleted, ended):
+    """A split taken back asks nothing, its part deleted or not: a value a session left unapplied, before the split or
+    after it was undone, waits for the next choice (review of 24/12/2026: Discard filtered the layers)."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    if ended != "undo then a value":
+        assert editor.begin()
+        _unapplied_choice(ctrl)
+        editor.finish()
+        assert not ctrl._auto
+    created, = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    if deleted:
+        ctrl.delete(created)
+    if ended == "discard":
+        editor.abandon()
+    else:
+        for _step in range(2 if deleted else 1):
+            editor.undo()
+        if ended != "undo":
+            _unapplied_choice(ctrl)
+        editor.finish()
+    assert _rows_of(state, "m1") == ["stat", "range"]
+    assert not ctrl._auto and not ctrl._deferred
+
+
+@pytest.mark.parametrize("deleted", [True, False])
+def test_a_panel_made_with_the_id_of_the_part_of_a_split_taken_back_asks_nothing_for_it(applied, deleted):
+    """The ids of panels are used again: another one with that id is not the part of the split (review)."""
+    editor, ctrl = applied.editor, applied.ctrl
+    created, = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
+    editor.undo()
+    assert ctrl.create("New", allow_empty=True) == created
+    if deleted:
+        ctrl.delete(created)
+    _unapplied_choice(ctrl)
+    editor.finish()
+    assert not ctrl._auto and not ctrl._deferred
+
+
+def test_a_panel_split_then_its_part_deleted_discarded_asks_nothing(applied):
+    editor, ctrl, state, _created = _split_then_deleted(applied)
+    editor.abandon()
+    assert _rows_of(state, "m1") == ["stat", "range"] and not ctrl._auto and not ctrl._deferred
+
+
 def test_a_pass_of_the_panel_left_asked_again_stays_first_and_owed(applied):
     """Not ready (a layer FilterMate has not read yet): asked again, before the panel it went to, and still owed
     (second review of lot 6)."""

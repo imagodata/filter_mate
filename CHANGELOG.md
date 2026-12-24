@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- With « Filter directly », a panel split while its layout is edited, then the panel it made deleted before « Done »:
+  the condition that went with it leaves the layers. It stayed on them, with no panel to take it back.
 - EXPORTING reads as the other sections: three cards, « Layers to export », « Format » and « Destination », where a
   column of icons and grey boxes stood. Each line has a check box, its name in words and its field beside or under it,
   the projection and the styles under the format. While there is nothing to export, « Export » is grey and says why. A
