@@ -10000,6 +10000,99 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>الإضافات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>الفتح مع المشروع</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>الاسم على المفضلات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>الواجهة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>الميزات والأداء</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>الرسائل المعروضة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>جانب النافذة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>أزرار EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>أزرار الهوامش</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>المظهر</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>نسخ الطبقات البعيدة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>نسخ محلية من خدمات الويب</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>مصادر الوكيل</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>عوامل التصفية التي تنفذها الخوادم</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>الإعدادات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>اللغة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>حجم اللوحة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>التخطيط</translation>
+    </message>
+</context>
+<context>
     <name>ControllerIntegration</name>
     <message>
         <location filename="../ui/controllers/integration.py" line="645"/>
@@ -11856,6 +11949,21 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/criteria_band.py" line="80"/>
         <source>filtered by « {panel} »</source>
         <translation>مُصفّى بواسطة « {panel} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>الوجهة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>الطبقات المراد تصديرها</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>التنسيق</translation>
     </message>
 </context>
 <context>
@@ -22973,6 +23081,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>{0} found</source>
         <translation>تم العثور على {0}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ابحث عن إعداد</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ابحث عن إعداد باسمه أو مفتاحه أو قيمته (Ctrl+F)</translation>
+    </message>
 </context>
 <context>
     <name>SectionPanels</name>
@@ -24817,6 +24935,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>يختفي قسم AGENT بعد إعادة تشغيل QGIS. لإعادته: {}.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>الإعدادات الشائعة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>مخصص</translation>
+    </message>
 </context>
 <context>
     <name>SharedFavoritesPickerDialog</name>
@@ -25907,6 +26035,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>ربط نموذج</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate في بضع خطوات: الزر أسفل كل خطوة يفتح ما تتحدث عنه. وAGENT، حيث تقرأ هذا، ينفذها أيضًا انطلاقًا من جملة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>اختر معالم في EXPLORING: يُبقي زر تصفية على الخريطة ما تلامسه في الطبقات المحددة في FILTERING فقط.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>اختر معالم في EXPLORING: يُبقي زر تصفية هذه المعالم وحدها على الخريطة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>باستخدام “+” أنشئ لوحات من القوائم وأشرطة التمرير والمخططات، أو خذ ثنائيًا جاهزًا: لوحتان، ما تختاره في إحداهما يصفّي الأخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>تعرض نافذة اللوحات كل لوحاتك في صفحة واحدة مع خريطة؛ ويرسم تبويب العلاقات فيها أيها يصفّي أيها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>تبدأ CONFIGURATION باللغة والسمة والتخطيط والأقسام؛ ويسألك إعداد FilterMate عن الإعدادات الأخرى، بضعة خيارات في كل مرة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>فتح {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>عرض الثنائيات الجاهزة</translation>
     </message>
 </context>
 <context>

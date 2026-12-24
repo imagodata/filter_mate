@@ -33,7 +33,7 @@ def _texts(off: str) -> Dict[str, str]:
         tour.CHOOSE: _tr("Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in "
                          "FILTERING."),
         tour.CHOOSE_ALONE: _tr("Choose features in EXPLORING: Filter keeps only them on the map."),
-        tour.PANELS: _tr("With « + », make panels of lists, sliders and charts, or take a ready duo: two panels, where "
+        tour.PANELS: _tr("With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where "
                          "what you choose in one filters the other."),
         tour.WINDOW: _tr("The panels window shows all your panels on one page with a map; its Relations tab draws which "
                          "one filters which."),
