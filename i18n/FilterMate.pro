@@ -141,6 +141,7 @@ SOURCES = \
     ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \
     ../ui/widgets/criteria_band.py \
+    ../ui/layout/layout_preset.py \
     ../ui/layout/section_panels.py \
     ../ui/layout/panels_banner.py \
     ../ui/layout/panels_board.py \
