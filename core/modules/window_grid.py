@@ -409,9 +409,10 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
 
     Panels that follow each other stand side by side while the widgets of all of them make one row, each under what
     is above its own columns: a band that shows in one, a list that has a line more, moves what is under it and
-    nothing else. So what says who stands beside whom, how wide, is what the widgets are, never how high they came:
-    a head is never set beside a widget of a panel it is under, the list or the chart above it is made to end with
-    its panel (``footing``).
+    nothing else. So what says who stands beside whom, how wide, is what the widgets are and whether they are folded,
+    not how high they came: a head is never set beside a widget of a panel it is under, the list or the chart above it
+    is made to end with its panel (``footing``), the figures and the drop-down lists of a row are as high as each
+    other (``levelled``). Beside the map, what ends above its foot and what goes past it is by the heights.
     """
     columns = max(1, int(columns))
     sizes = sizes or {}
@@ -446,34 +447,58 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     high_ones = {MAP} | {widget for rows in widgets.values() for widget, (_wide, high) in rows
                          if size_of(kinds[widget])[1] > LOW and high > least_head[1]}
     names = [panel for panel, _rows in panels]
-    feet = [0] * columns  # in each column, the foot of the lowest panel
-    uneven = [False] * columns  # in each column, whether the lowest panel holds one of ``high_ones``
+    ground = [""] * columns  # in each column, the lowest panel (``MAP``: the map)
+    feet: Dict[str, int] = {"": 0}  # the foot of each panel set down
     if with_map:
         wide, high = fitted(size_of(MAP))
         put(MAP, columns - wide, 0, wide, high)
         if columns - wide >= least_head[0]:
             edge = columns - wide
-        feet[columns - wide:], uneven[columns - wide:] = [high] * wide, [True] * wide
+        ground[columns - wide:], feet[MAP] = [MAP] * wide, high
 
     def under_map() -> None:
         """The page goes on under the map, on its whole width: the map ends with what stands beside it."""
         nonlocal edge
         ends(MAP, min(max(floor[:edge]), MOST_MAP))
-        feet[edge:] = floor[edge:]
+        feet[MAP] = floor[edge]
         edge = columns
+
+    def open_under(name: str) -> bool:
+        """Whether nothing stands under the tile ``name``, on any of its columns."""
+        x, _y, wide, _high = out[name]
+        return all(low == name for low in lowest[x:x + wide])
+
+    def set_down(panel: str, left: int, wide: int) -> None:
+        """The panel ``panel`` stands on these columns, every tile of it placed."""
+        foot = max(floor[left:left + wide])
+        ground[left:left + wide], feet[panel] = [panel] * wide, foot
+        if not any(widget in high_ones for widget, _size in widgets[panel]):
+            levelled(panel, foot)
+
+    def levelled(panel: str, foot: int) -> None:
+        """The figures, the drop-down lists of the last row of a panel that has nothing else, as high as each other:
+        one with a line more under it (a caption, an error) leaves no step under the row. Not one folded."""
+        shown = [widget for widget, size in widgets[panel] if size[1] > least_head[1]]
+        row = max((out[widget][1] for widget in shown), default=0)
+        for widget in shown:
+            if out[widget][1] == row and open_under(widget):
+                ends(widget, foot)
 
     def footing(x: int, wide: int) -> Optional[Dict[str, int]]:
         """What makes a head over these columns start under the panels above them, never beside one of their
-        widgets: the tile to make higher and its foot, {} for none, None when the head cannot stand there."""
-        foot = max(feet[x:x + wide])
-        free = [name for name in dict.fromkeys(lowest[x:x + wide]) if name in high_ones
-                and all(lowest[column] == name for column in range(out[name][0], out[name][0] + out[name][2]))]
-        if MAP in free and foot - out[MAP][1] > max(MOST_MAP, out[MAP][3]):
-            free.remove(MAP)
-        if free:
-            return {max(free, key=lambda name: out[name][1] + out[name][3]): foot}
-        # Figures, drop-down lists: as high as each other, unless a list or a chart of their panel is higher
-        return {} if not any(uneven[x:x + wide]) and max(floor[x:x + wide]) == foot else None
+        widgets: the tiles to make higher, each to the foot of its own panel; None when the head cannot stand
+        there. Asked of every panel above, not of the lowest one alone: which one is lowest is by their heights."""
+        higher: Dict[str, int] = {}
+        for panel in dict.fromkeys(ground[x:x + wide]):
+            over = [column for column in range(x, x + wide) if ground[column] == panel]
+            free = [name for name in dict.fromkeys(lowest[column] for column in over)
+                    if name in high_ones and open_under(name)]
+            if free:
+                higher[max(free, key=lambda name: out[name][1] + out[name][3])] = feet[panel]
+            elif (any(widget in high_ones for widget, _size in widgets.get(panel, ()))
+                  or max(floor[column] for column in over) < feet[panel]):
+                return None
+        return higher
 
     def beside(first: int) -> List[Tuple[str, int, int]]:
         """``(panel, column, columns wide)`` of the panels side by side from the one numbered ``first``, what is
@@ -488,7 +513,7 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
             for shares in _shares(widths, edge):
                 under = [footing(x, wide) for x, wide in shares]
                 if None not in under:
-                    for name, foot in [item for tile in under for item in (tile or {}).items()]:
+                    for name, foot in [item for tiles in under for item in (tiles or {}).items()]:
                         ends(name, foot)
                     return [(panel, x, wide) for panel, (x, wide) in zip(names[first:], shares)]
             widths.pop()
@@ -506,8 +531,7 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
             for widget, size in widgets[panel]:
                 put(widget, x, y + high, *size)
                 x += size[0]
-            feet[left:left + wide] = [max(floor[left:left + wide])] * wide
-            uneven[left:left + wide] = [any(widget in high_ones for widget, _size in widgets[panel])] * wide
+            set_down(panel, left, wide)
         if together:
             index += len(together)
             continue
@@ -520,8 +544,7 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
                 under_map()  # a new row, lower than the map: it takes the whole width
             y, x = _soonest(floor[:edge], wide, last)
             last = put(widget, x, y, wide, high)
-        feet[:edge] = [max(floor[:edge])] * edge
-        uneven[:edge] = [any(widget in high_ones for widget, _size in widgets[panel])] * edge
+        set_down(panel, 0, edge)
     if edge < columns and max(floor[:edge]) > floor[edge]:
         under_map()
     page = settled(out, None, columns)

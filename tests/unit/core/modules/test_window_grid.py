@@ -429,6 +429,61 @@ def test_the_list_above_a_panel_is_made_to_end_with_its_own_never_a_figure():
     assert page["a.w1"][3] == 2
 
 
+@pytest.mark.parametrize("who", ["a.1", "a.2", "a.3"])
+def test_a_line_more_under_a_figure_or_a_list_leaves_the_panels_under_it_side_by_side(who):
+    """Second review of the lot: « selected / total » under a figure, an error under a drop-down list, and the two
+    panels under them went one under the other: the page half as high again at each selection on the map."""
+    panels = [("a", [("a.1", "stat"), ("a.2", "period"), ("a.3", "pick")]), ("b", [("b.w", "chart")]),
+              ("c", [("c.w", "values")])]
+    at_rest = grid.arranged(panels)
+    assert _of_heads(at_rest, panels) == {"a": (0, 12), "b": (0, 7), "c": (7, 5)}
+    for more in (1, 2, 5):
+        page = grid.arranged(panels, sizes={who: (3, 4 + more)})
+        assert _of_heads(page, panels) == _of_heads(at_rest, panels)
+        assert {page["a.%d" % number][3] for number in (1, 2, 3)} == {4 + more}  # a row ends on one line
+        assert page["head:b"][1] == page["head:c"][1] == at_rest["head:b"][1] + more
+    # One folded by the user stays folded; those of a row above the last keep their height
+    page = grid.arranged(panels[:1], sizes={"a.1": (3, 6), "a.3": (3, 2)})
+    assert (page["a.1"][3], page["a.2"][3], page["a.3"][3]) == (6, 6, 2)
+    five = [("a", [("a.%d" % number, "pick") for number in range(5)])]
+    page = grid.arranged(five, sizes={"a.2": (3, 5)})
+    assert page["a.4"][1] > 0 and page["a.1"][3] == page["a.3"][3] == 4
+
+
+def test_a_list_is_never_made_to_end_with_the_panel_beside_its_own():
+    """Second review of the lot: three values made as high as the long record of the panel beside, nearly empty."""
+    panels = [("a", [("a.v", "values")]), ("b", [("b.p", "pick"), ("b.r", "record")]), ("c", [("c.w", "record")]),
+              ("d", [("d.w", "pick")])]
+    page = grid.arranged(panels, sizes={"a.v": (3, 5), "b.r": (4, 20)})
+    assert page["a.v"][3] == 5 and page["b.r"][3] == 20
+    # Whichever of the two panels above is the lowest, those under them stand at the same place
+    other = grid.arranged(panels, sizes={"a.v": (3, 20), "b.r": (4, 5)})
+    assert _of_heads(page, panels) == _of_heads(other, panels)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_who_stands_beside_whom_is_never_by_the_height_of_a_tile(seed):
+    rng = random.Random(seed)
+    names = ["stat", "pick", "period", "values", "range", "chart", "spatial", "record"]
+    panels = []
+    for number in range(rng.randrange(2, 7)):
+        rows = [("m%d.w%d" % (number, row), rng.choice(names)) for row in range(rng.randrange(1, 4))]
+        while sum(grid.size_of(kind)[0] for _name, kind in rows) > grid.COLUMNS:
+            rows.pop()
+        panels.append(("m%d" % number, rows))
+    pages = []
+    for _ in range(6):
+        sizes = {name: (grid.size_of(kind)[0], rng.randrange(3, 20)) for _panel, rows in panels for name, kind in rows}
+        sizes.update({grid.head_of(panel): (3, rng.randrange(2, 7)) for panel, _rows in panels})
+        page = grid.arranged(panels, sizes=sizes)
+        assert sound(page) and grid.settled(page) == page
+        for panel, rows in panels:  # none past the foot of its own panel
+            foot = max(page[name][1] + max(sizes[name][1], 0) for name, _kind in rows)
+            assert all(page[name][1] + page[name][3] <= foot for name, _kind in rows)
+        pages.append(_of_heads(page, panels))
+    assert all(page == pages[0] for page in pages)
+
+
 def test_in_six_columns_the_width_of_a_head_never_comes_from_its_height():
     """Review of the lot, blocking: a head with another beside it by its height took its row, was lower there, was no
     longer beside it, was narrow again: the page was laid out again and again, 342 times a second."""
