@@ -1014,6 +1014,21 @@ def test_filter_is_written_at_the_left_and_export_takes_its_place(bar):
     assert filtering.text() == "Filter"
 
 
+def test_export_is_written_without_its_colour_while_there_is_nothing_to_export(bar):
+    """« No layer to export » over a blue Export (audit of 23/12/2026, A13): it can still be clicked."""
+    export, band = bar.dock.pushButton_action_export, types.SimpleNamespace(empty=True)
+    bar.dock._fm_sections.view.export_band = band
+    bar.main.sync()
+    assert bar.dock.pushButton_action_filter.property("fm_main") == "on"  # Filter knows nothing of that band
+    bar.opened["below"] = "exporting"
+    bar.main.sync()
+    assert export.property("fm_main") == "idle" and export.text() == "Export" and export.isEnabled()
+    width = export.width()
+    band.empty = False
+    bar.main.sync()
+    assert export.property("fm_main") == "on" and export.width() == width
+
+
 @pytest.mark.parametrize("change", [lambda bar: bar.place.update(at="left"),
                                     lambda bar: setattr(bar.dock._fm_sections.view, "on", False)])
 def test_a_vertical_bar_and_the_rails_have_the_icons_as_before(bar, change):

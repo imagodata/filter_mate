@@ -111,6 +111,7 @@ class DuoView(QObject):
         self.slot.hide()
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
+        self.export_band.emptied.connect(lambda _empty: self._sync_main())
 
     def set_panels(self, criteria: Any, create_button: Any, link: Any = None, open_at: Any = None) -> None:
         """What the custom panels choose, the button that creates one, hidden with the rail it is in, what makes

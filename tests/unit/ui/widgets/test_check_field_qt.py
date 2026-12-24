@@ -240,6 +240,22 @@ def test_the_band_of_exporting_names_the_layers_and_their_features():
     assert "1\u202f500" in export_band.words([("Arbres", 1500)]) or "1 500" in export_band.words([("Arbres", 1500)])
 
 
+def test_the_band_of_exporting_tells_when_there_is_nothing_to_export():
+    band = export_band.ExportBand(types.SimpleNamespace(), None)
+    heard, layers = [], [("Arbres", 3)]
+    band.emptied.connect(heard.append)
+    band._layers = lambda: list(layers)
+    band._read()
+    assert heard == [] and not band.empty
+    layers.clear()
+    band._read()
+    band._read()
+    assert heard == [True] and band.empty
+    layers.append(("Arbres", 3))
+    band._read()
+    assert heard == [True, False] and not band.empty
+
+
 @pytest.fixture
 def form():
     window = QtWidgets.QWidget()

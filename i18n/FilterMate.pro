@@ -121,6 +121,7 @@ SOURCES = \
     ../ui/layout/stack_room.py \
     ../ui/layout/duo_view.py \
     ../ui/layout/native_duo.py \
+    ../ui/layout/native_exporting.py \
     ../ui/layout/native_filtering.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \

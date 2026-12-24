@@ -390,11 +390,12 @@ class NativeDuo(QObject):
         self.counts: Any = None  # what the choice designates in the layers to filter
         self.shown = ShownCounts()
         self.exported: Any = None  # the field of the layers to export
+        self.exporting: Any = None  # the cards of EXPORTING, once its rows are there
         self._strip_home: Any = None  # where the band is when it is not over the splitter
         self._busy = False
         self._criteria_wanted = False  # the band of the panels to say again once a refresh is over
         self.cards = self.joined = False
-        self._lent_placed: tuple = ()  # the rows lent when the rows were last placed from here (``_place_lent``)
+        self._lent_placed: Any = ()  # the rows lent when the rows were last placed from here (``_place_lent``)
         self._synced = False
         self._told: Any = None  # what EXPLORING was last told of ``cards``
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
@@ -666,19 +667,24 @@ class NativeDuo(QObject):
             self._criteria_wanted = True
 
     def _place_export(self) -> None:
-        """The layers to export, in the same field as the layers to filter."""
+        """The layers to export, in the same field as the layers to filter, and EXPORTING in cards as FILTERING."""
         editor, combo = self._editor(), getattr(self._dock, EXPORTED, None)
         row = editor.rows.get("exporting.layers") if editor is not None else None
         if row is None or combo is None or (self.exported is None and not self.cards):
             return
         if self.exported is None:
             from ..widgets.layer_list import LayersField
+            from .native_exporting import ExportingCards
             self.exported = LayersField(combo, row.control, "comboBox_option_exported", row.title)
             self.exported.list.used.connect(self._use_export)
             self.exported.opening.connect(self._count_exported)
             row.control.layout().addWidget(self.exported)
+            self.exporting = ExportingCards(self._dock, editor, self.exported)
         self.exported.setVisible(self.cards)
         combo.setVisible(not self.cards)
+        if self.exporting.set_on(self.cards):
+            self._lent_placed, self._synced = None, False  # what is lent is not the same any more: ``_place_lent``
+        self.exporting.sync()
         self._sync_export()
 
     def _sync_export(self) -> None:
@@ -801,10 +807,12 @@ class NativeDuo(QObject):
 
     def lent_rows(self) -> tuple:
         """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels. Those the
-        band of EXPLORING waits for as well (``_band_to_come``)."""
+        band of EXPLORING waits for as well (``_band_to_come``), and those of EXPORTING in its cards."""
         if self.filtering is None:
             return ()
-        return BAND_ROWS if self.filtering.holder() is not None or self._band_to_come() else ()
+        exporting = getattr(self, "exporting", None)
+        return (BAND_ROWS if self.filtering.holder() is not None or self._band_to_come() else ()) + (
+            exporting.lent() if exporting is not None else ())
 
     def _band_to_come(self) -> bool:
         """The relation and the distance go to the band of EXPLORING, and it is not built yet: it comes with the
