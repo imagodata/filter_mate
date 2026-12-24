@@ -284,6 +284,63 @@ def test_a_question_in_another_language_joins_no_skill_nor_a_tool_that_changes(t
         assert all(TOOLS[name].read_only for name in offer.tools), offer
 
 
+@pytest.mark.parametrize("text", [
+    # French and English that call for no rule: the stems of the four languages are in their words
+    "Vérifie que le SRC est bien 2154", "Est-ce que le SRC du projet est correct", "Je veux que le SRC soit le même partout",
+    "Create a layer with one solar panel per roof", "The machine panel table should be filtered on status",
+    "Crée un point pour chaque panel de consommateurs", "Fill the holes of the cadastre polygons",
+    "Select the holes in the cadastral parcels", "Select roads with fugitive osm tags", "Delete the imported DTM layer",
+    "Zoom on the imported cadastre layer", "Hide the imported WMS", "Masque le WMS importé hier", "Déplace la couche importée du WFS",
+    "Filter imported features of the wms layer", "Envoie ce fichier a un client", "What did our collega say about these",
+    # their own words, that are no order: a noun, an adjective, a greeting, the name of a field
+    "Hola, filtra las parcelas del catastro por municipio", "Hola, muestra solo los edificios de la capa osm",
+    "Filtra las carreteras más importantes de la capa OSM", "Selecciona los municipios importados del catastro",
+    "Quiero que el SRC del proyecto sea 25830", "Filtra los edificios que tienen src nulo", "Selecciona los colegas del barrio",
+    "Muestra solo los edificios que cargan datos del catastro", "Selecciona los centros de carga cerca del catastro",
+    "Selecciona los puntos de carga de la capa OSM", "Crea una capa con un panel solar por tejado",
+    "Zeige nur die Bäume im Panel", "Filtere nach Baujahr im Panel", "Zeige nur die Gebäude der Farbe rot",
+    "Filtere die Gebäude mit dem Feld Farbe gleich rot", "Lösche die geladenen Kataster-Flächen",
+    "Ladestationen im Kataster auswählen", "Holzgebäude aus OSM auswählen", "Zeige nur Ladestationen aus OpenStreetMap",
+    "Seleziona i colleghi della zona nord", "Filtra le strade più importanti del catasto",
+    "Mostra solo le particelle importate dal catasto", "Seleziona le colonnine di carica del catasto",
+    "Filtra os edifícios importantes do cadastro", "Seleciona os bairros com cadastro", "Mostre as zonas de baixa densidade do cadastro",
+    # and other languages
+    "Laske kuntien pinta-ala uuteen kenttään", "Suodata kunnat joiden pinta-ala on yli 100", "Välj holmarna i OSM lagret",
+    "Vraag het aan mijn collega voor deze kaart", "Selecteer de belangrijkste wegen van OSM", "Pilih bangunan import dari OSM sahaja",
+])
+def test_words_that_look_like_an_order_of_the_four_languages_call_for_nothing(text):
+    """Review of 24/12/2026: « crea » is in « create », « import » in « importantes », « mach » in « machine »."""
+    assert po._elsewhere(po.plain(text)) == [], [rule.key for _place, rule in po._elsewhere(po.plain(text))]
+
+
+@pytest.mark.parametrize("text, key", [
+    ("¿Cuál es la mejor proyección para Andalucía?", "crs_advice"), ("Welche Projektion passt zu Bayern?", "crs_advice"),
+    ("Qual é a melhor projeção para Portugal?", "crs_advice"), ("Quale proiezione uso per la Sicilia?", "crs_advice"),
+    ("Kannst du die Gemeinden nach Einwohnern einfärben?", "style"), ("Colorea los municipios por población", "style"),
+    ("Colora i comuni per popolazione", "style"), ("Pinte os municípios por população", "style"),
+    ("Mach mir bitte ein neues Panel für die Schulen", "panel_make"), ("Créame un nuevo panel de las escuelas", "panel_make"),
+    ("Baue ein kleines Panel mit den Schulen", "panel_make"), ("Preparami un pannello per i comuni", "panel_make"),
+    ("Kannst du mir den Kataster als WFS laden und hinzufügen: hole mir den Kataster", "service"),
+    ("Carga el catastro de Sevilla", "service"), ("Por favor, añade el WMS del IGN", "service"),
+    ("Scarica le particelle del catasto di Torino", "service"), ("Carregue o cadastro de Lisboa", "service"),
+    ("Importa el MDT de la provincia", "elevation"), ("Aggiungi il DTM della regione", "elevation"),
+    ("Manda la carta a un colega", "deliver"), ("Bereite die Karte für einen Kunden vor", "deliver"),
+    ("Prepara la consegna per il cliente", "deliver"),
+])
+def test_the_forms_of_an_order_are_read(text, key):
+    assert key in [rule.key for _place, rule in po._elsewhere(po.plain(text))]
+
+
+@pytest.mark.parametrize("text", [
+    "Kannst du die Gemeinden nach Einwohnern einfärben?", "Färbe die Schläge nach ihrer Kultur ein",
+    "¿Puedes colorear los municipios por población?", "Puoi colorare i comuni per popolazione?",
+])
+def test_an_order_put_politely_joins_its_skill(text):
+    """« ? » after « can you », and the plots (« Schläge ») that « schlag … vor » is not."""
+    offer = decide(text)
+    assert offer.skills == ("cartography",) and "set_layer_style" in offer.tools, offer
+
+
 def test_the_words_of_other_languages_are_read_only_when_french_and_english_said_nothing():
     assert set(po.ELSEWHERE) <= {rule.key for rule in po.RULES}
     known = {rule.key: rule for rule in po.RULES}
