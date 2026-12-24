@@ -7804,6 +7804,11 @@ Vols activar el servidor MCP?</translation>
         <translation>Skill del perfil</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (deixat de banda)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Model del projecte</translation>
@@ -8507,6 +8512,299 @@ Vols activar el servidor MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Llegeix aquest projecte i proposa els taulers que hi encaixin</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>Analitzar: processos, camps i unions</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>Actius d'infraestructura i manteniment</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>Trobar un mapa base per a aquest lloc</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>Trobar i comparar batimetries</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>Explorar i afinar una solució junts</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>Cartogrames i mapes fora del comú</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>Acolorir, etiquetar i ordenar les capes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>Dibuixar gràfics i infografies</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>Configurar FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>Trobar conjunts de dades i fonts adequades</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>Lliurar les dades en fitxers</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>Coordinar estils, temes i composicions</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>Editar les dades d'una capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>Xarxes de distribució elèctrica</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>Trobar skills de SIG, dataviz i afins</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>Formularis i relacions per a l'entrada de dades</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>Preparar imatges de satèl·lit i NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>Composicions d'impressió i atles</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>Crear panells personalitzats i els seus widgets</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>Preparar àrees accessibles per temps de viatge</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>Portar dades: fitxers, serveis, imatges</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>Portar el que cartografia OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>Ordenar o dividir els vostres panells personalitzats</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>Widgets per a imatges, núvols de punts i estadístiques</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>Ajustar EXPLORING, FILTERING i EXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>Diagnosticar els processos de QGIS i descobrir extensions</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>Models de processos i modelador</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>Triar la projecció del mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>Escriure PyQGIS per al mode expert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>Fer servir la finestra de QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>Objectes en un ràster, SAM i FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>Compondre un estil acabat: paleta, aspecte, icones</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>Xarxes de telecomunicacions i fibra</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>Dibuixar el relleu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>Xarxes d'aigua potable</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>Encadenar els passos d'una petició</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>Dades</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>Mapa i estils</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>Panells</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>Anàlisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>Xarxes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate i QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>Els vostres skills</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>Connectors</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>Les seves instruccions tenen {size} caràcters: {limit} com a màxim. Dividiu-lo en dos.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>El seu fitxer {file} supera els {limit} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>Està escrit per a FilterMate {version} o posterior.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>El seu SKILL.md es diu «{given}»: la carpeta i el nom han de ser iguals.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>Un skill de FilterMate té aquest nom: canvieu el nom de la carpeta i el seu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>Un skill del vostre perfil de QGIS té aquest nom: el del projecte es deixa de banda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>Els noms que comencen per «connector-» es reserven als connectors.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>És un enllaç: un skill és una carpeta pròpia, amb el seu SKILL.md.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>Conté un caràcter que no es veu a la pantalla ({where}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>N'hi ha massa: se'n llegeixen {limit} com a màxim.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>No es pot llegir ({error}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Aquesta carpeta conté més de {limit} elements: no se'n llegeix cap.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>El seu fitxer {file} no segueix l'estàndard: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>La seva capçalera no segueix l'estàndard: {}</translation>
     </message>
 </context>
 <context>

@@ -1,13 +1,12 @@
 ---
 name: charts
 title: Draw charts and infographics
-description: charts and infographics: chat, PDF, images
+description: charts and infographics
 metadata:
   version: 6
   plugin_min: 5.1.2
   audience: chat
   tools: show_chart, run_chart_code, export_chart, add_chart_to_layout, show_infographic, export_infographic, create_widget, create_layout, export_layout, describe_layer, field_values, layer_statistics, list_layers, map_context
-  risk: change
   trust: builtin
   requires: show_chart
 ---

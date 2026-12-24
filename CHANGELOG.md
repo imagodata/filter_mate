@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The skills of the agent are listed for people. After « / », each comes with its title in the language of the user,
+  under the name of its family (data, map and styles, panels, analysis, networks, FilterMate and QGIS), where the list
+  showed the English line the model reads, in the order of the alphabet. Letters typed after « / » find the start of a
+  name, then a word of a title, whatever its accents (« /réseau »). The Library, the thread and a collection say the same
+  titles. The names (`/modules`, `/open-data`) stay.
+- Two skills more, cut from two that had no room left (9,000 characters at most): `openstreetmap` (the features of a
+  place by their tags) from `open-data`, `panel-widgets` (rasters, point clouds, photos, the statistics of a field)
+  from `modules`. The skills that are easily confused say what they do not do and which one does: panels, modules,
+  panel-design; cartography, styles, designer.
+- A skill of the profile or of the project that is left out is said in the Library, first of the skills, with the
+  reason (too long, a name taken, a character that does not show...): it was a line of the log. One written for a
+  later version of FilterMate (`plugin_min`) is now left out too. The `risk` key, which nothing read, leaves the
+  standard; a skill that has it still loads.
 - The page of the panels window (« Grid ») leaves fewer holes. The figures of a group (« In figures ») are one low tile,
   side by side, where each took a wide tile almost empty; each is still its own while the page is edited. Panels that
   follow each other stand side by side while the widgets of all of them make one row. Beside the map, the widgets of a

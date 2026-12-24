@@ -14,7 +14,8 @@ CHAT = {name: skill for name, skill in sk.SKILLS.items() if "chat" in skill.audi
 
 
 def test_the_list_load_skill_sends_stays_short():
-    """As a conversation sends it (every tool offered but the expert mode, so every skill that asks for a tool is listed):
+    """As a conversation sends it (every tool offered but the expert mode, so every skill that asks for a tool is listed;
+    two skills more on 24/12/2026, in the same room):
     2,199 characters of summaries before this tranche, 1,606 now, and a description of load_skill of 2,331, 1,738; each
     line is paid in every request."""
     from core.agent.tool_catalog import chat_tools
@@ -26,7 +27,7 @@ def test_the_list_load_skill_sends_stays_short():
 @pytest.mark.parametrize("name", sorted(CHAT))
 def test_a_summary_is_one_short_line(name):
     summary = CHAT[name].summary
-    assert len(summary) <= (66 if name != "open-data" else 90) and "\n" not in summary, (name, len(summary))
+    assert len(summary) <= 66 and "\n" not in summary, (name, len(summary))
 
 
 def test_two_skills_do_not_say_the_same():

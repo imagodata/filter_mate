@@ -1,17 +1,19 @@
 ---
 name: panel-design
-title: Design custom panels that work together
-description: Lay out custom panels: order, groups, split a long one
+title: Arrange or split your custom panels
+description: Order, group or split custom panels
 metadata:
-  version: 1
+  version: 2
   plugin_min: 5.1.5
   audience: chat
   tools: split_module, set_module, ask_user
-  risk: change
   trust: builtin
 ---
 
 # Design custom panels that work together
+
+This skill arranges the custom panels there are. It does not make a panel nor a widget (see modules), nor set EXPLORING,
+FILTERING or EXPORTING (see panels).
 
 Use it to lay out the custom panels of the project in the FilterMate dock: what goes in which panel, in which order,
 and when a panel of many widgets becomes several. The custom tabs sent with the request list each panel and its

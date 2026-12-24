@@ -1416,7 +1416,7 @@ The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phras
 ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
 A skill that the words of the request joined and that the model loads again answers short, with the names of the tools
 left to add, and brings no family of tools (`_joined_skills` in the controller, `skill_loader` in the bench). The list that
-load_skill sends is one line of at most 66 characters for each skill (`open-data` apart), the words one skill owns in its line only
+load_skill sends is one line of at most 66 characters for each skill, the words one skill owns in its line only
 (`tests/unit/agent/test_skill_economy.py`). `scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 317 cases of `--families`
 (scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
@@ -1848,7 +1848,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-378 cases in French and English (54 shared, 219 with the skills, 71 of the modes and permissions, 34 of coverage; 378
+384 cases in French and English (54 shared, 225 with the skills, 71 of the modes and permissions, 34 of coverage; 384
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: find_place, cross_filter, zoom_to, map_context, list_layers, describe_layer, add_basemap, add_elevation, set_layer_style, duplicate_layer, contour_lines, set_labels, view_map, run_algorithm, describe_algorithm, export_layers, agent_options, turn_on_agent_options
-  risk: change
   trust: builtin
 ---
 

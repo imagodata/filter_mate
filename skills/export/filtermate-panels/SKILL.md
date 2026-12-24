@@ -1,6 +1,6 @@
 ---
 name: filtermate-panels
-description: "Set up the panels of FilterMate through the MCP server of the FilterMate QGIS plugin: FilterMate panels: EXPLORING, filtering, export. Use when the user asks for it in QGIS with FilterMate."
+description: "Set up EXPLORING, FILTERING and EXPORTING through the MCP server of the FilterMate QGIS plugin: FilterMate panels: EXPLORING, filtering, export. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/panels/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
@@ -8,6 +8,9 @@ description: "Set up the panels of FilterMate through the MCP server of the Filt
 Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab Integrations: turn it on and copy the configuration for this application. Its tools carry the names below.
 
 # Set up the panels of FilterMate
+
+This skill sets the sections FilterMate comes with. It does not make a custom panel nor its widgets (see modules), nor
+arrange the custom panels there are (see panel-design).
 
 FilterMate's panel keeps, for each vector layer, what EXPLORING shows (a field or an expression for the single,
 multiple and custom selection) and its FILTERING options; and, for the project, the EXPORTING options. The user works

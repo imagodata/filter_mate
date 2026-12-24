@@ -3,16 +3,18 @@ name: designer
 title: Coordinate styles, themes and print layouts
 description: styles, themes and layouts designed together
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.3
   audience: chat
   tools: describe_layer, list_layers, map_context, qgis_capabilities, control_qgis, list_palettes, list_style_presets, design_style, apply_style_preset, set_layer_style, set_labels, map_theme, set_layers_visibility, group_layers, create_layout, describe_layout, edit_layout, set_atlas, open_layout, preview_atlas, export_layout, view_map, ask_user, show_settings_link
   requires: describe_layer, qgis_capabilities
-  risk: change
   trust: builtin
 ---
 
 # Advanced Designer workspace
+
+This skill coordinates a whole map. It does not serve to colour one layer (see cartography, or styles for a finished
+look), nor to make one page to print (see layouts).
 
 Coordinate the map's visual hierarchy, labels, QGIS map themes and print layouts. The workspace is an independent
 chat preference, not an authorization mode: Respond, Propose and Act and existing sharing/tool restrictions still

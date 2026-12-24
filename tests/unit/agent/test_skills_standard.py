@@ -102,7 +102,6 @@ metadata:
   plugin_min: 5.1.0
   audience: chat
   tools: list_layers, describe_layer
-  risk: read
   trust: builtin
 ---
 
@@ -123,7 +122,6 @@ def test_parse_reads_the_header_and_the_body():
     (lambda text: text.replace("---\n", "", 1), "starts with a header"),
     (lambda text: text.replace("name: sample", "name: Sample!"), "name"),
     (lambda text: text.replace("title: A sample\n", ""), "has no title"),
-    (lambda text: text.replace("  risk: read", "  risk: delete"), "risk"),
     (lambda text: text.replace("  audience: chat", "  audience: everyone"), "audience"),
     (lambda text: text.replace("  version: 2", "  version: two"), "version"),
     (lambda text: text.replace("  trust: builtin", "  shell: rm -rf"), "unknown metadata key"),

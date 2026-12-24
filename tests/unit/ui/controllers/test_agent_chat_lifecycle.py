@@ -241,6 +241,8 @@ def ctrl_module(monkeypatch):
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
+    skill_names = _load(monkeypatch, "ui.controllers.agent_skill_names", "ui/controllers/agent_skill_names.py")
+    monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_skill_names", skill_names, raising=False)
     card_texts = _load(monkeypatch, "ui.controllers.agent_card_texts", "ui/controllers/agent_card_texts.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_card_texts", card_texts, raising=False)
     card_facts = _load(monkeypatch, "adapters.agent.card_facts", "adapters/agent/card_facts.py")
@@ -322,7 +324,10 @@ def test_slash_menu_uses_only_actual_skill_schema_and_hides_unapproved_custom_de
     })
     rows = controller._skill_command_rows()
     assert {name for _label, name in rows} == {'designer', 'project-skill', 'connector-data'}
-    assert 'UNREVIEWED' not in str(rows) and 'Design maps' in str(rows)
+    assert 'UNREVIEWED' not in str(rows)
+    # its title, for people: the summary is the line of the model, in English
+    assert ('/designer \u2014 Coordinate styles, themes and print layouts', 'designer') in rows
+    assert [name for _label, name in rows] == ['designer', 'project-skill', 'connector-data']  # by family
     monkeypatch.setattr(controller, 'tools_and_handlers', lambda values: ([], {}, []))
     assert controller._skill_command_rows() == []
 
