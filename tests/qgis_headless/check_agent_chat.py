@@ -2612,7 +2612,7 @@ def check_modules(chat, provider, settings, ask, layer):
         chat._on_undo()
         check("modules agent: rename undone", store.read_modules() == tabs)
         # « Filter directly » is one option of the dock, an entry beside the panels: undone with the turn that set it
-        host._fm_modules.set_direct = lambda on, quiet=False: store.set_direct(on)
+        host._fm_modules.set_direct = lambda on, quiet=False, hold=False: store.set_direct(on)
         host._fm_modules.direct = lambda: ([tab["id"] for tab in store.read_modules()], store.direct())
         store.set_direct(False)
         provider.reset((200, {}, tool_turn("set_module", {"module_id": "m1", "auto": True})), (200, {}, text_turn("ok")))

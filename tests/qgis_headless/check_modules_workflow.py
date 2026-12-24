@@ -235,9 +235,11 @@ def test_agent_builds(project):
     # set_widget (23/12/2026): a widget changed in its place, through the saving of its form (the real one, on a
     # stand-in of the controller that holds what it reads)
     from filter_mate.ui.controllers.modules_controller import ModulesController
+    passes = []  # the passes set_widget asks of its panel (24/12/2026), held for the end of the turn
     host = types.SimpleNamespace(_flush_tabs=lambda: None, modules=store.read_modules, save=store.write_modules,
                                  _inline=types.SimpleNamespace(form=lambda row_id: None), _project=project,
-                                 _margin=types.SimpleNamespace(near_soon=lambda *given, **said: None))
+                                 _margin=types.SimpleNamespace(near_soon=lambda *given, **said: None),
+                                 ask_after_save=lambda before, module_id, hold=False: passes.append((module_id, hold)))
     for name in ("_stands_for", "_prepared_widget", "save_widget"):
         setattr(host, name, getattr(ModulesController, name).__get__(host))
     dock._fm_modules.save_widget = host.save_widget
@@ -250,6 +252,8 @@ def test_agent_builds(project):
     check("agent: set_widget remakes a widget of another kind in its place",
           remade["widget"]["id"] == "m1.w2" and row["kind"] == "chart" and row["field"] == "kind"
           and [item["id"] for item in store.read_modules()[0]["rows"]] == order, row)
+    check("agent: set_widget asks the pass of its panel, for the end of the turn (a rename asks none)",
+          passes == [("m1", True)], passes)
     summed = tools.run("set_widget", dict(widget_id="m1.w4", kind="stat", layer="Assets", field="SIZE",
                                           aggregate="sum", scope="extent"))["widget"]
     row = next(row for row in store.read_modules()[0]["rows"] if row["id"] == "m1.w4")

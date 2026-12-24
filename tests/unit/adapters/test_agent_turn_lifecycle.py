@@ -547,3 +547,141 @@ def test_back_to_a_step_a_layer_refuses_never_removes_the_layers_of_the_later_st
     assert calls == [(True, True, True, None), (True, False, None, True), (False, False, None, True)]
     assert project.layers == {"edited": edited, "made": made}
     assert left == ["edited"] and len(service.history.undo_stack(checkpoint_module.HISTORY_KEY)) == depth
+
+
+# --- the passes of the panels a turn asked, at its end (decision of Simon of 24/12/2026) -----------------------------
+
+class Panels:
+    """``ModulesController`` stand-in: the passes the calls asked (``hold``) wait until ``release_turn``."""
+
+    def __init__(self, held=True):
+        self.held, self.released, self.pending, self.opened, self.started = held, 0, True, 0, None
+
+    def begin_turn(self):
+        self.opened += 1
+
+    def release_turn(self, start=True):
+        self.released += 1
+        self.started = start
+        held, self.held = self.held, False
+        return held
+
+    def passes_pending(self):
+        if isinstance(self.pending, Exception):
+            raise self.pending
+        return self.pending
+
+
+class Timer:
+    """QTimer stand-in: the test calls ``tick`` where Qt would time out."""
+    made = []
+
+    def __init__(self):
+        self.slots, self.running, self.interval = [], False, None
+        Timer.made.append(self)
+
+    def setInterval(self, interval):  # noqa: N802 - Qt name
+        self.interval = interval
+
+    @property
+    def timeout(self):
+        return types.SimpleNamespace(connect=self.slots.append)
+
+    def start(self):
+        self.running = True
+
+    def stop(self):
+        self.running = False
+
+    def deleteLater(self):  # noqa: N802 - Qt name
+        self.running = None
+
+    def tick(self):
+        for slot in self.slots:
+            slot()
+
+
+@pytest.fixture
+def settling(monkeypatch, checkpoint_module):
+    panels = Panels()
+    _module(monkeypatch, ".adapters.public_api.panel_options",
+            running_dock=lambda: types.SimpleNamespace(_fm_modules=panels))
+    Timer.made = []
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QTimer", Timer, raising=False)
+    checkpoint_module._test_holder.project = Project([Layer("roads")])
+    checkpoint = checkpoint_module.TurnCheckpoint()
+    checkpoint.begin(types.SimpleNamespace(name="remove_widget", arguments={}))
+    return checkpoint, panels
+
+
+def test_each_change_of_a_turn_holds_the_passes_it_asks(settling):
+    """Out of a turn (a bench that runs the tools alone) none is held: nothing would let it go."""
+    checkpoint, panels = settling
+    assert panels.opened == 1
+    checkpoint.begin(types.SimpleNamespace(name="set_widget", arguments={}))
+    assert panels.opened == 2
+
+
+def test_the_end_of_a_turn_starts_its_passes_and_waits_for_them(settling):
+    checkpoint, panels = settling
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert panels.released == 1 and done == []
+    timer, = Timer.made
+    assert timer.running and timer.interval == 100
+    timer.tick()
+    assert done == []  # a pass still runs: the turn is recorded once it is over
+    panels.pending = False
+    timer.tick()
+    assert done == [True] and not timer.running and checkpoint._settle_timer is None
+
+
+def test_a_turn_that_asked_no_pass_ends_at_once(settling):
+    checkpoint, panels = settling
+    panels.held = False
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert done == [True] and Timer.made == []
+
+
+def test_a_turn_not_open_starts_nothing(settling):
+    checkpoint, panels = settling
+    checkpoint.commit()  # the safety net of the commit starts what waited
+    assert panels.released == 1
+    panels.held = True
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert done == [True] and panels.released == 1 and Timer.made == []
+
+
+def test_passes_that_never_end_are_not_waited_for_beyond_the_limit(settling, checkpoint_module, monkeypatch):
+    checkpoint, panels = settling
+    now = [1000.0]
+    monkeypatch.setattr(checkpoint_module.time, "monotonic", lambda: now[0])
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    timer, = Timer.made
+    now[0] += checkpoint_module.SETTLE_LIMIT - 1
+    timer.tick()
+    assert done == []
+    now[0] += 2
+    timer.tick()
+    assert done == [True] and not timer.running
+
+
+def test_a_dock_deleted_while_the_passes_run_ends_the_wait(settling):
+    checkpoint, panels = settling
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    panels.pending = RuntimeError("wrapped C/C++ object has been deleted")
+    Timer.made[0].tick()
+    assert done == [True]
+
+
+@pytest.mark.parametrize("end", ["commit", "discard"])
+def test_what_a_call_asked_never_stays_held(settling, end):
+    """A recipe, a panel proposed or a change of another application commits without ``settle``: their passes start
+    then, after the record, as before. Those of a project that closes never start."""
+    checkpoint, panels = settling
+    getattr(checkpoint, end)()
+    assert panels.released == 1 and panels.held is False and panels.started is (end == "commit")

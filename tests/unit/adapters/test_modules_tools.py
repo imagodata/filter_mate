@@ -143,6 +143,7 @@ def test_a_widget_removed_asks_the_pass_of_its_panel(dock, rows):  # noqa: F811
     ask = dock._fm_modules.ask_moved
     ask.assert_called_once()
     assert ask.call_args.args == (before, "m1") and dock.saved["modules"][0]["rows"] == []
+    assert ask.call_args.kwargs == {"hold": True}  # at the end of the turn, whose Undo takes it back (24/12/2026)
 
 
 @pytest.fixture
@@ -580,8 +581,9 @@ def _remade(dock, layer_id="L"):  # noqa: F811 - the fixture
     calls = []
     others = {"layer_id": layer_id, "minimum": 0, "maximum": 100}
 
-    def save_widget(module_id, description, row_id="", worth=False, said=(), ask=True):
-        assert ask is False  # its pass would start between two calls of the turn
+    def save_widget(module_id, description, row_id="", worth=False, said=(), ask=True, hold=False):
+        # Its pass asked, at the end of the turn (24/12/2026): started between two calls, it refused the next one
+        assert ask is True and hold is True
         calls.append((module_id, dict(description), row_id, worth, set(said)))
         field = description.get("field", "")
         old = model.find_row(dock.saved["modules"], row_id)[1]
@@ -687,7 +689,7 @@ def test_a_widget_remade_goes_through_its_form_and_keeps_what_create_widget_cann
     answer = run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field=field)
     (module_id, description, row_id, worth, said), = calls
     assert (module_id, row_id) == ("m1", "m1.w1")
-    dock._fm_modules.ask_moved.assert_not_called()  # no pass between two calls of the turn (save_widget asks none)
+    dock._fm_modules.ask_moved.assert_not_called()  # save_widget asks its pass, held for the end of the turn
     # The field it read already was chosen: a field worth no widget is refused, as create_widget, only when it changes
     assert worth is not same
     assert said == {"kind", "layer", "field"}  # what the agent gave wins over what the widget kept
@@ -920,14 +922,14 @@ def test_auto_of_a_panel_is_filter_directly_of_the_whole_dock(dock):  # noqa: F8
     controller = dock._fm_modules
     controller.direct.return_value = (["m1"], False)
     run(dock, "create_module", title="Above", place="top", auto=True)
-    controller.set_direct.assert_called_once_with(True)
+    controller.set_direct.assert_called_once_with(True, hold=True)  # the passes at the end of the turn
     assert all("auto" not in tab for tab in dock.saved["modules"])  # the option of the dock, not of the panel
     controller.direct.return_value = (["m1", "m2"], True)
     assert run(dock, "set_module", module_id="m1", auto=True)["module"]["auto"] is True  # what the dock says
     run(dock, "set_module", module_id="m1", title="Other")  # not said: the option stays as it is
     controller.set_direct.assert_called_once()  # already on: not asked again
     run(dock, "set_module", module_id="m1", auto=False)
-    controller.set_direct.assert_called_with(False)
+    controller.set_direct.assert_called_with(False, hold=True)
 
 
 def test_auto_refused_by_the_dock_changes_no_panel(dock):  # noqa: F811

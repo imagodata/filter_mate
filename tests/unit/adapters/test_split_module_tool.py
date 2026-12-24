@@ -86,6 +86,7 @@ def test_the_panel_split_then_those_it_made_are_asked_their_passes(project):
     ask = project._fm_modules.ask_moved
     ask.assert_called_once()
     assert ask.call_args.args[0] == before and ask.call_args.args[1:] == ("m1", *answer["created"])
+    assert ask.call_args.kwargs == {"hold": True}  # at the end of the turn, whose Undo takes them back (24/12/2026)
 
 
 def test_a_split_refused_asks_no_pass(project):
