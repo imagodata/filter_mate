@@ -13284,9 +13284,9 @@ Thuoc tinh dau tien: {1}</translation>
         <translation type="obsolete">Đã cài đặt trong hồ sơ QGIS của bạn: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing bỏ qua các đối tượng có hình học không hợp lệ (tùy chọn « {option} »): chúng bị loại khỏi những gì FilterMate xuất ra mà không có thông báo nào.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Các đối tượng có hình học không hợp lệ bị loại khỏi những gì FilterMate xuất ra mà không có thông báo: tùy chọn « {option} » của Processing.</translation>
     </message>
 </context>
 <context>

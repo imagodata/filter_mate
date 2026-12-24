@@ -12,12 +12,14 @@ What it holds (audit of the interface, 23/12/2026, lot « the dashboard, how it 
 - the first opening of the panel shows one notice in the message bar of QGIS, with the name of the option as QGIS
   writes it and a button; no dialog; it is kept as said, and no setting of QGIS is written (neither the validation of
   the digitizing nor the option of Processing);
-- its button opens the options of QGIS on the page of Processing and takes the notice away;
+- its button opens the options of QGIS on the page of Processing and takes the notice away, the garbage collector
+  of Python run before (the slot of the button went with the notice it held, and QGIS died at the click);
 - it is never said again; and nothing is said of the two other values of the option, which keep the invalid features
   or stop on them aloud;
 - no exception.
 """
 import faulthandler
+import gc
 import json
 import os
 from pathlib import Path
@@ -169,6 +171,10 @@ def main():
     require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
                                                  and plugin.app.dockwidget.widgets_initialized and idle()))
     QTest.qWait(2000)
+    # Nothing of this recipe holds the bar nor the notice yet, as in QGIS: what the garbage collector would take of
+    # them is taken now. The slot of the button went with them, and QGIS died at the click (24/12/2026)
+    gc.collect()
+    settle(300)
     bar = qgis.utils.iface.messageBar()
     said = notices()
     label = QCoreApplication.translate("ProcessingConfig", "Invalid features filtering")

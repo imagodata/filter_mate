@@ -17,7 +17,7 @@ while the option is set so, with a button that opens the options of Processing; 
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 logger = logging.getLogger("FilterMate")
 
@@ -26,8 +26,9 @@ OPTION = "FILTER_INVALID_GEOMETRIES"  # kept in ``Processing/Configuration/…``
 # 0: « Do not filter (better performance) »; 2, the default: « Stop algorithm execution when a geometry is invalid »
 SKIP = 1  # « Skip (ignore) features with invalid geometries »
 OPTIONS_PAGE = "processingOptions"  # the page of Processing in the options of QGIS (processing/gui/ConfigDialog.py)
-MESSAGE = ("Processing skips the features with an invalid geometry (its option « {option} »): they are left out of "
-           "what FilterMate exports, without a word.")
+# What happens first, then where it is set: the bar of QGIS shows one line, the rest behind two small arrows
+MESSAGE = ("Features with an invalid geometry are left out of what FilterMate exports, without notice: option "
+           "« {option} » of Processing.")
 OPTION_LABEL = "Invalid features filtering"  # as Processing names it, in its own catalogue
 
 
@@ -71,8 +72,8 @@ def option_label() -> str:
 def message() -> str:
     """The sentence of the note; in English when its translation lost the name of the option."""
     # Written out, not ``_tr(MESSAGE)``: the catalogues are filled from the text of the call (the same as MESSAGE)
-    words = _tr("Processing skips the features with an invalid geometry (its option « {option} »): they are left "
-                "out of what FilterMate exports, without a word.")
+    words = _tr("Features with an invalid geometry are left out of what FilterMate exports, without notice: option "
+                "« {option} » of Processing.")
     return (words if "{option}" in words else MESSAGE).format(option=option_label())
 
 
@@ -87,6 +88,17 @@ def open_options(iface: Any) -> None:
             logger.debug("The options of QGIS did not open", exc_info=True)
 
 
+def _opener(iface: Any) -> Callable[..., None]:
+    """The slot of the button of the note: the options of Processing. It holds ``iface`` alone, never the item of
+    the bar nor the bar. A slot that holds its item is one cycle with it and its button (the item keeps its button,
+    the button its slot, the slot its item) that nothing of Python holds once the note is pushed: the garbage
+    collector empties the slot while QGIS still shows the button, and QGIS died at the click
+    (tests/qgis_headless/check_invalid_features_note.py, 24/12/2026)."""
+    def opened(*_args: Any) -> None:
+        open_options(iface)
+    return opened
+
+
 def maybe_note(iface: Any, settings: Optional[Any] = None) -> bool:
     """The note in the message bar of QGIS when it is due: Processing skips the invalid features, and it was never
     said. Non blocking; no setting of QGIS is written. True when it was shown. Never raises: the panel opens anyway.
@@ -97,21 +109,19 @@ def maybe_note(iface: Any, settings: Optional[Any] = None) -> bool:
         if str(seen).lower() in ("true", "1") or not skips():
             return False
         from qgis.core import Qgis
-        from qgis.PyQt.QtCore import QCoreApplication
+        from qgis.PyQt.QtCore import QCoreApplication, Qt
         from qgis.PyQt.QtWidgets import QPushButton
         bar = iface.messageBar()
         item = bar.createMessage("FilterMate", message())
         button = QPushButton(QCoreApplication.translate("AgentPanel", "Open the settings"))
         button.setObjectName("pushButton_filtermate_processing_options")
-
-        def clicked(*_args: Any) -> None:
-            open_options(iface)
-            try:
-                bar.popWidget(item)
-            except RuntimeError:  # already closed
-                pass
-
-        button.clicked.connect(clicked)
+        button.clicked.connect(_opener(iface))
+        try:
+            # Read, the note goes: the slot of its item, by Qt alone (no slot of Python holds the item), and queued:
+            # once the options are closed and the click is over, never while its button is still in it
+            button.clicked.connect(item.dismiss, Qt.ConnectionType.QueuedConnection)
+        except Exception:  # an item without that slot: its cross closes it
+            logger.debug("The note on the invalid features stays until its cross", exc_info=True)
         item.layout().addWidget(button)
         bar.pushWidget(item, Qgis.MessageLevel.Info, 0)  # until it is read: closed by its cross, or by its button
         settings.setValue(SEEN_KEY, True)

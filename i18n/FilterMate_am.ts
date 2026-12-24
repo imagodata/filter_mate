@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">በQGIS መገለጫዎ ውስጥ ተጭኗል፦ {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing ልክ ያልሆነ ጂኦሜትሪ ያላቸውን ገጽታዎች ይዘላል (አማራጩ « {option} »)፦ FilterMate ከሚልከው ውስጥ ያለ ምንም ማሳወቂያ ይቀራሉ።</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ልክ ያልሆነ ጂኦሜትሪ ያላቸው ገጽታዎች FilterMate ከሚልከው ውስጥ ያለ ማሳወቂያ ይቀራሉ፦ የ Processing አማራጭ « {option} »።</translation>
     </message>
 </context>
 <context>

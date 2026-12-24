@@ -13284,9 +13284,9 @@ Unang attribute: {1}</translation>
         <translation type="obsolete">Naka-install sa iyong QGIS profile: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Nilalaktawan ng Processing ang mga feature na may di-wastong geometry (ang opsyon nitong “{option}”): hindi sila kasama sa ine-export ng FilterMate, nang walang abiso.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Ang mga feature na may di-wastong geometry ay hindi kasama sa ine-export ng FilterMate, nang walang abiso: opsyong “{option}” ng Processing.</translation>
     </message>
 </context>
 <context>

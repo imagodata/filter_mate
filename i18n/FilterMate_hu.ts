@@ -13284,9 +13284,9 @@ Első attribútum: {1}</translation>
         <translation type="obsolete">Telepítve a QGIS-profilba: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>A Processing kihagyja az érvénytelen geometriájú elemeket („{option}” beállítás): figyelmeztetés nélkül kimaradnak abból, amit a FilterMate exportál.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Az érvénytelen geometriájú elemek figyelmeztetés nélkül kimaradnak abból, amit a FilterMate exportál: a Processing „{option}” beállítása.</translation>
     </message>
 </context>
 <context>

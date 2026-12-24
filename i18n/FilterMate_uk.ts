@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">Встановлено у вашому профілі QGIS: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing пропускає об'єкти з недійсною геометрією (параметр «{option}»): вони без жодного повідомлення не потрапляють у те, що експортує FilterMate.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Об'єкти з недійсною геометрією без попередження не потрапляють у те, що експортує FilterMate: параметр «{option}» у Processing.</translation>
     </message>
 </context>
 <context>

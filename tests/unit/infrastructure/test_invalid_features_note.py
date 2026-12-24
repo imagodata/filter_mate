@@ -33,6 +33,9 @@ class FakeItem:
     def layout(self):
         return types.SimpleNamespace(addWidget=self.widgets.append)
 
+    def dismiss(self):  # QgsMessageBarItem: a slot of Qt, the item out of its bar
+        pass
+
 
 class FakeBar:
     def __init__(self):
@@ -67,7 +70,7 @@ class FakeButton:
 
     def __init__(self, text=""):
         self.text, self.name, self.slots = text, "", []
-        self.clicked = types.SimpleNamespace(connect=self.slots.append)
+        self.clicked = types.SimpleNamespace(connect=lambda slot, *how: self.slots.append((slot, how)))
         FakeButton.made.append(self)
 
     def setObjectName(self, name):  # noqa: N802 - Qt API
@@ -118,7 +121,7 @@ def test_the_note_is_shown_once_and_writes_no_setting_of_qgis(processing):
     assert note.maybe_note(iface, settings) is True
     (item, _level, duration), = iface.bar.pushed
     assert item.title == "FilterMate" and "« Invalid features filtering »" in item.text
-    assert "without a word" in item.text and duration == 0  # until it is read
+    assert item.text.startswith("Features with an invalid geometry are left out") and duration == 0  # until read
     assert settings.values == {"qgis/digitizing/validate_geometries": 2, note.SEEN_KEY: True}  # nothing else written
     assert note.maybe_note(iface, settings) is False and len(iface.bar.pushed) == 1  # never again
     again = FakeSettings({note.SEEN_KEY: "true"})  # as read back from disk at the next session
@@ -132,9 +135,41 @@ def test_its_button_opens_the_options_of_processing_and_closes_it(processing):
     (item, _level, _duration), = iface.bar.pushed
     (button,) = FakeButton.made
     assert item.widgets == [button] and button.name == "pushButton_filtermate_processing_options"
-    (clicked,) = button.slots
+    (clicked, how), (closes, queued) = button.slots
     clicked(False)
-    assert iface.options == [("main", note.OPTIONS_PAGE)] and iface.bar.popped == [item]
+    assert iface.options == [("main", note.OPTIONS_PAGE)] and how == ()
+    # read, the note goes by the slot of its item, queued: after the click, never inside it
+    assert closes == item.dismiss and len(queued) == 1 and iface.bar.popped == []
+
+
+def test_the_slot_of_its_button_holds_neither_its_item_nor_the_bar(processing):
+    """In QGIS (check_invalid_features_note, 24/12/2026): the slot held the item to close it; the item keeps its
+    button and the button its slot, a cycle nothing of Python held once the note was pushed. The garbage collector
+    emptied the slot, the button stayed in the bar, and QGIS died at the click."""
+    processing(1)
+    iface = FakeIface()
+    assert note.maybe_note(iface, FakeSettings())
+    (item, _level, _duration), = iface.bar.pushed
+    (button,) = FakeButton.made
+    (clicked, _how), _closes = button.slots
+    held = [cell.cell_contents for cell in clicked.__closure__ or ()]
+    assert held == [iface]  # what opens the options, nothing of the note
+    assert not any(value is item or value is iface.bar or value is button
+                   for value in list(held) + list(vars(clicked).values()))
+
+
+def test_an_item_without_the_slot_that_closes_it_is_still_shown(processing):
+    processing(1)
+
+    class Bar(FakeBar):
+        def createMessage(self, title, text):  # noqa: N802 - QgsMessageBar API
+            item = FakeItem(title, text)
+            return types.SimpleNamespace(title=title, text=text, widgets=item.widgets, layout=item.layout)
+    iface = FakeIface()
+    iface.bar = Bar()
+    assert note.maybe_note(iface, FakeSettings()) is True and len(iface.bar.pushed) == 1
+    (button,) = FakeButton.made
+    assert len(button.slots) == 1  # its cross closes it
 
 
 @pytest.mark.parametrize("value", [None, 0, 2])

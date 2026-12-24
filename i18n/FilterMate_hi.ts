@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">आपकी QGIS प्रोफ़ाइल में इंस्टॉल किया गया: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing अमान्य ज्यामिति वाले फ़ीचर छोड़ देता है (इसका विकल्प « {option} »): FilterMate जो निर्यात करता है उसमें वे बिना किसी सूचना के शामिल नहीं होते।</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>अमान्य ज्यामिति वाले फ़ीचर बिना सूचना के FilterMate के निर्यात से बाहर रह जाते हैं: Processing का विकल्प « {option} »।</translation>
     </message>
 </context>
 <context>

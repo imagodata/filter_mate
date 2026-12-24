@@ -13284,9 +13284,9 @@ Atribut pertama: {1}</translation>
         <translation type="obsolete">Dipasang dalam profil QGIS anda: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing melangkau fitur dengan geometri tidak sah (pilihannya « {option} »): fitur itu tertinggal daripada apa yang dieksport FilterMate, tanpa sebarang makluman.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Fitur dengan geometri tidak sah tertinggal daripada apa yang dieksport FilterMate, tanpa makluman: pilihan « {option} » dalam Processing.</translation>
     </message>
 </context>
 <context>

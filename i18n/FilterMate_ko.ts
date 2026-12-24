@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">QGIS 프로필에 설치됨: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing이 지오메트리가 유효하지 않은 피처를 건너뜁니다(옵션 ‘{option}’). FilterMate가 내보내는 결과에서 알림 없이 빠집니다.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>지오메트리가 유효하지 않은 피처는 알림 없이 FilterMate의 내보내기에서 빠집니다: Processing 옵션 ‘{option}’.</translation>
     </message>
 </context>
 <context>

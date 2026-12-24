@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">QGIS プロファイルにインストール済み: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>プロセシングはジオメトリが無効なフィーチャをスキップします（オプション「{option}」）。FilterMate がエクスポートするものから、通知なしに除外されます。</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ジオメトリが無効なフィーチャは、通知なしに FilterMate のエクスポートから除外されます：プロセシングのオプション「{option}」。</translation>
     </message>
 </context>
 <context>

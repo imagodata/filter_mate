@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">已安装在您的 QGIS 配置文件中：{0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing 会跳过几何无效的要素（其选项「{option}」）：它们不会出现在 FilterMate 导出的结果中，且没有任何提示。</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>几何无效的要素不会出现在 FilterMate 导出的结果中，且没有提示：Processing 的选项「{option}」。</translation>
     </message>
 </context>
 <context>

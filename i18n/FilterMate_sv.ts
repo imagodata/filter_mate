@@ -13284,9 +13284,9 @@ Forsta attribut: {1}</translation>
         <translation type="obsolete">Installerad i din QGIS-profil: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing hoppar över objekt med ogiltig geometri (alternativet ”{option}”): de utelämnas utan förvarning från det FilterMate exporterar.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Objekt med ogiltig geometri utelämnas utan förvarning från det FilterMate exporterar: alternativet ”{option}” i Processing.</translation>
     </message>
 </context>
 <context>

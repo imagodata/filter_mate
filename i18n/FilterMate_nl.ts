@@ -13284,9 +13284,9 @@ Eerste attribuut: {1}</translation>
         <translation type="obsolete">Geïnstalleerd in uw QGIS-profiel: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing slaat objecten met een ongeldige geometrie over (de optie ‘{option}’): ze ontbreken zonder melding in wat FilterMate exporteert.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Objecten met een ongeldige geometrie ontbreken zonder melding in wat FilterMate exporteert: optie ‘{option}’ van Processing.</translation>
     </message>
 </context>
 <context>

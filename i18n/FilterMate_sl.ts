@@ -13284,9 +13284,9 @@ Prvi atribut: {1}</translation>
         <translation type="obsolete">Nameščeno v vašem profilu QGIS: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing preskoči značilnosti z neveljavno geometrijo (možnost »{option}«): brez opozorila izpadejo iz tega, kar FilterMate izvozi.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Značilnosti z neveljavno geometrijo brez opozorila izpadejo iz tega, kar FilterMate izvozi: možnost »{option}« v Processing.</translation>
     </message>
 </context>
 <context>

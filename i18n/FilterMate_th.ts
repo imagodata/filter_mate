@@ -13284,9 +13284,9 @@ First attribute: {1}</source>
         <translation type="obsolete">ติดตั้งในโปรไฟล์ QGIS ของคุณแล้ว: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing ข้ามฟีเจอร์ที่มีเรขาคณิตไม่ถูกต้อง (ตัวเลือก “{option}”): ฟีเจอร์เหล่านั้นจะไม่อยู่ในสิ่งที่ FilterMate ส่งออก โดยไม่มีการแจ้งเตือน</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ฟีเจอร์ที่มีเรขาคณิตไม่ถูกต้องจะไม่อยู่ในสิ่งที่ FilterMate ส่งออก โดยไม่มีการแจ้งเตือน: ตัวเลือก “{option}” ของ Processing</translation>
     </message>
 </context>
 <context>

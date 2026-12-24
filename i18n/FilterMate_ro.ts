@@ -13284,9 +13284,9 @@ Primul atribut: {1}</translation>
         <translation type="obsolete">Instalat în profilul dvs. QGIS: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing omite entitățile cu geometrie nevalidă (opțiunea sa „{option}”): acestea lipsesc din ceea ce exportă FilterMate, fără niciun avertisment.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Entitățile cu geometrie nevalidă lipsesc, fără avertisment, din ceea ce exportă FilterMate: opțiunea „{option}” din Processing.</translation>
     </message>
 </context>
 <context>

@@ -13284,9 +13284,9 @@ Ensimmainen attribuutti: {1}</translation>
         <translation type="obsolete">Asennettu QGIS-profiiliisi: {0}</translation>
     </message>
     <message>
-        <location filename="../infrastructure/invalid_features_note.py" line="79"/>
-        <source>Processing skips the features with an invalid geometry (its option « {option} »): they are left out of what FilterMate exports, without a word.</source>
-        <translation>Processing ohittaa kohteet, joiden geometria on virheellinen (asetus ”{option}”): ne jäävät ilman ilmoitusta pois siitä, mitä FilterMate vie.</translation>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Kohteet, joiden geometria on virheellinen, jäävät ilmoituksetta pois siitä, mitä FilterMate vie: Processingin asetus ”{option}”.</translation>
     </message>
 </context>
 <context>
