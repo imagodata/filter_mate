@@ -3864,9 +3864,11 @@ def s_tour_links_check():
     d, chat = dock(), agent_chat()
     panels = d._fm_panels
     lower = tuple(key for key in present_sections() if key != 'agent')
-    check('tour: its link takes every section out, AGENT in its own panel and the others together, its thread '
+    # AGENT in its own panel, or a tab of theirs where the column is too short for three (section_panels.stack_fits)
+    apart = lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2
+    check('tour: its link takes every section out, AGENT in its own panel or with the others, its thread '
           'still in view', panels.detached() == present_sections() and d._fm_sections.is_open('agent')
-          and on_screen(chat.panel) and lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2,
+          and on_screen(chat.panel) and (apart or lower + ('agent',) in panels.groups()),
           f"groups={panels.groups()} agent in view={d._fm_sections.is_open('agent')}")
     grab_window('tour_every_section_apart')
     chat.show_tour()  # told again: what can be done now is to bring them back

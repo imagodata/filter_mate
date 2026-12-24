@@ -714,6 +714,7 @@ class SectionPanels:
         self._home: Dict[str, Any] = {}  # the panel each section apart is in
         self._origins: Dict[str, Any] = {}  # the scroll area of the tool box a page came from
         self._dock_minimum: Optional[int] = None  # the minimum height the display profile gave the dock
+        self._beside_dock: Any = None  # the panel placed beside the dock for want of height, while all leave it
         self._dock_relaxed = False  # the dock has no minimum of its own for now
         self._hidden_with_dock = False
         self._closing = False
@@ -1050,6 +1051,7 @@ class SectionPanels:
         current = toolbox.currentWidget() if toolbox is not None else None
         below = next((key for key in BOTTOM if current is not None
                       and current is self._page(key)), "filtering")
+        self._beside_dock = None
         left = [key for key in would_leave(self.in_dock()) if self.open_smart(key)]
         if left:
             if "agent" in left:  # not the panel the user gave it before
@@ -1059,10 +1061,19 @@ class SectionPanels:
             QTimer.singleShot(0, lambda: self._bring_forward(below, agent_open, dock_front))
         return left
 
+    def stack_short(self) -> bool:
+        """Separate panels chosen again, on a window that is shorter now or whose three panels are of before: AGENT
+        goes with FILTERING where the column has not the height for one more. True when it moved."""
+        self._beside_dock = None
+        return self._share_when_short()
+
     def _share_when_short(self) -> bool:
         """AGENT, just taken out, joins the panel of FILTERING, EXPORTING and CONFIGURATION when the column they
-        are in with the dock has not the height for one more (``stack_fits``). It keeps the panel QGIS put
-        elsewhere: on another side, floating, beside. True when it joined."""
+        are in with the dock has not the height for one more (``stack_fits``). It left first: a dock with no height
+        to give it, its other sections still in it, had it placed beside (``_place_new``); it goes under them when
+        the column has the height now. It keeps the panel QGIS put elsewhere: on another side, floating, beside.
+        True when it joined."""
+        from qgis.PyQt.QtCore import Qt
         window, agent = self._main_window(), self._home.get("agent")
         key = next((name for name in BOTTOM if name in self._home and not self.in_window(name)), None)
         rows = self._home.get(key) if key is not None else None
@@ -1071,11 +1082,15 @@ class SectionPanels:
         try:
             self._settle_layouts(window)
             column = [] if rows.isFloating() else self._column(window, rows)
-            if agent not in column:
+            beside = agent is self._beside_dock and agent not in column and not agent.isFloating()
+            if not column or (agent not in column and not beside):
                 return False
             needs = {rows: ROWS_ROOM, agent: AGENT_ROOM}  # the others: the dock, EXPLORING in a panel above it
             ours = [holder for holder in column if holder is self._dock or holder in self._panels]
-            if stack_fits(sum(holder.height() for holder in ours), [needs.get(holder, DOCK_ROOM) for holder in ours]):
+            room = sum(holder.height() for holder in ours)
+            if stack_fits(room, [needs.get(holder, DOCK_ROOM) for holder in ours + ([agent] if beside else [])]):
+                if beside:
+                    window.splitDockWidget(rows, agent, Qt.Orientation.Vertical)
                 return False
         except RuntimeError:  # a panel went away
             return False
@@ -2091,6 +2106,7 @@ class SectionPanels:
                     window.resizeDocks([dock, panel], [room - height, height], Qt.Orientation.Vertical)
             else:
                 window.splitDockWidget(dock, panel, Qt.Orientation.Horizontal)
+                self._beside_dock = panel  # for want of height, not by choice (``_share_when_short``)
         panel.show()
         if not self._tabbed_with_ours(panel, window):
             return

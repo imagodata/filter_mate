@@ -35,8 +35,8 @@ def pixmap(key: str, dark: bool = False) -> QPixmap:
 
 
 def icon(key: str, dark: bool = False) -> QIcon:
-    """``pixmap`` as an icon, for a menu entry or a choice; it keeps its colours where the choice is greyed (the card
-    of the setup once answered)."""
+    """``pixmap`` as an icon, for a menu entry or a choice; greyed by Qt where the choice is (the card of the setup
+    once answered)."""
     return QIcon(pixmap(key, dark))
 
 

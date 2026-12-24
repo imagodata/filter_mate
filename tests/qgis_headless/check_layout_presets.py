@@ -289,6 +289,17 @@ def main():
           (panels.groups(), value(NAME)))
     grab("classic_1000.png")
 
+    # Shorter still (a laptop, QGIS not maximized): the dock has no height to give AGENT, which leaves first and was
+    # left beside the dock, a column of its own (review of 24/12/2026)
+    for high in (760, 700):
+        window.resize(1600, high)
+        settle(900)
+        choose("panels")
+        check("on a window of %d pixels too, never beside the dock" % high,
+              panels.groups() == (lower + ("agent",),) and value(NAME) == "panels", (panels.groups(), heights()))
+        grab("separate_%d.png" % high)
+        choose("classic")
+
     window.resize(1600, 1500)
     settle(900)
     choose("panels")
@@ -297,6 +308,11 @@ def main():
     check("three panels in the column, each with room for more than its title",
           dock.height() >= 280 and panels.panel("agent").height() >= 200, heights())
     grab("separate_1500.png")
+    window.resize(1600, 1000)
+    settle(900)
+    choose("panels")
+    check("chosen again on a window that is shorter now: AGENT goes with FILTERING",
+          panels.groups() == (lower + ("agent",),) and value(NAME) == "panels", (panels.groups(), heights()))
     choose("classic")
     window.resize(1600, 1000)
     settle(900)

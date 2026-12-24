@@ -143,7 +143,8 @@ def refresh_soon(dock: Any) -> None:
 
 def put(dock: Any, name: str) -> Optional[str]:
     """Put the layout ``name`` in place: its settings, then the sections where it has them; the name written then
-    (the layout there is: Hybrid when Separate panels has no section that can leave the dock). ``custom`` is no
+    (the layout there is: Hybrid when Separate panels has no section that can leave the dock). Separate panels chosen
+    where the sections are already apart puts AGENT with them when their column is too short. ``custom`` is no
     layout to put: the name is written again as it is."""
     global _putting
     if name in presets.PRESETS:
@@ -160,6 +161,8 @@ def put(dock: Any, name: str) -> Optional[str]:
                     panels.detach_all()
                 else:  # the panels window stays: it is no layout
                     panels.attach_all(window=False)
+            elif wanted == presets.IN_PANELS and place == wanted:  # asked again: as it lays them out now
+                panels.stack_short()
         except Exception:
             logger.exception(f"The layout {name} could not be put in place")
         finally:

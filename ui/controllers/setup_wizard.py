@@ -285,6 +285,7 @@ class SetupWizard:
     def _propose(self) -> None:
         from ...adapters.agent import plugin_settings
         from ...core.agent.settings_reference import plan
+        self._facts = replace(self._facts, layout=self._layout_now())  # changed while the cards were open, maybe
         changes = wizard.changes(self._values, self._answers)
         layout = wizard.layout_wanted(self._facts, self._answers)
         try:
