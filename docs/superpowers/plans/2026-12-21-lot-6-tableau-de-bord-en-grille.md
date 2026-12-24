@@ -850,6 +850,14 @@ l'archive validée, fusionnées au fur et à mesure.
   corrigés. Laissés : une entité cachée par le filtre et supprimée par son id (un script) est ôtée du compte, comme
   dans celui de QGIS ; un GeoPackage `/vsimem/` filtré est relu à chaque tour ; une entité supprimée à la fois dans le
   tampon et par un autre logiciel compte deux fois. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#197** (ce que les relectures de la #176 avaient laissé) : avec « Filtrer directement », un panneau scindé en
+  session dont le panneau créé est supprimé avant « Terminé » reprend sa condition aux couches ; elle y restait, sans
+  panneau pour la retirer (sa passe n'attendait que les panneaux créés). `split` note dans `_deferred` les widgets partis
+  (`_widgets` : id, genre, couche, champ), et la passe part à la fin de la session si l'un d'eux n'est pas revenu :
+  scission annulée, rétablie, abandonnée, panneau neuf qui reprend l'id, sans cas particulier. Une première version, qui
+  élargissait la garde à la suppression, faisait filtrer Abandonner quand le panneau tenait une valeur non appliquée
+  (relecture Opus). Le garde `"applied_settings" not in module` d'`ask_moved`, qui ne servait plus, est retiré. Aucune
+  chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -860,16 +868,14 @@ l'archive validée, fusionnées au fur et à mesure.
 
 Suites encore à faire :
 
-- relevés par les relectures de la #176, laissés : une condition que le panneau quitté garde sur une couche que le
-  « — » de celui d'arrivée remplace est perdue jusqu'à sa prochaine passe (de même pour des gestes croisés avec un
-  « — ») ; un geste annulé en session puis une valeur changée relâche la passe (sonde A1 du lot 6) ; une scission en
-  session dont un panneau créé est supprimé et reste absent ne demande pas la passe du panneau scindé ;
-  `_found_again` compare au panneau tel qu'il était rendu à la suppression (modifié, supprimé puis Abandonner : passe
-  perdue ; un id repris remet l'entrée en fin de file) ; les passes de l'agent qui partaient pendant son tour et
-  `set_widget` sans passe (faits par la #188, la voie choisie par Simon le 24/12/2026) ; le garde
-  `"applied_settings" not in module` d'`ask_moved` ne sert plus ; `remove_widget` tire le panneau du préfixe de l'id (sans défaut : `model._row` refuse un id qui ne commence
-  pas par celui de son panneau, et `moved_row` en donne un nouveau, relu le 24/12/2026) ; faux négatifs de `follows` / `_filtered` sur les couches
-  liées.
+- relevés par les relectures de la #176, relus un à un le 24/12/2026 (la #197 en fait deux) et **laissés pour ces
+  raisons** : une condition que le panneau quitté garde sur une couche que le « — » de celui d'arrivée remplace est
+  perdue jusqu'à sa prochaine passe (« — » remplace le filtre par définition, à toute passe) ; un geste annulé en
+  session puis une valeur changée relâche la passe (elle applique une valeur choisie par l'utilisateur ; retirer
+  l'entrée à l'Annuler la perdrait au Rétablir) ; `_found_again` compare au panneau tel qu'il était rendu à la
+  suppression : un panneau modifié, supprimé, puis Abandonner perd une passe demandée avant la session (il faut ouvrir
+  la session dans la seconde qui suit le geste), un id repris remet l'entrée en fin de file ; `follows` / `_filtered`
+  et les couches liées (aucun cas concret noté ni trouvé). `remove_widget` par le préfixe de l'id : sans défaut.
 - relevés par les relectures de la #163, laissés : l'API publique REST et MCP écrit encore une estimation sans « ≈ »
   (contrat pydantic) ; Oracle et MSSQL en métadonnées estimées (pas de serveur pour vérifier ce que QGIS en dit).
   Pris par défaut en autopilot le 24/12/2026, rien codé, **à confirmer par Simon** : l'API publique reste ainsi.
