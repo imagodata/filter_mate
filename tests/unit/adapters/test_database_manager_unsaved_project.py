@@ -156,3 +156,25 @@ def test_the_id_is_written_only_into_a_project_without_a_file(db, monkeypatch):
     assert "filterMate_db_project_uuid" not in found.variables
     unsaved = Project()
     assert bind(dbm, monkeypatch, db, unsaved) == unsaved.variables["filterMate_db_project_uuid"]
+
+
+def test_a_project_never_seen_has_no_export_line_ticked(db, monkeypatch):
+    """2026-12-24: the lines of EXPORTING are ticked again when a project opens; a new one took those of the project
+    before, its folder with them."""
+    dbm = _load_database_manager()
+    monkeypatch.setattr(dbm, "QgsExpressionContextUtils", Variables)
+    manager = dbm.DatabaseManager.__new__(dbm.DatabaseManager)
+    before = {"EXPORTING": {"HAS_OUTPUT_FOLDER_TO_EXPORT": True, "OUTPUT_FOLDER_TO_EXPORT": "/of/the/other",
+                            "HAS_STYLES_TO_EXPORT": True}, "OPTIONS": {"LAYERS": {}}}
+    config = {"CURRENT_PROJECT": before}
+
+    def opens(path):
+        manager._project, manager._project_uuid = Project(path), None
+        return manager._load_or_create_project(db.cursor(), config["CURRENT_PROJECT"], config)["CURRENT_PROJECT"]
+
+    held = opens("/work/new.qgz")
+    assert held["EXPORTING"]["HAS_OUTPUT_FOLDER_TO_EXPORT"] is held["EXPORTING"]["HAS_STYLES_TO_EXPORT"] is False
+    assert held["EXPORTING"]["OUTPUT_FOLDER_TO_EXPORT"] == "" and held["OPTIONS"] == {"LAYERS": {}}
+    assert before["EXPORTING"]["HAS_STYLES_TO_EXPORT"] is True  # those of the project before stay its own
+    config["CURRENT_PROJECT"] = before
+    assert opens("/work/new.qgz")["EXPORTING"] == held["EXPORTING"]  # and it was stored so

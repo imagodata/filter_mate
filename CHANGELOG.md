@@ -7,9 +7,15 @@ All notable changes to FilterMate will be documented in this file.
 - EXPORTING reads as the other sections: three cards, « Layers to export », « Format » and « Destination », where a
   column of icons and grey boxes stood. Each line has a check box, its name in words and its field beside or under it,
   the projection and the styles under the format. While there is nothing to export, « Export » is grey and says why. A
-  project that arranged the rows of EXPORTING keeps them, and they come back while the section is edited. The projection
-  and the styles unticked stay unticked: Export turned them on again when their field held something. The buttons of the
-  history panel are those of the rest of the dock.
+  project that arranged the rows of EXPORTING keeps them, and they come back while the section is edited. The buttons of
+  the history panel are those of the rest of the dock.
+- Export writes the lines of EXPORTING that are ticked, and nothing else. It read the fields before, and ticked by itself
+  the line of each one that held something: the projection and the styles always do. A GeoPackage has its styles when
+  « Styles » is ticked. The format is the exception: nothing is written without one, so the one shown is used, and its
+  line is ticked.
+- A project opened again has its lines of EXPORTING ticked as they were, with its layers, its folder and its projection:
+  they came back unticked, and the settings of the project before were kept under the next one. A project FilterMate never
+  saw starts with none, and shows nothing of the other's folder or projection.
 - CONFIGURATION starts with the settings one looks for: the language, the theme, the layout, and the sections shown,
   in a group that folds, applied at once (AGENT comes or goes when QGIS restarts, and the group says so). Under it, the
   first levels of the tree have names (« Buttons of EXPLORING », « Filters run by the servers ») where they showed their
