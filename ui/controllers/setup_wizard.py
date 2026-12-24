@@ -35,7 +35,9 @@ LANGUAGE_NAMES = {"en": "English", "fr": "Français", "de": "Deutsch", "es": "Es
                   "nl": "Nederlands", "pt": "Português", "pl": "Polski", "zh": "中文", "ru": "Русский",
                   "id": "Bahasa Indonesia", "vi": "Tiếng Việt", "tr": "Türkçe", "hi": "हिन्दी", "fi": "Suomi",
                   "da": "Dansk", "sv": "Svenska", "nb": "Norsk bokmål", "sl": "Slovenščina", "tl": "Tagalog",
-                  "am": "አማርኛ", "uz": "Oʻzbek"}
+                  "am": "አማርኛ", "uz": "Oʻzbek", "uk": "Українська", "cs": "Čeština", "hu": "Magyar", "ro": "Română",
+                  "bg": "Български", "el": "Ελληνικά", "ca": "Català", "ja": "日本語", "ko": "한국어", "th": "ไทย",
+                  "ms": "Bahasa Melayu", "ar": "العربية"}
 
 
 def _headers() -> Dict[str, str]:

@@ -79,7 +79,7 @@ PROJECT_SWITCHES = {"remember": REMEMBER_ANSWERS}
 # One choice, the value of a setting (the choices of config.default.json, a few of them).
 THEMES = ("auto", "light", "dark", "default")
 PROFILES = ("auto", "compact", "normal", "hidpi")
-LANGUAGES = ("auto", "en", "fr")
+LANGUAGES = ("auto", "en", "fr", "de", "es", "it", "pt")  # the 34 are in CONFIGURATION: a card is no list of them
 # The layouts offered by name; CUSTOM, « Keep my layout », only when the settings make none of them.
 CLASSIC, HYBRID, PANELS, CUSTOM = (layout_presets.CLASSIC, layout_presets.HYBRID, layout_presets.PANELS,
                                    layout_presets.CUSTOM)
