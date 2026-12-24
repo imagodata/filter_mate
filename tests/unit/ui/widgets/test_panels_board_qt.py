@@ -335,6 +335,19 @@ def test_the_order_and_the_sizes_set_in_zones_are_taken_up_by_the_page(boarded):
     _assert_placed(boarded)
 
 
+def test_the_width_the_window_opens_at_the_first_time_shows_the_twelve_columns_of_its_page(boarded):
+    # core/modules/panels_window.GRID_LEAST: the least it opens at on its page, while the screen has it (23/12/2026)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
+    board = boarded.board
+    boarded.window.resize(rules.GRID_LEAST, 700)
+    _flush()
+    assert board.active and board.shown_columns == grid.COLUMNS
+    _assert_placed(boarded)
+    boarded.window.resize(rules.MIN_WIDTH, 700)  # what it opened at before: one column of tiles
+    _flush()
+    assert board.shown_columns == 1
+
+
 def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_order(boarded):
     window, board = boarded.window, boarded.board
     for button in window.action_buttons.values():

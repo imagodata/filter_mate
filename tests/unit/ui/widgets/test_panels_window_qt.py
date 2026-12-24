@@ -218,6 +218,38 @@ def test_a_tab_is_cut_rather_than_widen_the_banner(lone_window):
     tabs["relations"].grab()  # drawn cut without a fault
 
 
+def test_columns_grid_and_map_show_their_drawing_when_the_banner_lacks_the_room_for_their_word(lone_window):
+    # 23/12/2026: at the width the window opened at, the three buttons read « … », « … », « … »
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    buttons = [window.layout_buttons["columns"], window.layout_buttons["grid"], window.map_button]
+    assert [button.glyph for button in buttons] == ["columns", "grid", "map"]
+    least = window.bar.minimumSizeHint().width()
+    window.resize(least + 600, 400)
+    window.show()
+    _flush()
+    assert [button.shown_text() for button in buttons] == ["Columns", "Grid", "Map"]
+    assert not any(button.shows_glyph() for button in buttons)
+    assert all(button.tip() == button.toolTip() for button in buttons)
+    window.resize(least, 400)  # as narrow as its banner lets it be
+    _flush()
+    assert all(button.shows_glyph() and button.shown_text() == "" for button in buttons), [
+        (button.width(), button.shown_text()) for button in buttons]
+    assert all(button.width() >= button.GLYPH + 8 for button in buttons)  # the room of its drawing
+    # its word, that the drawing stands for, said first by its tooltip; a screen reader still reads it
+    assert [button.tip().split(" \u2014 ")[0] for button in buttons[:2]] == ["Columns", "Grid"]
+    assert all(button.toolTip() and button.text() for button in buttons)
+    drawn = []
+    for button in buttons:
+        image = button.grab().toImage()
+        ground = image.pixelColor(2, image.height() // 2)
+        middle = [image.pixelColor(x, y) for x in range(image.width() // 2 - 8, image.width() // 2 + 8)
+                  for y in range(image.height() // 2 - 8, image.height() // 2 + 8)]
+        drawn.append(sum(1 for colour in middle if colour != ground))
+    assert all(count >= 20 for count in drawn), drawn  # something is drawn in its middle, not an empty button
+    assert window.tab_buttons["dashboard"].glyph == "" and not window.tab_buttons["dashboard"].shows_glyph()
+
+
 def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
     window, pages = lone_window
     for key in ("module_m3", "module_m1", "module_m2"):
@@ -356,6 +388,33 @@ def test_a_panel_opens_in_the_window_with_its_own_widgets_and_comes_back(setup):
     assert "module_m1" not in dock._fm_sections.detached
     assert not window.isVisible()  # with no panel left, it closes
     assert panels.windowed() == ()
+
+
+def test_the_first_time_the_window_opens_wide_on_its_page_and_a_column_per_panel_in_columns(setup, monkeypatch):
+    # Chosen by Simon on 23/12/2026: on its page, 70 % of the screen of QGIS (it opened 480 px wide, one column)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
+    panels, _dock, _main, _remembered = setup
+    monkeypatch.setattr(panels, "_screens", lambda: ([(0, 0, 1920, 1040)], 0))
+    assert panels.to_window("module_m1")
+    window = panels._panels_window
+    _flush()
+    assert window.chosen_layout == "grid" and window.width() == int(1920 * rules.GRID_SHARE)
+    assert window.height() == int(1040 * rules.HEIGHT_SHARE)
+    assert panels.attach("module_m1")
+    _flush()
+    # a place kept is kept: the user set it
+    panels._window_memory["geometry"] = [100, 80, 900, 500]
+    assert panels.to_window("module_m1")
+    _flush()
+    assert (window.width(), window.height()) == (900, 500)
+    assert panels.attach("module_m1")
+    _flush()
+    # in columns, as before: a column per panel
+    panels._window_memory.pop("geometry", None)
+    window.set_layout("columns")
+    assert panels.to_window("module_m1")
+    _flush()
+    assert rules.MIN_WIDTH <= window.width() < 700  # no narrower than its banner lets it be
 
 
 def test_a_section_of_filtermate_and_the_last_one_of_the_dock_stay(setup):

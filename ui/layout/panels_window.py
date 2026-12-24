@@ -38,10 +38,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer,
                               pyqtSignal)
-from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
+from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox,
                                  QPushButton, QRubberBand, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle,
-                                 QStyleOptionButton, QStylePainter, QToolButton, QVBoxLayout, QWidget)
+                                 QStyleOptionButton, QStylePainter, QToolButton, QToolTip, QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QShortcut
@@ -108,16 +108,22 @@ def _alive(widget: Any) -> bool:
 
 
 class _Tab(QPushButton):
-    """A button of words of the banner (its tabs, Columns | Zones, Map): its word, cut with « … » when the banner
-    lacks room (its tooltip says what it does), so that the window is no wider for its words: narrow, it still shows
-    its columns."""
+    """A button of words of the banner (its tabs, Columns | Grid, Map, Done): its word while the banner has the room
+    for it, so that the window is no wider for its words: narrow, it still shows its columns. Short of it, its drawing
+    when it has one (``glyph``: Columns, Grid, Map; a word cut to « … » said nothing of the three, 23/12/2026), the
+    word in its tooltip; else its word cut with « … »."""
 
     LEAST = 36
+    GLYPH = 16  # px, the side of its drawing
+    COLUMNS, GRID, MAP = "columns", "grid", "map"
 
-    def __init__(self, text: str, parent: QWidget) -> None:
+    def __init__(self, text: str, parent: QWidget, glyph: str = "") -> None:
         super().__init__(text, parent)
+        self.glyph = glyph
         # No wider than its word, and narrower when the banner lacks room (a button does not shrink by itself)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        if glyph:
+            self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)  # drawn again on enter and leave: its colour
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
         hint = super().sizeHint()
@@ -129,18 +135,89 @@ class _Tab(QPushButton):
         room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
         # One pixel of slack: a width rounded down by the layout does not cut a word that fits.
         option.text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room + 1)
+        if self.glyph and option.text != self.text():
+            option.text = ""  # its drawing says it (``paintEvent``)
         return option
 
     def shown_text(self) -> str:
-        """What the width leaves of its word."""
+        """What the width leaves of its word: none of it when its drawing takes its place."""
         return self._option().text
+
+    def shows_glyph(self) -> bool:
+        """Its drawing in the place of its word: the banner lacks the room for the word."""
+        return bool(self.glyph) and bool(self.text()) and not self._option().text
+
+    def tip(self) -> str:
+        """Its tooltip; its word first while its drawing stands for it."""
+        tip = self.toolTip()
+        if not self.shows_glyph() or self.text() in tip:
+            return tip
+        return "{} — {}".format(self.text(), tip) if tip else self.text()
+
+    def event(self, event: Any) -> bool:
+        if event.type() == QEvent.Type.ToolTip and self.shows_glyph():
+            QToolTip.showText(event.globalPos(), self.tip(), self)
+            return True
+        return super().event(event)
 
     def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
         painter = QStylePainter(self)
         try:
-            painter.drawControl(QStyle.ControlElement.CE_PushButton, self._option())
+            option = self._option()
+            painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+            if self.glyph and self.text() and not option.text:
+                self._draw_glyph(painter)
         finally:
             painter.end()
+
+    def _ink(self) -> QColor:
+        """The colour of its word, as the sheet of the dock writes it: muted, plain when checked or under the mouse."""
+        try:
+            from ..styles.mockup_design import plugin_is_dark, tokens
+            found = tokens(plugin_is_dark(self))
+            ink = QColor(found["fm_text" if self.isChecked() or self.underMouse() else "fm_text_muted"])
+        except Exception:  # no theme read: the colour of the words of the window
+            ink = self.palette().color(self.foregroundRole())
+        if not self.isEnabled():
+            ink.setAlpha(110)
+        return ink
+
+    def _draw_glyph(self, painter: QPainter) -> None:
+        """Columns: three bars side by side. Grid: a wide tile over two. Map: a sheet folded in three."""
+        side = float(self.GLYPH)
+        box = QRectF((self.width() - side) / 2.0, (self.height() - side) / 2.0, side, side)
+        pen = QPen(self._ink(), 1.3)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.save()
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            left, top = box.left() + 0.5, box.top() + 2.5
+            wide, high = side - 1.0, side - 5.0
+            if self.glyph == self.COLUMNS:
+                bar = (wide - 2 * 2.0) / 3.0
+                for index in range(3):
+                    painter.drawRoundedRect(QRectF(left + index * (bar + 2.0), top, bar, high), 1.0, 1.0)
+            elif self.glyph == self.GRID:
+                upper = 4.0
+                half = (wide - 2.0) / 2.0
+                painter.drawRoundedRect(QRectF(left, top, wide, upper), 1.0, 1.0)
+                painter.drawRoundedRect(QRectF(left, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
+                painter.drawRoundedRect(QRectF(left + half + 2.0, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
+            else:  # the map
+                third, lift = wide / 3.0, 1.6
+                top, high = box.top() + 2.0, side - 4.0
+                sheet = [QPointF(left, top + lift), QPointF(left + third, top), QPointF(left + 2 * third, top + lift),
+                         QPointF(left + wide, top), QPointF(left + wide, top + high - lift),
+                         QPointF(left + 2 * third, top + high), QPointF(left + third, top + high - lift),
+                         QPointF(left, top + high)]
+                painter.drawPolygon(QPolygonF(sheet))
+                painter.drawLine(sheet[1], sheet[6])
+                painter.drawLine(sheet[2], sheet[5])
+        finally:
+            painter.restore()
 
 
 class _Button(DockTitleButton):
@@ -787,7 +864,7 @@ class PanelsWindow(QWidget):
         self.layout_buttons: Dict[str, QPushButton] = {}
         for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
                                 (GRID, _tr("Grid"), _tr("Every widget of the panels a tile, on one page"))):
-            button = _Tab(text, self.bar)
+            button = _Tab(text, self.bar, glyph=name)  # drawn when the banner lacks the room for its word
             button.setObjectName(f"pushButton_panels_window_{name}")
             button.setCheckable(True)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves no focus frame on it
@@ -816,7 +893,7 @@ class PanelsWindow(QWidget):
         self.more_button.hide()  # shown with the page: the banner of the columns stays narrow (a block has its menu)
         row.addWidget(self.more_button)
         # The map of the project among the blocks or on the page, or not: a light button as columns and grid.
-        self.map_button = _Tab(_tr("Map"), self.bar)
+        self.map_button = _Tab(_tr("Map"), self.bar, glyph=_Tab.MAP)
         self.map_button.setObjectName("pushButton_panels_window_map")
         self.map_button.setCheckable(True)
         self.map_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
