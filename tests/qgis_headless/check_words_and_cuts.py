@@ -149,7 +149,8 @@ def steps(dock, layers, click, shot, view):
     native = dock._fm_native
     quarters, places, trees, stops = layers
     cards = native.filtering
-    french = QgsApplication.locale().lower().startswith("fr")
+    # The language of the run, read in a word of the catalogue this lot did not touch
+    french = QCoreApplication.translate("Modules", "Spatial filter") == "Filtre spatial"
     require("the cards of the duo", cards is not None and cards.on)
 
     # --- the ends of a buffer: a word of the language, a key of the plugin ---------------------------------------
@@ -162,21 +163,6 @@ def steps(dock, layers, click, shot, view):
     check("8 segments for a layer that said nothing", segments.value() == 8
           and dock.PROJECT_LAYERS[quarters.id()]["filtering"]["buffer_segments"] == 8,
           (segments.value(), dock.PROJECT_LAYERS[quarters.id()]["filtering"].get("buffer_segments")))
-    cards.options.setCollapsed(False)
-    settle(400)
-    if not dock.pushButton_checkable_filtering_buffer_type.isChecked():
-        dock.pushButton_checkable_filtering_buffer_type.click()
-        settle(300)
-    ends.setCurrentIndex(2)
-    settle(900)
-    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
-    check("an end chosen is written by its key", kept["buffer_type"] == "Square", kept["buffer_type"])
-    shot("01_ends.png")
-    ends.setCurrentIndex(0)
-    settle(600)
-    if dock.pushButton_checkable_filtering_buffer_type.isChecked():
-        dock.pushButton_checkable_filtering_buffer_type.click()
-        settle(300)
 
     # --- the names of the sections are no words to translate ----------------------------------------------------
     texts = [widget.text() for widget in dock.findChildren(QLabel)]
@@ -189,6 +175,10 @@ def steps(dock, layers, click, shot, view):
     check("FILTERING and EXPORTING keep their names", not wrong, wrong)
 
     # --- the list of one feature: no « NULL » where nothing is chosen ---------------------------------------------
+    # Once the plugin is done starting: a second after its dock shows, it reads the layer again and puts the feature
+    # it remembers back in this list, over what is being typed there (``_ensure_ui_enabled_after_startup``).
+    settle(3000)
+    until(lambda: not getattr(dock, "_deferred_layer_changes", None) and idle(), 15)
     picker = dock.mFeaturePickerWidget_exploring_single_selection
     combo = picker.findChild(QComboBox)
     edit = combo.lineEdit()
@@ -199,8 +189,8 @@ def steps(dock, layers, click, shot, view):
           and (invitation == "Tapez un nom" if french else invitation == "Type a name"), edit.placeholderText())
     check("its entry is still the empty one of QGIS", combo.itemText(combo.currentIndex()) == null
           and not picker.feature().isValid(), (combo.currentIndex(), combo.itemText(combo.currentIndex())))
-    check("no list opened by itself", not combo.view().isVisible()
-          and (combo.completer() is None or not combo.completer().popup().isVisible()))
+    popup = combo.completer().popup() if combo.completer() is not None else None
+    check("no list opened by itself", not combo.view().isVisible() and (popup is None or not popup.isVisible()))
     shot("02_nothing_chosen.png")
     changes = []
     picker.featureChanged.connect(lambda *_args: changes.append(picker.feature().id()))
@@ -246,7 +236,29 @@ def steps(dock, layers, click, shot, view):
     check("undone", until(lambda: idle() and places.subsetString() == "", 30), places.subsetString())
     check("Redo says its keys", until(
         lambda: redo.toolTip().split("\n")[0].endswith("(" + said("Ctrl+Y") + ")"), 10), redo.toolTip())
-    shot("04_end.png")
+    # --- an end chosen: its word on the row, its key in the layer (the layers to filter open the buffer) ------------
+    cards.options.setCollapsed(False)
+    settle(400)
+    distance, spin = dock.pushButton_checkable_filtering_buffer_value, dock.mQgsDoubleSpinBox_filtering_buffer_value
+    require("with a layer to filter, the distance can be set", distance.isEnabled())
+    if not distance.isChecked():  # the ends and the segments go with the switch of the distance
+        distance.click()
+    spin.setValue(90)
+    ends.setCurrentIndex(2)
+    settle(900)
+    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
+    check("an end chosen is written by its key", kept["buffer_type"] == "Square" == ends.currentData()
+          and ends.currentText() == words[2] and kept["has_buffer_type"], (
+              kept["buffer_type"], ends.currentText(), kept.get("has_buffer_type"), kept.get("buffer_value")))
+    shot("04_ends.png")
+    ends.setCurrentIndex(0)
+    settle(600)
+    check("and a round one after it", dock.PROJECT_LAYERS[quarters.id()]["filtering"]["buffer_type"] == "Round",
+          dock.PROJECT_LAYERS[quarters.id()]["filtering"]["buffer_type"])
+    spin.setValue(0)
+    distance.click()
+    settle(600)
+    shot("05_end.png")
 
 
 def main():
