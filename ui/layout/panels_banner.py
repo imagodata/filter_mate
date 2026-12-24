@@ -15,9 +15,9 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer
-from qgis.PyQt.QtGui import QPainter
-from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QPoint, QRectF, QSize, Qt, QTimer
+from qgis.PyQt.QtGui import QColor, QPainter, QPen
+from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from ..controllers.action_tips import unfilter_tip
 
@@ -55,7 +55,8 @@ class _Note(QLabel):
     (``PanelsWindow._fit_notes``), and there it takes a second line in a window narrower than its words."""
 
     HELP = "help"
-    LEAST = {"pending": 150, "error": 150, "status": 90}
+    KEPT = "kept"  # what the filter of other blocks keeps of the layers of a block that shows no band (``ByChip``)
+    LEAST = {"pending": 150, "error": 150, "status": 90, "kept": 90}
 
     def __init__(self, text: str, kind: str, parent: QWidget) -> None:
         super().__init__(text, parent)
@@ -101,6 +102,73 @@ class _Note(QLabel):
             painter.setPen(self.palette().color(self.foregroundRole()))
             painter.drawText(self.contentsRect(), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading),
                              self.shown_text())
+        finally:
+            painter.end()
+
+
+class ByChip(QLabel):
+    """« filtered by « Filters, Mixed » » beside the title of a block of the panels window, or of a panel of its page,
+    that shows no band: other blocks alone filtered its layers (``band_words.THEIRS``, 23/12/2026: each panel that
+    only reads said the whole sentence again in a band of its own). A chip drawn here, cut with « … » when it lacks
+    the room; its tooltip says what the layers keep, that the banner of the window says once."""
+
+    PAD, LEAST = 7, 56
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("label_panels_window_by")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self._full = ""
+        self.hide()
+
+    def say(self, text: str, tip: str = "") -> None:
+        """``text`` beside the title, "" for none; ``tip``: the sentence of what the layers keep."""
+        tip = tip or text
+        if text == self._full and tip == self.toolTip() and self.isHidden() == (not text):
+            return
+        self._full = text
+        self.setToolTip(tip)
+        self.setAccessibleName(text)
+        self.setVisible(bool(text))
+        self.updateGeometry()
+        self.update()
+
+    def full(self) -> str:
+        return self._full
+
+    def shown_text(self) -> str:
+        """What its width leaves of its words."""
+        return self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight,
+                                             max(0, self.width() - 2 * self.PAD) + 1)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        metrics = self.fontMetrics()
+        return QSize(metrics.horizontalAdvance(self._full) + 2 * self.PAD + 2, metrics.height() + 4)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        hint = self.sizeHint()
+        return QSize(min(hint.width(), self.LEAST), hint.height())
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        try:
+            from ..styles.mockup_design import plugin_is_dark, tokens
+            found = tokens(plugin_is_dark(self))
+            ink, edge = QColor(found["fm_text_muted"]), QColor(found["fm_field_border"])
+        except Exception:  # no theme read: the colours of the words of the window
+            ink = self.palette().color(self.foregroundRole())
+            edge = QColor(ink)
+            edge.setAlpha(90)
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setPen(QPen(edge, 1.0))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+            painter.drawRoundedRect(box, box.height() / 2.0, box.height() / 2.0)
+            painter.setPen(ink)
+            painter.drawText(self.rect().adjusted(self.PAD, 0, -self.PAD, 0),
+                             int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading), self.shown_text())
         finally:
             painter.end()
 
@@ -330,6 +398,11 @@ class Banner(QWidget):
         except (AttributeError, RuntimeError, TypeError):  # panels that tell no duo: one panel, one entry
             return {key}
 
+    def say_soon(self) -> None:
+        """What the banner says changed (what the layers of the blocks keep: ``PanelsWindow.bands_told``): said again
+        once the events under way are over."""
+        self._said.start()
+
     def refresh_banner(self) -> None:
         """What the banner says (``notes``) and offers, as the panels of the window are now."""
         try:
@@ -363,6 +436,8 @@ class Banner(QWidget):
                 notes.append(("auto", "", _tr("Applies automatically")))
             elif automatic:
                 notes.append(("auto", "", _tr("Applies automatically: {}").format(", ".join(automatic))))
+            # What the filter of other blocks keeps of the layers of a block that shows no band for it: once, here
+            notes += [(_Note.KEPT, "", text) for text in getattr(window, "kept_notes", ())]
             self._titles = {key: state["title"] for key, state in states}
             if self.editing:  # its actions are those of the page: what waits for Filter waits until « Done »
                 notes = [(_Note.HELP, "", text) for text in self._edit_notes()]

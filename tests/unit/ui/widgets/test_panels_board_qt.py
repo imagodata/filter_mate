@@ -600,10 +600,23 @@ def test_a_tile_made_while_the_window_shows_is_drawn_by_its_sheet(boarded, monke
 
 # --- the heads of the panels ---------------------------------------------------------------------------------------
 
+def _band_said(boarded, key, criteria=(), figures=None):
+    """The band of the block of ``key`` said as the dock says it (DuoView.say_bands), then the window told."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    boarded.window.block_of(key).band.say(list(criteria), figures if figures is not None else words.Said())
+    boarded.window.bands_told()
+    _flush()
+    return words
+
+
+CHOICE = [("module_m1", "m1.w1", "Type = road", "")]
+
+
 def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_back_in_columns(boarded):
     window, board = boarded.window, boarded.board
     assert window.band_hosts() == {key: window.block_of(key) for key in KEYS}  # each panel alone
     for key in KEYS:
+        _band_said(boarded, key, [(key, "w", "Type = road", "")])  # a choice: its band is there
         head, block, pencil = board.head(key), window.block_of(key), window.column(key).pencil
         assert head.band is block.band and head.isAncestorOf(block.band) and block.band.isVisible()
         assert pencil.objectName() == "pushButton_panels_window_edit" and head.isAncestorOf(pencil)
@@ -612,17 +625,84 @@ def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_bac
     for key in KEYS:
         block = window.block_of(key)
         assert block.band_slot.isAncestorOf(block.band) and block.header.isAncestorOf(window.column(key).pencil)
+        assert block.band.isVisible()
 
 
 def test_a_band_back_from_a_hidden_head_shows_in_its_block(boarded):
     """Qt keeps a widget hidden under its new parent when it is taken from a hidden one."""
     window, board = boarded.window, boarded.board
+    _band_said(boarded, "module_m1", CHOICE)
     board.head("module_m1").hide()
     _flush()
     window.set_layout("columns")
     _flush()
     block = window.block_of("module_m1")
     assert block.band_slot.isAncestorOf(block.band) and not block.band.isHidden() and block.band.isVisible()
+    rest = window.block_of("module_m2")  # one with nothing to say comes back hidden, as it was
+    assert rest.band_slot.isAncestorOf(rest.band) and rest.band.isHidden() and rest.band_slot.isHidden()
+
+
+def test_at_rest_the_head_of_a_panel_is_its_name_on_one_line_its_band_comes_with_its_first_choice(boarded):
+    """23/12/2026: every panel of the page began with a band as wide as it, « No criterion · Nothing chosen:
+    everything is shown ». Hidden at rest, as that of the dock; the page gives its head the rows it needs then."""
+    window, board = boarded.window, boarded.board
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS:
+        head, block = board.head(key), window.block_of(key)
+        assert head.band is block.band and block.band.isHidden() and head.by.isHidden()
+        assert board.shown_cells[grid.head_of(key)][3] == least, key  # its name, its buttons: one line
+    rest = {name: cell for name, cell in board.shown_cells.items()}
+    _band_said(boarded, "module_m1", CHOICE)
+    head = board.head("module_m1")
+    assert head.band.isVisible() and head.isAncestorOf(head.band)
+    name = grid.head_of("module_m1")
+    assert board.shown_cells[name][3] > least  # the rows its band needs
+    assert head.height() >= head.need() and head.band.geometry().bottom() <= head.height()
+    assert all(board.head(key).band.isHidden() for key in KEYS[1:])  # the others stay as they were
+    _assert_placed(boarded)
+    _band_said(boarded, "module_m1")  # taken back: its name alone again, the page as it was
+    assert head.band.isHidden() and board.shown_cells == rest
+
+
+def test_a_panel_other_blocks_filtered_names_them_beside_its_name_and_the_banner_says_once_what_they_keep(boarded):
+    window, board = boarded.window, boarded.board
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS[1:]:
+        _band_said(boarded, key, figures=theirs)
+    _band_said(boarded, KEYS[0], CHOICE, words.told(words.KEPT, [words.Counted(
+        "L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True))
+    board.refresh_banner()
+    for key in KEYS[1:]:
+        head = board.head(key)
+        assert head.band.isHidden() and head.by.isVisible() and head.by.full() == "filtered by « Filters, Mixed »"
+        assert head.by.toolTip() == "12 of 48 places kept by « Filters, Mixed »"
+        assert board.shown_cells[grid.head_of(key)][3] == least  # still one line
+        assert head.title.geometry().right() <= head.by.geometry().left()  # beside its name, not over it
+        assert head.by.width() <= max(head.by.LEAST, head.width() // 2)
+    own = board.head(KEYS[0])
+    assert own.band.isVisible() and own.by.isHidden()  # its own filter: its band, with its « Unfilter »
+    kept = [note.text() for note in _notes(boarded) if note.property("fm_note") == "kept"]
+    assert kept == ["12 of 48 places kept by « Filters, Mixed »"] == window.kept_notes  # once for the two panels
+    window.set_layout("columns")  # in columns: beside the title of its block
+    _flush()
+    block = window.block_of(KEYS[1])
+    assert block.by.isVisible() and block.by.full() == "filtered by « Filters, Mixed »" and block.band_slot.isHidden()
+    window.set_layout("grid")
+    _flush()
+    assert board.head(KEYS[1]).by.isVisible()  # heads made again: said again
+    _edit(boarded)  # while the page is edited the banner says how, nothing else
+    board.refresh_banner()
+    assert [note.property("fm_note") for note in _notes(boarded)] == ["help"]
+    window.edit_button.click()
+    _flush()
+    for key in KEYS:
+        _band_said(boarded, key)
+    board.refresh_banner()
+    assert all(board.head(key).by.isHidden() for key in KEYS) and window.kept_notes == []
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "kept"]
 
 
 def test_the_band_of_a_duo_is_in_the_head_of_its_lower_panel_whatever_order_the_heads_came_in(boarded):

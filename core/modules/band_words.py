@@ -122,6 +122,39 @@ def each(said: Said) -> Tuple[Said, ...]:
                  for index, layer in enumerate(said.layers))
 
 
+# What the head of a block of the panels window makes of its band (23/12/2026). Every panel of the window began with a
+# band as wide as the page that said « No criterion · Nothing chosen: everything is shown », and the panels that only
+# read said, each again, what the filter of the others kept. The band is there while it has something of its own to
+# say or to set, as that of the dock (hidden at rest, chosen by the user on 18/12/2026); otherwise the head of the
+# block is its title, on one line, with « filtered by … » beside it when other blocks alone filtered its layers: what
+# they keep is said once, in the banner of the window.
+SHOWN, QUIET, THEIRS = "shown", "quiet", "theirs"
+FILTERED_BY = "filtered by « {panel} »"
+
+
+def filtered_by(said: Said) -> str:
+    """The panels that filtered the layers of ``said``, each once, in the order they are named: « Filters, Mixed »."""
+    names = [name for layer in said.layers for name in layer.by.split(", ") if name]
+    return ", ".join(dict.fromkeys(names))
+
+
+def head(said: Said, chosen: bool = False, relation: bool = False) -> str:
+    """``SHOWN``: the band, for a choice (``chosen``: it holds criteria), a filter of its own, or a relation and a
+    distance to set (``relation``); ``THEIRS``: no band, the other blocks that filtered its layers named beside its
+    title; ``QUIET``: nothing to say, its title alone. A filter of the others that names none is said by the band:
+    never a filter with nothing to tell it."""
+    if relation or chosen or said.waiting or said.state == CHOSEN:
+        return SHOWN
+    if not said.filtered:
+        return QUIET
+    return THEIRS if said.theirs and filtered_by(said) else SHOWN
+
+
+def by_words(said: Said, translate: Callable[[str], str] = str) -> str:
+    """« filtered by « Filters, Mixed » »: beside the title of a block whose band is not shown (``THEIRS``)."""
+    return _said(translate, FILTERED_BY, panel=filtered_by(said))
+
+
 def sentence(said: Said, translate: Callable[[str], str] = str) -> str:
     """The sentence of ``said``, "" when it says nothing."""
     parts = []

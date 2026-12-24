@@ -54,6 +54,7 @@ from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, GRID, MA
                                            map_cut, map_split, moved, with_map, zone_of)
 from ...core.modules.window_grid import read as read_grid
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
+from .panels_banner import ByChip
 from .section_registry import REGISTRY
 from .window_map import WindowMap
 
@@ -504,6 +505,8 @@ class _Block(QFrame):
         row.setSpacing(4)
         self.title = _Title(self.header)
         row.addWidget(self.title, 1)
+        self.by = ByChip(self.header)  # « filtered by … », while its band is not shown (``follow_band``)
+        row.addWidget(self.by, 0, Qt.AlignmentFlag.AlignVCenter)
         # The tools of the block, before its "⋯": the place of the pencil that edits its panels (claude/duo-edit puts
         # its button here, ``tools.addWidget``), as in the header of a half of the dock.
         self.tools = QHBoxLayout()
@@ -527,10 +530,14 @@ class _Block(QFrame):
         self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.header.customContextMenuRequested.connect(
             lambda pos: window.block_menu(self, self.header.mapToGlobal(pos)))
-        # The band of the duo, as over the splitter of the dock: grey at rest, the colour of the selection while a
-        # choice waits for Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here;
-        # its « Unfilter » asks first when another block filters one of its layers too (``unfilter_block``).
-        # Always shown: the window has the room, and the block keeps its place for it.
+        # The band of the duo, as over the splitter of the dock: the colour of the selection while a choice waits for
+        # Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here; its « Unfilter »
+        # asks first when another block filters one of its layers too (``unfilter_block``).
+        # Shown while it has something of its own to say or to set, as that of the dock (``follow_band``,
+        # 23/12/2026): it was always there, « No criterion · Nothing chosen: everything is shown » at the head of
+        # every panel, and the page of the window began with as many grey bands as it has panels.
+        self.band_shown = False
+        self.by_words, self.kept = "", ""  # « filtered by … » beside its title, and what its layers keep
         from ..widgets.criteria_band import CriteriaBand
         self.band_slot = QWidget(self)
         self.band_slot.setObjectName("widget_panels_window_band")
@@ -546,6 +553,8 @@ class _Block(QFrame):
         self.band.cleared.connect(lambda: window.clear_criteria(self.keys()))
         self.band.set_unfilter(lambda: window.unfilter_block(self),
                                lambda layer_id: window.unfilter_block(self, layer_id))
+        self.band.hide()  # until it is said, with something to say
+        self.band_slot.hide()
         self.halves = QVBoxLayout()
         self.halves.setContentsMargins(0, 0, 0, 0)
         self.halves.setSpacing(0)
@@ -554,6 +563,29 @@ class _Block(QFrame):
 
     def keys(self) -> List[str]:
         return [column.key for column in (self.upper, self.lower) if column is not None]
+
+    def follow_band(self) -> bool:
+        """Its band as it was just said (``CriteriaBand.head``): shown while it has something of its own to say or to
+        set (a choice, a filter of its own, a relation and a distance); else its title alone, with « filtered by … »
+        beside it when other blocks alone filtered its layers (the banner of the window says what they keep, once:
+        ``PanelsWindow.bands_told``). Wherever the band is: here, or in the head of a panel of the page. True when
+        it came or went."""
+        from ...core.modules.band_words import SHOWN
+        state, by, kept = self.band.head()
+        shown = state == SHOWN
+        moved = shown != self.band_shown
+        self.band_shown, self.by_words, self.kept = shown, by, kept
+        if self.band.isHidden() == shown:
+            self.band.setVisible(shown)
+        if self.band_slot.isHidden() == shown:
+            self.band_slot.setVisible(shown)
+        self.by.setMaximumWidth(max(ByChip.LEAST, self.header.width() // 2))
+        self.by.say(by, kept)
+        return moved
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self.by.setMaximumWidth(max(ByChip.LEAST, self.header.width() // 2))  # its title keeps half of its line
 
     def event(self, event: Any) -> bool:
         if event.type() == QEvent.Type.LayoutRequest:
@@ -676,6 +708,9 @@ class PanelsWindow(QWidget):
         self.map_squeezed = False
         self.menu_builder = None  # (panel, parent) -> the menu of the chip of the panel (SectionPanels.build_menu)
         self.moving: Optional[_Block] = None  # a block dragged by its title, now
+        # What the filter of other blocks keeps of the layers of each block that shows no band for it: the sentence of
+        # each, once, that the banner says (``bands_told``, ``Banner.refresh_banner``)
+        self.kept_notes: List[str] = []
         self._moving_to = 0  # where it lands among the others
         self._drop_line: Optional[QRubberBand] = None
         self._escape = None  # the Escape of the window while a block is dragged
@@ -1773,6 +1808,22 @@ class PanelsWindow(QWidget):
         """Its bands said before the next reading of the dock: a block made or undone, the window shown. Once, after
         the panels that come or go together (all to the window, all back to the dock)."""
         self._say_timer.start()
+
+    def bands_told(self) -> None:
+        """The dock just said the band of each block (``DuoView.say_bands``): each one shows it or not
+        (``_Block.follow_band``), the heads of the page name the blocks that filtered their layers, and the banner
+        says once what those layers keep: a sentence for all the blocks that would say the same."""
+        kept: List[str] = []
+        for name in self.block_names():
+            block = self._blocks[name]
+            block.follow_band()
+            if block.kept:
+                kept.append(block.kept)
+        kept = list(dict.fromkeys(kept))
+        self.board.say_heads()
+        if kept != self.kept_notes:
+            self.kept_notes = kept
+            self.board.say_soon()
 
     def _say_bands_now(self) -> None:
         say = getattr(getattr(self.dock, "_fm_modules", None), "say_window_bands", None)

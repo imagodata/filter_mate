@@ -62,7 +62,7 @@ from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zon
 from ..widgets.scroll_cues import ScrollCues
 from ..widgets.undo_line import LINE_NAME as UNDO_LINE
 from ..widgets.wheel_guard import guard_input_wheel
-from .panels_banner import Banner, _alive, _module_id, _tr
+from .panels_banner import Banner, ByChip, _alive, _module_id, _tr
 
 logger = logging.getLogger("FilterMate")
 FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
@@ -247,6 +247,9 @@ class _PanelHead(QFrame):
         row.setSpacing(4)
         self.title = _Name("label_panels_window_panel", self)
         row.addWidget(self.title, 1)
+        # « filtered by … », while the band of its block is not shown (``Board.say_heads``)
+        self.by = ByChip(self)
+        row.addWidget(self.by, 0, Qt.AlignmentFlag.AlignVCenter)
         self.inline = QHBoxLayout()  # the buttons of its margin, beside its name
         self.inline.setContentsMargins(0, 0, 4, 0)
         row.addLayout(self.inline)
@@ -366,6 +369,7 @@ class _PanelHead(QFrame):
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
+        self.by.setMaximumWidth(max(ByChip.LEAST, self.width() // 2))  # its name keeps half of its line
         self._fit_margin()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
@@ -1213,12 +1217,25 @@ class Board(Banner):
             if head.lender is not block and block is not None and _alive(block.band):
                 head.band, head.lender = block.band, block
                 head.band_slot.addWidget(block.band)
-                block.band.show()
+                block.band.setVisible(block.band_shown)  # only while it has something to say (``follow_band``)
             column = self.window.column(key)
             if column is not None:
                 column.seat_pencil(head.tools)
                 self._lend_margin(head, column.page)
+        self.say_heads()
         self.window.seat_map(self.surface)
+
+    def say_heads(self) -> None:
+        """« filtered by … » beside the name of each panel whose block shows no band because other blocks alone
+        filtered its layers (``PanelsWindow.bands_told``); none beside the others."""
+        if not self.active:
+            return
+        hosts = self.window.band_hosts()
+        for key, head in self._heads.items():
+            block = hosts.get(key)
+            told = (block.by_words, block.kept) if block is not None and _alive(block) else ("", "")
+            if _alive(head):
+                head.by.say(*told)
 
     @staticmethod
     def _lend_margin(head: _PanelHead, tab: Any) -> None:
@@ -1252,7 +1269,9 @@ class Board(Banner):
         head.band_slot.removeWidget(band)
         if block is not None and _alive(block) and self.window.holds_block(block):
             block.band_slot.layout().addWidget(band)
-            band.show()  # taken from a head that was hidden: Qt keeps it hidden under its new parent
+            # Taken from a head that was hidden, Qt keeps it hidden under its new parent: shown while it has
+            # something to say (``_Block.follow_band``)
+            band.setVisible(block.band_shown)
         else:
             self._drop(band)
 
