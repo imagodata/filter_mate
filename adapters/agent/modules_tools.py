@@ -285,10 +285,11 @@ class ModuleTools:
     def _ask_passes(self, before, *names):
         """The panels ``names`` that apply by themselves take back what the call took away from them, then write it
         where it went (a split: the panel split first), as after the same change in the dock
-        (ModulesController.ask_moved). Asked nothing, the condition of a widget removed stayed on the layers."""
+        (ModulesController.ask_moved). Asked nothing, the condition of a widget removed stayed on the layers. The
+        passes wait for the end of the turn (``hold``), whose Undo then takes them back with the call."""
         ask = getattr(getattr(self.dock, "_fm_modules", None), "ask_moved", None)
         if callable(ask):
-            ask(before, *names)
+            ask(before, *names, hold=True)
 
     def _set_direct(self, on):
         """« Filter directly » of the dock, asked as ``auto`` of a panel: one option for every panel and EXPLORING."""
@@ -296,7 +297,9 @@ class ModuleTools:
         if controller is None:
             raise ToolFailure("The custom tabs of the dock are unavailable.")
         if self._direct() != on:
-            controller.set_direct(on)  # a refusal (a pass running, a newer format) is a ModuleError
+            # A refusal (a pass running, a newer format) is a ModuleError; the passes of what waited start at the end
+            # of the turn (``hold``)
+            controller.set_direct(on, hold=True)
 
     def _direct(self):
         """« Filter directly » of the dock, None when the dock does not say it."""
@@ -429,8 +432,9 @@ class ModuleTools:
         does; anything else remakes it from the whole of what create_widget takes, through the form's own saving
         (``ModulesController.save_widget``): its id, place, size, fold and icon stay, and what it chose when it reads
         the same layer and field. An argument given empty ("", [], {}) is taken as not given. A panel that applies by
-        itself is not asked its pass: the condition of the widget as it was stays on its layers until the next choice,
-        until the passes of the agent wait for the end of its turn (to be decided by Simon, plan of lot 6)."""
+        itself is asked its pass, which waits for the end of the turn (``hold``, decision of Simon of 24/12/2026): it
+        takes back the condition of the widget as it was and writes the new one, and the Undo of the turn takes both
+        back. A rename asks none: it changes no condition."""
         widget_id = arguments["widget_id"]
         given = {key: value for key, value in arguments.items()
                  if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
@@ -472,8 +476,8 @@ class ModuleTools:
             said |= {"mode", "expression"}
         try:
             # The field the widget reads already was chosen (by the user, often): not asked again whether it is worth one
-            # No pass asked (``ask``): one would start between two calls of the turn and refuse the next one
-            controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said, ask=False)
+            # Its pass at the end of the turn (``hold``): started between two calls, it refused the next one
+            controller.save_widget(module_id, description, widget_id, worth=not same_field, said=said, hold=True)
         except RuntimeError as exc:
             if type(exc) is not RuntimeError or "deleted" not in str(exc):
                 raise
