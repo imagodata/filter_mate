@@ -38,10 +38,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (QCoreApplication, QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer,
                               pyqtSignal)
-from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
+from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox,
                                  QPushButton, QRubberBand, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle,
-                                 QStyleOptionButton, QStylePainter, QToolButton, QVBoxLayout, QWidget)
+                                 QStyleOptionButton, QStylePainter, QToolButton, QToolTip, QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QShortcut
@@ -54,6 +54,7 @@ from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, GRID, MA
                                            map_cut, map_split, moved, with_map, zone_of)
 from ...core.modules.window_grid import read as read_grid
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
+from .panels_banner import ByChip
 from .section_registry import REGISTRY
 from .window_map import WindowMap
 
@@ -108,39 +109,149 @@ def _alive(widget: Any) -> bool:
 
 
 class _Tab(QPushButton):
-    """A button of words of the banner (its tabs, Columns | Zones, Map): its word, cut with « … » when the banner
-    lacks room (its tooltip says what it does), so that the window is no wider for its words: narrow, it still shows
-    its columns."""
+    """A button of words of the banner (its tabs, Columns | Grid, Map, Done): its word while the banner has the room
+    for it, so that the window is no wider for its words: narrow, it still shows its columns. Short of it, its drawing
+    when it has one (``glyph``: Columns, Grid, Map, Done; a word cut to « … » said nothing of them, 23/12/2026), the
+    word in its tooltip; else its word cut with « … »."""
 
     LEAST = 36
+    GLYPH = 16  # px, the side of its drawing
+    COLUMNS, GRID, MAP, DONE = "columns", "grid", "map", "done"
 
-    def __init__(self, text: str, parent: QWidget) -> None:
+    def __init__(self, text: str, parent: QWidget, glyph: str = "") -> None:
         super().__init__(text, parent)
+        self.glyph = glyph
+        # The buttons that go to their drawing with it, itself among them (``together``): Columns, Grid and Map are
+        # one row, and the longest word alone drawn beside the two others written read as two kinds of buttons
+        self.mates: Sequence["_Tab"] = ()
         # No wider than its word, and narrower when the banner lacks room (a button does not shrink by itself)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        if glyph:
+            self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)  # drawn again on enter and leave: its colour
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
         hint = super().sizeHint()
         return QSize(min(hint.width(), self.LEAST), hint.height())
 
-    def _option(self) -> QStyleOptionButton:
+    @staticmethod
+    def together(tabs: Sequence["_Tab"]) -> None:
+        """``tabs`` go to their drawing together: as soon as the word of one of them lacks the room."""
+        tabs = tuple(tabs)
+        for tab in tabs:
+            tab.mates = tabs
+
+    def _cut(self) -> Tuple[QStyleOptionButton, bool]:
+        """Its option with what its width leaves of its word, and whether that is less than its word."""
         option = QStyleOptionButton()
         self.initStyleOption(option)
         room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
         # One pixel of slack: a width rounded down by the layout does not cut a word that fits.
         option.text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room + 1)
+        return option, option.text != self.text()
+
+    def _option(self) -> QStyleOptionButton:
+        option, cut = self._cut()
+        if self.glyph and not cut:
+            # A mate in view that is cut: all of them drawn (a mate that never showed has no width of its own yet)
+            cut = any(mate is not self and _alive(mate) and mate.glyph and mate.isVisible() and mate._cut()[1]
+                      for mate in self.mates)
+        if self.glyph and cut:
+            option.text = ""  # its drawing says it (``paintEvent``)
         return option
 
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        for mate in self.mates:
+            if mate is not self and _alive(mate):
+                mate.update()  # drawn or written with it, its own width unchanged or not
+
     def shown_text(self) -> str:
-        """What the width leaves of its word."""
+        """What the width leaves of its word: none of it when its drawing takes its place."""
         return self._option().text
+
+    def shows_glyph(self) -> bool:
+        """Its drawing in the place of its word: the banner lacks the room for the word."""
+        return bool(self.glyph) and bool(self.text()) and not self._option().text
+
+    def tip(self) -> str:
+        """Its tooltip; its word first while its drawing stands for it."""
+        tip = self.toolTip()
+        if not self.shows_glyph() or self.text() in tip:
+            return tip
+        return "{} — {}".format(self.text(), tip) if tip else self.text()
+
+    def event(self, event: Any) -> bool:
+        if event.type() == QEvent.Type.ToolTip and self.shows_glyph():
+            QToolTip.showText(event.globalPos(), self.tip(), self)
+            return True
+        return super().event(event)
 
     def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
         painter = QStylePainter(self)
         try:
-            painter.drawControl(QStyle.ControlElement.CE_PushButton, self._option())
+            option = self._option()
+            painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+            if self.glyph and self.text() and not option.text:
+                self._draw_glyph(painter)
         finally:
             painter.end()
+
+    def _ink(self) -> QColor:
+        """The colour of its word, as the sheet of the dock writes it: muted, plain when checked or under the mouse."""
+        try:
+            from ..styles.mockup_design import plugin_is_dark, tokens
+            found = tokens(plugin_is_dark(self))
+            lit = self.isChecked() or self.underMouse()
+            ink = QColor(found["fm_accent_text" if self.glyph == self.DONE else "fm_text" if lit else "fm_text_muted"])
+        except Exception:  # no theme read: the colour of the words of the window
+            ink = self.palette().color(self.foregroundRole())
+        if not self.isEnabled():
+            ink.setAlpha(110)
+        return ink
+
+    def _draw_glyph(self, painter: QPainter) -> None:
+        """Columns: three bars side by side. Grid: a wide tile over two. Map: a sheet folded in three. Done: a
+        check mark."""
+        side = float(self.GLYPH)
+        box = QRectF((self.width() - side) / 2.0, (self.height() - side) / 2.0, side, side)
+        pen = QPen(self._ink(), 1.3)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.save()
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            left, top = box.left() + 0.5, box.top() + 2.5
+            wide, high = side - 1.0, side - 5.0
+            if self.glyph == self.COLUMNS:
+                bar = (wide - 2 * 2.0) / 3.0
+                for index in range(3):
+                    painter.drawRoundedRect(QRectF(left + index * (bar + 2.0), top, bar, high), 1.0, 1.0)
+            elif self.glyph == self.GRID:
+                upper = 4.0
+                half = (wide - 2.0) / 2.0
+                painter.drawRoundedRect(QRectF(left, top, wide, upper), 1.0, 1.0)
+                painter.drawRoundedRect(QRectF(left, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
+                painter.drawRoundedRect(QRectF(left + half + 2.0, top + upper + 2.0, half, high - upper - 2.0), 1.0, 1.0)
+            elif self.glyph == self.DONE:
+                pen.setWidthF(1.8)
+                painter.setPen(pen)
+                painter.drawPolyline(QPolygonF([QPointF(left + 1.5, top + high * 0.55),
+                                                QPointF(left + wide * 0.4, top + high - 0.5),
+                                                QPointF(left + wide - 1.5, top + 0.5)]))
+            else:  # the map
+                third, lift = wide / 3.0, 1.6
+                top, high = box.top() + 2.0, side - 4.0
+                sheet = [QPointF(left, top + lift), QPointF(left + third, top), QPointF(left + 2 * third, top + lift),
+                         QPointF(left + wide, top), QPointF(left + wide, top + high - lift),
+                         QPointF(left + 2 * third, top + high), QPointF(left + third, top + high - lift),
+                         QPointF(left, top + high)]
+                painter.drawPolygon(QPolygonF(sheet))
+                painter.drawLine(sheet[1], sheet[6])
+                painter.drawLine(sheet[2], sheet[5])
+        finally:
+            painter.restore()
 
 
 class _Button(DockTitleButton):
@@ -419,6 +530,10 @@ class _Block(QFrame):
         row.setSpacing(4)
         self.title = _Title(self.header)
         row.addWidget(self.title, 1)
+        self.by = ByChip(self.header)  # « filtered by … », while its band is not shown (``follow_band``)
+        # Its « × »: the « Unfilter » of the band it stands for, that asks first (the filter is of other blocks)
+        self.by.act(lambda: window.unfilter_block(self))
+        row.addWidget(self.by, 0, Qt.AlignmentFlag.AlignVCenter)
         # The tools of the block, before its "⋯": the place of the pencil that edits its panels (claude/duo-edit puts
         # its button here, ``tools.addWidget``), as in the header of a half of the dock.
         self.tools = QHBoxLayout()
@@ -442,10 +557,15 @@ class _Block(QFrame):
         self.header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.header.customContextMenuRequested.connect(
             lambda pos: window.block_menu(self, self.header.mapToGlobal(pos)))
-        # The band of the duo, as over the splitter of the dock: grey at rest, the colour of the selection while a
-        # choice waits for Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here;
-        # its « Unfilter » asks first when another block filters one of its layers too (``unfilter_block``).
-        # Always shown: the window has the room, and the block keeps its place for it.
+        # The band of the duo, as over the splitter of the dock: the colour of the selection while a choice waits for
+        # Filter, blue once filtered. Said and set by the dock with its own (``bands``), never here; its « Unfilter »
+        # asks first when another block filters one of its layers too (``unfilter_block``).
+        # Shown while it has something of its own to say or to set, as that of the dock (``follow_band``,
+        # 23/12/2026): it was always there, « No criterion · Nothing chosen: everything is shown » at the head of
+        # every panel, and the page of the window began with as many grey bands as it has panels.
+        self.band_shown = False
+        # « filtered by … » beside its title, what its layers keep (the banner says it once), the tooltip of the chip
+        self.by_words, self.kept, self.by_tip = "", "", ""
         from ..widgets.criteria_band import CriteriaBand
         self.band_slot = QWidget(self)
         self.band_slot.setObjectName("widget_panels_window_band")
@@ -461,6 +581,8 @@ class _Block(QFrame):
         self.band.cleared.connect(lambda: window.clear_criteria(self.keys()))
         self.band.set_unfilter(lambda: window.unfilter_block(self),
                                lambda layer_id: window.unfilter_block(self, layer_id))
+        self.band.hide()  # until it is said, with something to say
+        self.band_slot.hide()
         self.halves = QVBoxLayout()
         self.halves.setContentsMargins(0, 0, 0, 0)
         self.halves.setSpacing(0)
@@ -469,6 +591,31 @@ class _Block(QFrame):
 
     def keys(self) -> List[str]:
         return [column.key for column in (self.upper, self.lower) if column is not None]
+
+    def follow_band(self) -> bool:
+        """Its band as it was just said (``CriteriaBand.head``): shown while it has something of its own to say or to
+        set (a choice, a filter of its own, a relation and a distance); else its title alone, with « filtered by … »
+        beside it when other blocks alone filtered its layers (the banner of the window says what they keep, once:
+        ``PanelsWindow.bands_told``). Wherever the band is: here, or in the head of a panel of the page. True when
+        it came or went."""
+        from ...core.modules.band_words import SHOWN
+        state, by, kept = self.band.head()
+        shown = state == SHOWN
+        moved = shown != self.band_shown
+        # The tooltip of the chip: what the layers keep, then what its « × » does
+        tip = "{}\n\u00d7 {}".format(kept, self.band.unfilter_words()) if by and kept else kept
+        self.band_shown, self.by_words, self.kept, self.by_tip = shown, by, kept, tip
+        if self.band.isHidden() == shown:
+            self.band.setVisible(shown)
+        if self.band_slot.isHidden() == shown:
+            self.band_slot.setVisible(shown)
+        self.by.setMaximumWidth(max(ByChip.LEAST, self.header.width() // 2))
+        self.by.say(by, self.by_tip)
+        return moved
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self.by.setMaximumWidth(max(ByChip.LEAST, self.header.width() // 2))  # its title keeps half of its line
 
     def event(self, event: Any) -> bool:
         if event.type() == QEvent.Type.LayoutRequest:
@@ -591,6 +738,9 @@ class PanelsWindow(QWidget):
         self.map_squeezed = False
         self.menu_builder = None  # (panel, parent) -> the menu of the chip of the panel (SectionPanels.build_menu)
         self.moving: Optional[_Block] = None  # a block dragged by its title, now
+        # What the filter of other blocks keeps of the layers of each block that shows no band for it: the sentence of
+        # each, once, that the banner says (``bands_told``, ``Banner.refresh_banner``)
+        self.kept_notes: List[str] = []
         self._moving_to = 0  # where it lands among the others
         self._drop_line: Optional[QRubberBand] = None
         self._escape = None  # the Escape of the window while a block is dragged
@@ -787,7 +937,7 @@ class PanelsWindow(QWidget):
         self.layout_buttons: Dict[str, QPushButton] = {}
         for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
                                 (GRID, _tr("Grid"), _tr("Every widget of the panels a tile, on one page"))):
-            button = _Tab(text, self.bar)
+            button = _Tab(text, self.bar, glyph=name)  # drawn when the banner lacks the room for its word
             button.setObjectName(f"pushButton_panels_window_{name}")
             button.setCheckable(True)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves no focus frame on it
@@ -799,7 +949,7 @@ class PanelsWindow(QWidget):
             self.layout_buttons[name] = button
         self.layout_buttons[GRID].setChecked(True)
         # « Done » while the page is edited (« Edit the page », in the "⋯" of the banner: ui/layout/panels_board.py)
-        self.edit_button = _Tab(_tr("Done"), self.bar)
+        self.edit_button = _Tab(_tr("Done"), self.bar, glyph=_Tab.DONE)
         self.edit_button.setObjectName("pushButton_panels_window_done")
         self.edit_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.edit_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -816,7 +966,8 @@ class PanelsWindow(QWidget):
         self.more_button.hide()  # shown with the page: the banner of the columns stays narrow (a block has its menu)
         row.addWidget(self.more_button)
         # The map of the project among the blocks or on the page, or not: a light button as columns and grid.
-        self.map_button = _Tab(_tr("Map"), self.bar)
+        self.map_button = _Tab(_tr("Map"), self.bar, glyph=_Tab.MAP)
+        _Tab.together([*self.layout_buttons.values(), self.map_button])
         self.map_button.setObjectName("pushButton_panels_window_map")
         self.map_button.setCheckable(True)
         self.map_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -1186,6 +1337,8 @@ class PanelsWindow(QWidget):
             configure()  # off the page: its margin beside its rows again, as the dock shows it (ModuleTab)
         self._arrange()
         self.board.decide()
+        if not self.members:
+            self.kept_notes = []  # no block left to say it: not said again when a panel comes back
         self.say_bands()
         return page
 
@@ -1688,6 +1841,22 @@ class PanelsWindow(QWidget):
         """Its bands said before the next reading of the dock: a block made or undone, the window shown. Once, after
         the panels that come or go together (all to the window, all back to the dock)."""
         self._say_timer.start()
+
+    def bands_told(self) -> None:
+        """The dock just said the band of each block (``DuoView.say_bands``): each one shows it or not
+        (``_Block.follow_band``), the heads of the page name the blocks that filtered their layers, and the banner
+        says once what those layers keep: a sentence for all the blocks that would say the same."""
+        kept: List[str] = []
+        for name in self.block_names():
+            block = self._blocks[name]
+            block.follow_band()
+            if block.kept:
+                kept.append(block.kept)
+        kept = list(dict.fromkeys(kept))
+        self.board.say_heads()
+        if kept != self.kept_notes:
+            self.kept_notes = kept
+            self.board.say_soon()
 
     def _say_bands_now(self) -> None:
         say = getattr(getattr(self.dock, "_fm_modules", None), "say_window_bands", None)

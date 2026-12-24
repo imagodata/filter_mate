@@ -149,3 +149,19 @@ def test_field_boxes_do_not_grow_on_hover_or_focus():
 def test_stylesheet_urls_are_quoted():
     """An unquoted url() with a space in the profile path breaks the whole dock stylesheet."""
     assert not re.search(r"url\(\{", _mockup())
+
+
+def test_done_of_the_panels_window_is_the_only_plain_button_of_its_banner():
+    """23/12/2026: « Done » had the ground of the checked « Grid » beside it, a state and an action read the same. It
+    is plain accent, as the Done of a layout session of the dock, in every state; « Grid » keeps the ground of a
+    chosen chip."""
+    def grounds(name, state=""):
+        found = [re.search(r"background-color\s*:\s*<(\w+)>", body) for sel, body in _rules(_mockup())
+                 if any(part.strip().endswith(f"QPushButton#{name}{state}") for part in sel.split(","))]
+        return [match.group(1) for match in found if match]
+    assert grounds("pushButton_panels_window_done") == ["fm_accent"]
+    assert grounds("pushButton_panels_window_done", ":hover") == []  # hovered, its ground stays: only its edge
+    assert grounds("pushButton_panels_window_grid", ":checked") == ["fm_active"]
+    assert grounds("pushButton_layout_done") == ["fm_accent"]
+    done = [body for sel, body in _rules(_mockup()) if sel.strip().endswith("QPushButton#pushButton_panels_window_done")]
+    assert any("<fm_accent_text>" in body for body in done)

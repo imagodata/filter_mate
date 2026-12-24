@@ -11549,6 +11549,11 @@ Turn the MCP server on?</source>
         <source>{said}, also by « {panel} »</source>
         <translation>{said} และกรองโดย “{panel}” ด้วย</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>กรองโดย “{panel}”</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">ติดตั้งในโปรไฟล์ QGIS ของคุณแล้ว: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ฟีเจอร์ที่มีเรขาคณิตไม่ถูกต้องจะไม่อยู่ในสิ่งที่ FilterMate ส่งออก โดยไม่มีการแจ้งเตือน: ตัวเลือก “{option}” ของ Processing</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel} ด้านบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel} ใน Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

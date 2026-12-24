@@ -11549,6 +11549,11 @@ Turn the MCP server on?</source>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}፣ እንዲሁም በ«{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>በ« {panel} » ተጣርቷል</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">በQGIS መገለጫዎ ውስጥ ተጭኗል፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ልክ ያልሆነ ጂኦሜትሪ ያላቸው ገጽታዎች FilterMate ከሚልከው ውስጥ ያለ ማሳወቂያ ይቀራሉ፦ የ Processing አማራጭ « {option} »።</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}፣ ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}፣ ዳሽቦርድ</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

@@ -1448,13 +1448,16 @@ def blocks_checks(scope):
           board.active and all(head is not None for head in heads.values()) and read == page_order(holder)
           and all(read.index(head_of(upper)) < read.index(head_of(lower)) for upper, lower in pairs),
           (read, page_order(holder)))
-    check("the band of each duo in the head of its panel below, the one that filters, grey at rest; none in the "
-          "head of its panel above", all(
+    # At rest a head is the name of its panel, on one line: its band comes with what it has to say (24/12/2026)
+    check("the band of each duo in the head of its panel below, the one that filters, out of sight at rest; none in "
+          "the head of its panel above", all(
               block is not None and heads[lower].band is block.band and heads[lower].isAncestorOf(block.band)
-              and block.band.isVisible() and block.band.state == band_words.REST and heads[upper].band is None
+              and not block.band.isVisible() and not block.band_shown and block.band.state == band_words.REST
+              and heads[upper].band is None and not heads[lower].by.isVisible()
               for block, (upper, lower) in zip(blocks, pairs)),
           [(block and block.band.state, heads[lower] and heads[lower].band is (block and block.band),
-            heads[upper] and heads[upper].band) for block, (upper, lower) in zip(blocks, pairs)])
+            block and block.band.isVisible(), heads[upper] and heads[upper].band)
+           for block, (upper, lower) in zip(blocks, pairs)])
     listed = row_id(empty[1], "List")
     lent = board._lent.get(listed)
     # The zones folded such a tile to one line; the page keeps its place, its control says why
@@ -1581,12 +1584,14 @@ def blocks_checks(scope):
     # Columns: the blocks.
     holder.layout_buttons["columns"].click()
     settle(1200)
-    check("in columns, each duo is one block: its panel above, its band back between them, its panel below",
+    check("in columns, each duo is one block: its panel above, its band back between them (out of sight at rest), "
+          "its panel below",
           not board.active and all(
               block is not None and block is holder.block_of(lower) and block.keys() == [upper, lower]
               and block.halves.indexOf(holder.column(upper)) < block.halves.indexOf(block.band_slot)
               < block.halves.indexOf(holder.column(lower)) and block.band_slot.isAncestorOf(block.band)
-              and block.band.isVisible() and block.band.state == band_words.REST
+              and not block.band.isVisible() and not block.band_slot.isVisible()
+              and block.band.state == band_words.REST
               for block, (upper, lower) in zip(blocks, pairs)),
           [block and (block.keys(), block.band_slot.isAncestorOf(block.band), block.band.isVisible())
            for block in blocks])
@@ -1681,7 +1686,7 @@ def blocks_checks(scope):
     settle(1000)
     check("on its page again, the band of each duo in the head of its panel below", board.active and all(
         board.head(lower) is not None and board.head(lower).band is block.band
-        and board.head(lower).isAncestorOf(block.band) and block.band.isVisible()
+        and board.head(lower).isAncestorOf(block.band) and not block.band.isVisible()
         for block, (_upper, lower) in zip(blocks, pairs)), [board.head(lower) and board.head(lower).band
                                                              for _upper, lower in pairs])
 
@@ -1698,6 +1703,9 @@ def blocks_checks(scope):
     settle(600)
     check("another block, on its own layer, stays grey while a choice waits in the first", until(
         lambda: other.state == band_words.REST, 5) and not other.criteria(), (other.state, other.criteria()))
+    check("the choice brings the band under the name of its panel; the other block keeps its name alone",
+          until(lambda: band.isVisible(), 5) and blocks[0].band_shown and not other.isVisible()
+          and not blocks[2].band_shown, (band.isVisible(), blocks[0].band_shown, other.isVisible()))
     shot("36_band_chosen.png")
     other._clear.click()
     settle(800)

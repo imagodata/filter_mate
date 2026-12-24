@@ -12,6 +12,28 @@ All notable changes to FilterMate will be documented in this file.
   (the panels, the layers to filter, what the agent reads): no longer `MAX(fid) - MIN(fid) + 1`; none in a transaction.
   A filtered layer of one geometry type out of a mixed GeoPackage table keeps the count QGIS reads, its filter
   included, in the layers to filter and in what the agent reads too (it had no number there).
+- The panels window, how it opens and what heads its panels. The first time it opens on its page (« Grid »), it
+  takes 70 % of the screen of QGIS and at least 1 140 px, the width at which the page has its twelve columns (it
+  opened as wide as one column, about 480 px); in « Columns » it still opens a column per panel, and a size kept is
+  kept. Columns, Grid and Map (the three together) and Done are drawn when their word lacks the room, their word
+  and what they do as a tooltip, where they read « … ». While the page is edited, how it is edited is never cut: a line of its own under
+  the buttons, two in a narrow window; « Done » is the one button in the plain accent, « Grid » keeps the look of a
+  state. At rest a panel is headed by its name alone, on one line: the band « No criterion — Nothing chosen:
+  everything is shown » comes with a choice, a relation to set or a count that waits. A panel other panels filter
+  names them in a chip beside its name (« filtered by « Filters » », the whole sentence as its tooltip), and what
+  they keep is said once, in the banner of the window (« 12 places kept out of 48 by « Filters » »), no longer in a
+  band under each of them. The « × » of the chip is the « Unfilter » that band had: it asks first, the filter being
+  of another panel. The chip takes what the name leaves, never the room of the buttons of the head.
+- Relations: a panel placed in the panels window is named « Places, dashboard » on the map (it read « Places,
+  bottom », the half of the dock it would open in). With panels on one side only, the layers stand at the other
+  edge of the map and no longer in the middle of a room left 40 % empty at 1 600 px, shifted by what the keys of
+  their links ask.
+- No question at the start of QGIS any more. « Geometry validation » stopped each session while the validation of
+  the digitizing (`qgis/digitizing/validate_geometries`) was on, and its « Yes » turned it off: a setting neither the
+  filters nor the exports read, named in the question by the label of an option of Processing. Nothing is asked and
+  no setting of QGIS is written: the first time the panel opens while Processing is set to « Skip (ignore) features
+  with invalid geometries », one message of the bar of QGIS says they are left out of what FilterMate exports, with
+  a button that opens the options of Processing; never again after that.
 - A GeoPackage table of 100 000 rows or more whose first count ran out of its budget (a cold disk) is counted once
   more a minute later, in the panels and in the layers to filter of FILTERING: it stayed without a number, out of the
   band and the map of the panels, for the whole session. A table a second try cannot count either gets one try only in

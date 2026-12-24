@@ -5,8 +5,9 @@ reads (the mockup of 16/12/2026, tab « Relations » of the window of panels); i
 ``build`` says what there is to draw, ``reach`` what the choice of a widget leads to, ``place`` where each thing
 stands for a width. A duo is a band across the map: its upper panel at the left, its lower panel at the right. The
 layers stand in one column between them, as a tree is read: each one followed by those under it, so that no wire of
-a panel has a layer to cross. A link only guessed (the values of two layers tell it, nothing declares it) is drawn
-too, apart from the others: no panel follows it until it is confirmed.
+a panel has a layer to cross. With panels on one side only, the layers stand at the other edge of the map: the wires
+have its whole width, and no side of it is left empty (23/12/2026). A link only guessed (the values of two layers
+tell it, nothing declares it) is drawn too, apart from the others: no panel follows it until it is confirmed.
 """
 from __future__ import annotations
 
@@ -49,12 +50,19 @@ class Node(NamedTuple):
 
 
 class Band(NamedTuple):
-    """A panel: one half of a duo, or a panel that goes alone."""
+    """A panel: one half of a duo, or a panel that goes alone.
+
+    Attributes:
+        side: The half of the dock it opens in, ``TOP`` or ``BOTTOM``: where it stands on the map, left or right.
+        windowed: It is in the panels window, not in a half of the dock: the map names it by where it is
+            (« Places, dashboard », 23/12/2026: it read « Places, bottom » there).
+    """
 
     panel: str
     title: str
     side: str
     nodes: Tuple[Node, ...]
+    windowed: bool = False
 
 
 class Field(NamedTuple):
@@ -125,7 +133,8 @@ def _node(panel: str, row: Mapping[str, Any]) -> Optional[Node]:
 
 def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names: Mapping[str, str],
           links_of: Callable[[List[str]], Sequence[Link]], filtered: Optional[Collection[str]] = None,
-          guessed_of: Optional[Callable[[List[str]], Sequence[Link]]] = None) -> Map:
+          guessed_of: Optional[Callable[[List[str]], Sequence[Link]]] = None,
+          windowed: Collection[str] = ()) -> Map:
     """The map of the panels of a project.
 
     Args:
@@ -137,7 +146,9 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
         guessed_of: The links guessed between the layers given (``adapters/modules/ready_duos.py`` ``guesses``); None
             for none. Drawn apart, they change nothing else of the map: one between two layers a link of ``links_of``
             joins is left out, and of two between the same layers, the second.
+        windowed: The panels that are in the panels window, by their ids.
     """
+    in_window = set(windowed)
     bands: Dict[str, Band] = {}
     for module in modules:
         nodes = [node._replace(also=tuple(layer for layer in node.also if layer in names),
@@ -145,7 +156,8 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
                  for node in (_node(module["id"], row) for row in module.get("rows") or ())
                  if node is not None and node.layer in names]
         side = TOP if module.get("place") == TOP else BOTTOM
-        bands[module["id"]] = Band(module["id"], str(module.get("title") or ""), side, tuple(nodes))
+        bands[module["id"]] = Band(module["id"], str(module.get("title") or ""), side, tuple(nodes),
+                                   module["id"] in in_window)
     lower = set(pairs.values())
     duos: List[Tuple[Optional[Band], Optional[Band]]] = []
     for module in modules:
@@ -429,13 +441,15 @@ def least_width(drawn: Map) -> int:
 
 
 def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional[int]]] = None,
-          more: Optional[Callable[[str], int]] = None) -> Plan:
+          more: Optional[Callable[[str], int]] = None, _column_at: Optional[int] = None) -> Plan:
     """Where each thing of the map stands, in a map ``width`` wide (``least_width`` at least).
 
     Args:
         label_wide: The width of the label of a link, ``LABEL`` at most; None for the widest.
         more: The lines a layer has under its fields (its other fields, folded or not), ``FIELD`` tall each; None for
             none.
+        _column_at: Its own second pass: where the column of the layers starts, when the keys of its links asked for
+            room at its left.
     """
     order, hangs, lanes, around = _frame(drawn)
     column, aisle = _room(lanes, around)
@@ -460,7 +474,17 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
     room_left = left + SIDE + aisle
     room = right - aisle - room_left
     wide = max(column, min(max(CARD, column), room))
-    x = room_left + (room - wide) // 2
+    at_left = any(pair[0] is not None for pair in drawn.duos)
+    at_right = any(pair[1] is not None for pair in drawn.duos)
+    centred = room_left + (room - wide) // 2
+    if _column_at is not None:
+        x = _column_at
+    elif at_left == at_right:  # panels on both sides, or none: in the middle
+        x = centred
+    elif at_right:  # none at the left: the layers there, the wires have the width of the map
+        x = left
+    else:  # none at the right: the layers there, the links that go around them at their right
+        x = width - EDGE - aisle - wide
     by_layer = {card.layer: card for card in drawn.cards}
     cards: Dict[str, Rect] = {}
     fields: Dict[Tuple[str, str], Rect] = {}
@@ -565,6 +589,12 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
     # A layer linked to itself has no line: its key is among its fields. Those guessed come after the others.
     bonds = [Bond(link, paths[link], labels[link]) for link in dict.fromkeys(drawn.links) if link in paths]
     bonds += [Bond(link, paths[link], labels[link], True) for link in dict.fromkeys(drawn.guessed) if link in paths]
+    if _column_at is None and x == left and labels:
+        # The layers at the left edge: the keys of several links between two layers stand one at the left of the
+        # other, and would leave the map. The column moves right by what they lack, never past the middle.
+        short = EDGE - min(label[0] for label in labels.values())
+        if short > 0 and centred > x:
+            return place(drawn, width, label_wide, more, _column_at=min(x + short, centred))
     return Plan((width, max(sides_bottom, cards_bottom)), bands, nodes, cards, fields, wires, bonds)
 
 

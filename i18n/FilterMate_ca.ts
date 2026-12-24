@@ -11549,6 +11549,11 @@ Vols activar el servidor MCP?</translation>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, també per «{panel}»</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrat per « {panel} »</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -13277,6 +13282,11 @@ Primer atribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Instal·lat al vostre perfil de QGIS: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Les entitats amb geometria no vàlida queden fora del que FilterMate exporta, sense avís: opció « {option} » de Processament.</translation>
     </message>
 </context>
 <context>
@@ -23017,6 +23027,11 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, a dalt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, tauler</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>

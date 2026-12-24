@@ -335,6 +335,19 @@ def test_the_order_and_the_sizes_set_in_zones_are_taken_up_by_the_page(boarded):
     _assert_placed(boarded)
 
 
+def test_the_width_the_window_opens_at_the_first_time_shows_the_twelve_columns_of_its_page(boarded):
+    # core/modules/panels_window.GRID_LEAST: the least it opens at on its page, while the screen has it (23/12/2026)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
+    board = boarded.board
+    boarded.window.resize(rules.GRID_LEAST, 700)
+    _flush()
+    assert board.active and board.shown_columns == grid.COLUMNS
+    _assert_placed(boarded)
+    boarded.window.resize(rules.MIN_WIDTH, 700)  # what it opened at before: one column of tiles
+    _flush()
+    assert board.shown_columns == 1
+
+
 def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_order(boarded):
     window, board = boarded.window, boarded.board
     for button in window.action_buttons.values():
@@ -587,10 +600,23 @@ def test_a_tile_made_while_the_window_shows_is_drawn_by_its_sheet(boarded, monke
 
 # --- the heads of the panels ---------------------------------------------------------------------------------------
 
+def _band_said(boarded, key, criteria=(), figures=None):
+    """The band of the block of ``key`` said as the dock says it (DuoView.say_bands), then the window told."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    boarded.window.block_of(key).band.say(list(criteria), figures if figures is not None else words.Said())
+    boarded.window.bands_told()
+    _flush()
+    return words
+
+
+CHOICE = [("module_m1", "m1.w1", "Type = road", "")]
+
+
 def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_back_in_columns(boarded):
     window, board = boarded.window, boarded.board
     assert window.band_hosts() == {key: window.block_of(key) for key in KEYS}  # each panel alone
     for key in KEYS:
+        _band_said(boarded, key, [(key, "w", "Type = road", "")])  # a choice: its band is there
         head, block, pencil = board.head(key), window.block_of(key), window.column(key).pencil
         assert head.band is block.band and head.isAncestorOf(block.band) and block.band.isVisible()
         assert pencil.objectName() == "pushButton_panels_window_edit" and head.isAncestorOf(pencil)
@@ -599,17 +625,93 @@ def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_bac
     for key in KEYS:
         block = window.block_of(key)
         assert block.band_slot.isAncestorOf(block.band) and block.header.isAncestorOf(window.column(key).pencil)
+        assert block.band.isVisible()
 
 
 def test_a_band_back_from_a_hidden_head_shows_in_its_block(boarded):
     """Qt keeps a widget hidden under its new parent when it is taken from a hidden one."""
     window, board = boarded.window, boarded.board
+    _band_said(boarded, "module_m1", CHOICE)
     board.head("module_m1").hide()
     _flush()
     window.set_layout("columns")
     _flush()
     block = window.block_of("module_m1")
     assert block.band_slot.isAncestorOf(block.band) and not block.band.isHidden() and block.band.isVisible()
+    rest = window.block_of("module_m2")  # one with nothing to say comes back hidden, as it was
+    assert rest.band_slot.isAncestorOf(rest.band) and rest.band.isHidden() and rest.band_slot.isHidden()
+
+
+def test_at_rest_the_head_of_a_panel_is_its_name_on_one_line_its_band_comes_with_its_first_choice(boarded):
+    """23/12/2026: every panel of the page began with a band as wide as it, « No criterion · Nothing chosen:
+    everything is shown ». Hidden at rest, as that of the dock; the page gives its head the rows it needs then."""
+    window, board = boarded.window, boarded.board
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS:
+        head, block = board.head(key), window.block_of(key)
+        assert head.band is block.band and block.band.isHidden() and head.by.isHidden()
+        assert board.shown_cells[grid.head_of(key)][3] == least, key  # its name, its buttons: one line
+    rest = {name: cell for name, cell in board.shown_cells.items()}
+    _band_said(boarded, "module_m1", CHOICE)
+    head = board.head("module_m1")
+    assert head.band.isVisible() and head.isAncestorOf(head.band)
+    name = grid.head_of("module_m1")
+    assert board.shown_cells[name][3] > least  # the rows its band needs
+    assert head.height() >= head.need() and head.band.geometry().bottom() <= head.height()
+    assert all(board.head(key).band.isHidden() for key in KEYS[1:])  # the others stay as they were
+    _assert_placed(boarded)
+    _band_said(boarded, "module_m1")  # taken back: its name alone again, the page as it was
+    assert head.band.isHidden() and board.shown_cells == rest
+
+
+def test_a_panel_other_blocks_filtered_names_them_beside_its_name_and_the_banner_says_once_what_they_keep(boarded):
+    window, board = boarded.window, boarded.board
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS[1:]:
+        _band_said(boarded, key, figures=theirs)
+    _band_said(boarded, KEYS[0], CHOICE, words.told(words.KEPT, [words.Counted(
+        "L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True))
+    board.refresh_banner()
+    for key in KEYS[1:]:
+        head = board.head(key)
+        assert head.band.isHidden() and head.by.isVisible() and head.by.full() == "filtered by « Filters, Mixed »"
+        # its tooltip: what the layers keep, then what its « × » does
+        assert head.by.toolTip().split("\n") == ["12 of 48 places kept by « Filters, Mixed »",
+                                                 "× Remove the filter of the layers of the panels"]
+        assert board.shown_cells[grid.head_of(key)][3] == least  # still one line
+        assert head.title.geometry().right() <= head.by.geometry().left()  # beside its name, not over it
+        assert head.by.width() <= max(head.by.LEAST, head.width() // 2)
+    own = board.head(KEYS[0])
+    assert own.band.isVisible() and own.by.isHidden()  # its own filter: its band, with its « Unfilter »
+    # The « × » of the chip is the « Unfilter » of the band it stands for (review of 24/12/2026: the band out of
+    # sight, a panel others filtered had no way left to remove that filter)
+    asked = []
+    window.unfilter_block = lambda block, layer_id=None: asked.append(block)
+    QtTest = importlib.import_module(BINDING + ".QtTest")
+    QtTest.QTest.mouseClick(board.head(KEYS[1]).by, QtCore.Qt.MouseButton.LeftButton)
+    assert asked == [window.block_of(KEYS[1])]
+    kept = [note.text() for note in _notes(boarded) if note.property("fm_note") == "kept"]
+    assert kept == ["12 of 48 places kept by « Filters, Mixed »"] == window.kept_notes  # once for the two panels
+    window.set_layout("columns")  # in columns: beside the title of its block
+    _flush()
+    block = window.block_of(KEYS[1])
+    assert block.by.isVisible() and block.by.full() == "filtered by « Filters, Mixed »" and block.band_slot.isHidden()
+    window.set_layout("grid")
+    _flush()
+    assert board.head(KEYS[1]).by.isVisible()  # heads made again: said again
+    _edit(boarded)  # while the page is edited the banner says how, nothing else
+    board.refresh_banner()
+    assert [note.property("fm_note") for note in _notes(boarded)] == ["help"]
+    window.edit_button.click()
+    _flush()
+    for key in KEYS:
+        _band_said(boarded, key)
+    board.refresh_banner()
+    assert all(board.head(key).by.isHidden() for key in KEYS) and window.kept_notes == []
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "kept"]
 
 
 def test_the_band_of_a_duo_is_in_the_head_of_its_lower_panel_whatever_order_the_heads_came_in(boarded):
@@ -667,6 +769,36 @@ def _head_wide(boarded, key, columns):
     cells[name] = (x, y, columns, high)
     boarded.window.set_grid(grid.written(cells), by_user=True)
     _flush()
+
+
+def test_filtered_by_takes_no_room_from_the_buttons_of_the_margin_of_a_head(boarded):
+    """Review of 24/12/2026: the chip counted as a button of the head, the buttons of its margin went under its name
+    when it came, and the page grew by a line each time another panel filtered its layers."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin = board.head("module_m1"), tabs["m1"].actions
+    assert head.margin is margin
+    # as narrow as its buttons stay beside its name: a column less and they go under it
+    columns = next(wide for wide in range(2, 13) if (_head_wide(boarded, "module_m1", wide) or True)
+                   and board.head("module_m1").inline.indexOf(margin) >= 0)
+    head = board.head("module_m1")
+    rows, least = board.shown_cells[grid.head_of("module_m1")][3], window.block_of("module_m1").minimumSizeHint()
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    _band_said(boarded, "module_m1", figures=theirs)
+    head = board.head("module_m1")
+    assert head.by.full() == "filtered by « Filters, Mixed »" and not head.by.isHidden()
+    assert head.inline.indexOf(margin) >= 0 and head.below.indexOf(margin) < 0  # its buttons stay on its line
+    assert board.shown_cells[grid.head_of("module_m1")][3] == rows  # and the page is as it was
+    assert board.shown_cells[grid.head_of("module_m1")][2] == columns
+    assert head.by.minimumSizeHint().width() == 0  # it asks for none: what its name leaves
+    assert window.block_of("module_m1").minimumSizeHint() == least  # nor does it hold its block wider
+    assert head.by.geometry().right() <= margin.geometry().left()
+    head.by.resize(10, head.by.height())
+    assert not head.by.drawn()  # less than its « … »: nothing drawn, rather than a frame around nothing
+    head.by.grab()
 
 
 def test_the_head_of_the_panel_that_holds_the_margin_shows_its_buttons_in_a_row_and_gives_them_back_in_columns(
@@ -1570,6 +1702,82 @@ def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_
     assert not board.editing and not board._grips and window.edit_button.isHidden() and window.more_button.isVisible()
     assert all(button.isVisible() for button in window.action_buttons.values())
     assert not board.surface.findChildren(QtWidgets.QWidget, "widget_panels_window_grip")
+
+
+def test_how_the_page_is_edited_is_never_cut_a_line_of_its_own_then_two(boarded):
+    # 23/12/2026: at 1 600 px the banner read « …Alt+Shift+arrows size i… »
+    window, board = boarded.window, boarded.board
+    for button in window.action_buttons.values():
+        button.setText("")  # icons in QGIS
+    window.resize(1600, 700)
+    _edit(boarded)
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    words = note.fontMetrics().horizontalAdvance(note.text())
+    line = note.fontMetrics().height()
+    assert note.property("fm_note") == "help" and note.shown_text() == note.text()
+    assert note.width() >= words and note.height() < 2 * line  # whole, on one line: beside the buttons or under them
+    window.resize(1140, 700)  # the width it opens at: its buttons leave the line less than the words need
+    _flush()
+    assert window.notes_below and note.width() >= words and note.height() < 2 * line
+    assert window.notes.geometry().top() >= window.edit_button.geometry().bottom()  # under the line of the buttons
+    assert window.edit_button.isVisible() and window.edit_button.shown_text() == "Done"
+    high = window.bar.height()
+    window.resize(max(window.minimumSizeHint().width(), 640), 700)  # fewer than twelve columns: it says to widen it
+    _flush()
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    assert note.property("fm_note") == "help" and note.text().startswith("Widen the window")
+    assert note.shown_text() == note.text() and note.height() >= note.heightForWidth(note.width())  # never cut
+    assert window.notes.geometry().bottom() <= window.bar.height()
+    window.edit_button.click()  # « Done »: the banner as before
+    _flush()
+    board.refresh_banner()
+    _flush()
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "help"]
+    assert window.bar.height() <= high
+
+
+def test_the_help_of_the_banner_takes_a_second_line_in_a_width_narrower_than_its_words():
+    """As in the banner: its notes in a widget that never holds the banner wider (its width ignored), on a line of the
+    banner (``PanelsWindow._make_bar``)."""
+    banner = importlib.import_module(PKG + ".ui.layout.panels_banner")
+    holder = QtWidgets.QWidget()
+    lines = QtWidgets.QVBoxLayout(holder)
+    lines.setContentsMargins(0, 0, 0, 0)
+    notes = QtWidgets.QWidget(holder)
+    notes.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+    row = QtWidgets.QHBoxLayout(notes)
+    row.setContentsMargins(0, 0, 0, 0)
+    lines.addWidget(notes)
+    text = "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"
+    note = banner._Note(text, banner._Note.HELP, notes)
+    cut = banner._Note(text, "info", notes)
+    cut.hide()
+    row.addWidget(note)
+    row.addWidget(cut)
+    row.addStretch(1)
+    words, line = note.fontMetrics().horizontalAdvance(text), note.fontMetrics().height()
+    narrow = words // 2 + 20
+    try:
+        assert note.minimumSizeHint().width() >= words and note.sizeHint().width() >= words  # it asks for its line
+        assert cut.minimumSizeHint().width() == 0  # a note as the others gives way down to nothing
+        assert note.heightForWidth(words + 8) < 2 * line <= note.heightForWidth(words // 2)
+        assert holder.minimumSizeHint().width() < narrow  # the banner is never wider for it
+        holder.resize(narrow, holder.heightForWidth(narrow))
+        holder.show()
+        _flush()
+        assert note.width() <= narrow and note.height() > 1.5 * line and note.shown_text() == text  # two lines
+        assert holder.height() >= note.height()
+        note.grab()  # drawn on its lines without a fault
+        holder.resize(words + 40, holder.heightForWidth(words + 40))
+        _flush()
+        assert note.width() >= words and holder.heightForWidth(words + 40) < 2 * line
+    finally:
+        holder.hide()
+        holder.deleteLater()
 
 
 def test_out_of_edit_a_tile_dragged_moves_nothing(boarded):

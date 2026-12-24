@@ -490,10 +490,6 @@ class FilterMate:
             logger.debug("FilterMate.initGui: Starting _auto_migrate_config")
             self._auto_migrate_config()
 
-            # Check and warn about invalid geometry filtering settings
-            logger.debug("FilterMate.initGui: Starting _check_geometry_validation_settings")
-            self._check_geometry_validation_settings()
-
             logger.debug("FilterMate.initGui: Creating actions")
             self._add_menu_actions()
 
@@ -855,81 +851,19 @@ class FilterMate:
         except Exception as e:
             logger.debug(f"FilterMate: Message filter setup note: {e}")
 
-    def _check_geometry_validation_settings(self):
-        """Check QGIS geometry validation settings and warn user if not disabled.
+    def _note_invalid_features(self):
+        """Once, a note in the message bar when Processing skips the features with an invalid geometry.
 
-        FilterMate works best when QGIS's invalid geometry filtering is disabled
-        (set to "Off"). When enabled, QGIS may filter out features with invalid
-        geometries before FilterMate can process them, leading to missing features
-        in exports and filters.
-
-        This method checks the current setting and offers to disable it if needed,
-        with an explanation of why this is recommended.
+        In the place of the question that stopped the start of QGIS at each session (2026-12-24): it read the
+        validation of the digitizing, which filters and exports never read, and turned it off. Nothing is asked and
+        no setting of QGIS is written (infrastructure/invalid_features_note.py). True when the note was shown.
         """
         try:
-            from qgis.core import QgsSettings
-
-            # Get current geometry validation setting
-            # Values: 0 = Off, 1 = QGIS validation, 2 = GEOS validation
-            settings = QgsSettings()
-            current_value = settings.value("qgis/digitizing/validate_geometries", 0, type=int)
-
-            if current_value != 0:
-                # Setting is not "Off" - need to warn user
-                validation_modes = {
-                    1: "QGIS",
-                    2: "GEOS"
-                }
-                current_mode = validation_modes.get(current_value, str(current_value))
-
-                title = self.tr("Geometry validation setting")
-
-                message = self.tr(
-                    "The QGIS setting 'Invalid features filtering' is currently "
-                    "set to '{mode}'.\n\n"
-                    "FilterMate recommends disabling this setting (value 'Off') "
-                    "for the following reasons:\n\n"
-                    "• Features with invalid geometries could be "
-                    "silently excluded from exports and filters\n"
-                    "• FilterMate handles geometry validation internally "
-                    "with automatic repair options\n"
-                    "• Some legitimate data may have geometries considered "
-                    "as 'invalid' according to strict OGC rules\n\n"
-                    "Do you want to disable this setting now?\n\n"
-                    "• Yes: Disable filtering (recommended for FilterMate)\n"
-                    "• No: Keep current setting"
-                ).format(mode=current_mode)
-
-                reply = QMessageBox.question(
-                    self.iface.mainWindow(),
-                    title,
-                    message,
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.Yes
-                )
-
-                if reply == QMessageBox.StandardButton.Yes:
-                    # Disable geometry validation
-                    settings.setValue("qgis/digitizing/validate_geometries", 0)
-                    logger.info("Geometry validation disabled by user via FilterMate startup check")
-                    self.iface.messageBar().pushSuccess(
-                        "FilterMate",
-                        self.tr("Invalid geometry filtering disabled successfully.")
-                    )
-                else:
-                    # User declined - just log and show info
-                    logger.info(f"User declined to disable geometry validation (current: {current_mode})")
-                    self.iface.messageBar().pushWarning(
-                        "FilterMate",
-                        self.tr("Invalid geometry filtering not modified. "
-                               "Some features may be excluded from exports.")
-                    )
-            else:
-                logger.debug("Geometry validation already disabled (Off) - no action needed")
-
-        except Exception as e:
-            logger.warning(f"Error checking geometry validation settings: {e}")
-            # Don't block plugin initialization if check fails
+            from .infrastructure.invalid_features_note import maybe_note
+            return maybe_note(self.iface)
+        except Exception as e:  # never in the way of the panel
+            logger.debug(f"FilterMate: note on the invalid features not shown: {e}")
+            return False
 
     def _init_extensions(self):
         """Discover and initialize FilterMate extensions (v5.0).
@@ -2229,6 +2163,9 @@ class FilterMate:
                         # is new is for an update, and the Discord invitation waits for a later session.
                         if not self._first_opening() and not self._show_whats_new():
                             self._show_discord_welcome()
+                        # Not a question at the start of QGIS any more: a note in its message bar, once, when
+                        # Processing is set to skip the features with an invalid geometry (2026-12-24)
+                        self._note_invalid_features()
                         self._init_extensions_dockwidget_ui()
                         self.app.dockwidget.install_agent_panel(self)
                         # The AGENT section opens on its welcome, which has the link of the setup: no card offers

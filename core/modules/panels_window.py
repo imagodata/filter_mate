@@ -19,6 +19,11 @@ COLUMN_WIDTH = 380  # what a column gets when the window opens the first time
 MIN_WIDTH = 480  # the window opened the first time, with one panel
 HEIGHT_SHARE = 0.8  # of the height of its screen, the first time
 WIDTH_SHARE = 0.9  # at most, of the width of its screen, the first time
+# On its page (the grid), the first time (chosen by Simon on 23/12/2026): 70 % of the screen of QGIS, and never
+# narrower than what shows the twelve columns of the page while the screen has them. The window opened 480 px wide
+# before, one column of tiles and the words of its banner cut.
+GRID_SHARE = 0.7
+GRID_LEAST = 1140  # px: the twelve columns of the page (window_grid.WIDE_FROM), its margins and those of the window
 
 # Two ways to show the panels of the window: side by side as in the dock (columns), or every widget of theirs a
 # tile on one page of twelve columns (grid: core/modules/window_grid.py). The grid took the place of the zones (in
@@ -74,19 +79,21 @@ def _holds(area: Rect, x: int, y: int) -> bool:
     return area[0] <= x < area[0] + area[2] and area[1] <= y < area[1] + area[3]
 
 
-def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1) -> Rect:
+def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1,
+           grid: bool = False) -> Rect:
     """Where the window opens, whole on one screen. ``areas``: the room each screen gives windows; ``current``: the
-    screen of QGIS.
+    screen of QGIS; ``grid``: it shows its page, not its columns.
 
     * Where it was, on the screen that holds its middle: brought in, and made smaller, so that it is whole there.
     * That screen gone (another set of screens, a project opened on another computer): on the screen of QGIS, in
       its middle, no larger than it.
-    * Never opened: a column of ``COLUMN_WIDTH`` per panel, in the middle of the screen of QGIS.
+    * Never opened: in the middle of the screen of QGIS; in columns, a column of ``COLUMN_WIDTH`` per panel; on its
+      page, ``GRID_SHARE`` of the width of that screen, ``GRID_LEAST`` at least when the screen has them.
     """
     if not areas:
         if geometry is not None:
             return tuple(int(value) for value in geometry)[:4]  # type: ignore[return-value]
-        return 0, 0, max(MIN_WIDTH, COLUMN_WIDTH * max(1, columns)), 600
+        return 0, 0, GRID_LEAST if grid else max(MIN_WIDTH, COLUMN_WIDTH * max(1, columns)), 600
     fallback = areas[current] if 0 <= current < len(areas) else areas[0]
     if geometry is not None:
         left, top, width, height = (int(value) for value in geometry[:4])
@@ -100,7 +107,10 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
         width, height = min(width, area[2]), min(height, area[3])
     else:
         area = fallback
-        width = min(int(area[2] * WIDTH_SHARE), max(MIN_WIDTH, COLUMN_WIDTH * max(1, columns)))
+        if grid:
+            width = min(area[2], max(int(area[2] * GRID_SHARE), GRID_LEAST))
+        else:
+            width = min(int(area[2] * WIDTH_SHARE), max(MIN_WIDTH, COLUMN_WIDTH * max(1, columns)))
         height = int(area[3] * HEIGHT_SHARE)
     return area[0] + (area[2] - width) // 2, area[1] + (area[3] - height) // 2, width, height
 
