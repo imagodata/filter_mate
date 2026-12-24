@@ -394,6 +394,7 @@ class AgentInput(QPlainTextEdit):
     push_pressed = pyqtSignal()
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
+    WIDEST_SKILLS = 480  # the list of the skills, in pixels, in a panel narrower than that
     MOST_LAYERS, MOST_SKILLS = 7, 12  # rows shown at once: 7 is the default of Qt; the skills come with their headings
 
     def __init__(self, parent=None) -> None:
@@ -613,7 +614,8 @@ class AgentInput(QPlainTextEdit):
         rect.setWidth(max(160, self.completer.popup().sizeHintForColumn(0)
                           + self.completer.popup().verticalScrollBar().sizeHint().width()))
         if skill is not None:
-            rect.setWidth(min(rect.width(), max(160, self.viewport().width())))
+            # Wider than a narrow panel, over the map: its titles were cut after two words
+            rect.setWidth(min(rect.width(), max(self.WIDEST_SKILLS, self.viewport().width())))
         self.completer.complete(rect)
         if skill is not None:
             self.completer.popup().setCurrentIndex(self._first_choice())
