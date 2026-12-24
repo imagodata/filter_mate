@@ -59,6 +59,7 @@ def scrolls(key: str) -> bool:
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
 TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
+BESIDE_KEY = "FilterMate/panels/agent_beside"  # AGENT stands beside the dock for want of height (_agent_beside)
 DOCK_AREA_KEY = "FilterMate/panels/dock_area"  # the area the dock was given the last time (DOCK_POSITION)
 PANEL_NAME = "FilterMatePanel_{}"  # the object name of a panel: QGIS saves and restores its place under it
 PANEL_MENU_NAME = "mPanelMenu"  # the menu View > Panels of QGIS
@@ -525,6 +526,24 @@ def _save(groups: Iterable[Sequence[str]]) -> None:
         pass
 
 
+def _agent_beside(value: Optional[bool] = None) -> bool:
+    """Whether the place of AGENT beside the dock is the one FilterMate gave it for want of height, not one the user
+    chose. QGIS keeps that place and puts AGENT back there each time it leaves the dock, in the next sessions too: so
+    this is kept as well, until AGENT is put elsewhere. ``value``: what it is from now on."""
+    try:
+        from qgis.PyQt.QtCore import QSettings
+        settings = QSettings()
+        if value is None:
+            return bool(settings.value(BESIDE_KEY, False, type=bool))
+        if value:
+            settings.setValue(BESIDE_KEY, True)
+        else:
+            settings.remove(BESIDE_KEY)
+        return value
+    except Exception:  # nosec B110 - AGENT stays where it is
+        return False
+
+
 def _panel_class():
     """A QGIS dock that holds sections, lists them in a rail when they are several, and says when the user closes
     it or drops the chip of a section on it."""
@@ -714,7 +733,6 @@ class SectionPanels:
         self._home: Dict[str, Any] = {}  # the panel each section apart is in
         self._origins: Dict[str, Any] = {}  # the scroll area of the tool box a page came from
         self._dock_minimum: Optional[int] = None  # the minimum height the display profile gave the dock
-        self._beside_dock: Any = None  # the panel placed beside the dock for want of height, while all leave it
         self._dock_relaxed = False  # the dock has no minimum of its own for now
         self._hidden_with_dock = False
         self._closing = False
@@ -1051,7 +1069,6 @@ class SectionPanels:
         current = toolbox.currentWidget() if toolbox is not None else None
         below = next((key for key in BOTTOM if current is not None
                       and current is self._page(key)), "filtering")
-        self._beside_dock = None
         left = [key for key in would_leave(self.in_dock()) if self.open_smart(key)]
         if left:
             if "agent" in left:  # not the panel the user gave it before
@@ -1064,15 +1081,14 @@ class SectionPanels:
     def stack_short(self) -> bool:
         """Separate panels chosen again, on a window that is shorter now or whose three panels are of before: AGENT
         goes with FILTERING where the column has not the height for one more. True when it moved."""
-        self._beside_dock = None
         return self._share_when_short()
 
     def _share_when_short(self) -> bool:
         """AGENT, just taken out, joins the panel of FILTERING, EXPORTING and CONFIGURATION when the column they
         are in with the dock has not the height for one more (``stack_fits``). It left first: a dock with no height
-        to give it, its other sections still in it, had it placed beside (``_place_new``); it goes under them when
-        the column has the height now. It keeps the panel QGIS put elsewhere: on another side, floating, beside.
-        True when it joined."""
+        to give it, its other sections still in it, had it placed beside, now or another time (``_agent_beside``);
+        it goes under them when the column has the height now. It keeps the panel the user put elsewhere: on another
+        side, floating, beside. True when it joined."""
         from qgis.PyQt.QtCore import Qt
         window, agent = self._main_window(), self._home.get("agent")
         key = next((name for name in BOTTOM if name in self._home and not self.in_window(name)), None)
@@ -1082,7 +1098,8 @@ class SectionPanels:
         try:
             self._settle_layouts(window)
             column = [] if rows.isFloating() else self._column(window, rows)
-            beside = agent is self._beside_dock and agent not in column and not agent.isFloating()
+            beside = (agent not in column and not agent.isFloating() and _agent_beside()
+                      and window.dockWidgetArea(agent) == window.dockWidgetArea(rows))
             if not column or (agent not in column and not beside):
                 return False
             needs = {rows: ROWS_ROOM, agent: AGENT_ROOM}  # the others: the dock, EXPLORING in a panel above it
@@ -1091,6 +1108,7 @@ class SectionPanels:
             if stack_fits(room, [needs.get(holder, DOCK_ROOM) for holder in ours + ([agent] if beside else [])]):
                 if beside:
                     window.splitDockWidget(rows, agent, Qt.Orientation.Vertical)
+                    _agent_beside(False)
                 return False
         except RuntimeError:  # a panel went away
             return False
@@ -1939,6 +1957,7 @@ class SectionPanels:
             getattr(panel, signal).connect(lambda *_args, mover=panel: self._moved(mover))
         for signal in ("topLevelChanged", "dockLocationChanged"):  # floated, docked, put in another area
             getattr(panel, signal).connect(lambda *_args, mover=panel: self._on_located(mover))
+            getattr(panel, signal).connect(lambda *_args, mover=panel: self._put_elsewhere(mover))
         panel.opened.connect(self._note_open)  # another of its sections open: by its rail, the agent, a script
         panel.installEventFilter(self._watch)  # dropped with the mouse within its area: no signal says so
         self._watch_float_button(panel)
@@ -2084,6 +2103,7 @@ class SectionPanels:
         from qgis.PyQt.QtCore import QPoint, Qt
         dock = self._dock
         window.addDockWidget(target, panel)
+        beside = False  # beside the dock for want of height, not by choice (``_share_when_short``)
         manual = not self._auto()  # else EXPLORING gets what the next pass (resize_soon) leaves it
         if docked and not window.tabifiedDockWidgets(dock):
             room = dock.height()
@@ -2106,7 +2126,9 @@ class SectionPanels:
                     window.resizeDocks([dock, panel], [room - height, height], Qt.Orientation.Vertical)
             else:
                 window.splitDockWidget(dock, panel, Qt.Orientation.Horizontal)
-                self._beside_dock = panel  # for want of height, not by choice (``_share_when_short``)
+                beside = True
+        if "agent" in panel.members:
+            _agent_beside(beside)
         panel.show()
         if not self._tabbed_with_ours(panel, window):
             return
@@ -2717,6 +2739,8 @@ class SectionPanels:
                 moved = [one for one in before if before[one][0] != after.get(one, (None,))[0]]
                 if leaving is not None and leaving[0] in moved:
                     self._keep_leaving(leaving)  # the column it left: its room to the elastic panels
+                if holder in moved and "agent" in getattr(holder, "members", ()):
+                    _agent_beside(False)  # dropped there by the user
                 seeds = moved + [dock for one in moved for dock in before.get(one, (None, ()))[1]]
                 if seeds:
                     self._resize_soon(seeds)
@@ -2727,6 +2751,16 @@ class SectionPanels:
     def _forget_press(self, token: int) -> None:
         if token == self._press_token:
             self._press, self._press_leaving = None, None
+
+    def _put_elsewhere(self, panel: Any) -> None:
+        """``panel`` floats, or is in another area than the dock: AGENT is no longer beside it for want of height."""
+        try:
+            window = self._main_window()
+            if "agent" in panel.members and window is not None and (
+                    panel.isFloating() or window.dockWidgetArea(panel) != window.dockWidgetArea(self._dock)):
+                _agent_beside(False)
+        except RuntimeError:  # the dock or the panel went away
+            pass
 
     def _on_located(self, holder: Any) -> None:
         """``holder`` floated, docked or put in another area: it is sized again with the column it left and the one
