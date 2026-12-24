@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
+  favorites with their usage, and what is set from then on is its own. FilterMate stayed with the first file until the
+  project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,
+  and the copy opened with no line ticked. The same goes for a project saved for the first time, written over another
+  one, or stored in a database (PostgreSQL, GeoPackage), which was a project never seen until it was saved twice. When
+  QGIS cannot write the file, nothing moves. A copy made before FilterMate was opened in the session still starts with
+  no line ticked.
+- The file Export offers has the name and the folder of the project as it was last saved. The name held the whole path
+  of the project (« export_/work/town »).
 - The band of the panels no longer says « 57 of 120 000 » with the number a large GeoPackage held before its file was
   written again, once that file, seen without a filter, takes too long to count: it says « 57 ».
 - With « Filter directly », a panel split while its layout is edited, then the panel it made deleted before « Done »:

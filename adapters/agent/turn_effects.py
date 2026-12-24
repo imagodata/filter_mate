@@ -290,6 +290,16 @@ def _same_favorite(favorite: Any, data: Dict[str, Any]) -> bool:
     return all(getattr(favorite, key, None) == data.get(key) for key in _FAVORITE_FIELDS)
 
 
+def _turn_favorite(service: Any, data: Dict[str, Any]) -> Any:
+    """The favorite the turn made, as the plugin holds it now. Its id is another one once the project was saved as
+    another (2026-12-24, FavoritesService.follow_saved_file): it is then the one of its name that says the same."""
+    found = service.get_favorite(data["id"])
+    if found is None:
+        named = service.get_favorite_by_name(data["name"])
+        found = named if named is not None and _same_favorite(named, data) else None
+    return found
+
+
 def _listed(value: Any) -> Sequence[Any]:
     """``value`` when it is a list or a tuple, else nothing: the arguments are what the model wrote, and a malformed
     call (``layers`` a number or a string) is refused by the executor before its tool, with nothing to keep."""
@@ -1398,13 +1408,13 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             elif kind == "favorite":
                 service = _favorites_service()
                 data = effect[2]
-                found = (service.get_favorite(data["id"]) if service is not None else None)
+                found = (_turn_favorite(service, data) if service is not None else None)
                 if service is None or (found is not None) != undo:  # no plugin, or already as wanted
                     pass
                 elif undo and not _same_favorite(found, data):  # renamed or re-written since: the user's
                     left.append(effect[4])
                 elif undo:
-                    (done if service.remove_favorite(data["id"]) else left).append(effect[4])
+                    (done if service.remove_favorite(found.id) else left).append(effect[4])
                 elif service.get_favorite_by_name(data["name"]) is not None:  # another one took its name meanwhile
                     left.append(effect[4])
                 else:

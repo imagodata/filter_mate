@@ -131,6 +131,8 @@ class FavoritesService(QObject):
         self._unsaved_entry_ids: Set[str] = set()
         # Binds the current project when none is (set_bind_callback): a favorite added after Project > Close
         self._bind_project = None
+        # Whether the project was just saved in another file than the one bound (set_saved_elsewhere_callback)
+        self._saved_elsewhere = None
         # Whether the file of the project read cannot be written back (read-only): the mirror then stays out of
         # it (no dirty project on opening), and the dialog says a change lasts for the session (audit of 2026-11-24).
         self.project_read_only = False
@@ -153,7 +155,7 @@ class FavoritesService(QObject):
     def teardown(self) -> None:
         """The plugin is unloaded (FilterMateApp.cleanup): the project no longer calls this service, whose
         favorites_changed reached the widgets of the unloaded panel at the next project closed."""
-        self._bind_project = None
+        self._bind_project = self._saved_elsewhere = None
         try:
             from qgis.core import QgsProject
             project = QgsProject.instance()
@@ -171,6 +173,11 @@ class FavoritesService(QObject):
         """``callback()`` binds the current project (FilterMateApp.ensure_project_bound); called before a favorite
         is added, imported or duplicated while no project is bound."""
         self._bind_project = callback
+
+    def set_saved_elsewhere_callback(self, callback) -> None:
+        """``callback()`` says whether the project was just saved in another file than the one bound (« Save as »,
+        FilterMateApp._saved_elsewhere): the first file holds what it did, and the copy is bound afterwards."""
+        self._saved_elsewhere = callback
 
     @property
     def is_bound(self) -> bool:
@@ -215,10 +222,13 @@ class FavoritesService(QObject):
         self.favorites_changed.emit()
 
     def _on_project_saved(self, *_args) -> None:
-        """The file holds the favorites now: remembered, so that one removed later on another computer goes here."""
+        """The file holds the favorites now: remembered, so that one removed later on another computer goes here. Not
+        after a « Save as » (set_saved_elsewhere_callback)."""
         manager = self._favorites_manager
         if not manager or self._synced_project_uuid is None \
                 or self._synced_project_uuid != getattr(manager, "_project_uuid", None):
+            return
+        if self._saved_elsewhere is not None and self._saved_elsewhere():
             return
         try:
             manager.remember_file_ids([favorite.id for favorite in manager.get_all_favorites() if favorite.id])
@@ -1017,7 +1027,8 @@ class FavoritesService(QObject):
         computer is removed or changed here; the usage stays this computer's. A favorite made here that the file never
         had (not saved yet, or a project this computer cannot write) stays: only what the file had and lost goes. A backup of before (written one session
         late) is merged without copies; a project with none keeps the favorites of this computer. The result is
-        written back to the project when it differs, so the next save carries it.
+        written back to the project when it differs, so the next save carries it; a project whose favorites differ by
+        their ids only (the file of a copy keeps those of the first one) is not marked modified for that.
 
         Returns:
             int: the favorites the project carried, 0 when it carried none.
@@ -1029,23 +1040,47 @@ class FavoritesService(QObject):
         project = self._project(project)
         self.project_read_only = self.project_file_read_only(project)
         text, _found = project.readEntry(project_favorites.SCOPE, project_favorites.KEY, "")
-        stored, authoritative = project_favorites.read_payload(text)
+        carried, authoritative = project_favorites.read_payload(text)
         local = [favorite.to_dict() for favorite in manager.get_all_favorites()]
         known = manager.known_file_ids() if hasattr(manager, "known_file_ids") else []
+        stored, known = project_favorites.with_own_ids(str(manager._project_uuid), local, carried, known)
         wanted = project_favorites.reconcile(local, stored, authoritative, known)
         if project_favorites.project_payload(wanted) != project_favorites.project_payload(local) or \
                 {row.get("id") for row in wanted} != {row.get("id") for row in local}:
             manager.replace_project_favorites([FilterFavorite.from_dict(dict(row)) for row in wanted])
             logger.info(f"✓ {len(wanted)} favorite(s) taken from the project file")
-        if hasattr(manager, "remember_file_ids"):
-            # Only what the file holds: the ids the mirror wrote but nobody saved yet are this computer's, not
-            # the file's (audit of 2026-11-24 #2).
-            manager.remember_file_ids([row_id for row_id in project_favorites.file_ids(stored)
-                                       if row_id not in self._unsaved_entry_ids])
+        if hasattr(manager, "remember_file_ids") and not self._unsaved_entry_ids:
+            # Only what the file holds: once the mirror wrote ids nobody saved yet, the entry of the project is this
+            # computer's, not the file's (audit of 2026-11-24 #2), and what is remembered of the file stays
+            # (2026-12-24: a project bound twice, F5, forgot the ids of the file of a copy).
+            manager.remember_file_ids(project_favorites.file_ids(carried))
         self._synced_project_uuid = getattr(manager, "_project_uuid", None)
+        held = [favorite.to_dict() for favorite in manager.get_all_favorites()]
+        only_ids = authoritative and project_favorites.same_favorites(held, carried)
+        clean = only_ids and not project.isDirty()
         self._mirror_to_project(project)
         self.favorites_changed.emit()
+        if clean and project.isDirty():
+            project.setDirty(False)
         return len(stored or [])
+
+    def file_favorite_ids(self) -> List[str]:
+        """The ids of the favorites the project carries: those its file holds, when it was just saved."""
+        from ..domain import project_favorites
+        text, _found = self._project(None).readEntry(project_favorites.SCOPE, project_favorites.KEY, "")
+        return project_favorites.file_ids(project_favorites.read_payload(text)[0])
+
+    def follow_saved_file(self, db_path: str, project_uuid: str, file_ids: List[str]) -> None:
+        """« Save as » (FilterMateApp._follow_saved_file): the favorites listed are those of the copy, ``project_uuid``,
+        which DatabaseManager.follow_saved_file gave it; those of the first file stay in the SQLite as they were.
+
+        Args:
+            db_path: Path to the SQLite database.
+            project_uuid: Id of the copy.
+            file_ids: ``file_favorite_ids()`` when it was saved. A favorite made since is not in the file.
+        """
+        self._unsaved_entry_ids = set(self.file_favorite_ids()) - set(file_ids)
+        self.set_database(db_path, project_uuid)
 
     def reload_from_database(self) -> None:
         """Read the favorites of the project from the SQLite again (rows another service wrote, the recovered orphan

@@ -162,7 +162,7 @@ class ExportDialogManager:
             path = str(QtWidgets.QFileDialog.getSaveFileName(
                 dw,
                 QCoreApplication.translate("ExportDialogManager", "Save your exported data to a zip file"),
-                os.path.join(dw.current_project_path, dw.output_name),
+                os.path.join(dw.current_project_path, dw.output_name + '.zip'),
                 '*.zip'
             )[0])
             if path:

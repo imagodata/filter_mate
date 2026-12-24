@@ -1,0 +1,277 @@
+# -*- coding: utf-8 -*-
+"""
+2026-12-24: « Save as » binds the copy, with a row of its own (DatabaseManager.follow_saved_file).
+
+The row of the first file stayed bound until the project was opened again: the lines ticked in EXPORTING were kept
+nowhere, the settings of the layers went to the first file, and the copy opened as a project never seen. The row of
+the first file is not touched; a row the written-over file had goes; a first save gives its name to the row the
+project has. A project stored in a database is one like another, named by its URI.
+
+The connection commits each statement by itself, as the one of the plugin does (sqlite_connect).
+"""
+import json
+import sqlite3
+
+import pytest
+
+from tests.unit.adapters.test_database_manager_unsaved_project import DATABASE, Project, Variables
+from tests.unit.adapters.test_purge_stale_projects import _DDL, _load_database_manager
+
+pytestmark = pytest.mark.unit
+
+_FAVORITES = """
+CREATE TABLE fm_favorites (id TEXT PRIMARY KEY, project_uuid TEXT NOT NULL, name TEXT, use_count INTEGER);
+CREATE TABLE fm_favorites_project_files (project_uuid TEXT PRIMARY KEY, file_ids TEXT, updated_at TEXT);
+"""
+
+
+class Computer:
+    """The database of a computer, and the project open on it."""
+
+    def __init__(self, path, monkeypatch, favorites=_FAVORITES):
+        self.module, self.path = _load_database_manager(), path
+        monkeypatch.setattr(self.module, "QgsExpressionContextUtils", Variables)
+        conn = sqlite3.connect(path)
+        conn.executescript(_DDL + favorites)
+        conn.close()
+        self.config = {"CURRENT_PROJECT": {}}
+
+    def sql(self, query, values=()):
+        conn = sqlite3.connect(self.path)
+        try:
+            with conn:
+                return conn.execute(query, values).fetchall()
+        finally:
+            conn.close()
+
+    def opens(self, path, variables=None):
+        manager = self.manager = self.module.DatabaseManager.__new__(self.module.DatabaseManager)
+        manager._project, manager._project_uuid, manager._bound_file = Project(path, variables), None, None
+        manager._db_file_path = self.path
+        manager.get_connection = lambda: sqlite3.connect(self.path, isolation_level=None)
+        manager._ensure_db_directory = manager._create_db_file = lambda *_: True
+        _ok, self.config = manager.initialize_database(self.config)
+        return manager
+
+    def saves_as(self, path, told=True, favorite_ids=()):
+        """What QGIS says of a save under another name (3.28 does not), then what FilterMateApp does."""
+        self.manager._project.path = path
+        if told:
+            self.manager.save_project_variables(self.config)  # fileNameChanged
+        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids)
+
+    def favorite(self, favorite_id, name, used=0):
+        self.sql("INSERT INTO fm_favorites VALUES (?, ?, ?, ?)", (favorite_id, self.manager.project_uuid, name, used))
+
+    def favorites(self, uuid):
+        return self.sql("SELECT name, use_count FROM fm_favorites WHERE project_uuid = ? ORDER BY name", (uuid,))
+
+    def sets(self, value, layer="roads"):
+        """An option of the project, a setting of a layer and a step of its filters, under what is bound."""
+        bound = self.manager.project_uuid
+        self.config["CURRENT_PROJECT"] = {"EXPORTING": {"HAS_STYLES_TO_EXPORT": value}}
+        self.manager.save_project_variables(self.config)
+        self.sql("DELETE FROM fm_project_layers_properties WHERE fk_project = ?", (bound,))
+        self.sql("INSERT INTO fm_project_layers_properties VALUES (?, datetime(), ?, ?, 'filtering', 'buffer', ?)",
+                 (f"v2-{value}", bound, layer, value))
+        self.sql("INSERT INTO fm_subset_history VALUES (?, datetime(), ?, ?, '', 1, ?)", (value, bound, layer, value))
+
+    def held(self, uuid):
+        """(the option, the settings of the layers, the steps of the filters) of a project."""
+        return (json.loads(self.sql("SELECT project_settings FROM fm_projects WHERE project_id = ?", (uuid,))[0][0])
+                .get("EXPORTING", {}).get("HAS_STYLES_TO_EXPORT"),
+                [row[0] for row in self.sql("SELECT meta_value FROM fm_project_layers_properties WHERE fk_project = ?",
+                                            (uuid,))],
+                [row[0] for row in self.sql("SELECT subset_string FROM fm_subset_history WHERE fk_project = ? "
+                                            "ORDER BY rowid", (uuid,))])
+
+    def projects(self):
+        return sorted(f"{folder}/{name}" if folder.startswith("/") else name for name, folder in
+                      self.sql("SELECT project_name, project_path FROM fm_projects"))
+
+    def all_rows(self):
+        return {table: sorted(self.sql(f"SELECT * FROM {table}")) for table in (
+            "fm_projects", "fm_project_layers_properties", "fm_favorites", "fm_favorites_project_files")}
+
+
+@pytest.fixture
+def computer(tmp_path, monkeypatch):
+    return Computer(str(tmp_path / "fm.sqlite"), monkeypatch)
+
+
+def test_the_copy_has_a_row_of_its_own_with_what_the_project_held(computer):
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.sets("one")
+    assert computer.saves_as("/work/b.qgz") == "copied"
+    copy = computer.manager.project_uuid
+    assert copy != first and computer.held(copy) == computer.held(first) == ("one", ["one"], ["one"])
+    assert computer.manager.bound_file.identity == ("b.qgz", "/work")
+    assert computer.projects() == ["/work/a.qgz", "/work/b.qgz"]
+
+
+def test_what_is_set_in_the_copy_is_the_copys(computer):
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.sets("one")
+    computer.saves_as("/work/b.qgz")
+    computer.sets("two")
+    copy = computer.manager.project_uuid
+    assert computer.held(first) == ("one", ["one"], ["one"])
+    assert computer.held(copy) == ("two", ["two"], ["one", "two"])
+    assert computer.opens("/work/b.qgz").project_uuid == copy  # opened again
+    assert computer.config["CURRENT_PROJECT"]["EXPORTING"] == {"HAS_STYLES_TO_EXPORT": "two"}
+    assert computer.opens("/work/a.qgz").project_uuid == first
+
+
+def test_an_option_not_stored_yet_goes_to_the_copy(computer):
+    """The settings of the project as they are now, not as the first file has them."""
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.config["CURRENT_PROJECT"] = {"EXPORTING": {"HAS_STYLES_TO_EXPORT": "now"}}
+    computer.saves_as("/work/b.qgz")
+    assert computer.held(computer.manager.project_uuid)[0] == "now" and computer.held(first)[0] is None
+
+
+def test_the_head_of_an_id_is_kept(computer):
+    """It says how the value is written (ROW_AS_IS); the ids of before have none."""
+    computer.opens("/work/a.qgz")
+    computer.sets("one")
+    computer.sql("INSERT INTO fm_project_layers_properties VALUES ('old', '2020-01-01', ?, 'roads', 'infos', 'k', 'v')",
+                 (computer.manager.project_uuid,))
+    computer.saves_as("/work/b.qgz")
+    rows = dict(computer.sql("SELECT meta_value, id FROM fm_project_layers_properties WHERE fk_project = ?",
+                             (computer.manager.project_uuid,)))
+    assert rows["one"].startswith("v2-") and not rows["v"].startswith("v2-") and rows["v"] != "old"
+
+
+def test_the_copy_has_the_favorites_and_their_usage(computer):
+    """Written here, not when the favorites are read again: the project may be closed at once."""
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.favorite("f1", "used", 3)
+    computer.favorite("f2", "never saved in a file")
+    computer.saves_as("/work/b.qgz", favorite_ids=["f1"])
+    copy = computer.manager.project_uuid
+    assert computer.favorites(copy) == computer.favorites(first) == [("never saved in a file", 0), ("used", 3)]
+    own = computer.module.own_id(copy, "f1")
+    assert computer.sql("SELECT name FROM fm_favorites WHERE id = ?", (own,)) == [("used",)]
+    assert computer.sql("SELECT project_uuid, file_ids FROM fm_favorites_project_files") == [(copy, '["f1"]')]
+
+
+def test_favorites_without_an_id_do_not_stop_the_copy(computer):
+    computer.opens("/work/a.qgz")
+    computer.favorite(None, "one")
+    computer.favorite(None, "two")
+    assert computer.saves_as("/work/b.qgz") == "copied"
+    assert computer.favorites(computer.manager.project_uuid) == [("one", 0), ("two", 0)]
+
+
+def test_a_first_save_qgis_could_not_do_names_nothing(computer):
+    """The name was given before the file was written: another project written there later took the row."""
+    own = computer.opens("").project_uuid
+    computer.sets("one")
+    computer.manager._project.path = "/work/x.qgz"
+    computer.manager.save_project_variables(computer.config)  # fileNameChanged, then QGIS cannot write
+    assert computer.opens("/work/x.qgz").project_uuid != own
+
+
+def test_a_database_without_favorites_yet(tmp_path, monkeypatch):
+    """FavoritesManager makes their tables, later than the others."""
+    computer = Computer(str(tmp_path / "fm.sqlite"), monkeypatch, favorites="")
+    computer.opens("/work/a.qgz")
+    computer.sets("one")
+    assert computer.saves_as("/work/b.qgz") == "copied"
+    assert computer.held(computer.manager.project_uuid) == ("one", ["one"], ["one"])
+
+
+@pytest.mark.parametrize("place", ("/work/b.qgz", DATABASE + "town"))
+def test_saved_over_a_project_known_its_row_goes(computer, place):
+    old = computer.opens(place).project_uuid
+    computer.sets("of the project written over")
+    computer.favorite("f1", "gone")
+    computer.sql("INSERT INTO fm_favorites_project_files VALUES (?, '[]', '')", (old,))
+    computer.opens("/work/a.qgz")
+    computer.favorite("f2", "kept")
+    computer.sets("one")
+    computer.saves_as(place)
+    copy = computer.manager.project_uuid
+    assert len(computer.projects()) == 2 and computer.favorites(old) == [] and computer.favorites(copy) == [("kept", 0)]
+    assert computer.sql("SELECT project_uuid FROM fm_favorites_project_files") == [(copy,)]
+    assert computer.opens(place).project_uuid == copy and computer.held(copy)[0] == "one"
+
+
+@pytest.mark.parametrize("told", (True, False))
+@pytest.mark.parametrize("place", ("/work/new.qgz", DATABASE + "town"))
+def test_a_first_save_names_the_row_the_project_has(computer, place, told):
+    """QGIS 3.28 does not say that the name changed (fileNameChanged): the row was named by the next option set, or
+    never. Over a project known: its row was found first at the next opening."""
+    computer.opens(place)
+    computer.sets("of the project written over")
+    own = computer.opens("").project_uuid
+    computer.sets("one")
+    assert computer.saves_as(place, told) == "named"
+    assert computer.manager.project_uuid == own and len(computer.projects()) == 1
+    assert computer.opens(place).project_uuid == own and computer.held(own)[0] == "one"
+
+
+def test_the_rows_of_the_projects_never_saved_are_left(computer):
+    unsaved = computer.opens("").project_uuid
+    computer.opens("/work/a.qgz")
+    computer.saves_as(DATABASE + "town")
+    computer.saves_as("/work/b.qgz")
+    assert computer.sql("SELECT COUNT(*) FROM fm_projects WHERE project_id = ?", (unsaved,)) == [(1,)]
+
+
+def test_from_a_file_to_a_database_to_another_and_back(computer):
+    """Each is found again without a second save, and nothing is written into the project."""
+    uuids = [computer.opens("/work/a.qgz").project_uuid]
+    computer.sets("0")
+    places = ["/work/a.qgz", DATABASE + "town", DATABASE + "village", "/work/c.qgz"]
+    for number, place in enumerate(places[1:], 1):
+        computer.saves_as(place)
+        assert computer.manager._project.variables == {}
+        uuids.append(computer.manager.project_uuid)
+        computer.sets(str(number))
+    assert len(set(uuids)) == 4
+    for number, place in enumerate(places):
+        assert computer.opens(place).project_uuid == uuids[number]
+        assert computer.config["CURRENT_PROJECT"]["EXPORTING"] == {"HAS_STYLES_TO_EXPORT": str(number)}
+
+
+def test_a_project_of_a_database_known_by_its_variable_is_named(computer):
+    """Before 2026-12-24 its row had no name, and the variable in the project was the only way to it."""
+    computer.sql("INSERT INTO fm_projects VALUES ('before', '', '', '', '', '{}')")
+    variables = {"filterMate_db_project_uuid": "before"}
+    assert computer.opens(DATABASE + "town", variables).project_uuid == "before" and computer.projects() == ["town"]
+    assert computer.opens(DATABASE + "town").project_uuid == "before"
+    # A copy made with QGIS alone carries the variable of the first
+    assert computer.opens(DATABASE + "copy", variables).project_uuid != "before"
+
+
+def test_a_file_is_not_known_by_the_variable_it_carries(computer):
+    """It may be the one of an unsaved project of this computer, a template made from it for example."""
+    computer.sql("INSERT INTO fm_projects VALUES ('unsaved', '', '', '', '', '{}')")
+    assert computer.opens("/work/a.qgz", {"filterMate_db_project_uuid": "unsaved"}).project_uuid != "unsaved"
+
+
+def test_nothing_to_follow(computer):
+    manager = computer.opens("/work/a.qgz")
+    place = computer.module.ProjectFile
+    before = computer.all_rows()
+    assert manager.follow_saved_file(manager.project_file(), computer.config) == ""  # Ctrl+S
+    assert manager.follow_saved_file(place("", ""), computer.config) == ""
+    manager._project_uuid = None  # a project closed since
+    assert manager.follow_saved_file(place("b.qgz", "/work", "/work/b.qgz", True), computer.config) == ""
+    assert computer.all_rows() == before
+
+
+def test_a_database_that_refuses_leaves_all_as_it_was(computer):
+    """The project written over has lost its rows by then: all of it is undone."""
+    computer.opens("/work/b.qgz")
+    computer.sets("of b")
+    computer.favorite("f1", "of b")
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.sets("one")
+    computer.favorite("f2", "of a")
+    computer.sql("CREATE TRIGGER refuses BEFORE INSERT ON fm_favorites BEGIN SELECT RAISE(ABORT, 'full'); END")
+    before = computer.all_rows()
+    assert computer.saves_as("/work/b.qgz") == ""
+    assert computer.manager.project_uuid == first and computer.manager.bound_file.name == "a.qgz"
+    assert computer.all_rows() == before

@@ -73,6 +73,36 @@ def file_ids(stored: Optional[List[Favorite]]) -> List[str]:
     return sorted({str(row["id"]) for row in stored or [] if row.get("id")})
 
 
+def same_favorites(one: List[Favorite], other: List[Favorite]) -> bool:
+    """Whether two lists hold the same favorites, whatever their ids and their dates."""
+    first, second = (sorted(json.dumps(identity(row), sort_keys=True) for row in rows) for rows in (one, other))
+    return first == second
+
+
+def own_id(project_uuid: str, favorite_id: str) -> str:
+    """The id a favorite takes in project ``project_uuid`` when another project of this computer has it already (a copy
+    of the file): always the same, so that the file of the copy is read again with the rows it gave."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{project_uuid}/{favorite_id}"))
+
+
+def with_own_ids(project_uuid: str, local: List[Favorite], stored: Optional[List[Favorite]], known: List[str]
+                 ) -> Tuple[Optional[List[Favorite]], List[str]]:
+    """``(stored, known)`` under the ids this computer gave to the favorites of a copy (``own_id``).
+
+    The file of a copy keeps the ids of the first one until it is saved again. 2026-12-24: read as other favorites, one
+    removed from the copy on another computer came back here, as made here and never saved.
+    """
+    mine = {str(row.get("id")) for row in local}
+
+    def own(favorite_id: Any) -> Any:
+        derived = own_id(project_uuid, str(favorite_id))
+        return derived if derived in mine and str(favorite_id) not in mine else favorite_id
+
+    if stored is not None:
+        stored = [{**row, "id": own(row["id"])} if row.get("id") else row for row in stored]
+    return stored, [own(favorite_id) for favorite_id in known]
+
+
 def reconcile(local: List[Favorite], stored: Optional[List[Favorite]], authoritative: bool,
               known: Optional[List[str]] = None) -> List[Favorite]:
     """The favorites of the project once opened on this computer.
@@ -97,8 +127,11 @@ def reconcile(local: List[Favorite], stored: Optional[List[Favorite]], authorita
         # this computer derives new ids at the previous opening; without this the stored row and its derived
         # double were both kept and the next sync failed (UNIQUE constraint failed: fm_favorites.id, audit of
         # 2026-11-24 #1). The row of the file then adopts the local one, whose id and usage stay.
-        unmatched = [dict(row) for row in local
-                     if row.get("id") not in stored_ids and row.get("id") not in remembered]
+        others = [dict(row) for row in local if row.get("id") not in stored_ids]
+        unmatched = [row for row in others if row.get("id") not in remembered]
+        # Those the file had: removed elsewhere, or there under another id (2026-12-24: the copy of a project takes the
+        # ids of the computer that saves it). The row of the file then keeps the usage of this computer.
+        gone = [row for row in others if row.get("id") in remembered]
         for row in stored:
             row = dict(row)
             row["id"] = row.get("id") or str(uuid.uuid4())
@@ -110,6 +143,9 @@ def reconcile(local: List[Favorite], stored: Optional[List[Favorite]], authorita
                     unmatched.remove(match)
                     result.append(match)
                     continue
+                mine = next((candidate for candidate in gone if identity(candidate) == identity(row)), None)
+                if mine is not None:
+                    gone.remove(mine)
             for key in LOCAL_ONLY:
                 if mine is not None and key in mine:
                     row[key] = mine[key]

@@ -12,6 +12,7 @@ See docs/architecture.md for migration guide.
 
 from .config.config import ENV_VARS
 import os
+import re
 import weakref
 from typing import Optional
 
@@ -101,6 +102,7 @@ try:
     from .filtermate_core.domain.exceptions import SignalStateChangeError
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.exceptions import SignalStateChangeError
+from .adapters.project_identity import project_file
 from .ui.styles import StyleLoader, QGISThemeWatcher
 from .infrastructure.feedback import show_info, show_warning, show_error, show_success
 
@@ -2590,8 +2592,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """Deprecated: reload button removed. No-op for compatibility."""
 
     def manage_output_name(self):
-        """v4.0 S18: Set export output name."""
-        self.current_project_title, self.current_project_path = self.PROJECT.fileName().split('.')[0], self.PROJECT.homePath()
+        """v4.0 S18: Set export output name. 2026-12-24: its whole path was in the name (``export_/work/town``)."""
+        saved = project_file(self.PROJECT)
+        title = os.path.splitext(saved.name)[0] if saved.on_disk else re.sub(r'[\\/:*?"<>|]', '_', saved.name)
+        self.current_project_title, self.current_project_path = title, self.PROJECT.homePath()
         self.output_name = f"export_{self.current_project_title}" if self.current_project_title else 'export'
 
     def set_widget_icon(self, config_widget_path):

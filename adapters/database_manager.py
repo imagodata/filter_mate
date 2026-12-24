@@ -27,7 +27,9 @@ from qgis.core import (
     QgsProject
 )
 
+from .project_identity import ProjectFile, project_file
 from ..core.domain.export_lines import none_ticked
+from ..core.domain.project_favorites import own_id
 from ..infrastructure.utils.task_utils import sqlite_connect
 from ..infrastructure.feedback import show_error
 from ..infrastructure.logging.redaction import mask_uri_secrets, scrub_secrets_in_place
@@ -115,24 +117,67 @@ def purge_stale_projects(cursor, keep_project_uuid: Optional[str] = None,
     if not stale_ids:
         return 0
 
-    cursor.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'fm_favorites_project_files'")
-    has_project_files = bool(cursor.fetchone()[0])
     cursor.execute("SAVEPOINT fm_purge_stale_projects")
     try:
-        for chunk_start in range(0, len(stale_ids), 200):
-            chunk = stale_ids[chunk_start:chunk_start + 200]
-            placeholders = ",".join("?" * len(chunk))
-            cursor.execute(f"DELETE FROM fm_project_layers_properties WHERE fk_project IN ({placeholders})", chunk)  # nosec B608 - placeholders only
-            cursor.execute(f"DELETE FROM fm_subset_history WHERE fk_project IN ({placeholders})", chunk)  # nosec B608 - placeholders only
-            if has_project_files:  # the favorite ids their file had (FavoritesManager.remember_file_ids)
-                cursor.execute(f"DELETE FROM fm_favorites_project_files WHERE project_uuid IN ({placeholders})", chunk)  # nosec B608 - placeholders only
-            cursor.execute(f"DELETE FROM fm_projects WHERE project_id IN ({placeholders})", chunk)  # nosec B608 - placeholders only
+        delete_projects(cursor, stale_ids)
     except Exception:
         cursor.execute("ROLLBACK TO SAVEPOINT fm_purge_stale_projects")
         cursor.execute("RELEASE SAVEPOINT fm_purge_stale_projects")
         raise
     cursor.execute("RELEASE SAVEPOINT fm_purge_stale_projects")
     return len(stale_ids)
+
+
+def _favorite_tables(cursor) -> set:
+    """The tables of the favorites this database has: FavoritesManager makes them, not DatabaseManager."""
+    cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                   "AND name IN ('fm_favorites', 'fm_favorites_project_files')")
+    return {row[0] for row in cursor.fetchall()}
+
+
+def delete_projects(cursor, project_ids, with_favorites: bool = False) -> None:
+    """Delete the rows of ``project_ids``: the settings of their layers, the history of their filters, the favorite ids
+    their file had, the projects themselves; their favorites too when asked (the purge never has any to delete)."""
+    tables = [("fm_project_layers_properties", "fk_project"), ("fm_subset_history", "fk_project")]
+    tables += [(name, "project_uuid") for name in sorted(_favorite_tables(cursor))
+               if with_favorites or name != "fm_favorites"]
+    for start in range(0, len(project_ids), 200):
+        chunk = project_ids[start:start + 200]
+        placeholders = ",".join("?" * len(chunk))
+        for table, column in [*tables, ("fm_projects", "project_id")]:
+            cursor.execute(f"DELETE FROM {table} WHERE {column} IN ({placeholders})", chunk)  # nosec B608 - fixed names, placeholders only
+
+
+def copy_project_rows(cursor, source: str, target: str, favorite_ids=()) -> None:
+    """Copy what project ``source`` has to project ``target``, each row under an id of its own: the settings of its
+    layers, the history of its filters, its favorites (``own_id``: the one its file would give them).
+
+    Args:
+        cursor: Open sqlite3 cursor on the FilterMate database.
+        source: Id of the project copied.
+        target: Id of the copy.
+        favorite_ids: The ids of the favorites the file of the copy holds.
+    """
+    for table, columns in (("fm_project_layers_properties", "layer_id, meta_type, meta_key, meta_value"),
+                           ("fm_subset_history", "layer_id, layer_source_id, seq_order, subset_string")):
+        # The head of an id says how its value is written (variables_manager.ROW_AS_IS)
+        cursor.execute(
+            f"INSERT INTO {table} (id, _updated_at, fk_project, {columns}) "  # nosec B608 - fixed names, values bound
+            "SELECT CASE WHEN id LIKE 'v2-%' THEN 'v2-' ELSE '' END || lower(hex(randomblob(16))), _updated_at, ?, "
+            f"{columns} FROM {table} WHERE fk_project = ?", (target, source))
+    present = _favorite_tables(cursor)
+    if "fm_favorites" in present:
+        cursor.execute("SELECT * FROM fm_favorites WHERE project_uuid = ?", (source,))
+        rows, columns = cursor.fetchall(), [column[0] for column in cursor.description]
+        marks = ",".join("?" * len(columns))
+        for row in rows:
+            copied = dict(zip(columns, row), project_uuid=target)
+            copied["id"] = own_id(target, copied["id"]) if copied["id"] else str(uuid.uuid4())
+            cursor.execute(f"INSERT INTO fm_favorites ({','.join(columns)}) VALUES ({marks})",  # nosec B608 - the columns of the table, placeholders
+                           list(copied.values()))
+    if "fm_favorites_project_files" in present:
+        cursor.execute("INSERT INTO fm_favorites_project_files (project_uuid, file_ids, updated_at) "
+                       "VALUES (?, ?, datetime())", (target, json.dumps(sorted(set(favorite_ids)))))
 
 
 class DatabaseManager:
@@ -167,6 +212,7 @@ class DatabaseManager:
             os.path.join(config_directory, self._db_name)
         )
         self._project_uuid: Optional[str] = None
+        self._bound_file: Optional[ProjectFile] = None
 
     @property
     def db_file_path(self) -> str:
@@ -331,8 +377,7 @@ class DatabaseManager:
             cursor: Database cursor
             project_settings: Project configuration dictionary
         """
-        project_file_name = os.path.basename(self._project.absoluteFilePath())
-        project_file_path = self._project.absolutePath()
+        project_file_name, project_file_path = project_file(self._project).identity
 
         cursor.execute("""
             INSERT INTO filterMate_db VALUES(
@@ -415,11 +460,74 @@ class DatabaseManager:
         # Set the project UUID for newly initialized database
         self._keep_uuid_in_project()
 
+    @property
+    def bound_file(self) -> Optional[ProjectFile]:
+        """Where the project bound is saved; its name is empty for one never saved. None before any is bound."""
+        return self._bound_file
+
+    def project_file(self) -> ProjectFile:
+        """Where the project on screen is saved."""
+        return project_file(self._project)
+
+    def follow_saved_file(self, saved: ProjectFile, config_data: Dict[str, Any], favorite_ids=()) -> str:
+        """The project was saved: its row is the one of the file it was saved in.
+
+        - Saved for the first time: its row takes the name of the file (QGIS 3.28 says nothing when the name changes).
+        - « Save as »: the copy has a row of its own, with the settings of the project as they are now, those of its
+          layers, the history of its filters, its favorites with their usage. The row of the first file stays as it is.
+          2026-12-24: that row stayed bound until the project was opened again; what was set meanwhile went to the first
+          file or nowhere, and the copy opened as a project never seen.
+
+        A row the file had before (a project of that name, written over) goes: its project is no more.
+
+        Args:
+            saved: ``project_file()`` when QGIS saved the project.
+            config_data: The configuration, with the settings of the project (CURRENT_PROJECT).
+            favorite_ids: The ids of the favorites the file holds (FavoritesManager.known_file_ids).
+
+        Returns:
+            str: "named" (the same row), "copied" (another one: ``project_uuid`` changed), "" when nothing was done.
+        """
+        first = self._bound_file
+        if not self._project_uuid or first is None or not saved.name or saved.identity == first.identity:
+            return ""
+        bound = str(self._project_uuid)
+        copied = str(uuid.uuid4()) if first.name else ""
+        conn = self.get_connection()
+        if conn is None:
+            return ""
+        try:
+            settings = json.dumps(self._clean_for_json(config_data.get("CURRENT_PROJECT", {})))
+            with conn:
+                cur = conn.cursor()
+                cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
+                cur.execute("SELECT project_id FROM fm_projects WHERE project_name = ? AND project_path = ? "
+                            "AND project_id != ?", (*saved.identity, bound))
+                delete_projects(cur, [row[0] for row in cur.fetchall()], with_favorites=True)
+                if copied:
+                    cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
+                                (copied, *saved.identity, settings))
+                    copy_project_rows(cur, bound, copied, favorite_ids)
+                else:
+                    cur.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ?, "
+                                "project_settings = ? WHERE project_id = ?", (*saved.identity, settings, bound))
+        except Exception as e:
+            logger.error(f"The project saved in another file keeps the row of the first one: {e}")
+            return ""
+        finally:
+            conn.close()
+        self._bound_file = saved
+        if not copied:
+            return "named"
+        self._project_uuid = copied
+        logger.info(f"✓ Project saved as another file: UUID={copied[:8]}... (was {bound[:8]}...)")
+        return "copied"
+
     def _keep_uuid_in_project(self) -> None:
-        """Write the id into the project when it has no file, the only case where it is read back
+        """Write the id into the project when it was never saved, the only case where it is read back
         (_load_or_create_project). 2026-11-24: written into every project, it marked a .qgz modified at its opening
         on another computer (each computer writes its own id), panel open or closed."""
-        if not os.path.basename(self._project.absoluteFilePath()) or not self._project.absolutePath():
+        if not project_file(self._project).name:
             QgsExpressionContextUtils.setProjectVariable(
                 self._project, 'filterMate_db_project_uuid', self._project_uuid
             )
@@ -485,12 +593,20 @@ class DatabaseManager:
         Returns:
             Updated config_data with CURRENT_PROJECT loaded
         """
-        project_file_name = os.path.basename(self._project.absoluteFilePath())
-        project_file_path = self._project.absolutePath()
+        saved = project_file(self._project)
+        project_file_name, project_file_path = saved.identity
 
         # FIX 2026-01-19: Check if project is actually saved (has a name)
         # Unsaved projects have empty name/path which causes orphan favorites
-        is_unsaved_project = not project_file_name or project_file_name == '' or not project_file_path
+        is_unsaved_project = not project_file_name
+        own_uuid = str((self._project.customVariables() or {}).get('filterMate_db_project_uuid') or '')
+        row_never_named = """
+                SELECT * FROM fm_projects
+                WHERE project_id = ?
+                  AND (project_name = '' OR project_name IS NULL)
+                  AND (project_path = '' OR project_path IS NULL)
+                LIMIT 1;
+            """
 
         if is_unsaved_project:
             logger.warning("⚠️ Project is not saved yet (no filename). Favorites may become orphaned.")
@@ -501,14 +617,7 @@ class DatabaseManager:
             # variable, which QgsProject.clear() empties), never the row of another unsaved project. The most recent
             # such row was reused before: every new project was bound to it, and its first "Save as" took the
             # favorites and settings of all the unsaved sessions before it into its .qgz.
-            own_uuid = (self._project.customVariables() or {}).get('filterMate_db_project_uuid')
-            cursor.execute("""
-                SELECT * FROM fm_projects
-                WHERE project_id = ?
-                  AND (project_name = '' OR project_name IS NULL)
-                  AND (project_path = '' OR project_path IS NULL)
-                LIMIT 1;
-            """, (str(own_uuid or ''),))
+            cursor.execute(row_never_named, (own_uuid,))
         else:
             # FIX 2026-01-19: Use parameterized queries to avoid SQL injection
             # and handle special characters (apostrophes, etc.) in paths
@@ -519,6 +628,10 @@ class DatabaseManager:
             """, (project_file_name, project_file_path))
 
         results = cursor.fetchall()
+        if not results and not is_unsaved_project and not saved.on_disk:
+            # A project stored in a database, before 2026-12-24: its row had no name, and it is named below
+            cursor.execute(row_never_named, (own_uuid,))
+            results = cursor.fetchall()
 
         logger.debug(f"Looking for project: name='{project_file_name}', path='{project_file_path}'")
         logger.debug(f"Found {len(results)} matching project(s) in database")
@@ -529,10 +642,9 @@ class DatabaseManager:
             self._project_uuid = result[0]
             logger.info(f"✓ Found existing project in database: UUID={self._project_uuid[:8]}...")
             config_data["CURRENT_PROJECT"] = json.loads(project_settings_str)
-            # 2026-11-24: a project in use is not stale (purge_stale_projects): a project stored in a database, found
-            # by its variable, was purged 30 days after its creation, opened every day or not
-            cursor.execute("UPDATE fm_projects SET _updated_at = datetime() WHERE project_id = ?",
-                           (self._project_uuid,))
+            # 2026-11-24: a project in use is not stale (purge_stale_projects)
+            cursor.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
+                           "WHERE project_id = ?", (project_file_name, project_file_path, self._project_uuid))
             self._keep_uuid_in_project()
         else:
             self._project_uuid = str(uuid.uuid4())
@@ -665,6 +777,7 @@ class DatabaseManager:
                     except Exception as scrub_err:
                         logger.debug(f"Saved password masking skipped: {scrub_err}")
 
+            self._bound_file = self.project_file()
             return True, config_data
 
         except Exception as e:
@@ -680,17 +793,12 @@ class DatabaseManager:
                 except Exception as e:
                     logger.debug(f"Error closing database connection: {e}")
 
-    def save_project_variables(
-        self,
-        config_data: Dict[str, Any],
-        project_name: Optional[str] = None
-    ) -> bool:
+    def save_project_variables(self, config_data: Dict[str, Any]) -> bool:
         """
-        Save project variables to database.
+        Save project variables to database, in the row bound. Its name does not change here (follow_saved_file).
 
         Args:
             config_data: Configuration data to save
-            project_name: Optional new project name
 
         Returns:
             bool: True if save successful
@@ -705,10 +813,7 @@ class DatabaseManager:
                 return False
             cur = conn.cursor()
 
-            project_file_name = project_name or os.path.basename(
-                self._project.absoluteFilePath()
-            )
-            project_file_path = self._project.absolutePath()
+            project_file_name, project_file_path = project_file(self._project).identity
             # 2026-09-14: this UPDATE used to copy whatever QgsProject held at
             # that moment into the row of the session's UUID. fileNameChanged
             # fires with the NEXT project's name before the UUID is switched,
@@ -729,23 +834,15 @@ class DatabaseManager:
                     f"{str(self._project_uuid)[:8]} belongs to '{stored_name}' - not saved"
                 )
                 return False
-            project_file_name = project_file_name or stored_name
-            project_file_path = project_file_path or stored_path
             project_settings = config_data.get("CURRENT_PROJECT", {})
 
             # Clean non-serializable objects (e.g., psycopg2 connections) before JSON serialization
             project_settings_clean = self._clean_for_json(project_settings)
 
-            cur.execute(
-                """UPDATE fm_projects SET
-                   _updated_at = datetime(),
-                   project_name = ?,
-                   project_path = ?,
-                   project_settings = ?
-                   WHERE project_id = ?""",
-                (project_file_name, project_file_path,
-                 json.dumps(project_settings_clean), str(self._project_uuid))
-            )
+            # The row of a project never saved is named once QGIS wrote its file (follow_saved_file). 2026-12-24: named
+            # here, when the name changes, it kept the name of a file QGIS could not write.
+            cur.execute("UPDATE fm_projects SET _updated_at = datetime(), project_settings = ? WHERE project_id = ?",
+                        (json.dumps(project_settings_clean), str(self._project_uuid)))
             conn.commit()
             return True
         except Exception as e:
