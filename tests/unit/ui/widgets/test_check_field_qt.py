@@ -447,6 +447,23 @@ def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(m
     assert shown.of(layers)["big"] == 150_000 and asked == ["big", "far"] * 2  # once only
 
 
+def test_a_layer_edited_again_after_a_save_is_counted_again(monkeypatch):
+    """Saved then edited again between two looks, with the same count of QGIS: its file keeps other features under its
+    filter, so the number of before is not said (review of 24/12/2026)."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    file, reads = types.SimpleNamespace(state=("file", 1), kept=42), []
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 930)
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: file.state)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: reads.append(1) or file.kept)
+    layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "a.gpkg", isModified=lambda: True)
+    shown = targets.ShownCounts()
+    assert [shown.of([layer])["a"] for _look in range(2)] == [42, 42] and len(reads) == 1
+    file.state, file.kept = ("file", 2), 41
+    assert [shown.of([layer])["a"] for _look in range(2)] == [41, 41] and len(reads) == 2
+
+
 def test_a_word_says_what_it_does_to_the_filter_there_is():
     phrase = native_filtering.FilteringCards.phrase
     assert phrase("refine", filtered=False) == phrase("replace", filtered=False) != phrase("replace")
