@@ -73,12 +73,12 @@ class ShownCounts:
         """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget. A number missing
         for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a table read
         on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then)."""
-        from ...adapters.qgis.feature_count import RETRY_AFTER, exact_feature_count
+        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
         deadline, found = time.monotonic() + self.BUDGET, {}
         for layer in layers:
             told = feature_count_or_none(layer)
-            state = (layer.source(), told, layer.isModified())
+            state = (layer.source(), told, edited_state(layer))
             known = self._known.get(layer.id())
             again = (known is not None and known[0] == state and known[2] is not None
                      and time.monotonic() >= known[2])

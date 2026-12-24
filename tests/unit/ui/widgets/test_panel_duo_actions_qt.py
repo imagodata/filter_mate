@@ -807,8 +807,8 @@ def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(tol
 def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatch):
     """``featureCount()`` of a filtered GeoPackage can leave its filter out (930 for the 7 communes it keeps,
     adapters/qgis/feature_count.py): after a reading past its budget, what was counted for its file as it is, else no
-    number, never the whole table said as what the filter keeps (review of #178). Being edited, it is not read (its
-    file does not hold the edits): no number, and read once saved."""
+    number, never the whole table said as what the filter keeps (review of #178). Being edited, its edits are added to
+    it (Q12 of 24/12/2026), read once then and once saved."""
     feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
     clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
@@ -819,14 +819,15 @@ def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatc
             return layer.featureCount()
         clock.readings += 1
         clock.now += clock.step
-        if layer.isModified() or layer.shown is None:
+        if layer.shown is None:
             return None
         counted[layer.subsetString()] = layer.shown
         return layer.shown
     monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
     monkeypatch.setattr(feature_count, "exact_feature_count", read)
-    monkeypatch.setattr(feature_count, "counted_before", lambda layer: (
-        None if layer.isModified() else counted.get(layer.subsetString())))
+    monkeypatch.setattr(feature_count, "counted_before", lambda layer: counted.get(layer.subsetString()))
+    files = types.SimpleNamespace(state=1)  # the file as it is
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: files.state)
     monkeypatch.setattr(criteria, "_now", lambda: clock.now)
     monkeypatch.setattr(places, "featureCount", lambda: places.every)  # its filter left out: the whole table
     assert told.counted([places])[0][2:4] == ("300", "")
@@ -839,20 +840,40 @@ def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatc
     for _turn in range(3):
         assert told.counted([places]) == [], "no number rather than the whole table"
     assert told._showing(places) == -1 and clock.readings == 1, "nor read again for that filter"
-    places.edited = True
-    assert told.counted([places]) == [], "being edited: no number"
-    places.edited = False  # saved
-    assert told.counted([places])[0][2] == "57" and clock.readings == 3, \
-        "read again once saved, under the filter a reading before had left out (review)"
+    places.edited, places.shown = True, 58
+    for _turn in range(3):
+        assert told.counted([places])[0][2] == "58" and clock.readings == 2, "edited: read once more, no more"
+    places.edited, places.shown = False, 57  # saved: one was changed to fall out of the filter
+    for _turn in range(3):
+        assert told.counted([places])[0][2] == "57" and clock.readings == 3, \
+            "read again once saved, under the filter a reading before had left out (review)"
+    places.edited, places.shown, files.state = True, 58, 2
+    assert told.counted([places])[0][2] == "58" and clock.readings == 4
+    counted.clear()  # saved and edited again between two looks, or written by another layer of the file
+    places.shown, files.state = 56, 3
+    for _turn in range(3):
+        assert told.counted([places])[0][2] == "56" and clock.readings == 5, "another file: read once more"
+    places.edited = False
+    assert told.counted([places])[0][2] == "56" and clock.readings == 6
+    counted.clear()  # late while it had no edits, then in time while edited, then saved
+    places.edited, clock.step = True, 0.01
+    assert told.counted([places])[0][2] == "56" and clock.readings == 7
+    counted.clear()
+    places.edited, places.shown = False, 55
+    assert told.counted([places])[0][2] == "55" and clock.readings == 8, "read once saved (review)"
+    clock.step = 1.0
     places.filter('"type" = 2', None)  # past its budget with no number
-    assert told.counted([places]) == [] and told._showing(places) == -1 and clock.readings == 4
+    assert told.counted([places]) == [] and told._showing(places) == -1 and clock.readings == 9
     clock.step = 0.01
     places.edited = True
     places.filter('"type" = 3', 80)
+    assert told.counted([places])[0][2] == "80"
+    places.filter('"type" = 4', None)  # what its edits add is not known (a transaction)
+    readings = clock.readings
     for _turn in range(3):
-        assert told.counted([places]) == [], "being edited: no number"
-    places.edited = False  # saved
-    assert told.counted([places])[0][2] == "80", "read once saved, not left out for that filter"
+        assert told.counted([places]) == [] and clock.readings == readings + 1, "no number, asked once"
+    places.edited, places.shown = False, 81  # saved
+    assert told.counted([places])[0][2] == "81", "read once saved, not left out for that filter"
 
 
 def test_a_layer_of_one_geometry_type_out_of_a_mixed_table_says_the_count_qgis_reads(told, places, monkeypatch):
