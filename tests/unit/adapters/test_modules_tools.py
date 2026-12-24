@@ -580,7 +580,8 @@ def _remade(dock, layer_id="L"):  # noqa: F811 - the fixture
     calls = []
     others = {"layer_id": layer_id, "minimum": 0, "maximum": 100}
 
-    def save_widget(module_id, description, row_id="", worth=False, said=()):
+    def save_widget(module_id, description, row_id="", worth=False, said=(), ask=True):
+        assert ask is False  # its pass would start between two calls of the turn
         calls.append((module_id, dict(description), row_id, worth, set(said)))
         field = description.get("field", "")
         old = model.find_row(dock.saved["modules"], row_id)[1]
@@ -686,6 +687,7 @@ def test_a_widget_remade_goes_through_its_form_and_keeps_what_create_widget_cann
     answer = run(dock, "set_widget", widget_id="m1.w1", kind="range", layer="communes", field=field)
     (module_id, description, row_id, worth, said), = calls
     assert (module_id, row_id) == ("m1", "m1.w1")
+    dock._fm_modules.ask_moved.assert_not_called()  # no pass between two calls of the turn (save_widget asks none)
     # The field it read already was chosen: a field worth no widget is refused, as create_widget, only when it changes
     assert worth is not same
     assert said == {"kind", "layer", "field"}  # what the agent gave wins over what the widget kept

@@ -1333,12 +1333,21 @@ class ModulesController(QObject):
             return None
         return layer.id()
 
-    def save_widget(self, module_id, description, row_id="", worth=False, said=()):
+    def save_widget(self, module_id, description, row_id="", worth=False, said=(), ask=True):
         """The widget ``description`` saved in the panel ``module_id``, in the place of ``row_id`` when given (its
-        form, the agent's set_widget): its id, place, size and what it chose stay as ``_prepared_widget`` keeps them."""
+        form, the agent's set_widget): its id, place, size and what it chose stay as ``_prepared_widget`` keeps them.
+        ``ask``: a widget changed in its place asks the pass of a panel that applies by itself (``ask_moved``);
+        set_widget of the agent asks none until its passes wait for the end of its turn (the next call of the turn
+        would be refused while one runs)."""
         modules, row = self._prepared_widget(module_id, description, row_id, worth, said)
         old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
+        if ask and old is not None:
+            # A widget changed in its place (the settings of its tile, its form saved again): a panel that applies by
+            # itself takes back the condition it wrote and writes the new one, at the end of the session
+            # (``ask_moved``). Asked nothing, the condition of the widget as it was stayed on the layers until the next
+            # choice (review of #176). A name changed changes no condition: nothing is asked.
+            self.ask_after_save(modules, module_id)
         was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
         if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
             self._margin.near_soon(module_id, cleared=True)
@@ -1662,8 +1671,11 @@ class ModulesController(QObject):
         condition it still holds there, the same text, which its pass then took off (two reviews of #162, by passes;
         not the order of Filter of the bar, ``apply_plan.pass_order``). Asked nothing, the condition of the widget
         stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6, 23/12/2026).
-        Asked too for a widget removed (``names``: its panel alone) and for a split made by the agent (the panel split,
-        then those it made): their condition stayed on the layers as well.
+        Asked too for a widget removed or changed in its place (``names``: its panel alone; its form, the settings of its
+        tile) and for a split made by the agent (the panel split, then those it made): their condition stayed on the
+        layers as well. A panel back at the end of the session to what it held before asks nothing, unless it held a
+        value it had not applied (a choice whose pass a session dropped): its pass applies it too (left, see the plan
+        of lot 6).
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
@@ -1688,7 +1700,8 @@ class ModulesController(QObject):
             self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
         if any(self._panel_editing(host) for host in hosts):
             # With what a split, a merge or a move of the session asked first, at its end, in this order
-            _queue(self._deferred, asked, lambda name: (*self._deferred.get(name, ()), name))
+            # Once each: the form of a widget asks again after each pause in typing
+            _queue(self._deferred, asked, lambda name: tuple(dict.fromkeys((*self._deferred.get(name, ()), name))))
             return
         # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
         lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
@@ -1698,6 +1711,14 @@ class ModulesController(QObject):
             self._owed.add(name)
         _queue(self._auto, asked, lambda _name: lot)
         self._auto_timer.start(APPLY_DELAY_MS)
+
+    def ask_after_save(self, before, module_id):
+        """``ask_moved`` for a widget saved in its place: the save is done, so a pass that cannot be asked is only
+        logged, never said as a save that failed (review: the form then kept a write already made as pending)."""
+        try:
+            self.ask_moved(before, module_id)
+        except Exception:  # noqa: BLE001 - saved: the panel waits for its next choice, as before
+            logger.warning("No pass asked for the panel %s after a widget saved", module_id, exc_info=True)
 
     def _found_again(self, module_id, module):
         """A panel with the id of one deleted in the session of every panel while its pass waited there (``_remove``):

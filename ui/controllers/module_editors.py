@@ -313,6 +313,10 @@ class ModuleEditors:
             self._saving = True
             writing = True
             ctrl.save(model.with_row(modules, form._module_id, row))
+            if previous_id:
+                # A panel that applies by itself takes back the condition the widget wrote as it was and writes the new
+                # one, at the end of the session of the form (``ModulesController.ask_moved``, review of #176)
+                ctrl.ask_after_save(modules, form._module_id)
             self._pending.pop((form._module_id, previous_id), None)
             if not self._pending:
                 self._drop_save_message()
