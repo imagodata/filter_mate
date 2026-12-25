@@ -925,7 +925,7 @@ l'archive validée, fusionnées au fur et à mesure.
   (`feature_count.EstimatedRatio`). La marque reste dans le chiffre gardé d'un regard à l'autre. L'historique la dit
   aussi, après Défiltrer (`history_timeline._entry_count`). Deux contrôles de plus au banc `check_pg_estimated_count`.
   Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (ce que la relecture de la #207 avait trouvé) : une limite de lecture ne se fie plus à ce que PostgreSQL
+- **#210** (ce que la relecture de la #207 avait trouvé) : une limite de lecture ne se fie plus à ce que PostgreSQL
   devine (125 pour les 168 099 entités d'une vue). `feature_count.count_up_to(couche, limite)` lit les identifiants
   jusqu'à la limite plus un, pour une vue, un filtre, une table jamais analysée ou qui a grandi depuis ; une table dont
   `reltuples` dépasse déjà la limite n'est pas lue. Il garde les lectures du fil de l'interface que rien d'autre ne
@@ -1041,13 +1041,13 @@ Suites encore à faire :
   est relue avec les siennes, sans être vue (et la coupe d'un nuage prêtée trace sa ligne sur la carte), comme en
   colonnes ; un clic qui attend est encore rejoué quand un outil de QGIS est pris juste avant la fin de la lecture ; un
   objet qui arrive tard efface l'erreur que son panneau disait de lui-même, comme une zone tracée.
-- relevés par la relecture de la #207 (la #PRNUM fait les limites, le badge et l'historique), **laissés** : une vue
+- relevés par la relecture de la #207 (la #210 fait les limites, le badge et l'historique), **laissés** : une vue
   recréée en table, ou l'inverse, sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question
   prend une connexion du même pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question
   échoue toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai
   et prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
   couches suivantes sont comptées au regard d'après.
-- vus en faisant la #PRNUM, **laissés** : la sélection sur la carte à chaque choix d'un panneau
+- vus en faisant la #210, **laissés** : la sélection sur la carte à chaque choix d'un panneau
   (`choice_selection.too_many`, 300 000) se fie encore à la supposition, car compter coûterait à chaque nouveau filtre
   plus que la sélection, que PostgreSQL fait en général lui-même ; le filtre natif qui évalue une expression dans QGIS
   (`native_filter_translation`, un million) le fait dans une tâche, qui s'arrête ; l'avertissement des cibles lentes
