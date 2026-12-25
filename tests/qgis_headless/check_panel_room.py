@@ -458,7 +458,8 @@ def main():
     other.setName("Trees of the town planted along its streets since the year 1950")
     project.addMapLayer(other)
     settle(800)
-    source.setLayer(layer)  # the one that comes is taken as the source, and leaves the list
+    # the one that comes is taken as the source, and leaves the list
+    source.setLayer(next(each for each in project.mapLayers().values() if each.name() == "places"))
     target_key.setChecked(True)
 
     def listed():
