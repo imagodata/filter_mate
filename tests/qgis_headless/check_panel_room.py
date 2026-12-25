@@ -408,14 +408,18 @@ def main():
     settle(800)
     check("a layer with a long name does not widen the dock", source.currentText().startswith("Places of the town")
           and dock.width() == wide and cut("filtering") <= 0, (source.currentText(), wide, dock.width(), cut("filtering")))
-    segments = dock.mQgsSpinBox_filtering_buffer_segments
-    segments.setValue(segments.maximum())
     sections.room.fit()
     settle(500)
+    segments, key = dock.mQgsSpinBox_filtering_buffer_segments, dock.pushButton_checkable_filtering_buffer_value
+    key.setChecked(True)
+    settle(500)
+    segments.setValue(segments.maximum())
+    settle(300)
     edit = segments.lineEdit()
     said = edit.fontMetrics().boundingRect(edit.text()).width()
-    check("the most segments have their room in the narrowest dock", said + 4 <= edit.contentsRect().width(),
-          (edit.text(), said, edit.contentsRect().width(), segments.width()))
+    check("the most segments have their room in the narrowest dock", edit.text() == str(segments.maximum())
+          and said + 4 <= edit.contentsRect().width() and dock.width() == wide,
+          (edit.text(), said, edit.contentsRect().width(), segments.width(), dock.width()))
     shot("07a_long_name.png")
     sections.set_headers("stacked")
     settle(800)
