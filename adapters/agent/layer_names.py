@@ -14,7 +14,7 @@ Read only, on the main thread. Nothing here raises: a layer that cannot be read 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, FrozenSet, Iterator, Tuple
 
 from qgis.core import QgsProject
 
@@ -76,33 +76,42 @@ def shown(reference: Any) -> str:
         return text
 
 
-def _taken(name: str, vectors_first: bool) -> str:
-    """The id of the layer a tool takes for ``name``; ``name`` itself for an id, or a name no layer has."""
+def _taken(name: str, vectors_first: bool, before: FrozenSet[str]) -> str:
+    """The id of the layer a tool takes for ``name``, one of ``before`` if it still has that name; ``name`` itself for an id,
+    or a name no layer has."""
     project = QgsProject.instance()
     if project.mapLayer(name) is not None:
         return name
     same = list(project.mapLayersByName(name))  # "" too: a layer may have no name, and the tool takes it
     if not same:
         return name
+    same = [layer for layer in same if layer.id() in before] or same
     if vectors_first:
         from qgis.core import QgsVectorLayer
         same = [layer for layer in same if isinstance(layer, QgsVectorLayer)] or same
     return same[0].id()
 
 
-def pinned(arguments: Any, tool: str) -> Any:
+def _references(arguments: Any) -> Iterator[Any]:
+    for value in (arguments.get("layer"), arguments.get("layers")) if isinstance(arguments, dict) else ():
+        yield from value if isinstance(value, list) else (value,)
+
+
+def pinned(arguments: Any, tool: str, before: Any = None) -> Any:
     """The ``arguments`` of a call of ``tool`` with the layers it would remove, empty, write or copy by their id;
     ``arguments`` itself when nothing changes, or for another tool.
 
     The layer is the one the tool takes for a name: the first that has it (``operations.resolve_layer``), the first vector
-    layer for an export of vector layers alone (``introspection.describe_layer``). A layer to remove is listed once."""
+    layer for an export of vector layers alone (``introspection.describe_layer``). A layer to remove is listed once.
+    ``before``: what this gave for the same call earlier; its layers are kept while they have their name."""
     if tool not in _PINNED or not isinstance(arguments, dict):
         return arguments
     vectors_first = tool == "export_layers" and arguments.get("raster_format") == "none"
+    held = frozenset(item for item in _references(before) if isinstance(item, str))
 
     def fixed(value: Any) -> Any:
         if isinstance(value, str):
-            return _taken(value, vectors_first)
+            return _taken(value, vectors_first, held)
         if not isinstance(value, list):
             return value
         items = [fixed(item) if isinstance(item, str) else item for item in value]

@@ -10,7 +10,7 @@ import time
 import uuid
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
 from qgis.core import QgsProject
@@ -3478,7 +3478,7 @@ class AgentChatController(QObject):
         # number: the step at hand; executed: the last step whose tool returned without an error; asking: before any
         # step runs.
         done, stop, number, executed, asking = 0, "", 1, 0, True
-        together, agreed = {}, {}  # agreed: the arguments of the steps asked together, their layers fixed
+        together, agreed = {}, {}  # agreed: the calls of the steps asked together whose layers were fixed
         proposal_calls = []
         proposal_outputs = []
         # The layers earlier steps made the first time (id -> (step, name); name -> step), and those they made in this
@@ -3524,7 +3524,7 @@ class AgentChatController(QObject):
             if len(asked) > 1 and not live:
                 yes = self.confirm_many([call for _number, call in asked], title)
                 together = {call.call_id: yes for _number, call in asked}
-                agreed = {number: call.arguments for number, call in asked}
+                agreed = {number: call for number, call in asked if call.written}
                 if not yes:
                     # No to the list is no to the recipe: no step runs, and no other question follows.
                     number = asked[0][0]
@@ -3535,9 +3535,9 @@ class AgentChatController(QObject):
                 ids_now = {old: new for old, new in new_ids.items() if new in present}
                 names_now = {name: layer_id for name, layer_id in new_names.items() if layer_id in present}
                 layer_params = self._layer_params(step)
-                arguments = recipe_remap(step["tool"], agreed.get(number, step["arguments"]), ids_now, names_now,
-                                         layer_params)
-                call = executor.pinned(ToolCallPart(f"recipe-{recipe_id}-{number}", step["tool"], arguments))
+                arguments = recipe_remap(step["tool"], step["arguments"], ids_now, names_now, layer_params)
+                before = agreed.get(number)
+                call = executor.pinned(before or ToolCallPart(f"recipe-{recipe_id}-{number}", step["tool"], arguments))
                 if self._replay_stop:
                     stop = _tr("Stopped before step {}.").format(number)
                     break
@@ -3580,6 +3580,8 @@ class AgentChatController(QObject):
                 answered = together.get(call.call_id)
                 if answered and policy.runs_agent_script(call.name, call.arguments):
                     answered = None  # installed since the list was asked: asked alone, with what it is
+                if before is not None and call.arguments != before.arguments:
+                    answered = None  # a step before it removed or renamed the layer of the list: another has the name
                 # A live run asks nothing: a step that would ask stops it.
                 if verdict != RUN and (live or verdict == REFUSE or not (
                         answered if answered is not None else self._confirm_as_it_runs(call, title, policy))):
@@ -3641,8 +3643,7 @@ class AgentChatController(QObject):
                 if result.is_error:
                     # A layer the step names by a name or an id the project no longer has (renamed, added again): the
                     # tool only says "Layer not found", the run says which one.
-                    gone = missing_layer(call.name, step["arguments"] if number in agreed else arguments,
-                                         self._project_layers())
+                    gone = missing_layer(call.name, arguments, self._project_layers())
                     stop = _tr("Step {} failed: {}").format(number, _tr("The layer {} is no longer in the project.").format(
                         recipe_plain(gone, RECIPE_MAX_LABEL)) if gone else one_line(result.content, MAX_DETAIL_CHARS))
                     break
@@ -4664,13 +4665,13 @@ class AgentChatController(QObject):
             logger.debug("Agent: memory not read", exc_info=True)
             return ""
 
-    def pin_layers(self, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+    def pin_layers(self, tool: str, arguments: Dict[str, Any], before: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """``arguments`` with the layers of a removal, a deletion, an export or a local copy fixed, for the MCP server too.
 
         Left as they are when one of the layers they may mean is protected: the call is then refused, as it was."""
         if self.protection_refusal(ToolCallPart("", tool, arguments)):
             return arguments
-        return layer_names.pinned(arguments, tool)
+        return layer_names.pinned(arguments, tool, before)
 
     def protection_refusal(self, call: ToolCallPart) -> str:
         """What a call that would change a protected layer, or of a tool turned off, is answered, for the MCP server

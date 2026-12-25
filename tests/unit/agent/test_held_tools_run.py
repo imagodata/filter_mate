@@ -10,8 +10,11 @@ import json
 import pytest
 
 from core.agent.chat_engine import ChatEngine
+from core.agent.filtered_zip import filtered_zip
 from core.agent.json_schema import coerced, validate
-from core.agent.messages import ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, TurnComplete
+from core.agent.messages import (
+    ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
+)
 from core.agent.permissions import ADVISOR_REFUSAL, ASK, RUN, PermissionPolicy
 from core.agent.postures import posture_level
 from core.agent.providers import create_provider
@@ -312,96 +315,165 @@ def test_a_list_written_as_text_still_meets_the_protection():
 
 # --- the layer of the question is the layer of the tool (2026-12-25) --------------------------------------------------
 
-class Names:
-    """A project where each name is taken by one layer, then by another; what the chat gives as ``pin``."""
+class Project:
+    """The layers by their id, and what the chat gives as ``pin``: the first of a name, else the one it gave before."""
 
-    def __init__(self, **names):
-        self.names, self.read = names, []
+    def __init__(self, **layers):
+        self.layers, self.read = layers, []
 
-    def __call__(self, tool, arguments):
+    def __call__(self, tool, arguments, before):
         self.read.append(tool)
-        if tool != "remove_layers":
+        key = {"remove_layers": "layers", "export_layers": "layers", "delete_features": "layer"}.get(tool)
+        if key is None:
             return arguments
-        layers = [self.names.get(name, name) for name in arguments["layers"]]
-        return arguments if layers == arguments["layers"] else {**arguments, "layers": layers}
+        held = before[key] if before else ()
+
+        def taken(name):
+            same = [layer_id for layer_id, layer_name in sorted(self.layers.items()) if layer_name == name]
+            return next(iter([layer_id for layer_id in same if layer_id in held] or same), name)
+        given = arguments[key]
+        found = [taken(name) for name in given] if isinstance(given, list) else taken(given)
+        return arguments if found == given else {**arguments, key: found}
+
+
+FILTER = ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"})  # what a call before the others does
+
+
+def turn_of(project, *calls, posture="act", change=None, answer=None):
+    """What ran and what was asked in a turn of ``calls``; ``change``: what the apply_filter of the turn does to the project,
+    ``answer``: what a question does to it."""
+    engine, session, executor, transport, listener, ran, _offered = chat(policy_of(posture), pin=project)
+    asked = []
+    executor._handlers["apply_filter"] = lambda arguments: change() or {}
+
+    def remove_layers(arguments):
+        ran.append(arguments["layers"])
+        for layer_id in arguments["layers"]:
+            project.layers.pop(layer_id)
+        return {"ok": True}
+    executor._handlers["remove_layers"] = remove_layers
+    executor._handlers["export_layers"] = lambda arguments: ran.append(("export", arguments["layers"])) or {}
+    engine.offer_tools([TOOLS["remove_layers"], TOOLS["export_layers"]])
+
+    def confirm(call):
+        asked.append(call.arguments["layers"])
+        if answer is not None:
+            answer()
+        return True
+    listener.confirm = confirm
+    listener.confirm_each = lambda calls: asked.append([call.arguments["layers"] for call in calls]) or dict.fromkeys(
+        range(len(calls)), True)
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, *calls))
+    return ran, asked, session
+
+
+def export(layers, call_id="c1"):
+    return ToolCallPart(call_id, "export_layers", {"layers": layers, "subfolder": "out"})
 
 
 def test_a_name_another_layer_takes_while_the_question_waits_keeps_its_layer():
-    names = Names(Parcelles="P1")
-
-    class Renaming(Listener):
-        def confirm(self, call):
-            names.names["Parcelles"] = "P2"
-            return super().confirm(call)
-    engine, session, _executor, transport, _listener, ran, _offered = chat(policy_of("act"), pin=names)
-    engine._listener = listener = Renaming()
-    engine.send("go")
-    transport.emit(turn(STOP_TOOL_USE, remove(["Parcelles"])))
-    assert ("confirm", "remove_layers", '{"layers": ["P1"]}') in listener.log
-    assert ran == [("remove_layers", {"layers": ["P1"]})]
+    project = Project(P5="Parcelles")
+    ran, asked, session = turn_of(project, remove(["Parcelles"]), answer=lambda: project.layers.update(P1="Parcelles"))
+    assert asked == [["P5"]] and ran == [["P5"]] and project.layers == {"P1": "Parcelles"}
     # What the conversation keeps, and sends back to the model, is the call as the model wrote it.
     [kept] = [part for part in session.messages[1].parts if isinstance(part, ToolCallPart)]
     assert kept.arguments == {"layers": ["Parcelles"]}
 
 
-def test_the_calls_asked_together_keep_the_layers_of_their_question():
-    """One question for two actions, and a call between them that gives the name to another layer: the yes was for the first."""
-    names = Names(Parcelles="P1")
-    engine, _session, executor, transport, listener, ran, _offered = chat(policy_of("act"), pin=names)
-    executor._handlers["apply_filter"] = lambda arguments: names.names.update(Parcelles="P2") or {}
-    asked = []
-    listener.confirm_each = lambda calls: asked.extend(call.arguments["layers"] for call in calls) or {0: True, 1: True}
-    engine.send("go")
-    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"}),
-                        remove(["Parcelles"], "c1"), remove(["Parcelles"], "c2")))
-    assert asked == [["P1"], ["P1"]] and ran == [("remove_layers", {"layers": ["P1"]})] * 2
+@pytest.mark.parametrize("posture, asked", [("auto", []), ("act", [["P5"]])])
+def test_the_layer_added_under_the_name_of_the_one_to_remove_stays(posture, asked):
+    """« Add the fresh Parcelles, remove Parcelles »: the first of the two by its id went, the new one as well as the other."""
+    project = Project(P5="Parcelles")
+    ran, questions, _session = turn_of(project, FILTER, remove(["Parcelles"]), posture=posture,
+                                       change=lambda: project.layers.update(P1="Parcelles"))
+    assert questions == asked and ran == [["P5"]] and project.layers == {"P1": "Parcelles"}
 
 
-def test_a_call_not_asked_about_takes_the_layer_that_has_the_name_when_it_runs():
-    """« Rename Parcelles, add the fresh one, empty Parcelles » in Auto, no question: the renamed layer was emptied when every
-    call of the turn had its layer fixed before the first ran."""
-    names = Names(Parcelles="P1")
-    engine, _session, executor, transport, listener, ran, _offered = chat(policy_of("auto"), pin=names)
-    executor._handlers["apply_filter"] = lambda arguments: names.names.update(Parcelles="P2") or {}
-    engine.send("go")
-    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"}),
-                        remove(["Parcelles"], "c1")))
-    assert not [line for line in listener.log if line[0] == "confirm"] and ran == [("remove_layers", {"layers": ["P2"]})]
+def test_a_layer_renamed_before_its_call_gives_its_place_to_the_one_of_that_name():
+    """« Rename Parcelles, add the fresh one, remove Parcelles », in Auto: no question says which."""
+    project = Project(P1="Parcelles")
+    ran, _asked, _session = turn_of(project, FILTER, remove(["Parcelles"]), posture="auto",
+                                    change=lambda: project.layers.update(P1="Parcelles 2023", P2="Parcelles"))
+    assert ran == [["P2"]] and project.layers == {"P1": "Parcelles 2023"}
+
+
+def test_a_yes_for_a_layer_gone_since_is_asked_again_for_the_one_that_has_its_name():
+    """« Remove Parcelles, add the fresh one, export Parcelles »: one question for the removal and the export, and the export
+    is of the new layer."""
+    project = Project(P1="Parcelles")
+    ran, asked, _session = turn_of(project, remove(["Parcelles"]), FILTER, export(["Parcelles"], "c2"),
+                                   change=lambda: project.layers.update(P2="Parcelles"))
+    assert asked == [[["P1"], ["P1"]], ["P2"]] and ran == [["P1"], ("export", ["P2"])]
+
+
+def test_the_yes_for_several_actions_holds_while_their_layers_are_there():
+    project = Project(P5="Parcelles", R="Relief")
+    ran, asked, _session = turn_of(project, FILTER, export(["Parcelles"]), remove(["Relief"], "c2"),
+                                   change=lambda: project.layers.update(P1="Parcelles"))
+    assert asked == [[["P5"], ["R"]]] and ran == [("export", ["P5"]), ["R"]]
 
 
 def test_layers_that_cannot_be_fixed_do_not_stop_the_call():
-    def broken(_tool, _arguments):
+    def broken(_tool, _arguments, _before):
         raise RuntimeError("deleted")
     answers, ran, _listener, _offered, _session, _transport = play(policy_of("act"), remove(["Relief"]), pin=broken)
     assert not answers[0].is_error and ran == [("remove_layers", {"layers": ["Relief"]})]
 
 
-def test_only_a_call_that_runs_has_its_layers_fixed():
-    names = Names(Parcelles="P1")
-    executor = ToolExecutor([TOOLS["remove_layers"]], {}, pin=names)
+def test_only_a_call_that_can_run_has_its_layers_fixed():
+    project = Project(P1="Parcelles", N="")
+    executor = ToolExecutor([TOOLS["remove_layers"], TOOLS["delete_features"]], {"delete_features": lambda arguments: {}},
+                            pin=project)
     broken = ToolCallPart("c", "remove_layers", {"layers": ["Parcelles"]}, parse_error="bad")
-    held = ToolCallPart("c", "delete_features", {"layer": "Parcelles"})
-    same = remove(["P9"])
-    assert executor.pinned(broken) is broken and executor.pinned(held) is held and names.read == []
+    unknown = ToolCallPart("c", "export_layers", {"layers": ["Parcelles"]})
+    # Its schema refuses a layer without a name: fixed first, the call emptied the one that has none.
+    unnamed = ToolCallPart("c", "delete_features", {"layer": "", "expression": "true"})
+    assert all(executor.pinned(call) is call for call in (broken, unknown, unnamed)) and project.read == []
+    assert "too short" in executor.execute(executor.pinned(unnamed)).content
+
+
+def test_the_names_stay_beside_the_ids():
+    """For the recipe, also once the arguments were typed or read again; and for the tool, once no layer has the name."""
+    project = Project(P1="Parcelles", P9="Autre")
+    executor = ToolExecutor([TOOLS["remove_layers"]], {}, pin=project)
+    same, names = remove(["P9"]), {"layers": ["Parcelles"]}
     fixed = executor.pinned(remove(["Parcelles"]))
-    assert executor.pinned(same) is same and fixed.arguments == {"layers": ["P1"]}
-    # The names stay beside the ids, for the recipe, also once the arguments were typed or fixed again.
-    names.names["P1"] = "P3"
-    assert fixed.written == executor.pinned(executor.typed(fixed)).written == {"layers": ["Parcelles"]}
+    assert executor.pinned(same) is same and same.written is None
+    assert fixed.arguments == {"layers": ["P1"]} and fixed.written == names
+    assert executor.pinned(executor.typed(fixed)) is fixed
+    project.layers = {"P2": "Parcelles"}
+    assert (executor.pinned(fixed).arguments, executor.pinned(fixed).written) == ({"layers": ["P2"]}, names)
+    project.layers = {}
+    assert (executor.pinned(fixed).arguments, executor.pinned(fixed).written) == (names, None)
+
+
+def test_the_export_of_a_combined_delivery_keeps_the_name_of_its_layer():
+    """The export runs on the layer the filter was put on; a recipe kept from it finds the layer by its name."""
+    calls = []
+
+    def run(call):
+        calls.append(call)
+        return ToolResultPart(call.call_id, json.dumps({"success": True, "layer_id": "P1", "layer_name": "Parcelles",
+                                                        "expression": "a = 1", "package": "x.zip"}))
+    filtered_zip("c", {"layer_name": "P1", "expression": "a = 1", "styles": "none", "subfolder": "out", "package_name": "x"}, run)
+    export_call = calls[1]
+    assert export_call.arguments["layers"] == ["P1"] and export_call.written == {**export_call.arguments, "layers": ["Parcelles"]}
+    # Another layer of that name, the first by its id: the delivery is still of the filtered one.
+    project = Project(P0="Parcelles", P1="Parcelles")
+    executor = ToolExecutor([TOOLS["export_layers"]], {}, pin=project)
+    assert executor.pinned(export_call) is export_call
 
 
 def test_a_yes_for_the_conversation_is_for_the_layer_not_for_its_name():
-    policy = policy_of("act")
-    delete = TOOLS["delete_features"]
-    names = {"Parcelles": "P1"}
-    executor = ToolExecutor([delete], {}, pin=lambda tool, arguments: {**arguments, "layer": names.get(
-        arguments["layer"], arguments["layer"])})
+    policy, project = policy_of("act"), Project(P1="Parcelles")
+    executor = ToolExecutor([TOOLS["delete_features"]], {}, pin=project)
     call = ToolCallPart("c", "delete_features", {"layer": "Parcelles", "expression": "a = 1"})
     first = executor.pinned(call)
     assert executor.verdict(first, policy) == ASK
     policy.grant(first.name, first.arguments)
     assert executor.verdict(executor.pinned(call), policy) == RUN
-    names["Parcelles"] = "P2"  # the first one removed, or renamed
+    project.layers = {"P1": "Parcelles 2023", "P2": "Parcelles"}
     assert executor.verdict(executor.pinned(call), policy) == ASK
 
 

@@ -162,13 +162,14 @@ class ToolExecutor:
 
     def __init__(self, tools: Sequence[ToolSpec], handlers: Mapping[str, Handler],
                  checks: Optional[Callable[[ToolCallPart], str]] = None,
-                 pin: Optional[Callable[[str, Dict[str, Any]], Dict[str, Any]]] = None) -> None:
+                 pin: Optional[Callable[[str, Dict[str, Any], Optional[Dict[str, Any]]], Dict[str, Any]]] = None) -> None:
         """``checks``: a function that says why a call is certain to fail ("" when it may work), read without changing
         anything: such a call is never asked about (the user would say yes to a failure), and ``execute`` answers the
         reason at once. It answers the same for the same call until the call ran (one reading, however many questions
         the engine asks about it).
 
-        ``pin``: ``(tool, arguments)`` to the arguments with the layers of the call fixed (``pinned``), or the same ones."""
+        ``pin``: ``(tool, arguments, fixed before)`` to the arguments with the layers of the call fixed (``pinned``), or the
+        same ones."""
         self._tools = {tool.name: tool for tool in tools}
         self._checks = checks
         self._pin = pin
@@ -226,16 +227,23 @@ class ToolExecutor:
         the question names, the one a yes was given for and the one the tool takes are then the same (2026-12-25: two
         layers of one name, or a layer that takes the name while the question waits).
 
-        Made when the call is asked about or runs, not before: a call of the same turn may rename the layer first, or add
-        the one it means."""
-        if self._pin is None or call.name not in self._tools or call.parse_error or not isinstance(call.arguments, dict):
+        Asked again of a call fixed before, when it runs: the same layer while it is there under that name, whatever other
+        layer has it too; else (a call before it removed or renamed it) the one that has the name now. A call its schema
+        refuses is left as it is, to be refused."""
+        tool = self._tools.get(call.name)
+        if self._pin is None or tool is None or call.parse_error or not isinstance(call.arguments, dict):
             return call
+        names = call.written or call.arguments
         try:
-            arguments = self._pin(call.name, call.arguments)
+            if call.written is None and _problems(call, tool):
+                return call
+            arguments = self._pin(call.name, names, call.arguments if call.written else None)
         except Exception:  # the names of the model then: the tool takes the layer it finds
             logger.exception("Agent tool %s: its layers could not be fixed", call.name)
             return call
-        return call if arguments is call.arguments else replace(call, arguments=arguments, written=call.written or call.arguments)
+        if arguments == call.arguments:
+            return call
+        return replace(call, arguments=arguments, written=None if arguments is names else names)
 
     def hold(self, names) -> None:
         """Tools offered later, with the skill of their task: a call of one says so instead of "unknown". ``names``

@@ -195,6 +195,17 @@ def test_the_layers_a_call_removes_empties_or_writes_are_fixed(project, layer_na
     assert layer_names.pinned({"layers": ["Parcelles"], "raster_format": "COG"}, "export_layers")["layers"] == [TWIN]
 
 
+def test_a_layer_fixed_before_is_kept_while_it_has_the_name(project, layer_names):
+    held = project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024"), RELIEF: ("Relief", "")})
+    names, before = {"layers": ["Parcelles", "Relief"]}, {"layers": [TWIN, RELIEF]}
+    assert layer_names.pinned(names, "remove_layers")["layers"] == [PARCELS, RELIEF]
+    assert layer_names.pinned(names, "remove_layers", before) == before
+    held.layers[TWIN].shown_name = "Parcelles 2024"
+    assert layer_names.pinned(names, "remove_layers", before)["layers"] == [PARCELS, RELIEF]
+    del held.layers[PARCELS], held.layers[RELIEF]
+    assert layer_names.pinned(names, "remove_layers", before) is names
+
+
 @pytest.mark.parametrize("name, arguments", [
     ("apply_filter", {"layer_name": "Parcelles"}), ("rename_layer", {"layer": "Parcelles", "name": "x"}),
     ("remove_layers", {"layers": [PARCELS]}), ("remove_layers", {"layers": ["gone"]}), ("remove_layers", {"layers": 5}),
@@ -297,7 +308,7 @@ def _catalogue(*names):
 
 def test_the_steps_a_recipe_asks_together_run_on_the_layers_of_the_question(ctrl_module, controller, project, logged,  # noqa: F811
                                                                             monkeypatch):
-    """The first « Parcelles » once removed, the second took its name in the next step."""
+    """The first « Parcelles » once removed, the second has its name in the next step: the yes was not for it."""
     held = project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024")})
     ran, asked = [], []
 
@@ -314,10 +325,30 @@ def test_the_steps_a_recipe_asks_together_run_on_the_layers_of_the_question(ctrl
         {"tool": "remove_layers", "arguments": {"layers": ["Parcelles"]}, "label": "one"},
         {"tool": "export_layers", "arguments": {"layers": ["Parcelles"]}, "label": "two"}]}]
     controller.run_recipe("r1")
-    [question] = asked
+    [question, again] = asked
     assert "Layers removed: Parcelles (2023)" in question and "Export of Parcelles (2023)" in question
-    assert "2024" not in question
-    assert ran == [("remove", [PARCELS]), ("export", [PARCELS])] and list(held.layers) == [TWIN]
+    assert "2024" not in question and "Parcelles" in again and "remove" not in again
+    assert ran == [("remove", [PARCELS]), ("export", [TWIN])] and list(held.layers) == [TWIN]
+
+
+def test_the_steps_asked_together_keep_the_layer_of_the_list(ctrl_module, controller, project, logged, monkeypatch):  # noqa: F811
+    """A step that gives the name to another layer, without the recipe saying so, before the step of the list."""
+    held = project({TWIN: ("Parcelles", ""), RELIEF: ("Relief", "")})
+    ran, asked = [], []
+
+    def remove(arguments):
+        ran.append(("remove", arguments["layers"]))
+        held.layers = {PARCELS: Layer(PARCELS, "Parcelles"), TWIN: held.layers[TWIN]}
+        return {"done": ["Relief"]}
+    monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: (
+        _catalogue("remove_layers", "export_layers"),
+        {"remove_layers": remove, "export_layers": lambda arguments: ran.append(("export", arguments["layers"])) or {}}, []))
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
+        {"tool": "remove_layers", "arguments": {"layers": ["Relief"]}, "label": "one"},
+        {"tool": "export_layers", "arguments": {"layers": ["Parcelles"]}, "label": "two"}]}]
+    controller.run_recipe("r1")
+    assert len(asked) == 1 and ran == [("remove", [RELIEF]), ("export", [TWIN])]
 
 
 @pytest.fixture

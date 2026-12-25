@@ -52,7 +52,7 @@ class ToolCallPart:
     """A tool the model asks to run. ``parse_error`` is set when its arguments were not valid JSON.
 
     ``written``: the arguments with the names of the layers, when ``arguments`` has their ids (``ToolExecutor.pinned``): what
-    a recipe keeps, to find the layer of that name another day."""
+    a recipe keeps, to find the layer of that name another day. Never empty when it is there."""
 
     call_id: str
     name: str
