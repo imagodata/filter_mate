@@ -131,6 +131,8 @@ def build(check=False):
     for lang in ('en', 'fr'):
         file = ROOT / LANGUAGES[lang][1]
         write(file, update_languages(file.read_text(encoding='utf-8'), lang))
+    # teams.html, equipes.fr.html and the legal pages join this list once their draft mark is lifted
+    # (scripts/site_release_check.py).
     urls = [filename for _, filename in LANGUAGES.values()] + ['guide.html', 'guide.fr.html', 'stories.html', 'stories.fr.html', 'roadmap.html', 'roadmap.fr.html',
                                                                  'cloud.html', 'cloud.fr.html', 'feedback.html', 'feedback.fr.html']
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
