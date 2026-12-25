@@ -77,11 +77,11 @@ class SectionsArea(QScrollArea):
 
     def focusNextPrevChild(self, onward: bool) -> bool:  # noqa: N802 - Qt name
         """What Tab reaches is brought in view. Not the field Qt gives the keyboard to when the one that had it is
-        hidden, its section folded: the page would leave what the user clicked."""
+        hidden, its section folded, or disabled: the page would leave what the user clicked."""
         bar, held = self.verticalScrollBar(), QApplication.focusWidget()
-        at, hidden = bar.value(), held is not None and not held.isVisible()
+        at, gone = bar.value(), held is not None and not (held.isVisible() and held.isEnabled())
         done = super().focusNextPrevChild(onward)
-        if hidden:
+        if gone:
             bar.setValue(at)
         return done
 
@@ -120,6 +120,10 @@ class StackedHeaders(QObject):
         self._grown.setSingleShot(True)
         self._grown.setInterval(0)
         self._grown.timeout.connect(self._give_more)
+        self._later = QTimer(self)  # asked again once the button of the mouse is let go
+        self._later.setSingleShot(True)
+        self._later.setInterval(200)
+        self._later.timeout.connect(self._give_more)
         self._seen = QTimer(self)  # once the page no longer scrolls
         self._seen.setSingleShot(True)
         self._seen.setInterval(150)
@@ -163,14 +167,17 @@ class StackedHeaders(QObject):
             layout.insertWidget(at, splitter, stretch)
             self._sections.top.removeEventFilter(self)
             self._follow_pages()
-            for timer in (self._again, self._shower, self._seen, self._grown):
+            for timer in (self._again, self._shower, self._seen, self._grown, self._later):
                 timer.stop()
             self._area, self._asked, self._wanted, self._given = None, None, None, {}
             now.hide()
             now.deleteLater()
         splitter.show()
         if focus is not None:  # Qt takes the keyboard from what changes parent
-            focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            try:
+                focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            except RuntimeError:  # the editor of the setting just chosen, gone meanwhile
+                pass
 
     def scrolls(self) -> bool:
         """The two stacks need more than the dock has: each is at its least."""
@@ -193,11 +200,15 @@ class StackedHeaders(QObject):
     def _give_more(self) -> None:
         """A section open while the page scrolls shows more than when it opened (its values are read, a group of it is
         unfolded): it gets that height, up to its share. One that shows less keeps its own until another opens: what
-        is under the pointer, below, would move."""
+        is under the pointer, below, would move. Nothing moves under a button held, nor in a session of the layout."""
         try:
-            if self._area is not None and self.scrolls() and any(
-                    self._whole(key, self._most()) > high for key, high in self._given.items()):
-                self._again.start()
+            if self._area is None or not self.scrolls() or self._sections.room._frozen():
+                return
+            if any(self._whole(key, self._most()) > high for key, high in self._given.items()):
+                if QApplication.mouseButtons() != Qt.MouseButton.NoButton:
+                    self._later.start()
+                else:
+                    self._again.start()
         except RuntimeError:  # the dock went away
             pass
 
@@ -234,12 +245,15 @@ class StackedHeaders(QObject):
         they make (``high`` gives its height) fits in the dock, else what they show, up to half of the dock."""
         least = (PAGE_LEAST if above else 0, PAGE_LEAST if below else 0)
         room = self._area.viewport().height() if self._area is not None else 0
-        self._given = {}
+        given, self._given = self._given, {}
         if self._area is None or high(*least) <= room:
             return least
-        shown = self._whole(above, self._most()), self._whole(below, self._most())
+        most = self._most()
+        if set(given) != {key for key in (above, below) if key}:
+            given = {}  # another section opened, or one was folded: each as high as what it shows now
+        shown = [max(self._whole(key, most), min(most, given.get(key, 0))) if key else 0 for key in (above, below)]
         self._given = {key: height for key, height in zip((above, below), shown) if key}
-        return shown
+        return shown[0], shown[1]
 
     def _most(self) -> int:
         """The height a section open gets at the most while the page scrolls."""

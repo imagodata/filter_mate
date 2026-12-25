@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """The headers stacked with many panels of widgets (ui/layout/stacked_headers.py), on the real sections of a minimal
 dock: no title over another, one page that scrolls, and the dock as it was with the other lists of sections."""
+import importlib
 import types
 
 import pytest
@@ -448,7 +449,7 @@ def test_a_section_gone_to_its_own_panel_before_it_is_shown_is_left_alone(many, 
     panel.deleteLater()
 
 
-def test_a_panel_whose_values_come_after_it_opened_gets_their_height(many):
+def test_a_panel_whose_values_come_after_it_opened_gets_their_height(many, monkeypatch):
     """Opened with nothing read yet, it stayed as low as an empty one until something else opened."""
     many.fill()
     high = {"module_x1": 60, "module_x4": 60}
@@ -468,10 +469,33 @@ def test_a_panel_whose_values_come_after_it_opened_gets_their_height(many):
         many.settle()
     given = seen()
     assert given[0] >= 235 and given[1] >= 225 and not over_another(many.sections)
-    high["module_x4"] = 90  # less: what is under the pointer stays where it is
-    QtWidgets.QApplication.postEvent(many.sections._pages["module_x4"], QtCore.QEvent(QtCore.QEvent.Type.LayoutRequest))
-    many.settle()
+
+    def again(key, height):
+        high[key] = height
+        QtWidgets.QApplication.postEvent(many.sections._pages[key], QtCore.QEvent(QtCore.QEvent.Type.LayoutRequest))
+        many.settle()
+
+    again("module_x4", 90)  # less: what is under the pointer stays where it is
     assert seen() == given
+    again("module_x1", 280)  # nor when the other one asks for more
+    assert seen()[0] >= 275 and seen()[1] == given[1]
+    monkeypatch.setattr(many.sections.room, "_frozen", lambda: True)  # a session of the layout, a widget dragged
+    again("module_x4", 290)
+    assert seen()[1] == given[1]
+    monkeypatch.setattr(many.sections.room, "_frozen", lambda: False)
+    held = [QtCore.Qt.MouseButton.LeftButton]
+    app = importlib.import_module(type(many.sections.scrolled).__module__).QApplication
+    monkeypatch.setattr(app, "mouseButtons", lambda: held[0])
+    again("module_x4", 290)
+    assert seen()[1] == given[1] and many.sections.scrolled._later.isActive()
+    held[0] = QtCore.Qt.MouseButton.NoButton
+    many.sections.scrolled._give_more()
+    many.settle()
+    assert seen()[1] >= 285 and not over_another(many.sections)
+    high["module_x4"] = 90
+    many.sections.open_section("module_x3")  # another one opens above: what is below shows what it holds now
+    many.settle()
+    assert many.sections._pages["module_x4"].parentWidget().height() < 190 or many.sections.bottom_key() != "module_x4"
     many.sections.set_headers("rails")
     many.settle()
     assert many.sections.scrolled._followed == () and not many.sections.scrolled._given
@@ -497,17 +521,22 @@ def test_a_section_folded_while_its_field_has_the_keyboard_does_not_move_the_pag
         pytest.skip("no window has the keyboard here")
     bar.setValue(bar.maximum())
     before = bar.value()
-    many.sections._pages["module_x10"].hide()
-    assert QtWidgets.QApplication.focusWidget() is not fields["module_x10"]
-    assert bar.value() == before > 0
-    many.sections._pages["module_x10"].show()
-    fields["module_x1"].setFocus()  # Tab still brings in view what it reaches
-    bar.setValue(bar.maximum())
-    area_of(many.sections).focusNextPrevChild(True)
-    reached = QtWidgets.QApplication.focusWidget()
-    if reached is not None and many.splitter.isAncestorOf(reached):
-        top = reached.mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
-        assert bar.value() <= top + reached.height() and top <= bar.value() + area_of(many.sections).viewport().height()
+    for lost, back in ((lambda page, _field: page.hide(), lambda page, _field: page.show()),
+                       (lambda _page, field: field.setEnabled(False), lambda _page, field: field.setEnabled(True))):
+        lost(many.sections._pages["module_x10"], fields["module_x10"])
+        assert QtWidgets.QApplication.focusWidget() is not fields["module_x10"]
+        assert bar.value() == before > 0
+        back(many.sections._pages["module_x10"], fields["module_x10"])
+        fields["module_x10"].setFocus()
+        many.settle()
+        bar.setValue(before)
+    order = QtWidgets.QWidget.setTabOrder
+    order(fields["module_x10"], fields["module_x1"])  # Tab still brings in view what it reaches
+    pointer = importlib.import_module(QtCore.__name__.partition(".")[0] + ".QtTest").QTest
+    pointer.keyClick(fields["module_x10"], QtCore.Qt.Key.Key_Tab)
+    assert QtWidgets.QApplication.focusWidget() is fields["module_x1"]
+    top = fields["module_x1"].mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
+    assert bar.value() <= top < bar.value() + area_of(many.sections).viewport().height() and bar.value() < before
 
 
 def test_two_panels_of_the_same_name_have_each_its_title(many):
