@@ -201,22 +201,23 @@ def still_holds(link: Link, project: Any = None) -> bool:
     from ..qgis.feature_count import count_up_to
     project = QgsProject.instance() if project is None else project
 
-    def read(layer_id: str, name: str) -> Optional[Tuple[int, List[Any]]]:
+    def read(layer_id: str, name: str) -> Optional[Tuple[Any, List[Any]]]:
         layer = project.mapLayer(layer_id)
         index = layer.fields().lookupField(name) if layer is not None and _readable(layer) else -1
-        return (count_up_to(layer, MOST_VALUES), list(layer.uniqueValues(index, MOST_VALUES + 1))) if index >= 0 else None
+        return (layer, list(layer.uniqueValues(index, MOST_VALUES + 1))) if index >= 0 else None
 
     def known(values: Sequence[Any]) -> Set[str]:
         return {str(value) for value in values if value is not None and str(value) != "NULL"}
+    held = False
     try:
         parent, child = read(link.parent, link.parent_field), read(link.child, link.child_field)
+        if parent is not None and child is not None:
+            (layer, keys), values = parent, known(child[1])
+            held = (max(len(keys), len(child[1])) <= MOST_VALUES  # past it, they were not read to their end
+                    and len(known(keys)) == len(keys) and len(values) > 1 and values <= known(keys)
+                    and count_up_to(layer, MOST_VALUES, exact=True) == len(keys))
     except RuntimeError:  # deleted meanwhile
-        parent = child = None
-    held = False
-    if parent is not None and child is not None:
-        (count, keys), values = parent, known(child[1])
-        held = (len(known(keys)) == len(keys) == count <= MOST_VALUES  # past it, neither was read to its end
-                and len(child[1]) <= MOST_VALUES and len(values) > 1 and values <= known(keys))
+        held = False
     if not held:
         for key in [key for key in _GUESSED if any(state[0] in (link.parent, link.child) for state in key)]:
             del _GUESSED[key]

@@ -4831,7 +4831,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 if f.hasGeometry() and not f.geometry().isEmpty():
                     extent = f.geometry().boundingBox() if extent.isEmpty() else extent.combineExtentWith(f.geometry().boundingBox()) or extent
                     count += 1
-                    if count >= MAX_FEATURES: break
+                    if count > MAX_FEATURES: return layer.extent()  # PostgreSQL guessed fewer than there are
             return layer.extent() if extent.isEmpty() else extent
         except (RuntimeError, AttributeError, TypeError):
             from .adapters.qgis.source_capability_probe import counts_cheaply
@@ -5545,11 +5545,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if not ASYNC_EXPRESSION_AVAILABLE or not self._expression_manager or not self.current_layer or not custom_expression:
             return False
         # 2026-10-17: a web service is not counted on the main thread, and an
-        # unknown count (-1) is a large layer: both go async.
-        from .adapters.qgis.feature_count import count_up_to
-        from .adapters.qgis.source_capability_probe import counts_cheaply
-        layer, most = self.current_layer, self._async_expression_threshold
-        return not counts_cheaply(layer) or not 0 <= count_up_to(layer, most, 0) <= most
+        # unknown count (None / -1) is a large layer: both go async.
+        from .adapters.qgis.source_capability_probe import feature_count_or_none
+        count = feature_count_or_none(self.current_layer)
+        return count is None or count < 0 or count > self._async_expression_threshold
 
     def exploring_link_widgets(self, expression=None, change_source=None):
         """v4.0 S18: → ExploringController."""

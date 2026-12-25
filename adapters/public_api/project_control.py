@@ -471,11 +471,14 @@ def _bounds_in_degrees(layers: Optional[List[str]] = None) -> Tuple[List[float],
                     subset or _spans_antimeridian(box)):
                 # The span of the features kept with a filter, and part by part across the antimeridian.
                 # Otherwise the extent does: reading 20,000 features cost 4.8 s a layer (audit of 2026-11-24).
-                request = QgsFeatureRequest().setNoAttributes().setLimit(MAX_FEATURES_READ)
+                request, read = QgsFeatureRequest().setNoAttributes().setLimit(MAX_FEATURES_READ + 1), 0
                 for feature in layer.getFeatures(request):
+                    read += 1
                     if feature.hasGeometry():
                         for part in feature.geometry().constParts():
                             add(transform.transformBoundingBox(part.boundingBox()))
+                if read > MAX_FEATURES_READ:  # PostgreSQL guessed fewer than there are: those read are not all
+                    add(box)
             else:
                 add(box)
         except Exception:  # nosec B112 - a layer or a feature that cannot be transformed counts for nothing

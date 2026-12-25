@@ -929,12 +929,14 @@ l'archive validée, fusionnées au fur et à mesure.
   devine (125 pour les 168 099 entités d'une vue). `feature_count.count_up_to(couche, limite)` lit les identifiants
   jusqu'à la limite plus un, pour une vue, un filtre, une table jamais analysée ou qui a grandi depuis ; une table dont
   `reltuples` dépasse déjà la limite n'est pas lue. Il garde les lectures du fil de l'interface que rien d'autre ne
-  borne : les classes graduées, la source de l'agent gardée en mémoire, la copie en mémoire de la marge, l'expression
-  d'EXPLORING qui lit sa couche, l'évaluation en tâche de fond du dock, le guide de `segment_objects`, un lien deviné
+  borne : les classes graduées, la source de l'agent gardée en mémoire, la copie en mémoire de la marge, la sélection
+  (« Select ») d'une expression d'EXPLORING qui lit toute sa couche, le guide de `segment_objects`, un lien deviné
   relu avant d'être écrit. La liste par nom d'un filtre spatial et les valeurs d'un lien deviné bornent leur lecture
-  elle-même (`setLimit`, `uniqueValues`). Une supposition trop haute ne refuse plus un filtre qui garde peu, et la source
-  de l'agent, la copie de la marge et le guide ne prennent plus un GeoPackage filtré pour sa table entière. Les nombres
-  dits sans lire la couche (info-bulle du badge du moteur, historique) passent par `feature_count.told_count` : « ≈ »
+  elle-même (`setLimit`, `uniqueValues`). Une supposition trop haute n'y refuse plus un filtre qui garde peu, et la source
+  de l'agent, la copie de la marge et le guide ne prennent plus un GeoPackage filtré pour sa table entière (compté en
+  une seconde au plus, et seulement quand sa table dépasse la limite). L'emprise d'une couche filtrée
+  (`get_filtered_layer_extent`) et celle des projections de l'agent (`_bounds_in_degrees`) sont celles de la couche quand
+  il y a plus d'entités qu'elles n'en lisent. Les nombres dits sans lire la couche (info-bulle du badge du moteur, historique) passent par `feature_count.told_count` : « ≈ »
   pour une table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
   compte s'est arrêté à la limite. Onze contrôles de plus au banc `check_pg_estimated_count`. Aucune chaîne nouvelle,
   aucune description d'outil changée.
@@ -1049,7 +1051,14 @@ Suites encore à faire :
   (`choice_selection.too_many`, 300 000) se fie encore à la supposition, car compter coûterait à chaque nouveau filtre
   plus que la sélection, que PostgreSQL fait en général lui-même ; le filtre natif qui évalue une expression dans QGIS
   (`native_filter_translation`, un million) le fait dans une tâche, qui s'arrête ; l'avertissement des cibles lentes
-  (`_slow_targets`) peut manquer pour une vue.
+  (`_slow_targets`) peut manquer pour une vue ; Zoom et Filtrer d'une expression d'EXPLORING lisent toutes les entités
+  qu'elle garde sur le fil de l'interface, quel que soit le format (`exploring_custom_selection`, `features_matching`),
+  comme un nom tapé dans la liste d'une très grande couche (`matching_features`) : aucune limite n'y était, en mettre une
+  est un choix à faire ; `should_use_async_expression`, écrite pour cela, n'est jamais atteinte (aucun appel ne passe
+  `custom_expression`) ; une lecture qui échoue côté serveur ne rend aucune entité, sans erreur, et compte donc 0 : la
+  lecture qui suit n'en rend pas non plus ; la preuve d'une clé (`_keys`, `_facts`, `key_of`) se fie à la supposition,
+  mais sa lecture est bornée et ne sert qu'à une couche sans clé déclarée ; un graphique, une liste ou des statistiques
+  refusent encore une vue sans filtre devinée trop haut (`features_to_read`), leurs lectures étant bornées.
 - relevés par les relectures de la #181, relus un à un le 25/12/2026 (la #208 fait le chiffre des panneaux) et
   **laissés pour ces raisons** : un `Estimate` posé seul dans une liste, sans clé, n'est pas marqué (aucun outil n'en
   rend) ; le zip filtré (`filtered_zip`) ne reprend que le compte fait après le filtre, lu sur le serveur ou absent,

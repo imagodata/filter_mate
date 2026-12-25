@@ -160,7 +160,7 @@ def _guide_count(guide, selected: bool, limit: int) -> int:
     if capability is not None and capability.is_remote_service:
         return -1
     from ..qgis.feature_count import count_up_to
-    return max(int(count_up_to(guide, limit)), -1)
+    return max(int(count_up_to(guide, limit, exact=True)), -1)  # what is drawn is compared with it
 
 
 def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, limit: int = DEFAULT_GUIDE_FEATURES,

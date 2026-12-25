@@ -441,18 +441,24 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
     return count if isinstance(count, int) else -1
 
 
-def count_up_to(layer: Any, most: int, budget: Optional[float] = None) -> int:
-    """How many features reading ``layer`` goes through, for a reading of the main thread that only this count keeps
-    under ``most``: ``features_to_read``, but never the guess of the planner of PostgreSQL.
+def count_up_to(layer: Any, most: int, budget: Optional[float] = None, exact: bool = False) -> int:
+    """Whether reading ``layer`` goes through more than ``most`` features, for a reading of the main thread that only
+    this count keeps under that limit: a number over ``most`` when it does, -1 when it is not known.
+
+    ``layer.featureCount()`` when it is within ``most``: never under the real count, but what PostgreSQL only guesses.
+    Over it, ``features_to_read``: that of a filtered GeoPackage can be the count of its whole table. ``exact``: the
+    number itself serves, a filtered GeoPackage is counted within ``most`` too (``budget``, as for the rest of it).
 
     That guess was 125 for the 168 099 features of a view: a limit let them all through (25/12/2026). What PostgreSQL
     only estimates (``estimated_count``) is counted by its ids, as far as ``most`` + 1, which says « more than
-    ``most`` »; but a table whose ``reltuples`` is over ``most`` already, whose ``Estimate`` is given. The wait for
-    the first id is not bounded, as that of the reading that follows. -1 when it is not known.
+    ``most`` »; but a table whose ``reltuples`` is over ``most`` already, whose ``Estimate`` is given. ``budget`` does
+    not cut that count, and the wait for its first id is not bounded: the reading that follows is longer. A server lost
+    meanwhile gives no feature, 0 here as for that reading.
     """
-    if not estimated_count(layer):
-        return features_to_read(layer, budget)
     try:
+        if not estimated_count(layer):
+            count = -1 if exact else layer.featureCount()
+            return count if isinstance(count, int) and 0 <= count <= most else features_to_read(layer, budget)
         told = None if (layer.subsetString() or '').strip() else exact_feature_count(layer)
         if told is not None and told > most:
             return told
@@ -464,10 +470,11 @@ def count_up_to(layer: Any, most: int, budget: Optional[float] = None) -> int:
 def told_count(layer: Any) -> Optional[int]:
     """The number of features to say of ``layer`` where it is not read for it (a tooltip, the history): that of its
     provider, an ``Estimate`` for the ``reltuples`` of PostgreSQL. None when it is the guess of its planner (a filter,
-    a view), or when a GeoPackage may leave its filter out and nothing counted it for its file as it is."""
+    a view), or when a GeoPackage may leave its filter out and nothing counted it for its file as it is. A large
+    GeoPackage table without a filter is not counted either (``_whole_table``): what QGIS says of it."""
     try:
         if not (layer.subsetString() or '').strip():
-            return exact_feature_count(layer)
+            return exact_feature_count(layer) if estimated_count(layer) else _known(layer.featureCount())
         if estimated_count(layer):
             return None
         if _is_geopackage(layer) and not read_by_qgis(layer):

@@ -6,10 +6,13 @@ All notable changes to FilterMate will be documented in this file.
 
 - A limit on what is read at once no longer trusts what PostgreSQL guesses of a table or a view opened with estimated
   metadata: a view told to hold 125 features could have its 168 099 read in the window of QGIS, which froze. Graduated
-  classes, a source the agent reads, « Write the choice to a new layer », the choice by an expression of EXPLORING, the
-  previous and next features of a spatial filter, the links guessed on the map of the relations and the objects SAM
-  draws from a layer count the features themselves, as far as their limit. A filter whose number was guessed too high is
-  no longer refused either, nor a filtered GeoPackage of a large table taken for the whole table.
+  classes, a source the agent reads, « Write the choice to a new layer », the features « Select » shows for an
+  expression of EXPLORING that reads its whole layer, the previous and next features of a spatial filter, the links
+  guessed on the map of the relations and the objects SAM draws from a layer count the features themselves, as far as
+  their limit. A filter whose number was guessed too high is no longer refused there either; nor is a filtered
+  GeoPackage taken for its whole table by the source of the agent, the new layer and the objects of SAM.
+- The zoom to a filtered view of PostgreSQL, and the projection the agent proposes for it, no longer stop at its first
+  features when PostgreSQL guessed fewer than there are.
 - The tooltip of the badge of the engine and the history say « ≈ » before what PostgreSQL estimates of a table, and no
   number (« ? » in the tooltip) for what it only guesses, nor for a filtered GeoPackage nothing counted yet.
 - A figure of a panel says « ≈ 300 000 » when it shows what PostgreSQL only estimates of a table opened with estimated

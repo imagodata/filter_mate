@@ -133,18 +133,7 @@ def test_async_expression_for_remote_and_uncounted_layers(provider, source, coun
     layer = _Layer(provider, source, count=count)
     dock = types.SimpleNamespace(_expression_manager=object(), current_layer=layer, _async_expression_threshold=10000)
     assert method(dock, '"nom" = 1') is expected
-    assert bool(layer.counted) is (provider != "WFS")
-
-
-@pytest.mark.parametrize("held, expected", [(20000, True), (900, False)])
-def test_async_expression_does_not_trust_the_guess_of_postgresql(monkeypatch, held, expected):
-    method, layer = _dock_method("should_use_async_expression"), _Layer(*PG_ESTIMATED, count=125)
-    counts, asked = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count"), []
-    request = types.SimpleNamespace(setLimit=lambda limit: asked.append(limit) or limit)
-    monkeypatch.setattr(counts, "_ids_only", lambda: request)
-    layer.subsetString, layer.getFeatures = lambda: '"id" > 3', lambda limit: iter(range(min(held, limit)))
-    dock = types.SimpleNamespace(_expression_manager=object(), current_layer=layer, _async_expression_threshold=10000)
-    assert method(dock, '"nom" = 1') is expected and asked == [10001]
+    assert layer.counted == (0 if provider == "WFS" else 1)
 
 
 def test_filtered_extent_of_a_web_service_is_not_scanned():
@@ -157,6 +146,31 @@ def test_filtered_extent_of_a_web_service_is_not_scanned():
     assert method(dock, layer) is None
     assert pending == [layer]
     assert layer.counted == 0
+
+
+@pytest.mark.parametrize("held, whole", [(10_001, True), (10_000, False)])
+def test_the_extent_of_a_view_guessed_small_is_not_that_of_its_first_features(held, whole):
+    """125 told by the planner of PostgreSQL: the zoom went to the first 10 000 features read (review of #207)."""
+    method, layer = _dock_method("get_filtered_layer_extent"), _Layer(*PG_ESTIMATED, count=125)
+
+    class Box:
+        def __init__(self, empty=True):
+            self.empty = empty
+
+        def isEmpty(self):  # noqa: N802 - QGIS name
+            return self.empty
+
+        def combineExtentWith(self, _other):  # noqa: N802 - QGIS name
+            return None
+    method.__globals__.update(QgsRectangle=Box, QgsFeatureRequest=lambda: types.SimpleNamespace(
+        setNoAttributes=lambda: None))
+    box = Box(empty=False)
+    geometry = types.SimpleNamespace(isEmpty=lambda: False, boundingBox=lambda: box)
+    feature = types.SimpleNamespace(hasGeometry=lambda: True, geometry=lambda: geometry)
+    layer.updateExtents, layer.extent = lambda: None, lambda: "the layer"
+    layer.getFeatures = lambda _request: iter([feature] * held)
+    found = method(types.SimpleNamespace(), layer)
+    assert found == "the layer" if whole else found is box
 
 
 def test_layer_refresh_uses_the_real_gdal_error_handler():

@@ -1318,3 +1318,49 @@ def test_filter_of_a_panel_writes_either_end_of_two_links_in_one_condition(monke
     assert left == {}
     monkeypatch.setattr(panel_facets, "most_keys", lambda _layer: 2)  # three keys in all: one too many
     assert facets.links_of("m1") == ([], {"Cables": panel_facets.TOO_MANY_KEYS})
+
+
+@pytest.mark.parametrize("held, selected", [(2001, []), (2000, [1, 2]), (-1, [])])
+def test_an_expression_that_reads_its_layer_is_not_run_on_more_features_than_the_limit(monkeypatch, held, selected):
+    """``sum("n") > 3`` reads the whole layer, on the main thread: its features are counted as far as the limit, not
+    taken from QGIS (125 told by the planner of PostgreSQL for a view of 168 099)."""
+    def module(name, **content):
+        found = types.ModuleType(_PKG + "." + name)
+        found.__path__ = []
+        found.__dict__.update(content)
+        monkeypatch.setitem(sys.modules, found.__name__, found)
+
+    class Layer:
+        def isValid(self):  # noqa: N802 - QGIS name
+            return True
+
+        def featureCount(self):  # noqa: N802 - QGIS name
+            return 125
+
+        def getFeatures(self, _request):  # noqa: N802 - QGIS name
+            read.append(held)
+            return [types.SimpleNamespace(id=lambda number=number: number) for number in (1, 2)]
+
+    read, asked, chosen, layer = [], [], [], Layer()
+    core = sys.modules["qgis.core"]
+    monkeypatch.setattr(core, "QgsVectorLayer", Layer, raising=False)
+    monkeypatch.setattr(core, "QgsExpression", lambda text: types.SimpleNamespace(hasParserError=lambda: False),
+                        raising=False)
+    monkeypatch.setattr(core, "QgsFeatureRequest", lambda: types.SimpleNamespace(setFilterExpression=lambda text: text),
+                        raising=False)
+    module("adapters")
+    module("adapters.backends")
+    module("adapters.qgis")
+    module("adapters.backends.source_refusal", with_layer_context=lambda request, _layer: request)
+    module("adapters.qgis.async_query", submit_query=None)
+    module("adapters.qgis.source_capability_probe", counts_cheaply=lambda _layer: True)
+    module("adapters.qgis.feature_count", count_up_to=lambda _layer, most, budget: asked.append((most, budget)) or held)
+    module("adapters.qgis.target_matches", MOST_CHOSEN=2000, read_request=lambda _layer, _text: None)
+    monkeypatch.setattr(modes, "select_quietly", lambda _layer, ids: chosen.append(ids))
+    dock = types.SimpleNamespace(current_layer=layer, current_exploring_groupbox="custom_selection", **{
+        native_duo.SELECT: types.SimpleNamespace(isChecked=lambda: True),
+        native_duo.FIELDS["custom_selection"]: types.SimpleNamespace(expression=lambda: 'sum("n") > 3')})
+    duo = types.SimpleNamespace(cards=True, _dock=dock, selects=lambda: True,
+                                choice=types.SimpleNamespace(_covered=lambda: False))
+    native_duo.NativeDuo.follow_expression(duo)
+    assert chosen == [selected] and asked == [(2000, 0)] and bool(read) is bool(selected)
