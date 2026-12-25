@@ -15,6 +15,7 @@ from .segments import Segments
 
 BARS, GAP, AIR = 42, 2, 4  # px: the height of the bars, between two of them, above the names under them
 EVERY = "all"
+BETWEEN, CLOSE = 6, 3  # px on each side of what stands between the two days: « until », or a dash
 
 
 def said_day(text: Any) -> str:
@@ -171,6 +172,10 @@ class DayEdit(QDateEdit):
         if calendar is not None:
             calendar.installEventFilter(self)
 
+    def needs(self) -> int:
+        """The width that shows a day whole, its year too, beside the arrow of the calendar."""
+        return self.sizeHint().width() + 4  # its line keeps 2 px on each side of the text, that Qt leaves out
+
     def day(self) -> Optional[str]:
         """The day shown; None for none."""
         return None if self.date() == self.NONE else self.date().toString(Qt.DateFormat.ISODate)
@@ -209,8 +214,8 @@ class PeriodControl(RowControl):
         self.bars_view = DateBars(self)
         column.addWidget(self.presets)
         column.addWidget(self.bars_view)
-        days = QHBoxLayout()
-        days.setSpacing(6)
+        days = self.days = QHBoxLayout()
+        days.setSpacing(BETWEEN)
         self.first, self.last = DayEdit(self), DayEdit(self)
         self.first.setObjectName("dateEdit_period_first")
         self.last.setObjectName("dateEdit_period_last")
@@ -231,6 +236,24 @@ class PeriodControl(RowControl):
         self.first.dateChanged.connect(lambda _day: self._typed(self.first))
         self.last.dateChanged.connect(lambda _day: self._typed(self.last))
         self._show()
+
+    def _fit_days(self) -> None:
+        """« until » between the two days while it leaves them their width; else a dash, closer to them: in the third
+        of a panels window of 1 140 px the last day read « 11 Dec 202 » (25/12/2026)."""
+        word = _tr("until")
+        room = self.width() - self.first.needs() - self.last.needs()
+        short = self.until.fontMetrics().horizontalAdvance(word) + 2 * BETWEEN > room
+        self.until.setText("–" if short else word)
+        self.days.setSpacing(CLOSE if short else BETWEEN)
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._fit_days()
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange) and hasattr(self, "days"):
+            self._fit_days()
 
     def set_dates(self, dates: Any) -> None:
         """What the other choices leave (``adapters/modules/facets.py:Dates``); None for a field without a date."""

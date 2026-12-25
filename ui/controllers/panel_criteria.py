@@ -240,7 +240,7 @@ class PanelCriteria:
         if not wanted:
             return counted
         mine, holders = owners if owners is not None else self._read_owners(keys, wanted)
-        return [layer._replace(by=", ".join(name for _who, name in holders[layer.layer_id]),
+        return [layer._replace(by=tuple(name for _who, name in holders[layer.layer_id]),
                                also=layer.layer_id in mine)
                 if holders.get(layer.layer_id) else layer for layer in counted]
 

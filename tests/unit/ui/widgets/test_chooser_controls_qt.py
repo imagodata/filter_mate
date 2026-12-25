@@ -414,6 +414,30 @@ def test_a_click_on_the_bars_takes_the_one_under_it():
     assert control.grab().width() > 0  # drawn
 
 
+def test_the_two_days_are_shown_whole_in_a_narrow_tile():
+    """In the third of a panels window of 1 140 px, the last day read « 11 Dec 202 » (25/12/2026)."""
+    control = build("period", "seen")
+    control.set_dates(dates(["2025-01-05", "2025-12-11"]))
+    control.show()
+    needs = control.first.needs() + control.last.needs()
+    word = control.until.fontMetrics().horizontalAdvance("until")
+
+    def shown(width):
+        control.resize(width, control.sizeHint().height())
+        _module("ui.widgets.period_control")  # laid out at once
+        control.layout().activate()
+        return control.until.text()
+
+    assert shown(needs + word + 40) == "until" and control.days.spacing() == 6
+    dash = control.until.fontMetrics().horizontalAdvance("–")
+    assert shown(needs + dash + 2 * 3 + 2) == "–"
+    for day in (control.first, control.last):
+        text = day.fontMetrics().horizontalAdvance(day.text())
+        assert day.lineEdit().contentsRect().width() - 4 >= text, (day.text(), day.width())
+    assert shown(needs + word + 40) == "until"
+    control.close()
+
+
 def test_a_field_without_a_date_says_so():
     control = build("period", "seen")
     control.set_dates(None)
