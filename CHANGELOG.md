@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
+  the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
+  changed.
+- Starting to edit such a layer, or taking its edits back, no longer stops QGIS a third of a second to count it again.
+- A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
+  those deleted could be counted in. Filtered, it is no longer read twice a second.
 - AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
   calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
   request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.

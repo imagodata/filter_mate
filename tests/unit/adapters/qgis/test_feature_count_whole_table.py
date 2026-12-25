@@ -4,6 +4,7 @@
 import importlib.util
 import pathlib
 import sqlite3
+import sys
 import time
 from types import SimpleNamespace
 
@@ -121,13 +122,43 @@ def test_a_layer_being_edited_with_its_row_of_counts_keeps_the_count_of_qgis(tmp
     assert counts.exact_feature_count(_layer(path, 1203, modified=True, told=1200)) == 1203
 
 
-def test_a_virtual_file_being_edited_adds_its_edits_to_what_gdal_reads_of_it(monkeypatch):
-    monkeypatch.setattr(counts, "source_parts", lambda source: ("/vsimem/holes.gpkg", "troncon", 0))
-    monkeypatch.setattr(counts, "_read_count", lambda *args: 1499)
+def test_a_virtual_file_being_edited_adds_its_edits_to_what_gdal_counts_in_it(monkeypatch):
+    """GDAL says what ``gpkg_ogr_contents`` holds, or counts the rows: not read feature after feature, for a budget that a
+    large table with its right count went past (review of the follow-ups of #187)."""
+    asked, held = [], {"count": 1499}
+    table = SimpleNamespace(GetFeatureCount=lambda: held["count"])
+
+    class Dataset:
+        def GetLayerByName(self, name):
+            asked.append(name)
+            return table if name == "troncon" else None
+
+        def GetLayer(self, index):
+            asked.append(index)
+            return table
+
+    def opened(path, flags, allowed_drivers):
+        assert path == "/vsimem/holes.gpkg" and flags == 4 and allowed_drivers == ["GPKG"], "read only"
+        if held["count"] is None:
+            raise RuntimeError("not a database")
+        return Dataset()
+    handlers = []
+    gdal = SimpleNamespace(OF_VECTOR=4, OF_READONLY=0, OpenEx=opened, PushErrorHandler=handlers.append,
+                                 PopErrorHandler=lambda: handlers.pop())
+    monkeypatch.setitem(sys.modules, "osgeo", SimpleNamespace(gdal=gdal))
+    where = ["/vsimem/holes.gpkg", "troncon", 0]
+    monkeypatch.setattr(counts, "source_parts", lambda source: tuple(where))
     counts.APPROX_FROM = 1000
-    assert counts.exact_feature_count(_layer("/vsimem/holes.gpkg", 1502, modified=True, told=1500)) == 1501
-    monkeypatch.setattr(counts, "_read_count", lambda *args: None)
-    assert counts.exact_feature_count(_layer("/vsimem/holes.gpkg", 1502, modified=True, told=1500)) is None
+
+    def said(count=1502, **edits):
+        return counts.exact_feature_count(_layer("/vsimem/holes.gpkg", count, **edits))
+    assert said(modified=True, told=1500) == 1501 and said() == 1499 and asked == ["troncon"] * 2
+    where[1:] = "", 2
+    assert said() == 1499 and asked[-1] == 2, "the layer QGIS opens"
+    where[1:] = "other", 0
+    assert said() is None
+    where[1:], held["count"] = ("troncon", 0), None
+    assert said() is None and said(modified=True, told=1500) is None and handlers == []
 
 
 def test_the_table_of_counts_of_gdal_is_trusted(tmp_path):

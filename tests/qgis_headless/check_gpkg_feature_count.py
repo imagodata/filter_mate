@@ -62,6 +62,117 @@ def make_gpkg(path, table, count, contents=True, delete=None):
     return f"{path}|layername={table}"
 
 
+def band(work, add):
+    """What the band of the panels says of a filtered GeoPackage it reads late (``PanelCriteria._left``), and of a
+    GeoPackage of ``/vsimem/``: how often each is read (follow-ups of #187)."""
+    from filter_mate.adapters.qgis import feature_count
+    from filter_mate.ui.controllers import panel_criteria
+    if not hasattr(panel_criteria, "LATE_SHARE"):
+        return
+    path = os.path.join(work, "band.gpkg")
+    roads = add(make_gpkg(path, "troncon", 5000), "band roads")
+    dataset = ogr.Open(path, 1)
+    dataset.ExecuteSQL('CREATE TABLE copy_of AS SELECT * FROM "troncon"')
+    dataset = None
+    other = add(f"{path}|layername=copy_of", "band other")
+    reads, clock = [], [1000.0]
+    read, in_memory, now = feature_count._read_count, feature_count._count_in_memory, panel_criteria._now
+
+    def counted(*args):
+        reads.append(args[0])
+        clock[0] += 1.0  # late each time
+        return read(*args[:4], 30.0)
+
+    def rows(*args):
+        reads.append(args[0])
+        return in_memory(*args)
+    feature_count._read_count, feature_count._count_in_memory = counted, rows
+    panel_criteria._now = lambda: clock[0]
+    told = panel_criteria.PanelCriteria(None)
+
+    def said(layer):
+        """What it says, twice the same, and the readings of the file that took."""
+        before = len(reads)
+        shown = [told._shows(layer)[0] for _turn in range(3)]
+        return (shown[0] if len(set(shown)) == 1 else shown), len(reads) - before
+
+    def state(layer):
+        return feature_count.file_state(layer)
+    try:
+        roads.setSubsetString('"population" <= 5000')
+        check("band: a layer read late says its count, read once", said(roads) == (50, 1), said(roads))
+        was = state(roads)
+        roads.startEditing()
+        opened = state(roads) == was
+        added = QgsFeature(roads.fields())
+        added.setAttribute("population", 1)
+        added.setGeometry(QgsGeometry.fromWkt("POINT (600001 6200000)"))
+        roads.addFeature(added)
+        editing, edited = said(roads), state(roads) == was
+        roads.rollBack()
+        back, left = said(roads), state(roads) == was
+        print(f"INFO band: a filtered layer late, its file the same once edits begin: {opened}, with a feature added: "
+              f"{edited}, taken back: {left}; readings {editing[1]} then {back[1]}")
+        check("band: its edits added, then taken back", (editing[0], back[0]) == (51, 50), (editing, back))
+        check("band: its file is the same meanwhile, and is not read again", opened and edited and left
+              and (editing[1], back[1]) == (0, 0), (editing, back, opened, edited, left))
+        roads.startEditing()
+        added = QgsFeature(roads.fields())
+        added.setAttribute("population", 2)
+        added.setGeometry(QgsGeometry.fromWkt("POINT (600002 6200000)"))
+        roads.addFeature(added)
+        said(roads)
+        saved = roads.commitChanges()
+        check("band: once saved, its new count at once", saved and said(roads)[0] == 51, (saved, said(roads)))
+        was = state(roads)
+        other.setSubsetString('"population" <= 100')
+        written = state(roads) != was
+        print(f"INFO band: a filter set on another table of the file changes the file: {written}")
+        if not written:  # by another program then
+            dataset = ogr.Open(path, 1)
+            dataset.ExecuteSQL('DELETE FROM "copy_of" WHERE fid > 4000')
+            dataset = None
+        meanwhile = said(roads)
+        clock[0] += feature_count.RETRY_AFTER + panel_criteria.LATE_SHARE
+        after = said(roads)
+        check("band: its file written by another layer: no number, then its count again a while after",
+              state(roads) != was and meanwhile == (-1, 0) and after == (51, 1), (meanwhile, after))
+        # A file of GDAL in memory, whose state is not told: 130 000 features, MAX(fid) - MIN(fid) + 1 = 150 000
+        memory = add(make_gpkg("/vsimem/band.gpkg", "route", 150_000, contents=False,
+                               delete="fid % 5 = 0 AND fid <= 100000"), "band memory")
+        started = time.perf_counter()
+        whole = said(memory)
+        print(f"INFO band: 130 000 features of a file in memory counted in {time.perf_counter() - started:.3f} s")
+        check("band: a large table in memory without gpkg_ogr_contents: its features, not the fids, read once",
+              memory.featureCount() == 150_000 and whole == (130_000, 1), (memory.featureCount(), whole))
+
+        def one_more(layer):
+            new = QgsFeature(layer.fields())
+            new.setAttribute("population", 1)
+            new.setGeometry(QgsGeometry.fromWkt("POINT (600001 6200000)"))
+            return layer.addFeature(new)
+        memory.startEditing()
+        check("band: one added to it: not counted again", one_more(memory) and said(memory) == (130_001, 0), said(memory))
+        saved = memory.commitChanges()
+        check("band: then saved", saved and said(memory) == (130_001, 1), (saved, said(memory)))
+        memory.setSubsetString('"population" <= 5000')
+        check("band: the same filtered, read once", said(memory) == (41, 1), said(memory))
+        memory.startEditing()
+        check("band: filtered, one added to it: not read again", one_more(memory) and said(memory) == (42, 0),
+              said(memory))
+        memory.rollBack()
+        check("band: then taken back", said(memory) == (41, 1), said(memory))
+        # The files GDAL writes there hold their count: the number of QGIS was right, it stays so
+        usual = add(make_gpkg("/vsimem/usual.gpkg", "route", 110_000, delete="fid > 105000"), "band memory")
+        check("band: a table in memory with gpkg_ogr_contents", said(usual) == (105_000, 1), said(usual))
+    finally:
+        feature_count._read_count, feature_count._count_in_memory, panel_criteria._now = read, in_memory, now
+        QgsProject.instance().removeMapLayers([layer.id() for layer in QgsProject.instance().mapLayers().values()
+                                               if layer.name() == "band memory"])
+        gdal.Unlink("/vsimem/band.gpkg")
+        gdal.Unlink("/vsimem/usual.gpkg")
+
+
 def main(work):
     from filter_mate.adapters.public_api import introspection
     from filter_mate.core.agent.messages import ToolCallPart
@@ -424,6 +535,10 @@ def main(work):
         count = feature_count.exact_feature_count(points)
         check("a layer of one geometry type out of a mixed table, filtered: QGIS reads 25, told 25",
               points.featureCount() == 25 and count == 25, (points.featureCount(), count))
+
+    # --- the band of the panels
+    if feature_count is not None:
+        band(work, add)
 
     # --- a small GeoPackage written by GDAL: QGIS was right, it stays right
     small = add(make_gpkg(os.path.join(work, "estavar.gpkg"), "bati", 918), "bati")
