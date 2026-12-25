@@ -1181,7 +1181,7 @@ def test_a_chart_no_condition_can_say_is_told_as_a_choice_and_one_over_the_exten
         {"id": "m1.w3", "kind": "period", "layer_id": "L", "field": "day", "low": "2026-12-14",
          "high": "2026-12-20", "preset": "30d"},
         {"id": "m1.w4", "kind": "values", "layer_id": "L", "values": [1, 2.5], "chosen": [2.5, 1.0, 1]},
-        {"id": "m1.w5", "kind": "spatial", "layer_id": "L", "mode": "custom_selection", "expression": "\"name\"",
+        {"id": "m1.w5", "kind": "spatial", "layer_id": "M", "mode": "custom_selection", "expression": "\"name\"",
          "chosen": [], "targets": []}]}]
     picks = {"m1.w1": {"values": ["cafe"], "others": False, "named": ["bar", "cafe"]}}
     panels = types.SimpleNamespace(modules=lambda: modules, _closed=False,
@@ -1318,3 +1318,49 @@ def test_filter_of_a_panel_writes_either_end_of_two_links_in_one_condition(monke
     assert left == {}
     monkeypatch.setattr(panel_facets, "most_keys", lambda _layer: 2)  # three keys in all: one too many
     assert facets.links_of("m1") == ([], {"Cables": panel_facets.TOO_MANY_KEYS})
+
+
+@pytest.mark.parametrize("held, selected", [(2001, []), (2000, [1, 2]), (-1, [])])
+def test_an_expression_that_reads_its_layer_is_not_run_on_more_features_than_the_limit(monkeypatch, held, selected):
+    """``sum("n") > 3`` reads the whole layer, on the main thread: its features are counted as far as the limit, not
+    taken from QGIS (125 told by the planner of PostgreSQL for a view of 168 099)."""
+    def module(name, **content):
+        found = types.ModuleType(_PKG + "." + name)
+        found.__path__ = []
+        found.__dict__.update(content)
+        monkeypatch.setitem(sys.modules, found.__name__, found)
+
+    class Layer:
+        def isValid(self):  # noqa: N802 - QGIS name
+            return True
+
+        def featureCount(self):  # noqa: N802 - QGIS name
+            return 125
+
+        def getFeatures(self, _request):  # noqa: N802 - QGIS name
+            read.append(held)
+            return [types.SimpleNamespace(id=lambda number=number: number) for number in (1, 2)]
+
+    read, asked, chosen, layer = [], [], [], Layer()
+    core = sys.modules["qgis.core"]
+    monkeypatch.setattr(core, "QgsVectorLayer", Layer, raising=False)
+    monkeypatch.setattr(core, "QgsExpression", lambda text: types.SimpleNamespace(hasParserError=lambda: False),
+                        raising=False)
+    monkeypatch.setattr(core, "QgsFeatureRequest", lambda: types.SimpleNamespace(setFilterExpression=lambda text: text),
+                        raising=False)
+    module("adapters")
+    module("adapters.backends")
+    module("adapters.qgis")
+    module("adapters.backends.source_refusal", with_layer_context=lambda request, _layer: request)
+    module("adapters.qgis.async_query", submit_query=None)
+    module("adapters.qgis.source_capability_probe", counts_cheaply=lambda _layer: True)
+    module("adapters.qgis.feature_count", count_up_to=lambda _layer, most, budget: asked.append((most, budget)) or held)
+    module("adapters.qgis.target_matches", MOST_CHOSEN=2000, read_request=lambda _layer, _text: None)
+    monkeypatch.setattr(modes, "select_quietly", lambda _layer, ids: chosen.append(ids))
+    dock = types.SimpleNamespace(current_layer=layer, current_exploring_groupbox="custom_selection", **{
+        native_duo.SELECT: types.SimpleNamespace(isChecked=lambda: True),
+        native_duo.FIELDS["custom_selection"]: types.SimpleNamespace(expression=lambda: 'sum("n") > 3')})
+    duo = types.SimpleNamespace(cards=True, _dock=dock, selects=lambda: True,
+                                choice=types.SimpleNamespace(_covered=lambda: False))
+    native_duo.NativeDuo.follow_expression(duo)
+    assert chosen == [selected] and asked == [(2000, 0)] and bool(read) is bool(selected)

@@ -861,3 +861,32 @@ def test_a_database_layer_is_not_read_as_the_panel_opens_and_goes_through_fewer_
     control = single(listed, [2])
     assert not control.previous.isEnabled() and not control.next.isEnabled() and read == [1]
     assert "5" in control.next.toolTip() and control.step(1) is False and read == [1]
+
+
+def test_a_database_layer_that_holds_more_than_it_says_is_read_no_further_than_the_limit(listed, monkeypatch):
+    """The planner of PostgreSQL guesses how many features a view holds: 3 told for 12, and all of them were read by
+    name, on the main thread. The reading stops at the limit, and the picker is that of a layer too large."""
+    module, layer, read = listed.module, listed.layers["Z"], []
+    ordered = module.ordered_features
+    monkeypatch.setattr(module, "ordered_features", lambda *args: read.append(args[2]) or ordered(*args))
+    monkeypatch.setattr(module, "MAX_ORDERED_DATABASE", 5)
+    layer.providerType, layer.featureCount = lambda: "postgres", lambda: 3
+    control = single(listed, [2])
+    assert control.next.isEnabled() and read == []
+    assert control.step(1) is False and read == [5] and control.widget["chosen"] == [2]
+    assert not control.next.isEnabled() and not control.previous.isEnabled() and "5" in control.next.toolTip()
+    assert control.step(1) is False and read == [5], "not read again"
+
+
+@pytest.mark.parametrize("told, steps", [(None, True), (1_000_000, False)])
+def test_a_database_layer_guessed_too_large_is_gone_through(listed, monkeypatch, told, steps):
+    """A million guessed by the planner of PostgreSQL for a filter that keeps 12 features: the buttons were off, and
+    the picker said the layer has more than 50 000. A guess is not known; the ``reltuples`` of a table is."""
+    counts = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    monkeypatch.setattr(counts, "estimated_count", lambda _layer: True)
+    monkeypatch.setattr(counts, "told_count", lambda _layer: told)
+    layer = listed.layers["Z"]
+    layer.providerType, layer.featureCount = lambda: "postgres", lambda: 1_000_000
+    control = single(listed, [2])
+    assert control.next.isEnabled() is steps and control.previous.isEnabled() is steps
+    assert control.step(1) is steps

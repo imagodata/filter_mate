@@ -20,6 +20,15 @@ All notable changes to FilterMate will be documented in this file.
   titles over each other. When they need more than the dock has, the two halves scroll as one page, and the section
   that opens comes in view, and gets the height of its values once they are read. The titles of the panels have the
   look of the others, with their icon at the left; two panels of the same name have each its own.
+- A limit on what is read at once no longer trusts what PostgreSQL guesses of a table or a view opened with estimated
+  metadata: a view told to hold 125 features could have its 168 099 read in the window of QGIS, which froze. Graduated
+  classes, a source the agent reads, « Write the choice to a new layer », the features « Select » shows for an
+  expression of EXPLORING that reads its whole layer, the previous and next features of a spatial filter, the links
+  guessed on the map of the relations and the objects SAM draws from a layer count the features themselves, as far as
+  their limit. A filter whose number was guessed too high is no longer refused there either; nor is a filtered
+  GeoPackage taken for its whole table by the source of the agent, the new layer and the objects of SAM.
+- The tooltip of the badge of the engine and the history say « ≈ » before what PostgreSQL estimates of a table, and no
+  number (« ? » in the tooltip) for what it only guesses, nor for a filtered GeoPackage nothing counted yet.
 - A figure of a panel says « ≈ 300 000 » when it shows what PostgreSQL only estimates of a table opened with estimated
   metadata, as the band, the layers to filter and EXPORTING do; a figure « per » made of such a count too, and the
   history after Unfilter (« ≈ 300000 features kept »). They wrote it as an exact number.

@@ -89,13 +89,15 @@ def _history_count(layer) -> int:
     """Feature count recorded in the history; -1 for a web service / network database (2026-10-17).
 
     The history is written on the main thread before and after each filter:
-    QGIS counts a WFS / OGC API Features / MSSQL layer with a server request.
+    QGIS counts a WFS / OGC API Features / MSSQL layer with a server request. Nor is a guess of PostgreSQL recorded,
+    nor a layer read for it (``feature_count.told_count``).
     """
     try:
-        from .qgis.source_capability_probe import feature_count_or_none
+        from .qgis.feature_count import told_count
+        from .qgis.source_capability_probe import counts_cheaply
     except ImportError:
         return layer.featureCount()
-    count = feature_count_or_none(layer)
+    count = told_count(layer) if counts_cheaply(layer) else None
     return -1 if count is None else count
 
 
