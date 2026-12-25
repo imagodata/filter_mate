@@ -147,7 +147,11 @@ def steps(dock, layers, click, shot, view):
     quarters, places, trees, stops = layers
     cards, choice, counts = native.filtering, native.choice, native.counts
     require("the cards and the band", cards is not None and cards.on and cards.joined and choice.on)
-    strip = native.extras()._strip
+    page = sections._pages["filtering"]
+    check("the cards hold no width of the rows they replaced", sections._splitter.minimumWidth() == 0
+          and page.width() <= sections._splitter.contentsRect().width(),
+          (dock.width(), dock.minimumWidth(), dock.widget().minimumSizeHint().width(), sections._splitter.minimumWidth()))
+    strip, opened = native.extras()._strip, dock.width()
 
     def shown():
         return places.featureCount(), trees.featureCount()
@@ -345,6 +349,9 @@ def steps(dock, layers, click, shot, view):
                                                                     strip._caption.text(), strip._value.text()))
     check("what the choice keeps is read whole beside them", strip._value.text() == strip.value(),
           (strip._value.text(), strip.value()))
+    # The line of what is chosen asks for the width it is given: the dock must not grow with it
+    check("whatever is chosen, the sections leave the dock its narrowest width", sections._splitter.minimumWidth() == 0
+          and dock.width() == opened, (opened, dock.width(), sections._splitter.minimumWidth()))
     shot("06_several.png")
     holder = dock.parentWidget() if hasattr(dock.parentWidget(), "isFloating") else dock
     narrow = holder.width()
@@ -580,12 +587,18 @@ def steps(dock, layers, click, shot, view):
         settle(600)
         check(mode + ": the form of 5.1.1", at_home(), (cards.joined, cards.on, choice.on))
         check(mode + ": with the icon of the centroid of the source", not centroid.isHidden())
+        page = sections._pages["filtering"]
+        check(mode + ": no row of FILTERING is cut on the right", centroid.isVisible() and page.isVisible()
+              and centroid.visibleRegion().boundingRect().width() == centroid.width(),
+              (dock.width(), page.width(), centroid.visibleRegion().boundingRect().width(), centroid.width()))
         shot(f"10_{mode}.png")
     sections.set_headers("rail")
     settle(600)
     check("tabs: the cards again", cards.on and cards.joined and cards.field.isVisible()
           and choice.several.holds(picker))
     check("and no icon of the centroid beside the source layer", centroid.isHidden())
+    check("and nothing holds the width of the dock any more", sections._splitter.minimumWidth() == 0,
+          sections._splitter.minimumWidth())
     require("FILTERING taken out", dock._fm_panels.detach("filtering"))
     settle(900)
     check("alone, it has its relation back", not cards.joined and cards.on
