@@ -14,12 +14,15 @@ on a QgsMapLayerComboBox with four memory layers:
 Prints OK / BAD per gesture and exits 1 when one is BAD.
 """
 import ast
+import importlib
 import logging
 import os
+import sys
+import types
 from qgis.core import QgsApplication, QgsProject, QgsVectorLayer
 from qgis.gui import QgsMapLayerComboBox
 from qgis.PyQt.QtCore import Qt, QCoreApplication
-from qgis.PyQt.QtWidgets import QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QLineEdit, QVBoxLayout, QWidget
 from qgis.PyQt.QtTest import QTest
 
 app = QgsApplication([], True); app.initQgis()
@@ -36,6 +39,7 @@ layers = [QgsVectorLayer('Point?crs=EPSG:2154', name, 'memory') for name in ('al
 QgsProject.instance().addMapLayers(layers)
 w = QWidget(); lay = QVBoxLayout(w)
 combo = QgsMapLayerComboBox(); lay.addWidget(combo)
+elsewhere = QLineEdit(); lay.addWidget(elsewhere)
 class D: pass
 
 
@@ -46,6 +50,11 @@ d.applied = []  # current_layer_changed calls: the pick reconciled when the pane
 d.current_layer_changed = lambda layer, manual_change=False: (d.applied.append(layer.name()), setattr(d, 'current_layer', layer))
 d._end_post_filter_window = lambda: setattr(d, 'ended', d.ended + 1)
 ns['_enable_layer_search'](combo)
+for package in ('', '.ui', '.ui.widgets', '.ui.styles'):  # the line of the list, without loading the plugin
+    module = types.ModuleType('fm_pick' + package)
+    module.__path__ = [os.path.join(REPO, *package.split('.')[1:])]
+    sys.modules[module.__name__] = module
+importlib.import_module('fm_pick.ui.widgets.name_line').read_from_start(combo)
 ns['_stamp_user_layer_picks'](d)
 w.show(); w.activateWindow(); combo.setFocus(); app.processEvents()
 combo.blockSignals(True)
@@ -95,6 +104,30 @@ def search(text):
 
 
 results.append(step('search "gam" + Down + Return (completer)', lambda: search('gam'), True))
+
+
+def letters_that_choose_nothing(text, *keys):
+    """Typed, then the keyboard goes elsewhere: the field says the layer it still holds, not the letters, nor the name
+    passed on in what is found."""
+    combo.lineEdit().selectAll()
+    QTest.keyClicks(combo.lineEdit(), text)
+    for key in keys:
+        for _ in range(5):
+            app.processEvents()
+        QTest.keyClick(combo.completer().popup(), key)
+    d.typed = combo.currentText()
+    elsewhere.setFocus()
+
+
+for text, keys in (('zzz', ()), ('gam', (Qt.Key.Key_Down, Qt.Key.Key_Tab))):
+    combo.setLayer(layers[0])
+    results.append(step(f'"{text}" chooses nothing, then another field',
+                        lambda text=text, keys=keys: letters_that_choose_nothing(text, *keys), False))
+    results.append(d.typed.startswith(text) and combo.currentText() == name() == 'alpha')
+    print(f"{'OK ' if results[-1] else 'BAD'} {'  ... the field says its layer again':42s} {d.typed}->{combo.currentText()}",
+          flush=True)
+    combo.setFocus()
+    app.processEvents()
 
 
 def window_check_in_the_same_pass():
