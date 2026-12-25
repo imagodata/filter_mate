@@ -913,6 +913,11 @@ class RowControl(QWidget):
         for box in (self.low, self.high):
             if box is not None:
                 box.interpretText()  # a value typed without Enter
+        return self.settle()
+
+    def settle(self) -> bool:
+        """Apply now a choice whose pause is not over, as its timer would in an instant; True when one was. A value
+        typed without Enter, a handle of the histogram still held are no choice yet (``flush`` takes them)."""
         if not self._timer.isActive():
             return False
         self._timer.stop()

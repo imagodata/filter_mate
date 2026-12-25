@@ -23,7 +23,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
 from ..public_api.operations import _api_service, busy_reason, layer_kind
 from ..qgis.coverage_layers.snapshots import take_snapshot
-from .turn_effects import EffectsRecorder, apply_effects, takes_away
+from .turn_effects import MODULE_TOOLS, EffectsRecorder, apply_effects, takes_away
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -50,14 +50,15 @@ def _panels():
         return None
 
 
-def _hold_passes() -> None:
-    """A turn opens: the passes its calls ask of the panels wait for its end (``settle``, ``commit``)."""
-    begin = getattr(_panels(), "begin_turn", None)
-    if callable(begin):
+def _tell_panels(name: str) -> None:
+    """``name`` of the controller of the custom panels called, when a dock has one: ``settle_choices`` before their
+    photo, ``begin_turn`` once a call is begun (the passes it asks wait for ``settle`` or ``commit``)."""
+    told = getattr(_panels(), name, None)
+    if callable(told):
         try:
-            begin()
-        except Exception:  # noqa: BLE001 - its dock deleted meanwhile: the passes start at once, as before
-            logger.debug("Agent undo: the passes of the turn not held", exc_info=True)
+            told()
+        except Exception:  # noqa: BLE001 - its dock deleted meanwhile: the change is made as before
+            logger.debug("Agent undo: the custom panels not told %s", name, exc_info=True)
 
 
 def _release_passes(start: bool = True) -> bool:
@@ -132,6 +133,11 @@ class TurnCheckpoint:
         """
         before_call = dict(self._before)
         was_open, started_before = self._open, self._started
+        if getattr(call, "name", "") in MODULE_TOOLS:
+            # A choice of the user whose pause is not over is written before the photo of the panels, else the Undo of
+            # the turn took it back with the change of the agent. Before the step under way ends too: written between two
+            # steps it was in neither, and « undo back to here » left the panel, taken for changed by the user.
+            _tell_panels("settle_choices")
         self._close_step()
         if not self._open and self.on_open is not None:
             try:  # what is done when a turn opens never keeps its change from being made
@@ -180,7 +186,7 @@ class TurnCheckpoint:
                 self._step_recorder.before_call(call)
             except Exception:  # noqa: BLE001
                 logger.debug("Agent undo: a step not recorded", exc_info=True)
-        _hold_passes()
+        _tell_panels("begin_turn")
 
     def end(self) -> None:
         """Called once the change ``begin`` announced was made: what comes to the project from now until the next

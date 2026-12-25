@@ -45,6 +45,10 @@ OWN_FILTER = ("The panel {title} ({id}) opens on its own from now on, without FI
 # set_module asked to put such a panel with FILTERING: the link is written, and waits.
 OWN_FILTER_KEPT = ("The panel {title} ({id}) filters its targets by itself: it opens on its own, and FILTERING comes "
                    "under it only once none of its widgets has a target.")
+# The other way (remove_widget, set_widget, split_module): the last widget that filtered by itself went, the link kept
+# holds again.
+UNDER_AGAIN = ("The panel {title} ({id}) opens with FILTERING under it again: none of its widgets filters layers by "
+               "itself any more, what is chosen in it selects and FILTERING filters from it.")
 # create_widget without module, where it cannot go: the panels full, or the panel it would go to.
 WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
                       "or remove a panel first.")
@@ -743,6 +747,9 @@ class ModuleTools:
         said = [WIDGET_PLACE[place].format(reason=reason, **answer["module"])] if place else []
         if note:
             said.append(note.format(**answer["module"]) if made is not None else note)
+        if name in ("remove_widget", "set_widget", "split_module") and module_id in set(
+                roles.explorers(modules)) - set(roles.explorers(before)) and self._has_filtering():
+            said.append(UNDER_AGAIN.format(**answer["module"]))
         if said:
             answer["note"] = " ".join(said)
         if place:

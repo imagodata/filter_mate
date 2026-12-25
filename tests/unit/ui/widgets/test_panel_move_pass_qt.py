@@ -989,6 +989,43 @@ def test_the_follower_of_a_pass_the_user_asks_is_not_held(applied, monkeypatch):
     assert applied.ran == ["m1"] and other in ctrl._auto and other not in ctrl._turn_held
 
 
+def test_a_turn_writes_the_choice_that_waits_and_leaves_the_value_being_typed(applied):
+    """``TurnCheckpoint.begin`` asks it before the photo of the panels (review of #171)."""
+    ctrl = applied.ctrl
+    ctrl.set_direct(False)
+    box = ctrl.tab("m1").control("m1.w2").low
+    box.setValue(6)
+    assert _value(ctrl, "m1", 1)["low"] == 3  # in its pause
+    ctrl.settle_choices()
+    assert _value(ctrl, "m1", 1)["low"] == 6
+    box.lineEdit().setText("8")  # typed, Enter not pressed
+    ctrl.settle_choices()
+    assert _value(ctrl, "m1", 1)["low"] == 6 and box.lineEdit().text() == "8"
+
+
+def test_a_turn_writes_the_distance_just_set_in_the_band(applied, monkeypatch):
+    """It waits for its own pause (``CriteriaBand``), in the dock and in a block of the panels window: set_widget lost it
+    at once, and the Undo of a turn took it back (second review of the rests of #171)."""
+    ctrl, written = applied.ctrl, []
+    with monkeypatch.context() as patched:  # the view back before the fixture takes the controller down
+        patched.setattr(ctrl, "_view", types.SimpleNamespace(
+            band=types.SimpleNamespace(flush=lambda: written.append("band"))))
+        patched.setattr(ctrl, "_tell_window", written.append)
+        ctrl.settle_choices()
+    assert written == ["band", "flush_bands"]
+
+
+@pytest.mark.parametrize("hold", [True, False])
+def test_filter_directly_set_by_the_agent_leaves_the_value_being_typed(applied, hold):
+    """Written then, the panels the tool read before and saves after took it back at once, without any Undo (second
+    review of the rests of #171). The user who ticks it is done typing."""
+    ctrl = applied.ctrl
+    ctrl.set_direct(False)
+    ctrl.tab("m1").control("m1.w2").low.lineEdit().setText("8")
+    ctrl.set_direct(True, hold=hold)
+    assert _value(ctrl, "m1", 1)["low"] == (3 if hold else 8)
+
+
 def test_a_choice_in_the_panel_a_widget_went_to_frees_the_one_it_left_too(applied):
     """The agent moves a widget, the user chooses in the panel it went to: that one alone would pass first, and the
     panel left would then take the condition off the layers (review of 24/12/2026)."""

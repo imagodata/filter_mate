@@ -188,6 +188,65 @@ def test_a_widget_that_filters_by_itself_makes_its_panel_open_on_its_own_where_i
     assert "note" not in plain and "filtering" not in plain
 
 
+@pytest.mark.parametrize("how", ["changed", "removed", "one of two"])
+def test_a_panel_whose_last_filter_goes_has_filtering_under_it_again_and_the_answer_says_it(
+        dock, lists, monkeypatch, how):  # noqa: F811
+    """The other way was said (« opens on its own from now on »), this one was not (review of #171): the link kept in
+    the project holds again, and FILTERING comes back under the panel."""
+    tools = modules_tools.ModuleTools(dock, MagicMock(), turn={})
+    above = tools.run("create_module", {"title": "Zones {a}"})["module"]["id"]
+    first = tools.run("create_widget", {"module": above, **LIST})["widget"]["id"]
+    if how == "one of two":
+        tools.run("create_widget", {"module": above, **LIST})
+    if how == "changed":
+        _layer(monkeypatch)
+
+        def save_widget(module_id, description, row_id="", **_said):
+            old = model.find_row(dock.saved["modules"], row_id)[1]
+            _stored(dock, modules_tools.kinds.get("range").make(
+                {key: old[key] for key in ("id", "layer_id", "layer_name", "title")} | {"kind": "range", "field": "pop"},
+                minimum=0, maximum=100))
+        dock._fm_modules.save_widget.side_effect = save_widget
+        answer = tools.run("set_widget", {"widget_id": first, **RANGE})
+    else:
+        answer = tools.run("remove_widget", {"widget_id": first})
+    if how == "one of two":
+        assert "duo" not in answer["module"] and "note" not in answer, "the other one still filters by itself"
+        return
+    assert answer["module"]["duo"] == "filtering"
+    assert f"Zones {{a}} ({above}) opens with FILTERING under it again" in answer["note"]
+    renamed = tools.run("set_module", {"module_id": above, "title": "Areas"})
+    assert "note" not in renamed, "said once"
+
+
+def test_a_panel_that_never_stood_above_filtering_is_told_nothing_when_its_filter_goes(dock, lists):  # noqa: F811
+    made = run(dock, "create_widget", module="m1", **LIST)["widget"]["id"]
+    assert "note" not in run(dock, "remove_widget", widget_id=made)
+
+
+def test_where_nothing_stands_above_filtering_no_answer_says_it_comes_back(dock, lists):  # noqa: F811
+    """FILTERING turned off, or a dock without the row of tabs: the answer promised that it filters (review)."""
+    above = run(dock, "create_module", title="Zones", duo="filtering")["module"]["id"]
+    made = run(dock, "create_widget", module=above, **LIST)["widget"]["id"]
+    dock._fm_modules._has_filtering.return_value = False
+    assert "note" not in run(dock, "remove_widget", widget_id=made)
+
+
+def test_a_split_that_takes_the_last_filter_away_says_filtering_is_back(dock, lists):  # noqa: F811
+    above = run(dock, "create_module", title="Zones")["module"]["id"]
+    kept, taken = [run(dock, "create_widget", module=above, **given)["widget"]["id"] for given in (RANGE, LIST)]
+    answer = run(dock, "split_module", module_id=above, parts=[{"title": "Links", "widgets": [taken]}])
+    assert [row["id"] for row in answer["module"]["rows"]] == [kept] and answer["module"]["duo"] == "filtering"
+    assert f"({above}) opens with FILTERING under it again" in answer["note"]
+
+
+def test_a_panel_already_above_filtering_is_told_nothing_when_a_widget_goes(dock, lists):  # noqa: F811
+    above = run(dock, "create_module", title="Zones")["module"]["id"]
+    made = run(dock, "create_widget", module=above, **RANGE)["widget"]["id"]
+    answer = run(dock, "remove_widget", widget_id=made)
+    assert answer["module"]["duo"] == "filtering" and "note" not in answer
+
+
 def test_a_spatial_filter_made_without_a_layer_to_filter_is_told_so(dock, monkeypatch):  # noqa: F811
     """Taken, as the form takes it (the user ticks the layers in its row, 20/12/2026); the spatial list the agent asked
     until 21/12/2026 refused it, so a model that forgets ``targets`` is told what it made."""
