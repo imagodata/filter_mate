@@ -1679,6 +1679,16 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Pembayaran bagi tempoh langganan anda ini belum disahkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Baki unit dibuka apabila pembayaran dibuat, biasanya dalam masa sejam. Hantar semula permintaan selepas itu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Model yang dipilih tiada dalam pelan anda.</translation>
     </message>

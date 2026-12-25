@@ -1679,6 +1679,16 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Tilauksesi tämän jakson maksua ei ole vielä vahvistettu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Loput yksiköt avautuvat maksun myötä, yleensä tunnin kuluessa. Lähetä pyyntö silloin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Valittu malli ei sisälly tilaukseesi.</translation>
     </message>

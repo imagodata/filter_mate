@@ -1679,6 +1679,16 @@ Sus herramientas solo verán de su proyecto lo que el agente les envíe, y lo qu
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>El pago de este periodo de su suscripción aún no está confirmado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>El resto de las unidades se abre con el pago, normalmente en menos de una hora. Vuelva a enviar la solicitud entonces.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>El modelo elegido no está en su plan.</translation>
     </message>

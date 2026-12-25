@@ -1679,6 +1679,16 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Khoản thanh toán cho kỳ này của gói đăng ký của bạn chưa được xác nhận.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Số đơn vị còn lại được mở khi thanh toán xong, thường trong vòng một giờ. Khi đó hãy gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Mô hình đã chọn không có trong gói của bạn.</translation>
     </message>

@@ -1679,6 +1679,16 @@ Its tools will see of your project only what the agent sends them, and what they
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>ご契約のサブスクリプションの今期分のお支払いはまだ確認されていません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>残りのユニットはお支払いの完了後、通常は 1 時間以内に使えるようになります。その後、リクエストをもう一度送信してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>選択したモデルはご契約のプランに含まれていません。</translation>
     </message>

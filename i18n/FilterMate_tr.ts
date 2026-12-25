@@ -1679,6 +1679,16 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Aboneliğinizin bu dönemine ait ödeme henüz onaylanmadı.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Kalan birimler ödemeyle birlikte, genellikle bir saat içinde açılır. İsteği o zaman yeniden gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Seçilen model planınızda yok.</translation>
     </message>

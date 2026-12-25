@@ -2100,6 +2100,16 @@ Acceptez-vous ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Le paiement de cette période de votre abonnement n’est pas encore confirmé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Le reste des unités s’ouvre avec le paiement, en général dans l’heure. Renvoyez alors la demande.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Le modèle choisi n’est pas dans votre offre.</translation>
     </message>
