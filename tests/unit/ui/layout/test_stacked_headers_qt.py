@@ -79,6 +79,10 @@ def test_no_title_is_over_another_however_many_panels(many, height, above, below
     many.settle()
     assert len(titles(many.sections)) == 4 + 5 + 12 and not over_another(many.sections)
     assert all(high >= 34 for _y, high, _name in titles(many.sections))
+    halves = [many.splitter.widget(index) for index in (0, 1)]
+    assert all(half.height() >= half.minimumHeight() for half in halves)
+    assert many.splitter.contentsRect().height() >= sum(half.minimumHeight() for half in halves) + (
+        many.splitter.handleWidth())  # inside its own margins
     page = many.sections._pages[above]
     assert page.height() >= 50 and many.sections._top_widget(above).height() >= 100
     if below:
@@ -107,7 +111,7 @@ def test_once_the_page_scrolls_what_is_open_shows_more_of_itself(many):
     many.settle()
     seen = [many.sections._top_widget("module_x1").height(),
             many.sections._pages["module_x4"].parentWidget().height()]
-    assert seen[0] >= 255 and seen[1] >= 195 and not over_another(many.sections)
+    assert 255 <= seen[0] <= 305 and seen[1] >= 195 and not over_another(many.sections)  # half of the dock at most
 
 
 @pytest.mark.parametrize("side", ("left", "right"))
