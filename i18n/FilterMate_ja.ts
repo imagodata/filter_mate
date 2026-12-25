@@ -6166,7 +6166,7 @@ MCP サーバーをオンにしますか?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>更新中です：今月のユニットの一部が利用でき、残りは支払い後に追加されます。</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6282,7 +6282,7 @@ MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>推定</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6494,7 +6494,7 @@ MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>割り当ては現在使い切られています。</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6542,11 +6542,11 @@ MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>割り当ての 70% 以上を使用しました。</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>割り当ての 90% 以上を使用しました。</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8537,6 +8537,26 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>このプロジェクトを読み取って、合うダッシュボードを提案して</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} ユニット</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} ユニット</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>残り {} / {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>直前のリクエスト：{}</translation>
     </message>
 </context>
 <context>

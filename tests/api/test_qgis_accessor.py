@@ -693,6 +693,12 @@ class TestOperationsThroughTheAccessor:
         result = accessor.clear_filters(["roads"])
         assert "filter_mate.adapters" not in result.error
 
+    def test_clear_filters_keeps_the_work_area_and_says_it(self, accessor, operations):
+        operations.clear_filters.return_value = _report(done={"L2": "roads"}, details={"notes": {"roads": "still cut"}})
+        result = accessor.clear_filters(["roads"])
+        operations.clear_filters.assert_called_once_with(["roads"], keep_work_area=True)
+        assert result.done == ["roads"] and result.notes == {"roads": "still cut"}
+
     def test_unknown_source_is_none(self, accessor, operations):
         operations.resolve_layer.return_value = None
         assert accessor.cross_filter("ghost", ["roads"], ["Intersect"]) is None

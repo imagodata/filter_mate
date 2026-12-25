@@ -16,6 +16,24 @@ All notable changes to FilterMate will be documented in this file.
   least 24 px. The statistics take the text colour of FilterMate, readable when its theme is not the one of QGIS.
 - Fields, charts, buttons and arrows of a panel have a name for screen readers, which says the widget they belong to.
   Not checked yet with a screen reader.
+- AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
+  answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
+  filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area
+  moves the layer there; it was refused, or reduced to where the two areas meet. The REST API and the MCP server do the
+  same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
+- Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
+  to. Back on its service, or opened without the copy, the layer read the whole service.
+- AGENT, « Stop » while a layer of a web service is being added over an area: the answer says the layer was not added.
+  It could be an error about a deleted object.
+- A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
+  the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
+  changed.
+- Starting to edit such a layer, or taking its edits back, no longer stops QGIS a third of a second to count it again.
+- A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
+  those deleted could be counted in. Filtered, it is no longer read twice a second.
+- AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
+  calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
+  request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
   the payment. The account and its usage say so, instead of a small quota that looks almost used up. A request this part
   does not cover asks to wait for the payment; it said that the units come back with the next period.
@@ -922,6 +940,8 @@ All notable changes to FilterMate will be documented in this file.
   EPSG:3857: the UTM zone of its middle does not reach features 90° away.
 - With « Show Feature Count », the counts of each class in the Layers panel are counted again once a filter is set or
   taken off: QGIS keeps them through a new filter, and they said the count before it.
+- « Several » with nothing ticked: the band says « Nothing chosen » and no number is said, as Filter stops there
+  (« No valid selection »). They said « All of Places » and counted the whole layer, which Filter never takes.
 - The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
   not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
   to the relations of the project, after the values are read again; a second click, while the window stays open,

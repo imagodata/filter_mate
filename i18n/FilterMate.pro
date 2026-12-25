@@ -171,6 +171,7 @@ SOURCES = \
     ../ui/widgets/agent_code.py \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
+    ../ui/widgets/agent_units_gauge.py \
     ../ui/widgets/row_controls.py \
     ../ui/dialogs/chooser_fields.py \
     ../ui/widgets/compare_control.py \

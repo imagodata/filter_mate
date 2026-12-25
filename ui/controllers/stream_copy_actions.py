@@ -103,8 +103,10 @@ class StreamCopyActions:
                 if record is not None:
                     if layer.customProperty(stream_copy.data_store.PERSISTENT_PROPERTY) is True:
                         continue  # the user saved this as a durable local layer, usable without FilterMate
-                    # Its filter now, in the record that brings the copy back when FilterMate starts again.
-                    current = layer.subsetString() if hasattr(layer, 'subsetString') else ''
+                    # Its filter now, in the record that brings the copy back when FilterMate starts again, with the cut
+                    # of its service: without it the service was read whole from there on (2026-12-25).
+                    current = stream_copy.for_service(
+                        layer, record, layer.subsetString() if hasattr(layer, 'subsetString') else '')
                     layer.setCustomProperty(stream_copy.rules.PROPERTY, record.replaced(subset=current).to_json())
                     stream_copy.switch_to_stream(layer, keep_record=True)
             except Exception as exc:  # edits under way, a filter of another layer: it stays on its copy

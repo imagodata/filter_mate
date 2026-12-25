@@ -29,6 +29,33 @@ SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPac
 TRIES_EVERY = 1.0  # seconds, in each of which counting whole tables again stops at their budget (``_may_try``)
 SHOWN_LIFE = 30.0  # seconds a count read within that budget is kept for the same filter (``_showing``)
 
+LATE_SHARE = 30  # after a reading nobody waited for that took one second, the next one is not made for 30 (``_turn``)
+MEMORY_LATE = 600.0  # seconds a count of a file of ``/vsimem/`` read late, or that gave no number, is kept
+LOOKED_AT = 5.0  # seconds after which a layer that waits for its turn, and is not looked at any more, is passed over
+
+
+class _Late(NamedTuple):
+    """What a filtered layer shows was not read in time under ``held``: with which ``state`` of its file (a GeoPackage:
+    ``feature_count.file_state``), being ``edited`` or not, and ``when``."""
+
+    held: str
+    state: Any
+    edited: bool
+    when: float
+
+
+class _InMemory(NamedTuple):
+    """The features a GeoPackage of ``/vsimem/`` keeps under ``held``, its edits left out; None: not counted. Kept
+    ``until`` then, or until its edits, seen at the last look (``edited``), are saved or taken back, or until its
+    provider says another number than ``told``, whatever that number is worth."""
+
+    held: str
+    told: int
+    edited: bool
+    until: float
+    count: Optional[int]
+
+
 # (the layers the panels of a band filtered, {layer id: (who, name) of each other panel that filtered it}): who is one
 # block of the panels window, or one panel of the dock (PanelCriteria._owners)
 Owners = Tuple[Set[str], Dict[str, List[Tuple[str, str]]]]
@@ -88,6 +115,11 @@ def _now() -> float:
     return time.monotonic()
 
 
+def _virtual(layer: Any) -> bool:
+    """Whether ``layer`` is in a file GDAL holds in memory, whose state is not told (``feature_count._cache_key``)."""
+    return (layer.source() or "").startswith("/vsimem/")
+
+
 ABOUT = "≈\u00a0"  # before an estimate of PostgreSQL: never cut from its number
 
 
@@ -105,8 +137,14 @@ class PanelCriteria:
         self._panels = panels
         # (layer, source): (the filter it had when counted, its features without one)
         self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
-        # The filter under which what it shows was not read in time, (filter, its file as it is) for a GeoPackage being edited
-        self._unread: Dict[Tuple[str, str], Any] = {}
+        # {(layer, source): its last reading, when it was late or gave no number}
+        self._unread: Dict[Tuple[str, str], _Late] = {}
+        self._in_memory: Dict[Tuple[str, str], _InMemory] = {}  # {(layer, source): what it keeps} (``_memory_count``)
+        # The GeoPackages to read again that nobody waits for: {(layer, source): (since when, when last looked at)}, and
+        # when the next one may be read, the one whose turn it is (``_turn``)
+        self._due: Dict[Tuple[str, str], Tuple[float, float]] = {}
+        self._next = -math.inf
+        self._reading: Optional[Tuple[str, str]] = None
         # (layer, source): (the filter, when, what it showed): read in time, not read again for ``SHOWN_LIFE``
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
         # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
@@ -310,6 +348,10 @@ class PanelCriteria:
             self._generation = generation
             self._wholes.clear()
             self._unread.clear()
+            self._in_memory.clear()
+            self._due.clear()
+            self._next = -math.inf
+            self._reading = None
             self._shown_counts.clear()
             self._no_estimate.clear()
 
@@ -498,10 +540,11 @@ class PanelCriteria:
         whose count is the guess of the planner (the map of the relations, ``counted``). A filtered GeoPackage never
         says its own count: after such a reading, what was counted for its file as it is
         (``feature_count.counted_before``: by that reading, or by the layers to filter), else no number; being edited,
-        its edits are added to it, and it is read again once saved. But a layer of one
-        geometry type out of a mixed table, which QGIS counts by reading (``feature_count.read_by_qgis``). What a PostgreSQL
-        layer shows is read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its
-        filter, but while it is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
+        its edits are added to it, and it is read again once saved, or a while after another program or another layer
+        wrote its file (``_left``). But a layer of one geometry type out of a mixed table, which QGIS counts by reading
+        (``feature_count.read_by_qgis``). What a PostgreSQL layer shows is read on the server, at each turn without
+        this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it is edited (its edits change what it shows);
+        a GeoPackage has the cache of its file, but one of ``/vsimem/`` (``_memory_count``)."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
@@ -510,27 +553,30 @@ class PanelCriteria:
         if held:
             served = feature_count._estimated_postgres(layer)
             geopackage = feature_count._is_geopackage(layer) and not feature_count.read_by_qgis(layer)
-            # A GeoPackage saved has another file: read again then, whatever a reading before or during its edits gave
-            asked = (held, feature_count.edited_state(layer)) if geopackage and layer.isModified() else held
-            kept = served and not layer.isModified()
+            if geopackage and _virtual(layer):
+                return self._memory_count(layer, key, held), False
+            edited = bool(layer.isModified())
+            kept = served and not edited
             if not kept:  # what it showed before its edits is not said after them, saved or not
                 self._shown_counts.pop(key, None)
             known = self._shown_counts.get(key)
             if known is not None and known[0] == held and _now() - known[1] < SHOWN_LIFE:
                 return known[2], False
-            if self._unread.get(key) != asked:
+            state = feature_count.file_state(layer) if geopackage else None
+            if not self._left(key, held, layer, state, edited, geopackage):
                 start = _now()
                 count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+                took = self._timed(key, start)
                 if isinstance(count, int) and not isinstance(count, bool):
-                    late = _now() - start > SHOWN_BUDGET  # a filter that keeps nothing reads the whole table
+                    late = took > SHOWN_BUDGET  # a filter that keeps nothing reads the whole table
                     if kept:  # read in time: kept SHOWN_LIFE seconds; late: kept for that filter, not read again
                         self._shown_counts[key] = (held, math.inf if late else start, count)
                     if late:
-                        self._unread[key] = asked  # not read again at each turn
+                        self._unread[key] = _Late(held, state, edited, start)  # not read again at each turn
                     else:  # a late reading before its edits is not that of its file once they are saved
                         self._unread.pop(key, None)
                     return count, False
-                self._unread[key] = asked
+                self._unread[key] = _Late(held, state, edited, start)
             if not guess and served and feature_count.estimated_count(layer):
                 return -1, False  # a layer of a query counts itself by count(*): said on the map too
             if geopackage:  # its own count may leave its filter out: what was counted for its file as it is, or none
@@ -542,6 +588,75 @@ class PanelCriteria:
             return -1, False  # the planner never guesses 0 rows
         return count, about
 
+    def _left(self, key: Tuple[str, str], held: str, layer: Any, state: Any, edited: bool, geopackage: bool) -> bool:
+        """Whether what a layer shows under ``held`` is left as its last reading said, late or without a number.
+
+        That of a GeoPackage is for a ``state`` of its file. Edits begun or taken back leave the file as it is: nothing
+        is read again, but when nothing was (a transaction). Its edits seen then saved, it is read at once. Written
+        otherwise (another layer of the file saved, another program, edits begun and saved between two looks), its
+        number was lost for the whole session: it is read again a minute later, or as soon as it is edited, at its turn
+        (``_turn``)."""
+        from ...adapters.qgis import feature_count
+        last = self._unread.get(key)
+        if last is None or last.held != held:
+            return False
+        if not geopackage:
+            return True
+        if last.state == state:
+            if last.edited != edited:
+                if not feature_count.was_read(layer, SHOWN_BUDGET):
+                    return False
+                self._unread[key] = last._replace(edited=edited)  # once saved, its file is another one: read then
+            return True
+        if last.edited and not edited:
+            return False
+        if edited and not last.edited:
+            self._unread[key] = last._replace(edited=True)  # saved before its turn comes: read then
+        due = edited or _now() - last.when >= feature_count.RETRY_AFTER
+        return not (due and self._turn(key))
+
+    def _turn(self, key: Tuple[str, str]) -> bool:
+        """Whether a layer to read again, that nobody waits for, is read now: one at a time, the one that has waited the
+        longest, and ``LATE_SHARE`` times what the last one took after it (``_timed``). The layers of one file written
+        once were all read in one turn; without an order, the first ones took the turn of the others again and again
+        (reviews of the follow-ups of #187)."""
+        now = _now()
+        self._due[key] = (self._due.get(key, (now, now))[0], now)
+        first = min((since, other) for other, (since, seen) in self._due.items() if now - seen <= LOOKED_AT)[1]
+        if now < self._next or first != key:
+            return False
+        self._reading = key
+        return True
+
+    def _timed(self, key: Tuple[str, str], start: float) -> float:
+        """The seconds the reading of ``key`` begun at ``start`` took. Only one made at its turn has the next ones wait:
+        a layer read for its new filter, for its saved edits or on a server holds nobody back."""
+        now = _now()
+        self._due.pop(key, None)
+        if self._reading == key:
+            self._reading, self._next = None, now + LATE_SHARE * (now - start)
+        return now - start
+
+    def _memory_count(self, layer: Any, key: Tuple[str, str], held: str) -> int:
+        """The features a GeoPackage of ``/vsimem/`` shows under ``held``, -1 when they are not known. No state of its
+        file is told: what was counted is kept ``SHOWN_LIFE`` seconds, ``MEMORY_LATE`` when it was long to read or gave
+        no number, then until its turn (``_turn``); its edits are added to it. Counted again once they are saved or taken
+        back (``_InMemory``)."""
+        from ...adapters.qgis import feature_count
+        edited, edits = bool(layer.isModified()), feature_count._buffered(layer)
+        if edits is None:  # a transaction: what they add is not known, nor what its file keeps once they are saved
+            self._in_memory.pop(key, None)
+            return -1
+        known, start, told = self._in_memory.get(key), _now(), layer.featureCount() - edits
+        if known is None or (known.held, known.told) != (held, told) or (known.edited and not edited) \
+                or start >= known.until and self._turn(key):
+            count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+            late = self._timed(key, start) > SHOWN_BUDGET or count is None
+            known = _InMemory(held, told, edited, start + (MEMORY_LATE if late else SHOWN_LIFE),
+                              None if count is None else count - edits)
+        self._in_memory[key] = known._replace(edited=edited)
+        return -1 if known.count is None else known.count + edits
+
     def _provider_count(self, layer: Any) -> int:
         """``layer.featureCount()``, -1 when it is not known. A table opened with estimated metadata that PostgreSQL
         cannot estimate (``reltuples`` -1, PostgreSQL 14 and after: never analysed, emptied by TRUNCATE, or partitioned,
@@ -551,9 +666,9 @@ class PanelCriteria:
         of a table never analysed (PostgreSQL 13 and before): not known either. A GeoPackage table of ``APPROX_FROM``
         rows or more without its row in ``gpkg_ogr_contents`` says ``MAX(fid) - MIN(fid) + 1``: it is counted, once for
         its file as it is, or says no number (as the layers to filter, ``ShownCounts``); being edited, its edits are
-        added to the count of its file (``feature_count._whole_table``). Not a file of ``/vsimem/``, which has no state
-        to keep a count for: it would be counted at each turn. A view of PostgreSQL without a filter says -1, its count a
-        guess, as a table its server did not tell from one (``feature_count.may_be_view``): neither is asked for it."""
+        added to the count of its file (``feature_count._whole_table``); one of ``/vsimem/`` is kept a while
+        (``_memory_count``). A view of PostgreSQL without a filter says -1, its count a guess, as a table its server did
+        not tell from one (``feature_count.may_be_view``): neither is asked for it."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.feature_count import estimated_count
         key = (layer.id(), layer.source() or "")
@@ -563,9 +678,15 @@ class PanelCriteria:
         if feature_count.may_be_view(layer):
             return -1
         count = layer.featureCount()
-        if isinstance(count, int) and not (layer.subsetString() or "").strip() \
-                and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer) \
-                and (count >= feature_count.APPROX_FROM or layer.isModified()):
+        table = isinstance(count, int) and not (layer.subsetString() or "").strip() \
+            and feature_count._is_geopackage(layer)
+        if table and _virtual(layer):
+            told = layer.dataProvider().featureCount() if layer.isModified() else count
+            if told >= feature_count.APPROX_FROM:
+                return self._memory_count(layer, self._key(layer), "")
+            self._in_memory.pop(self._key(layer), None)  # its edits meanwhile are not seen by what a filter kept
+            return count
+        if table and (count >= feature_count.APPROX_FROM or layer.isModified()):
             whole = feature_count.exact_feature_count(layer, again=self._may_try())
             return -1 if whole is None else whole
         if isinstance(count, int) and estimated_count(layer):

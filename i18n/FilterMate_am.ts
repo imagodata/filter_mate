@@ -6166,7 +6166,7 @@ Turn the MCP server on?</source>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>እድሳቱ በሂደት ላይ ነው፦ የወሩ ክፍሎች በከፊል ተከፍተዋል፣ ቀሪዎቹ ክፍያው ሲፈጸም ይከተላሉ።</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6282,7 +6282,7 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>ግምት</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6494,7 +6494,7 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>ኮታው በአሁኑ ጊዜ አልቋል።</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6542,11 +6542,11 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>ከኮታዎ ቢያንስ 70% ተጠቅመዋል።</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>ከኮታዎ ቢያንስ 90% ተጠቅመዋል።</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8537,6 +8537,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>ይህን ፕሮጀክት አንብብ እና የሚስማሙትን ዳሽቦርዶች አቅርብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} ክፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} ክፍሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>{} ቀርቷል ከ{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>የመጨረሻው ጥያቄ፦ {}</translation>
     </message>
 </context>
 <context>

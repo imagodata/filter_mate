@@ -8334,6 +8334,26 @@ Activer le serveur MCP ?</translation>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Lis ce projet et propose les tableaux de bord qui lui conviennent</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} unité</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} unités</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>reste {} sur {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Dernière demande : {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentSkills</name>
