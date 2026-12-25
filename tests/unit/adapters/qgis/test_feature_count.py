@@ -486,6 +486,12 @@ def test_a_feature_deleted_that_the_file_does_not_give_is_not_taken_off(counts, 
     assert counts.exact_feature_count(_deleting(gpkg, added=2)) == 9 and len(fake_gdal.filters) == 5, "none deleted"
 
 
+def test_a_limit_takes_the_count_of_what_has_no_edits(counts):
+    """A source that has no edits to put back: what it says, not « unknown » (four tests of the callers, 25/12/2026)."""
+    source = types.SimpleNamespace(featureCount=lambda: 12)
+    assert counts._at_most(source) == 12 and counts.features_to_read(source) == 12
+
+
 @pytest.mark.parametrize("hidden", [6, 7, 8, 100])
 def test_more_features_deleted_than_the_filter_keeps(counts, gpkg, fake_gdal, hidden):
     """A small file: QGIS counts it under its filter, and says -1, then -93 (second look at the follow-ups of #190)."""

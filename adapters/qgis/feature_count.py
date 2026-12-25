@@ -603,9 +603,10 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
 
 def _at_most(layer: Any) -> Any:
     """``layer.featureCount()``, the features the edits of a filtered layer delete put back: QGIS takes off one its
-    filter hides too, and could say fewer than are shown. -1 when its provider does not know: its edits alone."""
-    count = layer.featureCount()
-    if isinstance(count, int) and layer.isModified() and (layer.subsetString() or '').strip():
+    filter hides too, and could say fewer than are shown. -1 when its provider does not know: its edits alone. What has
+    no edits says its own count."""
+    count, modified = layer.featureCount(), getattr(layer, 'isModified', None)
+    if isinstance(count, int) and modified is not None and modified() and (layer.subsetString() or '').strip():
         return -1 if _known(layer.dataProvider().featureCount()) is None else count + len(_deleted(layer))
     return count
 
