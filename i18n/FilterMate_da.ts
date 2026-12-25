@@ -5166,8 +5166,8 @@ Slå MCP-serveren til?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>Opsæt FilterMate, ingen model nødvendig</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>Opsæt FilterMate, ingen konto nødvendig</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

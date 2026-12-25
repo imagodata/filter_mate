@@ -89,6 +89,23 @@ def test_conditional_button_gets_its_handler_back_once():
     assert button.toggled.slots.count(handler) == 1
 
 
+@pytest.mark.parametrize("signal", ("valueChanged", "changed"))
+def test_a_signal_something_else_listens_to_gets_the_handler_of_the_dock_back(signal):
+    """« changed » is that of the distance by expression, which the cards of FILTERING listen to (2026-12-25): the
+    expression was no longer kept for its layer."""
+    button = FakeButton()
+    setattr(button, signal, FakeSignal())
+    slots = getattr(button, signal)
+    slots.connect(conditional_slot)  # made before the dock connects its own
+    dock = _dock(button, conditional=False)
+    path = ["FILTERING", "HAS"]
+    for _change_of_layer in range(2):
+        assert dock.changeSignalState(path, signal, handler, "connect") is True
+        assert slots.slots.count(handler) == 1
+        assert dock.changeSignalState(path, signal, handler, "disconnect") is False
+        assert slots.slots == [conditional_slot]
+
+
 def test_force_reconnected_widget_keeps_a_single_handler():
     """A global disconnect() then a direct handler (force_reconnect_* pattern): no registry duplicate."""
     button = FakeButton()

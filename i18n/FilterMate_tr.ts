@@ -5166,8 +5166,8 @@ MCP sunucusu açılsın mı?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>FilterMate'i kur, model gerekmez</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>FilterMate'i kur, hesap gerekmez</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

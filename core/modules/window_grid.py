@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from itertools import combinations_with_replacement, islice
-from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .panels_window import GAP, HEIGHT_STEP, MAP, MOST_TILES, ZONES_FROM, half_rows
 
@@ -122,15 +122,23 @@ def pitch(width: float, columns: int = COLUMNS, gap: int = GAP) -> float:
 
 def rect_of(cell: Cell, width: float, columns: int = COLUMNS, gap: int = GAP) -> Rect:
     """Where a tile stands on a page ``width`` wide: its cells, less the gap at its right and under it. The last
-    column ends at the edge of the page, whatever its width.
-
-    It is as wide in every column: a pixel left over goes to the gap. The rows a tile needs come from its width (a text
-    on one line or two) and its column from its rows (``_under_step``): a pixel more in one column than in another
-    could send it from one to the other without end."""
+    column ends at the edge of the page, whatever its width; tiles one under the other that end at the same column end
+    at the same pixel, a gap before the next one. So a tile may be a pixel wider in one column than in another: what it
+    holds is not given that pixel (``spare_of``)."""
     x, y, wide, high = cell
     step = pitch(width, columns, gap)
-    across = math.floor(wide * step + LEAST_PART) - gap
-    return math.ceil(x * step - LEAST_PART), y * ROW, max(1, across), max(1, high * ROW - gap)
+    left = math.ceil(x * step - LEAST_PART)
+    right = math.ceil((x + wide) * step - LEAST_PART) - gap
+    return left, y * ROW, max(1, right - left), max(1, high * ROW - gap)
+
+
+def spare_of(cell: Cell, width: float, columns: int = COLUMNS, gap: int = GAP) -> int:
+    """The pixel (1, or 0) a tile has in its column and would not have in every other: it stays empty at the right of
+    what the tile holds. The rows a tile needs come from the width of what it holds (a text on one line or two) and its
+    column from its rows (``_under_step``): a pixel more in one column than in another could send it from one to the
+    other without end."""
+    across = math.floor(cell[2] * pitch(width, columns, gap) + LEAST_PART) - gap
+    return max(0, rect_of(cell, width, columns, gap)[2] - max(1, across))
 
 
 def rows_for(pixels: object, gap: int = GAP) -> int:
@@ -386,16 +394,28 @@ def _soonest(floor: Sequence[int], wide: int, last: Tuple[int, int]) -> Tuple[in
     return best if best is not None else (max(floor), 0)
 
 
+def _stands(floor: Sequence[int], stood: Optional[Mapping[str, Cell]], name: str, wide: int, last: Tuple[int, int],
+            soonest: Tuple[int, int]) -> Optional[Tuple[int, int]]:
+    """``(row, column)`` of the tile ``name`` in the column it ``stood`` in the last time: it stays there while that
+    is no more than ``LOW`` rows lower than the ``soonest`` it could land (25/12/2026: a list that had one line more
+    sent the chart beside it to the other side of the page, at a click in a filter). None: it goes where it lands."""
+    cell = (stood or {}).get(name)
+    if cell is None or cell[2] != wide or cell[0] + wide > len(floor):
+        return None
+    there = (max(floor[cell[0]:cell[0] + wide]), cell[0])
+    return there if last < there and there[0] - soonest[0] <= LOW else None
+
+
 def _under_step(floor: Sequence[int], starts: Sequence[int], last: Tuple[int, int], place: Tuple[int, int],
-                size: Size, after: int) -> Optional[Tuple[int, int]]:
+                size: Size, after: int, deep: int = LOW) -> Optional[Tuple[int, int]]:
     """Where a tile of ``size`` goes instead of ``place`` (``_soonest``) when it would stand a step lower than the
     tile at its left (``starts``: the row the lowest tile of each column starts at) and leave a hole under that one:
     at the left of the page, under what is there (audit of 23/12/2026: a chart beside a short list, half the page
     empty under the list). None: it stays. So does a tile beside one that starts on its row, one whose hole is no
-    deeper than ``LOW`` rows, one the next tile stands beside (``after``: its columns, 0 for none), and one that would
+    deeper than ``deep`` rows (twice as many for a tile that stood there: ``_stands``), one the next tile stands beside (``after``: its columns, 0 for none), and one that would
     go more than ``LOW`` rows lower, or before ``last``."""
     (y, x), (wide, high) = place, size
-    if not x or starts[x - 1] >= y or y + high - max(floor[:x]) <= LOW:
+    if not x or starts[x - 1] >= y or y + high - max(floor[:x]) <= deep:
         return None
     if 0 < after <= max(x, len(floor) - x - wide):  # at its right, or in the hole
         return None
@@ -418,7 +438,7 @@ def _shares(widths: Sequence[int], room: int) -> List[List[Tuple[int, int]]]:
 
 def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], with_map: bool = False,
              order: Sequence[str] = (), sizes: Optional[Mapping[str, Size]] = None,
-             columns: int = COLUMNS) -> Items:
+             columns: int = COLUMNS, stood: Optional[Mapping[str, Cell]] = None) -> Items:
     """The page with nothing set, its tiles in the order they are read. ``panels`` are ``(panel, [(widget, kind),
     …])`` in the order of the blocks of the window, the upper panel of a duo before its lower one.
 
@@ -441,6 +461,9 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     its right is not come back to, the tiles after it could pile up at the left) and leaves the panels of the next row
     beside each other as they were. What a panel costs is its own: two that hold the same are laid out the same, however
     many there are.
+
+    ``stood``: the same page as it was laid out the last time (``steady``): a tile stays in its column when what is
+    beside it is a little higher or lower than it was.
     """
     columns = max(1, int(columns))
     sizes = sizes or {}
@@ -583,8 +606,10 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
             if edge < columns and (wide > edge or _soonest(floor[:edge], wide, last)[0] >= max(low, floor[edge])):
                 under_map()  # a new row, lower than the map: it takes the whole width
             place = _soonest(floor[:edge], wide, last)
+            there = _stands(floor[:edge], stood, widget, wide, last, place)
+            place = there or place
             starts = [out[name][1] if name else 0 for name in lowest[:edge]]
-            under = _under_step(floor[:edge], starts, last, place, (wide, high), following)
+            under = _under_step(floor[:edge], starts, last, place, (wide, high), following, 2 * LOW if there else LOW)
             if under is not None and (edge == columns or under[0] < floor[edge]):  # still beside the map
                 stepped = True
                 place = under if straight else place
@@ -662,8 +687,20 @@ def from_zones(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]]
 
 # --- a narrow window ---------------------------------------------------------------------------------------------
 
+def steady(lay: Callable[[Optional[Items]], Items], stood: Optional[Items]) -> Items:
+    """The page ``lay`` gives (``arranged``, ``flowed``: laid out by itself), its tiles in the columns they ``stood``
+    in the last time, when it is the same page: the same tiles, in the same order, as wide. Laid out anew when they
+    would make it more than ``LOW`` rows higher."""
+    page = lay(None)
+    if stood is None or list(stood) != list(page) or any(
+            stood[name][2] != cell[2] for name, cell in page.items() if not panel_of(name)):
+        return page
+    kept = lay(stood)
+    return kept if rows_of(kept) - rows_of(page) <= LOW else page
+
+
 def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str]] = None,
-           rows: Optional[Mapping[str, int]] = None) -> Items:
+           rows: Optional[Mapping[str, int]] = None, stood: Optional[Mapping[str, Cell]] = None) -> Items:
     """The page in a window too narrow for its twelve columns: the tiles in the order the page is read (``names``;
     panel by panel when not given: ``by_panel``), each where it lands the soonest after the one before, as wide as
     its share of the page (the whole row in one column, never less than ``LEAST_NARROW`` columns) and as high as it
@@ -674,7 +711,8 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
     of twelve columns is the one the user sets.
 
     A page FilterMate laid out (the one that gives ``rows``) has no tile a step lower than the one at its left over a
-    hole, panel by panel as in ``arranged``; the tiles of one the user set land where they did."""
+    hole, panel by panel as in ``arranged``, nor one that changes column for a line more beside it (``stood``); the
+    tiles of one the user set land where they did."""
     columns = max(1, int(columns))
     cells = {name: _within(cell, COLUMNS) for name, cell in items.items()}
     named = [name for name in names if name in cells] if names is not None else by_panel(cells)
@@ -716,8 +754,11 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
                 continue
             wide = share(name)
             place = _soonest(floor, wide, last)
+            there = _stands(floor, stood, name, wide, last, place)
+            place = there or place
             following = share(panel[index + 1]) if index + 1 < len(panel) else 0
-            under = _under_step(floor, starts, last, place, (wide, rows_high(name)), following)
+            under = _under_step(floor, starts, last, place, (wide, rows_high(name)), following,
+                                2 * LOW if there else LOW)
             if under is not None:
                 stepped = True
                 place = under if straight else place
@@ -753,10 +794,11 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
 
 
 def shown(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str]] = None,
-          rows: Optional[Mapping[str, int]] = None) -> Items:
-    """The tiles as a page of ``columns`` columns shows them (``columns_for``), in the order they are read."""
+          rows: Optional[Mapping[str, int]] = None, stood: Optional[Items] = None) -> Items:
+    """The tiles as a page of ``columns`` columns shows them (``columns_for``), in the order they are read; ``stood``:
+    as it showed them the last time (``steady``)."""
     if columns < COLUMNS:
-        return flowed(items, columns, names, rows)
+        return steady(lambda before: flowed(items, columns, names, rows, before), stood)
     named = [name for name in names if name in items] if names is not None else by_panel(items)
     return {name: items[name] for name in dict.fromkeys([*named, *reading(items)])}
 

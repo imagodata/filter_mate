@@ -19,7 +19,8 @@ from qgis.PyQt.QtCore import (
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import (
-    QColor, QDesktopServices, QFont, QPainter, QPalette, QStandardItem, QStandardItemModel, QTextCursor, QTextOption,
+    QColor, QDesktopServices, QFont, QPainter, QPalette, QStandardItem, QStandardItemModel, QTextCursor, QTextLayout,
+    QTextOption,
 )
 try:
     from qgis.PyQt.QtGui import QActionGroup
@@ -397,6 +398,8 @@ class AgentInput(QPlainTextEdit):
     draft_left = pyqtSignal()  # an earlier request takes the place of the draft
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
+    HINT_LINES = 2  # of what a line that takes nothing yet says
+    _hint = ""  # what the empty line says (placeholderText): drawn by paintEvent, not by Qt
     WIDEST_SKILLS = 480  # the list of the skills, in pixels, in a panel narrower than that
     MOST_LAYERS, MOST_SKILLS = 7, 12  # rows shown at once: 7 is the default of Qt; the skills come with their headings
 
@@ -415,7 +418,6 @@ class AgentInput(QPlainTextEdit):
         # Designer workspace had four buttons for them (5.1.4).
         self.commands: Sequence[tuple] = ()
         self._completion_kind = ''
-        self._hint = ""  # what the empty line says (placeholderText): drawn by paintEvent, not by Qt
         self.hint_color: Optional[QColor] = None  # the muted text of the theme, set by the panel; else the palette's
         self.setTabChangesFocus(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
@@ -467,7 +469,36 @@ class AgentInput(QPlainTextEdit):
         text = text or ""
         if text != self._hint:
             self._hint = text
+            self._fit()
             self.viewport().update()
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.EnabledChange, QEvent.Type.FontChange) and self._hint:
+            self._fit()
+
+    def _hint_shown(self) -> list:
+        """The lines the hint is drawn on. One, cut with "…", while the line takes a request: it is as tall as its
+        text, and would lose a line at the first letter typed. HINT_LINES while it takes none, before the account is
+        connected: nothing is typed over it, and « Connectez-vous à FilterMate C… » did not say what to do
+        (25/12/2026, a dock of 327 px)."""
+        room = self.viewport().width() - 2 * int(self.document().documentMargin())
+        metrics = self.fontMetrics()
+        if self.isEnabled() or room <= 0 or metrics.horizontalAdvance(self._hint) <= room:
+            return [metrics.elidedText(self._hint, Qt.TextElideMode.ElideRight, room)]
+        words = QTextLayout(self._hint, self.font())
+        lines, start = [], 0
+        words.beginLayout()
+        while len(lines) < self.HINT_LINES:
+            line = words.createLine()
+            if not line.isValid():
+                break
+            line.setLineWidth(room)
+            start = line.textStart()
+            lines.append(self._hint[start:start + line.textLength()].strip())
+        words.endLayout()
+        # What is left after the last line is cut there
+        return lines[:-1] + [metrics.elidedText(self._hint[start:].strip(), Qt.TextElideMode.ElideRight, room)]
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().paintEvent(event)
@@ -483,12 +514,10 @@ class AgentInput(QPlainTextEdit):
         try:
             painter.setPen(self.hint_color if self.hint_color is not None
                            else self.palette().color(QPalette.ColorRole.PlaceholderText))
-            # One line, cut with "…": the line is as tall as its text, a hint that wrapped would lose its end.
             where = QTextOption(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
             where.setWrapMode(QTextOption.WrapMode.NoWrap)
             where.setTextDirection(self.layoutDirection())  # at the right in Arabic, where the text is typed
-            painter.drawText(QRectF(room), self.fontMetrics().elidedText(
-                self._hint, Qt.TextElideMode.ElideRight, room.width()), where)
+            painter.drawText(QRectF(room), "\n".join(self._hint_shown()), where)
         finally:
             painter.end()
 
@@ -497,10 +526,13 @@ class AgentInput(QPlainTextEdit):
     def _fit(self) -> None:
         """As tall as its lines, MAX_LINES at most (then it scrolls), never less than one line of the panel."""
         lines = max(1, int(self.document().size().height()))
+        if self._hint and not self.isEnabled() and self.document().isEmpty():
+            lines = max(lines, len(self._hint_shown()))
         shown = min(lines, self.MAX_LINES)
         # What the frame, its padding and the margins of the document take, read rather than guessed: the sheet
-        # and the style of each platform differ.
-        chrome = max(0, self.height() - self.viewport().height())
+        # and the style of each platform differ. Not from the viewport: Qt lays it out after the height set here, and a
+        # line made lower and measured again at once kept the pixels it had just given back (25/12/2026).
+        chrome = max(0, self.height() - self.contentsRect().height())
         needed = shown * self.fontMetrics().lineSpacing() + int(2 * self.document().documentMargin()) + chrome + 2
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded if lines > self.MAX_LINES
                                         else Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -1934,7 +1966,7 @@ class AgentPanel(QFrame):
         self.configure_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.configure_button.clicked.connect(self.settings_requested)
         # The setup needs no model: cards of choices in the thread (ui/controllers/setup_wizard.py).
-        self.setup_button = QPushButton(_tr("Set up FilterMate, no model needed"), page)
+        self.setup_button = QPushButton(_tr("Set up FilterMate, no account needed"), page)
         self.setup_button.setObjectName("pushButton_agent_setup")
         self.setup_button.setToolTip(_tr("A few questions in the thread choose what FilterMate shows and does. Nothing "
                                          "is sent."))
@@ -2983,7 +3015,7 @@ class AgentPanel(QFrame):
 
         * a request is running: stop it, and what the panel already offers for a message waiting (send it now, take it
           back to the line); never a second request in parallel;
-        * no provider set up: connect one, set FilterMate up (no model needed), how it works;
+        * no provider set up: connect one, set FilterMate up (no account needed), how it works;
         * otherwise three or four requests true of the project now, the very ones of the welcome (written in the line,
           as a click on them there does), after the improvements of the map the controller proposes (sent, as the
           buttons under an answer are); in a project with no layer, the last entry chooses the sources.
@@ -3004,7 +3036,7 @@ class AgentPanel(QFrame):
                      else _tr("It needs an AI provider: your own API key, or a local model with "
                               "Ollama. Nothing is sent before you agree."),
                      self.settings_requested.emit),
-                    (_tr("Set up FilterMate, no model needed"), "", self.setup_requested.emit),
+                    (_tr("Set up FilterMate, no account needed"), "", self.setup_requested.emit),
                     (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]
         entries = []
         try:

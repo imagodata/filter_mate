@@ -1,5 +1,6 @@
 from qgis.PyQt import QtGui, QtWidgets, QtCore
 import json
+from . import labels
 from .datatypes import set_plugin_dir, match_type, TypeRole, ListType, DictType
 
 
@@ -58,6 +59,7 @@ class JsonModel(QtGui.QStandardItemModel):
         type_ = match_type(data)
         parent.setData(type_, TypeRole)
         type_.next(model=self, data=data, parent=parent)
+        labels.say(self)
 
     def serialize(self):
         """Assemble the model back into a dict or list."""
