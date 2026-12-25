@@ -66,6 +66,7 @@ class Panel(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         self._speech_state = 'idle'
+        self.draft_request = ''
         self.input = QtWidgets.QPlainTextEdit(self)
         self.set_status = MagicMock()
         self.send_requested = MagicMock()
@@ -125,5 +126,38 @@ def test_whisper_controller_inserts_the_result_into_the_existing_draft_without_s
     until(lambda: panel._speech_state == 'idle')
     assert panel.input.toPlainText() == 'Note : Bonjour monde'
     panel.send_requested.assert_not_called()
+    voice.close()
+    panel.close()
+
+
+def test_the_dictations_of_one_draft_open_one_request_of_the_cloud(monkeypatch):
+    values = speech.SpeechSettings(service='cloud', accepted_target='https://cloud.example')
+    settings = importlib.import_module(controller.__package__.replace('.ui.controllers', '.adapters.agent') + '.speech_settings')
+    monkeypatch.setattr(settings, 'cloud_account', lambda: ('https://cloud.example', lambda: 'token'))
+    panel, sent = Panel(), []
+    voice = controller.AgentSpeechController(SimpleNamespace(panel=panel), request_factory=lambda request, done, _parent, **_more: (
+        sent.append((request, done)) or MagicMock()))
+
+    def dictate(text, error=''):
+        voice._settings, voice._capture = values, SimpleNamespace(stop=lambda: WAV, deleteLater=lambda: None)
+        voice.transcribe()
+        sent[-1][1](text, error)
+        return sent[-1][0].headers['X-Agent-Request']
+
+    failed = dictate('', 'refused')
+    assert panel.draft_request == ''  # nothing was added to the draft
+    first = dictate('Filter the roads')
+    assert first != failed and panel.draft_request == first
+    assert dictate(' of Toulouse') == first == panel.draft_request
+    panel.draft_request = ''  # sent
+    assert dictate('Another one') != first
+    panel.draft_request = ''  # sent too, then dictated with Whisper: nothing of the Cloud opens this one
+    values = speech.SpeechSettings(service='whisper', accepted_target='whisper:base')
+    whisper = []
+    monkeypatch.setattr(adapter, 'WhisperJob', lambda done, parent, **kwargs: whisper.append(done) or MagicMock())
+    voice._settings, voice._capture = values, SimpleNamespace(stop=lambda: WAV, deleteLater=lambda: None)
+    voice.transcribe()
+    whisper[-1]('On this computer', '')
+    assert panel.draft_request == '' and 'On this computer' in panel.input.toPlainText()
     voice.close()
     panel.close()
