@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #205)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #PRNUM)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -22,10 +22,11 @@ plus le compte de QGIS ; une grosse table en édition ajoute son tampon au compt
 passes que demande l'agent attendent la fin de son tour, son Annuler les reprend), la #190 (un GeoPackage filtré
 en édition dit son nombre), la #197 (un panneau scindé reprend la condition d'un panneau créé puis supprimé), la
 #199 (l'ancien total d'un GeoPackage réécrit n'est plus dit), la #203 (l'Annuler d'un tour de l'agent garde le
-choix fait juste avant) et la #205 (l'objet attendu suit l'outil qui passe à l'autre moitié d'un duo). Il reste les suites listées à la fin du plan du lot 6,
+choix fait juste avant), la #205 (l'objet attendu suit l'outil qui passe à l'autre moitié d'un duo) et la #PRNUM
+(une vue PostgreSQL sans filtre ne dit plus de nombre). Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de la
-#178 ont laissé (ce que laissent la #171, la #173, la #176 et la #180 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+#181 ont laissé (ce que laissent la #171, la #173, la #176, la #178 et la #180 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -60,14 +61,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 25/12/2026 (`main` du dépôt privé, après la #205)
+## État au 25/12/2026 (`main` du dépôt privé, après la #PRNUM)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
-  suites fusionnées (#153 à #188, #190, #197, #199, #203, #205).**
+  suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #PRNUM).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -334,10 +335,11 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     reprend la condition d'un panneau créé puis supprimé (#197) ; le total noté d'un GeoPackage réécrit est oublié
     quand son nouveau comptage échoue (#199) ; un choix fait dans un panneau juste avant un tour de l'agent est gardé,
     par le tour et par son Annuler (#203) ; l'objet attendu de SAM ou d'un nuage distant suit l'outil qui passe à
-    l'autre moitié d'un duo, et la marge quitte une fenêtre réduite en colonnes (#205).
+    l'autre moitié d'un duo, et la marge quitte une fenêtre réduite en colonnes (#205) ; une vue PostgreSQL sans
+    filtre, que PostgreSQL ne sait pas compter, ne dit plus de nombre (#PRNUM).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #178 (la suivante), de la #181, de la #184, de la #185, de la #187, de la #188, de la #190 et de la #197 ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #181 (la suivante), de la #184, de la #185, de la #187, de la #188, de la #190 et de la #197 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
@@ -366,7 +368,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   scission comprise, et une passe due applique le panneau entier (#162) ; l'agent passe par `ask_moved` et ses
   passes partent pendant son tour, le panneau quitté passe d'abord plutôt que dans l'ordre du Filtrer de la barre, et
   un panneau supprimé puis rendu ne garde sa passe que dans une session de tous les panneaux (#176) ; le
-  `reltuples` noté gardé plutôt que le plus grand nombre vu, et 30 s sans redemander une table non estimée (#178) ; un entier marqué (`Estimate`), un GeoPackage compté
+  `reltuples` noté gardé plutôt que le plus grand nombre vu, et 30 s sans redemander une table non estimée (#178) ; aucun nombre pour une vue PostgreSQL sans filtre, même quand la supposition était juste, et une question de plus au serveur par relation (#PRNUM) ; un entier marqué (`Estimate`), un GeoPackage compté
   ou sans nombre, un `reltuples` 0 sans nombre partout (#180) ; une clé sœur `<clé>_estimated` pour l'agent plutôt
   qu'un texte « ≈ N » à la place du nombre, et l'API publique laissée (#181) ; `set_widget` de l'agent sans passe pour
   l'instant, et la passe en trop d'un Discard laissée plutôt que des empreintes (#184).

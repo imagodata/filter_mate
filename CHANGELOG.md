@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A view of a PostgreSQL database opened with estimated metadata, and without a filter, says no number of features any
+  more: on the map of the relations, in the band of the panels, in a figure that counts it, in the layers to filter, in
+  EXPORTING, and in what the agent reads. PostgreSQL keeps no count for a view, and its planner guesses one that can be
+  a thousand times too small (125 for 168 099). A table and a materialized view keep their « ≈ », and what a filter
+  keeps is counted as before. FilterMate asks the server once per session whether a layer is a view.
 - With the sections listed by two rows of chips or one above the other (the setting « SECTION_HEADERS »), the rows of
   FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
   out of sight, and a scroll bar across took height from the section. Under the other versions it happened when the

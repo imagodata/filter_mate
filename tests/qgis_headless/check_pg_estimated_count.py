@@ -18,6 +18,7 @@ Prints one line per check, ``PASS`` or ``FAIL``, then ``RESULT n/m``; exit 1 on 
 import importlib.util
 import os
 import sys
+import time
 
 sys.path.insert(0, "/src")
 
@@ -33,6 +34,8 @@ spec.loader.exec_module(counts)
 dsn = os.environ.get("FM_PG", "host=fm_pg port=5432 dbname=postgres user=postgres password=fm")
 connection = QgsProviderRegistry.instance().providerMetadata("postgres").createConnection(dsn, {})
 for statement in (
+    "DROP VIEW IF EXISTS fm_zone_near",
+    "DROP MATERIALIZED VIEW IF EXISTS \"fm zone's \"\"kept\"\"\"",
     "DROP TABLE IF EXISTS fm_zone_pop",
     "DROP TABLE IF EXISTS fm_zone_mro",
     "CREATE TABLE fm_zone_mro (id text PRIMARY KEY, geom geometry(Polygon, 31370))",
@@ -143,6 +146,50 @@ else:
     print(f"INFO PostgreSQL {version}: reltuples {reltuples} for a table never analysed, {before} then {after}",
           flush=True)
 connection.executeSql("DROP TABLE IF EXISTS fm_zone_new")
+
+# A view (25/12/2026): PostgreSQL keeps no number of rows for it, featureCount() is the guess of the planner without a
+# filter too. No number is said then; a materialized view has its reltuples, and a filtered view is read
+near = "SELECT p.* FROM fm_zone_pop p WHERE EXISTS (SELECT 1 FROM fm_zone_mro m WHERE ST_Intersects(p.geom, m.geom))"
+for statement in (f"CREATE VIEW fm_zone_near AS {near}",
+                  f"CREATE MATERIALIZED VIEW \"fm zone's \"\"kept\"\"\" AS {near}",
+                  "ANALYZE \"fm zone's \"\"kept\"\"\""):
+    connection.executeSql(statement)
+
+
+def related(name, subset=""):
+    uri = QgsDataSourceUri(dsn)
+    uri.setDataSource("public", name, "geom", subset, "id")
+    uri.setUseEstimatedMetadata(True)
+    found = QgsVectorLayer(uri.uri(False), name, "postgres")
+    assert found.isValid(), (name, found.error().summary())
+    return found
+
+
+view, stored = related("fm_zone_near"), related("fm zone's \"kept\"")
+held = int(connection.executeSql("SELECT count(*) FROM fm_zone_near")[0][0])
+start = time.monotonic()
+told = counts.exact_feature_count(view)
+took = time.monotonic() - start
+check("a view without a filter says no number: its featureCount() is the guess of the planner",
+      told is None and counts.may_be_view(view) and view.featureCount() != held,
+      f"{told}, featureCount() {view.featureCount()} for {held}, asked in {took * 1000:.0f} ms")
+told = counts.exact_feature_count(stored)
+kinds = {key[2]: known for key, known in counts._VIEWS.items()}  # what the server said, by the name of the relation
+check("a materialized view keeps its reltuples, an Estimate, whatever its name",
+      told == held and isinstance(told, counts.Estimate) and kinds.get("fm zone's \"kept\"") is False
+      and kinds.get("fm_zone_near") is True, f"{told} for {held}, {kinds}")
+check("a table without a filter is no view", kinds.get("fm_zone_pop") is False, kinds)
+connection.executeSql("CREATE TABLE fm_zone_gone AS SELECT * FROM fm_zone_pop LIMIT 3")
+gone = related("fm_zone_gone")
+connection.executeSql("DROP TABLE fm_zone_gone")
+check("a table dropped since is told so, not taken for a server that does not answer",
+      not counts.may_be_view(gone) and not counts._SILENT, counts._SILENT)
+view.setSubsetString(SUBSET)
+check("a filtered view is read as a table is", counts.exact_feature_count(view) == truth,
+      f"{counts.exact_feature_count(view)} for {truth}, featureCount() {view.featureCount()}")
+del view, stored
+for statement in ("DROP VIEW fm_zone_near", "DROP MATERIALIZED VIEW \"fm zone's \"\"kept\"\"\""):
+    connection.executeSql(statement)
 
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()

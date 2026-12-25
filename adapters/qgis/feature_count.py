@@ -33,7 +33,8 @@ feature (a selective filter on a big table goes through it all before the
 first one). A file locked by another connection is not waited for
 (``SQLITE_BUSY_TIMEOUT`` 0 for this thread; GDAL 3.2 has no such setting and
 waits 5 s, as for QGIS): no number. A layer without a
-subset keeps ``featureCount()``, but for a table of 100 000 features or more
+subset keeps ``featureCount()``, but for a view of PostgreSQL, which has no
+number (``may_be_view``), and for a table of 100 000 features or more
 without ``gpkg_ogr_contents``: that count is ``MAX(fid) - MIN(fid) + 1``, more
 than the features when fids have holes (deleted features), so the table is
 counted (``SELECT COUNT(*)``, read only, within a budget of its own,
@@ -54,7 +55,7 @@ import threading
 import time
 from collections import OrderedDict
 from contextlib import closing
-from typing import Any, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 from urllib.request import pathname2url
 
 try:
@@ -94,7 +95,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
     it is; its edits are added to that count (``_buffered``). A PostgreSQL layer with estimated metadata and a subset
     is read too (``_estimated_postgres``); without a
-    subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``). Calling thread; the caller decides
+    subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``), and there is none for a view
+    (``may_be_view``). Calling thread; the caller decides
     whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
     try:
@@ -103,6 +105,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
         geopackage = _is_geopackage(layer)
         subset = (layer.subsetString() or '') if geopackage else ''
         if not subset.strip():
+            if may_be_view(layer):
+                return None
             count = _known(layer.featureCount())
             if geopackage and count is not None and (count >= APPROX_FROM or layer.isModified()):
                 return _whole_table(layer, count)
@@ -186,9 +190,9 @@ _table_seconds = 0.0  # what counting whole tables has taken, for the callers th
 
 
 def table_seconds() -> float:
-    """Seconds spent so far counting whole tables (``_whole_table``). A caller that lists many layers within one
-    budget adds the difference to its deadline: a table counted for the first time must not eat what the filtered
-    layers listed after it are given."""
+    """Seconds spent so far counting whole tables (``_whole_table``) and asking what is a view (``may_be_view``). A
+    caller that lists many layers within one budget adds the difference to its deadline: a table counted for the first
+    time must not eat what the filtered layers listed after it are given."""
     return _table_seconds
 
 
@@ -423,7 +427,7 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
 
     The exact count, else ``featureCount()``: a GeoPackage count that left the subset out is the count of the whole
     table, never fewer than the layer shows. -1 when the provider does not know. What PostgreSQL only estimates is an
-    ``Estimate`` (the guess of its planner for a filter not read within the budget).
+    ``Estimate`` (the guess of its planner for a filter not read within the budget, and for a view).
     """
     count = exact_feature_count(layer, budget)
     if count is None:
@@ -537,8 +541,9 @@ def estimated_count(layer: Any) -> bool:
     opened with ``estimatedmetadata=true``, ``reltuples`` without a filter, the « Plan Rows » of an ``EXPLAIN`` with
     one or for a view. Not that of a layer of a SQL query, a ``count(*)`` (QgsPostgresProvider::featureCount): its
     table, without a schema, is the query between parentheses (mIsQuery). What the panels say « ≈ » (decision of
-    Simon of 23/12/2026), never read again for it. ``estimatedmetadata`` is looked for before the table, where
-    QgsDataSourceUri writes it: neither the query nor the filter can say it."""
+    Simon of 23/12/2026), never read again for it; nothing for a view without a filter (``may_be_view``).
+    ``estimatedmetadata`` is looked for before the table, where QgsDataSourceUri writes it: neither the query nor the
+    filter can say it."""
     try:
         if (provider_key_of(layer) or '').lower() != 'postgres' or facts_of(layer) is not None:
             return False
@@ -553,6 +558,69 @@ def estimated_count(layer: Any) -> bool:
         return not table.group(3).startswith('(')  # unquoted: its query stops at its first space
     except (AttributeError, RuntimeError, TypeError):  # a layer deleted meanwhile
         return False
+
+
+VIEWS_KEPT = 1000  # relations
+_VIEWS: 'OrderedDict[tuple, bool]' = OrderedDict()  # {(connection, schema, name): whether it is a view}, once told
+_SILENT: Dict[str, float] = {}  # {connection: when it was asked what a relation is, and has not answered}
+
+
+def may_be_view(layer: Any) -> bool:
+    """Whether ``layer`` shows a view of PostgreSQL without a filter, opened with ``estimatedmetadata=true``, or a
+    relation its server did not tell from one: its ``featureCount()`` is no number to say.
+
+    PostgreSQL keeps no number of rows for a view: QGIS says the « Plan Rows » of an ``EXPLAIN`` for it, filtered or
+    not, the guess of the planner. That guess was 125 for the 168 099 features of a view with a spatial EXISTS
+    (QGIS LTR, PostgreSQL 16, 25/12/2026). With a filter it is read within a budget, as a table is. A materialized
+    view has its ``reltuples``.
+    ``pg_class`` is asked what the relation is by the provider connection of QGIS, on the calling thread, and its answer
+    kept for the session. A connection that does not answer is not asked again before ``RETRY_AFTER`` seconds, nor
+    while it is being asked (a password window runs the event loop); that of a layer that is not valid never is. What
+    this takes is added to ``table_seconds``.
+    """
+    global _table_seconds
+    try:
+        if not estimated_count(layer) or (layer.subsetString() or '').strip() or not layer.isValid():
+            return False
+        uri = layer.dataProvider().uri()
+        connection = uri.connectionInfo(False)
+        key = (connection, uri.schema(), uri.table())
+    except (AttributeError, RuntimeError):  # a layer deleted meanwhile
+        return False
+    known = _VIEWS.get(key)
+    if known is not None:
+        return known
+    started, asked = _clock(), _SILENT.get(connection)
+    if asked is not None and started - asked < RETRY_AFTER:
+        return True
+    _SILENT[connection] = started
+    found = _is_view(uri)
+    now = _clock()
+    _table_seconds += now - started
+    if found is None:
+        _SILENT[connection] = now
+        return True
+    _SILENT.pop(connection, None)
+    _VIEWS[key] = found
+    while len(_VIEWS) > VIEWS_KEPT:
+        _VIEWS.popitem(last=False)
+    return found
+
+
+def _is_view(uri: Any) -> Optional[bool]:
+    """Whether the relation of ``uri`` is a view, as its server says (False when it is not there any more); None when
+    the server does not answer."""
+    name = '.'.join('"%s"' % part.replace('"', '""') for part in (uri.schema(), uri.table()) if part)
+    try:
+        from qgis.core import QgsProviderRegistry
+        connection = QgsProviderRegistry.instance().providerMetadata('postgres').createConnection(uri.uri(False), {})
+        rows = connection.executeSql(
+            "SELECT relkind::text FROM pg_catalog.pg_class WHERE oid = to_regclass('%s')"  # nosec B608 - quoted name
+            % name.replace("'", "''"))
+        return bool(rows) and str(rows[0][0]) == 'v'
+    except Exception as exc:  # no connection (QgsProviderConnectionException): not known
+        logger.debug("What %s is was not read: %s", name, exc)
+        return None
 
 
 def _ids_only() -> Any:
