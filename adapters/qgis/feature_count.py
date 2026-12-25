@@ -504,6 +504,13 @@ class Estimate(int):
     estimated = True
 
 
+class EstimatedRatio(float):
+    """A ratio computed from an ``Estimate``, said « ≈ » as it is (a figure « per » of the panels)."""
+
+    __slots__ = ()
+    estimated = True
+
+
 def _estimate(layer: Any, count: int) -> Optional[int]:
     """``count``, the ``featureCount()`` of a layer whose count PostgreSQL estimates, as an ``Estimate``; None when it
     estimates nothing: ``reltuples`` 0 of a table never analysed (PostgreSQL 13 and before; the planner never guesses

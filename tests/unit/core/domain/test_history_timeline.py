@@ -261,6 +261,13 @@ def test_the_vector_filters_of_the_dock_become_items_with_names_counts_and_state
     assert items[2].befores == ()  # undone: the map no longer holds it
 
 
+def test_a_count_postgresql_only_estimates_is_said_so():
+    """After Unfilter, the message says « ≈ 300,000 » and the line of the history said 300000 (review of 25/12/2026)."""
+    estimate = type("Estimate", (int,), {"estimated": True})(300_000)  # adapters/qgis/feature_count.py
+    counted, estimated = (entry(1, ["a"], [("a", "x")], feature_count=count) for count in (300_000, estimate))
+    assert [item.count for item in vector_items([counted, estimated], [], name_of)] == ["300000", "≈\u00a0300000"]
+
+
 def test_a_layer_gone_keeps_its_id_and_a_long_label_is_cut():
     item = vector_items([entry(1, ["gone"], [("gone", "")], description="a\n  b" + "x" * 500)], [], name_of)[0]
     assert item.layers == ("gone",) and item.label.startswith("a b") and len(item.label) == 200

@@ -116,6 +116,13 @@ def test_a_figure_has_the_decimals_it_needs(value, text):
     assert controls.number_text(value) == text
 
 
+@pytest.mark.parametrize("kind, value, text", [
+    (int, 300_000, "≈\u00a0300\u202f000"), (float, 3.33333, "≈\u00a03.33"), (float, float("nan"), "—")])
+def test_a_figure_postgresql_only_estimates_says_so(kind, value, text):
+    """« ≈ » wherever such a number is written (``feature_count.Estimate``; decision of Simon of 23/12/2026)."""
+    assert controls.number_text(type("Estimated", (kind,), {"estimated": True})(value)) == text
+
+
 def test_a_stat_figure_keeps_its_plain_text_and_says_a_selection():
     row = model.make([], "stat", "L", "Layer")
     control = controls.build(row, None)

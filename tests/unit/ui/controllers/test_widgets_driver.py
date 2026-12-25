@@ -308,6 +308,22 @@ def test_summary_cache_separates_fields_aggregates_modes_and_subsets(env):
     assert env.adapter.stat_value.call_count == 6 and env.adapter.chart_bars.call_count == 4
 
 
+def test_a_figure_kept_between_two_looks_is_still_said_an_estimate(env, monkeypatch):
+    """The count kept until the layer changes is the one that was read, its mark included."""
+    path = importlib.util.spec_from_file_location("fm_counts_of_driver", ROOT / "adapters/qgis/feature_count.py")
+    counts = importlib.util.module_from_spec(path)
+    path.loader.exec_module(counts)
+    monkeypatch.setattr(env.module, "number_text", lambda value: f"{'≈ ' if hasattr(value, 'estimated') else ''}{value}")
+    row = env.model.make([], "stat", "L", "layer", aggregate="count")
+    host = Host("module", [row])
+    env.driver.add_host(host)
+    env.adapter.stat_value.return_value = counts.Estimate(300_000)
+    for _look in range(2):
+        env.driver.refresh_stats()
+        assert host.set_value.call_args.args == (row["id"], "≈ 300000")
+    assert env.adapter.stat_value.call_count == 1
+
+
 def test_missing_summaries_are_retried_and_empty_charts_are_cached(env):
     env.driver.add_host(Host("module", summary_rows(env)))
     env.adapter.stat_value.return_value = env.adapter.chart_bars.return_value = None

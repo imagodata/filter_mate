@@ -95,14 +95,15 @@ def _seconds(moment: Any) -> float:
 
 
 def _entry_count(entry: Any) -> str:
-    """The features a vector filter kept on its source, as its entry recorded them."""
+    """The features a vector filter kept on its source, as its entry recorded them; « ≈ » before what PostgreSQL only
+    estimates (``Estimate`` of adapters/qgis/feature_count.py)."""
     get = getattr(entry, "get_metadata_value", None)
     if not callable(get):
         return ""
     for key in ("source_feature_count", "feature_count"):
         value = get(key)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-            return str(value)
+            return ("≈\u00a0" if getattr(value, "estimated", False) is True else "") + str(value)
     return ""
 
 

@@ -333,6 +333,34 @@ def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     assert module.stat_value({"layer_id": "local", "aggregate": "count"}) == 7.0
 
 
+def test_a_count_widget_keeps_that_postgresql_only_estimates_it(monkeypatch, packages):
+    """A figure of a panel said « 300 000 » for the ``reltuples`` of a table, « ≈ 300 000 » everywhere else (left by
+    the review of #181): the mark was lost with ``float``. A ratio of an estimate is one too."""
+    spec = importlib.util.spec_from_file_location("fm_counts_of_stats", _ROOT / "adapters/qgis/feature_count.py")
+    counts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(counts)
+    _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: True)
+    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer,
+            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio)
+    _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
+            is_raster_layer=lambda layer: False)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", MagicMock())
+    module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")
+    layers = {"table": counts.Estimate(300_000), "read": 200, "none": counts.Estimate(0), "unknown": None,
+              "empty": 0}
+    monkeypatch.setattr(module, "widget_layer", lambda widget: layers[widget["layer_id"]])
+
+    def figure(layer, per=None):
+        value = module.stat_value({"layer_id": layer, "aggregate": "per" if per else "count", "per": {"layer_id": per}})
+        return value, getattr(value, "estimated", False)
+    assert figure("table") == (300_000, True) and figure("read") == (200, False) and figure("unknown") == (None, False)
+    assert figure("table", "read") == (1500.0, True) and figure("read", "table") == (200 / 300_000, True)
+    assert figure("read", "read") == (1.0, False) and type(module.stat_value(
+        {"layer_id": "read", "aggregate": "per", "per": {"layer_id": "read"}})) is float
+    assert figure("empty", "table") == (0.0, False), "nothing kept, whatever the other holds"
+    assert figure("table", "none") == figure("table", "unknown") == (None, False)
+
+
 def test_back_to_a_step_undoes_the_later_steps_and_their_settings_in_one_operation(monkeypatch, checkpoint_module):
     """What the later steps did beside the filters and the settings they changed go back together, in an operation
     whose effects run the other way: undone, it applies them again."""

@@ -110,9 +110,12 @@ def _decimals(text: str) -> str:
 
 def number_text(value: Optional[float]) -> str:
     """A figure as a panel shows it: thousands apart, and the decimals it needs (12, 12.5, 3.33, 0.004), never 12.00
-    nor 0.00 for 0.004: two decimals from 1 on, three significant digits below."""
+    nor 0.00 for 0.004: two decimals from 1 on, three significant digits below. « ≈ 300 000 » for what PostgreSQL only
+    estimates (``feature_count.Estimate``)."""
     if value is None or not isfinite(value):
         return "—"
+    if getattr(value, "estimated", False) is True:
+        return "≈\u00a0" + number_text(float(value))
     if float(value).is_integer() and abs(value) < 1e15:
         return f"{int(value):,}".replace(",", GROUP)
     size = abs(value)
