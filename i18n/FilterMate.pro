@@ -44,6 +44,7 @@ SOURCES = \
     ../adapters/qgis/server_subset_job.py \
     ../adapters/qgis/subset_failure_reason.py \
     ../core/services/app_initializer.py \
+    ../core/services/cross_filter_service.py \
     ../core/services/datasource_manager.py \
     ../core/services/filter_application_service.py \
     ../core/services/layer_lifecycle_service.py \

@@ -1298,8 +1298,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     counted = service_area.count(layer, rect)  # under the filter of the add, when it has one
     rest_filter = split_extent_subset(layer.subsetString())[0]
     if counted.reason == 'canceled':
+        name = layer.name()  # read first: the project deletes the layer it removes
         QgsProject.instance().removeMapLayer(layer.id())
-        raise ValueError(f"'{layer.name()}' was not added: canceled while the server counted its features")
+        raise ValueError(f"'{name}' was not added: canceled while the server counted its features")
     mode = rules.decide(counted.count, limits.auto_features, limits.max_features)
     found['feature_count'] = counted.count if counted.count is not None else -1
     cut = _cut_layer_to_rect(layer, rect)
@@ -1323,8 +1324,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
                                               counted=True)
         except ValueError as exc:
             if str(exc).endswith('canceled'):
+                name = layer.name()
                 QgsProject.instance().removeMapLayer(layer.id())
-                raise ValueError(f"'{layer.name()}' was not added: canceled") from None
+                raise ValueError(f"'{name}' was not added: canceled") from None
             words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({exc}): the "
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
@@ -1406,7 +1408,8 @@ def _copy_area(layer, rect, zone) -> Tuple[str, str]:
 
 def _cut_layer_to_rect(layer, rect) -> bool:
     """The layer, on its service, cut to ``rect`` (the CRS of the layer) by a filter the server applies; its own filter
-    stays. False when the server did not take it."""
+    stays. False when the server did not take it. The cut is kept with the layer as its work area
+    (``work_area_cut.remember_cut``): a filter written over it does not lose it."""
     try:
         from ...filtermate_core.domain.source_capability import extent_expression, split_extent_subset
     except ImportError:  # loaded outside the plugin package (unit tests)
@@ -1418,9 +1421,13 @@ def _cut_layer_to_rect(layer, rect) -> bool:
     rest, _clip, _clean = split_extent_subset(layer.subsetString())
     subset = f"({rest}) AND {box}" if rest else box
     try:
-        return bool(safe_set_subset_string(layer, subset))
+        cut = bool(safe_set_subset_string(layer, subset))
     except Exception:
         return False
+    if cut:
+        from ..qgis.work_area_cut import remember_cut
+        remember_cut(layer, box)
+    return cut
 
 
 def _service_parts(source: str, provider: str):
@@ -1518,7 +1525,13 @@ def _already_there(layer, zone=None, filter_asked: bool = False) -> Dict[str, An
         held = (f" It is a copy that holds only what its filter kept ({record.subset[:200]}): clear_filters does not "
                 "bring the rest back, local_copy with action back reads the whole service.")
     else:
-        held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
+        from ..qgis.work_area_cut import cut_alone
+        area = cut_alone(layer) if subset else ''
+        if area and area == subset.strip():
+            held = " It is cut to its work area, with no filter."
+        else:
+            held = (f" It is filtered now ({subset[:200]}): clear_filters gives all of {'its work area' if area else 'it'}."
+                    if subset else '')
     other = ''
     if zone is not None:
         try:
@@ -1633,21 +1646,30 @@ def _has_unsaved_edits(layer) -> bool:
 
 
 def remove_layers(layers: List[str]) -> Dict[str, Any]:
-    """Remove layers from the project (their files stay)."""
+    """Remove layers from the project (their files stay).
+
+    Every reference is read before anything goes: one layer listed twice by its name is one layer. The second time took
+    the next layer of that name away too (2026-12-25)."""
     from qgis.core import QgsProject
     project = QgsProject.instance()
-    done, failed = [], {}
+    done, failed, wanted = [], {}, {}
     for reference in layers:
         found = resolve_layer(reference)
         if found is None:
             failed[str(reference)] = 'layer not found'
+        else:
+            wanted[found.id()] = found.name()
+    for layer_id, name in wanted.items():
+        found = project.mapLayer(layer_id)
+        if found is None:  # gone with one before it
+            done.append(name)
             continue
         if _has_unsaved_edits(found):
             # Removed, they would be lost for good: undoing the turn brings the layer back, not its edit buffer.
-            failed[found.name()] = 'has unsaved edits: the user saves or drops them in QGIS first'
+            failed[name] = 'has unsaved edits: the user saves or drops them in QGIS first'
             continue
-        done.append(found.name())
-        project.removeMapLayer(found.id())
+        done.append(name)
+        project.removeMapLayer(layer_id)
     return {'done': done, 'failed': failed}
 
 

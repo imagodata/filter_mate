@@ -12,7 +12,9 @@ What it holds, around Paris (49° N), the source layer and its targets in EPSG:4
 - the card says, for a GeoPackage, a Shapefile and a memory layer to filter, what Filter leaves;
 - each of them keeps the features within 150 m of the choice, measured in metres (UTM 31N), not 99 m;
 - filtered again by the same choice, the card says « N → N »;
-- with « Show Feature Count », the classes of the Layers panel are counted again after Filter.
+- with « Show Feature Count », the classes of the Layers panel are counted again after Filter;
+- « Several » with nothing ticked: Filter stops (« No valid selection »), so no number is said and the band says
+  « Nothing chosen », not « All of Places » (it said 120 → 63 for each layer, the whole layer, until 18/12/2026).
 """
 import faulthandler
 import json
@@ -267,6 +269,20 @@ def steps(dock, layers):
     until(lambda: not any(layer.subsetString() for layer in layers) and idle(), 60)
     settle(1200)
     check("everything is shown again", now()["Places"] == len(CENTRES), now())
+    # Several, nothing ticked: Filter stops (« No valid selection »), so the numbers and the band say no whole layer
+    tick()
+    strip = native.extras()._strip
+    until(lambda: not counts._timer.isActive() and counts._key is None and idle(), 20)
+    settle(300)
+    check("nothing ticked: no number is said", not counts.outcomes() and not counts.total(),
+          (counts.outcomes(), counts.total()))
+    check("nothing ticked: the band says nothing is chosen", strip.caption() == "Nothing chosen",
+          (strip.caption(), strip.value()))
+    before = now()
+    press(dock.pushButton_action_filter)
+    until(idle, 60)
+    settle(1200)
+    check("nothing ticked: Filter changes nothing", now() == before, (before, now()))
     tick("Invalides")
     filtered("another place", ("Invalides",))
     until(lambda: classes(targets[1])[0] == classes(targets[1])[1], 10)
