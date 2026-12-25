@@ -377,6 +377,8 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
     QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (sinon QGIS quitte sans écrire `checks.log`) ; ce banc y finit en
     segfault (139) à un endroit variable, sur `main` aussi : la LTR fait foi.
+  - Tout `tests/unit/ui/widgets` aussi (`-n 4`, 75 s) : l'ensemble large n'en joue que onze fichiers, et la #203 en a
+    laissé un rouge sans le voir.
   - Tests unitaires, « l'ensemble large » : `tests/unit/ui/widgets/test_{panels_board,panels_window,
     panel_duo_actions,duo_edit,module_tab,widget_edit_lock,panel_inline_edit,panel_workflow,panel_split,
     relations_view}_qt.py`, `tests/unit/core/modules`, `tests/unit/ui/layout`, `tests/unit/ui/controllers`, sous PyQt5
