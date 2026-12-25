@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
+  loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
+  writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
 - A limit on what is read at once no longer trusts what PostgreSQL guesses of a table or a view opened with estimated
   metadata: a view told to hold 125 features could have its 168 099 read in the window of QGIS, which froze. Graduated
   classes, a source the agent reads, « Write the choice to a new layer », the features « Select » shows for an
