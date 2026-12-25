@@ -62,6 +62,7 @@ class _Layer:
 WFS = ("WFS", "typename='ADMINEXPRESS-COG.LATEST:commune' url='https://data.geopf.fr/wfs/ows'")
 OAPIF = ("OAPIF", "url='https://example.org/ogcapi' typename='communes'")
 MSSQL = ("mssql", "dbname='x' table=\"dbo\".\"communes\" (geom)")
+PG_ESTIMATED = ("postgres", "dbname='x' estimatedmetadata=true table=\"public\".\"communes\" (geom)")
 
 
 @pytest.mark.parametrize("module_name", ["filter_result_handler", "layer_refresh_manager"])
@@ -82,11 +83,11 @@ def test_local_layers_are_counted(module_name):
 
 def test_unknown_count_reads_as_a_question_mark():
     module = _load("filter_result_handler")
-    assert module._count_text(None) == "?"
-    assert module._count_text(-1) == "?"
-    assert module._count_text(12438) == "12,438"
+    assert module.count_text(None) == "?"
+    assert module.count_text(-1) == "?"
+    assert module.count_text(12438) == "12,438"
     estimate = type("Estimate", (int,), {"estimated": True})  # feature_count.Estimate: what PostgreSQL estimates
-    assert module._count_text(estimate(12438)) == "≈\u00a012,438"
+    assert module.count_text(estimate(12438)) == "≈\u00a012,438"
 
 
 @pytest.mark.parametrize("provider, source, expected", [WFS + (-1,), OAPIF + (-1,), ("ogr", "/data/x.shp", 12)])
@@ -95,6 +96,16 @@ def test_history_does_not_count_remote_layers(provider, source, expected):
     layer = _Layer(provider, source)
     assert module._history_count(layer) == expected
     assert layer.counted == (0 if expected == -1 else 1)
+
+
+@pytest.mark.parametrize("subset, expected, estimated", [("", 12, True), ('"id" = 3', -1, False)])
+def test_the_history_records_no_guess_of_postgresql(monkeypatch, subset, expected, estimated):
+    """The « Plan Rows » of the planner were recorded as the features a filter kept (review of #207)."""
+    module, layer = _load("undo_redo_handler"), _Layer(*PG_ESTIMATED)
+    monkeypatch.setattr(importlib.import_module(f"{_PKG}.adapters.qgis.feature_count"), "may_be_view", lambda _l: False)
+    layer.subsetString, layer.isModified = lambda: subset, lambda: False
+    count = module._history_count(layer)
+    assert count == expected and getattr(count, "estimated", False) is estimated
 
 
 def _dock_method(name):
@@ -122,7 +133,18 @@ def test_async_expression_for_remote_and_uncounted_layers(provider, source, coun
     layer = _Layer(provider, source, count=count)
     dock = types.SimpleNamespace(_expression_manager=object(), current_layer=layer, _async_expression_threshold=10000)
     assert method(dock, '"nom" = 1') is expected
-    assert layer.counted == (0 if provider == "WFS" else 1)
+    assert bool(layer.counted) is (provider != "WFS")
+
+
+@pytest.mark.parametrize("held, expected", [(20000, True), (900, False)])
+def test_async_expression_does_not_trust_the_guess_of_postgresql(monkeypatch, held, expected):
+    method, layer = _dock_method("should_use_async_expression"), _Layer(*PG_ESTIMATED, count=125)
+    counts, asked = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count"), []
+    request = types.SimpleNamespace(setLimit=lambda limit: asked.append(limit) or limit)
+    monkeypatch.setattr(counts, "_ids_only", lambda: request)
+    layer.subsetString, layer.getFeatures = lambda: '"id" > 3', lambda limit: iter(range(min(held, limit)))
+    dock = types.SimpleNamespace(_expression_manager=object(), current_layer=layer, _async_expression_threshold=10000)
+    assert method(dock, '"nom" = 1') is expected and asked == [10001]
 
 
 def test_filtered_extent_of_a_web_service_is_not_scanned():

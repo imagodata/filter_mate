@@ -925,6 +925,19 @@ l'archive validée, fusionnées au fur et à mesure.
   (`feature_count.EstimatedRatio`). La marque reste dans le chiffre gardé d'un regard à l'autre. L'historique la dit
   aussi, après Défiltrer (`history_timeline._entry_count`). Deux contrôles de plus au banc `check_pg_estimated_count`.
   Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#PRNUM** (ce que la relecture de la #207 avait trouvé) : une limite de lecture ne se fie plus à ce que PostgreSQL
+  devine (125 pour les 168 099 entités d'une vue). `feature_count.count_up_to(couche, limite)` lit les identifiants
+  jusqu'à la limite plus un, pour une vue, un filtre, une table jamais analysée ou qui a grandi depuis ; une table dont
+  `reltuples` dépasse déjà la limite n'est pas lue. Il garde les lectures du fil de l'interface que rien d'autre ne
+  borne : les classes graduées, la source de l'agent gardée en mémoire, la copie en mémoire de la marge, l'expression
+  d'EXPLORING qui lit sa couche, l'évaluation en tâche de fond du dock, le guide de `segment_objects`, un lien deviné
+  relu avant d'être écrit. La liste par nom d'un filtre spatial et les valeurs d'un lien deviné bornent leur lecture
+  elle-même (`setLimit`, `uniqueValues`). Une supposition trop haute ne refuse plus un filtre qui garde peu, et la source
+  de l'agent, la copie de la marge et le guide ne prennent plus un GeoPackage filtré pour sa table entière. Les nombres
+  dits sans lire la couche (info-bulle du badge du moteur, historique) passent par `feature_count.told_count` : « ≈ »
+  pour une table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
+  compte s'est arrêté à la limite. Onze contrôles de plus au banc `check_pg_estimated_count`. Aucune chaîne nouvelle,
+  aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1026,19 +1039,17 @@ Suites encore à faire :
   est relue avec les siennes, sans être vue (et la coupe d'un nuage prêtée trace sa ligne sur la carte), comme en
   colonnes ; un clic qui attend est encore rejoué quand un outil de QGIS est pris juste avant la fin de la lecture ; un
   objet qui arrive tard efface l'erreur que son panneau disait de lui-même, comme une zone tracée.
-- relevés par la relecture de la #207, **à faire** : une supposition trop basse laisse passer une limite sans autre
-  garde-fou, puis tout est lu sur le fil de l'interface (les classes graduées, `layer_style._read_values_guard` ; une
-  source gardée en mémoire, `operations.py` ; les copies en mémoire de la marge, `panel_actions`), pour une vue comme
-  pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du moteur
-  (`backend_controller`) et dans « {count} features are too many » de la marge ; `segment_objects` de l'agent compte
-  son guide de même (`drawn_objects._guide_count`) : sa limite, `guide_features` et `without_object` s'y fient ; et
-  l'historique note le `featureCount()` brut des couches filtrées avec la source (`undo_redo_handler._history_count`),
-  qu'une ligne ne montre que si la source a quitté le projet. **Laissés** : une vue recréée en table, ou l'inverse,
-  sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question prend une connexion du même
-  pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question échoue toujours, sur un
-  serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et prive les autres
-  de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les couches suivantes
-  sont comptées au regard d'après.
+- relevés par la relecture de la #207 (la #PRNUM fait les limites, le badge et l'historique), **laissés** : une vue
+  recréée en table, ou l'inverse, sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question
+  prend une connexion du même pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question
+  échoue toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai
+  et prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
+  couches suivantes sont comptées au regard d'après.
+- vus en faisant la #PRNUM, **laissés** : la sélection sur la carte à chaque choix d'un panneau
+  (`choice_selection.too_many`, 300 000) se fie encore à la supposition, car compter coûterait à chaque nouveau filtre
+  plus que la sélection, que PostgreSQL fait en général lui-même ; le filtre natif qui évalue une expression dans QGIS
+  (`native_filter_translation`, un million) le fait dans une tâche, qui s'arrête ; l'avertissement des cibles lentes
+  (`_slow_targets`) peut manquer pour une vue.
 - relevés par les relectures de la #181, relus un à un le 25/12/2026 (la #208 fait le chiffre des panneaux) et
   **laissés pour ces raisons** : un `Estimate` posé seul dans une liste, sans clé, n'est pas marqué (aucun outil n'en
   rend) ; le zip filtré (`filtered_zip`) ne reprend que le compte fait après le filtre, lu sur le serveur ou absent,

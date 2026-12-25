@@ -99,7 +99,10 @@ def _holds(link: Link, project: QgsProject) -> bool:
         index = layer.fields().lookupField(name) if layer is not None else -1
         if index < 0 or not 0 <= layer.featureCount() <= MOST_VALUES:  # -1: a count the provider does not know
             return False
-        values.append({str(value) for value in layer.uniqueValues(index) if value is not None and str(value) != "NULL"})
+        found = layer.uniqueValues(index, MOST_VALUES + 1)
+        if len(found) > MOST_VALUES:  # PostgreSQL guessed fewer features than there are
+            return False
+        values.append({str(value) for value in found if value is not None and str(value) != "NULL"})
     return len(values[0]) > 1 and values[0] <= values[1]
 
 
@@ -195,12 +198,13 @@ def still_holds(link: Link, project: Any = None) -> bool:
     """Whether ``link`` holds on the values its two layers have now, read again: what ``guessed_between`` keeps may
     be older than an edit. Its two layers as the map reads them (``_readable``), each value of the field of the parent
     once, every value of the child one of them, two at least. False reads them again at the next turn of the map."""
+    from ..qgis.feature_count import count_up_to
     project = QgsProject.instance() if project is None else project
 
     def read(layer_id: str, name: str) -> Optional[Tuple[int, List[Any]]]:
         layer = project.mapLayer(layer_id)
         index = layer.fields().lookupField(name) if layer is not None and _readable(layer) else -1
-        return (layer.featureCount(), list(layer.uniqueValues(index))) if index >= 0 else None
+        return (count_up_to(layer, MOST_VALUES), list(layer.uniqueValues(index, MOST_VALUES + 1))) if index >= 0 else None
 
     def known(values: Sequence[Any]) -> Set[str]:
         return {str(value) for value in values if value is not None and str(value) != "NULL"}
@@ -211,7 +215,8 @@ def still_holds(link: Link, project: Any = None) -> bool:
     held = False
     if parent is not None and child is not None:
         (count, keys), values = parent, known(child[1])
-        held = len(known(keys)) == len(keys) == count and len(values) > 1 and values <= known(keys)
+        held = (len(known(keys)) == len(keys) == count <= MOST_VALUES  # past it, neither was read to its end
+                and len(child[1]) <= MOST_VALUES and len(values) > 1 and values <= known(keys))
     if not held:
         for key in [key for key in _GUESSED if any(state[0] in (link.parent, link.child) for state in key)]:
             del _GUESSED[key]

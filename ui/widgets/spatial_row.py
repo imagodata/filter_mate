@@ -209,11 +209,12 @@ def _by_name(layer, display, context, request):
     return [row[1] for row in rows], [row[2] for row in rows]
 
 
-def ordered_features(layer, expression):
+def ordered_features(layer, expression, most=MAX_ORDERED):
     """``(ids, names)`` of the features of ``layer`` in the order of their names (``expression``, the display of the
     picker), then of their ids: the order of the steps and of a name typed, the same on every QGIS, whatever its list
-    holds or is reading."""
-    return _by_name(layer, *_display(layer, expression))
+    holds or is reading. ``most`` + 1 of them, any, when there are more."""
+    display, context, request = _display(layer, expression)
+    return _by_name(layer, display, context, request.setLimit(most + 1))
 
 
 def matching_features(layer, expression, typed):
@@ -1181,7 +1182,11 @@ class SpatialRow(QWidget):
         if not build or self._too_many(layer):
             return None
         self._watch_data(layer)
-        fids, names = ordered_features(layer, key[2])
+        most = order_limits(layer)[1]
+        fids, names = ordered_features(layer, key[2], most)
+        if len(fids) > most:  # PostgreSQL guessed fewer features than there are
+            self._count = (key[:2], len(fids))
+            return None
         order = _Order(fids, names, {fid: index for index, fid in enumerate(fids)})
         self._order = (key, order)
         return order

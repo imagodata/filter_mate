@@ -147,8 +147,9 @@ def _budget_feedback(seconds: float):
     return BudgetFeedback()
 
 
-def _guide_count(guide, selected: bool) -> int:
-    """Features the guide gives; -1 for a web service, which is not asked (one more request, out of reach of Stop)."""
+def _guide_count(guide, selected: bool, limit: int) -> int:
+    """Features the guide gives, any number over ``limit`` for more; -1 for a web service, which is not asked (one more
+    request, out of reach of Stop)."""
     if selected:
         return int(guide.selectedFeatureCount())
     from ..qgis.source_capability_probe import capability_for_layer
@@ -158,8 +159,8 @@ def _guide_count(guide, selected: bool) -> int:
         capability = None
     if capability is not None and capability.is_remote_service:
         return -1
-    count = guide.featureCount()
-    return int(count) if isinstance(count, int) and count >= 0 else -1
+    from ..qgis.feature_count import count_up_to
+    return max(int(count_up_to(guide, limit)), -1)
 
 
 def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, limit: int = DEFAULT_GUIDE_FEATURES,
@@ -214,15 +215,15 @@ def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, l
     image_name, guide_name = image.name(), guide.name()  # the layers may be gone once the run is over
     limit = max(1, min(int(limit), MAX_GUIDE_FEATURES))
     selected = bool(selected_only) and guide.selectedFeatureCount() > 0
-    count = _guide_count(guide, selected)
+    count = _guide_count(guide, selected, limit)
     if count < 0:
         raise ValueError(f"the features of '{guide_name}' cannot be counted (a web service): select the ones meant "
                          "with select_features first")
-    if count == 0 and (selected or guide.providerType() != 'postgres'):  # PostGIS may only estimate its count
+    if count == 0:
         raise ValueError(f"'{guide_name}' gives no guide feature: its selection or its filter keeps nothing")
     if count > limit:
         raise ValueError(
-            f"'{guide_name}' gives {count} guide features and at most {limit} are taken in one call (limit, up to "
+            f"'{guide_name}' gives more than {limit} guide features, the most taken in one call (limit, up to "
             f"{MAX_GUIDE_FEATURES}): select fewer with select_features, for example those of the visible map")
     if not model_state().ready:
         raise ValueError(SAM_NOT_INSTALLED)

@@ -2514,6 +2514,22 @@ def test_a_choice_read_for_another_project_or_a_raster_gone_is_not_written(writi
     assert writing.added == [] and writing.said == []
 
 
+@pytest.mark.parametrize("count, said", [
+    (100_001, ">\u00a0100\u202f000"),  # counted no further than the limit
+    (type("Estimate", (int,), {"estimated": True})(300_000), "≈\u00a0300\u202f000"), (250_000, "250\u202f000")])
+def test_a_filtered_layer_over_the_limit_is_not_copied_in_memory_and_its_count_is_said_as_it_is(
+        writing, monkeypatch, count, said):
+    counts = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    asked, copied = [], []
+    monkeypatch.setattr(counts, "count_up_to", lambda layer, most: asked.append(most) or count)
+    layer = types.SimpleNamespace(name=lambda: "Zones", selectedFeatureIds=lambda: [], featureCount=lambda: 125,
+                                  materialize=copied.append)
+    monkeypatch.setattr(writing.module.PanelActions, "_written", lambda actions, module_id, layers: [layer])
+    assert writing.actions.write("m1") == [] and copied == [] and asked == [100_000]
+    assert writing.said == [("warning", f"Zones: {said} features are too many for a layer in memory, 100\u202f000 at "
+                                        "most. EXPORTING writes them to a file.")]
+
+
 def test_a_raster_that_cannot_be_read_says_so_and_the_click_goes_on(writing):
     writing.pixels, writing.refused = pixels_of(), True
     assert writing.actions.write("m1") == []

@@ -65,10 +65,10 @@ class _Layer:
     def fields(self):
         return _Fields(_Field(name) for name in self.values or {"id": ()})
 
-    def uniqueValues(self, index):  # noqa: N802 - QGIS name
+    def uniqueValues(self, index, limit=-1):  # noqa: N802 - QGIS name
         name = list(self.values)[index]
         self.read.append(name)
-        return set(self.values[name])
+        return set(sorted(self.values[name], key=str)[:limit if limit >= 0 else None])
 
 
 @pytest.fixture
@@ -235,6 +235,26 @@ def test_a_link_is_read_again_on_its_values_before_it_is_written(project):
     districts.subset = ""
     assert not adapter.still_holds(Link("districts", "gone", "stops", "district"), qgis)
     assert not adapter.still_holds(Link("districts", "name", "nowhere", "district"), qgis)
+
+
+@pytest.mark.parametrize("long", ["districts", "stops"])
+def test_values_are_read_no_further_than_the_limit_whatever_the_count_says(project, monkeypatch, long):
+    """The planner of PostgreSQL guesses how many features a view holds: a few told for millions, and every value was
+    read on the main thread. Past the limit, nothing is guessed nor confirmed: what was read is not all."""
+    qgis, layers, _seen = project
+    monkeypatch.setattr(adapter, "MOST_VALUES", 3)
+    districts, stops = layers["districts"], layers["stops"]
+    districts.values, stops.values = {"name": ("A", "B", "C")}, {"district": ("A", "B")}
+    districts.count = stops.count = 3
+    assert adapter._holds(SURE[0], qgis) and adapter.still_holds(SURE[0], qgis)
+    read = []
+    more = tuple("ABCDEFGH")
+    layers[long].values = {name: more for name in layers[long].values}
+    unique = _Layer.uniqueValues
+    monkeypatch.setattr(_Layer, "uniqueValues", lambda self, *args: read.append(len(unique(self, *args))) or unique(
+        self, *args))
+    assert not adapter._holds(SURE[0], qgis) and not adapter.still_holds(SURE[0], qgis)
+    assert max(read) == 4
 
 
 def test_a_relation_is_taken_back_only_as_it_was_added():

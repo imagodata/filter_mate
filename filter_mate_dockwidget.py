@@ -5545,10 +5545,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if not ASYNC_EXPRESSION_AVAILABLE or not self._expression_manager or not self.current_layer or not custom_expression:
             return False
         # 2026-10-17: a web service is not counted on the main thread, and an
-        # unknown count (None / -1) is a large layer: both go async.
-        from .adapters.qgis.source_capability_probe import feature_count_or_none
-        count = feature_count_or_none(self.current_layer)
-        return count is None or count < 0 or count > self._async_expression_threshold
+        # unknown count (-1) is a large layer: both go async.
+        from .adapters.qgis.feature_count import count_up_to
+        from .adapters.qgis.source_capability_probe import counts_cheaply
+        layer, most = self.current_layer, self._async_expression_threshold
+        return not counts_cheaply(layer) or not 0 <= count_up_to(layer, most, 0) <= most
 
     def exploring_link_widgets(self, expression=None, change_source=None):
         """v4.0 S18: → ExploringController."""

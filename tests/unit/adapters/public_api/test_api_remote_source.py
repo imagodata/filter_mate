@@ -310,6 +310,22 @@ def test_a_local_source_too_large_is_refused_before_any_read(monkeypatch):
         "job", ["a", "b"]) and read == ["selected"] and not report.error
 
 
+def test_a_source_postgresql_guesses_small_is_not_read_whole(monkeypatch):
+    """125 told by its planner for a view of 168 099 features: they were all read in memory (review of #207)."""
+    package = operations.__name__.rsplit(".public_api", 1)[0]
+    probe = types.ModuleType(f"{package}.qgis.source_capability_probe")
+    probe.capability_for_layer = lambda layer: None
+    monkeypatch.setitem(sys.modules, probe.__name__, probe)
+    counts, asked = types.ModuleType(f"{package}.qgis.feature_count"), []
+    counts.count_up_to = lambda layer, most: asked.append(most) or most + 1
+    monkeypatch.setitem(sys.modules, counts.__name__, counts)
+    layer = SimpleNamespace(name=lambda: "view", featureCount=lambda: 125, selectedFeatureCount=lambda: 0,
+                            getFeatures=MagicMock(side_effect=AssertionError("read whole")))
+    report = operations.OperationReport()
+    assert operations._source_job(layer, LayerKind.VECTOR, report, False, None, None, None, False, None, None) is None
+    assert "filter it first" in report.error and asked == [operations.MAX_SOURCE_FEATURES]
+
+
 # 2026-11-15: a WFS layer cut by the extent of a source keeps features beside that source. Used later as a source by
 # its filter, it carried them into the next filter without a word. A selection of its features is exact.
 

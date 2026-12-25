@@ -400,6 +400,15 @@ def test_what_was_counted_for_the_file_as_it_is_is_told_without_reading_it(count
     assert counts.counted_before(_Layer(f"{gpkg}|layername=commune")) is None, "no filter: its own count"
     assert counts.counted_before(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) is None
     assert counts.counted_before(_Layer(f"{gpkg}|layername=commune", "SELECT * FROM commune")) is None
+
+
+def test_the_count_said_of_a_filtered_geopackage_is_the_one_made_or_none(counts, gpkg, fake_gdal):
+    """``told_count`` (the badge, the history): ``featureCount()`` can be that of its whole table, 930 for 7."""
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8")
+    assert counts.told_count(layer) is None and not fake_gdal.opened, "nothing counted yet: nothing read"
+    assert counts.exact_feature_count(layer) == 7 and counts.told_count(layer) == 7
+    assert counts.told_count(_Layer(f"{gpkg}|layername=commune")) == 930
+    assert counts.told_count(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) == 7
     os.utime(gpkg, ns=(1, 1))  # written since
     assert counts.counted_before(layer) is None and len(fake_gdal.opened) == 1
 

@@ -1952,7 +1952,9 @@ class PanelActions(QObject):
     def write(self, module_id: str) -> List[QgsVectorLayer]:
         """One layer in memory for each layer of the duo with a choice, drawn as it is, above it in the list. The
         pixels a raster keeps are read in the background: their layer comes once they are (``_pixels_read``)."""
+        from ...adapters.qgis.feature_count import count_up_to
         from ...infrastructure.feedback import show_info, show_warning
+        from ..widgets.row_controls import number_text
         for raster, chosen in self._pixels(module_id):
             reading = self._writing.get(raster.id())
             if reading is not None and reading.selection == chosen:
@@ -1988,14 +1990,15 @@ class PanelActions(QObject):
             show_info(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
         for layer in self._written(module_id, self.layers(module_id)):
             picked = layer.selectedFeatureIds()
-            count = len(picked) if picked else layer.featureCount()
+            count = len(picked) if picked else count_up_to(layer, MOST_WRITTEN)
             if count < 0:  # a service that does not say how many it holds
                 show_warning(_tr("{layer}: the layer could not be written.").format(layer=layer.name()))
                 continue
             if count > MOST_WRITTEN:
+                most = number_text(MOST_WRITTEN)
+                said = f">\u00a0{most}" if count == MOST_WRITTEN + 1 else number_text(count)  # counted no further
                 show_warning(_tr("{layer}: {count} features are too many for a layer in memory, {most} at most. "
-                                 "EXPORTING writes them to a file.").format(layer=layer.name(), count=count,
-                                                                            most=MOST_WRITTEN))
+                                 "EXPORTING writes them to a file.").format(layer=layer.name(), count=said, most=most))
                 continue
             request = QgsFeatureRequest()
             if picked:
