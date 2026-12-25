@@ -734,8 +734,9 @@ def _source_job(layer, kind: LayerKind, report: OperationReport, selected_only: 
             # 2026-10-20: never the whole service on the main thread: selected or
             # filtered, read bounded in the task, as the dock does (ValueError otherwise).
             return source_jobs.RemoteVectorSourceJob(layer, selected_only)
+        from ..qgis.feature_count import count_up_to
         selected = bool(selected_only and layer.selectedFeatureCount())
-        if not selected and layer.featureCount() > MAX_SOURCE_FEATURES:
+        if not selected and count_up_to(layer, MAX_SOURCE_FEATURES) > MAX_SOURCE_FEATURES:
             # Read whole in memory on the main thread, geometries and attributes: QGIS would freeze, then swap.
             report.error = (f"'{layer.name()}' has more than {MAX_SOURCE_FEATURES} features to use as a source: "
                             f"select some of them or filter it first")

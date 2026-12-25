@@ -112,6 +112,76 @@ def test_the_guess_of_the_planner_read_for_a_limit_is_marked_an_estimate(counts)
     assert type(counts.features_to_read(_Layer(_SPATIAL, estimated=False, estimate=40), 0)) is int
 
 
+class _Limited:
+    """The request of the ids, which stops at its limit."""
+
+    def setLimit(self, limit):
+        self.limit = limit
+        return self
+
+
+def _reads(layer, monkeypatch, counts):
+    """``layer`` giving no more features than the request asks; how many it gave each time."""
+    given = []
+
+    def features(request):
+        given.append(min(layer._features, getattr(request, "limit", layer._features)))
+        return iter(range(given[-1]))
+    layer.getFeatures = features
+    monkeypatch.setattr(counts, "_ids_only", _Limited)
+    return given
+
+
+@pytest.mark.parametrize("features, guess, said", [
+    (168_099, 125, 501),  # a guess too low let them all through: read as far as the limit, and one more
+    (8, 1_000_000, 8),  # one too high refused the 8 features a filter keeps
+    (500, 1, 500), (501, 1, 501), (0, 40, 0)])
+@pytest.mark.parametrize("subset, name", [(_SPATIAL, "zone_pop"), (_SPATIAL, "zones_near"), ("", "zones_near")],
+                         ids=["a filter", "a filtered view", "a view"])
+def test_a_limit_does_not_trust_the_guess_of_the_planner(counts, server, monkeypatch, features, guess, said, subset,
+                                                         name):
+    """``count_up_to``: 125 told for a view of 168 099 features, and what the count alone kept under a limit was read
+    whole on the main thread (graduated classes, a source kept in memory, the copy of a choice)."""
+    layer = _of(name, subset=subset, features=features, estimate=guess)
+    given = _reads(layer, monkeypatch, counts)
+    assert counts.count_up_to(layer, 500) == said and given == [said]
+
+
+def test_a_limit_takes_the_reltuples_over_it_and_reads_a_table_told_smaller(counts, server, monkeypatch):
+    large = _of("zone_pop", features=2_000_000, estimate=1_900_000)
+    given = _reads(large, monkeypatch, counts)
+    told = counts.count_up_to(large, 500)
+    assert told == 1_900_000 and isinstance(told, counts.Estimate) and given == [], "said « ≈ », nothing read"
+    for estimate in (300, 0, -1):  # grown since it was analysed; never analysed (PostgreSQL 13 and before, 14)
+        layer = _of("zone_pop", features=9000, estimate=estimate)
+        given = _reads(layer, monkeypatch, counts)
+        assert counts.count_up_to(layer, 500) == 501 and given == [501], estimate
+
+
+def test_a_limit_keeps_the_count_of_what_qgis_counts(counts, monkeypatch):
+    for layer in (_Layer(_SPATIAL, estimated=False, estimate=40), _Layer("", provider="memory", estimate=40)):
+        given = _reads(layer, monkeypatch, counts)
+        assert counts.count_up_to(layer, 10) == 40 and given == []
+    gone = _Layer(_SPATIAL)
+
+    def deleted(_request):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    gone.getFeatures = deleted
+    assert counts.count_up_to(gone, 10) == -1
+
+
+def test_a_count_said_without_reading_is_no_guess(counts, server):
+    """``told_count``, for the tooltip of the badge and the history: nothing is read for them."""
+    table = _of("zone_pop", estimate=195)
+    told = counts.told_count(table)
+    assert told == 195 and isinstance(told, counts.Estimate)
+    layers = [_of("zone_pop", subset=_SPATIAL, estimate=1), _of("zones_near", estimate=125)]
+    assert [counts.told_count(layer) for layer in layers] == [None, None], "a filter, a view: the planner guesses"
+    exact = _Layer(_SPATIAL, estimated=False, estimate=40)
+    assert counts.told_count(exact) == 40 and type(counts.told_count(exact)) is int
+    assert not any(layer.requests for layer in (table, exact, *layers))
+
+
 def test_estimatedmetadata_is_read_whatever_its_case_and_quotes(counts):
     assert counts._estimated_postgres(_Layer(_SPATIAL))
     for written in ("estimatedmetadata='true'", "EstimatedMetadata=TRUE", "estimatedmetadata='1'"):

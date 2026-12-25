@@ -37,6 +37,7 @@ except ImportError:  # test harnesses that stub the infrastructure package
 from ..config.feedback_config import should_show_message
 from ..infrastructure.feedback import show_success_with_backend, show_info
 from ..infrastructure import feedback_forms
+from .qgis.feature_count import count_text
 
 logger = get_app_logger()
 
@@ -70,14 +71,6 @@ def _feature_count_or_none(layer) -> Optional[int]:
     except ImportError:
         return layer.featureCount() if layer is not None else None
     return feature_count_or_none(layer)
-
-
-def _count_text(feature_count: Optional[int]) -> str:
-    """``12,438``, ``≈ 12,438`` for what PostgreSQL estimates (``feature_count.Estimate``: a layer opened with
-    estimated metadata, unfiltered), ``?`` when the count is not known."""
-    if feature_count is None or feature_count < 0:
-        return "?"
-    return "{}{:,}".format("≈\u00a0" if getattr(feature_count, "estimated", False) else "", feature_count)
 
 
 class FilterResultHandler:
@@ -377,7 +370,7 @@ class FilterResultHandler:
 
         # Only show feature count if configured to do so
         if should_show_message('filter_count'):
-            count_str = _count_text(feature_count)
+            count_str = count_text(feature_count)
             if task_name == 'filter':
                 show_info(
                     QCoreApplication.translate(

@@ -209,11 +209,12 @@ def _by_name(layer, display, context, request):
     return [row[1] for row in rows], [row[2] for row in rows]
 
 
-def ordered_features(layer, expression):
+def ordered_features(layer, expression, most=MAX_ORDERED):
     """``(ids, names)`` of the features of ``layer`` in the order of their names (``expression``, the display of the
     picker), then of their ids: the order of the steps and of a name typed, the same on every QGIS, whatever its list
-    holds or is reading."""
-    return _by_name(layer, *_display(layer, expression))
+    holds or is reading. ``most`` + 1 of them, any, when there are more."""
+    display, context, request = _display(layer, expression)
+    return _by_name(layer, display, context, request.setLimit(most + 1))
 
 
 def matching_features(layer, expression, typed):
@@ -1159,10 +1160,13 @@ class SpatialRow(QWidget):
         return (layer, layer.subsetString(), self._expression(layer))
 
     def _counted(self, layer):
-        """How many features the picker lists (-1 when the provider does not know), counted once per layer and stage."""
+        """How many features the picker lists (-1 when the provider does not know, or when PostgreSQL only guesses: a
+        filter, a view), counted once per layer and stage."""
         key = (layer, layer.subsetString())
         if self._count is None or self._count[0] != key:
-            self._count = (key, layer.featureCount())
+            from ...adapters.qgis.feature_count import estimated_count, told_count
+            count = told_count(layer) if estimated_count(layer) else layer.featureCount()
+            self._count = (key, -1 if count is None else count)
         return self._count[1]
 
     def _too_many(self, layer):
@@ -1181,7 +1185,11 @@ class SpatialRow(QWidget):
         if not build or self._too_many(layer):
             return None
         self._watch_data(layer)
-        fids, names = ordered_features(layer, key[2])
+        most = order_limits(layer)[1]
+        fids, names = ordered_features(layer, key[2], most)
+        if len(fids) > most:  # what PostgreSQL did not count, or a table that grew since it did
+            self._count = (key[:2], len(fids))
+            return None
         order = _Order(fids, names, {fid: index for index, fid in enumerate(fids)})
         self._order = (key, order)
         return order

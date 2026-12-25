@@ -696,8 +696,8 @@ class BackendController(BaseController):
         # 2026-10-17: nor is a web service / network database counted here (a request on the main thread).
         if layer and isinstance(layer, QgsVectorLayer):
             if capability is None or capability.counts_cheaply:
-                feature_count = layer.featureCount()
-                tooltip += f"\nLayer: {layer.name()} ({feature_count:,} features)"
+                from ...adapters.qgis.feature_count import count_text, told_count
+                tooltip += f"\nLayer: {layer.name()} ({count_text(told_count(layer))} features)"
             else:
                 tooltip += f"\nLayer: {layer.name()} (? features)"
         if is_forced:
