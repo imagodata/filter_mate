@@ -871,6 +871,23 @@ l'archive validée, fusionnées au fur et à mesure.
   fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
   pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
   estimation a son test. Aucune chaîne nouvelle.
+- **#203** (ce que les relectures de la #171 avaient laissé) : un choix que l'utilisateur vient de faire dans un
+  panneau, encore dans sa pause (400 ms) quand l'agent change un panneau, n'est plus repris par l'Annuler du tour. Il
+  était écrit après la photo des panneaux, par sa minuterie ou par l'outil lui-même (`set_widget` vide les tampons des
+  onglets). `TurnCheckpoint.begin` le fait maintenant écrire avant (`ModulesController.settle_choices`), pour tous les
+  outils des panneaux, et avant de clore l'étape d'avant (écrit entre deux étapes, il n'était dans aucune, et « Revenir
+  avant ce pas » laissait le panneau). Seulement ce que retient une minuterie (`RowControl.settle`, à côté de `flush`,
+  et le bandeau, dont la distance attend 400 ms aussi) : ni une valeur tapée sans Entrée, ni une poignée d'histogramme
+  tenue, ni une liste ouverte, qu'un appel même refusé aurait sinon validées. Trouvé par la relecture et corrigé : ce
+  choix se perdait tout de suite, sans aucun Annuler, quand l'agent renommait ce widget, refaisait un filtre spatial
+  dont la distance attendait dans le bandeau, ou réglait « Filtrer directement » (`create_module` et `set_module` avec
+  `auto` réécrivaient les panneaux lus avant) ; `set_direct(hold=True)` ne vide plus les tampons. Quand le dernier
+  widget qui filtrait par lui-même s'en va (`remove_widget`, `set_widget`, `split_module`), la réponse dit que le
+  panneau s'ouvre de nouveau avec FILTERING (`UNDER_AGAIN`), comme elle disait l'inverse, sauf là où FILTERING est
+  coupé. Au passage, `test_sql_templates_are_formatted` (la garde des modèles SQL sans leur `f`) était rouge sur `main`,
+  hors de l'ensemble large, pour des phrases bien remplies ailleurs, dont deux de la #171 : elle est de nouveau verte ;
+  et la partie « panneaux » de `check_agent_chat`, jouée seulement avec `FM_ONLY=modules`, l'est aussi dans le banc
+  entier.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -932,18 +949,28 @@ Suites encore à faire :
   Rows » de son `EXPLAIN` (« ≈ N »), contre la docstring de `_shows` ; un GeoPackage filtré lu trop tard dit le
   `featureCount()` de QGIS, qui peut ignorer le filtre (le total de la table dit comme ce que garde le filtre, sans
   « ≈ ») ; `_no_estimate` n'est vidé qu'au changement de projet.
-- relevés par les relectures de la #171, laissés : le chemin refait de `set_widget` vide les tampons des onglets
-  (`_flush_tabs`) après la photo du tour, si bien qu'Annuler le tour reprend aussi un choix de l'utilisateur encore en
-  attente ; un « Objet cliqué » dont l'agent change le moteur garde l'objet tracé par l'ancien ; un panneau qui
-  redevient explorateur (son filtre spatial sans cibles) n'est pas dit ; un argument vide n'est « non donné » que là
-  où le schéma le laisse passer (`kind: ""`, `layer: ""`, `targets: []` restent refusés) ; une carte nommée qui
-  existe ailleurs ne rapproche pas le widget (comme le formulaire) ; la simulation du banc d'évaluation remplit
-  toujours `display`, ne refuse pas une ligne cachée, ne modélise ni `said` ni le mode, et aucun cas d'évaluation
-  n'appelle `set_widget` ; un graphique ou une liste changés dans un panneau sans le mot « widget » trouvent
-  `set_widget` dans l'index (use_tools), un tour de plus ; une demande qui change un widget et colore une couche peut
-  perdre le style (`create_widget` et `set_widget` offerts ensemble) ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000 (ses propriétés sont celles
-  de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978 sur 9 000, l'index des
-  outils 5 721 sur 5 750.
+- relevés par les relectures de la #171, laissés pour ces raisons (le choix en attente repris par l'Annuler du tour
+  et le panneau qui redevient explorateur sont faits, #203) : un « Objet cliqué » dont l'agent change le moteur
+  garde l'objet tracé par l'ancien, comme sur la carte du widget, où le moteur ne vaut que pour le prochain clic
+  (« SAM 2.1 outlines the next object clicked ») : à ne pas « corriger » ; un argument vide n'est « non donné » que là
+  où le schéma le laisse passer (`kind: ""`, `layer: ""`, `targets: []` restent refusés, le refus dit pourquoi) ; une
+  carte nommée qui existe ailleurs ne rapproche pas le widget (comme le formulaire). Attendent un lot qui touche aux
+  textes de l'agent, donc un redéploiement du serveur : la simulation du banc d'évaluation, qui remplit toujours
+  `display`, ne refuse pas une ligne cachée, ne modélise ni `said` ni le mode, et aucun cas d'évaluation n'appelle
+  `set_widget` ; un graphique ou une liste changés dans un panneau sans le mot « widget » trouvent `set_widget` dans
+  l'index (use_tools), un tour de plus ; une demande qui change un widget et colore une couche peut perdre le style
+  (`create_widget` et `set_widget` offerts ensemble) ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000
+  (ses propriétés sont celles de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978
+  sur 9 000, l'index des outils 5 721 sur 5 750.
+- relevés par la relecture de la #203, laissés : avec « Filtrer directement », la passe d'un choix fait juste avant le
+  tour part pendant le tour, dont l'Annuler reprend le filtre et garde le choix : le panneau dit « Changes to apply ·
+  click Filter » (de même avant la #203 pour un choix déjà écrit ; relancer la passe après l'Annuler du tour est à
+  trancher par Simon) ; l'Annuler d'un tour reprend aussi ce que l'utilisateur choisit **pendant** ce tour dans les
+  panneaux (la photo est prise une fois, au premier outil, même refusé), comme les filtres posés pendant le tour ;
+  `set_widget` valide encore une valeur en train d'être tapée quand il refait un widget (`_prepared_widget`) ; la clé
+  `duo: filtering` des réponses reste là où FILTERING est coupé ; un choix fait pendant une étape qui ne touche pas aux
+  panneaux (une note, un style), entre deux qui y touchent, fait laisser le panneau par « Revenir avant ce pas » ; les
+  poignées de la coupe d'un nuage et de la ressemblance s'écrivent tenues (leur minuterie le fait déjà).
 - relevés par les relectures de la #173, laissés : ce qui est attaché à l'id du panneau qui tient l'outil se perd
   quand l'outil passe à l'autre moitié (la réponse de SAM qui arrive après ne retire plus le point cliqué, `_unmark` ;
   un objet d'un nuage distant lu pendant le passage est jeté, `stale` ; un clic fait pendant cette lecture est perdu) ;

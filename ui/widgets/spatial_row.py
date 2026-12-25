@@ -523,6 +523,19 @@ class SpatialRow(QWidget):
         self._commit()
         return True
 
+    def settle(self):
+        """Apply now what its timers hold, as they would in an instant (``RowControl.settle``): not the layers ticked in
+        a list still open, nor a name being typed; True when something was."""
+        ticked = self._targets_timer.isActive()
+        if ticked:
+            self._targets_timer.stop()
+            ticked = self._commit_targets()
+        if not self._timer.isActive():
+            return ticked
+        self._timer.stop()
+        self._commit()
+        return True
+
     def _show_summary(self):
         # Without the layers to filter: the list above the line says them, ticked. But those it cannot offer, which
         # the pass filters all the same until the row is written again (review of 20/12/2026: they were said nowhere)

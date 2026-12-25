@@ -353,6 +353,13 @@ class ModuleTab(QWidget):
             if hasattr(control, "flush"):
                 control.flush()
 
+    def settle(self):
+        """The choices whose pause is not over, written now; what is being typed or dragged is left alone."""
+        for row_id in list(self._views):
+            control = self.control(row_id)
+            if hasattr(control, "settle"):
+                control.settle()
+
     def is_valid(self):
         return all(not self._rows[key].get("on", True) or not hasattr(view[1], "is_valid") or view[1].is_valid()
                    for key, view in self._views.items())
