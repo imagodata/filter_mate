@@ -962,6 +962,21 @@ l'archive validée, fusionnées au fur et à mesure.
   chaque tour. Coupée, une table de moins de 100 000 lignes dit le nombre que GDAL tient dans `gpkg_ogr_contents`.
   Un journal `-wal` vide ne compte plus comme un autre état du fichier : notre lecture en crée un. Contrôles ajoutés au banc `check_gpkg_feature_count`. Aucune chaîne nouvelle, aucune
   description d'outil changée.
+- **#PRNUM** (ce que les relectures de la #187 avaient laissé) : une couche GeoPackage filtrée dont la lecture dépasse
+  0,3 s mais aboutit retrouve son nombre après une écriture de son fichier par une autre couche ou un autre programme. Il
+  disparaissait jusqu'au changement de son filtre. Elle est relue une minute après la lecture d'avant
+  (`PanelCriteria._left`) ; ces relectures, que personne n'attend, se font une par une, la couche qui attend depuis le
+  plus longtemps d'abord, et laissent passer entre elles 30 fois le temps qu'elles prennent (`_turn`, `LATE_SHARE`) :
+  dix couches d'un même fichier ne sont pas relues au même tour. Commencer à éditer,
+  ou revenir à l'état d'avant sans enregistrer, ne relit plus le fichier : son état n'a pas changé, le compte gardé et
+  les éditions suffisent (`feature_count.file_state`, `was_read`). Un enregistrement que le bandeau a vu venir (la couche
+  était en édition au tour d'avant) fait relire tout de suite, comme avant. Mesuré dans QGIS 3.44 et 4.4, deux couches du
+  fichier étant ouvertes : ni ces éditions, ni un filtre posé sur l'autre couche ne changent le fichier, contrairement à
+  ce que la #187 craignait. Un GeoPackage de `/vsimem/` de 100 000 lignes ou plus dit le compte de GDAL
+  (`feature_count._count_in_memory`), au lieu de `MAX(fid) - MIN(fid) + 1` ; filtré ou non, son nombre est gardé 30 s, dix
+  minutes s'il est long à lire, ses éditions ajoutées (`PanelCriteria._memory_count`), au lieu d'être relu à chaque tour :
+  écrit par une autre couche entre-temps, il dit encore l'ancien. Contrôles ajoutés
+  au banc `check_gpkg_feature_count`. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1139,21 +1154,22 @@ Suites encore à faire :
   finit la requête comme faite (suggestions et dialogues prévus compris) ; une passe que l'utilisateur demande pendant
   l'attente la prolonge et entre dans le tour ; rien ne dit l'attente (l'état du chat reste celui de la réponse) ; un seul
   `_turn_open` pour tous les `TurnCheckpoint` (jamais deux à la fois aujourd'hui : `chat_busy`, `_mcp.busy`).
-- relevés par les relectures de la #187, laissés : après une lecture coupée puis un fichier réécrit, un GeoPackage
-  filtré avec `gpkg_ogr_contents` et moins de 100 000 lignes ne dit plus rien, alors que son `featureCount()` serait
-  sans doute juste ; toute écriture du fichier (un filtre posé sur une autre table du même GeoPackage, QGIS 3.28 et
-  après réécrit l'en-tête) efface pour la session le compte d'une couche marquée « non relue » (piste : l'état du
-  fichier dans `_unread`) ; un filtre `SELECT` / `WITH`, `UNION` ou `random()`, un chemin non local (`/vsizip/`,
-  `/vsicurl/`) ne disent plus rien dans le bandeau (comme dans les cibles ; QGIS compte peut-être un `SELECT`
-  exactement) ; chaque retour à l'état propre sans enregistrer (annuler jusqu'au bout, `rollBack`) relance une
-  lecture de 0,3 s sur le fil principal ; en transaction, une table de 100 000 lignes ou plus ouvre son fichier pour
-  savoir si `gpkg_ogr_contents` la compte (un `COUNT(*)` dépensé pour rendre rien, un fichier verrouillé en journal
-  rollback) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()`, et une couche en édition sous le seuil
-  peut maintenant le consommer ; un comptage déclenché de façon synchrone pendant `commitChanges` verrait les
-  suppressions deux fois (spéculatif : le bandeau passe par une minuterie) ; antérieurs : un GeoPackage `/vsimem/`
-  sans filtre de 100 000 lignes ou plus dit `MAX(fid) - MIN(fid) + 1` dans le bandeau (et le note comme total), un
-  GeoPackage non local sans filtre dit le compte de QGIS dans `_whole_table`, un `/vsimem/` filtré lu à temps est relu
-  à chaque tour.
+- relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #PRNUM en fait quatre) et **laissés pour ces
+  raisons** : un filtre `SELECT` / `WITH`, `UNION` ou `random()` ne dit pas de nombre dans le bandeau (comme dans les
+  couches à filtrer : le compter comme QGIS le lit n'est pas sûr) ; un GeoPackage non local (`/vsizip/`, `/vsicurl/`)
+  dit le compte de QGIS sans filtre, et rien avec ; en transaction, une table de 100 000 lignes ou plus ouvre son
+  fichier pour savoir si `gpkg_ogr_contents` la compte (une fois par état du fichier, un échec étant retenu depuis la
+  #185) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()` (un quart de seconde au plus, comme pour la
+  #185) ; un comptage fait pendant `commitChanges` verrait les suppressions deux fois (aucun chemin trouvé : le bandeau
+  passe par une minuterie).
+- relevés par la relecture de la #PRNUM, laissés : une couche dont seules les couches à filtrer savent finir le compte
+  (0,3 s n'y suffit pas, une seconde si) perd encore son nombre après une écriture d'ailleurs, jusqu'au changement de son
+  filtre : l'état de `ShownCounts` ne contient pas celui du fichier ; une lecture sans nombre (disque froid, fichier
+  verrouillé) n'est pas refaite tant que le fichier ne change pas, alors qu'une table entière a un second essai (piste :
+  le même, une minute plus tard) ; une couche lue en moins de 0,3 s dans un fichier écrit sans cesse est relue à chaque
+  écriture ; une édition commencée et enregistrée entre deux tours attend la minute ; un compte chassé du cache par 64
+  autres entre deux tours n'est pas refait ; l'état du fichier est demandé deux fois par tour au système pour chaque
+  couche GeoPackage filtrée (à revoir si un disque réseau s'en ressent).
 
 ## Hors de ce lot
 

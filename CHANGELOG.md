@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
+  the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
+  changed.
+- Starting to edit such a layer, or taking its edits back, no longer stops QGIS a third of a second to count it again.
+- A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
+  those deleted could be counted in. Filtered, it is no longer read twice a second.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a
   cold disk for instance: it is asked once more a minute later. The band of the panels and the map of the relations kept
   « 57 » alone for as long as the layer held that filter. This total is read without writing to the file.
