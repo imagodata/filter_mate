@@ -22,7 +22,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 from .section_registry import KeysView, REGISTRY, Section
 
@@ -667,11 +667,15 @@ class DockSections(QObject):
         self._mode, self._stacked = mode, mode == STACKED
         try:
             self.view.set_on(mode == TABS)
-            self.scrolled.hold(self._stacked)
+            if self._stacked:
+                self.scrolled.hold(True)
             self._lay_top()
             self._place_trailer()
             self.bottom_rail.setVisible(mode == RAILS)
             self.refresh_rails()
+            if not self._stacked:  # once the two stacks are back to their leasts: Qt makes the window as high at once
+                self.scrolled.hold(False)
+                self._fit()
             from .mockup_layout import lay_out_rows
             lay_out_rows(self._dock)
             for page in self._pages.values():  # the rows stand at the top of their panel with the row of tabs
@@ -1168,6 +1172,7 @@ class DockSections(QObject):
     def bring_in_view(self, key: str) -> None:
         """``key`` open (``open_top``: its panel comes forward when it has one), and the dock in front of the tabs
         it shares with other panels when the section is in it."""
+        self.scrolled.ask(key)
         self.open_top(key)
         if key in self.detached:
             return
@@ -1449,12 +1454,12 @@ class DockSections(QObject):
                 bottom.setVisible(bool(self.view.keeps_below if self._has_tabs()
                                        else self.bottom_rail.shown_sections()))
                 nothing = self._toolbox.currentWidget() is self._nothing
-                least = self._least_stacked(bottom) if self._stacked else 0
                 if nothing or self._stacked:
                     if self._bottom_limits is None:  # what the dimension managers set: given back when a section opens
                         self._bottom_limits = (bottom.minimumHeight(), bottom.maximumHeight())
+                least = self._least_stacked(bottom) if self._stacked else 0
                 if self._stacked and not nothing:  # the headers and a least of what is open: they never overlap
-                    self._bottom_held = (max(self._bottom_limits[0], least), self._bottom_limits[1])
+                    self._bottom_held = (least, self._bottom_limits[1])
                     bottom.setMaximumHeight(self._bottom_held[1])
                     bottom.setMinimumHeight(self._bottom_held[0])
                 elif nothing:
@@ -1479,6 +1484,7 @@ class DockSections(QObject):
                     else:
                         self._share_room()  # both open again: the share the handle was left at
                 if self._stacked:
+                    self.scrolled.keep()
                     self.scrolled.follow(self._top_key(), self.bottom_key())
         except RuntimeError:  # the dock went away
             pass
@@ -1495,12 +1501,19 @@ class DockSections(QObject):
         lower = self._bottom_headers_height(bottom)
         splitter = self._splitter
         around = max(0, splitter.height() - splitter.contentsRect().height()) + splitter.handleWidth()
-        page_above, page_below = self.scrolled.pages(above, below, upper + lower + around)
+        # Never under what its layout asks (above) nor the least of the display profile (below): a height set takes the
+        # place of the one of the layout for the splitter
+        asked = self._top_layout.minimumSize().height()
+
+        def leasts(page_above: int, page_below: int) -> Tuple[int, int]:
+            return (max(upper + page_above, asked) if above else upper,
+                    max(lower + page_below, self._bottom_limits[0]) if below else lower)
+
+        page_above, page_below = self.scrolled.pages(above, below, lambda *pages: sum(leasts(*pages)) + around)
         self._stacked_page = page_below
-        # Never under what its layout asks: a height set takes the place of it for the splitter
-        least = max(upper + page_above, self._top_layout.minimumSize().height()) if above else upper
-        self.top.setMinimumHeight(min(least, self.top.maximumHeight()))
-        return lower + page_below
+        least_above, least_below = leasts(page_above, page_below)
+        self.top.setMinimumHeight(min(least_above, self.top.maximumHeight()))
+        return least_below
 
     def dimensions_applied(self) -> None:
         """A display profile, or a theme, just gave the dock its dimensions again: the limits kept for the lower
@@ -1606,6 +1619,8 @@ class DockSections(QObject):
         """The user dragged the handle: that share is kept, in this session and the next ones."""
         try:
             sizes = self._splitter.sizes()
+            if self.scrolled.scrolls():
+                return  # each stack is at its least: the handle dragged moves nothing, and says no share
             if len(sizes) != 2 or sum(sizes) <= 0 or not self._both_open() or self.room.moved(sizes):
                 return
             self._share = sizes[0] / sum(sizes)

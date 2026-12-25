@@ -20,6 +20,9 @@ def many(dock, loaded):
     dark.fill(QtGui.QColor("#123456"))
     sections._dock._icon_manager.get_icon = lambda _name: QtGui.QIcon(dark)
 
+    # As resources/styles/mockup.qss: Qt leaves these margins out of the least height of a splitter
+    sections._splitter.setStyleSheet("QSplitter { padding: 8px 6px 8px 6px; }")
+
     def fill(count=len(MORE)):
         for number, key in enumerate(MORE[:count]):
             stack = "top" if number % 2 else "bottom"
@@ -31,6 +34,7 @@ def many(dock, loaded):
     yield types.SimpleNamespace(fill=fill, sections=sections, holder=sections._dock,
                                 splitter=sections._splitter, settle=lambda: settle(loaded))
     sections.set_headers("rail")
+    sections._splitter.setStyleSheet("")
     for key in MORE:
         if key in sections._pages:
             sections.remove_section(key)
@@ -81,6 +85,56 @@ def test_no_title_is_over_another_however_many_panels(many, height, above, below
         assert many.sections._pages[below].parentWidget().height() >= 100  # what is seen of it
 
 
+def test_the_least_the_display_profile_gives_the_lower_stack_does_not_squeeze_it(many):
+    many.splitter.widget(1).setMinimumHeight(150)
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 500)
+    many.sections.open_section("module_x4")
+    many.settle()
+    assert many.splitter.widget(1).minimumHeight() >= 9 * 34 + 120 and not over_another(many.sections)
+
+
+def test_once_the_page_scrolls_what_is_open_shows_more_of_itself(many):
+    many.fill()
+    many.sections._pages["module_x1"].natural_height = lambda: 900  # as a tab of widgets says it
+    many.sections._pages["module_x4"].natural_height = lambda: 200  # as a tab of widgets says it
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    for key in ("module_x1", "module_x4"):
+        many.sections.open_section(key)
+    many.settle()
+    seen = [many.sections._top_widget("module_x1").height(),
+            many.sections._pages["module_x4"].parentWidget().height()]
+    assert seen[0] >= 255 and seen[1] >= 195 and not over_another(many.sections)
+
+
+@pytest.mark.parametrize("side", ("left", "right"))
+def test_the_bar_of_a_side_stands_beside_the_page_that_scrolls(many, side):
+    from importlib import import_module
+    bars = import_module(type(many.sections).__module__.rpartition(".")[0] + ".action_bar_manager")
+    many.sections.set_headers("stacked")
+    many.settle()
+    area, parent = area_of(many.sections), many.splitter.parentWidget().parentWidget().parentWidget()
+    row = QtWidgets.QWidget(parent)
+    dock = types.SimpleNamespace(main_splitter=many.splitter, dockWidgetContents=parent, frame_actions=QtWidgets.QFrame(),
+                                 verticalLayout_main=parent.layout(), horizontalLayout_actions_container=
+                                 QtWidgets.QHBoxLayout(row))
+    manager = types.SimpleNamespace(dockwidget=dock, _alignment="top", _position=side, _side_action_wrapper=None,
+                                    _vertical_action_spacer=None, _get_button_height=lambda: 34,
+                                    restore_header_from_wrapper=lambda: None)
+    bars.ActionBarManager._create_side_wrapper(manager)
+    many.settle()
+    beside = manager._side_action_wrapper
+    assert beside is not None and beside.layout().indexOf(area) == (1 if side == "left" else 0)
+    assert area_of(many.sections) is area and area.isVisible() and many.splitter.isVisible()
+    bars.ActionBarManager.restore_side_action_bar_layout(manager)
+    many.settle()
+    assert parent.layout().indexOf(area) == 0 and area_of(many.sections) is area
+    row.deleteLater()
+
+
 def test_a_dock_with_room_for_everything_does_not_scroll(many):
     many.sections.set_headers("stacked")
     many.holder.resize(400, 1000)
@@ -110,6 +164,7 @@ def test_what_is_opened_comes_in_view(many):
     bar.setValue(0)
     many.sections.open_section("module_x10")  # the last title below
     many.settle()
+    assert many.sections.scrolled._shower.isActive()
     many.sections.scrolled._shower.stop()
     many.sections.scrolled._show_opened()
     header = many.sections.scrolled._header("module_x10")
@@ -117,6 +172,7 @@ def test_what_is_opened_comes_in_view(many):
     assert bar.value() > 0 and bar.value() <= top < bar.value() + area.viewport().height()
     many.sections.open_section("exploring")
     many.settle()
+    assert many.sections.scrolled._shower.isActive()
     many.sections.scrolled._shower.stop()
     many.sections.scrolled._show_opened()
     header = many.sections._headers["exploring"]
@@ -124,19 +180,137 @@ def test_what_is_opened_comes_in_view(many):
     assert bar.value() <= top < bar.value() + area.viewport().height()
 
 
+def test_a_section_open_already_and_out_of_view_is_shown_when_it_is_asked_for(many):
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.sections.open_section("module_x10")
+    many.settle()
+    scrolled, bar = many.sections.scrolled, area_of(many.sections).verticalScrollBar()
+    scrolled._show_opened()
+    bar.setValue(0)
+    many.sections.open_section("module_x10", by_user=True)
+    assert scrolled._shower.isActive()
+    scrolled._show_opened()
+    assert bar.value() > 0
+    bar.setValue(bar.maximum())
+    many.sections.bring_in_view("exploring")
+    scrolled._show_opened()
+    assert bar.value() <= 8 + 34 + 8  # the header of EXPLORING, under the one of AGENT
+
+
+@pytest.mark.parametrize("mode", ("rail", "rails"))
+def test_the_window_keeps_its_height_when_the_headers_are_no_longer_stacked(many, mode):
+    """Review of 25/12/2026: the splitter came back in the dock as high as the page that scrolled, and the window of
+    QGIS took that height, for good."""
+    many.fill()
+    window = QtWidgets.QMainWindow()
+    other = QtWidgets.QDockWidget("Layers")
+    other.setWidget(QtWidgets.QTreeWidget())
+    right = QtCore.Qt.DockWidgetArea.RightDockWidgetArea
+    many.sections.set_headers("rails")
+    window.addDockWidget(right, other)
+    window.addDockWidget(right, many.holder)
+    window.resize(1000, 1000)
+    window.show()
+    many.settle()
+    window.resizeDocks([other, many.holder], [500, 480], QtCore.Qt.Orientation.Vertical)
+    many.sections.set_headers("stacked")
+    many.settle()
+    for key in ("module_x1", "module_x0"):
+        many.sections.open_section(key)
+    many.settle()
+    before = window.height(), other.height()
+    assert many.sections.scrolled.scrolls()
+    many.sections.set_headers(mode)
+    many.settle()
+    after = window.height(), other.height()
+    window.removeDockWidget(many.holder)
+    many.holder.setParent(None)
+    window.close()
+    window.deleteLater()
+    assert after == before and before[1] > 300
+
+
+def test_a_handle_that_moves_nothing_keeps_no_share(many, monkeypatch):
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    kept, share = [], many.sections._share
+    monkeypatch.setattr(many.sections.room, "moved", lambda sizes: kept.append(sizes) or True)
+    assert many.sections.scrolled.scrolls()
+    many.sections._on_handle_moved(0, 1)
+    assert kept == [] and many.sections._share == share
+    many.sections.set_headers("rails")
+    many.settle()
+    many.sections._on_handle_moved(0, 1)
+    assert len(kept) == 1
+
+
+def test_a_page_that_asks_for_more_while_it_is_open_gets_it(many):
+    """The bar of a session of the layout, a request of AGENT of several lines: what was under it was drawn over."""
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.sections.open_section("exploring")
+    many.settle()
+    page = many.sections._pages["exploring"]
+    least = page.minimumHeight()
+    page.setMinimumHeight(440)
+    many.settle()
+    header = many.sections._headers["module_x1"]
+    assert page.height() >= 440 and not over_another(many.sections)
+    assert page.mapTo(many.splitter, QtCore.QPoint(0, 440)).y() <= header.mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
+    page.setMinimumHeight(least)
+    many.settle()
+    assert many.sections._top_widget("exploring").height() < 440
+
+
+def test_a_panel_scrolled_in_view_is_read(many):
+    """Its figures wait while nobody sees them, and no ``Show`` tells that it is seen again."""
+    read = []
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    scrolled = many.sections.scrolled
+    scrolled._seen.stop()
+    area_of(many.sections).verticalScrollBar().setValue(90)
+    assert scrolled._seen.isActive()
+    scrolled._seen.stop()
+    scrolled._read_what_shows()  # no panel of widgets yet
+    many.holder._fm_modules = types.SimpleNamespace(_driver=types.SimpleNamespace(hosts_scrolled=lambda: read.append(1)))
+    try:
+        scrolled._read_what_shows()
+    finally:
+        del many.holder._fm_modules
+    assert read == [1]
+
+
+def test_the_width_asked_holds_the_scroll_bar_while_there_is_one(many):
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 1000)
+    many.settle()
+    area = area_of(many.sections)
+    assert area.minimumSizeHint().width() == many.splitter.minimumSizeHint().width()
+    many.fill()
+    assert area.minimumSizeHint().width() > many.splitter.minimumSizeHint().width()
+
+
 def test_the_row_of_tabs_comes_back_with_the_splitter_in_the_dock(many):
     many.fill()
     parent, bottom = many.splitter.parentWidget(), many.splitter.widget(1)
     toolbox = many.sections._toolbox
-    limits = [(widget.minimumHeight(), widget.maximumHeight()) for widget in (many.sections.top, bottom, toolbox)]
+    held = (many.sections.top, bottom, toolbox, many.splitter)
+    limits = [(widget.minimumHeight(), widget.maximumHeight()) for widget in held]
     for mode in ("stacked", "rails", "stacked", "rail"):
         assert many.sections.set_headers(mode)
         many.settle()
         assert (area_of(many.sections) is not None) == (mode == "stacked")
         assert many.splitter.isVisible()
     assert many.splitter.parentWidget() is parent and parent.layout().indexOf(many.splitter) == 0
-    assert [(widget.minimumHeight(), widget.maximumHeight())
-            for widget in (many.sections.top, bottom, toolbox)] == limits
+    assert [(widget.minimumHeight(), widget.maximumHeight()) for widget in held] == limits
     assert not parent.findChildren(QtWidgets.QScrollArea, "scrollArea_stacked_sections") or all(
         area.isHidden() for area in parent.findChildren(QtWidgets.QScrollArea, "scrollArea_stacked_sections"))
 

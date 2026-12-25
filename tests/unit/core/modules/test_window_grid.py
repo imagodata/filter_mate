@@ -482,8 +482,23 @@ def test_a_chart_goes_to_the_left_rather_than_a_step_lower_than_the_short_list_b
     low, chart = page["p.o"], page["p.t"]
     assert low[0] == 0 and chart[0] == 0 and chart[1] == low[1] + low[3]
     assert [name for name in grid.reading(page) if name in ("p.o", "p.t")] == ["p.o", "p.t"]
-    narrow = grid.flowed(page, 6)
+    asked = {name: size[1] for name, size in _places(figure).items()}
+    narrow = grid.flowed(page, 6, list(page), asked)
     assert sound(narrow, 6) and narrow["p.t"][0] == 0
+    kept = grid.flowed(page, 6)  # a page the user set: each tile where it always landed
+    assert sound(kept, 6) and kept["p.t"][0] == kept["p.o"][0] > 0
+
+
+def test_a_page_does_not_grow_for_a_tile_at_the_left():
+    """Review of 25/12/2026: what is higher at the right of the tile moved is not come back to, and the two lists after
+    it, side by side, went one under the other: 16 rows more, the right half of the page empty."""
+    kinds_of = dict([("p.a", "results"), ("p.b", "record"), ("p.c", "values"), ("p.d", "results"), ("p.e", "results")])
+    rows = {"p.a": 12, "p.b": 14, "p.c": 16, "p.d": 12, "p.e": 12}
+    sizes = {name: (grid.size_of(kind)[0], rows[name]) for name, kind in kinds_of.items()}
+    page = grid.arranged([("p", list(kinds_of.items()))], sizes=sizes)
+    assert sound(page) and page["p.d"][1] == page["p.e"][1]
+    narrow = [grid.flowed(page, 6, list(page), rows_given) for rows_given in (None, rows)]
+    assert grid.rows_of(narrow[1]) - grid.rows_of(narrow[0]) <= grid.LOW
 
 
 def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
@@ -496,6 +511,15 @@ def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
     rows = [*PLACES[1][:-1], ("p.r", "values"), ("p.last", "values")]
     page = grid.arranged([("p", rows)], sizes={**_places(2), "p.r": (6, 11), "p.last": (3, 4)})
     assert page["p.r"][0] == 3 and page["p.last"][:2] == (9, page["p.r"][1])
+
+
+def test_a_tile_goes_under_the_one_at_its_left_for_a_hole_to_speak_of_and_a_few_rows():
+    """The tile at the left, three columns wide, ends on row 8; the one at its right would start on row 2."""
+    def under(high, floor=8, row=2):
+        return grid._under_step([floor] * 3 + [row] * 9, [0] * 12, (0, 0), (row, 3), (6, high), 0)
+    assert under(11, floor=6) == (6, 0)  # nine rows of hole, four rows lower
+    assert under(8, floor=6) is None and under(9, floor=6) == (6, 0)  # four rows of hole are left
+    assert under(11, floor=7) is None  # five rows lower
 
 
 def test_a_chart_put_at_the_left_never_parts_the_panels_that_stood_side_by_side_under_it():

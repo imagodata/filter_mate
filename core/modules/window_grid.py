@@ -432,13 +432,14 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     other (``levelled``). Beside the map, what ends above its foot and what goes past it is by the heights.
 
     A tile that would stand a step lower than the one at its left, over a hole, goes to the left of the page
-    (``_under_step``), in a panel where that changes nothing of who stands beside whom.
+    (``_under_step``), in a panel where that changes nothing of who stands beside whom and costs the page ``LOW``
+    rows at the most: what is higher at its right is not come back to, the tiles after it could pile up at the left.
     """
     page, steps = _laid(panels, with_map, order, sizes, columns, ())
     straight: Tuple[str, ...] = ()
     for panel in steps:
         other, _steps = _laid(panels, with_map, order, sizes, columns, (*straight, panel))
-        if _heads(other) == _heads(page):
+        if _heads(other) == _heads(page) and rows_of(other) - rows_of(page) <= LOW:
             page, straight = other, (*straight, panel)
     return page
 
@@ -648,7 +649,21 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
     panels side by side come one under the other. The map at the top right stays there while that leaves a head its
     least width: the heads that start beside it take the columns it leaves. How wide a head is never comes from how
     high it is: what it holds would need other rows at that width, then other columns, and so on. Not kept: the page
-    of twelve columns is the one the user sets."""
+    of twelve columns is the one the user sets.
+
+    A page FilterMate laid out (the one that gives ``rows``) has no tile a step lower than the one at its left over a
+    hole, as in ``arranged``; the tiles of one the user set land where they did."""
+    names = list(names) if names is not None else None
+    page = _flowed(items, columns, names, rows, False)
+    if rows is None:
+        return page
+    other = _flowed(items, columns, names, rows, True)
+    return other if rows_of(other) - rows_of(page) <= LOW else page
+
+
+def _flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str]], rows: Optional[Mapping[str, int]],
+            straight: bool) -> Items:
+    """The page of ``flowed``, the tiles that would stand a step lower at the left of it (``straight``) or not."""
     columns = max(1, int(columns))
     cells = {name: _within(cell, COLUMNS) for name, cell in items.items()}
     named = [name for name in names if name in cells] if names is not None else by_panel(cells)
@@ -685,10 +700,11 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
             last = put(name, 0, max(floor[:edge]), edge)
             continue
         wide = share(name)
-        place = _soonest(floor, wide, last)
-        following = next((other for other in named[index + 1:] if other not in out), "")
-        after = share(following) if following and not panel_of(following) else 0
-        y, x = _under_step(floor, starts, last, place, (wide, rows_high(name)), after) or place
+        y, x = place = _soonest(floor, wide, last)
+        if straight:
+            following = next((other for other in named[index + 1:] if other not in out), "")
+            after = share(following) if following and not panel_of(following) else 0
+            y, x = _under_step(floor, starts, last, place, (wide, rows_high(name)), after) or place
         last = put(name, x, y, wide)
         if x + wide > edge:
             edge = columns

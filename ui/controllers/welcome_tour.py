@@ -50,30 +50,31 @@ def _texts(off: str) -> Dict[str, str]:
 _SECTION = re.compile(r"(?<![A-Z])(EXPLORING|FILTERING|EXPORTING|CONFIGURATION|AGENT)(?![A-Z])")
 
 
-def whats_new(agent: bool = True) -> str:
+def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> str:
     """What changed for who had FilterMate, as the rich text of the window that says it once (filter_mate.py,
     ``_show_whats_new``): one sentence for each thing, those of the tour where it says the same. ``agent``: the
-    section AGENT is on; without it, neither it nor the setup it asks is told."""
+    section AGENT is on; without it, neither it nor the setup it asks is told. ``tabs``: the sections are listed by the
+    row of tabs. ``exporting``: EXPORTING is on."""
     told = _texts("")
-    lines = [
-        _tr("The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels "
-            "of QGIS. A tab dragged out of the row opens in a panel of its own."),
-        told[tour.PANELS], told[tour.WINDOW],
-        _tr("EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line "
-            "is ticked."),
-    ]
+    lines = [told[tour.PANELS], told[tour.WINDOW]]
+    if tabs:
+        lines.insert(0, _tr("The list at the end of the row chooses the layout: everything in the FilterMate panel, or "
+                            "sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own."))
+    if exporting:
+        lines.append(_tr("EXPORTING writes the lines you tick, and nothing else: the projection and the styles count "
+                         "once their line is ticked."))
     if agent:
         lines += [told[tour.SETTINGS],
                   _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
                       "Everything else works without an account.")]
-    first = _tr("FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.")
+    first = _tr("FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.") if tabs else ""
 
     def said(text: str) -> str:
         return _SECTION.sub(r"<b>\1</b>", html.escape(text, quote=False))
 
     items = "".join(f"<li style='margin-bottom:6px;'>{said(line)}</li>" for line in lines)
-    return (f"<p style='font-size:13px;'><b>{html.escape(first, quote=False)}</b></p>"
-            f"<ul style='margin-left:10px; font-size:12px;'>{items}</ul>")
+    head = f"<p style='font-size:13px;'><b>{html.escape(first, quote=False)}</b></p>" if first else ""
+    return f"{head}<ul style='margin-left:10px; font-size:12px;'>{items}</ul>"
 
 
 def _links() -> Dict[str, str]:

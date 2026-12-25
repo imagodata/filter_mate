@@ -789,6 +789,12 @@ def test_what_is_new_says_nothing_of_agent_when_it_is_turned_off(world):
     assert text.count("<li ") == 4 and "AGENT" not in text and "Cloud" not in text
 
 
+def test_what_is_new_does_not_tell_of_what_this_dock_does_not_show(world):
+    rails = world.tour.whats_new(tabs=False)
+    assert rails.count("<li ") == 5 and "row of tabs" not in rails and "end of the row" not in rails
+    assert "EXPORTING" not in world.tour.whats_new(exporting=False)
+
+
 def test_a_translation_of_what_is_new_cannot_write_tags(world, monkeypatch):
     monkeypatch.setattr(world.tour, "_tr", lambda text: "a <i>b</i> & c")
     text = world.tour.whats_new()

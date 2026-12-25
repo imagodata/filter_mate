@@ -858,8 +858,9 @@ def main():
     check("with the buttons of the bar as they were", bar["filter"].text() == "" and bar["export"].width() > 0
           and bar["filter"].width() == bar["undo"].width(), [button.geometry() for button in bar.values()])
     shot("18_rails.png")
-    sections.set_headers("stacked")
-    settle(600)
+    apply_now = importlib.import_module("filter_mate.adapters.agent.plugin_settings").apply_values
+    apply_now({"APP.DOCKWIDGET.SECTION_HEADERS": "stacked"})  # by the setting: another one applied keeps it
+    settle(900)
     splitter = dock.splitter_main
 
     def titles():
@@ -890,17 +891,14 @@ def main():
           and 0 <= button.mapTo(area.viewport(), QPoint(0, 0)).y() < area.viewport().height() - 34 and apart(),
           (opened, button.mapTo(area.viewport(), QPoint(0, 0)).y(), titles()))
     shot("19b_stacked_opened.png")
-    apply_now = importlib.import_module("filter_mate.adapters.agent.plugin_settings").apply_values
     apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "left"})
     settle(900)
     check("the bar on a side goes beside the page that scrolls", in_place(splitter) is area and area.isVisible()
           and dock.frame_actions.isVisible() and dock.frame_actions.parentWidget() is area.parentWidget() and apart(),
           (in_place(splitter) is area, area.isVisible(), dock.frame_actions.isVisible()))
     shot("19c_stacked_left.png")
-    apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "bottom"})
-    settle(900)
-    sections.set_headers("rail")
-    settle(600)
+    apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "bottom", "APP.DOCKWIDGET.SECTION_HEADERS": "rail"})
+    settle(1200)
     check("the stacks stand in the dock again", in_place(splitter) is splitter and splitter.isVisible())
     check("and the row again", view.row.isVisible() and not sections.top_rail.isVisible()
           and bar["filter"].text() != "")

@@ -2075,7 +2075,9 @@ class FilterMate:
         layout.setContentsMargins(24, 20, 24, 20)
 
         from .ui.controllers.welcome_tour import whats_new
-        text = QLabel(whats_new(agent=self._agent_section_on()))
+        sections = getattr(getattr(self.app, 'dockwidget', None), '_fm_sections', None)
+        text = QLabel(whats_new(agent=self._agent_section_on(), tabs=sections is None or sections.has_tabs(),
+                                exporting=sections is None or sections.section_shown('exporting')))
         text.setWordWrap(True)
         layout.addWidget(text)
 
