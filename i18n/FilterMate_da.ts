@@ -1679,6 +1679,16 @@ Dens værktøjer ser kun det af dit projekt, som agenten sender dem, og det, de 
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Betalingen for denne periode af dit abonnement er endnu ikke bekræftet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Resten af enhederne åbnes med betalingen, som regel inden for en time. Send anmodningen igen derefter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Den valgte model er ikke med i dit abonnement.</translation>
     </message>
@@ -6156,7 +6166,7 @@ Slå MCP-serveren til?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Fornyelse i gang: en del af månedens enheder er åbnet, resten følger, når den er betalt.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6272,7 +6282,7 @@ Slå MCP-serveren til?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Anslået</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6494,7 @@ Slå MCP-serveren til?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Kvoten er opbrugt i øjeblikket.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6542,11 @@ Slå MCP-serveren til?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Du har brugt mindst 70% af din kvote.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Du har brugt mindst 90% af din kvote.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8537,26 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Læs dette projekt og foreslå de dashboards, der passer til det</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} enhed</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} enheder</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>{} tilbage af {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Seneste anmodning: {}</translation>
     </message>
 </context>
 <context>

@@ -27,6 +27,7 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 | Field values: statistics by group, a sample of features, what lies at a point, the values of a field | Only if you allow attribute values in the consent dialog |
 | An image of the map | Only if you allow attribute values (a map shows its labels) |
 | Values already written in your filters and favorites | Every request: the consent dialog says so |
+| An identifier of your request, the same for all its calls, and its kind: one of twelve (a filter, a style, a layout…), read from the tools the agent used, never from your words | Every request, and a dictation through FilterMate Cloud |
 
 FilterMate Cloud sends each request on to Anthropic; the terms of Anthropic for its API apply to what it receives.
 
@@ -36,6 +37,8 @@ The requests above go to the service address shown in the settings (by default h
 Anthropic. The consent and attribute-sharing choices apply.
 The cloud API relays conversation content in memory without storing prompts, responses or GIS data in its database.
 It stores technical account/payment identifiers, model names, request dates/states and costs to enforce quotas.
+With each call it keeps the identifier and the kind of the request it belongs to, so that your usage reads by request
+and not by call. The text of the request is not kept.
 When the agent loads a skill of FilterMate, it keeps the name of that skill and the identifier of the call under your
 account for 30 days, so that its instructions go only to the agent that asked for them. This does not apply
 to skills you write. Closing the account erases these names with the library.

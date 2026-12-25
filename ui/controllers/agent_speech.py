@@ -5,8 +5,9 @@ Before any choice the microphone takes the first way there is (core/agent/speech
 else Whisper on this computer, else FilterMate Cloud; the settings open only for what needs a yes (installing Whisper,
 sending the recording to FilterMate Cloud).
 """
-import time
 import sys
+import time
+import uuid
 from dataclasses import replace
 
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
@@ -28,6 +29,7 @@ class AgentSpeechController(QObject):
         self._capture_factory, self._request_factory = capture_factory, request_factory
         self._capture = self._request = None
         self._settings = None
+        self._opens = ''  # the identifier of the request the recording under way opens (AgentPanel.draft_request)
         self._generation = 0
         self._closed = False
         self._started = None
@@ -139,6 +141,7 @@ class AgentSpeechController(QObject):
             if self._closed or generation != self._generation:
                 return
             self.host.panel.set_speech_state('transcribing', _tr('Transcribing…'))
+            self._opens = ''  # only a dictation of FilterMate Cloud opens a request: never the one of a draft sent since
             if self._settings.service == WHISPER:
                 from ...adapters.agent.speech_whisper import WhisperJob
                 self._request = WhisperJob(lambda text, error: self._done(generation, text, error), self,
@@ -148,7 +151,9 @@ class AgentSpeechController(QObject):
             if self._settings.service == CLOUD:
                 from ...adapters.agent.speech_settings import cloud_account
                 origin, token = cloud_account()
-                request = cloud_transcription_request(origin, wav, token(), self._settings.language)
+                # Counted with the request this draft becomes, dictated in one go or in several
+                self._opens = self.host.panel.draft_request or str(uuid.uuid4())
+                request = cloud_transcription_request(origin, wav, token(), self._settings.language, opens=self._opens)
                 describe = cloud_refusal
             else:
                 request = transcription_request(self._settings, wav)
@@ -175,6 +180,8 @@ class AgentSpeechController(QObject):
             self._fail(error)
         elif text:
             self.host.panel.insert_draft_text(text)
+            if self._opens:
+                self.host.panel.draft_request = self._opens
             self.host.panel.set_status(_tr('Dictation added to the draft. Review it, then press Send.'))
 
     def _fail(self, error):

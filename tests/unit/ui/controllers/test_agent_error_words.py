@@ -323,6 +323,7 @@ def test_a_sentence_of_the_provider_wins_over_a_bare_code():
     (503, "trial_paused", "The trials of FilterMate Cloud are paused until next month; your credit is kept.",
      texts.SETTINGS),
     (402, "quota_exhausted", "The units of this period of your subscription are used up.", texts.SETTINGS),
+    (402, "renewal_pending", "The payment of this period of your subscription is not confirmed yet.", texts.RETRY),
     (403, "model_not_in_plan", "The model chosen is not in your plan.", texts.SETTINGS),
     (503, "service_budget_exhausted", "FilterMate Cloud has reached its limit for this month.", texts.RETRY),
     (403, "account_suspended", "This FilterMate Cloud account is suspended.", texts.SETTINGS)))
@@ -332,6 +333,12 @@ def test_a_refusal_of_the_cloud_for_the_account_or_the_month_says_which(status, 
     answer = words(base.error_from_response(status, ('{"error": {"code": "%s"}}' % code).encode()), cloud=True)
     assert (answer.title, answer.action) == (title, action)
     assert "{" not in answer.title and code not in answer.title
+
+
+def test_units_that_wait_for_the_payment_of_a_renewal_are_not_said_used_up():
+    answer = words(base.error_from_response(402, b'{"error": {"code": "renewal_pending"}}'), cloud=True)
+    assert "opens with the payment" in answer.advice and "next period" not in answer.advice
+    assert answer.settings_too  # the account is there, and says what is open
 
 
 def test_a_refusal_of_the_cloud_is_known_by_its_code_even_with_a_sentence_beside_it():
