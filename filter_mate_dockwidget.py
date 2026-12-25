@@ -8160,11 +8160,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """v4.0 Sprint 17: Setup tooltips for widgets with truncated text."""
         widgets = [
             (self.comboBox_filtering_current_layer, 'currentTextChanged', lambda: self._update_combo_tooltip(self.comboBox_filtering_current_layer)),
-            (self.checkableComboBoxLayer_exporting_layers, 'checkedItemsChanged', lambda: self._update_export_buttons_state()),
             (self.mFieldExpressionWidget_exploring_single_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_single_selection)),
             (self.mFieldExpressionWidget_exploring_multiple_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_multiple_selection)),
             (self.mFieldExpressionWidget_exploring_custom_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_custom_selection)),
             (self.mFeaturePickerWidget_exploring_single_selection, 'featureChanged', lambda: self._update_feature_picker_tooltip(self.mFeaturePickerWidget_exploring_single_selection))]
+        # Nothing is connected to ``checkedItemsChanged`` of the lists of layers here: ``manageSignal`` takes any slot of
+        # it for its own, and never connected the one that keeps the layers ticked in the project (25/12/2026)
         for combo in (self.checkableComboBoxLayer_filtering_layers_to_filter, self.checkableComboBoxLayer_exporting_layers):
             combo.tip = self._checked_layers_tip
         for w, sig, slot in widgets:
@@ -8197,10 +8198,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         if not names:
             return QCoreApplication.translate("FilterMate", "No layers selected")
         return QCoreApplication.translate("FilterMate", "Selected layers:\n{0}").format(tooltip_lines(names))
-
-    def _update_export_buttons_state(self):
-        """v5.0 P2-2: Delegated to ExportDialogManager."""
-        self._export_dialog_manager.update_export_buttons_state()
 
     def _update_expression_tooltip(self, expr_widget):
         """v4.0 Sprint 17: Update tooltip for expression widget."""

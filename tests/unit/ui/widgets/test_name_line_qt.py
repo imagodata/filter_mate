@@ -526,7 +526,9 @@ def test_the_tooltip_of_a_list_of_layers_gives_their_whole_names(names, said):
 def test_an_empty_list_has_its_tooltip_followed_too():
     """PyQt takes an empty list for false: opened on an empty project, the dock never followed the source layer."""
     combo = QtWidgets.QComboBox()
-    lists = [types.SimpleNamespace(tip=None, checkedItemsChanged=None) for _ in range(2)]
+    heard = []
+    lists = [types.SimpleNamespace(tip=None, checkedItemsChanged=types.SimpleNamespace(connect=heard.append))
+             for _ in range(2)]
     dock = types.SimpleNamespace(
         comboBox_filtering_current_layer=combo, checkableComboBoxLayer_filtering_layers_to_filter=lists[0],
         checkableComboBoxLayer_exporting_layers=lists[1], mFieldExpressionWidget_exploring_single_selection=None,
@@ -535,6 +537,9 @@ def test_an_empty_list_has_its_tooltip_followed_too():
     dock._update_combo_tooltip = lambda which: _dock_method("_update_combo_tooltip")(dock, which)
     _dock_method("_setup_truncation_tooltips")(dock)
     assert combo.toolTip() == "No layer selected" and [each.tip for each in lists] == [len, len]
+    # A slot there is taken for the one of the dock, never connected then: the layers ticked in EXPORTING were kept in
+    # the project no more, and none was when it was opened again (check_save_as.py, 25/12/2026)
+    assert heard == []
     combo.addItem(LONG)
     assert combo.toolTip() == LONG
     combo.deleteLater()
