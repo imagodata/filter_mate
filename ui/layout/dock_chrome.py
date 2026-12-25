@@ -415,7 +415,7 @@ class DockSections(QObject):
         present = [key for key in BOTTOM_KEYS if key in self._pages]
         self.bottom_rail.set_sections(parse_order(_saved_order(BOTTOM_ORDER_KEY), present))
         # Their icons follow the theme (update_section_icons)
-        dock._fm_rails = [self.top_rail, self.bottom_rail, self.view.lower_row, self.view.row, self.scrolled]
+        dock._fm_rails = [self.top_rail, self.bottom_rail, self.view.lower_row, self.view.row]
         self._refresh_headers()
         self._toolbox.currentChanged.connect(self._on_bottom_changed)
         self._splitter.splitterMoved.connect(self._on_handle_moved)

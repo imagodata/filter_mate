@@ -156,3 +156,21 @@ def test_the_title_of_a_panel_has_its_icon_at_the_left_as_those_of_filtermate(ma
     many.settle()
     many.sections.scrolled.refresh_icons()  # as another theme asks: the header is gone
     assert "module_x1" not in many.sections.scrolled._labels
+
+
+def test_the_titles_are_no_rail_and_follow_the_theme(many, monkeypatch):
+    """What asks the rails (the edit mode, ``set_editing``) found the titles among them, and the dock did not open."""
+    from importlib import import_module
+    many.fill(2)
+    many.sections.set_headers("stacked")
+    many.settle()
+    assert many.holder._fm_rails and all(callable(getattr(rail, "set_editing", None)) for rail in many.holder._fm_rails)
+    layout = import_module(type(many.sections).__module__.rpartition(".")[0] + ".mockup_layout")
+    light = QtGui.QPixmap(16, 16)
+    light.fill(QtGui.QColor("#fedcba"))
+    monkeypatch.setattr(many.holder._icon_manager, "get_icon", lambda _name: QtGui.QIcon(light))
+    monkeypatch.setattr(many.holder, "_fm_section_icon_labels", {99: QtWidgets.QLabel()}, raising=False)
+    layout.update_section_icons(many.holder, True)
+    for key in ("module_x0", "module_x1"):
+        pixmap = many.sections.scrolled._labels[key].pixmap()
+        assert pixmap.toImage().pixelColor(8, 8).name() == "#fedcba"

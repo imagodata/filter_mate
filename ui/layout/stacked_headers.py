@@ -211,8 +211,8 @@ class StackedHeaders(QObject):
         self._labels = {key: label for key, label in self._labels.items() if key in self._sections._pages}
         self.refresh_icons()
 
-    def refresh_icons(self, _dark: Optional[bool] = None) -> None:
-        """In the colours of the theme (``update_section_icons`` asks it as it asks the rails)."""
+    def refresh_icons(self) -> None:
+        """In the colours of the theme (``update_section_icons`` asks it)."""
         manager = getattr(self._sections._dock, "_icon_manager", None)
         draw = getattr(manager, "get_icon", None)
         for key, label in list(self._labels.items()):
