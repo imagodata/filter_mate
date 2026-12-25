@@ -981,7 +981,7 @@ l'archive validée, fusionnées au fur et à mesure.
   (`feature_count`, `ARROW_FROM`) ne sert qu'à partir de GDAL 3.11.4. Avant, `GetNextArrowArrayAsynchronous()` peut rendre
   un lot qu'un fil remplit encore : 18 comptes faux sur 1 887 sous GDAL 3.10.3 (image QGIS 4.4), et un plantage de QGIS ;
   0 sur 4 004 sous 3.12.2. En dessous, les objets sont lus un par un : juste, plus lent, donc parfois sans nombre.
-- **#PRNUM** (ce que la relecture de la #188 avait laissé) : dans un tour de plusieurs pas, les passes jouées à sa fin
+- **#227** (ce que la relecture de la #188 avait laissé) : dans un tour de plusieurs pas, les passes jouées à sa fin
   comptaient pour le dernier. « Revenir avant ce pas » rendait à une couche le filtre d'un widget qu'un pas d'avant avait
   retiré, sans aucun panneau pour le reprendre. Chaque passe est maintenant rangée au dernier pas qui a changé ce que son
   panneau demande, ou qui a allumé « Filtrer directement » (`adapters/agent/turn_passes.py`, `in_their_steps`) : les pas
@@ -1165,7 +1165,7 @@ Suites encore à faire :
   qui appelle une fonction de GDAL (`ST_…`) n'est plus dit quand la couche est rencontrée filtrée (sqlite3 ne connaît
   pas ces fonctions) ; les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche
   en écriture (`source_refusal.unfiltered_copy`) ; mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change pas le fichier.
-- relevés par la relecture de la #188, relus un à un le 25/12/2026 (la #PRNUM en fait deux) et **laissés pour ces
+- relevés par la relecture de la #188, relus un à un le 25/12/2026 (la #227 en fait deux) et **laissés pour ces
   raisons** : l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose après la demande passe avant la
   passe (c'est la voie 1 choisie par Simon ; le lui signaler dans le résultat de l'outil est à confirmer) ; un Stop, ou la
   minute écoulée, pendant qu'une passe tourne enregistre le tour au milieu d'elle, son Annuler dit alors « changé
@@ -1173,7 +1173,7 @@ Suites encore à faire :
   (elle l'est : la réponse est arrivée) ; une passe que l'utilisateur demande pendant l'attente la prolonge et entre dans
   le tour (la séparer demanderait d'enregistrer le tour avant ses propres passes) ; un seul `_turn_open` pour tous les
   `TurnCheckpoint` (jamais deux à la fois : `chat_busy`, `_mcp.busy`).
-- relevés par les relectures de la #PRNUM, laissés : quand deux pas ont changé ce que demande un même panneau, sa passe
+- relevés par les relectures de la #227, laissés : quand deux pas ont changé ce que demande un même panneau, sa passe
   compte pour le second : « revenir avant » celui-ci rend le panneau comme le premier l'avait laissé, avec son ancien
   filtre et « à appliquer », jusqu'à sa prochaine passe (la lancer tout seul est à confirmer) ; il en va de même des
   panneaux qui écrivent une même couche, et d'une couche qu'un pas suivant a filtrée aussi (une couche n'a qu'un état par
