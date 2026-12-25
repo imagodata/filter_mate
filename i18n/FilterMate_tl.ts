@@ -1679,6 +1679,16 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Hindi pa nakukumpirma ang bayad para sa yugtong ito ng iyong subscription.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Mabubuksan ang natitirang mga unit kapag nabayaran na, karaniwan sa loob ng isang oras. Ipadala muli ang kahilingan pagkatapos.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Wala sa iyong plano ang napiling model.</translation>
     </message>

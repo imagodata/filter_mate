@@ -1679,6 +1679,16 @@ Les seves eines només veuran del vostre projecte allò que l'agent els envia, i
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>El pagament d'aquest període de la vostra subscripció encara no està confirmat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>La resta de les unitats s'obre amb el pagament, normalment en menys d'una hora. Torneu a enviar la sol·licitud aleshores.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>El model triat no és al vostre pla.</translation>
     </message>

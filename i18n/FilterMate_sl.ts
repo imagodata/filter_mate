@@ -1679,6 +1679,16 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Plačilo za to obdobje vaše naročnine še ni potrjeno.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Preostale enote se odprejo s plačilom, običajno v eni uri. Takrat zahtevo pošljite znova.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Izbranega modela ni v vašem načrtu.</translation>
     </message>

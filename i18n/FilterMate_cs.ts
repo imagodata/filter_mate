@@ -1679,6 +1679,16 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Platba za toto období vašeho předplatného ještě není potvrzena.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Zbytek jednotek se zpřístupní po zaplacení, obvykle do hodiny. Potom požadavek odešlete znovu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Vybraný model není ve vašem tarifu.</translation>
     </message>
