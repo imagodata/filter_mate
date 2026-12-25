@@ -18,8 +18,8 @@ from __future__ import annotations
 from typing import Any, Optional
 import unicodedata
 
-from qgis.PyQt.QtCore import QEvent, QObject, QRect, Qt, QTimer
-from qgis.PyQt.QtGui import QColor, QPainter
+from qgis.PyQt.QtCore import QEvent, QObject, QPointF, QRect, Qt, QTimer
+from qgis.PyQt.QtGui import QColor, QPainter, QTextLayout, QTextOption
 from qgis.PyQt.QtWidgets import QApplication, QStyle, QStyleOptionFrame
 
 _KEPT = "_fm_name_line"
@@ -43,7 +43,7 @@ class NameLine(QObject):
         super().__init__(combo)
         self._combo, self._edit = combo, combo.lineEdit()
         self._typing = False
-        self._at_start = False  # Qt drew the line since its cursor moved: a click falls on the letter it shows
+        self._at_start = False  # Qt drew the line where it now stands: a click falls on the letter it shows
         self._edit.textEdited.connect(self._typed)  # said before textChanged
         self._edit.textChanged.connect(self._written)
         self._edit.cursorPositionChanged.connect(self._moved)
@@ -119,22 +119,27 @@ class NameLine(QObject):
     def _draw(self, text: str) -> None:
         from ..styles.mockup_design import plugin_is_dark, tokens
         edit, room = self._edit, self._room()
-        height = edit.fontMetrics().height()
+        leftwards = reads_leftwards(text)  # else « … » goes to the wrong end of it
+        option = QTextOption()
+        option.setTextDirection(Qt.LayoutDirection.RightToLeft if leftwards else Qt.LayoutDirection.LeftToRight)
+        written = QTextLayout(text, edit.font())  # as Qt writes the line: drawText puts some fonts one pixel lower
+        written.setTextOption(option)
+        written.beginLayout()
+        written.createLine()
+        written.endLayout()
+        width = written.lineAt(0).naturalTextWidth()
+        top = edit.inputMethodQuery(Qt.InputMethodQuery.ImCursorRectangle).y()  # the cursor is as high as the line
         painter = QPainter(edit)
         # not of the palette: it does not hold the colours a style sheet gives a line without the keyboard, or greyed
         painter.setPen(QColor(tokens(plugin_is_dark(edit))["fm_text" if edit.isEnabled() else "fm_text_disabled"]))
-        painter.setFont(edit.font())
-        leftwards = reads_leftwards(text)  # else « … » goes to the wrong end of it
-        painter.setLayoutDirection(Qt.LayoutDirection.RightToLeft if leftwards else Qt.LayoutDirection.LeftToRight)
-        side = Qt.AlignmentFlag.AlignAbsolute | (
-            Qt.AlignmentFlag.AlignRight if leftwards else Qt.AlignmentFlag.AlignLeft)
-        painter.drawText(QRect(room.x(), room.y() + (room.height() - height + 1) // 2, room.width(), height),
-                         int(side | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextSingleLine), text)
+        written.draw(painter, QPointF(room.right() + 1 - width if leftwards else room.x(), top))
         painter.end()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         try:
             if watched is self._edit:
+                if event.type() in (QEvent.Type.Resize, QEvent.Type.FontChange, QEvent.Type.StyleChange):
+                    self._at_start = False  # Qt places the line as it draws it
                 return event.type() == QEvent.Type.Paint and self._paint()
             if event.type() == QEvent.Type.FocusOut and event.reason() != Qt.FocusReason.ActiveWindowFocusReason:
                 self._away.start(0)  # another window: the user comes back to the letters they typed

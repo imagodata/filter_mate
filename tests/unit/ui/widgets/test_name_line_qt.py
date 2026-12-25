@@ -160,16 +160,31 @@ def test_a_name_that_fits_is_left_to_qt(source):
     assert line.shown() is None and writer(combo.lineEdit()) == "qt"
 
 
-def test_the_cut_name_stands_where_qt_writes_it(source, monkeypatch):
-    """Else it moves under the eyes when the keyboard enters the line."""
+@pytest.fixture(scope="module")
+def plugin_font():
+    """The font of the dock, whose lines Qt 6 writes one pixel higher than ``drawText`` does."""
+    handle = QtGui.QFontDatabase.addApplicationFont(str(_ROOT / "resources" / "fonts" / "IBMPlexSans-Regular.ttf"))
+    yield QtGui.QFontDatabase.applicationFontFamilies(handle)[0]
+    QtGui.QFontDatabase.removeApplicationFont(handle)
+
+
+@pytest.mark.parametrize("size", [None, 8.0, 9.0, 9.6, 10.0, 11.0, 12.3])
+def test_the_cut_name_stands_where_qt_writes_it(source, monkeypatch, plugin_font, size):
+    """Else it moves under the eyes when the keyboard enters the line: by one pixel under QGIS 4.4."""
     combo, line, _other = source
     monkeypatch.setattr(sys.modules[_PKG + ".ui.styles.mockup_design"], "tokens",
                         lambda _dark: {"fm_text": line._edit.palette().text().color().name()})
     edit = combo.lineEdit()
+    if size:
+        font = QtGui.QFont(plugin_font)
+        font.setPointSizeF(size)
+        combo.setFont(font)
+        settled()
     ours = ink(edit)
     edit.removeEventFilter(line)
     edit.setCursorPosition(0)
-    assert ink(edit) == ours and ours[0] < 10
+    of_qt = ink(edit)
+    assert ours[1] == of_qt[1] and abs(ours[0] - of_qt[0]) <= 1 and ours[0] < 10  # the edge of a letter is a shade
 
 
 def test_a_greyed_list_writes_its_name_pale(source):
@@ -347,6 +362,20 @@ def test_no_layer_left_empties_the_line(source):
     (LONG, False), ("2024 Quartiers", False), ("أحياء المدينة", True), ("2024 רבעים", True), ("2024", False), ("", False)])
 def test_a_name_is_written_the_way_its_letters_go(name, leftwards):
     assert name_line.reads_leftwards(name) is leftwards
+
+
+def test_a_name_written_leftwards_starts_at_the_right(source):
+    combo, line, _other = source
+    combo.addItem("أحياء المدينة، حدود مرسومة عام 2024 ثم مصححة بعد زيارة الموقع")
+    combo.setCurrentIndex(3)
+    settled()
+    edit = combo.lineEdit()
+    assert line.shown().endswith("…") and writer(edit) == "ours"
+    image = edit.grab().toImage()
+    paper = image.pixelColor(image.width() - 1, 0).lightness()
+    inked = [x for x in range(image.width()) for y in range(image.height())
+             if paper - image.pixelColor(x, y).lightness() > 60]
+    assert image.width() - 12 < max(inked) < image.width()
 
 
 def test_a_window_from_right_to_left_does_not_move_the_cut_of_a_name(source):

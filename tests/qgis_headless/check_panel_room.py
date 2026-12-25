@@ -458,18 +458,24 @@ def main():
     other.setName("Trees of the town planted along its streets since the year 1950")
     project.addMapLayer(other)
     settle(800)
+    source.setLayer(layer)  # the one that comes is taken as the source, and leaves the list
     target_key.setChecked(True)
+
+    def listed():
+        return [targets.model().item(row).text() for row in range(targets.count())]
+    require("the two layers with a long name are listed", until(lambda: sum(
+        name.startswith(("Trees of", "Places of")) for name in listed()) == 2, 20), listed())
     settle(500)
     for row in range(targets.count()):
         item = targets.model().item(row)
-        if item.text().startswith(("Trees of", "places")):
+        if item.text().startswith(("Trees of", "Places of")):
             item.setCheckState(Qt.CheckState.Checked)  # as a click does: no signal but the one of the model
     settle(500)
     option = QStyleOptionComboBox()
     targets.initStyleOption(option)
     names, said = targets.checkedItems(), closed_text(targets, option, targets.checkedItems())
-    check("a closed list of layers says there are more names than it shows", len(names) >= 2
-          and said.startswith("Trees of") and said.endswith(f"\u2026 +{len(names) - 1}"), (names, said))
+    check("a closed list of layers says there are more names than it shows", len(names) == 2
+          and said.startswith("Places of") and said.endswith("\u2026 +1"), (names, said))
     spot = QPoint(8, 8)
     QCoreApplication.sendEvent(targets, QHelpEvent(QEvent.Type.ToolTip, spot, targets.mapToGlobal(spot)))
     check("its tooltip gives them all", all(name in targets.toolTip() for name in names), targets.toolTip())
