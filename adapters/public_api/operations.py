@@ -967,7 +967,8 @@ def filter_point_clouds(layers: Sequence, criteria, operator: Optional[str] = No
 
 @_exclusive()
 def clear_filters(layers: Sequence, project=None, service=None, history_key: str = "",
-                  said: str = "", subsets: Optional[Dict[str, str]] = None) -> OperationReport:
+                  said: str = "", subsets: Optional[Dict[str, str]] = None,
+                  keep_work_area: bool = False) -> OperationReport:
     """Put layers of any kind back on their original source with no subset.
 
     Recorded in the automation history, not the dock's.
@@ -978,6 +979,9 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
         said: What the history calls it.
         subsets: ``{layer id: the filter it goes back to}`` for the layers that get back a filter they held before,
             not none (``NativeDuo.give_back``).
+        keep_work_area: The agent, the REST API and the MCP server. A web service layer added over a work area goes back
+            to the cut of that area, never to the whole service; ``details["notes"]`` says which layers are left cut. The
+            Unfilter of the dock takes everything off.
     """
     project = _project(project)
     report = OperationReport()
@@ -999,16 +1003,38 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
     if not ids:
         report.error = "no layer to clear"
         return report
+    areas = _work_areas(ids, kinds, project) if keep_work_area else {}
+    if areas:
+        subsets = {**areas, **(subsets or {})}
     described = dict(description=said) if said else {}
     if subsets and any(subsets.values()):
         described["subsets"] = dict(subsets)
     restored = (service or _api_service()).unfilter(history_key or ids[0], ids, kinds, project=project, **described)
-    for layer_id in restored:
-        report.done[layer_id] = _report_label(report, names.get(layer_id, layer_id), layer_id)
-    for layer_id in ids:
-        if layer_id not in restored:
-            report.skipped[_report_label(report, names[layer_id], layer_id)] = "not filtered"
+    labels = {}
+    for layer_id in [*restored, *(layer_id for layer_id in ids if layer_id not in restored)]:
+        label = labels[layer_id] = _report_label(report, names.get(layer_id, layer_id), layer_id)
+        layer = project.mapLayer(layer_id) if layer_id in areas else None
+        if layer_id in areas and (layer is None or layer.subsetString() != areas[layer_id]):
+            # The cut alone is a filter its service has to take: refused, the layer still has the one it had.
+            from ..qgis.server_filter_translation import last_server_filter_error
+            report.failed[label] = ((last_server_filter_error(layer) if layer is not None else "removed meanwhile")
+                                    or "its service did not take the filter off: try again")
+        elif layer_id in restored:
+            report.done[layer_id] = label
+        else:
+            report.skipped[label] = "not filtered"
+    if areas:
+        from ...core.agent.work_area import CUT_KEPT
+        report.details["notes"] = {labels[layer_id]: CUT_KEPT for layer_id in areas
+                                   if labels[layer_id] not in report.failed}
     return report
+
+
+def _work_areas(ids: Sequence[str], kinds: dict, project) -> Dict[str, str]:
+    """``{layer id: the cut of its work area}`` for the layers on a web service that a filter or that cut narrows now."""
+    from ..qgis.work_area_cut import cut_alone
+    found = {layer_id: cut_alone(project.mapLayer(layer_id)) for layer_id in ids if kinds[layer_id] is LayerKind.VECTOR}
+    return {layer_id: cut for layer_id, cut in found.items() if cut}
 
 
 # --- export ----------------------------------------------------------------------

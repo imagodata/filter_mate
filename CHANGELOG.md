@@ -12,6 +12,15 @@ All notable changes to FilterMate will be documented in this file.
   that name away: a layer listed twice is one layer now.
 - History of the project: a filter by another layer reads « Filter on Parcels by Relief », in the language of QGIS,
   instead of « cross filter from Relief »; a filter by a drawn area, « Filter on Parcels by an area ».
+- AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
+  answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
+  filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area
+  moves the layer there; it was refused, or reduced to where the two areas meet. The REST API and the MCP server do the
+  same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
+- Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
+  to. Back on its service, or opened without the copy, the layer read the whole service.
+- AGENT, « Stop » while a layer of a web service is being added over an area: the answer says the layer was not added.
+  It could be an error about a deleted object.
 - A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
   the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
   changed.
@@ -927,6 +936,8 @@ All notable changes to FilterMate will be documented in this file.
   EPSG:3857: the UTM zone of its middle does not reach features 90° away.
 - With « Show Feature Count », the counts of each class in the Layers panel are counted again once a filter is set or
   taken off: QGIS keeps them through a new filter, and they said the count before it.
+- « Several » with nothing ticked: the band says « Nothing chosen » and no number is said, as Filter stops there
+  (« No valid selection »). They said « All of Places » and counted the whole layer, which Filter never takes.
 - The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
   not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
   to the relations of the project, after the values are read again; a second click, while the window stays open,
