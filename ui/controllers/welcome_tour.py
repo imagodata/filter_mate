@@ -67,7 +67,8 @@ def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> 
         lines += [told[tour.SETTINGS],
                   _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
                       "Everything else works without an account.")]
-    first = _tr("FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.") if tabs else ""
+    first = "" if not tabs else _tr(
+        "FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.")
 
     def said(text: str) -> str:
         return _SECTION.sub(r"<b>\1</b>", html.escape(text, quote=False))

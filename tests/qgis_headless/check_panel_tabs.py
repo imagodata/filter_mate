@@ -871,7 +871,8 @@ def main():
 
     def apart():
         rows = titles()
-        return len(rows) >= 17 and all(one[0] + one[1] <= other[0] and one[1] >= 34 for one, other in zip(rows, rows[1:]))
+        return len(rows) >= 17 and all(one[0] + one[1] <= other[0] and one[1] >= 34
+                                       for one, other in zip(rows, rows[1:]))
 
     from filter_mate.ui.layout.stacked_headers import in_place
     area = in_place(splitter)

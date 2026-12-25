@@ -15,7 +15,7 @@ MORE = [f"module_x{number}" for number in range(12)]
 @pytest.fixture
 def many(dock, loaded):
     """Twelve panels more, one stack then the other."""
-    registry, sections = loaded.sections.REGISTRY, dock.sections
+    sections = dock.sections
     dark = QtGui.QPixmap(16, 16)
     dark.fill(QtGui.QColor("#123456"))
     sections._dock._icon_manager.get_icon = lambda _name: QtGui.QIcon(dark)
@@ -118,9 +118,9 @@ def test_the_bar_of_a_side_stands_beside_the_page_that_scrolls(many, side):
     many.settle()
     area, parent = area_of(many.sections), many.splitter.parentWidget().parentWidget().parentWidget()
     row = QtWidgets.QWidget(parent)
-    dock = types.SimpleNamespace(main_splitter=many.splitter, dockWidgetContents=parent, frame_actions=QtWidgets.QFrame(),
-                                 verticalLayout_main=parent.layout(), horizontalLayout_actions_container=
-                                 QtWidgets.QHBoxLayout(row))
+    dock = types.SimpleNamespace(main_splitter=many.splitter, dockWidgetContents=parent,
+                                 frame_actions=QtWidgets.QFrame(), verticalLayout_main=parent.layout(),
+                                 horizontalLayout_actions_container=QtWidgets.QHBoxLayout(row))
     manager = types.SimpleNamespace(dockwidget=dock, _alignment="top", _position=side, _side_action_wrapper=None,
                                     _vertical_action_spacer=None, _get_button_height=lambda: 34,
                                     restore_header_from_wrapper=lambda: None)
@@ -180,6 +180,23 @@ def test_what_is_opened_comes_in_view(many):
     assert bar.value() <= top < bar.value() + area.viewport().height()
 
 
+def test_a_section_that_other_code_opens_is_shown_too(many):
+    """The panel a duo opens with, a page of the tool box made current: nothing asked for it by its name."""
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    scrolled, bar = many.sections.scrolled, area_of(many.sections).verticalScrollBar()
+    scrolled._shower.stop()
+    scrolled._show_opened()
+    bar.setValue(0)
+    many.sections._toolbox.setCurrentWidget(many.sections._pages["module_x10"])
+    many.settle()
+    assert scrolled._shower.isActive()
+    scrolled._show_opened()
+    assert bar.value() > 0
+
+
 def test_a_section_open_already_and_out_of_view_is_shown_when_it_is_asked_for(many):
     many.fill()
     many.sections.set_headers("stacked")
@@ -189,6 +206,7 @@ def test_a_section_open_already_and_out_of_view_is_shown_when_it_is_asked_for(ma
     scrolled, bar = many.sections.scrolled, area_of(many.sections).verticalScrollBar()
     scrolled._show_opened()
     bar.setValue(0)
+    scrolled._shower.stop()
     many.sections.open_section("module_x10", by_user=True)
     assert scrolled._shower.isActive()
     scrolled._show_opened()
@@ -280,7 +298,8 @@ def test_a_panel_scrolled_in_view_is_read(many):
     assert scrolled._seen.isActive()
     scrolled._seen.stop()
     scrolled._read_what_shows()  # no panel of widgets yet
-    many.holder._fm_modules = types.SimpleNamespace(_driver=types.SimpleNamespace(hosts_scrolled=lambda: read.append(1)))
+    driver = types.SimpleNamespace(hosts_scrolled=lambda: read.append(1))
+    many.holder._fm_modules = types.SimpleNamespace(_driver=driver)
     try:
         scrolled._read_what_shows()
     finally:

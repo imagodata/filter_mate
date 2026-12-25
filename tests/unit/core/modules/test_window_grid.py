@@ -489,6 +489,27 @@ def test_a_chart_goes_to_the_left_rather_than_a_step_lower_than_the_short_list_b
     assert sound(kept, 6) and kept["p.t"][0] == kept["p.o"][0] > 0
 
 
+def _sized(rows):
+    """``[(widget, kind)]`` and the sizes of a panel whose ``rows`` are ``(widget, kind, rows high)``."""
+    return [row[:2] for row in rows], {name: (grid.size_of(kind)[0], high) for name, kind, high in rows}
+
+
+def test_the_panels_under_a_chart_put_at_the_left_keep_their_columns():
+    """The chart at the left costs one row, and the two heads under it would no longer stand side by side the same."""
+    first, sizes = _sized([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)])
+    under = [(name, [(f"{name}.w", "record")]) for name in ("q", "r")]
+    sizes.update({"q.w": (4, 4), "r.w": (4, 4)})
+    page = grid.arranged([("p", first), *under], sizes=sizes)
+    assert sound(page) and [page[grid.head_of(name)][0::2] for name in ("q", "r")] == [(0, 6), (6, 6)]
+    assert page["p.b"][0] == 3  # it stays
+
+
+def test_a_tile_stays_where_the_next_one_fills_the_hole_at_its_left():
+    rows, sizes = _sized([("p.a", "results", 12), ("p.b", "summary", 8), ("p.c", "record", 10), ("p.d", "record", 6)])
+    page = grid.arranged([("p", rows)], sizes=sizes)
+    assert page["p.c"][:2] == (6, page["p.b"][1] + 8) and page["p.d"][:2] == (0, page["p.a"][1] + 12)
+
+
 def test_a_page_does_not_grow_for_a_tile_at_the_left():
     """Review of 25/12/2026: what is higher at the right of the tile moved is not come back to, and the two lists after
     it, side by side, went one under the other: 16 rows more, the right half of the page empty."""
