@@ -6272,7 +6272,7 @@ Bật máy chủ MCP?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Ước tính</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6484,7 @@ Bật máy chủ MCP?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Hạn mức hiện đã hết.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6532,11 @@ Bật máy chủ MCP?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Bạn đã dùng ít nhất 70% hạn mức của mình.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Bạn đã dùng ít nhất 90% hạn mức của mình.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8527,26 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Đọc dự án này và đề xuất các bảng điều khiển phù hợp với nó</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} đơn vị</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} đơn vị</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>còn {} trên {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Yêu cầu gần nhất: {}</translation>
     </message>
 </context>
 <context>

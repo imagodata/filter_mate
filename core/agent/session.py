@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import secrets
 import string
+import uuid
 from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
@@ -29,6 +30,7 @@ from .processing_policy import (
     local_catalogue_findings, local_diagnosis_findings, processing_run_findings, zonal_result_findings,
 )
 from .providers.base import HttpRequest, Provider
+from .request_kind import QUESTION, first_kind, tool_kind
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
 from .tool_catalog import (
@@ -226,8 +228,13 @@ class AgentSession:
     """The conversation and its rules, without any transport."""
 
     def __init__(self, provider: Provider, tools: Sequence[ToolSpec], system: str,
-                 limits: AgentLimits = AgentLimits(), core: Collection[str] = ()) -> None:
+                 limits: AgentLimits = AgentLimits(), core: Collection[str] = (), kind: str = "") -> None:
         self._provider = provider
+        # The request of the user under way and its kind (core/agent/request_kind.py). ``kind``: the one of every
+        # request of this conversation whatever it calls (the look at the map), "" to read it from the tools.
+        self.request_id = ""
+        self._fixed_kind = kind
+        self.kind = kind or QUESTION
         self._tools = tuple(tools)
         # Token diet, lot 1: the tools offered at once (never taken out), and for each tool added since, the request
         # it was added in and the last one that called it. None of this without a core (the option off).
@@ -312,8 +319,9 @@ class AgentSession:
         grown = max(0, self._tools_weight() - self._start_weight)
         return max(min(limit, MIN_LOCAL_HISTORY), limit - grown)
 
-    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "") -> None:
+    def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
+        ``request_id``: the identifier it already has (its dictation, the request it goes on with), else a new one.
 
         A conversation past ``max_history_chars`` first loses its oldest requests, summed up in their place.
         """
@@ -348,6 +356,8 @@ class AgentSession:
         self._summary_only = False
         self._zip_pending = wants_filtered_zip(text)
         self._requested_reads = requested_read_tools(text)
+        self.request_id = request_id or str(uuid.uuid4())
+        self.kind = self._fixed_kind or QUESTION
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -511,6 +521,9 @@ class AgentSession:
                      system: Optional[str] = None) -> HttpRequest:
         """Build this turn's request while keeping the conversation's tools and history."""
         instructions = self._system if system is None else system
+        belongs_to = getattr(self._provider, 'belongs_to', None)
+        if callable(belongs_to) and self.request_id:
+            belongs_to(self.request_id, self.kind)
         if self._summary_only:
             instructions += ("\n\nGive a short answer in the user's language using the tool results already returned. "
                              "Report which actions succeeded, which failed, and what remains pending.")
@@ -598,6 +611,8 @@ class AgentSession:
             results = shortened
         parts = tuple(results)
         for call, result in zip(calls, results):
+            if not self._fixed_kind and not result.is_error:
+                self.kind = first_kind(self.kind, tool_kind(call.name))
             self._requested_reads.discard(call.name)
             if result.is_error or call.name not in _RESULT_FINDINGS:
                 continue

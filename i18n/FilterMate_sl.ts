@@ -6272,7 +6272,7 @@ Vklopiti strežnik MCP?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Ocenjeno</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6484,7 @@ Vklopiti strežnik MCP?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Kvota je trenutno porabljena.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6532,11 @@ Vklopiti strežnik MCP?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Porabili ste vsaj 70% svoje kvote.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Porabili ste vsaj 90% svoje kvote.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8527,26 @@ Vklopiti strežnik MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Preberi ta projekt in predlagaj nadzorne plošče, ki mu ustrezajo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} enota</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} enot</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>ostane {} od {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Zadnja zahteva: {}</translation>
     </message>
 </context>
 <context>

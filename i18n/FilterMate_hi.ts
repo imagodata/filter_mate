@@ -6272,7 +6272,7 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>अनुमानित</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6484,7 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>कोटा फ़िलहाल समाप्त हो गया है।</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6532,11 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>आपने अपने कोटे का कम से कम 70% उपयोग कर लिया है।</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>आपने अपने कोटे का कम से कम 90% उपयोग कर लिया है।</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8527,26 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>इस प्रोजेक्ट को पढ़ो और उसके लिए उपयुक्त डैशबोर्ड सुझाओ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} यूनिट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} यूनिट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>शेष {} / {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>आख़िरी अनुरोध: {}</translation>
     </message>
 </context>
 <context>

@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+"""What FilterMate Cloud says of the last request and of the units left (``GET /v1/usage``), read without trusting it.
+
+Plain Python, no QGIS. The amounts of the service are micro-USD; the user sees units (``MICRO_USD_PER_UNIT``).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Optional
+
+USAGE_ROUTE = "/v1/usage"
+MICRO_USD_PER_UNIT = 10_000
+# The thresholds of the usage window of the account (adapters/agent/cloud_account.py).
+WARNED, NEARLY_OUT = 0.7, 0.9
+
+
+@dataclass(frozen=True)
+class Balance:
+    """The units of the period, or of the trial: ``limit`` in all, ``left`` now."""
+
+    limit: float
+    left: float
+
+    @property
+    def used(self) -> float:
+        """The share used, from 0 to 1."""
+        return min(1.0, max(0.0, 1 - self.left / self.limit))
+
+
+@dataclass(frozen=True)
+class RequestCost:
+    """What a request of the user cost, all its calls together."""
+
+    units: float
+    settled: bool  # False: a call is still being counted
+    confirmed: bool  # False: a part of it is an estimate
+
+
+def _amount(value: Any) -> Optional[int]:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def balance(usage: Any) -> Optional[Balance]:
+    """The units of the paid period, else those of the trial; None when the account has neither, or says nothing."""
+    if not isinstance(usage, dict):
+        return None
+    for prefix in ("", "trial_"):
+        limit, left = _amount(usage.get(prefix + "limit_micro_usd")), _amount(usage.get(prefix + "remaining_micro_usd"))
+        if limit and left is not None:
+            return Balance(limit / MICRO_USD_PER_UNIT, min(left, limit) / MICRO_USD_PER_UNIT)
+    return None
+
+
+def gathers_requests(usage: Any) -> bool:
+    """Whether the service counts by request; one of before gives the calls only."""
+    return isinstance(usage, dict) and isinstance(usage.get("requests"), list)
+
+
+def request_cost(usage: Any, request_id: str) -> Optional[RequestCost]:
+    """What the request ``request_id`` cost; None when the service does not say."""
+    if not request_id or not gathers_requests(usage):
+        return None
+    for row in usage["requests"]:
+        if isinstance(row, dict) and row.get("id") == request_id:
+            charged, held = _amount(row.get("charged_amount")), _amount(row.get("reserved_amount"))
+            if charged is None or held is None:
+                return None
+            settled = row.get("state") == "settled"
+            return RequestCost((charged if settled else charged + held) / MICRO_USD_PER_UNIT, settled,
+                               settled and row.get("usage_confirmed") is True)
+    return None

@@ -240,6 +240,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "wording", wording, raising=False)
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
+    _load(monkeypatch, "ui.controllers.agent_cloud_cost", "ui/controllers/agent_cloud_cost.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
     skill_names = _load(monkeypatch, "ui.controllers.agent_skill_names", "ui/controllers/agent_skill_names.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_skill_names", skill_names, raising=False)
@@ -2392,3 +2393,75 @@ def test_a_new_conversation_stops_the_look_at_the_map(controller):
     controller._look = types.SimpleNamespace(busy=True, cancel=lambda: stopped.append(True))
     controller.new_conversation()
     assert stopped
+
+
+# --- the request of the user a call belongs to, and what it cost (FilterMate Cloud) ----------------------------------
+
+
+class _Costs:
+    def __init__(self):
+        self.ended_with, self.stopped = [], 0
+
+    def ended(self, values, request_id, took=None, tokens=""):
+        self.ended_with.append((request_id, took, tokens))
+
+    def stop(self):
+        self.stopped += 1
+
+
+def _asked(ctrl_module, controller):
+    """The identifiers of the requests sent, on an engine that takes them all."""
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    sent = []
+    engine.send = lambda text, context, preload=(), request_id="": sent.append(request_id) or True
+    controller.panel.input.text.return_value = ""
+    controller.panel.take_request.side_effect = lambda text, queued=False: ""
+    return sent
+
+
+def test_each_request_has_its_identifier_and_the_one_that_goes_on_keeps_it(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    controller._on_send("first")
+    controller._on_send("Go on with what is left of the request.", continues=True)
+    controller._on_send("second")
+    first, again, second = sent
+    assert first and first == again and second and second != first
+
+
+def test_a_request_dictated_takes_the_identifier_of_its_dictation(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    asked = []
+    controller.panel.take_request.side_effect = lambda text, queued=False: asked.append((text, queued)) or "dictated"
+    controller.panel.input.text.return_value = "Filter the roads"
+    controller._on_send("Filter the roads")
+    controller._on_send("From the pile", queued=True)
+    assert sent == ["dictated"] * 2 and asked == [("Filter the roads", False), ("From the pile", True)]
+    controller._on_send("A suggestion of the agent")  # the draft stays, and so does the request it opened
+    assert len(asked) == 2 and sent[-1] != "dictated"
+
+
+@pytest.mark.parametrize("preset", ["filtermate_cloud", "anthropic"])
+def test_the_cost_is_read_when_the_request_ends_with_filtermate_cloud_only(ctrl_module, controller, preset):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    controller.panel.input.text.return_value = ""
+    controller.panel.take_request.side_effect = lambda text, queued=False: ""
+    controller._on_send("Filter")
+    controller._engine_identity = (preset, "m")
+    controller._usage_spent = lambda: (800, 0, 12)
+    controller._usage_details = lambda: ""
+    transport.starts[-1](_end_turn(ctrl_module))
+    line = controller.panel.set_status.call_args[0][0]
+    if preset == "anthropic":
+        assert not controller._cloud_cost.ended_with and "tokens" in line
+    else:
+        (request_id, took, tokens), = controller._cloud_cost.ended_with
+        assert request_id == controller._request_id and took == line and "tokens" not in line and "tokens" in tokens
+
+
+def test_a_cost_that_cannot_be_read_never_spoils_the_answer(ctrl_module, controller):
+    controller._cloud_cost = MagicMock()
+    controller._cloud_cost.ended.side_effect = RuntimeError("panel gone")
+    controller.read_cost("r1")
+    controller._cloud_cost.ended.assert_called_once()
