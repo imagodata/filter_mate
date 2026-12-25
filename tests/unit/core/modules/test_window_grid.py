@@ -60,7 +60,18 @@ def test_the_tiles_of_a_row_fill_the_page_whatever_its_width(width):
     rects = [grid.rect_of((column, 0, 1, 1), width) for column in range(grid.COLUMNS)]
     assert rects[0][0] == 0
     assert rects[-1][0] + rects[-1][2] == width
-    assert all(after[0] - (before[0] + before[2]) == grid.GAP for before, after in zip(rects, rects[1:]))
+    assert all(after[0] - (before[0] + before[2]) in (grid.GAP, grid.GAP + 1) for before, after in zip(rects, rects[1:]))
+
+
+@pytest.mark.parametrize("columns", (grid.COLUMNS, grid.HALF))
+def test_a_tile_is_as_wide_in_every_column(columns):
+    """Review of 25/12/2026: a pixel more in one column than in another, a text goes to a second line, the tile needs a
+    row more, that row sends it to the other column, where it needs one less, without end."""
+    for width in range(700, 2100):
+        for wide in range(1, columns + 1):
+            rects = [grid.rect_of((x, 0, wide, 2), width, columns) for x in range(columns - wide + 1)]
+            assert len({rect[2] for rect in rects}) == 1, (width, wide)
+            assert rects[0][0] == 0 and rects[-1][0] + rects[-1][2] == width
 
 
 @pytest.mark.parametrize("width", (700, 1188, 1600, 1921))
@@ -510,21 +521,49 @@ def test_a_tile_stays_where_the_next_one_fills_the_hole_at_its_left():
     assert page["p.c"][:2] == (6, page["p.b"][1] + 8) and page["p.d"][:2] == (0, page["p.a"][1] + 12)
 
 
-def test_the_page_grows_by_a_few_rows_at_the_most_however_many_panels_have_a_step():
-    """Four rows for each panel made twelve for four of them."""
-    first, sizes = _sized([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)])
-    panels = []
-    for number in range(4):
-        panels.append((f"p{number}", [(f"p{number}{name[1:]}", kind) for name, kind in first]))
-        sizes.update({f"p{number}{name[1:]}": size for name, size in list(sizes.items()) if name.startswith("p.")})
+def _same(count, rows):
+    """``count`` panels that hold the same ``rows`` (``_sized``)."""
+    held, one = _sized(rows)
+    panels = [(f"p{number}", [(f"p{number}{name[1:]}", kind) for name, kind in held]) for number in range(count)]
+    return panels, {f"p{number}{name[1:]}": size for number in range(count) for name, size in one.items()}
+
+
+@pytest.mark.parametrize("rows, chart", (
+    ([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)], "b"),
+    ([(name, kind, PLACES_ROWS[name]) for name, kind in PLACES[1]], "t"),
+))
+def test_two_panels_that_hold_the_same_are_laid_out_the_same_however_many_there_are(rows, chart):
+    """Review of 25/12/2026: the rows a chart at the left costs were counted for the whole page. The first panel had
+    its chart at the left, those after it kept their hole, and a third one gave it back to the two others in a narrow
+    window."""
+    seen = set()
+    for count in range(1, 7):
+        panels, sizes = _same(count, rows)
+        page = grid.arranged(panels, sizes=sizes)
+        narrow = grid.flowed(page, grid.HALF, list(page), {name: size[1] for name, size in sizes.items()})
+        assert sound(page) and sound(narrow, grid.HALF)
+        for shown in (page, narrow):
+            places = [[(cell[0], cell[1] - shown[grid.head_of(f"p{number}")][1], *cell[2:])
+                       for name, cell in shown.items() if name.startswith(f"p{number}.")] for number in range(count)]
+            assert all(place == places[0] for place in places)
+            seen.add((shown is page, str(places[0])))
+        assert page[f"p{count - 1}.{chart}"][0] == narrow[f"p{count - 1}.{chart}"][0] == 0
+    assert len(seen) == 2  # one way at twelve columns, one at six
+
+
+def test_a_panel_grows_by_a_few_rows_at_the_most_for_a_tile_at_the_left():
+    rows = [("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)]
+    panels, sizes = _same(4, rows)
     page = grid.arranged(panels, sizes=sizes)
-    left = [page[f"p{number}.b"][0] == 0 for number in range(4)]
-    assert sound(page) and any(left)
-    alone = grid.arranged(panels[:1], sizes=sizes)
-    kept = grid.arranged([("p", first), ("q", [("q.w", "record")]), ("r", [("r.w", "record")])],
-                         sizes={**sizes, "q.w": (4, 4), "r.w": (4, 4)})
-    step = (alone["p0.b"][1] + 11) - (kept["p.b"][1] + 11)  # what one panel costs
-    assert step * sum(left) <= grid.LOW
+    feet = [max(page[name][1] + page[name][3] for name, _kind in held) for _panel, held in panels]
+    tops = [page[grid.head_of(panel)][1] for panel, _held in panels]
+    assert tops[1:] == feet[:-1]
+    kept = grid.arranged([("p", [("p.a", "record"), ("p.b", "chart"), ("p.c", "range")]), ("q", [("q.w", "record")]),
+                          ("r", [("r.w", "record")])],
+                         sizes={"p.a": sizes["p0.a"], "p.b": sizes["p0.b"], "p.c": sizes["p0.c"], "q.w": (4, 4),
+                                "r.w": (4, 4)})  # its chart stays, for the two panels under it
+    stayed = max(kept[name][1] + kept[name][3] for name in ("p.a", "p.b", "p.c"))
+    assert kept["p.b"][0] > 0 and 0 < feet[0] - stayed <= grid.LOW
 
 
 def test_a_page_does_not_grow_for_a_tile_at_the_left():
