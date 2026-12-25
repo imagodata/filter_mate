@@ -658,6 +658,11 @@ Egyetért?</translation>
         <translation>Válasszon modellt, és fogadja el az adatai küldését az ügynök használatához.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Csatlakozzon a FilterMate Cloudhoz, és fogadja el az adatai küldését az ügynök használatához.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Csatlakozás: {}…</translation>
@@ -3192,7 +3197,7 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Csatlakozzon a FilterMate-hez az ügynök beállításaiban.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Mappa: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>A FilterMate egyszerre egy dolgot mutat: a panelje tetején lévő lapsor nyitja meg.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>A FilterMate paneljének tetején lévő lapsor nyitja meg a szakaszokat és az Ön paneljeit.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>A sor végén lévő lista választja ki az elrendezést: minden a FilterMate paneljén, vagy szakaszok a QGIS paneljein. A sorból kihúzott lap saját panelen nyílik meg.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>A sor listagombja választja ki az elrendezést: minden a FilterMate paneljén, vagy szakaszok a QGIS paneljein. A térképre ejtett lap saját panelen nyílik meg.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>Az EXPORTING a bejelölt sorokat írja ki, és semmi mást: a vetület és a stílusok akkor számítanak, ha a soruk be van jelölve.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>Az EXPORTING a bejelölt sorokat írja ki, és semmi mást: a vetület és a stílusok akkor számítanak, ha a soruk be van jelölve. A formátum mindig számít.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>A CONFIGURATION a nyelvvel, a témával, az elrendezéssel és a szakaszokkal kezdődik.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

@@ -658,6 +658,11 @@ Hi esteu d'acord?</translation>
         <translation>Trieu un model i accepteu l'enviament de les vostres dades per utilitzar l'agent.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Connecteu-vos a FilterMate Cloud i accepteu l'enviament de les vostres dades per utilitzar l'agent.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Connexió a {}…</translation>
@@ -3192,7 +3197,7 @@ Hi esteu d'acord amb totes? No: no se n'executa cap.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Connecteu-vos a FilterMate a la configuració de l'agent.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Carpeta: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate mostra una sola cosa alhora: la fila de pestanyes de dalt del seu panell l'obre.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>La fila de pestanyes de dalt del panell de FilterMate obre les seccions i els vostres panells.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>La llista del final de la fila tria la disposició: tot al panell de FilterMate, o seccions en panells de QGIS. Una pestanya arrossegada fora de la fila s'obre en un panell propi.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>El botó de llista d'aquesta fila tria la disposició: tot al panell de FilterMate, o seccions en panells de QGIS. Una pestanya deixada anar sobre el mapa s'obre en un panell propi.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING escriu les línies que marqueu, i res més: la projecció i els estils només compten quan la seva línia està marcada.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING escriu les línies que marqueu, i res més: la projecció i els estils només compten quan la seva línia està marcada. El format compta sempre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION comença per la llengua, el tema, la disposició i les seccions.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

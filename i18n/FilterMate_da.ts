@@ -658,6 +658,11 @@ Er du enig?</translation>
         <translation>Vælg en model og accepter, at dine data sendes, for at bruge agenten.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Forbind til FilterMate Cloud og accepter, at dine data sendes, for at bruge agenten.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Opretter forbindelse til {}…</translation>
@@ -3192,7 +3197,7 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Forbind til FilterMate i agentens indstillinger.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Mappe: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate viser én ting ad gangen: rækken af faner øverst i panelet åbner den.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Rækken af faner øverst i FilterMate-panelet åbner sektionerne og dine paneler.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Listen for enden af rækken vælger layoutet: alt i FilterMate-panelet, eller sektioner i QGIS-paneler. En fane, der trækkes ud af rækken, åbner i sit eget panel.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Listeknappen i den række vælger layoutet: alt i FilterMate-panelet, eller sektioner i QGIS-paneler. En fane, der slippes på kortet, åbner i sit eget panel.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING skriver de linjer, du sætter flueben ved, og intet andet: projektionen og stilene tæller først, når der er flueben ved deres linje.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING skriver de linjer, du sætter flueben ved, og intet andet: projektionen og stilene tæller først, når der er flueben ved deres linje. Formatet tæller altid.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION begynder med sproget, temaet, layoutet og sektionerne.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

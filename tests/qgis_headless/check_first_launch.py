@@ -328,8 +328,8 @@ def main():
     check("an update says once what is new", shown_once is True and again is False, (shown_once, again))
     check("it speaks of the row of tabs, of the panels, of EXPORTING and of the account, not of the rail",
           said.get("text", "").count("<li") == 6 and "<b>EXPORTING</b>" in said["text"]
-          and "FilterMate Cloud" in said["text"] and tr("WelcomeTour", "FilterMate shows one thing at a time: the row "
-                                                        "of tabs at the top of its panel opens it.") in said["text"],
+          and "FilterMate Cloud" in said["text"] and tr("WelcomeTour", "The row of tabs at the top of the FilterMate "
+                                                        "panel opens the sections and your panels.") in said["text"],
           said.get("text"))
     check("its text shows whole, with its three buttons", said.get("whole") is True and len(said["buttons"]) == 3, said)
     settle(1500)

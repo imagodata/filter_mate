@@ -658,6 +658,11 @@ Sumasang-ayon po ba kayo?</translation>
         <translation>Pumili ng model at pumayag na ipadala ang iyong data para magamit ang agent.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Kumonekta sa FilterMate Cloud at pumayag na ipadala ang iyong data para magamit ang agent.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Kumokonekta sa {}…</translation>
@@ -3192,7 +3197,7 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Kumonekta sa FilterMate sa mga setting ng agent.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>Isang bagay lang ang ipinapakita ng FilterMate sa bawat pagkakataon: binubuksan ito ng hanay ng mga tab sa itaas ng panel nito.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Binubuksan ng hanay ng mga tab sa itaas ng panel ng FilterMate ang mga seksiyon at ang iyong mga panel.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Ang listahan sa dulo ng hanay ang pumipili ng ayos: lahat sa panel ng FilterMate, o mga seksiyon sa mga panel ng QGIS. Ang tab na hinila palabas ng hanay ay bumubukas sa sarili nitong panel.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Ang button ng listahan sa hanay na iyon ang pumipili ng ayos: lahat sa panel ng FilterMate, o mga seksiyon sa mga panel ng QGIS. Ang tab na binitawan sa mapa ay bumubukas sa sarili nitong panel.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>Isinusulat ng EXPORTING ang mga linyang nilagyan mo ng tsek, at wala nang iba: bibilang lang ang projection at ang mga estilo kapag may tsek ang linya nila.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>Isinusulat ng EXPORTING ang mga linyang nilagyan mo ng tsek, at wala nang iba: bibilang lang ang projection at ang mga estilo kapag may tsek ang linya nila. Palaging bumibilang ang format.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>Nagsisimula ang CONFIGURATION sa wika, tema, layout at mga seksyon.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

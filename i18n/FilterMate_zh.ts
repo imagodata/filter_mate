@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>请选择模型并同意发送数据，以使用智能体。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>请连接 FilterMate Cloud 并同意发送数据，以使用智能体。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>正在连接 {}…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>请在智能体设置中连接 FilterMate。</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate 一次只显示一项内容：由其面板顶部的一排选项卡打开。</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>FilterMate 面板顶部的一排选项卡用于打开各部分和您的面板。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>这一排末尾的列表用于选择布局：全部放在 FilterMate 面板中，或将各部分放在 QGIS 面板中。拖出这一排的选项卡会在自己的面板中打开。</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>这一排中的列表按钮用于选择布局：全部放在 FilterMate 面板中，或将各部分放在 QGIS 面板中。拖放到地图上的选项卡会在自己的面板中打开。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING 只写入您勾选的行：投影和样式仅在勾选其所在行后才生效。</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING 只写入您勾选的行：投影和样式仅在勾选其所在行后才生效。格式始终生效。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION 开头是语言、主题、布局和各分区。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

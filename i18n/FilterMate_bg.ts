@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>Изберете модел и се съгласете с изпращането на данните си, за да използвате агента.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Свържете се с FilterMate Cloud и се съгласете с изпращането на данните си, за да използвате агента.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Свързване с {}…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Свържете се с FilterMate в настройките на агента.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate показва по едно нещо наведнъж: редът с раздели в горната част на панела му го отваря.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Редът с раздели в горната част на панела на FilterMate отваря секциите и вашите панели.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Списъкът в края на реда избира подредбата: всичко в панела на FilterMate или секции в панели на QGIS. Раздел, издърпан извън реда, се отваря в собствен панел.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Бутонът със списъка в този ред избира подредбата: всичко в панела на FilterMate или секции в панели на QGIS. Раздел, пуснат върху картата, се отваря в собствен панел.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING записва редовете, които отметнете, и нищо друго: проекцията и стиловете важат едва когато редът им е отметнат.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING записва редовете, които отметнете, и нищо друго: проекцията и стиловете важат едва когато редът им е отметнат. Форматът важи винаги.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION започва с езика, темата, разположението и секциите.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

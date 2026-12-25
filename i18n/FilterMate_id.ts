@@ -658,6 +658,11 @@ Apakah Anda setuju?</translation>
         <translation>Pilih model dan setujui pengiriman data Anda untuk menggunakan agen.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Hubungkan ke FilterMate Cloud dan setujui pengiriman data Anda untuk menggunakan agen.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Menghubungkan ke {}…</translation>
@@ -3192,7 +3197,7 @@ Apakah Anda setuju dengan semuanya? Tidak berarti tidak ada yang dijalankan.</tr
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Hubungkan ke FilterMate di pengaturan agen.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate menampilkan satu hal pada satu waktu: baris tab di bagian atas panelnya yang membukanya.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Baris tab di bagian atas panel FilterMate membuka bagian-bagian dan panel Anda.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Daftar di ujung baris memilih tata letak: semuanya di panel FilterMate, atau bagian-bagian di panel QGIS. Tab yang diseret keluar dari baris terbuka di panelnya sendiri.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Tombol daftar di baris itu memilih tata letak: semuanya di panel FilterMate, atau bagian-bagian di panel QGIS. Tab yang dilepas di atas peta terbuka di panelnya sendiri.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING menulis baris yang Anda centang, dan tidak ada yang lain: proyeksi dan gaya berlaku setelah barisnya dicentang.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING menulis baris yang Anda centang, dan tidak ada yang lain: proyeksi dan gaya berlaku setelah barisnya dicentang. Format selalu berlaku.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION dimulai dengan bahasa, tema, tata letak, dan bagian.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

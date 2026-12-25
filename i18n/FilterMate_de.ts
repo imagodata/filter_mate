@@ -658,6 +658,11 @@ Sind Sie einverstanden?</translation>
         <translation>Wählen Sie ein Modell und stimmen Sie dem Senden Ihrer Daten zu, um den Agenten zu verwenden.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Verbinden Sie sich mit FilterMate Cloud und stimmen Sie dem Senden Ihrer Daten zu, um den Agenten zu verwenden.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Verbindung zu {}…</translation>
@@ -3192,7 +3197,7 @@ Stimmen Sie allen zu? Bei Nein wird keine ausgeführt.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Verbinden Sie sich in den Agent-Einstellungen mit FilterMate.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Ordner: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate zeigt immer nur eine Sache: Die Reihe der Reiter oben in seinem Bedienfeld öffnet sie.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Die Reihe der Reiter oben im FilterMate-Bedienfeld öffnet die Abschnitte und Ihre Bedienfelder.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Die Liste am Ende der Reihe bestimmt die Anordnung: alles im FilterMate-Bedienfeld oder Abschnitte in Bedienfeldern von QGIS. Ein aus der Reihe gezogener Reiter öffnet sich in einem eigenen Bedienfeld.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Die Listenschaltfläche dieser Reihe bestimmt die Anordnung: alles im FilterMate-Bedienfeld oder Abschnitte in Bedienfeldern von QGIS. Ein auf der Karte abgelegter Reiter öffnet sich in einem eigenen Bedienfeld.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING schreibt die Zeilen, die Sie ankreuzen, und sonst nichts: Projektion und Stile gelten erst, wenn ihre Zeile angekreuzt ist.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING schreibt die Zeilen, die Sie ankreuzen, und sonst nichts: Projektion und Stile gelten erst, wenn ihre Zeile angekreuzt ist. Das Format gilt immer.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION beginnt mit der Sprache, dem Design, der Anordnung und den Bereichen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

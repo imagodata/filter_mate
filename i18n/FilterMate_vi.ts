@@ -658,6 +658,11 @@ Quý vị có đồng ý không?</translation>
         <translation>Hãy chọn một mô hình và đồng ý gửi dữ liệu của bạn để dùng tác tử.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Hãy kết nối với FilterMate Cloud và đồng ý gửi dữ liệu của bạn để dùng tác tử.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Đang kết nối với {}…</translation>
@@ -3192,7 +3197,7 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Kết nối với FilterMate trong cài đặt tác tử.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate chỉ hiển thị một thứ mỗi lúc: hàng thẻ ở đầu bảng của nó sẽ mở thứ đó.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Hàng thẻ ở đầu bảng FilterMate mở các phần và các bảng của bạn.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Danh sách ở cuối hàng dùng để chọn bố cục: tất cả trong bảng FilterMate, hoặc các phần trong bảng của QGIS. Thẻ được kéo ra khỏi hàng sẽ mở trong bảng riêng.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Nút danh sách của hàng đó dùng để chọn bố cục: tất cả trong bảng FilterMate, hoặc các phần trong bảng của QGIS. Thẻ được thả lên bản đồ sẽ mở trong bảng riêng.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING chỉ ghi những dòng bạn đánh dấu: phép chiếu và kiểu chỉ có tác dụng khi dòng của chúng được đánh dấu.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING chỉ ghi những dòng bạn đánh dấu: phép chiếu và kiểu chỉ có tác dụng khi dòng của chúng được đánh dấu. Định dạng luôn có tác dụng.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION bắt đầu bằng ngôn ngữ, chủ đề, bố cục và các mục.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

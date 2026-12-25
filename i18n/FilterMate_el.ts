@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>Επιλέξτε ένα μοντέλο και αποδεχτείτε την αποστολή των δεδομένων σας για να χρησιμοποιήσετε τον πράκτορα.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Συνδεθείτε στο FilterMate Cloud και αποδεχτείτε την αποστολή των δεδομένων σας για να χρησιμοποιήσετε τον πράκτορα.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Σύνδεση με {}…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Συνδεθείτε στο FilterMate στις ρυθμίσεις του πράκτορα.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>Το FilterMate δείχνει ένα πράγμα τη φορά: το ανοίγει η σειρά καρτελών στο πάνω μέρος του πίνακά του.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Η σειρά καρτελών στο πάνω μέρος του πίνακα του FilterMate ανοίγει τις ενότητες και τους πίνακές σας.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>Η λίστα στο τέλος της σειράς επιλέγει τη διάταξη: όλα στον πίνακα του FilterMate ή ενότητες σε πίνακες του QGIS. Μια καρτέλα που σύρεται έξω από τη σειρά ανοίγει σε δικό της πίνακα.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Το κουμπί λίστας αυτής της σειράς επιλέγει τη διάταξη: όλα στον πίνακα του FilterMate ή ενότητες σε πίνακες του QGIS. Μια καρτέλα που αφήνεται πάνω στον χάρτη ανοίγει σε δικό της πίνακα.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>Το EXPORTING γράφει τις γραμμές που επιλέγετε και τίποτε άλλο: η προβολή και τα στυλ μετρούν μόνο όταν είναι επιλεγμένη η γραμμή τους.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>Το EXPORTING γράφει τις γραμμές που επιλέγετε και τίποτε άλλο: η προβολή και τα στυλ μετρούν μόνο όταν είναι επιλεγμένη η γραμμή τους. Η μορφή μετρά πάντα.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>Το CONFIGURATION αρχίζει με τη γλώσσα, το θέμα, τη διάταξη και τις ενότητες.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

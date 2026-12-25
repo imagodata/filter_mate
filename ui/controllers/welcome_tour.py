@@ -54,21 +54,25 @@ def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> 
     """What changed for who had FilterMate, as the rich text of the window that says it once (filter_mate.py,
     ``_show_whats_new``): one sentence for each thing, those of the tour where it says the same. ``agent``: the
     section AGENT is on; without it, neither it nor the setup it asks is told. ``tabs``: the sections are listed by the
-    row of tabs. ``exporting``: EXPORTING is on."""
+    row of tabs; without it there is no « + » with the ready duos, nor the list of the layouts. ``exporting``:
+    EXPORTING is on."""
     told = _texts("")
-    lines = [told[tour.PANELS], told[tour.WINDOW]]
+    lines = [told[tour.WINDOW]]
     if tabs:
-        lines.insert(0, _tr("The list at the end of the row chooses the layout: everything in the FilterMate panel, or "
-                            "sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own."))
+        lines = [_tr("The list button of that row chooses the layout: everything in the FilterMate panel, or sections "
+                     "in panels of QGIS. A tab dropped on the map opens in a panel of its own."),
+                 told[tour.PANELS], *lines]
     if exporting:
         lines.append(_tr("EXPORTING writes the lines you tick, and nothing else: the projection and the styles count "
-                         "once their line is ticked."))
+                         "once their line is ticked. The format always counts."))
     if agent:
         lines += [told[tour.SETTINGS],
                   _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
                       "Everything else works without an account.")]
+    else:
+        lines.append(_tr("CONFIGURATION starts with the language, the theme, the layout and the sections."))
     first = "" if not tabs else _tr(
-        "FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.")
+        "The row of tabs at the top of the FilterMate panel opens the sections and your panels.")
 
     def said(text: str) -> str:
         return _SECTION.sub(r"<b>\1</b>", html.escape(text, quote=False))

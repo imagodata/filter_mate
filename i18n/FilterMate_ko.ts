@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>에이전트를 사용하려면 모델을 선택하고 데이터 전송에 동의하세요.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>에이전트를 사용하려면 FilterMate Cloud에 연결하고 데이터 전송에 동의하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>{}에 연결 중…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>에이전트 설정에서 FilterMate에 연결하세요.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate는 한 번에 하나만 보여 줍니다. 패널 위쪽의 탭 줄로 엽니다.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>FilterMate 패널 위쪽의 탭 줄로 섹션과 사용자의 패널을 엽니다.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>줄 끝의 목록에서 레이아웃을 고릅니다. 모두 FilterMate 패널에 두거나, 섹션을 QGIS 패널에 둘 수 있습니다. 줄 밖으로 끌어낸 탭은 자체 패널에서 열립니다.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>그 줄의 목록 버튼으로 레이아웃을 고릅니다. 모두 FilterMate 패널에 두거나, 섹션을 QGIS 패널에 둘 수 있습니다. 지도 위에 놓은 탭은 자체 패널에서 열립니다.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING은 체크한 줄만 내보냅니다. 투영과 스타일은 해당 줄을 체크했을 때만 적용됩니다.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING은 체크한 줄만 내보냅니다. 투영과 스타일은 해당 줄을 체크했을 때만 적용됩니다. 형식은 항상 적용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION은 언어, 테마, 레이아웃, 섹션으로 시작합니다.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

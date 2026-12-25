@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>エージェントを使用するには、モデルを選択し、データの送信に同意してください。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>エージェントを使用するには、FilterMate Cloud に接続し、データの送信に同意してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>{} に接続中…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>エージェントの設定で FilterMate に接続してください。</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate は一度に 1 つのものを表示します。パネル上部のタブの列で開きます。</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>FilterMate パネル上部のタブの列で、セクションとご自分のパネルを開きます。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>列の端にあるリストでレイアウトを選びます。すべてを FilterMate のパネルに置くか、セクションを QGIS のパネルに置くかです。列の外へドラッグしたタブは、専用のパネルで開きます。</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>この列のリストボタンでレイアウトを選びます。すべてを FilterMate のパネルに置くか、セクションを QGIS のパネルに置くかです。地図の上にドロップしたタブは、専用のパネルで開きます。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING は、チェックした行だけを書き出します。投影法とスタイルは、その行にチェックを入れたときだけ反映されます。</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING は、チェックした行だけを書き出します。投影法とスタイルは、その行にチェックを入れたときだけ反映されます。形式は常に反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION の先頭には言語、テーマ、レイアウト、セクションがあります。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

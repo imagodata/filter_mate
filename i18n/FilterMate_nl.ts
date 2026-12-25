@@ -658,6 +658,11 @@ Gaat u akkoord?</translation>
         <translation>Kies een model en ga akkoord met het verzenden van uw gegevens om de agent te gebruiken.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Maak verbinding met FilterMate Cloud en ga akkoord met het verzenden van uw gegevens om de agent te gebruiken.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Verbinden met {}…</translation>
@@ -3192,7 +3197,7 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Maak verbinding met FilterMate in de agentinstellingen.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Map: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate toont één ding tegelijk: de rij tabbladen boven in het paneel opent het.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>De rij tabbladen boven in het paneel van FilterMate opent de secties en uw panelen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>De lijst aan het einde van de rij kiest de indeling: alles in het paneel van FilterMate, of secties in panelen van QGIS. Een tabblad dat u uit de rij sleept, opent in een eigen paneel.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>De lijstknop van die rij kiest de indeling: alles in het paneel van FilterMate, of secties in panelen van QGIS. Een tabblad dat u op de kaart loslaat, opent in een eigen paneel.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING schrijft de regels die u aanvinkt, en niets anders: de projectie en de stijlen tellen pas mee als hun regel is aangevinkt.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING schrijft de regels die u aanvinkt, en niets anders: de projectie en de stijlen tellen pas mee als hun regel is aangevinkt. Het formaat telt altijd mee.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION begint met de taal, het thema, de indeling en de secties.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

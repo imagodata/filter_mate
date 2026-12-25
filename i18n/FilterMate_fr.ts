@@ -1985,6 +1985,11 @@ Elles restent dans le tampon d'édition tant que vous n'enregistrez pas les modi
         <translation>Choisissez un modèle et acceptez l'envoi de vos données pour utiliser l'agent.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Connectez-vous à FilterMate Cloud et acceptez l'envoi de vos données pour utiliser l'agent.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
         <source>Enter your API key in the agent settings.</source>
         <translation>Saisissez votre clé API dans les réglages de l'agent.</translation>
@@ -25955,18 +25960,23 @@ Dossier : {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate montre une seule chose à la fois : la rangée d'onglets, en haut de son panneau, l'ouvre.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>La rangée d'onglets, en haut du panneau de FilterMate, ouvre les sections et vos panneaux.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>La liste au bout de la rangée choisit la disposition : tout dans le panneau de FilterMate, ou des sections dans des panneaux de QGIS. Un onglet tiré hors de la rangée s'ouvre dans son propre panneau.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Le bouton de liste de cette rangée choisit la disposition : tout dans le panneau de FilterMate, ou des sections dans des panneaux de QGIS. Un onglet lâché sur la carte s'ouvre dans son propre panneau.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING écrit les lignes que vous cochez, et rien d'autre : la projection et les styles comptent quand leur ligne est cochée.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING écrit les lignes que vous cochez, et rien d'autre : la projection et les styles comptent quand leur ligne est cochée. Le format compte toujours.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION commence par la langue, le thème, la disposition et les sections.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

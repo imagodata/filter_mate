@@ -780,18 +780,19 @@ def test_the_zoom_after_a_filter_names_the_layer_it_goes_to(world, chat):
 
 def test_what_is_new_is_a_list_with_the_sections_in_bold(world):
     text = world.tour.whats_new()
-    assert text.count("<li ") == 6 and "<b>CONFIGURATION</b>" in text and "FilterMate Cloud account" in text
+    assert text.count("<li ") == 6 and text.count("<b>CONFIGURATION</b>") == 1 and "FilterMate Cloud account" in text
     assert "<b>EXPORTING</b>" in text and "{" not in text
 
 
 def test_what_is_new_says_nothing_of_agent_when_it_is_turned_off(world):
     text = world.tour.whats_new(agent=False)
-    assert text.count("<li ") == 4 and "AGENT" not in text and "Cloud" not in text
+    assert text.count("<li ") == 5 and "AGENT" not in text and "Cloud" not in text and "Set up" not in text
+    assert "<b>CONFIGURATION</b> starts with the language" in text  # its first page is there without AGENT
 
 
 def test_what_is_new_does_not_tell_of_what_this_dock_does_not_show(world):
     rails = world.tour.whats_new(tabs=False)
-    assert rails.count("<li ") == 5 and "row of tabs" not in rails and "end of the row" not in rails
+    assert rails.count("<li ") == 4 and "row" not in rails and "ready duo" not in rails  # nor the « + » of that row
     assert "EXPORTING" not in world.tour.whats_new(exporting=False)
 
 

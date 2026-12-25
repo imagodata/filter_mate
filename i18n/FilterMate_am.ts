@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>ወኪሉን ለመጠቀም ሞዴል ይምረጡ እና ውሂብዎን ለመላክ ይስማሙ።</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>ወኪሉን ለመጠቀም ከ FilterMate Cloud ጋር ይገናኙ እና ውሂብዎን ለመላክ ይስማሙ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>ከ{} ጋር በመገናኘት ላይ…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>በወኪል ቅንብሮች ውስጥ ከ FilterMate ጋር ይገናኙ።</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate በአንድ ጊዜ አንድ ነገር ያሳያል፦ በፓነሉ አናት ላይ ያለው የትሮች ረድፍ ይከፍተዋል።</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>በ FilterMate ፓነል አናት ላይ ያለው የትሮች ረድፍ ክፍሎቹን እና የእርስዎን ፓነሎች ይከፍታል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>በረድፉ መጨረሻ ያለው ዝርዝር አቀማመጡን ይመርጣል፦ ሁሉም በ FilterMate ፓነል ውስጥ፣ ወይም ክፍሎች በ QGIS ፓነሎች ውስጥ። ከረድፉ ውጭ የተጎተተ ትር በራሱ ፓነል ይከፈታል።</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>የዚያ ረድፍ የዝርዝር አዝራር አቀማመጡን ይመርጣል፦ ሁሉም በ FilterMate ፓነል ውስጥ፣ ወይም ክፍሎች በ QGIS ፓነሎች ውስጥ። በካርታው ላይ የተጣለ ትር በራሱ ፓነል ይከፈታል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING ምልክት ያደረጉባቸውን መስመሮች ብቻ ይጽፋል፦ ፕሮጀክሽኑ እና ስታይሎቹ የሚሠሩት መስመራቸው ምልክት ሲደረግበት ነው።</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING ምልክት ያደረጉባቸውን መስመሮች ብቻ ይጽፋል፦ ፕሮጀክሽኑ እና ስታይሎቹ የሚሠሩት መስመራቸው ምልክት ሲደረግበት ነው። ቅርጸቱ ሁልጊዜ ይሠራል።</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION በቋንቋ፣ በገጽታ፣ በአቀማመጥ እና በክፍሎች ይጀምራል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>

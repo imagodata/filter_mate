@@ -658,6 +658,11 @@ Perché: {}
         <translation>Scegli un modello e accetta l'invio dei tuoi dati per usare l'agente.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
+        <translation>Collegati a FilterMate Cloud e accetta l'invio dei tuoi dati per usare l'agente.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Connessione a {}…</translation>
@@ -3192,7 +3197,7 @@ Sei d'accordo con tutte? No non ne esegue nessuna.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Collegati a FilterMate nelle impostazioni dell'agente.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -26048,18 +26053,23 @@ Cartella: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
-        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
-        <translation>FilterMate mostra una cosa alla volta: la apre la riga di schede in alto nel suo pannello.</translation>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>La riga di schede in alto nel pannello di FilterMate apre le sezioni e i vostri pannelli.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
-        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
-        <translation>L'elenco alla fine della riga sceglie la disposizione: tutto nel pannello di FilterMate, o sezioni in pannelli di QGIS. Una scheda trascinata fuori dalla riga si apre in un pannello proprio.</translation>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Il pulsante dell'elenco di quella riga sceglie la disposizione: tutto nel pannello di FilterMate, o sezioni in pannelli di QGIS. Una scheda rilasciata sulla mappa si apre in un pannello proprio.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
-        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
-        <translation>EXPORTING scrive le righe che spuntate, e nient'altro: la proiezione e gli stili contano quando la loro riga è spuntata.</translation>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING scrive le righe che spuntate, e nient'altro: la proiezione e gli stili contano quando la loro riga è spuntata. Il formato conta sempre.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION inizia con la lingua, il tema, la disposizione e le sezioni.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
