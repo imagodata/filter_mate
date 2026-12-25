@@ -436,10 +436,11 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     rows at the most: what is higher at its right is not come back to, the tiles after it could pile up at the left.
     """
     page, steps = _laid(panels, with_map, order, sizes, columns, ())
+    most = rows_of(page) + LOW
     straight: Tuple[str, ...] = ()
     for panel in steps:
         other, _steps = _laid(panels, with_map, order, sizes, columns, (*straight, panel))
-        if _heads(other) == _heads(page) and rows_of(other) - rows_of(page) <= LOW:
+        if _heads(other) == _heads(page) and rows_of(other) <= most:
             page, straight = other, (*straight, panel)
     return page
 

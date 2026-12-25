@@ -21,7 +21,8 @@ def many(dock, loaded):
     sections._dock._icon_manager.get_icon = lambda _name: QtGui.QIcon(dark)
 
     # As resources/styles/mockup.qss: Qt leaves these margins out of the least height of a splitter
-    sections._splitter.setStyleSheet("QSplitter { padding: 8px 6px 8px 6px; }")
+    sheet = sections._dock.styleSheet()
+    sections._dock.setStyleSheet(sheet + "QSplitter { padding: 8px 6px; }")
 
     def fill(count=len(MORE)):
         for number, key in enumerate(MORE[:count]):
@@ -34,7 +35,7 @@ def many(dock, loaded):
     yield types.SimpleNamespace(fill=fill, sections=sections, holder=sections._dock,
                                 splitter=sections._splitter, settle=lambda: settle(loaded))
     sections.set_headers("rail")
-    sections._splitter.setStyleSheet("")
+    sections._dock.setStyleSheet(sheet)
     for key in MORE:
         if key in sections._pages:
             sections.remove_section(key)
@@ -182,6 +183,47 @@ def test_what_is_opened_comes_in_view(many):
     header = many.sections._headers["exploring"]
     top = header.mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
     assert bar.value() <= top < bar.value() + area.viewport().height()
+
+
+def test_a_click_held_on_the_title_of_the_open_section_folds_it(many):
+    """Its foot out of view: shown from the press on, the page moved under the pointer and the click was lost."""
+    from importlib import import_module
+    pointer = import_module(QtCore.__name__.partition(".")[0] + ".QtTest").QTest
+    many.fill()
+    many.sections._pages["filtering"].natural_height = lambda: 250
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.sections.open_section("exploring")  # one stays open: what is below folds over it
+    many.sections.open_section("filtering")
+    many.settle()
+    scrolled, area = many.sections.scrolled, area_of(many.sections)
+    scrolled._show_opened()
+    scrolled._shower.stop()
+    button, bar = scrolled._header("filtering"), area.verticalScrollBar()
+    top = button.mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
+    bar.setValue(top - area.viewport().height() + 60)  # the title in view, not what is open under it
+    before, left = bar.value(), QtCore.Qt.MouseButton.LeftButton
+    assert 0 < before < bar.maximum()
+    pointer.mousePress(button, left)
+    pointer.qWait(120)
+    assert bar.value() == before
+    pointer.mouseRelease(button, left)
+    many.settle()
+    assert many.sections.bottom_key() is None
+
+
+def test_a_panel_renamed_while_it_is_open_does_not_move_the_page(many):
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.sections.open_section("module_x10")
+    many.settle()
+    scrolled = many.sections.scrolled
+    scrolled._show_opened()
+    scrolled._shower.stop()
+    many.sections.change_section("module_x10", title="Another name")
+    many.settle()
+    assert not scrolled._shower.isActive() and scrolled._header("module_x10").text() == "Another name"
 
 
 def test_a_section_that_other_code_opens_is_shown_too(many):

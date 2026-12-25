@@ -510,6 +510,23 @@ def test_a_tile_stays_where_the_next_one_fills_the_hole_at_its_left():
     assert page["p.c"][:2] == (6, page["p.b"][1] + 8) and page["p.d"][:2] == (0, page["p.a"][1] + 12)
 
 
+def test_the_page_grows_by_a_few_rows_at_the_most_however_many_panels_have_a_step():
+    """Four rows for each panel made twelve for four of them."""
+    first, sizes = _sized([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)])
+    panels = []
+    for number in range(4):
+        panels.append((f"p{number}", [(f"p{number}{name[1:]}", kind) for name, kind in first]))
+        sizes.update({f"p{number}{name[1:]}": size for name, size in list(sizes.items()) if name.startswith("p.")})
+    page = grid.arranged(panels, sizes=sizes)
+    left = [page[f"p{number}.b"][0] == 0 for number in range(4)]
+    assert sound(page) and any(left)
+    alone = grid.arranged(panels[:1], sizes=sizes)
+    kept = grid.arranged([("p", first), ("q", [("q.w", "record")]), ("r", [("r.w", "record")])],
+                         sizes={**sizes, "q.w": (4, 4), "r.w": (4, 4)})
+    step = (alone["p0.b"][1] + 11) - (kept["p.b"][1] + 11)  # what one panel costs
+    assert step * sum(left) <= grid.LOW
+
+
 def test_a_page_does_not_grow_for_a_tile_at_the_left():
     """Review of 25/12/2026: what is higher at the right of the tile moved is not come back to, and the two lists after
     it, side by side, went one under the other: 16 rows more, the right half of the page empty."""

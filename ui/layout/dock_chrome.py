@@ -878,7 +878,7 @@ class DockSections(QObject):
             if key is None or button in self._watched:
                 continue
             self._watched.add(button)
-            button.pressed.connect(lambda name=key: self._on_bottom_press(name))
+            button.pressed.connect(lambda: setattr(self, "_current_before_press", self._toolbox.currentIndex()))
             button.clicked.connect(lambda _checked=False, item=button: self._on_bottom_header(item))
             button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             button.customContextMenuRequested.connect(
@@ -886,13 +886,10 @@ class DockSections(QObject):
         if self._stacked:
             self.scrolled.dress()
 
-    def _on_bottom_press(self, key: str) -> None:
-        self._current_before_press = self._toolbox.currentIndex()
-        self.scrolled.ask(key)
-
     def _on_bottom_header(self, button: QAbstractButton) -> None:
         """A click on the open header folds the stack. QToolBox has already made the page of the header current
         (its own slot comes first): what was open is the page kept at the press."""
+        self.scrolled.ask(self.bottom_key())  # not at the press: the header would go from under the pointer
         for index in range(self._toolbox.count()):
             if self._toolbox.itemText(index) == button.text():
                 if index == self._current_before_press and self._may_fold_bottom():  # not the last one open
@@ -1102,7 +1099,8 @@ class DockSections(QObject):
         the dock comes back to when AGENT leaves; a click takes the dock."""
         if key not in self._pages or not self.section_shown(key):
             return False
-        self.scrolled.ask(key)
+        if by_user or not self._open_in_stack(key):  # renamed while it is open, it does not move the page
+            self.scrolled.ask(key)
         if by_user and key != "agent" and key not in self.detached and self.agent_has_the_dock():
             from ...core.modules.tabs import ALONE
             if key not in ALONE:  # EXPORTING and CONFIGURATION make AGENT give way by themselves

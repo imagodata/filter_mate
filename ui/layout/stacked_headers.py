@@ -37,7 +37,7 @@ class SectionsArea(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setSizePolicy(splitter.sizePolicy())
-        self._asked = -1
+        self._asked = QSize()
         filled = splitter.autoFillBackground()
         self.setWidget(splitter)
         splitter.setAutoFillBackground(filled)  # the ground is the one of the dock
@@ -60,8 +60,8 @@ class SectionsArea(QScrollArea):
 
     def event(self, event: Any) -> bool:
         done = super().event(event)
-        if event.type() == QEvent.Type.LayoutRequest and self._wide() != self._asked:
-            self._asked = self._wide()
+        if event.type() == QEvent.Type.LayoutRequest and self.minimumSizeHint() != self._asked:
+            self._asked = self.minimumSizeHint()
             self.updateGeometry()
         return done
 
@@ -158,7 +158,7 @@ class StackedHeaders(QObject):
                 if needed != self._needed:
                     self._needed = needed
                     self._again.start()
-            except RuntimeError:  # the dock went away
+            except (AttributeError, RuntimeError):  # the dock went away
                 pass
         return False
 
@@ -200,9 +200,9 @@ class StackedHeaders(QObject):
 
     # --- what is opened comes in view --------------------------------------------------------------------------------
 
-    def ask(self, key: str) -> None:
+    def ask(self, key: Optional[str]) -> None:
         """The section ``key`` is asked for, by a click or by other code: it is shown, open already or not."""
-        if self._area is not None:
+        if key and self._area is not None:
             self._asked = key
             self._shower.start()
 
