@@ -27,7 +27,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication
+from qgis.PyQt.QtWidgets import QApplication, QWidget
 import qgis.utils
 
 faulthandler.enable()
@@ -209,10 +209,32 @@ def main():
     check("a double click on the handle fits them: FILTERING whole, the rest to EXPLORING", fitted[0] > usual[0] + 100
           and sections._pages["filtering"].sizeHint().height() <= seen("filtering"), (usual, fitted))
     shot("01_native_fitted.png")
+
+    def view(key):
+        """The scroll area the tool box puts around a page."""
+        return sections._pages[key].parentWidget().parentWidget()
+
+    def cut(key):
+        """How much of the rows of a page is out of sight on the right, behind a scroll bar or under the edge."""
+        page = sections._pages[key]
+        rows = [row for row in page.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+                if row.isVisible()]
+        return max(row.geometry().right() for row in rows) - page.visibleRegion().boundingRect().right()
+
+    # QGIS 4.4 opened the dock 17 px narrower than the rows of FILTERING: a bar across, that took their height too
+    check("no row of FILTERING is cut on the right", cut("filtering") <= 0,
+          (dock.width(), cut("filtering"), view("filtering").viewport().width()))
+    drag(40)
+    check("nor when it is too short, beside its scroll bar", view("filtering").verticalScrollBar().isVisible()
+          and cut("filtering") <= 0, (splitter.sizes(), dock.width(), view("filtering").viewport().width(), cut("filtering")))
+    shot("01b_native_short.png")
+    twice()
+    check("a double click fits them again", abs(splitter.sizes()[0] - fitted[0]) <= 1, (fitted, splitter.sizes()))
     drag(-60)
     check("dragged, the handle is the user's again", splitter.sizes()[0] == fitted[0] - 60, splitter.sizes())
     click("exporting")
     check("for the other sections too, as before", abs(splitter.sizes()[0] - (fitted[0] - 60)) <= 1, splitter.sizes())
+    check("no row of EXPORTING is cut on the right", cut("exporting") <= 0, (dock.width(), cut("exporting")))
     click("filtering")
 
     # --- a short panel and a long one -------------------------------------------------------------------------------
@@ -230,7 +252,9 @@ def main():
     check("a widget added to the one below leaves the handle there", abs(two[0] - one[0]) <= 1 and not scrolls(a),
           (one, two, told()))
     modules.save_widget(below, widget("values", "Ids", field="id"))
-    modules.save_widget(below, widget("chart", "Stars", field="stars", mode="histogram"))
+    for title, field in (("Stars", "stars"), ("Numbers", "id")):
+        modules.save_widget(below, widget("chart", title, field=field, mode="histogram"))
+    # a list takes one line since the two forms of a panel: four charts to be longer than the dock
     modules.save_widget(below, widget("chart", "Old", field="old", shape="bars"))
     settle(900)
     three = splitter.sizes()
@@ -369,6 +393,43 @@ def main():
     opens(quick)
     check("written over, a file opens with the place of the project written there", opens(copy) == of_first,
           (of_first, place()))
+
+    # --- the width of the rows, the sections listed otherwise ---------------------------------------------------------
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)  # as narrow as it goes
+    settle(500)
+    wide, source = dock.width(), dock.comboBox_filtering_current_layer
+    named = places("long")
+    named.setName("Places of the town, with their type, their stars and what is old among them")
+    project.addMapLayer(named)
+    settle(500)
+    source.setLayer(named)
+    settle(800)
+    check("a layer with a long name does not widen the dock", source.currentText().startswith("Places of the town")
+          and dock.width() == wide and cut("filtering") <= 0, (source.currentText(), wide, dock.width(), cut("filtering")))
+    sections.room.fit()
+    settle(500)
+    segments, key = dock.mQgsSpinBox_filtering_buffer_segments, dock.pushButton_checkable_filtering_buffer_value
+    key.setChecked(True)
+    settle(500)
+    segments.setValue(segments.maximum())
+    settle(300)
+    edit = segments.lineEdit()
+    said = edit.fontMetrics().boundingRect(edit.text()).width()
+    check("the most segments have their room in the narrowest dock", edit.text() == str(segments.maximum())
+          and said <= edit.contentsRect().width() and dock.width() == wide,
+          (edit.text(), said, edit.contentsRect().width(), segments.width(), dock.width()))
+    shot("07a_long_name.png")
+    sections.set_headers("stacked")
+    settle(800)
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)
+    settle(500)
+    check("stacked: no row of FILTERING is cut either", cut("filtering") <= 0,
+          (dock.width(), cut("filtering"), dock.minimumWidth()))
+    shot("07_stacked.png")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

@@ -1199,6 +1199,46 @@ def set_handle_height(splitter: Any, height: int) -> None:
     splitter.setHandleWidth(height)  # could not be measured: keep a handle one can grab
 
 
+class _SplitterPadding(QObject if QObject is not None else object):
+    """The splitter of the dock leaves the tool box the width it needs, inside its own padding (mockup.qss: 6 px on each
+    side).
+
+    ``QSplitter`` leaves that padding out of its minimum size: the rows of FILTERING, held by ``follow_scroll_bar``, got
+    12 px less than they need, and were cut on the right with no scroll bar to say so (seen on 25/12/2026, QGIS 4.4).
+    Only the tool box is counted: the line of what is chosen, above, asks for the width it is given, and the dock grew
+    with it. Nothing is held while the tool box has its width.
+
+    When a section needs less, the dock gets its own minimum back: once a minimum was set on it (that of the display
+    profile), ``QDockWidget`` writes the widest its content ever needed over it, and never comes down.
+    """
+
+    def __init__(self, splitter: Any, toolbox: Any, dock: Any = None) -> None:
+        super().__init__(splitter)
+        self._splitter, self._toolbox, self._dock = splitter, toolbox, dock
+        splitter.installEventFilter(self)
+        self.apply()
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.LayoutRequest:  # a section opened, a field that comes, another theme
+            try:
+                self.apply()
+            except RuntimeError:  # deleted (plugin closing)
+                pass
+        return False
+
+    def apply(self) -> None:
+        splitter = self._splitter
+        need = self._toolbox.minimumSizeHint().width() + splitter.width() - splitter.contentsRect().width()
+        least = need if need > splitter.minimumSizeHint().width() else 0
+        before = splitter.minimumWidth()
+        if before == least:
+            return
+        splitter.setMinimumWidth(least)
+        if least < before and self._dock is not None:
+            from ..config import UIConfig
+            self._dock.setMinimumWidth(UIConfig.get_config('dockwidget', 'min_width') or 0)
+
+
 def harmonize_spacing(dw: Any) -> bool:
     """One spacing scale for the whole dock (see the module docstring); field heights are in mockup.qss.
 
@@ -1219,6 +1259,9 @@ def harmonize_spacing(dw: Any) -> bool:
         # the handle measures one block. The splitter manager's sheet is replaced (``splitter_sheet``).
         splitter.setStyleSheet(splitter_sheet(splitter.property(HANDLE_LINED) is True))
         set_handle_height(splitter, BLOCK)  # 24 px where the chain stands on it (``DuoView.refresh``, after this)
+        toolbox = getattr(dw, 'toolBox_tabTools', None)
+        if toolbox is not None and getattr(dw, '_fm_splitter_padding', None) is None:
+            dw._fm_splitter_padding = _SplitterPadding(splitter, toolbox, dw)
     # EXPLORING: rail on the dock edge, groups one gap beside it, no stacked margins.
     _set_layout(getattr(dw, 'verticalLayout_main_content', None), (0, 0, 0, 0), GAP)
     if getattr(dw, '_fm_rail_packer', None) is not None:
@@ -1248,7 +1291,7 @@ def harmonize_spacing(dw: Any) -> bool:
     for section in ROW_SECTIONS:
         main = getattr(dw, f'horizontalLayout_{section}_main', None)
         _set_layout(main, None, 0)
-        follow_scroll_bar(dw, getattr(dw, section.upper(), None), main, (0, 0, 0))
+        follow_scroll_bar(dw, getattr(dw, section.upper(), None), main, (0, 0, 0), getattr(dw, 'toolBox_tabTools', None))
         _set_layout(getattr(dw, f'horizontalLayout_{section}_content', None), (0, 0, 0, 0), RAIL_GAP)
         keys = getattr(dw, f'verticalLayout_{section}_keys', None)
         _set_layout(keys, (0, 0, 0, 0), 0)
@@ -1279,14 +1322,18 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
     from the right edge of the dock as the rails are from its left edge. It was always there: 6 px more on the
     right than on the left of every row (user report of 18 November 2026, "centrer").
 
+    In ``toolbox`` (FILTERING and EXPORTING), the scroll area is never narrower than the content beside its scroll bar:
+    under QGIS 4.4 the dock opened 17 px narrower than the row of the buffer, every row was cut on the right and a bar
+    across took their height (seen on 25/12/2026). A page in its own panel is sized by section_panels.py.
+
     Checked after each resize of the content (a scroll bar that comes or goes resizes the viewport, hence the
     content of a resizable scroll area) and when the content changes parent (a section into a panel of QGIS, and
     back to the tool box), a turn of the loop later: Qt shows the bar after it has resized the content.
     """
 
-    def __init__(self, content: Any, layout: Any, margins) -> None:
+    def __init__(self, content: Any, layout: Any, margins, toolbox: Any = None) -> None:
         super().__init__(content)
-        self._content, self._layout, self._margins = content, layout, tuple(margins)
+        self._content, self._layout, self._margins, self._toolbox = content, layout, tuple(margins), toolbox
         self._pending = False
         self._bar = None  # the scroll bar watched: that of the scroll area holding the content now
         content.installEventFilter(self)
@@ -1298,8 +1345,11 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         try:
+            if watched is self._content and event.type() == QEvent.Type.Hide and self._toolbox is not None:
+                self._let_width_go()
             if event.type() in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.ParentChange) \
-                    or (watched is self._bar and event.type() == QEvent.Type.Hide):
+                    or (watched is self._bar and event.type() == QEvent.Type.Hide) \
+                    or (self._toolbox is not None and event.type() == QEvent.Type.LayoutRequest):
                 self._schedule()
         except RuntimeError:
             pass
@@ -1311,16 +1361,21 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
             from qgis.PyQt.QtCore import QTimer
             QTimer.singleShot(0, self.apply)
 
+    def _area(self) -> Any:
+        """The scroll area that holds the content now, None when none does."""
+        from qgis.PyQt.QtWidgets import QAbstractScrollArea
+        viewport = self._content.parentWidget()
+        area = viewport.parentWidget() if viewport is not None else None
+        return area if isinstance(area, QAbstractScrollArea) and area.viewport() is viewport else None
+
     def bar_shown(self) -> bool:
         """The vertical scroll bar of the scroll area holding the content shows (the area itself may be hidden).
         That bar is watched from then on (``eventFilter``): a content that takes the height of its viewport, as
         the pages of FILTERING and EXPORTING with their rows spread (the default), has its size before Qt hides
         the bar, and no resize tells of the bar gone (a section given its height back in one step kept the 6 px
         beside a bar that was no longer there)."""
-        from qgis.PyQt.QtWidgets import QAbstractScrollArea
-        viewport = self._content.parentWidget()
-        area = viewport.parentWidget() if viewport is not None else None
-        if not isinstance(area, QAbstractScrollArea) or area.viewport() is not viewport:
+        area = self._area()
+        if area is None:
             return False
         bar = area.verticalScrollBar()
         if bar is not self._bar:  # its Show and Hide are followed too
@@ -1341,8 +1396,25 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
             current = self._layout.contentsMargins()
             if (current.left(), current.top(), current.right(), current.bottom()) != (left, top, right, bottom):
                 self._layout.setContentsMargins(left, top, right, bottom)
+            self._hold_width(right)
         except RuntimeError:
             pass  # deleted (plugin closing)
+
+    def _hold_width(self, right: int) -> None:
+        """The same width whether the scroll bar shows or not: the dock does not move when it comes. Not while the
+        content is hidden: nothing tells that its rows became cards, and the dock would open at the width of the rows."""
+        area = self._area()
+        if self._toolbox is None or area is None or not self._toolbox.isAncestorOf(area) or not self._content.isVisible():
+            return
+        need = (self._content.minimumSizeHint().width() - right + SCROLLBAR_MARGIN
+                + area.verticalScrollBar().sizeHint().width())
+        if area.minimumWidth() != need:
+            area.setMinimumWidth(need)
+
+    def _let_width_go(self) -> None:
+        area = self._area()
+        if area is not None and self._toolbox.isAncestorOf(area):
+            area.setMinimumWidth(0)
 
 
 def scroll_bar_margin(bar_shown: bool) -> int:
@@ -1350,9 +1422,9 @@ def scroll_bar_margin(bar_shown: bool) -> int:
     return SCROLLBAR_MARGIN if bar_shown else 0
 
 
-def follow_scroll_bar(dw: Any, content: Any, layout: Any, margins) -> None:
+def follow_scroll_bar(dw: Any, content: Any, layout: Any, margins, toolbox: Any = None) -> None:
     """``layout`` (of ``content``) gets ``margins`` (left, top, bottom) and a right margin that follows the scroll
-    bar beside ``content`` (:class:`_ScrollBarMargin`, made once per content)."""
+    bar beside ``content`` (:class:`_ScrollBarMargin`, made once per content), which is not cut in ``toolbox``."""
     if content is None or layout is None or QObject is None:
         return
     followers = getattr(dw, '_fm_scroll_bar_margins', None)
@@ -1360,7 +1432,7 @@ def follow_scroll_bar(dw: Any, content: Any, layout: Any, margins) -> None:
         followers = dw._fm_scroll_bar_margins = {}
     follower = followers.get(content.objectName())
     if follower is None:
-        follower = followers[content.objectName()] = _ScrollBarMargin(content, layout, margins)
+        follower = followers[content.objectName()] = _ScrollBarMargin(content, layout, margins, toolbox)
     follower.set_margins(margins)
 
 
