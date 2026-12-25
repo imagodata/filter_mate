@@ -6166,7 +6166,7 @@ Bật máy chủ MCP?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Đang gia hạn: một phần đơn vị của tháng đã sẵn sàng, phần còn lại sẽ có sau khi thanh toán.</translation>
     </message>
     <message>
         <source>Change account</source>

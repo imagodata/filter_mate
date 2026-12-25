@@ -6166,7 +6166,7 @@ De MCP-server inschakelen?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Verlenging bezig: een deel van de eenheden van de maand is beschikbaar, de rest volgt na de betaling.</translation>
     </message>
     <message>
         <source>Change account</source>

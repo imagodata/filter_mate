@@ -20,6 +20,7 @@ class Balance:
 
     limit: float
     left: float
+    renewing: bool = False  # the payment of the month is still to come: ``limit`` is the part of it already open
 
     @property
     def used(self) -> float:
@@ -47,7 +48,8 @@ def balance(usage: Any) -> Optional[Balance]:
     for prefix in ("", "trial_"):
         limit, left = _amount(usage.get(prefix + "limit_micro_usd")), _amount(usage.get(prefix + "remaining_micro_usd"))
         if limit and left is not None:
-            return Balance(limit / MICRO_USD_PER_UNIT, min(left, limit) / MICRO_USD_PER_UNIT)
+            return Balance(limit / MICRO_USD_PER_UNIT, min(left, limit) / MICRO_USD_PER_UNIT,
+                           not prefix and usage.get("renewal_pending") is True)
     return None
 
 

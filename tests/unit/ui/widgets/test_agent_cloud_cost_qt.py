@@ -172,6 +172,15 @@ def test_the_gauge_warns_and_makes_room_in_a_narrow_dock(panel):
     assert not panel.units_gauge.isVisibleTo(panel)
 
 
+def test_a_renewal_that_waits_for_its_payment_is_not_a_quota_used_up(panel):
+    panel.set_units(usage_module.Balance(1500, 1200))
+    calm = panel.units_gauge.bar.fill.name()
+    for left in (1, 0):
+        panel.set_units(usage_module.Balance(20, left, renewing=True))
+        said = panel.units_gauge.accessibleDescription()
+        assert 'Renewal under way' in said and 'quota' not in said and panel.units_gauge.bar.fill.name() == calm
+
+
 # --- the dictation and the request it becomes ----------------------------------------------------------------------
 
 

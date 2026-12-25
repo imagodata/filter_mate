@@ -6166,7 +6166,7 @@ Vklopiti strežnik MCP?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Podaljšanje poteka: del enot za ta mesec je na voljo, preostale sledijo po plačilu.</translation>
     </message>
     <message>
         <source>Change account</source>

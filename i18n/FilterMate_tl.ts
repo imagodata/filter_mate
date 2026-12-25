@@ -6166,7 +6166,7 @@ I-on ang MCP server?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Isinasagawa ang pag-renew: bukas na ang bahagi ng mga unit ng buwan, susunod ang natitira kapag nabayaran na.</translation>
     </message>
     <message>
         <source>Change account</source>

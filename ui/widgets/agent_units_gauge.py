@@ -99,7 +99,9 @@ class UnitsGauge(QWidget):
         lines = ["FilterMate Cloud · " + shown]
         if last:
             lines.append(_tr("Last request: {}").format(last) + ("" if confirmed else " · " + _tr("Estimated")))
-        if left.left <= 0:
+        if left.renewing:  # how much of the part opened is used says nothing of the month (cloud_account.py)
+            lines.append(_tr("Renewal under way: part of the units of the month are open, the rest follow once it is paid."))
+        elif left.left <= 0:
             lines.append(_tr("The quota is currently exhausted."))
         elif left.used >= NEARLY_OUT:
             lines.append(_tr("You have used at least 90% of your quota."))
@@ -126,7 +128,7 @@ class UnitsGauge(QWidget):
     def _paint(self) -> None:
         if not self._colors:
             return
-        used = self._left.used if self._left is not None else 0
+        used = self._left.used if self._left is not None and not self._left.renewing else 0
         # The amber of the rasters for the warning, as no color of the theme is one.
         key = "fm_danger" if used >= NEARLY_OUT else "fm_strip_raster_text" if used >= WARNED else "fm_accent"
         self.bar.fill, self.bar.track = QColor(self._colors[key]), QColor(self._colors["fm_group_border"])

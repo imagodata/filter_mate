@@ -156,6 +156,10 @@ def test_a_trial_has_its_own_units():
                     'trial_remaining_micro_usd': 100_000}) == Balance(25, 10)
 
 
+def test_the_part_of_a_month_opened_before_its_payment_is_said_so():
+    assert balance({'limit_micro_usd': 200_000, 'remaining_micro_usd': 10_000, 'renewal_pending': True}) == Balance(20, 1, True)
+
+
 @pytest.mark.parametrize('usage', [None, [], {}, {'calls': []}, {'requests': None}, {'requests': ['a', {'id': 'a'}]},
                                    {'requests': [{'id': 'a', 'charged_amount': '1', 'reserved_amount': 0}]},
                                    {'limit_micro_usd': True, 'remaining_micro_usd': 1},
