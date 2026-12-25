@@ -26,6 +26,7 @@ logger = logging.getLogger("FilterMate.Modules")
 DEFAULT_RELATION = "Intersect"
 
 SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
+TRIES_EVERY = 1.0  # seconds, in each of which counting whole tables again stops at their budget (``_may_try``)
 SHOWN_LIFE = 30.0  # seconds a count read within that budget is kept for the same filter (``_showing``)
 
 # (the layers the panels of a band filtered, {layer id: (who, name) of each other panel that filtered it}): who is one
@@ -110,6 +111,7 @@ class PanelCriteria:
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
         # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
         self._no_estimate: Dict[Tuple[str, str], float] = {}
+        self._tries = (-math.inf, 0.0)  # (when, ``feature_count.table_seconds`` then): ``_may_try``
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
         self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
@@ -564,7 +566,7 @@ class PanelCriteria:
         if isinstance(count, int) and not (layer.subsetString() or "").strip() \
                 and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer) \
                 and (count >= feature_count.APPROX_FROM or layer.isModified()):
-            whole = feature_count.exact_feature_count(layer)
+            whole = feature_count.exact_feature_count(layer, again=self._may_try())
             return -1 if whole is None else whole
         if isinstance(count, int) and estimated_count(layer):
             provider = layer.dataProvider() if count >= 0 and layer.isModified() else None
@@ -576,6 +578,17 @@ class PanelCriteria:
                 return -1  # QGIS keeps the 0, and counts the features added in once they are saved
         self._no_estimate.pop(key, None)
         return count
+
+    def _may_try(self) -> bool:
+        """Whether a whole table whose count failed may be tried again now (``feature_count.count_table``): not once
+        counting tables has taken ``TABLE_BUDGET`` in the last ``TRIES_EVERY`` seconds. The tables that failed together,
+        on a cold disk, are due together a minute later: their tries held the interface one after the other, a quarter of
+        a second each (review of #185). Those left are tried at the next turns."""
+        from ...adapters.qgis import feature_count
+        now, taken = _now(), feature_count.table_seconds()
+        if now - self._tries[0] >= TRIES_EVERY:
+            self._tries = (now, taken)
+        return taken - self._tries[1] < feature_count.TABLE_BUDGET
 
     def _of(self, layer: Any, how: str, count: int) -> Optional[Tuple[int, bool]]:
         """``(what count is taken from, whether that is an estimate of PostgreSQL)``: the features the layer shows for
@@ -634,10 +647,11 @@ class PanelCriteria:
     def _whole(self, layer: Any, held: str, shown: int) -> Optional[int]:
         """The features ``layer`` has without its filter ``held``: those counted while it had none, else those of its
         file read without it, once for the layer, and once more for a filter under which it shows more than was
-        counted. None for a layer that holds no filter, for one being edited (its file does not hold the edits), and
-        for one that is no local file (``_copied``). The ``reltuples`` noted of a table opened with estimated metadata
-        is kept when a filter shows more (statistics older than its rows): none for that filter, and still said for
-        those that show fewer, until it holds none again; its edits do not change it either, saved or not."""
+        counted; a table of a GeoPackage that ran out of its budget is asked again (``_total``). None for a layer that
+        holds no filter, for one being edited (its file does not hold the edits), and for one that is no local file
+        (``_copied``). The ``reltuples`` noted of a table opened with estimated metadata is kept when a filter shows more
+        (statistics older than its rows): none for that filter, and still said for those that show fewer, until it holds
+        none again; its edits do not change it either, saved or not."""
         from ...adapters.qgis.feature_count import estimated_count
         key = self._key(layer)
         if not held:
@@ -647,18 +661,30 @@ class PanelCriteria:
                 self._wholes.pop(key, None)
             return None
         known = self._wholes.get(key)
-        if known is not None and (known[0] == held or known[1] is not None and known[1] >= shown):
+        if known is not None and known[1] is not None and known[1] >= shown:
             return known[1]
         if known is not None and not known[0] and estimated_count(layer):
             return None
-        self._wholes[key] = (held, self._copied(layer))
+        self._wholes[key] = (held, self._total(layer, known if known is not None and known[0] == held else None))
         return self._wholes[key][1]
+
+    def _total(self, layer: Any, asked: Optional[Tuple[str, Optional[int]]]) -> Optional[int]:
+        """The features of the file of ``layer`` without its filter. Those of a table of a GeoPackage are counted in the
+        file (``feature_count.count_table``), read only, without a second layer opened on it to be written (review of
+        the follow-ups of #185). It says when a count that failed is made again.
+        ``asked``: what was noted for this filter already: any other file is not opened again at each turn."""
+        from ...adapters.qgis import feature_count
+        table = feature_count.table_of(layer)
+        if table is not None:
+            count = feature_count.count_table(table, self._may_try())
+            return None if count is None else int(count)
+        return self._copied(layer) if asked is None else asked[1]
 
     @staticmethod
     def _copied(layer: Any) -> Optional[int]:
         """The features of the file of ``layer``, read without its filter by a second layer out of the project; None
-        when it is no local file. A database would count its table again on the thread of the interface, a layer in
-        memory would be held twice, a service is never asked."""
+        when it is no local file. Not a table of a GeoPackage (``_total``). A database would count its table again on the
+        thread of the interface, a layer in memory would be held twice, a service is never asked."""
         if layer.providerType() != "ogr":
             return None
         from ...adapters.qgis.feature_count import exact_feature_count, source_parts

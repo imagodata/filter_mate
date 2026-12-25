@@ -299,7 +299,6 @@ def test_a_table_a_second_try_could_not_count_gets_one_try_in_the_next_states_of
     _gpkg(path, 1500, holes=[7])
     counts.APPROX_FROM = 1000
     counts._CACHE.clear()
-    counts._SLOW.clear()
     _Cut.opened = 0
     real = sqlite3.connect
     # The counts are cut (they open the file read only, by an URI); the writes of QGIS are not
@@ -311,27 +310,205 @@ def test_a_table_a_second_try_could_not_count_gets_one_try_in_the_next_states_of
     now[0] += counts.RETRY_AFTER
     assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 2
     _rewrite(path, 8)
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 2, "no sooner than a minute later"
+    now[0] += counts.RETRY_AFTER
     assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 3
     now[0] += counts.RETRY_AFTER
     assert counts.exact_feature_count(_layer(path, 1500)) is None and _Cut.opened == 3
     monkeypatch.setattr(counts.sqlite3, "connect", real)  # counted at last
     _rewrite(path, 9)
-    assert counts.exact_feature_count(_layer(path, 1500)) == 1497 and not counts._SLOW
+    assert counts.exact_feature_count(_layer(path, 1500)) == 1497
+    assert (path, "troncon", 0) not in counts._FAILED
 
 
-def test_a_second_try_that_could_not_be_made_is_spent_all_the_same(tmp_path, monkeypatch):
-    """The table no longer read at the second try (``_NOT_TRIED``): not tried again at each call from then on."""
-    path = str(tmp_path / "odd.gpkg")
-    _gpkg(path, 1500)
+def _cold(monkeypatch, answers):
+    """The counts of whole tables answer ``answers`` in turn, None for one cut by its budget; ``[now]`` and the calls."""
+    now, calls = [1000.0], []
+    monkeypatch.setattr(counts, "_count_rows", lambda *arguments: calls.append(arguments) or answers.pop(0))
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
     counts.APPROX_FROM = 1000
     counts._CACHE.clear()
-    counts._SLOW.clear()
-    answers, calls, now = [None, counts._NOT_TRIED], [], [1000.0]
-    monkeypatch.setattr(counts, "_count_rows", lambda *a: calls.append(a) or answers.pop(0))
-    monkeypatch.setattr(counts, "_clock", lambda: now[0])
-    layer = _layer(path, 1500)
-    assert counts.exact_feature_count(layer) is None
+    counts._FAILED.clear()
+    return now, calls
+
+
+def test_a_failure_is_not_forgotten_when_the_filters_of_the_layers_fill_the_cache(tmp_path, monkeypatch):
+    """The counts of filters, 64 of them, dropped the failure of a table: tried again at once, then once more a minute
+    later, though its second try had failed (review of #185)."""
+    path = str(tmp_path / "big.gpkg")
+    _gpkg(path, 1500)
+    now, calls = _cold(monkeypatch, [None, None])
+
+    def others_are_counted():
+        for index in range(counts.CACHE_SIZE + 1):
+            counts._CACHE[("other.gpkg", (), "t", 0, f"n = {index}")] = index
+            while len(counts._CACHE) > counts.CACHE_SIZE:
+                counts._CACHE.popitem(last=False)
+    assert counts.exact_feature_count(_layer(path, 1500)) is None
+    others_are_counted()
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and len(calls) == 1
     now[0] += counts.RETRY_AFTER
-    assert counts.exact_feature_count(layer) is None and len(calls) == 2
-    now[0] += 10 * counts.RETRY_AFTER
-    assert counts.exact_feature_count(layer) is None and len(calls) == 2
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and len(calls) == 2
+    others_are_counted()
+    now[0] += counts.RETRY_AFTER
+    assert counts.exact_feature_count(_layer(path, 1500)) is None and len(calls) == 2
+
+
+def test_the_failures_kept_are_bounded_the_last_ones(tmp_path, monkeypatch):
+    path = str(tmp_path / "big.gpkg")
+    _gpkg(path, 1500)
+    now, _calls = _cold(monkeypatch, [None, None])
+    counts.exact_feature_count(_layer(path, 1500))
+    for index in range(counts.CACHE_SIZE - 1):
+        counts._FAILED[(f"{index}.gpkg", "t", 0)] = counts._Failed(("k",))
+    now[0] += counts.RETRY_AFTER
+    counts.exact_feature_count(_layer(path, 1500))  # its last failure is the last of all
+    monkeypatch.setattr(counts, "_count_rows", lambda *arguments: None)
+    other = str(tmp_path / "other.gpkg")
+    _gpkg(other, 1500)
+    assert counts.exact_feature_count(_layer(other, 1500)) is None
+    assert len(counts._FAILED) == counts.CACHE_SIZE and ("0.gpkg", "t", 0) not in counts._FAILED
+    assert (path, "troncon", 0) in counts._FAILED and (other, "troncon", 0) in counts._FAILED
+
+
+def test_the_first_other_state_of_a_file_is_tried_at_once_not_the_next_ones(tmp_path, monkeypatch):
+    """A filter set on a layer of the file writes it, its disk warm by then: tried at once. Failed again within the
+    minute, on the same cold disk maybe, it still has the try of a minute later; each state has one, until the table is
+    found too long."""
+    path = str(tmp_path / "cold.gpkg")
+    _gpkg(path, 1500)
+    now, calls = _cold(monkeypatch, [None] * 20)
+    fids = iter(range(1, 100))
+
+    def tries(*steps):
+        del calls[:]
+        counts._FAILED.clear()
+        made = []
+        for wait, written in steps:
+            if written:
+                _rewrite(path, next(fids))
+            now[0] += wait
+            assert counts.exact_feature_count(_layer(path, 1500)) is None
+            made.append(len(calls))
+        return made
+    minute = counts.RETRY_AFTER
+    assert tries((0, False), (5, True), (5, True), (minute, False), (minute, False), (minute, False)) == [1, 2, 2, 3, 4, 4]
+    assert tries((0, False), (60 * minute, True), (minute, False), (minute, False)) == [1, 2, 3, 3], "an hour later"
+    assert tries((0, False), (minute, False), (minute, True), (minute, False)) == [1, 2, 3, 3], "too long: one a state"
+    assert tries((0, False), (5, True), (minute - 1, False), (1, False), (minute, False)) == [1, 2, 2, 3, 3]
+
+
+def test_a_try_can_be_left_for_a_later_call(tmp_path, monkeypatch):
+    path = str(tmp_path / "cold.gpkg")
+    _gpkg(path, 1500)
+    now, calls = _cold(monkeypatch, [None, 1500])
+    assert counts.exact_feature_count(_layer(path, 1500), again=False) is None and len(calls) == 1, "its first try"
+    now[0] += counts.RETRY_AFTER
+    assert counts.exact_feature_count(_layer(path, 1500), again=False) is None and len(calls) == 1
+    assert counts.exact_feature_count(_layer(path, 1500)) == 1500 and len(calls) == 2
+    assert counts.exact_feature_count(_layer(path, 1500), again=False) == 1500, "counted: said whatever is asked"
+
+
+def test_the_table_of_a_filtered_layer_is_counted_in_its_file_which_is_left_as_it_is(tmp_path):
+    """What the panels say « of » (``PanelCriteria._total``): the rows of the table, its filter aside; the number of
+    GDAL when it holds a large one, not a small one, that a COUNT(*) tells as fast."""
+    counts.APPROX_FROM = 1000
+    for name, rows, contents, wanted in (("plain", 1500, False, 1499), ("small", 30, False, 29), ("held", 1500, True, 1500),
+                                         ("held_small", 30, True, 29)):
+        path = str(tmp_path / f"{name}.gpkg")
+        _gpkg(path, rows, holes=[7], contents=contents)
+        layer = _layer(path, 5)
+        layer.subsetString = lambda: "nom = 'x'"
+        layer.source = lambda path=path: f"{path}|layername=troncon|subset=nom = 'x'"
+        before = (pathlib.Path(path).read_bytes(), pathlib.Path(path).stat().st_mtime_ns)
+        where = counts.table_of(layer)
+        assert where == (path, "troncon", 0) and [counts.count_table(where) for _twice in range(2)] == [wanted] * 2
+        assert (pathlib.Path(path).read_bytes(), pathlib.Path(path).stat().st_mtime_ns) == before
+
+
+def test_a_table_locked_by_another_program_is_not_asked_at_each_call(tmp_path, monkeypatch):
+    path = str(tmp_path / "locked.gpkg")
+    _gpkg(path, 1500)
+    now, opened, real = [1000.0], [], sqlite3.connect
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    writer = real(path, isolation_level=None)
+    writer.execute("BEGIN EXCLUSIVE")
+    monkeypatch.setattr(counts.sqlite3, "connect", lambda *a, **k: opened.append(1) or real(*a, **k))
+    where = counts.table_of(_layer(path, 1500))
+    assert [counts.count_table(where) for _call in range(5)] == [None] * 5 and len(opened) == 1
+    writer.execute("ROLLBACK")
+    writer.close()
+    now[0] += counts.RETRY_AFTER
+    assert counts.count_table(where) == 1500 and len(opened) == 2
+
+
+def test_a_layer_that_shows_no_whole_table_of_a_geopackage_has_none_to_count(tmp_path, monkeypatch):
+    far = SimpleNamespace(providerType=lambda: "WFS", source=lambda: "url='https://x'")
+    path = str(tmp_path / "mixed.gpkg")
+    _gpkg(path, 10)
+    mixed = _layer(path, 10)
+    mixed.source = lambda: f"{path}|layername=troncon|geometrytype=Point"
+    gone = SimpleNamespace(providerType=lambda: (_ for _ in ()).throw(RuntimeError("deleted")))
+    assert [counts.table_of(layer) for layer in (far, mixed, gone)] == [None] * 3
+    monkeypatch.setattr(counts, "source_parts", lambda source: ("/vsimem/a.gpkg", "troncon", 0))
+    assert counts.table_of(_layer("/vsimem/a.gpkg", 10)) is None
+
+
+def test_a_table_cut_by_its_budget_says_the_number_gdal_holds(tmp_path, monkeypatch):
+    """Under ``APPROX_FROM`` the table is counted; cut on a cold disk, it said nothing though GDAL holds its number
+    (second review of the follow-ups of #185: 95 000 rows, 0.44 s). Not for a layer without a filter, of which QGIS says
+    more than that number: one of them is wrong."""
+    path = str(tmp_path / "held.gpkg")
+    _gpkg(path, 900, contents=True)
+    counts.APPROX_FROM = 1000
+    counts._CACHE.clear()
+
+    class CutAfterTheNumber:
+        def __init__(self, database):
+            self.database = database
+
+        def execute(self, statement, *arguments):
+            if "COUNT(*)" in statement:
+                raise sqlite3.OperationalError("interrupted")
+            return self.database.execute(statement, *arguments)
+
+        def interrupt(self):
+            pass
+
+        def close(self):
+            self.database.close()
+    real = sqlite3.connect
+    monkeypatch.setattr(counts.sqlite3, "connect", lambda *a, **k: CutAfterTheNumber(real(*a, **k)))
+    assert counts.count_table((path, "troncon", 0)) == 900 and (path, "troncon", 0) not in counts._FAILED
+    assert counts.exact_feature_count(_layer(path, 1500)) is None
+
+
+def test_a_table_whose_name_cannot_be_read_is_a_count_that_failed(tmp_path, monkeypatch):
+    """A layer opened by its path alone, that GDAL does not open: the file was opened again at each call."""
+    path = str(tmp_path / "odd.gpkg")
+    _gpkg(path, 1500)
+    now, asked = [1000.0], []
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    monkeypatch.setattr(counts, "_table_name", lambda *arguments: asked.append(arguments) or "")
+    counts._FAILED.clear()
+    for _call in range(5):
+        assert counts.count_table((path, "", 0)) is None
+    assert len(asked) == 1
+    now[0] += counts.RETRY_AFTER
+    assert counts.count_table((path, "", 0)) is None and len(asked) == 2
+
+
+def test_a_file_left_with_a_write_ahead_log_is_counted_once(tmp_path, monkeypatch):
+    """Reading it makes an empty log beside it: another state of the file, whose count was made again."""
+    path = str(tmp_path / "wal.gpkg")
+    _gpkg(path, 1500)
+    with counts.closing(sqlite3.connect(path)) as database:
+        assert database.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+    calls, real = [], counts._count_rows
+    monkeypatch.setattr(counts, "_count_rows", lambda *arguments: calls.append(1) or real(*arguments))
+    where = (path, "troncon", 0)
+    assert [counts.count_table(where) for _call in range(3)] == [1500] * 3 and len(calls) == 1
+    with counts.closing(sqlite3.connect(path)) as database:  # another program writes, its log not in the file yet
+        database.execute("DELETE FROM troncon WHERE fid = 9")
+        database.commit()
+        assert pathlib.Path(path + "-wal").stat().st_size and counts.count_table(where) == 1499

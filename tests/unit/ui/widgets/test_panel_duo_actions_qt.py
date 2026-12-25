@@ -565,6 +565,8 @@ def test_a_layer_being_edited_is_not_read_again_at_each_reading(duo, told, place
     for _reading in range(5):
         assert _said(told, KEYS) == "320 places kept"
     assert places.copies == 2
+    places.shown = 304
+    assert _said(told, KEYS) == "304 of 310 places kept" and places.copies == 2, "what was counted is not forgotten"
 
 
 def test_a_total_that_cannot_be_counted_is_left_out(duo, told, places):
@@ -613,7 +615,7 @@ def served(places, monkeypatch):
     feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
     clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
 
-    def read(layer, budget=None):
+    def read(layer, budget=None, again=True):
         clock.readings += 1
         clock.now += clock.step
         return layer.shown
@@ -814,7 +816,7 @@ def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(tol
     table = {"count": 120_000}
     monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
     monkeypatch.setattr(feature_count, "exact_feature_count",
-                        lambda layer, budget=None: layer.shown if layer.subsetString() else table["count"])
+                        lambda layer, budget=None, again=True: layer.shown if layer.subsetString() else table["count"])
     places.every = 150_000
     assert told.counted([places])[0][2:4] == (criteria._number(120_000), "")
     places.filter('"type" = 1', 57)
@@ -838,8 +840,8 @@ def test_the_whole_of_a_geopackage_that_can_no_longer_be_counted_is_not_said(tol
     table = {"count": 120_000}
     monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
     monkeypatch.setattr(feature_count, "exact_feature_count",
-                        lambda layer, budget=None: layer.shown if layer.subsetString() else table["count"])
-    monkeypatch.setattr(criteria.PanelCriteria, "_copied", staticmethod(lambda layer: table["count"]))
+                        lambda layer, budget=None, again=True: layer.shown if layer.subsetString() else table["count"])
+    monkeypatch.setattr(feature_count, "count_table", lambda where, again=True: table["count"])
     places.every = 150_000
     assert told.counted([places])[0][2:4] == (criteria._number(120_000), "")
     table["count"], places.every = None, 180_000
@@ -853,6 +855,140 @@ def test_the_whole_of_a_geopackage_that_can_no_longer_be_counted_is_not_said(tol
     assert told.counted([places])[0][2:4] == ("57", criteria._number(140_000))
 
 
+@pytest.fixture
+def tables(monkeypatch):
+    """Every layer is a GeoPackage table QGIS does not count itself: ``tables.answers`` are those of the counts of whole
+    tables, in turn (None: cut by its budget), each of them taking ``tables.step`` seconds; ``tables.read``: their files."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    found = types.SimpleNamespace(now=1000.0, step=feature_count.TABLE_BUDGET, answers=[], read=[],
+                                  retry=feature_count.RETRY_AFTER, every=criteria.TRIES_EVERY, module=feature_count)
+
+    def count_rows(path, _table, _index, _budget):
+        found.read.append(path.rsplit("/", 1)[-1])
+        found.now += found.step
+        return found.answers.pop(0)
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(feature_count, "APPROX_FROM", 100)
+    monkeypatch.setattr(feature_count, "_clock", lambda: found.now)
+    monkeypatch.setattr(criteria, "_now", lambda: found.now)
+    monkeypatch.setattr(feature_count, "_count_rows", count_rows)
+    monkeypatch.setattr(feature_count, "_read_count", lambda *_arguments: 57)  # what a filter keeps
+    return found
+
+
+def _figures(told, *layers):
+    return [said[2:4] for said in told.counted(layers)]
+
+
+def test_the_whole_of_a_filtered_table_that_was_not_counted_in_time_is_said_after_its_second_try(told, places, tables):
+    """« 57 » stayed without its « of 280 » as long as the layer held that filter: the total missed once, on a cold
+    disk, was not asked again (review of #185). Its second try comes a minute later, then no more. No second layer is
+    opened on the file."""
+    places.filter('"type" = 1', 57)
+    tables.answers = [None, 280]
+    assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3 and len(tables.read) == 1
+    tables.now += tables.retry - 1
+    assert _figures(told, places) == [("57", "")] and len(tables.read) == 1, "not yet"
+    tables.now += 1
+    assert [_figures(told, places) for _turn in range(3)] == [[("57", "280")]] * 3
+    assert len(tables.read) == 2 and places.copies == 0
+
+
+@pytest.mark.parametrize("written", [False, True])
+def test_the_whole_of_a_filtered_table_too_long_to_count_does_not_hold_the_interface(told, places, tables, written):
+    """``written``: another program writes its file all the time. Read at each of its states, it took a quarter of a
+    second of the interface at each turn; once a minute at most then, and no more for a file left as it is."""
+    places.filter('"type" = 1', 57)
+    tables.answers = [None] * 100
+    for turn in range(600):  # five minutes
+        if written:
+            with open(places.path, "ab") as file:
+                file.write(b"x")
+        assert _figures(told, places) == [("57", "")]
+        tables.now += .5
+    assert len(tables.read) == (6 if written else 2) and places.copies == 0
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_the_whole_of_a_filtered_table_counted_since_by_another_layer_is_said(told, places, tables, held):
+    """Another layer on the same table, without a filter, had its second try first: nothing is read again. ``held``:
+    GDAL holds the number of the table, which QGIS reads itself: the filtered layer had no total then."""
+    places.filter('"type" = 1', 57)
+    tables.answers = [None, tables.module._Held(300) if held else 280]
+    assert _figures(told, places) == [("57", "")]
+    tables.now += tables.retry
+    bare = Layer("places", 300, key="B", path=places.path)
+    total = "300" if held else "280"
+    assert _figures(told, bare, places) == [(total, ""), ("57", total)] and len(tables.read) == 2
+
+
+def test_the_whole_of_a_filtered_table_that_grew_is_counted_again(told, places, tables):
+    """More features kept than the table had: written since by another program, under the same filter."""
+    places.filter('"type" = 1', 57)
+    tables.answers = [50, 280]
+    assert _figures(told, places) == [("57", "")]
+    with open(places.path, "ab") as file:
+        file.write(b"x")
+    assert [_figures(told, places) for _turn in range(3)] == [[("57", "280")]] * 3 and len(tables.read) == 2
+
+
+def test_two_filtered_layers_of_one_table_both_say_its_total(told, places, tables):
+    other = Layer("places", 300, key="B", path=places.path)
+    for layer in (places, other):
+        layer.filter('"type" = 1', 57)
+    tables.answers = [None, 280]
+    assert _figures(told, places, other) == [("57", "")] * 2 and len(tables.read) == 1
+    tables.now += tables.retry
+    assert _figures(told, places, other) == [("57", "280")] * 2 and len(tables.read) == 2
+
+
+def _tables_of(tmp_path, count):
+    for index in range(count):
+        (tmp_path / f"t{index}.gpkg").write_bytes(b"")
+    return [Layer(f"t{index}", 300, key=f"T{index}", path=str(tmp_path / f"t{index}.gpkg")) for index in range(count)]
+
+
+@pytest.mark.parametrize("filtered", [False, True])
+def test_the_tables_that_failed_together_are_not_all_tried_again_in_one_turn(told, tables, tmp_path, filtered):
+    """Four tables of a cold disk cut by their budget at the same turn were due together a minute later: a second of the
+    interface at once (review of #185). One a second then, each of them all the same, while those counted are said.
+    ``filtered``: their totals, and another filter set meanwhile makes none of them sooner."""
+    layers = _tables_of(tmp_path, 4)
+    for layer in layers if filtered else ():
+        layer.filter('"type" = 1', 57)
+    tables.answers = [None] * 4 + [280] * 4
+
+    def known():
+        return sum(figures in (("280", ""), ("57", "280")) for figures in _figures(told, *layers))
+    assert known() == 0 and len(tables.read) == 4, "the first counts: once for a project"
+    tables.now += tables.retry
+    for layer in layers if filtered else ():
+        layer.filter('"type" = 2', 57)
+    for said in range(1, 5):
+        assert [known() for _turn in range(2)] == [said] * 2 and len(tables.read) == 4 + said
+        tables.now += tables.every
+    assert tables.read[4:] == ["t0.gpkg", "t1.gpkg", "t2.gpkg", "t3.gpkg"]
+
+
+def test_the_second_tries_that_take_no_time_are_made_in_one_turn(told, tables, tmp_path):
+    layers = _tables_of(tmp_path, 4)
+    tables.answers = [None] * 4 + [280] * 4
+    assert told.counted(layers) == []
+    tables.now += tables.retry
+    tables.step = 0.02  # warm
+    assert len(told.counted(layers)) == 4 and len(tables.read) == 8
+
+
+def test_a_file_that_is_no_geopackage_is_not_opened_again_when_it_gave_no_total(told, places, monkeypatch):
+    """A second layer opened on it is the only way to count it without its filter: once for a filter."""
+    asked = []
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.backends.source_refusal"), "unfiltered_copy",
+                        lambda layer: asked.append(1))
+    places.filter('"type" = 1', 57)
+    assert [_figures(told, places) for _turn in range(5)] == [[("57", "")]] * 5 and len(asked) == 1
+
+
 def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatch):
     """``featureCount()`` of a filtered GeoPackage can leave its filter out (930 for the 7 communes it keeps,
     adapters/qgis/feature_count.py): after a reading past its budget, what was counted for its file as it is, else no
@@ -863,7 +999,7 @@ def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatc
     clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
     counted = {}  # what the cache of the counts holds for the file as it is
 
-    def read(layer, budget=None):
+    def read(layer, budget=None, again=True):
         if not layer.subsetString():
             return layer.featureCount()
         clock.readings += 1

@@ -324,6 +324,47 @@ def main(work):
     if getattr(feature_count, "_buffered", None) is not None:
         population = holes.fields().indexOf("population")
         check("the filter for the edits is set", holes.setSubsetString('"population" <= 5000'))  # fids 1 to 50, 40 left
+        if getattr(feature_count, "count_table", None) is not None:
+            # « 40 of 130 000 », the total the band of the panels says of a filtered layer: counted in the file, left as
+            # it is. A second layer opened on it without the filter gave it before (follow-ups of #185)
+            from filter_mate.adapters.backends.source_refusal import unfiltered_copy
+            table = feature_count.table_of(holes)
+
+            def state():
+                return feature_count._cache_key(*table, "")
+            feature_count._CACHE.clear()
+            before = state()
+            started = time.perf_counter()
+            total = feature_count.count_table(table)
+            print(f"INFO the table of a filtered layer counted: {total} in {time.perf_counter() - started:.3f} s")
+            check("the total of a filtered layer: its table, its file left as it is",
+                  total == 130_000 and state() == before, (total, before, state()))
+            # What a second layer without the filter does to a file no layer was edited in: told, as QGIS may change it
+            fresh = make_gpkg(os.path.join(work, "fresh.gpkg"), "troncon", 500)
+            filtered = QgsVectorLayer(fresh + '|subset="population" <= 5000', "fresh", "ogr")
+            path = feature_count.table_of(filtered)[0]
+
+            def file_state():
+                with open(path, "rb") as file:
+                    return file.read(100), feature_count._cache_key(path, "", 0, "")
+            states = [file_state()]
+            counted = feature_count.count_table(feature_count.table_of(filtered))
+            states.append(file_state())
+            copy = unfiltered_copy(filtered)
+            states.append(file_state())
+            copied = copy.featureCount() if copy is not None else None
+            del copy
+            states.append(file_state())
+            check("the total of a layer opened with its filter: its table, its file left as it is",
+                  counted == copied == 500 and states[0] == states[1], (counted, copied, states[:2]))
+            print("INFO a second layer opened without the filter: the file changed while it is open: "
+                  f"{states[2] != states[1]} (its header: {states[2][0] != states[1][0]}), once it is closed: "
+                  f"{states[3] != states[1]} (its header: {states[3][0] != states[1][0]})")
+            held = big.subsetString()
+            check("the filter of the large table that GDAL counts is set", big.setSubsetString('"population" <= 5000'))
+            check("the total of a filtered layer whose number GDAL holds",
+                  feature_count.count_table(feature_count.table_of(big)) == 120_000)
+            big.setSubsetString(held)
 
         def told_and_shown():
             return exact_feature_count(holes), sum(1 for _feature in holes.getFeatures())

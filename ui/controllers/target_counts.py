@@ -63,7 +63,9 @@ class ShownCounts:
     """The features the layers show now, counted once for each filter a layer gets: a GeoPackage can answer the number
     of its whole table, and is then read (adapters/qgis/feature_count.py)."""
 
-    BUDGET = 1.0  # seconds of the interface one look at all the layers may take
+    # Seconds of the interface one look at all the layers may take. A whole table has a budget of its own: the last one
+    # counted may go over by ``feature_count.TABLE_BUDGET``, rather than wait for the next look without a number
+    BUDGET = 1.0
 
     def __init__(self) -> None:
         # {layer id: (its state, its number, when a number missing in that state is asked once more, or None)}
