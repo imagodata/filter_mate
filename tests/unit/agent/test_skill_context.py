@@ -119,7 +119,7 @@ def cloud_session():
 
 def test_with_filtermate_cloud_a_second_load_gives_the_instructions_again():
     """The service expands a skill only for a call it knows: an earlier load it does not know (a conversation resumed
-    after its 30 days) stays a bare reference, and "already loaded" would leave the model without the text."""
+    after its 30 days) says to load it again, and "already loaded" would leave the model without the text."""
     chat = cloud_session()
     first = load(chat)
     second = load(chat)

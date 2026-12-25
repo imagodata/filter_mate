@@ -577,9 +577,9 @@ class AgentSession:
             seen = {name: key for name, (_position, key) in loaded_skills(self._messages).items()}
             # FilterMate Cloud puts the text of a skill only where it knows the call of load_skill: one it served, or
             # the last one of the request. An earlier load it does not know (a conversation resumed after its 30 days,
-            # a record it could not write) stays a bare reference for the model, and a second load answered "already
-            # loaded" would never give the text back. Its provider asks for the instructions again; the service sends
-            # each text once a request (filtermate_cloud: agent_texts.compose).
+            # a record it could not write) tells the model to load the skill again, and "already loaded" would never
+            # give the text back. Its provider asks for the instructions again; the service sends each text once a
+            # request (filtermate_cloud: agent_texts.compose).
             repeats = bool(getattr(self._provider, "repeats_skills", False))
             ids = [call.call_id for call in calls]
             shortened = []
