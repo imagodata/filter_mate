@@ -776,3 +776,20 @@ def test_the_zoom_after_a_filter_names_the_layer_it_goes_to(world, chat):
     after = next(question for question in chat.panel.questions[-1] if question.header == "Filtering")
     zoom = next(option for option in after.options if option.label == "Zoom to what is kept")
     assert "source layer" in zoom.description and zoom.selected
+
+
+def test_what_is_new_is_a_list_with_the_sections_in_bold(world):
+    text = world.tour.whats_new()
+    assert text.count("<li ") == 6 and "<b>CONFIGURATION</b>" in text and "FilterMate Cloud account" in text
+    assert "<b>EXPORTING</b>" in text and "{" not in text
+
+
+def test_what_is_new_says_nothing_of_agent_when_it_is_turned_off(world):
+    text = world.tour.whats_new(agent=False)
+    assert text.count("<li ") == 4 and "AGENT" not in text and "Cloud" not in text
+
+
+def test_a_translation_of_what_is_new_cannot_write_tags(world, monkeypatch):
+    monkeypatch.setattr(world.tour, "_tr", lambda text: "a <i>b</i> & c")
+    text = world.tour.whats_new()
+    assert "<i>" not in text and "a &lt;i&gt;b&lt;/i&gt; &amp; c" in text
