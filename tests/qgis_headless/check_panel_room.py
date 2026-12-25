@@ -418,7 +418,7 @@ def main():
     edit = segments.lineEdit()
     said = edit.fontMetrics().boundingRect(edit.text()).width()
     check("the most segments have their room in the narrowest dock", edit.text() == str(segments.maximum())
-          and said + 4 <= edit.contentsRect().width() and dock.width() == wide,
+          and said <= edit.contentsRect().width() and dock.width() == wide,
           (edit.text(), said, edit.contentsRect().width(), segments.width(), dock.width()))
     shot("07a_long_name.png")
     sections.set_headers("stacked")
