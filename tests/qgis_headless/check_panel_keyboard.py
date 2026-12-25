@@ -164,6 +164,13 @@ def tabbed(first, inside, presses=120):
     return found, now
 
 
+def first_stop(widgets):
+    """Where Tab comes in: a card takes the keyboard from a click only."""
+    from filter_mate.ui.widgets import tab_chain
+    return next(stop for widget in widgets for stop in tab_chain.stops(widget)
+                if stop.isVisible() and int(stop.focusPolicy()) & int(Qt.FocusPolicy.TabFocus))
+
+
 def said(widget):
     return f"{type(widget).__name__} {widget.objectName()} « {widget.accessibleName()} »"
 
@@ -185,8 +192,18 @@ def arrow_of(card):
     return next(button for button in card.findChildren(QToolButton) if button.objectName() == "collapseButton")
 
 
+def in_view(widget):
+    """Scroll what holds ``widget`` until it shows, as Tab does."""
+    parent = widget.parentWidget()
+    while parent is not None and not widget.isWindow():
+        if isinstance(parent, QScrollArea):
+            parent.ensureWidgetVisible(widget)
+        parent = None if parent.isWindow() else parent.parentWidget()
+
+
 def frame_of(widget, reason):
     """How many pixels of ``widget`` differ with the keyboard on it, given for ``reason``; -1: its size does."""
+    in_view(widget)
     now = QApplication.focusWidget()
     if now is not None:
         now.clearFocus()
@@ -278,7 +295,7 @@ def main():
         when = f"{layout}, turn {turn}"
         titles = [row["title"] for row in tab().widgets()]
         require(f"{when}: the panel shows its widgets in the order asked", titles == order, titles)
-        start_at = next(stop for title in titles for stop in tab_chain.stops(holder(title)))
+        start_at = first_stop(holder(title) for title in titles)
         found, out = tabbed(start_at, tab().isAncestorOf)
         print(when, [said(stop) for stop in found], "then", out and said(out), flush=True)
         gone = [title_of(stop, tab()) for stop in found]
@@ -369,9 +386,9 @@ def main():
         f"{name}\t{value}" for name, value in table.rows), copied)
 
     # --- a click frames nothing -----------------------------------------------------------------------------
-    ticks = [button for button in control("Types").field.popup.buttons] if control("Types").field else []
-    check("the types are in a field", bool(ticks), control("Types"))
     field = control("Types").field
+    require("the types are in a field", field is not None, control("Types"))  # an empty combo box is false
+    ticks = list(field.popup.buttons)
     field.showPopup()
     settle(300)
     popup = QApplication.activePopupWidget()
@@ -549,7 +566,7 @@ def main():
     window.layout_buttons["columns"].click()
     rest(1200)
     shown = tab()
-    start_at = next(stop for row in shown.widgets() for stop in tab_chain.stops(shown._views[row["id"]][3]))
+    start_at = first_stop(shown._views[row["id"]][3] for row in shown.widgets())
     found, out = tabbed(start_at, shown.isAncestorOf)
     gone = [title_of(stop, shown) for stop in found]
     visits = [title for index, title in enumerate(gone) if title and (not index or gone[index - 1] != title)]
