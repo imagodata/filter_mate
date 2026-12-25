@@ -708,9 +708,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         # 2026-12-16: the number boxes too. A QgsSpinBox listens to its own valueChanged: the handler was taken for
         # connected and never was, and a distance or a number of segments was saved by Filter only, so it was lost when
         # the layer changed before.
+        # 2026-12-25: a distance by expression too (« changed » of its button): the cards of FILTERING listen to it.
         tracked = (not is_ltv and signal_name == 'toggled'
                    and any(widget is button for button in self.__dict__.get('_conditional_state_buttons', ())))
-        tracked = tracked or signal_name == 'valueChanged'
+        tracked = tracked or signal_name in ('valueChanged', 'changed')
 
         # Get current state
         if is_ltv:

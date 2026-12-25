@@ -23,7 +23,8 @@ import time
 import traceback
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsRasterLayer, QgsVectorFileWriter, QgsVectorLayer,
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsProperty, QgsRasterLayer, QgsVectorFileWriter,
+    QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
@@ -646,6 +647,26 @@ def steps(dock, layers, click, shot, view):
     settle(1200)
     check("and it comes back", (ends.currentIndex(), segments.value(), spin.value()) == (2, 9, 90),
           (ends.currentIndex(), segments.value(), spin.value()))
+    # a distance by expression too: the cards listen to its button, as the dock does (2026-12-25)
+    by_expression = dock.mPropertyOverrideButton_filtering_buffer_value_property
+    by_expression.setToProperty(QgsProperty.fromExpression('"id" * 10'))
+    settle(900)
+    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
+    check("a distance by expression is written for its layer", (kept["buffer_value_property"],
+          kept["buffer_value_expression"]) == (True, '"id" * 10') and not spin.isEnabled(), kept)
+    qgis.utils.iface.setActiveLayer(places)
+    settle(1200)
+    check("another layer has none", not by_expression.isActive() and not dock.PROJECT_LAYERS[places.id()]["filtering"]
+          ["buffer_value_property"], by_expression.toProperty().asExpression())
+    qgis.utils.iface.setActiveLayer(quarters)
+    settle(1200)
+    check("and the expression comes back", by_expression.isActive()
+          and by_expression.toProperty().asExpression() == '"id" * 10', by_expression.toProperty().asExpression())
+    by_expression.setToProperty(QgsProperty())
+    settle(900)
+    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
+    check("taken off, the distance typed is that of the layer again", (kept["buffer_value_property"],
+          kept["buffer_value_expression"], spin.value(), spin.isEnabled()) == (False, "", 90, True), kept)
     # a distance typed: one write by digit, which must not be felt
     start = time.monotonic()
     for value in range(100, 120):
