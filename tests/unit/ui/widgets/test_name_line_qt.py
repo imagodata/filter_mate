@@ -368,14 +368,20 @@ def test_a_name_written_leftwards_starts_at_the_right(source):
     combo, line, _other = source
     combo.addItem("أحياء المدينة، حدود مرسومة عام 2024 ثم مصححة بعد زيارة الموقع")
     combo.setCurrentIndex(3)
-    settled()
     edit = combo.lineEdit()
+    for width in range(200, 240):  # until what is cut leaves a gap: from the left, it would be seen
+        combo.resize(width, 28)
+        settled()
+        if line._room().width() - edit.fontMetrics().horizontalAdvance(line.shown()) >= 5:
+            break
+    else:
+        pytest.fail("no width leaves a gap")
     assert line.shown().endswith("…") and writer(edit) == "ours"
     image = edit.grab().toImage()
     paper = image.pixelColor(image.width() - 1, 0).lightness()
     inked = [x for x in range(image.width()) for y in range(image.height())
              if paper - image.pixelColor(x, y).lightness() > 60]
-    assert image.width() - 12 < max(inked) < image.width()
+    assert image.width() - name_line.MARGIN - 3 <= max(inked) < image.width()
 
 
 def test_a_window_from_right_to_left_does_not_move_the_cut_of_a_name(source):
