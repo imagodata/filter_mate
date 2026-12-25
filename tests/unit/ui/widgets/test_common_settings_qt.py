@@ -210,3 +210,27 @@ def test_the_search_finds_the_word_and_the_key(tree, monkeypatch):
     assert not tree._match_label.isHidden()
     tree.set_search_text("")
     assert tree._match_label.isHidden()
+
+
+def test_a_screen_reader_says_what_the_tree_shows(tree, monkeypatch):
+    """25/12/2026: the row drawn « Langue » was read « LANGUAGE »."""
+    said = {"LANGUAGE": "Langue", "Settings": "Réglages"}
+    monkeypatch.setattr(labels, "words", lambda: said)
+    tree.model.init(json.loads(json.dumps(DEFAULT)), editable_values=True)
+    role, found = Qt.ItemDataRole.AccessibleTextRole, []
+
+    def read(parent, depth):
+        for row in range(tree.model.rowCount(parent)):
+            index = tree.model.index(row, 0, parent)
+            key, spoken = index.data(), index.data(role)
+            assert (spoken or key) == labels.shown(index)
+            if spoken:
+                found.append((key, spoken))
+            read(index, depth + 1)
+
+    read(QtCore.QModelIndex(), 1)
+    assert set(found) == set(said.items())
+    written = tree.model.serialize()  # the keys, as without another word
+    monkeypatch.setattr(labels, "words", dict)
+    tree.model.init(json.loads(json.dumps(DEFAULT)), editable_values=True)
+    assert written == tree.model.serialize() and "DOCKWIDGET" in written["APP"]
