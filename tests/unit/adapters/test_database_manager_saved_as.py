@@ -358,10 +358,17 @@ def test_a_copy_made_before_of_a_copy_is_one_of_the_first_file(computer, qgis):
     ("/work/a.qgz", "save /work/a.qgz"),
     ("/work/a.qgz", "save /tmp/aside.qgz", "save /work/a.qgz"),  # written aside, named back
     ("/work/a.qgz", "save /work/b.qgz", "/work/a.qgz"),  # read again since
+    ("/work/a.qgz", "new", "save /work/b.qgz"),  # another project, new, saved for the first time
     ("", "save /work/a.qgz")))  # saved for the first time
 def test_a_project_that_is_no_copy_opens_as_it_is(qgis, steps):
     for step in steps:
-        qgis.saves(step[5:]) if step.startswith("save ") else qgis.reads(step)
+        if step == "new":  # QGIS says nothing else of a new project
+            qgis.path = ""
+            qgis.cleared.emit()
+        elif step.startswith("save "):
+            qgis.saves(step[5:])
+        else:
+            qgis.reads(step)
     assert qgis.watch.stop() is None
     assert [len(signal.slots) for signal in (qgis.cleared, qgis.readProject, qgis.projectSaved)] == [0, 0, 0]
     assert qgis.watch.stop() is None  # asked again: nothing to let go

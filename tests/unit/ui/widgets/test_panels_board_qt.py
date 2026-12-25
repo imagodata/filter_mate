@@ -1336,7 +1336,7 @@ def test_a_narrow_page_is_told_where_its_tiles_stand_in_as_many_columns(boarded,
 
 
 def test_tiles_end_at_the_same_pixel_and_what_they_hold_is_as_wide_in_every_column(boarded):
-    window, board, seen = boarded.window, boarded.board, set()
+    window, board, seen, own = boarded.window, boarded.board, set(), {}
     for more in range(13):
         window.resize(1300 + more, 700)
         _flush()
@@ -1349,8 +1349,12 @@ def test_tiles_end_at_the_same_pixel_and_what_they_hold_is_as_wide_in_every_colu
             seen.add(spare)
             margins = frame.layout().contentsMargins()
             wide.setdefault((cell[2], frame.figure), set()).add(frame.width() - margins.left() - margins.right())
+            own.setdefault(name, set()).add((spare, margins.right() - spare))
         assert all(len(widths) == 1 for widths in wide.values()), (more, wide)
     assert seen == {0, 1}
+    # Its margin has the pixel more while it is spare, and gives it back
+    assert any(len(found) == 2 for found in own.values()), own
+    assert all(len({margin for _spare, margin in found}) == 1 for found in own.values()), own
 
 
 def test_a_chart_read_after_the_page_followed_its_panels_is_shown_whole(boarded):

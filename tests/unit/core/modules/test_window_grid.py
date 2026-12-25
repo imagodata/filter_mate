@@ -1061,6 +1061,21 @@ def test_a_tile_does_change_column_for_more_than_a_few_rows():
     assert not moved[0] and moved[-1] and moved == sorted(moved)
 
 
+@pytest.mark.parametrize("columns, held, name, high, moves", [
+    # The last tile would stand five rows under the hole it can fill now, on a page hardly higher
+    (grid.HALF, [("p.a", "range", 13), ("p.b", "values", 12), ("p.c", "range", 15), ("p.d", "summary", 6)],
+     "p.b", 8, "p.d"),
+    # Each tile a few rows lower at the most, the page seven rows higher
+    (grid.COLUMNS, [("p.a", "pick", 12), ("p.b", "summary", 14), ("p.c", "pick", 5), ("p.d", "range", 7)],
+     "p.c", 8, "p.b"),
+    (grid.HALF, [("p.a", "pick", 12), ("p.b", "summary", 14), ("p.c", "pick", 5), ("p.d", "range", 7)],
+     "p.c", 8, "p.b")])
+def test_no_column_is_kept_at_the_cost_of_a_hole_or_of_a_higher_page(columns, held, name, high, moves):
+    rows, sizes = _sized(held)
+    first, again, anew = _twice([("p", rows)], sizes, {**sizes, name: (sizes[name][0], high)}, columns)
+    assert again == anew and again[moves][0] != first[moves][0]
+
+
 def test_another_page_is_laid_out_anew():
     rows, sizes = _sized([("p.a", "values", 9), ("p.b", "chart", 6), ("p.c", "chart", 6)])
     stood = grid.arranged([("p", rows)], sizes=sizes)

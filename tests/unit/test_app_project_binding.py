@@ -466,6 +466,16 @@ class TestSavedBeforeFilterMateIsOpened:
         app.follow()
         assert len(app.order) == 3
 
+    def test_it_follows_before_the_project_is_bound(self):
+        order, manager = [], MagicMock()
+        manager.initialize_database.side_effect = lambda config_data, **_: (False, order.append("bound"))
+        app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, CONFIG_DATA={"APP": {}},
+                              _follow_saved_before=lambda: order.append("followed"))
+        app.PROJECT.absoluteFilePath.return_value = "/work/b.qgz"
+        _method("init_filterMate_db", os=os, ENV_VARS={"CONFIG_JSON_PATH": "x"},
+                _get_option_value=lambda _value, default: default)(app)
+        assert order == ["followed", "bound"]
+
     def test_a_first_file_never_opened_with_filtermate_gives_nothing(self, monkeypatch):
         app = self._app(monkeypatch, copied=False)
         app.follow()
