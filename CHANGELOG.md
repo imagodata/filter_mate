@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT: the questions, their layers and the steps of the thread name a layer by its name when the model passed its id,
+  also once the layer is removed or renamed. Two layers of one name are told apart by their group, or by the end of
+  their id.
+- History of the project: a filter by another layer reads « Filter on Parcels by Relief », in the language of QGIS,
+  instead of « cross filter from Relief »; a filter by a drawn area, « Filter on Parcels by an area ».
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
   the payment. The account and its usage say so, instead of a small quota that looks almost used up.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a

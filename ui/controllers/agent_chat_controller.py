@@ -131,7 +131,7 @@ from ...filtermate_api.accessors.qgis import QGISFilterMateAccessor
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts
 from . import agent_skill_names
-from ...adapters.agent import card_facts
+from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
 from .agent_look import LookTurn
@@ -160,6 +160,7 @@ ADD_FOUND_NOTE = ("add_layer adds a file this connector finds, by its https URL 
                   "kind raster), when the user enabled an open data platform; the user confirms.")
 FIXED_IN_SETTINGS = (ERROR_AUTH, ERROR_QUOTA)
 MAX_DETAIL_CHARS = 200
+STEP_CHARS = 120  # a step of a turn in one line (the history, a recipe)
 # The Test button of the provider tab: one short request, then the list of the models.
 PROVIDER_TEST_ASK = "Reply with OK."
 PROVIDER_TEST_TOKENS = 16
@@ -1195,7 +1196,7 @@ class AgentChatController(QObject):
 
     def describe_call(self, call: ToolCallPart) -> str:
         """A step of a turn, in the words of the thread, on one line."""
-        return one_line(self._describe(call), 120)
+        return one_line(self._describe(call), STEP_CHARS)
 
     def _on_undo_to_step(self, step: int) -> None:
         """Back to before a step of the last turn: a step of the history of its own, that Undo takes back."""
@@ -3589,7 +3590,8 @@ class AgentChatController(QObject):
                     logger.exception("Recipe undo point failed")
                     stop = _tr("The undo point could not be made, so step {} was not run.").format(number)
                     break
-                self.panel.add_step(self._describe(call))
+                label, names = self._describe(call), self._layer_names(call)  # said before a layer it names goes
+                self.panel.add_step(label)
                 before = tuple(self._project_layers())
                 self._set_activity(self._tool_activity(call))
                 result = executor.execute(call)
@@ -3604,7 +3606,7 @@ class AgentChatController(QObject):
                         made = made_layers(before, self._project_layers(),
                                            result.content if call.name == "run_algorithm" else "")
                     if strict_mode:
-                        proposal_calls.append((call.name, dict(call.arguments), False, self._describe(call), made))
+                        proposal_calls.append((call.name, dict(call.arguments), False, label, made))
                         proposal_outputs.extend((number, layer.get("output"), layer["name"]) for layer in made)
                 if not result.is_error and step.get("made"):
                     pairs = pair_made(step["made"], made)
@@ -3622,7 +3624,7 @@ class AgentChatController(QObject):
                     made_names[renamed] = number
                     new_names[renamed] = call.arguments["layer"]
                 self.panel.finish_steps(not result.is_error)
-                self._log_action(call, result, self._describe(call))
+                self._log_action(call, result, label, strong=names)
                 if result.is_error:
                     # A layer the step names by a name or an id the project no longer has (renamed, added again): the
                     # tool only says "Layer not found", the run says which one.
@@ -4768,27 +4770,16 @@ class AgentChatController(QObject):
             self._answer = []
 
     @staticmethod
-    def _shown_layer(reference) -> str:
-        """The name of the layer a call names. The model often names a layer by its id: the card shows its name
-        (2026-11-22: "Style of Relief__MNS_Copernicus__ada11928_5545_..." beside "Style of Milieux naturels")."""
-        text = str(reference or "")
-        try:
-            layer = QgsProject.instance().mapLayer(text) if text else None
-        except RuntimeError:
-            layer = None
-        return layer.name() if layer is not None and layer.name() else text
-
-    @staticmethod
     def _layer_names(call: ToolCallPart) -> Tuple[str, ...]:
-        """The layers a call is about, as its card names them (in bold)."""
-        args = call.arguments if isinstance(call.arguments, dict) else {}
+        """The layers a call is about, as its card names them (in bold): by their name, the model often names a layer by its
+        id (2026-11-22: "Style of Relief__MNS_Copernicus__ada11928_5545_..." beside "Style of Milieux naturels")."""
+        args = layer_names.named(call.arguments, call.name)
         names = [args.get(key) for key in ("layer", "layer_name", "source_layer")]
         for key in ("target_layers", "layers"):
             values = args.get(key)
             for value in values if isinstance(values, list) else ():
                 names.append(value.get("layer") if isinstance(value, dict) else value)  # set_layer_options
-        return tuple(dict.fromkeys(AgentChatController._shown_layer(name) for name in names
-                                   if isinstance(name, str) and name.strip()))
+        return tuple(dict.fromkeys(name for name in names if isinstance(name, str) and name.strip()))
 
     @staticmethod
     def _names(values) -> str:
@@ -4796,7 +4787,7 @@ class AgentChatController(QObject):
 
     def _describe(self, call: ToolCallPart) -> str:
         """What the tool does, in the words of the user."""
-        args = call.arguments
+        args = layer_names.named(call.arguments, call.name)
         if call.name in self._connector_labels:
             return self._connector_labels[call.name]
         gate = connector_gate(call)
@@ -4807,7 +4798,7 @@ class AgentChatController(QObject):
             fallback = args["fallback"]
             return _tr("Searching {} for {} with fallback to {}").format(
                 args.get("platform", "datagouv"), one_line(args.get("query", ""), 100), fallback.get("platform", ""))
-        layer = self._shown_layer(args.get("layer") or args.get("layer_name") or "")
+        layer = str(args.get("layer") or args.get("layer_name") or "")
         return {
             "list_layers": lambda: _tr("Reading the layers"),
             "describe_layer": lambda: _tr("Reading the fields of {}").format(layer),
@@ -5037,9 +5028,18 @@ class AgentChatController(QObject):
             return
         self._set_activity(self._tool_activity(call))
         # The step number of this turn (S5, P6): long turns read as progress, not as a stall.
-        step = _tr("Step {} · {}…").format(len(self._request_calls) + 1, self._describe(call))
-        self.panel.set_status(step)
-        self.panel.add_step(self._describe(call))
+        label = self._describe(call)
+        self._told = (call.call_id, label, self._layer_names(call))
+        self.panel.set_status(_tr("Step {} · {}…").format(len(self._request_calls) + 1, label))
+        self.panel.add_step(label)
+
+    def _words_of(self, call: ToolCallPart) -> Tuple[str, Tuple[str, ...]]:
+        """What the thread writes of a call that ran, and the layers it names: as they were said when it began. A layer
+        the call removed has no name left in the project, one it renamed has another."""
+        call_id, label, names = getattr(self, "_told", None) or ("", "", ())
+        if label and call_id == getattr(call, "call_id", None):
+            return label, names
+        return self._describe(call), self._layer_names(call)
 
     def on_tool_end(self, call: ToolCallPart, result: ToolResultPart) -> None:
         if self._abandoned:  # a tool of a conversation left, ending: its card belongs to no thread now
@@ -5047,7 +5047,8 @@ class AgentChatController(QObject):
         if result.is_error:
             logger.info("Agent tool %s refused: %s", call.name, result.content[:300])
         self.panel.finish_steps(not result.is_error)
-        self._log_action(call, result, self._describe(call))
+        label, names = self._words_of(call)
+        self._log_action(call, result, label, strong=names)
         if call.name == "processing_history" and not result.is_error and (call.arguments.get("layer") or call.arguments.get("run_id")):
             from .agent_processing import show_history
             self._flush_answer()
@@ -5060,7 +5061,7 @@ class AgentChatController(QObject):
         arguments = call.arguments
         if call.name == "zoom_to" and getattr(self, "_zoom_arguments", None) is not None:
             arguments, self._zoom_arguments = self._zoom_arguments, None  # with the CRS its extent was asked in
-        self._request_calls.append((call.name, arguments, result.is_error, self.describe_call(call), made))
+        self._request_calls.append((call.name, arguments, result.is_error, one_line(label, STEP_CHARS), made))
         if made and not getattr(self, '_copy_offered', True):
             self._offer_local_copy(load_settings())  # a web service layer the agent added: copied in this turn
         self.panel.set_status(_tr("Thinking…"))
@@ -5418,8 +5419,9 @@ class AgentChatController(QObject):
             return
         self.panel.add_note(_tr("Chart put in the layout {}").format(layout_name))
 
-    def _log_action(self, call: ToolCallPart, result: ToolResultPart, label: str, keep: bool = True) -> None:
-        """What changes something, or leaves the machine, stays in the thread."""
+    def _log_action(self, call: ToolCallPart, result: ToolResultPart, label: str, keep: bool = True,
+                    strong: Optional[Tuple[str, ...]] = None) -> None:
+        """What changes something, or leaves the machine, stays in the thread. ``strong``: the layers ``label`` names."""
         spec = self._tools.get(call.name)
         if call.name == UNDO_AGENT_STEP:  # not a change to undo again: a note says what came back
             if not result.is_error:
@@ -5466,7 +5468,7 @@ class AgentChatController(QObject):
             if not result.is_error and call.name in ("add_layer", "add_service_layer") and call.arguments.get("fallback_from"):
                 detail = self._replacement_result_detail(result, detail if call.name == "add_service_layer" else "") or detail
             count = self._kept_count(result)
-            strong = self._layer_names(call)
+            strong = self._layer_names(call) if strong is None else strong
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
             self._follow_card(card, call)
             if keep:
@@ -5487,16 +5489,23 @@ class AgentChatController(QObject):
     def label_of(self, call: ToolCallPart, client: str) -> str:
         return one_line(labelled(client, self._describe(call)))
 
-    def journal(self, call: ToolCallPart, result: ToolResultPart, client: str) -> None:
-        """A line in the thread, without cutting an answer being written."""
+    def said_of(self, call: ToolCallPart, client: str) -> Tuple[str, Tuple[str, ...]]:
+        """The line of a call of another application, and the layers it names: read before it runs, as the project may not
+        have them any more after."""
+        return self.label_of(call, client), self._layer_names(call)
+
+    def journal(self, call: ToolCallPart, result: ToolResultPart, client: str,
+                said: Optional[Tuple[str, Tuple[str, ...]]] = None) -> None:
+        """A line in the thread, without cutting an answer being written. ``said``: what ``said_of`` read before it ran."""
+        label, names = said or self.said_of(call, client)
         if self.chat_busy():
-            self._journal_later.append((call, result, client))
+            self._journal_later.append((call, result, client, (label, names)))
             return
         spec = self._tools.get(call.name)
         if spec is not None and not spec.read_only:
             self.panel.begin_step()  # a change of another application is a step of the history on its own
         # No project key: one is closing or opening, and a line kept now would replace what is stored for it.
-        self._log_action(call, result, self.label_of(call, client), keep=bool(self._transcript_key))
+        self._log_action(call, result, label, keep=bool(self._transcript_key), strong=names)
         self._save_transcript()
 
     def _flush_journal(self) -> None:
@@ -5530,8 +5539,13 @@ class AgentChatController(QObject):
         """What "Yes for this conversation" covers for ``call``, in a sentence; "" without a call."""
         if call is None:
             return ""
-        return card_texts.scope_line(card_texts.scope_of(
-            grant_key(call.name, call.arguments), call.name, self._connector_labels.get(call.name, "")))
+        return card_texts.scope_line(self._reach(grant_key(call.name, call.arguments), call))
+
+    def _reach(self, key: str, call) -> str:
+        """What a yes kept under ``key`` covers; the layer of ``delete_features@<layer>`` by its name."""
+        tool, _, layer = key.partition("@")
+        shown = f"{tool}@{layer_names.taken(layer)}" if tool == "delete_features" and layer else key
+        return card_texts.scope_of(shown, call.name, self._connector_labels.get(call.name, ""))
 
     @contextmanager
     def _permission_wait(self, stop, dismiss=None):
@@ -5685,7 +5699,7 @@ class AgentChatController(QObject):
                 told.add("filter_source")
         if combined:
             parts.append(combined)
-        rest = dict(arguments)
+        rest = layer_names.named(arguments, call.name)
         if "source_layer" in rest:  # first of what is left: the area of the filter, never past the end of the line
             rest = {"source_layer": rest.pop("source_layer"), **rest}
         parts.extend(named_arguments(rest, told, _tr("Yes"), _tr("No")))
@@ -5728,7 +5742,7 @@ class AgentChatController(QObject):
             return " · ".join(str(call.arguments[key]) for key in keys if call.arguments.get(key) not in (None, ""))
         if call.name != "run_algorithm":
             return ""
-        values = call.arguments.get("parameters") if isinstance(call.arguments, dict) else None
+        values = layer_names.named(call.arguments, call.name).get("parameters")
         if not isinstance(values, dict):
             return ""
         return ", ".join(f"{name}={json.dumps(value, ensure_ascii=False, default=str)}" for name, value in values.items())
@@ -5985,7 +5999,7 @@ class AgentChatController(QObject):
         from ...adapters.public_api.operations import resolve_layer
         name = str(arguments.get("layer", ""))
         found = resolve_layer(name)
-        shown = one_line(found.name() if found is not None else name, 100)
+        shown = one_line(layer_names.told_apart(found) if found is not None else name, 100)
         if arguments.get("action") == "back":
             return _tr("The agent wants the layer {} to read its web service again (its local copy stays on disk). "
                        "Do you agree?").format(shown)
@@ -6011,14 +6025,15 @@ class AgentChatController(QObject):
     @staticmethod
     def _confirm_layers(call: ToolCallPart) -> List[str]:
         """The layers a call would change, as the user knows them (at most a few, for the chips of its card)."""
-        arguments = call.arguments if isinstance(call.arguments, dict) else {}
+        arguments = layer_names.named(call.arguments, call.name)
         names: List[str] = []
         for key in ("layer", "layer_name", "layers", "target_layers", "parent_layer", "child_layer"):
             value = arguments.get(key)
             if isinstance(value, str) and value.strip():
                 names.append(value.strip())
-            elif isinstance(value, (list, tuple)):
-                names.extend(str(item).strip() for item in value if str(item).strip())
+            elif isinstance(value, (list, tuple)):  # set_layer_options: objects that name their layer
+                items = [item.get("layer") if isinstance(item, dict) else item for item in value]
+                names.extend(str(item).strip() for item in items if str(item or "").strip())
         seen = list(dict.fromkeys(names))
         return seen[:5] + ([f"+{len(seen) - 5}"] if len(seen) > 5 else [])
 
@@ -6052,12 +6067,10 @@ class AgentChatController(QObject):
         spec = self._tools.get(call.name) if call is not None and getattr(self, "_tools", None) else None
         if spec is None:
             return []
-        label = self._connector_labels.get(call.name, "")
         options = []
         for key in self._policy.answers_offered(spec, call.arguments):
-            reach = card_texts.scope_of(grant_key(call.name, call.arguments), call.name, label)
-            if key == ANSWER_ALWAYS:
-                reach = card_texts.scope_of(standing_key(call.name, call.arguments), call.name, label)
+            kept = standing_key if key == ANSWER_ALWAYS else grant_key
+            reach = self._reach(kept(call.name, call.arguments), call)
             options.append({"key": key, "title": card_texts.option_title(key),
                             "note": card_texts.option_note(key, reach, call.name in KEY_BOUND_TOOLS)})
         return options
@@ -6273,7 +6286,8 @@ class AgentChatController(QObject):
         return one_line(" · ".join(part for part in (request_scope, *lines) if part), 5 * MAX_DETAIL_CHARS)
 
     def _confirm_text_of(self, call: ToolCallPart) -> str:
-        names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
+        said = layer_names.named(call.arguments, call.name)
+        names = [one_line(layer, 100) for layer in (said.get("layers") or [])]
         layers = "\n".join(names[:MAX_LISTED]) + (f"\n(+{len(names) - MAX_LISTED})" if len(names) > MAX_LISTED else "")
         if call.name in self._connector_labels:
             text = _tr("The agent wants to run this action on an external connector:\n{}\n{}\n\nDo you agree?").format(
@@ -6335,7 +6349,7 @@ class AgentChatController(QObject):
                 chosen = (chosen + " " if chosen else "") + _tr("(selected features)")
             text = _tr("The agent wants to delete features of this layer:\n{}\n{}\n\nThey stay in the edit buffer "
                        "until you save the layer edits, and undoing the turn brings them back. Do you agree?").format(
-                one_line(str(call.arguments.get("layer", "")), 100), one_line(chosen, 300))
+                one_line(str(said.get("layer", "")), 100), one_line(chosen, 300))
             matching = card_facts.matching_count(call.arguments)
             if matching is not None:
                 text = text.replace("\n\n", "\n" + card_texts.matching_features(matching) + "\n\n", 1)

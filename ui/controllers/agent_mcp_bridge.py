@@ -123,10 +123,18 @@ class AgentMcpBridge:
     def _respond(self, head: RequestHead, body: bytes) -> HttpResponse:
         return self._protocol.handle(head, body)
 
-    def _journal(self, call: ToolCallPart, result: ToolResultPart, client: str) -> None:
+    def _said(self, call: ToolCallPart, client: str):
+        """The line of a change and the layers it names, read before one of them goes; None: read when it is written."""
+        try:
+            return self._host.said_of(call, client)
+        except Exception:
+            logger.exception("MCP call could not be described")
+            return None
+
+    def _journal(self, call: ToolCallPart, result: ToolResultPart, client: str, said=None) -> None:
         """What the panel does with a call must not change what the client is told."""
         try:
-            self._host.journal(call, result, client)
+            self._host.journal(call, result, client, said)
         except Exception:
             logger.exception("MCP call could not be shown")
 
@@ -202,8 +210,9 @@ class AgentMcpBridge:
             if refusal is not None:
                 self._journal(call, refusal, client)
                 return refusal
+        said = None if tool.read_only else self._said(call, client)
         result = self._executor.execute(call) if tool.read_only else self._change(call, client)
-        self._journal(call, result, client)
+        self._journal(call, result, client, said)
         return result
 
     _change_checkpoint = None  # the undo point of the change being made, None between two

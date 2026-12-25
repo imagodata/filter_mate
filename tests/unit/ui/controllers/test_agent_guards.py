@@ -188,7 +188,13 @@ class _Host:
         self.asked.append(call.name)
         return self.answer
 
-    def journal(self, call, result, client):
+    def label_of(self, call, client):
+        return f"{client}: {call.name}"
+
+    def said_of(self, call, client):
+        return self.label_of(call, client), ()
+
+    def journal(self, call, result, client, said=None):
         pass
 
 
