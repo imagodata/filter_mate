@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- FilterMate Cloud: a paused subscription (time offered that ended without a card) reads « Check your payment in the
+  billing portal », where the settings and the welcome of AGENT said that new subscriptions were closed. A subscription
+  cancelled during time offered gives the date that time ends, no longer the end of the month under way.
 - FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
   loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
   writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
