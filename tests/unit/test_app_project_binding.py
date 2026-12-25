@@ -447,7 +447,7 @@ class TestSavedBeforeFilterMateIsOpened:
             ("database", *a)) or copied)
         question = SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a)))
         app = SimpleNamespace(
-            _database_manager=manager, saved_before=(self.A, self.B), _saved_file=None, order=order,
+            _database_manager=manager, saved_before=(self.A, self.B, 7.5), _saved_file=None, order=order,
             PROJECT=SimpleNamespace(error=lambda: error), _layer_settings_question_service=lambda: question,
             favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
         path = SimpleNamespace(exists=lambda file: file in on_disk)
@@ -460,7 +460,7 @@ class TestSavedBeforeFilterMateIsOpened:
     def test_the_copy_has_what_is_kept_of_the_first_file_once(self, monkeypatch):
         app = self._app(monkeypatch)
         app.follow()
-        assert app.order == [("database", self.A, self.B, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
+        assert app.order == [("database", self.A, self.B, 7.5, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
                              ("splitter", self.A, self.B)]
         assert app.saved_before is None and app._saved_file is None  # the app follows what is saved from now on
         app.follow()

@@ -135,6 +135,15 @@ def _favorite_tables(cursor) -> set:
     return {row[0] for row in cursor.fetchall()}
 
 
+def _favorite_ids(text: Any) -> list:
+    """The ids of a row of fm_favorites_project_files; none of a row that cannot be read."""
+    try:
+        ids = json.loads(text or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [one for one in ids if isinstance(one, str)] if isinstance(ids, list) else []
+
+
 def delete_projects(cursor, project_ids, with_favorites: bool = False) -> None:
     """Delete the rows of ``project_ids``: the settings of their layers, the history of their filters, the favorite ids
     their file had, the projects themselves; their favorites too when asked (the purge never has any to delete)."""
@@ -523,10 +532,14 @@ class DatabaseManager:
         logger.info(f"✓ Project saved as another file: UUID={copied[:8]}... (was {bound[:8]}...)")
         return "copied"
 
-    def follow_saved_before(self, first: ProjectFile, saved: ProjectFile, favorite_ids=()) -> bool:
+    def follow_saved_before(self, first: ProjectFile, saved: ProjectFile, since: float = 0, favorite_ids=()) -> bool:
         """« Save as » made before FilterMate was opened (SavedBeforeOpening): ``saved`` has the row it would have had
         with FilterMate open, a copy of that of ``first`` as it was kept (``follow_saved_file``). Before the project is
         bound: ``initialize_database`` finds that row.
+
+        Args:
+            since: When it was saved there: what FilterMate kept of ``saved`` later is of the copy itself, opened in
+                another window of QGIS, and stays.
 
         Returns:
             bool: False when nothing was copied: ``first`` was never opened with FilterMate, or a project is bound.
@@ -540,12 +553,18 @@ class DatabaseManager:
             try:
                 row = conn.execute("SELECT project_id, project_settings FROM fm_projects WHERE project_name = ? "
                                    "AND project_path = ? LIMIT 1", first.identity).fetchone()
+                later = "datetime(_updated_at) > datetime(?, 'unixepoch')"
+                if row and conn.execute(
+                        "SELECT 1 FROM fm_projects WHERE project_name = ? AND project_path = ? AND ("  # nosec B608
+                        f"{later} OR project_id IN (SELECT fk_project FROM fm_project_layers_properties WHERE {later}))",
+                        (*saved.identity, int(since), int(since))).fetchone():
+                    return False
                 if row and "fm_favorites_project_files" in _favorite_tables(conn.cursor()):
                     # Those the first file had when it was last seen here: one it has no more was removed on another
                     # computer, and goes from the copy too (project_favorites.reconcile)
                     had = conn.execute("SELECT file_ids FROM fm_favorites_project_files WHERE project_uuid = ?",
                                        (row[0],)).fetchone()
-                    favorite_ids = {*favorite_ids, *(json.loads(had[0] or "[]") if had else ())}
+                    favorite_ids = {*favorite_ids, *(_favorite_ids(had[0]) if had else ())}
             finally:
                 conn.close()
             settings = json.loads(row[1].replace("''", "'")) if row else None  # as _load_or_create_project reads it

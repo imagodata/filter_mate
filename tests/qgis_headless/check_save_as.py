@@ -230,7 +230,7 @@ def saved_before_opening(first, before, of_first, quarters):
     project.setFileName(str(WORK / "named.qgz"))
     found = watch.stop()
     check("written aside and named back, it is still a copy", found is not None
-          and [item.name for item in found] == [first.name, "named.qgz"], found)
+          and [item.name for item in found[:2]] == [first.name, "named.qgz"], found)
     settle(1500)
 
 

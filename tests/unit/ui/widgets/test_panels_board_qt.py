@@ -2543,6 +2543,40 @@ def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_an
     assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and not window.grid_items and board._cells == start
 
 
+def test_a_step_is_undone_to_the_columns_the_tiles_had_just_before_it(paged, monkeypatch):
+    """25/12/2026 (second review): the page of the last step was put back, with the columns of then: between two steps
+    they follow the width of the window and what the tiles hold."""
+    editor, board = paged.editor, paged.board
+    monkeypatch.setattr(grid, "steady", lambda lay, stood: dict(stood) if stood else lay(None))
+
+    def stands(cells):
+        board._auto_cells = cells
+        board.lay_out()
+        return dict(board._cells)
+
+    _edit(paged)
+    since = stands(grid.stepped(dict(board._cells), "m2.w1", 1, 0))
+    assert board._cells == since != editor._page["stood"].cells
+    board.key("m1.w1", "size", 1, 0)
+    _flush()
+    assert board.window.is_set() and len(editor.history.undo_stack) == 1
+    moved = dict(board._cells)
+    editor.undo()
+    assert board._cells == since and not board.window.is_set()
+    later = stands(grid.stepped(since, "m2.w1", 1, 0))
+    editor.redo()
+    assert board._cells == moved
+    editor.undo()
+    assert board._cells == later != since
+    # A step that leaves the page laid out by itself (the width of the map), undone once its columns changed again
+    editor.step_page(lambda: board.window.set_map_width(300, by_user=True))
+    last = stands(since)
+    editor.undo()
+    assert board._cells == later
+    editor.redo()
+    assert board._cells == last == since
+
+
 def test_the_menu_of_a_tile_changes_its_type_and_moves_it_while_the_page_is_edited(paged, monkeypatch):
     editor, board, ctrl = paged.editor, paged.board, paged.ctrl
     editors = importlib.import_module(PKG + ".ui.controllers.layout_editor")

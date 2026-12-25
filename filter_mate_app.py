@@ -3351,12 +3351,12 @@ class FilterMateApp:
         manager = self._database_manager
         if not before or not manager:
             return
-        first, saved = before
+        first, saved, since = before
         try:
             favorite_ids = self.favorites_manager.file_favorite_ids()
             self._saved_file = (saved, favorite_ids)
             written, self._saved_file = self._saved_file_written(), None
-            if not written or not manager.follow_saved_before(first, saved, favorite_ids):
+            if not written or not manager.follow_saved_before(first, saved, since, favorite_ids):
                 return
             question = self._layer_settings_question_service()
             if question is not None:
