@@ -916,7 +916,7 @@ l'archive validée, fusionnées au fur et à mesure.
   d'un graphique ou d'un cartogramme garde la supposition, dite « ≈ » (`features_to_read`). Aucune chaîne nouvelle,
   aucune description d'outil changée. **À confirmer par Simon** (pris par défaut en autopilot) : aucun nombre plutôt
   que « ≈ N », même pour les vues simples où il était juste ; une petite question de plus au serveur par relation.
-- **#PRNUM** (ce que les relectures de la #181 avaient laissé) : un chiffre de panneau qui compte une table PostgreSQL
+- **#208** (ce que les relectures de la #181 avaient laissé) : un chiffre de panneau qui compte une table PostgreSQL
   en estimatedmetadata dit « ≈ 300 000 ». `agent_widgets._cheap_count` en faisait un `float`, qui perdait la marque.
   Ce chiffre se montre quand la lecture commune du duo (`facets`) ne compte pas la table : trop grosse (500 000
   entités pour la première couche, 300 000 en tout ensuite), portée « Entire filtered layer », ou filtre spatial actif
@@ -1039,7 +1039,7 @@ Suites encore à faire :
   serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et prive les autres
   de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les couches suivantes
   sont comptées au regard d'après.
-- relevés par les relectures de la #181, relus un à un le 25/12/2026 (la #PRNUM fait le chiffre des panneaux) et
+- relevés par les relectures de la #181, relus un à un le 25/12/2026 (la #208 fait le chiffre des panneaux) et
   **laissés pour ces raisons** : un `Estimate` posé seul dans une liste, sans clé, n'est pas marqué (aucun outil n'en
   rend) ; le zip filtré (`filtered_zip`) ne reprend que le compte fait après le filtre, lu sur le serveur ou absent,
   jamais une estimation ; `max(estimation, 0)` reste une estimation, comme il faut ; une conversation d'avant la #181
