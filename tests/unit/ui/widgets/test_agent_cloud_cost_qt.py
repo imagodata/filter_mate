@@ -181,6 +181,20 @@ def test_a_very_small_cost_is_not_said_free():
     assert [gauge.number(value) for value in (0.8, 0.996, 1.96, 9.96, 10.4)] == ['0.80', '1', '2', '10', '10']
 
 
+def test_what_is_left_is_rounded_down_so_that_a_small_request_shows(panel):
+    said = {1500: '1,500', 1499.8022: '1,499', 100: '100', 99.8022: '99.8', 99.97: '99.9', 50.04: '50', 9.96: '9.9',
+            1.1: '1.1', 0.996: '0.99', 0.29: '0.29', 0.004: '< 0.01', 0: '0', -1: '0'}
+    assert {value: gauge.number_left(value) for value in said} == said
+    # Every amount the service can say of a small quota: never more than there is, never a step too low.
+    for micro_usd in range(100, 1_000_001, 100):
+        value = micro_usd / usage_module.MICRO_USD_PER_UNIT
+        step = 0.01 if value < 1 else 0.1 if value < 100 else 1
+        assert -1e-9 <= value - float(gauge.number_left(value)) < step - 1e-9, value
+    panel.set_units(usage_module.Balance(100, 99.8022), usage_module.RequestCost(0.1978, True, True))
+    assert panel.units_gauge.label.text() == '99.8 left of 100'
+    assert 'Last request: 0.20 units' in panel.units_gauge.accessibleDescription()
+
+
 def test_the_gauge_warns_and_makes_room_in_a_narrow_dock(panel):
     colors = []
     for left in (1200, 400, 100, 0):

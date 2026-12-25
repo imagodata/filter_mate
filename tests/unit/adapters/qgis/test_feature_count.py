@@ -327,10 +327,16 @@ def test_more_than_a_condition_is_read_feature_after_feature(counts, gpkg, arrow
     assert arrow_gdal.batches == 0 and arrow_gdal.features_read == 8  # the seven, and the end
 
 
-def test_an_older_gdal_reads_feature_after_feature(counts, gpkg, arrow_gdal):
-    arrow_gdal.VersionInfo = lambda name: "3080400"  # it has batches, never compared with the features here
+@pytest.mark.parametrize("version, batches", [("3080400", 0), ("3100300", 0), ("3110300", 0), ("3110400", 1)])
+def test_a_gdal_wrong_by_batches_reads_feature_after_feature(counts, gpkg, arrow_gdal, version, batches):
+    """Before 3.11.4 a batch can be handed over while a thread of GDAL still fills it: 3.10.3 said wrong numbers, and
+    crashed once (25/12/2026)."""
+    arrow_gdal.VersionInfo = lambda name: version
     assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=t", "fid < 8")) == 7
-    assert arrow_gdal.batches == 0 and arrow_gdal.features_read == 8
+    assert arrow_gdal.batches == batches and arrow_gdal.features_read == (0 if batches else 8)
+
+
+def test_a_gdal_of_an_unknown_version_reads_feature_after_feature(counts, gpkg, arrow_gdal):
     arrow_gdal.VersionInfo = lambda name: "not a number"
     assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=t", "fid < 9")) == 7 and arrow_gdal.batches == 0
 

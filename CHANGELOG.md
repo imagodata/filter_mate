@@ -17,6 +17,9 @@ All notable changes to FilterMate will be documented in this file.
   least 24 px. The statistics take the text colour of FilterMate, readable when its theme is not the one of QGIS.
 - Fields, charts, buttons and arrows of a panel have a name for screen readers, which says the widget they belong to.
   Not checked yet with a screen reader.
+- The count of a large filtered GeoPackage layer is right where GDAL is 3.10 or 3.11 before 3.11.4 (Debian 13 for
+  instance): about one time in a hundred it was wrong, and more rarely QGIS closed on its own. This GDAL makes mistakes
+  when it reads many features at a time; they are read one by one there, which takes longer.
 - AGENT: the questions, their layers and the steps of the thread name a layer by its name when the model passed its id,
   also once the layer is removed or renamed. Two layers of one name are told apart by their group, or by the end of
   their id.
@@ -41,8 +44,9 @@ All notable changes to FilterMate will be documented in this file.
 - A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
   those deleted could be counted in. Filtered, it is no longer read twice a second.
 - AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
-  calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
-  request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.
+  calls and its dictation together, and a thin bar beside it shows the units left, rounded down and with a decimal under
+  a hundred: a small request is seen there too. The tokens stay in the tooltip. Each request tells the service an
+  identifier and one of twelve kinds (a filter, a style, a layout…), never its words.
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
   the payment. The account and its usage say so, instead of a small quota that looks almost used up. A request this part
   does not cover asks to wait for the payment; it said that the units come back with the next period.
