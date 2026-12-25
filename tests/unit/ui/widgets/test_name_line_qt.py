@@ -339,6 +339,41 @@ def test_another_window_leaves_the_letters(source):
     assert _line._away.isActive()
 
 
+def test_another_window_of_qgis_takes_the_letters_away(source):
+    """A dock out of the window of QGIS (25/12/2026): a click on the map, and « zzz » stayed over the source layer."""
+    combo, line, _other = source
+    typed(combo, "zzz")
+    combo.completer().popup().hide()
+    lost = QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason)
+    combo.hasFocus = lambda: False  # the window that has the keyboard is another one: none offscreen
+    try:
+        APP.sendEvent(combo, lost)
+        APP.sendEvent(combo, lost)  # said again: heard once
+        APP.focusWindowChanged.emit(None)  # another application
+        settled()
+        assert combo.currentText() == "zzz" and line._waits
+        window = QtGui.QWindow()
+        APP.focusWindowChanged.emit(window)
+        settled()
+        assert combo.currentText() == LONG and combo.currentIndex() == 0 and not line._waits
+        typed(combo, "yyy")
+        APP.focusWindowChanged.emit(window)  # no longer heard
+        assert not line._away.isActive()
+    finally:
+        del combo.hasFocus
+
+
+def test_back_in_its_window_the_line_keeps_its_letters(source):
+    combo, line, _other = source
+    typed(combo, "zzz")
+    APP.sendEvent(combo, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason))
+    APP.focusWindowChanged.emit(None)
+    combo.setFocus()
+    APP.focusWindowChanged.emit(combo.window().windowHandle() or QtGui.QWindow())
+    settled()
+    assert combo.hasFocus() and combo.currentText() == "zzz" and not line._waits
+
+
 def test_a_whole_name_typed_takes_its_layer(source):
     combo, _line, other = source
     typed(combo, "Haies")

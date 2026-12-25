@@ -154,6 +154,7 @@ class StackedHeaders(QObject):
             self._area.resized.connect(self._again.start)
             self._area.shown.connect(self._shown_again)
             self._area.verticalScrollBar().valueChanged.connect(lambda _value: self._seen.start())
+            self._area.verticalScrollBar().rangeChanged.connect(lambda _least, most: self._free_handle(most == 0))
             self._sections.top.installEventFilter(self)
             layout.insertWidget(at, self._area, stretch)
             self._area.show()
@@ -166,6 +167,7 @@ class StackedHeaders(QObject):
             splitter.setMinimumHeight(self._least)
             layout.insertWidget(at, splitter, stretch)
             self._sections.top.removeEventFilter(self)
+            self._free_handle(True)
             self._follow_pages()
             for timer in (self._again, self._shower, self._seen, self._grown, self._later):
                 timer.stop()
@@ -182,6 +184,16 @@ class StackedHeaders(QObject):
     def scrolls(self) -> bool:
         """The two stacks need more than the dock has: each is at its least."""
         return self._area is not None and self._area.verticalScrollBar().maximum() > 0
+
+    def _free_handle(self, on: bool) -> None:
+        """The handle between the two stacks is off while the page scrolls: each is at its least, and it would move
+        nothing (25/12/2026: it still had its cursor, its colour under the pointer, and gave way to nothing)."""
+        try:
+            handle = self._splitter.handle(1) if self._splitter.count() > 1 else None
+            if handle is not None and handle.isEnabled() != on:
+                handle.setEnabled(on)
+        except RuntimeError:  # the dock went away
+            pass
 
     def _follow_pages(self, *keys: Optional[str]) -> None:
         """The pages of the sections ``keys`` say when they are laid out again; those followed before no longer do."""

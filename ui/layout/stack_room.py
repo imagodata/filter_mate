@@ -72,6 +72,15 @@ def _text(stored: Dict[str, Dict[str, float]]) -> str:
     return json.dumps(dict(list(stored.items())[-MOST_PROJECTS:]))
 
 
+def copy_places(first: Any, saved: Any, unsaved: Optional[Dict[str, float]] = None) -> None:
+    """The places of the project of the file ``first`` (``ProjectFile``; ``unsaved``: those of one never saved) are
+    those of ``saved`` too, the file it was just saved in; those of a project written over go."""
+    source, target, stored = _key(first.place), _key(saved.place), _read()
+    pairs = stored.get(source) if source else unsaved
+    if stored.pop(target, None) or pairs:
+        QSettings().setValue(KEPT_KEY, _text({**stored, target: pairs} if pairs else stored))
+
+
 class StackRoom(QObject):
     def __init__(self, sections: Any) -> None:
         super().__init__(sections)
@@ -165,10 +174,8 @@ class StackRoom(QObject):
             saved: Where it is saved now.
         """
         self._write()
-        source, target, stored = _key(first.place), _key(saved.place), _read()
-        pairs = stored.get(source) if source else self._unsaved
-        if stored.pop(target, None) or pairs:
-            QSettings().setValue(KEPT_KEY, _text({**stored, target: pairs} if pairs else stored))
+        source, target = _key(first.place), _key(saved.place)
+        copy_places(first, saved, self._unsaved)
         if self._bound == source:  # else another project was read since
             self._bound, self._stored, self._unsaved = target, None, {}
 
@@ -378,6 +385,8 @@ class StackRoom(QObject):
             if kind == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton:
                 self.fit()
                 return True
+            if kind == QEvent.Type.ToolTip and not watched.isEnabled():
+                return True  # it says « Drag… », and nothing can be dragged now
         elif kind == QEvent.Type.LayoutRequest and self._pages and not self._timer.isActive():
             self._timer.start()
         return False

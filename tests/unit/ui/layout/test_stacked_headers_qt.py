@@ -598,3 +598,22 @@ def test_the_keyboard_stays_in_its_field_when_the_list_of_sections_changes(many)
         many.sections.set_headers(mode)
         assert QtWidgets.QApplication.focusWidget() is field
     field.deleteLater()
+
+
+def test_the_handle_is_off_while_the_page_scrolls(many):
+    """25/12/2026: it kept its cursor and its colour under the pointer, and moved nothing."""
+    many.fill()
+    many.holder.resize(400, 600)
+    many.sections.set_headers("stacked")
+    many.settle()
+    handle = many.splitter.handle(1)
+    assert many.sections.scrolled.scrolls() and not handle.isEnabled()
+    many.holder.resize(400, 2400)
+    many.settle()
+    assert not many.sections.scrolled.scrolls() and handle.isEnabled()
+    many.holder.resize(400, 600)
+    many.settle()
+    assert not handle.isEnabled()
+    many.sections.set_headers("rails")
+    many.settle()
+    assert many.splitter.handle(1).isEnabled()
