@@ -15,6 +15,8 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://www.filtermate.cloud/confidentialite.fr.html">
+    <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/privacy.html">
+    <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/confidentialite.fr.html">
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -37,6 +39,7 @@
         <li><a href="roadmap.fr.html">Feuille de route</a></li>
         <li><a href="cloud.fr.html">Cloud</a></li>
         <li><a href="https://github.com/imagodata/filter_mate">GitHub</a></li>
+        <li><span class="lang" aria-label="Langue"><a href="privacy.html" hreflang="en" data-lang-link lang="en">EN</a><a href="confidentialite.fr.html" hreflang="fr" aria-current="true">FR</a></span></li>
         <li><a class="btn btn-primary" href="https://plugins.qgis.org/plugins/filter_mate/">Installer</a></li>
     </ul>
 </nav>
@@ -59,6 +62,7 @@
         <p>Votre adresse e-mail et votre mot de passe (conservé sous forme d’empreinte) servent à vous connecter. Pour ne donner l’essai qu’une fois, nous gardons une empreinte de l’adresse qui l’a reçu.</p>
         <h2>L’agent</h2>
         <p>Quand vous utilisez l’agent, votre demande et le contexte transmis par QGIS (par exemple des noms de couches et de champs, et des extraits de données selon la demande) passent par nos serveurs puis par ceux d’Anthropic, qui produit la réponse. Nous ne conservons ni les demandes ni les réponses. Nous enregistrons, pour chaque appel, sa date, le modèle et le nombre d’unités, afin de tenir votre quota.</p>
+        <p>Quand l’agent charge une skill de FilterMate (une fiche d’instructions, par exemple sur la cartographie), nous gardons pendant 30 jours le nom de cette skill et l’identifiant technique du chargement, rattachés à votre compte. Le service s’en sert pour ne remettre ces instructions qu’à l’agent qui les a demandées. Ni votre demande ni le contenu de la conversation n’y figurent, et les skills que vous créez ne sont pas concernées.</p>
         <p><mark data-todo>[Si la dictée est proposée : nom du prestataire de transcription, données transmises et durée de conservation.]</mark></p>
         <h2>Votre bibliothèque</h2>
         <p>Les favoris et les recettes que vous choisissez de copier dans votre bibliothèque privée sont conservés tant que vous ne les supprimez pas.</p>
@@ -69,9 +73,10 @@
         <h2>Sous-traitants et transferts</h2>
         <p>Anthropic (modèles d’IA, États-Unis), Stripe (paiement), <mark data-todo>[hébergeur et pays du serveur]</mark>, Cloudflare (mesure d’audience), Tally (formulaires). <mark data-todo>[Garanties des transferts hors de l’Union européenne, à valider : clauses contractuelles types, cadre de protection des données.]</mark></p>
         <h2>Durées de conservation</h2>
-        <p><mark data-todo>[À fixer : compte tant qu’il est ouvert puis délai de suppression ; pièces comptables dix ans ; journaux techniques.]</mark></p>
+        <p>Nom des skills chargées par l’agent : 30 jours, puis effacement automatique. Les copies de sauvegarde les gardent plus longtemps, jusqu’à leur remplacement.</p>
+        <p><mark data-todo>[À fixer : compte tant qu’il est ouvert puis délai de suppression ; pièces comptables dix ans ; journaux techniques ; copies de sauvegarde.]</mark></p>
         <h2>Fermer votre compte</h2>
-        <p>Vous pouvez demander la fermeture de votre compte : l’abonnement est résilié et votre bibliothèque est effacée. Les écritures comptables sont conservées le temps exigé par la loi.</p>
+        <p>Vous pouvez demander la fermeture de votre compte : l’abonnement est résilié, et votre bibliothèque est effacée avec le nom des skills chargées par l’agent. Les écritures comptables sont conservées le temps exigé par la loi.</p>
         <h2>Vos droits</h2>
         <p>Vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité. Écrivez à <mark data-todo>[adresse e-mail pour les demandes relatives aux données]</mark>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
     </div>
@@ -79,7 +84,7 @@
 
 </main>
 <footer class="doc-foot">
-    <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <a href="index.fr.html">Accueil</a>, <a href="guide.fr.html">Guide utilisateur</a>, <a href="stories.fr.html">Cas d’usage</a>, <a href="roadmap.fr.html">Feuille de route</a>, <a href="cloud.fr.html">Tarifs</a>, <a href="equipes.fr.html">Équipes et entreprises</a>, <a href="feedback.fr.html?ref=site-footer">Votre avis</a>.</p>
+    <p>FilterMate, GPL-3.0, par <a href="https://github.com/imagodata">imagodata</a>. <a href="index.fr.html">Accueil</a>, <a href="guide.fr.html">Guide utilisateur</a>, <a href="stories.fr.html">Cas d’usage</a>, <a href="roadmap.fr.html">Feuille de route</a>, <a href="cloud.fr.html">Tarifs</a>, <a href="equipes.fr.html">Équipes et entreprises</a>, <a href="feedback.fr.html?ref=site-footer">Votre avis</a>, <a href="privacy.html" hreflang="en" lang="en">English version</a>.</p>
     <p><a href="cgv.fr.html">Conditions de vente</a>, <a href="mentions-legales.fr.html">Mentions légales</a>, <a href="confidentialite.fr.html">Confidentialité</a>.</p>
 </footer>
 

@@ -90,7 +90,7 @@ def _labels(facts: wizard.ProjectFacts) -> Dict[str, Dict[str, tuple]]:
                                                 "source layer is chosen at the top of EXPLORING.")),
             "exporting": ("EXPORTING", _tr("Export layers to files (GeoPackage, Shapefile, KML...), "
                                                 "QFieldCloud.")),
-            "agent": ("AGENT", _tr("Filter from a sentence, with a model you connect. Without a model it "
+            "agent": ("AGENT", _tr("Filter from a sentence, with a FilterMate Cloud account. Without one, it "
                                         "keeps this setup.")),
         },
         "data": {
@@ -478,5 +478,5 @@ class SetupWizard:
         if load_settings().ready:
             panel.add_link(_tr("Refine the setup with the agent"), self._chat.start_model_setup)
         else:
-            panel.add_link(_tr("Connect a model to filter from a sentence"),
+            panel.add_link(_tr("Connect to FilterMate Cloud"),
                            lambda: self._chat.open_settings(tab="provider"))

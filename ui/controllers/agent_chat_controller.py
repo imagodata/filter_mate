@@ -365,6 +365,14 @@ class _NoMcpServer:
         pass
 
 
+def _consent_words(values) -> str:
+    """What is missing before a request can go: with FilterMate Cloud there is no model to choose, and the account may
+    be connected already (one that is not is said by ``_build_engine``)."""
+    if values.preset == 'filtermate_cloud':
+        return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
+    return _tr("Choose a model and agree to send your data to use the agent.")
+
+
 def _mcp_bridge(controller):
     """The bridge that lets another application drive QGIS, or, in the Cloud copy, one that never listens."""
     from ...core.agent.served import CLOUD_ONLY
@@ -1602,8 +1610,7 @@ class AgentChatController(QObject):
             self.panel.input.setText(text)
             self._say(_tr("The request is back in the line below: send it again when you are ready."))
         self.put_back_provider()
-        return False, _tr("Choose a model and agree to send your data to use the agent.") if (
-            cloud_now and not values.has_consent) else ""
+        return False, _consent_words(values) if cloud_now and not values.has_consent else ""
 
     def use_cloud(self, origin: str) -> None:
         """FilterMate Cloud at ``origin`` becomes where the requests go, just before « Try it on this project » sends
@@ -3811,13 +3818,13 @@ class AgentChatController(QObject):
         values = load_settings()
         if not values.has_consent or not values.model:
             if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
-                self._say(_tr("Choose a model and agree to send your data to use the agent."))
+                self._say(_consent_words(values))
                 return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
             if not values.has_consent or not values.model:
-                self._say(_tr("Choose a model and agree to send your data to use the agent."), offer_settings=True)
+                self._say(_consent_words(values), offer_settings=True)
                 return None
         try:
             # Only the key typed for this server, and none for a local one.

@@ -19,6 +19,10 @@ AGENT_ROUTE = "/v1/agent/messages"
 
 
 class FilterMateCloudProvider:
+    # A second load_skill of a skill gets its instructions again, not "already loaded" (AgentSession.add_tool_results):
+    # the service expands a text only for a call it knows, and sends each text once a request.
+    repeats_skills = True
+
     def __init__(self, config):
         self._namespace = uuid.uuid4()
         self._access_token_source = None

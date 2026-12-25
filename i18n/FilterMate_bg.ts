@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>Изберете модел и се съгласете с изпращането на данните си, за да използвате агента.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Съгласете се с изпращането на данните си до FilterMate Cloud, за да използвате агента.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Свързване с {}…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Свържете се с FilterMate в настройките на агента.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -5113,6 +5118,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="2639"/>
         <source>Connect to FilterMate Cloud to start</source>
         <translation>Свържете се с FilterMate Cloud, за да започнете</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Свързване с FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -13327,11 +13337,6 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>Какво ново има във FilterMate</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Лента изброява секциите на FilterMate, секция може да бъде панел на QGIS, а настройването не изисква модел на ИИ.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Настройване на FilterMate&lt;/b&gt; пита няколко избора: секциите, които ползвате, вашите данни, външния вид, къде са секциите и техните бутони. Показва всяка настройка преди и след и не изпраща нищо никъде.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Лента със секции&lt;/b&gt; във всеки стек на панела: щракнете върху чип, за да отворите секцията му, плъзнете го, за да подредите секциите по друг начин.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Секции като панели&lt;/b&gt;, когато го поискате (по подразбиране всички остават в панела на FilterMate): щракнете с десния бутон върху чипа на AGENT, FILTERING, EXPORTING или CONFIGURATION, за да отворите секцията в собствен панел на QGIS. Щракнете с десния бутон върху заглавието на панел, за да го групирате с друг, като раздели, или да го обедините обратно във FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Бутони под всяка секция&lt;/b&gt; и изключени FILTERING или EXPORTING, когато не ги ползвате.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; филтрира, стилизира и добавя данни от едно изречение, с ваш собствен API ключ или локален модел Ollama. &lt;b&gt;Как работи FilterMate&lt;/b&gt; в менюто му разказва отново за всяка секция.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24456,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Експорт на слоеве във файлове (GeoPackage, Shapefile, KML...) и в QFieldCloud.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>Филтриране от изречение, с модел, който свързвате. Без модел остава тази настройка.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>Филтриране от изречение, с акаунт във FilterMate Cloud. Без акаунт остава тази настройка.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24921,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Прецизиране на настройката с агента</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>Свържете модел, за да филтрирате от изречение</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Свързване с FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26047,34 @@ Folder: {6}</source>
         <translation>Настройване на FilterMate</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>Свързване на модел</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Свързване с FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>Редът с раздели в горната част на панела на FilterMate отваря секциите и вашите панели.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>Бутонът със списъка в този ред избира разположението: всичко в панела на FilterMate или секции в панели на QGIS. Раздел, пуснат върху картата, се отваря в собствен панел.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING записва редовете, които отметнете, и нищо друго: проекцията и стиловете важат едва когато редът им е отметнат. Форматът важи винаги.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION започва с езика, темата, разположението и секциите.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT филтрира, стилизира и добавя данни от изречение, с акаунт във FilterMate Cloud. Всичко останало работи без акаунт.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
