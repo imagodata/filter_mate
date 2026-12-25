@@ -111,3 +111,34 @@ def test_a_maximum_length_skill_reaches_the_model_whole_even_with_json_escaping(
     result = executor.execute(ToolCallPart("c", "load_skill", {"name": "styling"}))
     assert not result.is_error and json.loads(result.content)["instructions"] == body
     assert MAX_RESULT_CHARS < len(result.content) <= MAX_SKILL_RESULT_CHARS
+
+
+def cloud_session():
+    return AgentSession(create_provider(ProviderConfig("filtermate_cloud", "m", api_key="token")), [LOAD], "S")
+
+
+def test_with_filtermate_cloud_a_second_load_gives_the_instructions_again():
+    """The service expands a skill only for a call it knows: an earlier load it does not know (a conversation resumed
+    after its 30 days) says to load it again, and "already loaded" would leave the model without the text."""
+    chat = cloud_session()
+    first = load(chat)
+    second = load(chat)
+    answer = json.loads(second.content)
+    assert "instructions" in answer and "already_loaded" not in answer
+    assert second.content == first.content
+    assert len(loaded_skills(chat.messages)) == 1
+
+
+def test_another_provider_still_answers_already_loaded():
+    chat = session()
+    load(chat)
+    assert json.loads(load(chat).content)["already_loaded"]
+
+
+def test_the_calls_the_plugin_writes_have_nine_letters_or_digits_and_vary():
+    chat = cloud_session()
+    chat.add_user_text("Use styling")
+    ids = {chat.request_skill("styling").call_id for _ in range(200)}
+    assert len(ids) == 200
+    assert all(len(i) == 9 and i.isalnum() and i.isascii() and i.startswith("us") for i in ids)
+    assert any(any(c not in "0123456789abcdef" for c in i[2:]) for i in ids)
