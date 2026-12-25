@@ -3619,7 +3619,7 @@ class AgentChatController(QObject):
                         made = made_layers(before, self._project_layers(),
                                            result.content if call.name == "run_algorithm" else "")
                     if strict_mode:
-                        proposal_calls.append((call.name, dict(call.arguments), False, label, made))
+                        proposal_calls.append((call.name, dict(call.written or call.arguments), False, label, made))
                         proposal_outputs.extend((number, layer.get("output"), layer["name"]) for layer in made)
                 if not result.is_error and step.get("made"):
                     pairs = pair_made(step["made"], made)
@@ -3641,7 +3641,8 @@ class AgentChatController(QObject):
                 if result.is_error:
                     # A layer the step names by a name or an id the project no longer has (renamed, added again): the
                     # tool only says "Layer not found", the run says which one.
-                    gone = missing_layer(call.name, arguments, self._project_layers())
+                    gone = missing_layer(call.name, step["arguments"] if number in agreed else arguments,
+                                         self._project_layers())
                     stop = _tr("Step {} failed: {}").format(number, _tr("The layer {} is no longer in the project.").format(
                         recipe_plain(gone, RECIPE_MAX_LABEL)) if gone else one_line(result.content, MAX_DETAIL_CHARS))
                     break
@@ -4664,7 +4665,7 @@ class AgentChatController(QObject):
             return ""
 
     def pin_layers(self, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
-        """``arguments`` with the layers of a removal, a deletion or an export fixed, for the MCP server too.
+        """``arguments`` with the layers of a removal, a deletion, an export or a local copy fixed, for the MCP server too.
 
         Left as they are when one of the layers they may mean is protected: the call is then refused, as it was."""
         if self.protection_refusal(ToolCallPart("", tool, arguments)):
@@ -5086,7 +5087,7 @@ class AgentChatController(QObject):
         self._show_code_card(call, result)
         self._offer_exploring(call, result)
         made = [] if result.is_error else made_layers(self._layers_before, self._project_layers())
-        arguments = call.arguments
+        arguments = call.written or call.arguments  # a recipe finds the layer by its name again, not by an id gone since
         if call.name == "zoom_to" and getattr(self, "_zoom_arguments", None) is not None:
             arguments, self._zoom_arguments = self._zoom_arguments, None  # with the CRS its extent was asked in
         self._request_calls.append((call.name, arguments, result.is_error, one_line(label, STEP_CHARS), made))

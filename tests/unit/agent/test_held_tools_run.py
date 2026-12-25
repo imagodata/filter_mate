@@ -344,8 +344,8 @@ def test_a_name_another_layer_takes_while_the_question_waits_keeps_its_layer():
     assert kept.arguments == {"layers": ["Parcelles"]}
 
 
-def test_the_calls_of_a_turn_keep_the_layers_they_named_together():
-    """A turn that adds a layer under the name of the one it then removes: the new one went."""
+def test_the_calls_asked_together_keep_the_layers_of_their_question():
+    """One question for two actions, and a call between them that gives the name to another layer: the yes was for the first."""
     names = Names(Parcelles="P1")
     engine, _session, executor, transport, listener, ran, _offered = chat(policy_of("act"), pin=names)
     executor._handlers["apply_filter"] = lambda arguments: names.names.update(Parcelles="P2") or {}
@@ -355,6 +355,18 @@ def test_the_calls_of_a_turn_keep_the_layers_they_named_together():
     transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"}),
                         remove(["Parcelles"], "c1"), remove(["Parcelles"], "c2")))
     assert asked == [["P1"], ["P1"]] and ran == [("remove_layers", {"layers": ["P1"]})] * 2
+
+
+def test_a_call_not_asked_about_takes_the_layer_that_has_the_name_when_it_runs():
+    """« Rename Parcelles, add the fresh one, empty Parcelles » in Auto, no question: the renamed layer was emptied when every
+    call of the turn had its layer fixed before the first ran."""
+    names = Names(Parcelles="P1")
+    engine, _session, executor, transport, listener, ran, _offered = chat(policy_of("auto"), pin=names)
+    executor._handlers["apply_filter"] = lambda arguments: names.names.update(Parcelles="P2") or {}
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"}),
+                        remove(["Parcelles"], "c1")))
+    assert not [line for line in listener.log if line[0] == "confirm"] and ran == [("remove_layers", {"layers": ["P2"]})]
 
 
 def test_layers_that_cannot_be_fixed_do_not_stop_the_call():
@@ -370,8 +382,12 @@ def test_only_a_call_that_runs_has_its_layers_fixed():
     broken = ToolCallPart("c", "remove_layers", {"layers": ["Parcelles"]}, parse_error="bad")
     held = ToolCallPart("c", "delete_features", {"layer": "Parcelles"})
     same = remove(["P9"])
-    assert executor.typed(broken) is broken and executor.typed(held) is held and names.read == []
-    assert executor.typed(same) is same and executor.typed(remove('["Parcelles"]')).arguments == {"layers": ["P1"]}
+    assert executor.pinned(broken) is broken and executor.pinned(held) is held and names.read == []
+    fixed = executor.pinned(remove(["Parcelles"]))
+    assert executor.pinned(same) is same and fixed.arguments == {"layers": ["P1"]}
+    # The names stay beside the ids, for the recipe, also once the arguments were typed or fixed again.
+    names.names["P1"] = "P3"
+    assert fixed.written == executor.pinned(executor.typed(fixed)).written == {"layers": ["Parcelles"]}
 
 
 def test_a_yes_for_the_conversation_is_for_the_layer_not_for_its_name():
@@ -381,12 +397,12 @@ def test_a_yes_for_the_conversation_is_for_the_layer_not_for_its_name():
     executor = ToolExecutor([delete], {}, pin=lambda tool, arguments: {**arguments, "layer": names.get(
         arguments["layer"], arguments["layer"])})
     call = ToolCallPart("c", "delete_features", {"layer": "Parcelles", "expression": "a = 1"})
-    first = executor.typed(call)
+    first = executor.pinned(call)
     assert executor.verdict(first, policy) == ASK
     policy.grant(first.name, first.arguments)
-    assert executor.verdict(executor.typed(call), policy) == RUN
+    assert executor.verdict(executor.pinned(call), policy) == RUN
     names["Parcelles"] = "P2"  # the first one removed, or renamed
-    assert executor.verdict(executor.typed(call), policy) == ASK
+    assert executor.verdict(executor.pinned(call), policy) == ASK
 
 
 SCHEMA = {"type": "object", "properties": {

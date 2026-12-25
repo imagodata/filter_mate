@@ -156,17 +156,27 @@ def test_the_question_its_chips_and_what_a_yes_covers(controller, project):  # n
 
 @pytest.mark.parametrize("name, arguments", [
     ("remove_layers", dict(layers=["Parcelles"])), ("export_layers", dict(layers=["Parcelles"], subfolder="x")),
-    ("delete_features", dict(layer="Parcelles", expression="a = 1"))])
+    ("delete_features", dict(layer="Parcelles", expression="a = 1")), ("local_copy", dict(layer="Parcelles", action="back"))])
 def test_a_name_two_layers_have_is_asked_about_the_one_the_tool_takes(controller, project, name, arguments):  # noqa: F811
     """« Parcelles » alone: the tool takes the first of that name, and the question did not say which."""
     held = project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024")})
     first = next(iter(held.mapLayersByName("Parcelles")))
     assert first.id() == PARCELS
-    call = _call(name, **arguments)
+    call = _call(name, **controller.pin_layers(name, arguments))
     assert "Parcelles (2023)" in controller._confirm_text_of(call)
     assert controller._confirm_layers(call) == ["Parcelles (2023)"]
-    # A tool that chooses in another way (a vector layer first): what the model wrote, not a guess.
+    # Not fixed (another tool, a call refused for a protected layer of that name): what the model wrote, not a guess.
     assert controller._describe(_call("apply_filter", layer_name="Parcelles")) == "Filter on Parcelles"
+    assert controller._describe(_call("remove_layers", layers=["Parcelles"])) == "Layers removed: Parcelles"
+
+
+def test_what_tells_two_long_names_apart_is_not_cut(controller, project):  # noqa: F811
+    long, group = "Parcelles cadastrales " * 5, "Un groupe au nom interminable, qui ne tient pas dans la question"
+    project({PARCELS: (long, "2023"), TWIN: (long, "2024")})
+    first, second = (controller._confirm_text_of(_call("remove_layers", layers=[layer_id])) for layer_id in (PARCELS, TWIN))
+    assert "… (2023)" in first and "… (2024)" in second
+    project({PARCELS: (long, group), TWIN: (long, "2024")})
+    assert f"… ({PARCELS[-6:]})" in controller._confirm_text_of(_call("remove_layers", layers=[PARCELS]))
 
 
 def test_the_layers_a_call_removes_empties_or_writes_are_fixed(project, layer_names, monkeypatch):
@@ -175,9 +185,9 @@ def test_the_layers_a_call_removes_empties_or_writes_are_fixed(project, layer_na
     assert layer_names.pinned({"layers": ["Parcelles", "Parcelles", TWIN, RELIEF]}, "remove_layers") == {"layers": [TWIN, RELIEF]}
     assert layer_names.pinned({"layer": "Relief", "expression": "Relief"}, "delete_features") == {
         "layer": RELIEF, "expression": "Relief"}, "one layer has the name now: another may take it before the call runs"
-    # An export keeps a name one layer has (a recipe finds it again), and says which of two.
     assert layer_names.pinned({"layers": ["Relief", "Parcelles"], "subfolder": "Parcelles"}, "export_layers") == {
-        "layers": ["Relief", TWIN], "subfolder": "Parcelles"}
+        "layers": [RELIEF, TWIN], "subfolder": "Parcelles"}
+    assert layer_names.pinned({"layer": "Relief", "area": "Parcelles"}, "local_copy") == {"layer": RELIEF, "area": "Parcelles"}
     # An export of vector layers alone takes the first vector layer of the name, not the first one.
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsVectorLayer", type("Vector", (Layer,), {}), raising=False)
     held.layers[PARCELS].__class__ = sys.modules["qgis.core"].QgsVectorLayer
@@ -188,11 +198,30 @@ def test_the_layers_a_call_removes_empties_or_writes_are_fixed(project, layer_na
 @pytest.mark.parametrize("name, arguments", [
     ("apply_filter", {"layer_name": "Parcelles"}), ("rename_layer", {"layer": "Parcelles", "name": "x"}),
     ("remove_layers", {"layers": [PARCELS]}), ("remove_layers", {"layers": ["gone"]}), ("remove_layers", {"layers": 5}),
-    ("remove_layers", {"layers": [{"layer": 1}, 2]}), ("export_layers", {"layers": ["Relief"]}), ("remove_layers", {}),
+    ("remove_layers", {"layers": [{"layer": 1}, 2]}), ("export_layers", {"layers": [RELIEF]}), ("remove_layers", {}),
     ("remove_layers", None), ("delete_features", {"layer": ""})])
 def test_the_other_calls_stay_the_very_same(project, layer_names, name, arguments):
     project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024"), RELIEF: ("Relief", "")})
     assert layer_names.pinned(arguments, name) is arguments
+
+
+def test_a_layer_without_a_name_is_fixed_too(controller, project):  # noqa: F811
+    """The tool takes it for "": the question showed an empty line."""
+    project({"_0b1c2d3e": ("", ""), RELIEF: ("Relief", "")})
+    call = _call("remove_layers", **controller.pin_layers("remove_layers", {"layers": [""]}))
+    assert call.arguments == {"layers": ["_0b1c2d3e"]} and "_0b1c2d3e" in controller._confirm_text_of(call)
+
+
+def test_a_recipe_kept_from_the_thread_names_the_layer_as_the_model_did(ctrl_module, controller, project, logged):  # noqa: F811
+    """« Replace Parcelles by the fresh one », saved as a recipe: the id of the first time is gone at the second."""
+    executor = sys.modules[f"{_PKG}.core.agent.tool_executor"].ToolExecutor(
+        _catalogue("remove_layers"), {}, pin=controller.pin_layers)
+    call = executor.pinned(_call("remove_layers", layers=["Parcelles"]))
+    assert call.arguments == {"layers": [PARCELS]} and executor.pinned(call) is call
+    controller.on_tool_start(call)
+    controller.on_tool_end(call, _result())
+    [(name, arguments, *_rest)] = controller._request_calls
+    assert (name, arguments) == ("remove_layers", {"layers": ["Parcelles"]})
 
 
 def test_a_name_a_protected_layer_has_too_is_left_to_the_protection(controller, project, monkeypatch):  # noqa: F811

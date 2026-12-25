@@ -211,8 +211,7 @@ class ToolExecutor:
 
     def typed(self, call: ToolCallPart) -> ToolCallPart:
         """``call`` with the texts its schema expects as an array or a number made one (``json_schema.coerced``):
-        ``"limit": "5"`` is 5, and with its layers fixed (``pinned``). ``call`` itself when nothing changes, or its tool is
-        not offered.
+        ``"limit": "5"`` is 5. ``call`` itself when nothing changes, or its tool is not offered.
 
         Made before anything reads the call (the policy, the protected layers, the cards, the undo point), as the
         aliases are (``tool_catalog.ARGUMENT_ALIASES``): what is judged is what runs."""
@@ -220,12 +219,15 @@ class ToolExecutor:
         if tool is None or call.parse_error or not isinstance(call.arguments, dict):
             return call
         arguments = coerced(call.arguments, tool.input_schema)
-        return self.pinned(call if arguments is call.arguments else replace(call, arguments=arguments))
+        return call if arguments is call.arguments else replace(call, arguments=arguments)
 
     def pinned(self, call: ToolCallPart) -> ToolCallPart:
         """``call`` with each layer it would remove, empty or write named by its id, where the model gave a name: the layer
         the question names, the one a yes was given for and the one the tool takes are then the same (2026-12-25: two
-        layers of one name, or a layer that takes the name while the question waits)."""
+        layers of one name, or a layer that takes the name while the question waits).
+
+        Made when the call is asked about or runs, not before: a call of the same turn may rename the layer first, or add
+        the one it means."""
         if self._pin is None or call.name not in self._tools or call.parse_error or not isinstance(call.arguments, dict):
             return call
         try:
@@ -233,7 +235,7 @@ class ToolExecutor:
         except Exception:  # the names of the model then: the tool takes the layer it finds
             logger.exception("Agent tool %s: its layers could not be fixed", call.name)
             return call
-        return call if arguments is call.arguments else replace(call, arguments=arguments)
+        return call if arguments is call.arguments else replace(call, arguments=arguments, written=call.written or call.arguments)
 
     def hold(self, names) -> None:
         """Tools offered later, with the skill of their task: a call of one says so instead of "unknown". ``names``

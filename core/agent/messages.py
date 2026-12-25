@@ -49,12 +49,16 @@ class TextPart:
 
 @dataclass(frozen=True)
 class ToolCallPart:
-    """A tool the model asks to run. ``parse_error`` is set when its arguments were not valid JSON."""
+    """A tool the model asks to run. ``parse_error`` is set when its arguments were not valid JSON.
+
+    ``written``: the arguments with the names of the layers, when ``arguments`` has their ids (``ToolExecutor.pinned``): what
+    a recipe keeps, to find the layer of that name another day."""
 
     call_id: str
     name: str
     arguments: Dict[str, Any] = field(default_factory=dict)
     parse_error: Optional[str] = None
+    written: Optional[Dict[str, Any]] = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

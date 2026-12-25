@@ -440,8 +440,8 @@ class ChatEngine:
                 if self._cancelled:
                     break
                 reason = self._steering_reason()
-                answer = (ToolResultPart(call.call_id, reason, is_error=True) if reason
-                          else self._run_one(call, answered.get(position)))
+                yes, call = answered.get(position, (None, call))  # with the layers the question named
+                answer = ToolResultPart(call.call_id, reason, is_error=True) if reason else self._run_one(call, yes)
                 if call.name in offered and not answer.is_error:  # what use_tools would have said of it, once
                     answer = skill_noted(answer, offered.pop(call.name))
                 answers.append(answer)
@@ -457,10 +457,10 @@ class ChatEngine:
             return
         self._defer(lambda: self._request_model(generation))
 
-    def _confirm_together(self, calls: Sequence[ToolCallPart]) -> Dict[int, bool]:
+    def _confirm_together(self, calls: Sequence[ToolCallPart]) -> Dict[int, Tuple[bool, ToolCallPart]]:
         """One question for the calls of a turn the user is asked about, when there are several.
 
-        ``{position in calls: yes}``, by position and not by call id: a server may give two calls the same id, and
+        ``{position in calls: (yes, the call as it was asked about)}``, by position and not by call id: a server may give two calls the same id, and
         the answer to the listed ones then reached a call that was not listed (code, run without its dialog).
         Code, the other tools asked alone (``asked_alone``) and a run of a script the agent wrote are left out: each
         is read in a question of its own; so are the actions past ``MAX_ASKED_TOGETHER``, which the question would not
@@ -468,7 +468,7 @@ class ChatEngine:
         asked alone.
         A listener without ``confirm_many`` is asked call by call, as before.
         """
-        asked = [(position, call) for position, call in enumerate(calls)
+        asked = [(position, self._executor.pinned(call)) for position, call in enumerate(calls)
                  if self._executor.verdict(call, self._policy) == ASK
                  and not asked_alone(call.name, connector_gate(call) or self._executor.spec(call.name))
                  and not self._runs_agent_script(call)][:MAX_ASKED_TOGETHER]
@@ -484,7 +484,7 @@ class ChatEngine:
             if each is not None:
                 if not isinstance(each, dict):
                     each = {}
-                return {position: each.get(index) is True for index, (position, _call) in enumerate(asked)}
+                return {position: (each.get(index) is True, call) for index, (position, call) in enumerate(asked)}
         confirm_many = getattr(self._listener, "confirm_many", None)
         if len(asked) < 2 or confirm_many is None:
             return {}
@@ -493,7 +493,7 @@ class ChatEngine:
         except Exception:
             logger.exception("Agent confirmation failed")
             yes = False
-        return {position: yes for position, _call in asked}
+        return {position: (yes, call) for position, call in asked}
 
     def _runs_agent_script(self, call: ToolCallPart) -> bool:
         """A run of a script the agent wrote: its question says so, so it is asked alone (core/agent/permissions.py)."""
@@ -502,7 +502,7 @@ class ChatEngine:
 
     def _run_one(self, call: ToolCallPart, answered: Optional[bool] = None) -> ToolResultPart:
         generation = self._generation
-        call = self._executor.typed(call)  # before anything reads it: what is judged is what runs
+        call = self._executor.pinned(self._executor.typed(call))  # before anything reads it: what is judged is what runs
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
