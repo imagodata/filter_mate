@@ -1048,13 +1048,15 @@ class Board(Banner):
                     lent.frame.setEnabled(True)
         self._said.start()
 
-    def in_view(self, _tab: Any) -> Optional[bool]:
-        """Whether the page shows the panel (its figures and charts are read then); None in columns: as in the dock."""
+    def in_view(self, tab: Any) -> Optional[bool]:
+        """Whether the page shows the panel (its figures and charts are read then); None in columns: as in the dock. So
+        is a panel of the dock that lends it a row, while the page is out of view."""
         if not self.active:
             return None
         window = self.window
         # Not under the map of the relations: nothing of a panel shows there
-        return window.isVisible() and not window.isMinimized() and window.tab() != "relations"
+        shown = window.isVisible() and not window.isMinimized() and window.tab() != "relations"
+        return shown if shown or tab.host_id() in window.members else None
 
     def _hosts_shown(self) -> None:
         """Its figures and charts are in view now: those that waited are read (WidgetsDriver.host_shown)."""

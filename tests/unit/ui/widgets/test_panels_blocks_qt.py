@@ -883,6 +883,7 @@ def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_
                                  _duos=types.SimpleNamespace(act=lambda module_id, command: events.append(
                                      ("act", module_id, command))))
     fake._tell_window = controller._tell_window.__get__(fake)
+    fake._flush_bands = controller._flush_bands.__get__(fake)
     controller.act(fake, "m3", "filter")  # F5, with the panel of another block open
     assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("act", "m3", "filter")]
     events.clear()
