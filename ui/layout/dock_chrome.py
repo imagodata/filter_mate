@@ -268,6 +268,7 @@ class SectionHeader(QPushButton):
     def __init__(self, key: str, title: str, parent: QWidget) -> None:
         super().__init__(title, parent)
         self.setObjectName(f"pushButton_section_{key}")
+        self.setProperty("fm_section_header", "true")  # its look (resources/styles/mockup.qss)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
