@@ -27,6 +27,7 @@ from ..widgets.module_tab import ModuleTab
 from ..widgets.row_controls import APPLY_DELAY_MS
 from ..widgets.section_rail import RAIL_HEIGHT
 from ..widgets.tab_chain import opener
+from ..widgets.wheel_guard import forget_use
 
 logger = logging.getLogger("FilterMate.Modules")
 # A panel that applies by itself (``auto``) and finds FilterMate busy asks again after this pause (ms).
@@ -128,6 +129,7 @@ class ModulesController(QObject):
         # when their own choice did not change
         self._following = set()
         self._focus = None  # the field the keyboard was in when an operation started: it has the focus back after it
+        self._focus_from = (False, None)  # that operation: by itself or not, and the panel the bar served then
         self._giving_back = False  # it has it back now: nobody opens its section, the bar stays with the one it serves
         self._drawing = False  # the tabs draw saved descriptions (``_sync``): what their rows say meanwhile is no choice
         self._auto_timer = QTimer(self)
@@ -2721,12 +2723,13 @@ class ModulesController(QObject):
                    for target in row["targets"]]
         return [layer.name() for layer in targets if layer is not None and layer.featureCount() > runner.SLOW_KEPT]
 
-    def _set_busy(self):
+    def _set_busy(self, auto=False):
         focus = QApplication.focusWidget()
         # The field the keyboard is in loses it with its disabled panel: given back when the operation is over, a pass
         # it started or a Ctrl+Z typed in it. The next Ctrl+Z or Ctrl+Y is for the same panel, Tab goes on from there.
         self._focus = focus if focus is not None and any(
             self._holds(page, focus) for page in self._tabs.values()) else None
+        self._focus_from = (auto, self.active_id())
         self.update_actions()
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
@@ -2798,12 +2801,17 @@ class ModulesController(QObject):
             page.set_busy(False)
         if focus is not None:
             try:
-                lost = self._focus_lost(focus)
+                auto, served = self._focus_from
+                # Another section opened meanwhile keeps the bar, and the keys go to it: in the field, they would act
+                # there, and a click in it could not open its panel again, since it has the focus already.
+                lost = self._focus_lost(focus) and self.active_id() == served
                 if not focus.isVisible():
                     focus = opener(focus)  # the list of a field closes with it
                 if lost and focus.isVisible() and focus.isEnabled():
                     self._giving_back = True
                     focus.setFocus()
+                    if not auto:  # else it goes on, a notch of the wheel after the other
+                        forget_use(focus)
             except RuntimeError:  # drawn again meanwhile
                 pass
             finally:
@@ -3005,7 +3013,7 @@ class ModulesController(QObject):
             self._pass = run
             self._hold_beside(module_id)
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
-            self._set_busy()
+            self._set_busy(auto)
             tab.set_status("", False)
             started = run.start()
         except Exception as exc:  # before the pass was active: layers read, steps, snapshots

@@ -711,13 +711,16 @@ class ChartView(QWidget):
         picked = self._brush_pick()
         if not self._brush_moved and picked == self._brush_before:
             picked = None
+        first, last = self._brush
         self._brush = self._brush_before = None
+        # Shift+arrows go on from the end the mouse came to
+        self._from, self._at = (last, first) if self._from == last else (first, last)
         self._choose(picked)
         event.accept()
 
     def keyPressEvent(self, event):  # noqa: N802 - Qt
         if event.key() == Qt.Key.Key_Escape:
-            self._brush = None
+            self._brush = self._from = None
             self._choose(None)
             event.accept()
         elif self._takes(event):
@@ -1225,9 +1228,10 @@ class NumberBox(QDoubleSpinBox):
     def focusOutEvent(self, event):  # noqa: N802 - Qt
         super().focusOutEvent(event)
         line = self.lineEdit()
-        if event.reason() != Qt.FocusReason.PopupFocusReason and line.isUndoAvailable():
+        kept = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
+        if event.reason() not in kept and not _nothing_typed(line):
             # What was typed is applied: taken back with the filter from now on, as after Return, which Qt sees to. Not
-            # for the menu of the box, whose Undo it is
+            # for the menu of the box, whose Undo it is, nor for another window: the typing goes on after it
             line.setText(line.text())
 
     def leaves_redo(self) -> bool:
@@ -1238,11 +1242,19 @@ class NumberBox(QDoubleSpinBox):
         if event.type() == QEvent.Type.ShortcutOverride and leaves_undo(event, self.lineEdit()):
             event.ignore()  # nothing typed: the key takes back the filter (the shortcuts of the dock)
             return True
-        return super().event(event)
+        try:
+            return super().event(event)
+        except RuntimeError:  # freed by Python with an event still to come: raised here, it ends QGIS under PyQt5
+            return False
 
 
 class SearchField(QLineEdit):
     """The search of a list: Undo is its own while it has a typing to take back."""
+
+    def showEvent(self, event):  # noqa: N802 - Qt
+        super().showEvent(event)
+        if not event.spontaneous() and not _nothing_typed(self):
+            self.setText(self.text())  # typed when its list was open before: nothing is being typed in this one
 
     def leaves_redo(self) -> bool:
         """As that of a number (``NumberBox``)."""
@@ -1252,7 +1264,10 @@ class SearchField(QLineEdit):
         if event.type() == QEvent.Type.ShortcutOverride and leaves_undo(event, self):
             event.ignore()
             return True
-        return super().event(event)
+        try:
+            return super().event(event)
+        except RuntimeError:  # as in a number
+            return False
 
 
 class RangeBars(RangeHistogramWidget):

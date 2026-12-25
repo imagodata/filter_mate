@@ -159,9 +159,12 @@ class _Popup(QFrame):
         super().keyPressEvent(event)
 
     def event(self, event: Any) -> bool:
-        if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
-            self.place()  # a layer came or went: as high as its list
-        return super().event(event)
+        try:
+            if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
+                self.place()  # a layer came or went: as high as its list
+            return super().event(event)
+        except RuntimeError:  # freed by Python with an event still to come: raised here, it ends QGIS under PyQt5
+            return False
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().hideEvent(event)

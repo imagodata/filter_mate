@@ -88,6 +88,10 @@ class KeyedButton(QPushButton):
             self._framed = True
         # Else it is given back, by a menu, another window or the end of a pass: framed as it was when it was left
 
+    def mousePressEvent(self, event):  # noqa: N802 - Qt
+        self._framed = False  # also when the keyboard was here already
+        super().mousePressEvent(event)
+
     def paintEvent(self, event):  # noqa: N802 - Qt
         super().paintEvent(event)
         if self._framed and self.hasFocus():

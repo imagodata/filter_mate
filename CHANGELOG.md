@@ -10,7 +10,8 @@ All notable changes to FilterMate will be documented in this file.
   Ctrl+Space adds or removes, and Shift+arrows select a range of a histogram. The bars of dates still need the mouse:
   the two dates under them do the same. Ctrl+C copies the table of a Statistics widget. Ctrl+Z in a number, or in the
   search of a list of values or features, takes back the filter when nothing is being typed there, and the keyboard
-  stays in the field; in a date and in the search of a spatial filter, it is still for their own text.
+  stays in the field, also in the bounds of a raster in EXPLORING; in a date and in the search of a spatial filter, it
+  is still for their own text.
 - What has the keyboard in a panel is framed: the charts, the statistics, « All » and « None », the arrows of the
   groups, the buttons of a panel and those of the panels window. « All », « None » and the arrows of the groups are at
   least 24 px. The statistics take the text colour of FilterMate, readable when its theme is not the one of QGIS.

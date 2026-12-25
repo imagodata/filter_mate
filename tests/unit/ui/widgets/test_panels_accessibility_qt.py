@@ -242,6 +242,8 @@ def test_only_the_keyboard_frames_the_button_of_a_setting(keyed):
     box.setFocus()
     button.setFocus(Reason.TabFocusReason)
     assert _framed(button)
+    QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)  # the keyboard was on it already
+    assert button.hasFocus() and not _framed(button)
     box.setFocus()
     assert not _framed(button)
     box.selectAll()
@@ -441,6 +443,34 @@ def test_shift_and_arrows_select_a_range_of_a_histogram():
     assert view.picked == {"low": 0.0, "high": 2.0, "last": False}
     QTest.keyClick(view, Key.Key_Escape)
     assert view.picked is None
+    QTest.keyClick(view, Key.Key_Right, Modifier.ShiftModifier)
+    assert view.picked == {"low": 0.0, "high": 2.0, "last": False}  # from the bar it is on, not from the range cleared
+    view.close()
+    view.deleteLater()
+
+
+@pytest.mark.parametrize("pulled, key, low, high", [
+    ((1, 3), "Key_Right", 1.0, 5.0), ((1, 3), "Key_Left", 1.0, 3.0), ((3, 1), "Key_Left", 0.0, 4.0),
+    ((1, 3, 2), "Key_Right", 1.0, 5.0)])
+def test_shift_and_arrows_go_on_from_a_range_pulled_with_the_mouse(pulled, key, low, high):
+    view = controls.ChartView("histogram")
+    view.resize(320, 120)
+    view.set_bars(BINS)
+    view.show()
+    _flush()
+    left = QtCore.Qt.MouseButton.LeftButton
+    columns = [int((index + 0.5) * view.width() / len(BINS)) for index in pulled]
+    low_on_it = next(y for y in range(view.height(), 0, -1) if view.bar_at(QtCore.QPointF(columns[0], y)) == pulled[0])
+    places = [QtCore.QPoint(x, low_on_it - 2) for x in columns]
+    QTest.mousePress(view, left, Modifier.NoModifier, places[0])
+    for place in places[1:]:
+        QtWidgets.QApplication.sendEvent(view, QtGui.QMouseEvent(
+            QtCore.QEvent.Type.MouseMove, QtCore.QPointF(place), QtCore.QPointF(view.mapToGlobal(place)), left, left,
+            Modifier.NoModifier))
+    QTest.mouseRelease(view, left, Modifier.NoModifier, places[-1])
+    assert (view.picked["low"], view.picked["high"]) == (1.0, 4.0)
+    QTest.keyClick(view, getattr(Key, key), Modifier.ShiftModifier)
+    assert (view.picked["low"], view.picked["high"]) == (low, high)
     view.close()
     view.deleteLater()
 
@@ -571,6 +601,36 @@ def test_a_number_applied_as_its_box_is_left_is_taken_back_with_the_filter(windo
     assert not _claims(control.low) and control.low.leaves_redo()
 
 
+@pytest.mark.parametrize("reason", ["ActiveWindowFocusReason", "PopupFocusReason"])
+def test_what_is_typed_in_a_number_is_still_its_own_after_another_window(window, reason):
+    """Another window looked at, then Ctrl+Z: the filter before went away, and the number typed stayed."""
+    box = window.tab.control("m1.w2").low
+    start = box.text()
+    box.setFocus()
+    box.selectAll()
+    QTest.keyClicks(box, "3")
+    for kind in (QtCore.QEvent.Type.FocusOut, QtCore.QEvent.Type.FocusIn):
+        QtWidgets.QApplication.sendEvent(box, QtGui.QFocusEvent(kind, getattr(Reason, reason)))
+    assert _claims(box)
+    while _claims(box):
+        QTest.keyClick(box, Key.Key_Z, Modifier.ControlModifier)
+    assert box.text() == start
+
+
+def test_a_typing_taken_back_is_not_done_again_once_the_number_is_left(window):
+    """Typed, taken back, then the filter taken back: Ctrl+Y wrote the number again instead of the filter."""
+    control = window.tab.control("m1.w2")
+    control.low.setFocus()
+    control.low.selectAll()
+    QTest.keyClicks(control.low, "3")
+    while _claims(control.low):
+        QTest.keyClick(control.low, Key.Key_Z, Modifier.ControlModifier)
+    assert _claims(control.low, REDO)
+    control.high.setFocus()
+    control.low.setFocus()
+    assert not _claims(control.low, REDO) and control.low.leaves_redo()
+
+
 def test_the_unit_written_after_a_number_is_not_a_typing():
     box = controls.NumberBox()
     box.setSuffix(" m")
@@ -592,6 +652,33 @@ def test_undo_in_the_search_of_a_list_is_its_own_only_while_it_has_a_typing(wind
     assert not _claims(search) and search.leaves_redo()
     search.insert("a")
     assert _claims(search) and not search.leaves_redo()
+
+
+def test_a_search_opened_again_has_nothing_typed():
+    """Emptied, its list closed and opened again: Ctrl+Z wrote the search of before, not the filter before."""
+    search = controls.SearchField()
+    search.show()
+    search.insert("a")
+    search.clear()
+    assert _claims(search)
+    search.hide()
+    said = []
+    search.textChanged.connect(said.append)
+    search.show()
+    assert not _claims(search) and search.leaves_redo() and not said
+    search.close()
+    search.deleteLater()
+
+
+@pytest.mark.parametrize("made", ["number", "search", "list"])
+def test_an_event_that_comes_after_a_field_is_freed_is_let_go(made):
+    """Seen once in thirty runs under PyQt5: the garbage collector had freed the list of a field, Qt still sent it an
+    event, and the RuntimeError of the bindings, in a method Qt calls, ended the program."""
+    field = importlib.import_module(support.PKG + ".ui.widgets.check_field").CheckField(None, "field", "Types")
+    widget = {"number": controls.NumberBox, "search": controls.SearchField, "list": lambda: field.popup}[made]()
+    importlib.import_module(support.BINDING + ".sip").delete(widget)
+    for kind in (QtCore.QEvent.Type.LayoutRequest, QtCore.QEvent.Type.Polish):
+        assert widget.event(QtCore.QEvent(kind)) is False
 
 
 # --- colours and sizes --------------------------------------------------------------------
