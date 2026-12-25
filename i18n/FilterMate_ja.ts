@@ -5156,8 +5156,8 @@ MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>FilterMate を設定（モデル不要）</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>FilterMate を設定（アカウント不要）</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

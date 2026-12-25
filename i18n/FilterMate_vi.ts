@@ -5156,8 +5156,8 @@ Bật máy chủ MCP?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>Thiết lập FilterMate, không cần mô hình</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>Thiết lập FilterMate, không cần tài khoản</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

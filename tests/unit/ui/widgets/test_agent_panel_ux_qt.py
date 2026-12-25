@@ -290,6 +290,30 @@ def test_the_hint_of_the_empty_line_is_drawn_by_the_line_itself():
     line.close()
 
 
+def test_the_hint_of_a_line_that_takes_nothing_yet_is_written_on_two_lines():
+    """25/12/2026: in a dock of 327 px, « Connectez-vous à FilterMate C… » did not say what to do."""
+    line = panel_module.AgentInput()
+    line.setStyleSheet("QPlainTextEdit { background: #ffffff; color: #000000; border: none; }")
+    said = "Connectez-vous à FilterMate Cloud pour commencer"
+    line.resize(line.fontMetrics().horizontalAdvance(said) * 2 // 3, 34)
+    line.setPlaceholderText(said)
+    line.show()
+    one = line.height()
+    assert len(line._hint_shown()) == 1 and line._hint_shown()[0].endswith("…")  # it takes a request: one line
+    line.setEnabled(False)
+    shown = line._hint_shown()
+    assert len(shown) == 2 and " ".join(shown) == said
+    assert line.height() >= 2 * line.fontMetrics().lineSpacing() and line.height() >= one
+    line.resize(line.fontMetrics().horizontalAdvance(said) * 2, line.height())
+    assert line._hint_shown() == [said] and line.height() == one  # wide enough: as before
+    line.resize(line.fontMetrics().horizontalAdvance(said) // 4, line.height())
+    shown = line._hint_shown()
+    assert len(shown) == line.HINT_LINES and shown[-1].endswith("…")  # never more: the end is in its tooltip
+    line.setEnabled(True)
+    assert line.height() == one
+    line.close()
+
+
 def test_a_hint_longer_than_the_line_is_cut_not_wrapped():
     """The line is as tall as its text: a hint that wrapped would lose its second line."""
     line = panel_module.AgentInput()
@@ -1004,7 +1028,7 @@ def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
     panel.processing_catalogue_requested.connect(lambda: seen.append("processing"))
     panel.library_requested.connect(lambda: seen.append("library"))
     entries = panel.activity_entries()
-    assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no model needed",
+    assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no account needed",
                                                       "How FilterMate works"] + ALWAYS
     for _text, _tip, run in entries:
         run()

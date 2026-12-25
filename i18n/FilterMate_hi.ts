@@ -5156,8 +5156,8 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>FilterMate सेट करें, मॉडल की ज़रूरत नहीं</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>FilterMate सेट करें, खाते की ज़रूरत नहीं</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

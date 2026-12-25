@@ -4,6 +4,25 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A project saved under another name before FilterMate is opened in the session keeps the lines of EXPORTING, the
+  settings of its layers, its favorites and its history, as when FilterMate is open. The copy started with none of them.
+- A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a
+  row of values more, a longer sentence). It moves when the page gains more than a few rows by it. The right edges of
+  the panels of a page meet to the pixel.
+- The window of the panels opens the first time at a size made for what it holds: one column for a panel, a grid as
+  wide as the screen allows for several, four fifths of the screen high.
+- A period of a panel shows its two dates in full in a narrow panel: the end was cut (« 31/12/20 »).
+- The field of AGENT shows on two lines what it says while no request can be sent, and ends it with « … » past them,
+  in place of a sentence cut in the middle of a word.
+- With the dock in a window of its own, a click in another window of QGIS gives the list of the source layer the name of
+  its layer back, when letters were typed there and none chosen; those letters wait only while another application is
+  in front.
+- With the sections listed one above the other, the handle between the two halves is off while they scroll as one page:
+  it could be dragged, and nothing moved. It no longer says « Drag… » then.
+- « filtered by » in the band of the panels names each panel: the name of one that holds a comma was read as two.
+- A screen reader says the settings of the tree of CONFIGURATION in the words shown, not with their keys.
+- The link of the welcome of AGENT reads « Set up FilterMate, no account needed »: it spoke of a model, and AGENT asks
+  for a FilterMate Cloud account.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a
   cold disk for instance: it is asked once more a minute later. The band of the panels and the map of the relations kept
   « 57 » alone for as long as the layer held that filter. This total is read without writing to the file.
@@ -649,7 +668,7 @@ All notable changes to FilterMate will be documented in this file.
   welcome says so. An account it cannot use yet says why in the words of the account page, with « See the plans »
   when the offers can be bought, « Cloud account… » for its billing, and « Build a duo by hand » below. Nothing is
   read from the service before the click. A key of one's own and Ollama stay, behind the link « Other ways to
-  connect… » beside « Set up FilterMate, no model needed »; « Without the agent » closes the welcome: filter,
+  connect… » beside « Set up FilterMate, no account needed »; « Without the agent » closes the welcome: filter,
   explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
   address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
 - After Filter of FILTERING under a panel of widgets, the charts of that panel on the layer chosen in keep all
