@@ -19,7 +19,7 @@ except ImportError:  # Python 3.8 (QGIS 3.22): pydantic 2 depends on typing_exte
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ...filter_combine import combined, current_filter
+from ...filter_combine import combined, current_filter, work_area
 from ...raster_selection import check_segments_selection
 from ...accessors import (
     CrossFilterResult,
@@ -148,7 +148,8 @@ def apply_filter(
     expression = _plain_filter(payload.expression)  # the new condition; the current filter is already in place
     # With no operator the new condition replaces the filter of the layer, but not the cut by extent a web service layer
     # was added over (the work area): ``combined`` keeps it, as the tool of the agent does.
-    expression, replaced = combined(current_filter(accessor, payload.layer_name), expression, payload.operator)
+    expression, replaced = combined(current_filter(accessor, payload.layer_name), expression, payload.operator,
+                                    work_area(accessor, payload.layer_name))
 
     try:
         success = accessor.apply_filter(
@@ -422,7 +423,8 @@ class ClearFiltersRequestBody(BaseModel):
 
 @router.post("/clear", response_model=OperationResult)
 def clear_filters(payload: ClearFiltersRequestBody, request: Request) -> OperationResult:
-    """Put layers of any kind back on their original source, with no filter.
+    """Put layers of any kind back on their original source, with no filter; a web service layer added over a work area
+    keeps the cut of that area (``notes`` says so).
 
     Not in the dock's undo history (its own Unfilter records nothing either).
     """

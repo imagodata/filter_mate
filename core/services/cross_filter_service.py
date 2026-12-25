@@ -32,6 +32,36 @@ logger = logging.getLogger(__name__)
 _SERVICES: "weakref.WeakSet" = weakref.WeakSet()
 
 
+def _history_line(task, request: CrossFilterRequest) -> str:
+    """What the history of the project calls a cross filter: the words the agent has for the same step, translated.
+
+    ``Filter on <layers changed> by <source>``; ``by an area`` for a geometry (drawn, given, or stored with the project),
+    which is no layer; the source alone when it is the one layer changed.
+    """
+    from qgis.PyQt.QtCore import QCoreApplication
+
+    def words(text: str, *names: str) -> str:
+        translated = QCoreApplication.translate("AgentChat", text)
+        return (translated if isinstance(translated, str) and translated else text).format(*names)
+
+    source = str(getattr(task.source_job, "layer_name", "") or "").strip()
+    by_geometry = request.source_kind is LayerKind.OTHER
+    names: List[str] = []
+    for before, _after in task.changes:
+        if before.layer_id == request.source_layer_id and not by_geometry:
+            continue
+        layer = task.project.mapLayer(before.layer_id)
+        name = str(layer.name() if layer is not None else "").strip()
+        if name and name not in names:
+            names.append(name)
+    shown = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
+    if by_geometry and shown:
+        return words("Filter on {} by an area", shown)
+    if shown and source:
+        return words("Filter on {} by {}", shown, source)
+    return words("Filter on {}", shown or source)
+
+
 def _config_option(key: str, default):
     try:
         from ...config.config import ENV_VARS, _get_option_value
@@ -134,8 +164,12 @@ class CrossFilterService:
 
     def _record(self, task, request: CrossFilterRequest) -> None:
         if task.changes:
-            self.history.push(CrossOperation(request.source_layer_id, tuple(task.changes),
-                                             description=f"cross filter from {task.source_job.layer_name}"))
+            try:
+                line = _history_line(task, request)
+            except Exception:  # noqa: BLE001 - a line without its words never loses the operation
+                logger.debug("[FM5] cross filter not worded for the history", exc_info=True)
+                line = ""
+            self.history.push(CrossOperation(request.source_layer_id, tuple(task.changes), description=line))
 
     # --- undo / redo / unfilter --------------------------------------------
 

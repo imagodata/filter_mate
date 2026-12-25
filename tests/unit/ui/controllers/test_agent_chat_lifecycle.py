@@ -246,6 +246,8 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_skill_names", skill_names, raising=False)
     card_texts = _load(monkeypatch, "ui.controllers.agent_card_texts", "ui/controllers/agent_card_texts.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_card_texts", card_texts, raising=False)
+    layer_names = _load(monkeypatch, "adapters.agent.layer_names", "adapters/agent/layer_names.py")
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.agent"], "layer_names", layer_names, raising=False)
     card_facts = _load(monkeypatch, "adapters.agent.card_facts", "adapters/agent/card_facts.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.agent"], "card_facts", card_facts, raising=False)
     _load(monkeypatch, "adapters.agent.call_checks", "adapters/agent/call_checks.py")
@@ -799,13 +801,14 @@ def test_an_abandoned_recipe_lets_the_lines_of_other_applications_through(ctrl_m
     catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
     write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}})
     project, flushed = FakeQgsProject.project, []
-    monkeypatch.setattr(controller, "_log_action", lambda call, result, label, keep=True: flushed.append(label))
+    monkeypatch.setattr(controller, "_log_action", lambda call, result, label, keep=True, strong=None: flushed.append(label))
     monkeypatch.setattr(controller, "label_of", lambda call, client: client)
 
     def tool(arguments):
         project.cleared.emit()
         project.readProject.emit()
-        controller.journal(types.SimpleNamespace(name="apply_filter"), "result", "client")  # queued: the chat works
+        call = types.SimpleNamespace(name="apply_filter", arguments={})
+        controller.journal(call, "result", "client")  # queued: the chat works
         return {"ok": True}
 
     monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: ([write], {"write": tool}, []))

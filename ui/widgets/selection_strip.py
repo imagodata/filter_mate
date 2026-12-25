@@ -81,13 +81,14 @@ def vector_strip_value(groupbox: str, count: Optional[int], has_expression: bool
         has_expression: Whether the custom selection has an expression (count unknown).
         translate: Translation function of the caller.
 
-    Without a selection the filter uses every feature of the source layer, except in
-    single selection where it stops (see TaskParameterBuilder.get_and_validate_features).
+    Without a feature in single or multiple selection the filter stops (« No valid selection »,
+    FilteringOrchestrator); a custom selection without an expression to choose with (empty, or a
+    field alone) uses every feature of the source layer (TaskParameterBuilder.determine_skip_source_filter).
     """
     if count or (count == 0 and groupbox == 'custom_selection' and has_expression):
         # A custom expression matching nothing filters the source down to nothing: "0 feature(s)".
         return translate("{0} feature(s)").format(f"{int(count):,}".replace(",", " "))
-    if groupbox == 'single_selection':
+    if groupbox in ('single_selection', 'multiple_selection'):
         return translate("no feature selected")
     if groupbox == 'custom_selection' and has_expression and count is None:
         return translate("expression")
