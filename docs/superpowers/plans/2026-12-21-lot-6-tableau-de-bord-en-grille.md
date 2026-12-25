@@ -902,7 +902,7 @@ l'archive validée, fusionnées au fur et à mesure.
   `PanelsWindow._seen_now` ne tait plus que la `RuntimeError` d'un panneau qui s'en va ; le reste est un avertissement
   du journal. Aucune chaîne nouvelle. Au passage, `test_panels_blocks_qt.py` était rouge depuis la #203 (son faux
   contrôleur n'avait pas `_flush_bands`) : l'ensemble large ne le jouait pas, tout `tests/unit/ui/widgets` est à jouer.
-- **#PRNUM** (ce que les relectures de la #178 avaient laissé) : une vue PostgreSQL en estimatedmetadata et sans filtre
+- **#207** (ce que les relectures de la #178 avaient laissé) : une vue PostgreSQL en estimatedmetadata et sans filtre
   ne dit plus de nombre (`feature_count.may_be_view`), sur la carte de Relations, dans le bandeau et son « of ≈ N »,
   les couches à filtrer, EXPORTING, un chiffre qui compte dans un panneau, et ce que lit l'agent. PostgreSQL ne garde
   aucun nombre pour une vue : QGIS dit alors le « Plan Rows » d'un `EXPLAIN`, comme pour un filtre. Mesuré sur un
@@ -969,7 +969,7 @@ Suites encore à faire :
   manque, aucun n'est faux) ; une fois oublié, chaque filtre différent recompte la table (0,25 s au plus), comme pour
   une couche rencontrée filtrée ; `/vsimem/` note `MAX(fid) - MIN(fid) + 1` ; `_key` ne retire pas un `|subset=` suivi
   de `|geometrytype=` (ordre non vérifié dans QGIS).
-- relevés par les relectures de la #178, relus un à un le 25/12/2026 (la #PRNUM en fait un, la #187 un autre, le
+- relevés par les relectures de la #178, relus un à un le 25/12/2026 (la #207 en fait un, la #187 un autre, le
   GeoPackage filtré lu trop tard) et **laissés pour ces raisons** : le `count(*)` sans budget d'une requête filtrée lue
   trop tard, et la lecture de ses ids alors que son `featureCount()` est exact (0,3 s au plus mesuré, une fois par
   filtre, QGIS garde le nombre ; toute couche PostgreSQL sans estimatedmetadata est comptée ainsi, et la lecture des ids
@@ -1017,7 +1017,7 @@ Suites encore à faire :
   est relue avec les siennes, sans être vue (et la coupe d'un nuage prêtée trace sa ligne sur la carte), comme en
   colonnes ; un clic qui attend est encore rejoué quand un outil de QGIS est pris juste avant la fin de la lecture ; un
   objet qui arrive tard efface l'erreur que son panneau disait de lui-même, comme une zone tracée.
-- relevés par la relecture de la #PRNUM, **à faire** : une supposition trop basse laisse passer une limite sans autre
+- relevés par la relecture de la #207, **à faire** : une supposition trop basse laisse passer une limite sans autre
   garde-fou, puis tout est lu sur le fil de l'interface (les classes graduées, `layer_style._read_values_guard` ; une
   source gardée en mémoire, `operations.py` ; les copies en mémoire de la marge, `panel_actions`), pour une vue comme
   pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du
