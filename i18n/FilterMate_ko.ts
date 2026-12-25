@@ -1679,6 +1679,16 @@ Its tools will see of your project only what the agent sends them, and what they
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>구독의 이번 기간 결제가 아직 확인되지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>나머지 유닛은 결제와 함께 열리며, 보통 한 시간 이내입니다. 그때 요청을 다시 보내세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>선택한 모델은 사용 중인 요금제에 포함되어 있지 않습니다.</translation>
     </message>
@@ -6156,7 +6166,7 @@ MCP 서버를 켜시겠습니까?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>갱신 진행 중: 이번 달 유닛의 일부를 사용할 수 있으며, 나머지는 결제 후 제공됩니다.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6272,7 +6282,7 @@ MCP 서버를 켜시겠습니까?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>추정</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6494,7 @@ MCP 서버를 켜시겠습니까?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>할당량이 현재 모두 소진되었습니다.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6542,11 @@ MCP 서버를 켜시겠습니까?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>할당량의 70% 이상을 사용했습니다.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>할당량의 90% 이상을 사용했습니다.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8537,26 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>이 프로젝트를 읽고 어울리는 대시보드를 제안해 줘</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{}유닛</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{}유닛</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>남음 {} / {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>마지막 요청: {}</translation>
     </message>
 </context>
 <context>

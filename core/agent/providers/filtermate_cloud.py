@@ -16,6 +16,9 @@ from ..messages import ERROR_AUTH, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSIO
 # Where the Messages API of the Anthropic format would be (``AnthropicProvider``), and where the service composes.
 MESSAGES_ROUTE = "/v1/messages"
 AGENT_ROUTE = "/v1/agent/messages"
+# The request of the user a call belongs to, and its kind (core/agent/request_kind.py): for the usage of the account.
+REQUEST_HEADER = "X-Agent-Request"
+KIND_HEADER = "X-Agent-Request-Kind"
 
 
 class FilterMateCloudProvider:
@@ -27,6 +30,7 @@ class FilterMateCloudProvider:
         self._namespace = uuid.uuid4()
         self._access_token_source = None
         self._answering = False  # the answer of the try under way has started to arrive
+        self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
         self._provider = AnthropicProvider(replace(config, api_key='', extra_headers={'Authorization': 'Bearer ' + config.api_key}))
 
     def set_access_token_source(self, source):
@@ -36,11 +40,15 @@ class FilterMateCloudProvider:
         # A deliberate new user request is distinct from an automatic transport retry.
         self._namespace = uuid.uuid4()
 
+    def belongs_to(self, request_id, kind):
+        """The request of the user the next calls are part of, and its kind so far. Never a word of it."""
+        self._belongs = {REQUEST_HEADER: request_id, KIND_HEADER: kind}
+
     def build_request(self, system, messages, tools):
         request = self._provider.build_request(*served.tokenized(system, messages, tools))
         # A transport retry of the same serialized request must not run a second paid generation.
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
-        headers = dict(request.headers, **{'X-Request-ID': request_id})
+        headers = dict(request.headers, **{'X-Request-ID': request_id}, **self._belongs)
         if self._access_token_source is not None:
             headers['Authorization'] = 'Bearer ' + self._access_token()
         url = request.url

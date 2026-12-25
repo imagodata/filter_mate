@@ -1679,6 +1679,16 @@ Seine Werkzeuge sehen von Ihrem Projekt nur das, was der Agent ihnen sendet, und
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Die Zahlung für diesen Zeitraum Ihres Abonnements ist noch nicht bestätigt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Die übrigen Einheiten werden mit der Zahlung freigegeben, meist innerhalb einer Stunde. Senden Sie die Anfrage dann erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Das gewählte Modell ist in Ihrem Tarif nicht enthalten.</translation>
     </message>
@@ -6156,7 +6166,7 @@ MCP-Server einschalten?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Verlängerung läuft: Ein Teil der Einheiten des Monats ist verfügbar, der Rest folgt nach der Zahlung.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6272,7 +6282,7 @@ MCP-Server einschalten?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Geschätzt</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6494,7 @@ MCP-Server einschalten?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Das Kontingent ist derzeit erschöpft.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6542,11 @@ MCP-Server einschalten?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Sie haben mindestens 70% Ihres Kontingents verbraucht.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Sie haben mindestens 90% Ihres Kontingents verbraucht.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8537,26 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Lies dieses Projekt und schlage die passenden Dashboards dafür vor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} Einheit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} Einheiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>{} von {} übrig</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Letzte Anfrage: {}</translation>
     </message>
 </context>
 <context>

@@ -198,8 +198,8 @@ class _Failed:
 
         A disk cold at the first try is warm ``RETRY_AFTER`` seconds later. A table that fails then too is too long for
         the budget: it is tried again for another state of its file only, once for each. A try comes ``RETRY_AFTER``
-        seconds after the last one, but for the first other state of the file, tried at once (QGIS writes the file when
-        a filter is set on one of its layers): a file written all the time is not read all the time."""
+        seconds after the last one, but for the first other state of the file, tried at once (its edits saved, or QGIS
+        writing it to set a filter): a file written all the time is not read all the time."""
         waited = _clock() - self.at >= RETRY_AFTER
         if self.key == key:
             return waited and not self.too_long()
@@ -247,13 +247,33 @@ def _whole_table(layer: Any, count: int, again: bool = True) -> Optional[int]:
     if path is None:
         return count
     if path.startswith('/vsimem/'):
-        # sqlite3 opens OS files, not GDAL virtual files. Read these through their GDAL provider instead.
-        counted = _read_count(path, table, index, '', TABLE_BUDGET)
+        counted = _count_in_memory(path, table, index)
         return None if counted is None or edits is None else counted + edits
     counted = count_table((path, table, index), again)
     if isinstance(counted, _Held):  # under the threshold QGIS did not read it, and says more than it: which is right?
         return count if counted >= APPROX_FROM else None
     return None if counted is None or edits is None else counted + edits
+
+
+def _count_in_memory(path: str, table: str, index: int) -> Optional[int]:
+    """The features of a table of a GeoPackage of ``/vsimem/``, which sqlite3 does not open: GDAL says the number
+    ``gpkg_ogr_contents`` holds (it keeps it right), or counts the rows; None when it cannot. No budget: GDAL does not
+    stop a ``COUNT(*)``, and the file is in memory."""
+    try:
+        from osgeo import gdal
+    except ImportError:
+        return None
+    gdal.PushErrorHandler('CPLQuietErrorHandler')
+    dataset = layer = None
+    try:
+        dataset = gdal.OpenEx(path, gdal.OF_VECTOR | gdal.OF_READONLY, allowed_drivers=['GPKG'])
+        layer = None if dataset is None else (dataset.GetLayerByName(table) if table else dataset.GetLayer(index))
+        return None if layer is None else _known(layer.GetFeatureCount())
+    except RuntimeError:  # GDAL exceptions turned on by someone else
+        return None
+    finally:
+        layer = dataset = None
+        gdal.PopErrorHandler()
 
 
 class _Held(int):
@@ -340,8 +360,22 @@ def edited_state(layer: Any) -> Any:
     edited again between two looks, its filter keeps other features while its own count is the same."""
     if not layer.isModified():
         return False
+    return file_state(layer) or True
+
+
+def file_state(layer: Any) -> Optional[tuple]:
+    """The file of a filtered GeoPackage layer as it is now, and its filter: what a count of it is kept for. None for a
+    layer that is not counted there (``_counted_table``), and for a file whose state cannot be told."""
     table = _counted_table(layer, edited=True)
-    return (_cache_key(*table) if table is not None else None) or True
+    return _cache_key(*table) if table is not None else None
+
+
+def was_read(layer: Any, budget: float) -> bool:
+    """Whether a filtered GeoPackage layer was read for its file as it is now, within ``budget`` seconds or more,
+    whatever that gave: a number (``counted_before``), or none in that time. Its edits do not matter, the file does not
+    hold them."""
+    key = file_state(layer)
+    return key is not None and (key in _CACHE or _SPENT.get(key, -1.0) >= budget)
 
 
 # {what was counted, for its file as it is: the longest budget a count that gave nothing had}
