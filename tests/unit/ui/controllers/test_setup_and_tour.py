@@ -630,7 +630,7 @@ def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):
     world.tour.WelcomeTour(chat).show()
     assert any(text.startswith("**3.** The panels window") for kind, text in chat.panel.said if kind == "text")
     assert "Open all panels in the panels window" not in chat.panel.links and "See the ready duos" in chat.panel.links
-    chat.panel.links["Connect a model"]()
+    chat.panel.links["Connect to FilterMate Cloud"]()
     assert chat.opened == ["provider"]
 
 
@@ -728,7 +728,7 @@ def test_the_tour_waits_for_the_end_of_a_request(world, chat):
 def test_a_model_connected_is_not_offered_by_the_tour(world, chat):
     world.ready = True
     world.tour.WelcomeTour(chat).show()
-    assert ("link", "Connect a model") not in chat.panel.said
+    assert ("link", "Connect to FilterMate Cloud") not in chat.panel.said
 
 
 # --- the setup: what is new since 5.1.1 (heights of the panels, the answers kept for a project, the zoom) ------------

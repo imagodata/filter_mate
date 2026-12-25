@@ -1012,6 +1012,14 @@ def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
     panel.close()
 
 
+def test_the_published_plugin_proposes_its_account_by_its_name(monkeypatch):
+    """The welcome speaks of the FilterMate Cloud account; the menu still asked for a provider (25/12/2026)."""
+    monkeypatch.setattr(panel_module, "CLOUD_ONLY", True)
+    panel = panel_module.AgentPanel()
+    assert panel.activity_entries()[0][0] == "Connect to FilterMate Cloud"
+    panel.close()
+
+
 def test_during_a_request_the_mark_proposes_to_stop_and_never_a_second_request():
     panel = _ready_panel()
     stopped = []

@@ -606,7 +606,10 @@ class ActionBarManager(LayoutManagerBase):
             container.removeWidget(self.dockwidget.frame_actions)
 
         self.dockwidget.frame_actions.setParent(self.dockwidget.dockWidgetContents)
+        from .stacked_headers import in_place
         splitter = self.dockwidget.main_splitter
+        if splitter is not None:
+            splitter = in_place(splitter)  # the area that holds it, with the headers stacked
 
         if self._alignment == 'top' and splitter is not None:
             parent_layout = self.dockwidget.verticalLayout_main
@@ -745,6 +748,8 @@ class ActionBarManager(LayoutManagerBase):
         if self._side_action_wrapper:
             splitter = self.dockwidget.main_splitter
             if splitter is not None:
+                from .stacked_headers import in_place
+                splitter = in_place(splitter)
                 wrapper_layout = self._side_action_wrapper.layout()
                 if wrapper_layout:
                     wrapper_layout.removeWidget(splitter)

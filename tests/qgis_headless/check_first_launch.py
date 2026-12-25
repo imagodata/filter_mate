@@ -30,7 +30,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QDialog, QTreeView
+from qgis.PyQt.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QTreeView
 import qgis.utils
 
 faulthandler.enable()
@@ -221,6 +221,9 @@ def main():
           not relation.isVisible() and not distance.isVisible() and not any(row.holder.isVisible() for row in rows)
           and native.lent_rows()[:2] == ("filtering.predicates", "filtering.buffer"),
           (relation.isVisible(), distance.isVisible(), [row.holder.isVisible() for row in rows], native.lent_rows()))
+    act = dock.pushButton_action_filter
+    check("empty project: Filter is written without its colour, and can be clicked", act.property("fm_main") == "idle"
+          and act.isEnabled() and bool(act.text()), (act.property("fm_main"), act.isEnabled(), act.text()))
     shot("01_empty_project.png")
 
     # --- AGENT at first sight ---------------------------------------------------------------------------------------
@@ -288,6 +291,7 @@ def main():
     require("the dock takes the layer", until(lambda: dock.current_layer is not None and idle(), 60),
             dock.current_layer)
     QTest.qWait(2500)
+    check("with a layer Filter has its colour", act.property("fm_main") == "on", act.property("fm_main"))
     check("with a layer the chooser says how to find one",
           chooser.lineEdit().placeholderText() == tr("FilterMateDockWidget", "Type to find a layer"),
           chooser.lineEdit().placeholderText())
@@ -298,6 +302,36 @@ def main():
           (native.filtering.holder() is not None, [row.holder.isVisible() for row in rows], native.lent_rows()))
     shot("03_with_a_layer.png")
     project.removeMapLayer(layer.id())
+    check("the layer gone, Filter loses its colour again", until(lambda: act.property("fm_main") == "idle", 10),
+          act.property("fm_main"))
+
+    # --- what is new, for who had FilterMate ------------------------------------------------------------------------
+    said = {}
+
+    def presented(dialog):
+        dialog.show()
+        settle(400)
+        label = next(iter(dialog.findChildren(QLabel)))
+        said.update(text=label.text(), size=(dialog.width(), dialog.height()),
+                    buttons=[button.text() for button in dialog.findChildren(QPushButton)],
+                    whole=label.height() >= label.heightForWidth(label.width()))
+        dialog.grab().save(str(SHOTS / "04_what_is_new.png"))
+        dialog.close()
+        return 0
+
+    before, QDialog.exec = QDialog.exec, presented
+    try:
+        settings.setValue("FilterMate/whats_new_seen", plugin.WHATS_NEW_VERSION - 1)
+        shown_once, again = plugin._show_whats_new(), plugin._show_whats_new()
+    finally:
+        QDialog.exec = before
+    check("an update says once what is new", shown_once is True and again is False, (shown_once, again))
+    check("it speaks of the row of tabs, of the panels, of EXPORTING and of the account, not of the rail",
+          said.get("text", "").count("<li") == 6 and "<b>EXPORTING</b>" in said["text"]
+          and "FilterMate Cloud" in said["text"] and tr("WelcomeTour", "FilterMate shows one thing at a time: the row "
+                                                        "of tabs at the top of its panel opens it.") in said["text"],
+          said.get("text"))
+    check("its text shows whole, with its three buttons", said.get("whole") is True and len(said["buttons"]) == 3, said)
     settle(1500)
     check("the last layer removed: the chooser says to add a layer again",
           chooser.lineEdit().placeholderText() == tr("FilterMateDockWidget", "Add a layer to the project to start"),

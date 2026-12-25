@@ -5115,6 +5115,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>시작하려면 FilterMate Cloud에 연결하세요</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud에 연결</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>계획할 내용을 설명하세요…</translation>
@@ -13327,11 +13332,6 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>FilterMate의 새로운 기능</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;레일은 FilterMate의 섹션을 나열하고, 섹션을 QGIS 패널로 만들 수 있으며, 설정에는 AI 모델이 필요하지 않습니다.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate 설정&lt;/b&gt;에서는 몇 가지를 선택합니다. 사용하는 섹션, 데이터, 모양, 섹션과 버튼의 위치입니다. 모든 설정의 변경 전과 변경 후를 보여 주며, 어디로도 아무것도 전송하지 않습니다.&lt;/li&gt;&lt;li&gt;&lt;b&gt;섹션 레일&lt;/b&gt;이 패널의 각 스택에 있습니다. 칩을 클릭하면 해당 섹션이 열리고, 칩을 끌면 섹션의 순서를 바꿀 수 있습니다.&lt;/li&gt;&lt;li&gt;&lt;b&gt;패널로 쓰는 섹션&lt;/b&gt;: 요청할 때만 가능합니다(기본적으로 모두 FilterMate 패널에 남습니다). AGENT, FILTERING, EXPORTING 또는 CONFIGURATION의 칩을 오른쪽 클릭하면 QGIS의 별도 패널에서 열립니다. 패널 제목을 오른쪽 클릭하면 다른 패널과 탭으로 그룹화하거나 FilterMate로 다시 병합할 수 있습니다.&lt;/li&gt;&lt;li&gt;&lt;b&gt;각 섹션 아래의 버튼&lt;/b&gt;. 사용하지 않는 FILTERING이나 EXPORTING은 끌 수 있습니다.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt;는 문장 하나로 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. 자신의 API 키 또는 로컬 Ollama 모델을 사용합니다. &lt;b&gt;FilterMate 사용법&lt;/b&gt;은 메뉴에서 각 섹션을 다시 설명해 줍니다.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24451,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>레이어를 파일(GeoPackage, Shapefile, KML...)과 QFieldCloud로 내보냅니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>연결한 모델로 문장에서 필터링합니다. 모델이 없으면 이 설정이 유지됩니다.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>FilterMate Cloud 계정으로 문장에서 필터링합니다. 계정이 없으면 이 설정이 유지됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24916,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>에이전트로 설정 세부 조정</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>모델을 연결해 문장으로 필터링</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud에 연결</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26042,29 @@ Folder: {6}</source>
         <translation>FilterMate 설정</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>모델 연결</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud에 연결</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
+        <translation>FilterMate는 한 번에 하나만 보여 줍니다. 패널 위쪽의 탭 줄로 엽니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
+        <translation>줄 끝의 목록에서 레이아웃을 고릅니다. 모두 FilterMate 패널에 두거나, 섹션을 QGIS 패널에 둘 수 있습니다. 줄 밖으로 끌어낸 탭은 자체 패널에서 열립니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
+        <translation>EXPORTING은 체크한 줄만 내보냅니다. 투영과 스타일은 해당 줄을 체크했을 때만 적용됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT는 FilterMate Cloud 계정으로 문장에서 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. 나머지는 모두 계정 없이 작동합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

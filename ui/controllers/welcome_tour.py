@@ -7,7 +7,9 @@ Nothing is sent to any provider and nothing is kept in the conversation: a model
 """
 from __future__ import annotations
 
+import html
 import logging
+import re
 from typing import Any, Callable, Dict
 
 from qgis.PyQt.QtCore import QCoreApplication
@@ -45,6 +47,35 @@ def _texts(off: str) -> Dict[str, str]:
     }
 
 
+_SECTION = re.compile(r"(?<![A-Z])(EXPLORING|FILTERING|EXPORTING|CONFIGURATION|AGENT)(?![A-Z])")
+
+
+def whats_new(agent: bool = True) -> str:
+    """What changed for who had FilterMate, as the rich text of the window that says it once (filter_mate.py,
+    ``_show_whats_new``): one sentence for each thing, those of the tour where it says the same. ``agent``: the
+    section AGENT is on; without it, neither it nor the setup it asks is told."""
+    told = _texts("")
+    lines = [
+        _tr("The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels "
+            "of QGIS. A tab dragged out of the row opens in a panel of its own."),
+        told[tour.PANELS], told[tour.WINDOW],
+        _tr("EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line "
+            "is ticked."),
+    ]
+    if agent:
+        lines += [told[tour.SETTINGS],
+                  _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
+                      "Everything else works without an account.")]
+    first = _tr("FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.")
+
+    def said(text: str) -> str:
+        return _SECTION.sub(r"<b>\1</b>", html.escape(text, quote=False))
+
+    items = "".join(f"<li style='margin-bottom:6px;'>{said(line)}</li>" for line in lines)
+    return (f"<p style='font-size:13px;'><b>{html.escape(first, quote=False)}</b></p>"
+            f"<ul style='margin-left:10px; font-size:12px;'>{items}</ul>")
+
+
 def _links() -> Dict[str, str]:
     """The words of the button of each step."""
     return {
@@ -55,7 +86,7 @@ def _links() -> Dict[str, str]:
         tour.WINDOW: QCoreApplication.translate("SectionPanels", "Open all panels in the panels window"),
         tour.EXPORT: _tr("Open {}").format("EXPORTING"),
         tour.SETTINGS: _tr("Set up FilterMate"),
-        "connect": _tr("Connect a model"),
+        "connect": _tr("Connect to FilterMate Cloud"),
     }
 
 

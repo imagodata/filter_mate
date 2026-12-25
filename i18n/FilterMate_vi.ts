@@ -5115,6 +5115,11 @@ Bật máy chủ MCP?</translation>
         <translation>Kết nối với FilterMate Cloud để bắt đầu</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Kết nối với FilterMate Cloud</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Mô tả những gì cần lên kế hoạch…</translation>
@@ -13327,11 +13332,6 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>Có gì mới trong FilterMate</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Một thanh liệt kê các phần của FilterMate, một phần có thể trở thành bảng điều khiển của QGIS, và việc thiết lập không cần mô hình AI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Thiết lập FilterMate&lt;/b&gt; hỏi vài lựa chọn: các phần bạn dùng, dữ liệu của bạn, giao diện, vị trí các phần và nút của chúng. Nó hiển thị từng cài đặt trước và sau, và không gửi gì đi đâu cả.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Một thanh các phần&lt;/b&gt; trong mỗi chồng của bảng điều khiển: nhấp vào một chip để mở phần của nó, kéo chip để sắp xếp các phần theo thứ tự khác.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Phần dạng bảng điều khiển&lt;/b&gt;, khi bạn yêu cầu (theo mặc định tất cả đều nằm trong bảng điều khiển FilterMate): nhấp chuột phải vào chip của AGENT, FILTERING, EXPORTING hoặc CONFIGURATION để mở nó trong bảng điều khiển riêng của QGIS. Nhấp chuột phải vào tiêu đề của một bảng điều khiển để nhóm nó với bảng khác dạng tab, hoặc gộp trở lại FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Nút bên dưới từng phần&lt;/b&gt;, và tắt FILTERING hoặc EXPORTING khi bạn không dùng.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; lọc, tạo kiểu và đưa dữ liệu vào từ một câu, bằng khóa API của riêng bạn hoặc mô hình Ollama cục bộ. &lt;b&gt;Cách FilterMate hoạt động&lt;/b&gt;, trong menu của nó, nói lại về từng phần.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24451,9 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Xuất các lớp ra tệp (GeoPackage, Shapefile, KML...) và QFieldCloud.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>Lọc từ một câu, bằng mô hình bạn kết nối. Không có mô hình thì giữ nguyên thiết lập này.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>Lọc từ một câu, với một tài khoản FilterMate Cloud. Không có tài khoản thì giữ nguyên thiết lập này.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24916,9 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
         <translation>Tinh chỉnh thiết lập với tác tử</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>Kết nối mô hình để lọc từ một câu</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Kết nối với FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26042,29 @@ Thư mục: {6}</translation>
         <translation>Thiết lập FilterMate</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>Kết nối mô hình</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Kết nối với FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
+        <translation>FilterMate chỉ hiển thị một thứ mỗi lúc: hàng thẻ ở đầu bảng của nó sẽ mở thứ đó.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
+        <translation>Danh sách ở cuối hàng dùng để chọn bố cục: tất cả trong bảng FilterMate, hoặc các phần trong bảng của QGIS. Thẻ được kéo ra khỏi hàng sẽ mở trong bảng riêng.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
+        <translation>EXPORTING chỉ ghi những dòng bạn đánh dấu: phép chiếu và kiểu chỉ có tác dụng khi dòng của chúng được đánh dấu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. Mọi thứ khác đều hoạt động mà không cần tài khoản.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

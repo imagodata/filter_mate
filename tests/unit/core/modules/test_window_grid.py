@@ -461,6 +461,55 @@ def test_a_list_is_never_made_to_end_with_the_panel_beside_its_own():
     assert _of_heads(page, panels) == _of_heads(other, panels)
 
 
+# A panel of the bench of 25/12/2026: two figures, two drop-down lists, a yes or no, a chart.
+PLACES = ("p", [("p.f1", "stat"), ("p.f2", "stat"), ("p.q", "pick"), ("p.l", "pick"), ("p.o", "values"),
+                ("p.t", "chart")])
+PLACES_ROWS = {"p.f1": 5, "p.f2": 5, "p.q": 7, "p.l": 7, "p.o": 5, "p.t": 11}
+
+
+def _places(figure, **rows):
+    kinds_of = dict(PLACES[1])
+    return {name: (figure if kind == "stat" else grid.size_of(kind)[0],
+                   rows.get(name[2:], PLACES_ROWS[name])) for name, kind in kinds_of.items()}
+
+
+@pytest.mark.parametrize("figure", (2, 3))
+def test_a_chart_goes_to_the_left_rather_than_a_step_lower_than_the_short_list_beside_it(figure):
+    """Seen on 25/12/2026: « Type » started two rows under « Ouvert », at its right, and half the page was empty under
+    « Ouvert »."""
+    page = grid.arranged([PLACES], sizes=_places(figure))
+    assert sound(page) and list(page) == [grid.head_of("p"), *(name for name, _kind in PLACES[1])]
+    low, chart = page["p.o"], page["p.t"]
+    assert low[0] == 0 and chart[0] == 0 and chart[1] == low[1] + low[3]
+    assert [name for name in grid.reading(page) if name in ("p.o", "p.t")] == ["p.o", "p.t"]
+    narrow = grid.flowed(page, 6)
+    assert sound(narrow, 6) and narrow["p.t"][0] == 0
+
+
+def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
+    # A list nearly as high as the chart: no hole to speak of
+    assert grid.arranged([PLACES], sizes=_places(2, o=9))["p.t"][0] == 3
+    # A row of its own: a figure and a chart that start together are read together
+    beside = grid.arranged([("m", [("m.f", "stat"), ("m.t", "chart")])])
+    assert beside["m.f"][1] == beside["m.t"][1] and beside["m.t"][0] == grid.size_of("stat")[0]
+    # The next tile stands at its right, on its row: the row is full, the page shorter
+    rows = [*PLACES[1][:-1], ("p.r", "values"), ("p.last", "values")]
+    page = grid.arranged([("p", rows)], sizes={**_places(2), "p.r": (6, 11), "p.last": (3, 4)})
+    assert page["p.r"][0] == 3 and page["p.last"][:2] == (9, page["p.r"][1])
+
+
+def test_a_chart_put_at_the_left_never_parts_the_panels_that_stood_side_by_side_under_it():
+    """Moved to the left, « Type » leaves the drop-down lists above the right half of the page: no head stands under
+    one of those beside a panel that goes on."""
+    under = [("a", [("a.v", "values"), ("a.w", "values")]), ("b", [("b.v", "values"), ("b.w", "values")])]
+    sizes = _places(2)
+    page = grid.arranged([PLACES, *under], sizes=sizes)
+    heads = [page[grid.head_of(panel)] for panel in ("a", "b")]
+    assert sound(page) and heads[0][1] == heads[1][1] and [head[0] for head in heads] == [0, 6]
+    alone = grid.arranged([PLACES, ("a", PLACES[1])], sizes=sizes)
+    assert alone["p.t"][0] == 0  # nobody beside anybody: it goes to the left
+
+
 @pytest.mark.parametrize("seed", range(40))
 def test_who_stands_beside_whom_is_never_by_the_height_of_a_tile(seed):
     rng = random.Random(seed)

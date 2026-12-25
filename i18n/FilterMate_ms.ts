@@ -5115,6 +5115,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Sambung ke FilterMate Cloud untuk bermula</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Sambung ke FilterMate Cloud</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Huraikan apa yang perlu dirancang…</translation>
@@ -13327,11 +13332,6 @@ Klik penunjuk ★ dan pilih 'Tambah penapis semasa ke kegemaran' untuk menyimpan
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>Apa yang baharu dalam FilterMate</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Sebuah palang menyenaraikan bahagian FilterMate, sesebuah bahagian boleh menjadi panel QGIS, dan persediaannya tidak memerlukan model AI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Sediakan FilterMate&lt;/b&gt; menanyakan beberapa pilihan: bahagian yang anda gunakan, data anda, penampilan, kedudukan bahagian dan butangnya. Ia menunjukkan setiap tetapan sebelum dan selepas, dan tidak menghantar apa-apa ke mana-mana.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Palang bahagian&lt;/b&gt; dalam setiap timbunan panel: klik sebuah cip untuk membuka bahagiannya, seret untuk menyusun bahagian dalam urutan lain.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Bahagian sebagai panel&lt;/b&gt;, apabila anda memintanya (secara lalai semuanya kekal dalam panel FilterMate): klik kanan cip AGENT, FILTERING, EXPORTING atau CONFIGURATION untuk membukanya dalam panel QGIS sendiri. Klik kanan tajuk panel untuk mengumpulkannya dengan panel lain sebagai tab, atau untuk menggabungkannya semula ke dalam FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Butang di bawah setiap bahagian&lt;/b&gt;, dan FILTERING atau EXPORTING dimatikan apabila anda tidak menggunakannya.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; menapis, menggayakan dan membawa masuk data daripada satu ayat, dengan kunci API anda sendiri atau model Ollama tempatan. &lt;b&gt;Cara FilterMate berfungsi&lt;/b&gt;, dalam menunya, menerangkan setiap bahagian sekali lagi.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24451,9 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>Eksport lapisan ke fail (GeoPackage, Shapefile, KML...) dan QFieldCloud.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>Tapis daripada satu ayat, dengan model yang anda sambungkan. Tanpa model, penyediaan ini kekal.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>Tapis daripada satu ayat, dengan akaun FilterMate Cloud. Tanpa akaun, penyediaan ini kekal.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24916,9 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
         <translation>Murnikan penyediaan dengan ejen</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>Sambungkan model untuk menapis daripada ayat</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Sambung ke FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26042,29 @@ Folder: {6}</translation>
         <translation>Sediakan FilterMate</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>Sambungkan model</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Sambung ke FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
+        <translation>FilterMate menunjukkan satu perkara pada satu masa: baris tab di bahagian atas panelnya membukanya.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
+        <translation>Senarai di hujung baris memilih susun atur: semuanya dalam panel FilterMate, atau bahagian dalam panel QGIS. Tab yang diseret keluar dari baris terbuka dalam panelnya sendiri.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
+        <translation>EXPORTING menulis baris yang anda tandakan, dan tiada yang lain: unjuran dan gaya diambil kira apabila barisnya ditandakan.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT menapis, memberi gaya dan membawa masuk data daripada satu ayat, dengan akaun FilterMate Cloud. Semua yang lain berfungsi tanpa akaun.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

@@ -860,9 +860,48 @@ def main():
     shot("18_rails.png")
     sections.set_headers("stacked")
     settle(600)
+    splitter = dock.splitter_main
+
+    def titles():
+        """``(top, height, name)`` of every header shown, down the two stacks."""
+        shown_now = [*sections._headers.values(), *sections._bottom_headers()]
+        return sorted((header.mapTo(splitter, QPoint(0, 0)).y(), header.height(), header.text())
+                      for header in shown_now if not header.isHidden())
+
+    def apart():
+        rows = titles()
+        return len(rows) >= 17 and all(one[0] + one[1] <= other[0] and one[1] >= 34 for one, other in zip(rows, rows[1:]))
+
+    from filter_mate.ui.layout.stacked_headers import in_place
+    area = in_place(splitter)
+    check("headers stacked, fourteen panels: no title is over another", apart(), titles())
+    check("the two stacks scroll as one page, the dock keeps its size", area is not splitter
+          and area.verticalScrollBar().maximum() > 0 and dock.height() <= dock.window().height(),
+          (area is splitter, dock.height()))
     shot("19_stacked.png")
+    button = max((header for header in sections._bottom_headers() if not header.isHidden()),
+                 key=lambda header: header.mapTo(splitter, QPoint(0, 0)).y())  # the last title of the dock
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    settle(200)
+    button.click()
+    settle(600)
+    opened = sections.bottom_key()
+    check("the title clicked opens its panel, both in view", opened is not None and sections._pages[opened].isVisible()
+          and 0 <= button.mapTo(area.viewport(), QPoint(0, 0)).y() < area.viewport().height() - 34 and apart(),
+          (opened, button.mapTo(area.viewport(), QPoint(0, 0)).y(), titles()))
+    shot("19b_stacked_opened.png")
+    apply_now = importlib.import_module("filter_mate.adapters.agent.plugin_settings").apply_values
+    apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "left"})
+    settle(900)
+    check("the bar on a side goes beside the page that scrolls", in_place(splitter) is area and area.isVisible()
+          and dock.frame_actions.isVisible() and dock.frame_actions.parentWidget() is area.parentWidget() and apart(),
+          (in_place(splitter) is area, area.isVisible(), dock.frame_actions.isVisible()))
+    shot("19c_stacked_left.png")
+    apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "bottom"})
+    settle(900)
     sections.set_headers("rail")
     settle(600)
+    check("the stacks stand in the dock again", in_place(splitter) is splitter and splitter.isVisible())
     check("and the row again", view.row.isVisible() and not sections.top_rail.isVisible()
           and bar["filter"].text() != "")
     shot("20_back.png")

@@ -5115,6 +5115,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Yhdistä FilterMate Cloudiin aloittaaksesi</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Yhdistä FilterMate Cloudiin</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Kuvaile, mitä suunnitellaan…</translation>
@@ -13327,11 +13332,6 @@ Napsauta ★-ilmaisinta ja valitse 'Lisaa nykyinen suodatin suosikkeihin' tallen
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>FilterMaten uutuudet</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Palkki luettelee FilterMaten osiot, osio voi olla QGIS-paneeli, eikä määritys tarvitse tekoälymallia.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Määritä FilterMate&lt;/b&gt; kysyy muutaman valinnan: käyttämäsi osiot, tietosi, ulkoasun, osioiden ja niiden painikkeiden paikan. Se näyttää jokaisen asetuksen ennen ja jälkeen eikä lähetä mitään minnekään.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osioiden palkki&lt;/b&gt; paneelin jokaisessa pinossa: avaa osio napsauttamalla kapselia, muuta osioiden järjestystä vetämällä sitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Osiot paneeleina&lt;/b&gt;, kun pyydät sitä (oletuksena ne kaikki pysyvät FilterMate-paneelissa): napsauta AGENT-, FILTERING-, EXPORTING- tai CONFIGURATION-osion kapselia hiiren kakkospainikkeella avataksesi sen omaan QGIS-paneeliin. Napsauta paneelin otsikkoa hiiren kakkospainikkeella ryhmitelläksesi sen toisen kanssa välilehtinä tai yhdistääksesi sen takaisin FilterMateen.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Painikkeet kunkin osion alla&lt;/b&gt;, ja FILTERING tai EXPORTING pois käytöstä, kun et käytä niitä.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; suodattaa, tyylittää ja tuo tietoja yhdestä lauseesta, omalla API-avaimellasi tai paikallisella Ollama-mallilla. &lt;b&gt;Miten FilterMate toimii&lt;/b&gt; valikossaan kertoo jokaisen osion uudelleen.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24451,9 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Vie tasoja tiedostoihin (GeoPackage, Shapefile, KML...) ja QFieldCloudiin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>Suodata lauseesta käyttäen liittämääsi mallia. Ilman mallia tämä määritys säilyy.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>Suodata lauseesta FilterMate Cloud -tilillä. Ilman tiliä tämä määritys säilyy.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24916,9 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
         <translation>Hienosäädä määritystä agentin kanssa</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>Liitä malli suodattaaksesi lauseesta</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Yhdistä FilterMate Cloudiin</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26042,29 @@ Kansio: {6}</translation>
         <translation>Määritä FilterMate</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>Liitä malli</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Yhdistä FilterMate Cloudiin</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>FilterMate shows one thing at a time: the row of tabs at the top of its panel opens it.</source>
+        <translation>FilterMate näyttää yhden asian kerrallaan: sen avaa välilehtirivi paneelin yläreunassa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list at the end of the row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dragged out of the row opens in a panel of its own.</source>
+        <translation>Rivin lopussa oleva luettelo valitsee asettelun: kaikki FilterMaten paneelissa tai osiot QGISin paneeleissa. Riviltä ulos vedetty välilehti avautuu omaan paneeliinsa.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked.</source>
+        <translation>EXPORTING kirjoittaa valitsemasi rivit eikä muuta: projektio ja tyylit otetaan huomioon vasta, kun niiden rivi on valittu.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT suodattaa, tyylittelee ja tuo tietoja lauseesta FilterMate Cloud -tilillä. Kaikki muu toimii ilman tiliä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

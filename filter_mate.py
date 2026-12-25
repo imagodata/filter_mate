@@ -2008,7 +2008,7 @@ class FilterMate:
         except Exception:
             return True
 
-    WHATS_NEW_VERSION = 6
+    WHATS_NEW_VERSION = 7
 
     FIRST_OPENING_KEY = 'FilterMate/first_opening_pending'
 
@@ -2051,8 +2051,8 @@ class FilterMate:
         return True
 
     def _show_whats_new(self) -> bool:
-        """Present once what changed in how FilterMate is set up and laid out (the setup with no model, the
-        sections as panels of QGIS); True when shown. ``_setup_asked`` is set when its button *Set up FilterMate*
+        """Present once what changed in how FilterMate is laid out and used (the words are those of the tour,
+        ui/controllers/welcome_tour.py); True when shown. ``_setup_asked`` is set when its button *Set up FilterMate*
         was clicked: run() starts the setup once the AGENT section is there."""
         self._setup_asked = False
         settings = QSettings()
@@ -2074,25 +2074,8 @@ class FilterMate:
         layout.setSpacing(12)
         layout.setContentsMargins(24, 20, 24, 20)
 
-        text = QLabel(self.tr(
-            "<p style='font-size:13px;'><b>A rail lists the sections of FilterMate, a section can be a panel of "
-            "QGIS, and the setup needs no AI model.</b></p>"
-            "<ul style='margin-left:10px; font-size:12px;'>"
-            "<li><b>Set up FilterMate</b> asks a few choices: the sections you use, your data, the look, where "
-            "the sections and their buttons go. It shows every setting before and after, and sends nothing "
-            "anywhere.</li>"
-            "<li><b>A rail of sections</b> in each stack of the panel: click a chip to open its section, drag "
-            "it to put the sections in another order.</li>"
-            "<li><b>Sections as panels</b>, when you ask for it (by default they all stay in the FilterMate "
-            "panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its "
-            "own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to "
-            "merge it back into FilterMate.</li>"
-            "<li><b>Buttons under each section</b>, and FILTERING or EXPORTING turned off when you do not use "
-            "them.</li>"
-            "<li><b>AGENT</b> filters, styles and brings in data from a sentence, with a FilterMate Cloud "
-            "account. <b>How FilterMate works</b>, in its menu, tells each section again.</li>"
-            "</ul>"
-        ))
+        from .ui.controllers.welcome_tour import whats_new
+        text = QLabel(whats_new(agent=self._agent_section_on()))
         text.setWordWrap(True)
         layout.addWidget(text)
 

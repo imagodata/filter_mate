@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""The sections listed by headers one above the other (``APP.DOCKWIDGET.SECTION_HEADERS`` = ``stacked``).
+
+Each stack of the dock keeps its headers and a least of the section open in it. With many panels of widgets they need
+more than the dock has: the tool box drew its last headers one over the other, and what was open above was a line high
+(audit of 23/12/2026, fourteen panels). The splitter that holds the two stacks scrolls then, as one page, and what is
+opened comes in view. While everything fits nothing changes, and with the row of tabs or the rails the splitter stands
+in the dock as it always did.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, Optional, Tuple
+
+from qgis.PyQt.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtWidgets import QFrame, QScrollArea, QWidget
+
+from .section_registry import REGISTRY
+
+logger = logging.getLogger("FilterMate")
+
+PAGE_LEAST = 120  # px of an open section, while the two stacks fit in the dock
+PAGE_SCROLLED = 260  # px of one, at most, once they scroll: they cost no header its place then
+LEAST_HEIGHT = 150  # px: the dock is never made higher by the area
+
+
+class SectionsArea(QScrollArea):
+    """Holds the splitter of the dock; as wide as it asks, with the scroll bar when there is one."""
+
+    resized = pyqtSignal()
+
+    def __init__(self, splitter: Any, parent: Any) -> None:
+        super().__init__(parent)
+        self.setObjectName("scrollArea_stacked_sections")
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setSizePolicy(splitter.sizePolicy())
+        self._asked = -1
+        filled = splitter.autoFillBackground()
+        self.setWidget(splitter)
+        splitter.setAutoFillBackground(filled)  # the ground is the one of the dock
+        self.viewport().setAutoFillBackground(False)
+
+    def _wide(self) -> int:
+        inner, bar = self.widget(), self.verticalScrollBar()
+        if inner is None:
+            return 0
+        return max(inner.minimumWidth(), inner.minimumSizeHint().width()) + (
+            0 if bar.isHidden() else bar.sizeHint().width())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(self._wide(), LEAST_HEIGHT)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        inner = self.widget()
+        return inner.sizeHint().expandedTo(self.minimumSizeHint()) if inner is not None else super().sizeHint()
+
+    def event(self, event: Any) -> bool:
+        done = super().event(event)
+        if event.type() == QEvent.Type.LayoutRequest and self._wide() != self._asked:
+            self._asked = self._wide()
+            self.updateGeometry()
+        return done
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        if event.size().height() != event.oldSize().height():
+            self.resized.emit()
+
+
+def in_place(splitter: Any) -> Any:
+    """What stands in the layouts of the dock for ``splitter``: the area that holds it, or itself."""
+    viewport = splitter.parentWidget()
+    area = viewport.parentWidget() if viewport is not None else None
+    return area if isinstance(area, SectionsArea) and area.widget() is splitter else splitter
+
+
+class StackedHeaders(QObject):
+    """The splitter of one ``DockSections`` while its headers are stacked."""
+
+    def __init__(self, sections: Any) -> None:
+        super().__init__(sections)
+        self._sections, self._splitter = sections, sections._splitter
+        self._area: Optional[SectionsArea] = None
+        self._labels: Dict[str, Any] = {}  # the icons of the headers of the custom panels
+        self._open: Tuple[Optional[str], Optional[str]] = (None, None)
+        self._again = QTimer(self)
+        self._again.setSingleShot(True)
+        self._again.setInterval(0)
+        self._again.timeout.connect(sections._fit)
+        self._shower = QTimer(self)  # once what was opened is laid out
+        self._shower.setSingleShot(True)
+        self._shower.setInterval(50)
+        self._shower.timeout.connect(self._show_opened)
+        self._asked: Optional[str] = None  # the section asked for: another one may open with it
+        self._wanted: Optional[str] = None
+
+    # --- the area ---------------------------------------------------------------------------------------------------
+
+    def hold(self, on: bool) -> None:
+        """The splitter in the area (``on``), or in the dock again, at the same place of the same layout."""
+        from .dock_chrome import _layout_holding
+        splitter = self._splitter
+        now = in_place(splitter)
+        if on == (now is not splitter):
+            return
+        parent = now.parentWidget()
+        layout = _layout_holding(parent, now) if parent is not None else None
+        if layout is None or not hasattr(layout, "insertWidget"):
+            return  # not where the .ui puts it: left alone
+        at, stretch = layout.indexOf(now), 0
+        if hasattr(layout, "stretch"):
+            stretch = layout.stretch(at)
+        layout.removeWidget(now)
+        if on:
+            self._area = SectionsArea(splitter, parent)
+            self._area.resized.connect(self._again.start)
+            layout.insertWidget(at, self._area, stretch)
+            self._area.show()
+            self._open = (None, None)
+        else:
+            filled = splitter.autoFillBackground()
+            now.takeWidget()
+            splitter.setParent(parent)
+            splitter.setAutoFillBackground(filled)
+            layout.insertWidget(at, splitter, stretch)
+            self._again.stop()
+            self._shower.stop()
+            self._area = None
+            now.hide()
+            now.deleteLater()
+        splitter.show()
+
+    # --- the room of each stack --------------------------------------------------------------------------------------
+
+    def pages(self, above: Optional[str], below: Optional[str], chrome: int) -> Tuple[int, int]:
+        """The least heights of the sections open ``above`` and ``below`` (0 for none), under ``chrome`` px of
+        headers and gaps: ``PAGE_LEAST`` while that fits in the dock, else what they show, up to ``PAGE_SCROLLED``."""
+        opened = [key for key in (above, below) if key]
+        room = self._area.viewport().height() if self._area is not None else 0
+        if self._area is None or chrome + PAGE_LEAST * len(opened) <= room:
+            return PAGE_LEAST if above else 0, PAGE_LEAST if below else 0
+        return self._whole(above), self._whole(below)
+
+    def _whole(self, key: Optional[str]) -> int:
+        page = self._sections._pages.get(key) if key else None
+        if page is None:
+            return 0
+        natural = getattr(page, "natural_height", None)
+        height = natural() if callable(natural) else page.sizeHint().height()
+        return max(PAGE_LEAST, min(PAGE_SCROLLED, int(height)))
+
+    # --- what is opened comes in view --------------------------------------------------------------------------------
+
+    def ask(self, key: str) -> None:
+        """The section ``key`` is about to be opened, by a click or by other code."""
+        self._asked = key if self._area is not None else None
+
+    def follow(self, above: Optional[str], below: Optional[str]) -> None:
+        """The section just opened is shown, its header with it: the one asked for, when two open together."""
+        before, self._open = self._open, (above, below)
+        opened = [key for key, last in ((below, before[1]), (above, before[0])) if key and key != last]
+        if opened and before != (None, None):
+            self._wanted = self._asked if self._asked in opened else self._wanted or opened[0]
+            self._shower.start()
+
+    def _show_opened(self) -> None:
+        key, self._wanted = self._wanted, None
+        try:
+            area, header, page = self._area, self._header(key), self._sections._pages.get(key)
+            if area is None or header is None or page is None or not page.isVisible():
+                return
+            bar = area.verticalScrollBar()
+            top = header.mapTo(self._splitter, QPoint(0, 0)).y()
+            holder = page.parentWidget()  # the area the page scrolls in is what is seen of it
+            foot = holder.mapTo(self._splitter, QPoint(0, holder.height())).y() if (
+                isinstance(holder.parentWidget(), QScrollArea)) else page.mapTo(
+                self._splitter, QPoint(0, page.height())).y()
+            if top < bar.value():
+                bar.setValue(top)
+            elif foot > bar.value() + area.viewport().height():
+                bar.setValue(min(top, foot - area.viewport().height()))
+        except RuntimeError:  # the dock went away
+            pass
+
+    def _header(self, key: Optional[str]) -> Any:
+        sections = self._sections
+        if key in sections._headers:
+            return sections._headers[key]
+        page = sections._pages.get(key) if key else None
+        title = sections._toolbox.itemText(sections._toolbox.indexOf(page)) if page is not None else ""
+        return next((button for button in sections._bottom_headers() if button.text() == title), None)
+
+    # --- the icons of the custom panels ------------------------------------------------------------------------------
+
+    def dress(self) -> None:
+        """The headers of the custom panels as those of FilterMate: as high, their icon at the left."""
+        from .mockup_layout import _section_icon_label
+        for key, page in self._sections._pages.items():
+            section = REGISTRY.get(key)
+            header = self._header(key) if section is not None and section.custom else None
+            if header is None:
+                continue
+            label = getattr(header, "icon_label", None) or header.findChild(QWidget, "label_section_icon")
+            if label is None:
+                label = _section_icon_label(header)
+                label.show()
+            self._labels[key] = label
+        self._labels = {key: label for key, label in self._labels.items() if key in self._sections._pages}
+        self.refresh_icons()
+
+    def refresh_icons(self, _dark: Optional[bool] = None) -> None:
+        """In the colours of the theme (``update_section_icons`` asks it as it asks the rails)."""
+        manager = getattr(self._sections._dock, "_icon_manager", None)
+        draw = getattr(manager, "get_icon", None)
+        for key, label in list(self._labels.items()):
+            try:
+                section = REGISTRY.get(key)
+                icon = draw(section.icon) if callable(draw) and section is not None else None
+                drawn = icon is not None and not icon.isNull()
+                label.setVisible(drawn)
+                if drawn:
+                    label.setPixmap(icon.pixmap(64, 64))
+            except RuntimeError:  # its panel went away
+                self._labels.pop(key, None)

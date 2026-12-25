@@ -381,6 +381,23 @@ def _soonest(floor: Sequence[int], wide: int, last: Tuple[int, int]) -> Tuple[in
     return best if best is not None else (max(floor), 0)
 
 
+def _under_step(floor: Sequence[int], starts: Sequence[int], last: Tuple[int, int], place: Tuple[int, int],
+                size: Size, after: int) -> Optional[Tuple[int, int]]:
+    """Where a tile of ``size`` goes instead of ``place`` (``_soonest``) when it would stand a step lower than the
+    tile at its left (``starts``: the row the lowest tile of each column starts at) and leave a hole under that one:
+    at the left of the page, under what is there (audit of 23/12/2026: a chart beside a short list, half the page
+    empty under the list). None: it stays. So does a tile beside one that starts on its row, one whose hole is no
+    deeper than ``LOW`` rows, one the next tile stands beside (``after``: its columns, 0 for none), and one that would
+    go more than ``LOW`` rows lower, or before ``last``."""
+    (y, x), (wide, high) = place, size
+    if not x or starts[x - 1] >= y or y + high - max(floor[:x]) <= LOW:
+        return None
+    if 0 < after <= max(x, len(floor) - x - wide):  # at its right, or in the hole
+        return None
+    under = (max(floor[:wide]), 0)
+    return under if last < under and under[0] - y <= LOW else None
+
+
 def _shares(widths: Sequence[int], room: int) -> List[List[Tuple[int, int]]]:
     """How ``room`` columns go to the heads of panels side by side whose widgets take ``widths``: ``(column, columns
     wide)`` of each, the columns left shared between them, the most even way first; the last one ends at the edge."""
@@ -413,13 +430,35 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     not how high they came: a head is never set beside a widget of a panel it is under, the list or the chart above it
     is made to end with its panel (``footing``), the figures and the drop-down lists of a row are as high as each
     other (``levelled``). Beside the map, what ends above its foot and what goes past it is by the heights.
+
+    A tile that would stand a step lower than the one at its left, over a hole, goes to the left of the page
+    (``_under_step``), in a panel where that changes nothing of who stands beside whom.
     """
+    page, steps = _laid(panels, with_map, order, sizes, columns, ())
+    straight: Tuple[str, ...] = ()
+    for panel in steps:
+        other, _steps = _laid(panels, with_map, order, sizes, columns, (*straight, panel))
+        if _heads(other) == _heads(page):
+            page, straight = other, (*straight, panel)
+    return page
+
+
+def _heads(page: Mapping[str, Cell]) -> Dict[str, Size]:
+    """The columns of each head: which panels stand side by side, and how wide."""
+    return {name: (cell[0], cell[2]) for name, cell in page.items() if panel_of(name)}
+
+
+def _laid(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], with_map: bool, order: Sequence[str],
+          sizes: Optional[Mapping[str, Size]], columns: int, straight: Sequence[str]) -> Tuple[Items, List[str]]:
+    """The page of ``arranged``, and the panels where a tile stands a step lower than the one at its left, over a hole
+    (``_under_step``): those of ``straight`` have it at the left of the page instead."""
     columns = max(1, int(columns))
     sizes = sizes or {}
     order = [name for name in order if isinstance(name, str)]
     floor = [0] * columns
     lowest = [""] * columns  # in each column, the lowest tile
     out: Items = {}
+    steps: List[str] = []
 
     def put(name: str, x: int, y: int, wide: int, high: int) -> Tuple[int, int]:
         out[name] = (x, y, wide, high)
@@ -538,11 +577,17 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
         panel = names[index]
         index += 1
         last = put(head_of(panel), 0, max(floor[:edge]), edge, rows_of_head(panel))
-        for widget, (wide, high) in widgets[panel]:
+        after = [size[0] for _widget, size in widgets[panel]][1:] + [0]  # the columns of the next tile
+        for (widget, (wide, high)), following in zip(widgets[panel], after):
             low = max(floor[:edge])
             if edge < columns and (wide > edge or _soonest(floor[:edge], wide, last)[0] >= max(low, floor[edge])):
                 under_map()  # a new row, lower than the map: it takes the whole width
-            y, x = _soonest(floor[:edge], wide, last)
+            place = _soonest(floor[:edge], wide, last)
+            starts = [out[name][1] if name else 0 for name in lowest[:edge]]
+            under = _under_step(floor[:edge], starts, last, place, (wide, high), following)
+            if under is not None:
+                steps.append(panel)
+            y, x = under if under is not None and panel in straight else place
             last = put(widget, x, y, wide, high)
         set_down(panel, 0, edge)
     if edge < columns and max(floor[:edge]) > floor[edge]:
@@ -551,7 +596,7 @@ def arranged(panels: Sequence[Tuple[str, Sequence[Tuple[str, Optional[str]]]]], 
     read = [name for name in out if name != MAP]
     if with_map:
         read.insert(1 if edge < columns or read else 0, MAP)  # with the first panel
-    return {name: page[name] for name in read}
+    return {name: page[name] for name in read}, list(dict.fromkeys(steps))
 
 
 def whole_height(value: object) -> bool:
@@ -609,12 +654,16 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
     named = [name for name in names if name in cells] if names is not None else by_panel(cells)
     named = list(dict.fromkeys([*named, *reading(cells)]))
     floor = [0] * columns
+    starts = [0] * columns  # in each column, the row its lowest tile starts at
     out: Items = {}
 
+    def rows_high(name: str) -> int:
+        return (rows or {}).get(name, cells[name][3])
+
     def put(name: str, x: int, y: int, wide: int) -> Tuple[int, int]:
-        high = (rows or {}).get(name, cells[name][3])
+        high = rows_high(name)
         out[name] = (x, y, wide, high)
-        floor[x:x + wide] = [y + high] * wide
+        floor[x:x + wide], starts[x:x + wide] = [y + high] * wide, [y] * wide
         return y, x
 
     def share(name: str) -> int:
@@ -627,7 +676,7 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
             put(MAP, left, 0, share(MAP))
             edge = left
     last = (-1, -1)
-    for name in named:
+    for index, name in enumerate(named):
         if name in out:
             continue
         if panel_of(name):
@@ -636,7 +685,10 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
             last = put(name, 0, max(floor[:edge]), edge)
             continue
         wide = share(name)
-        y, x = _soonest(floor, wide, last)
+        place = _soonest(floor, wide, last)
+        following = next((other for other in named[index + 1:] if other not in out), "")
+        after = share(following) if following and not panel_of(following) else 0
+        y, x = _under_step(floor, starts, last, place, (wide, rows_high(name)), after) or place
         last = put(name, x, y, wide)
         if x + wide > edge:
             edge = columns

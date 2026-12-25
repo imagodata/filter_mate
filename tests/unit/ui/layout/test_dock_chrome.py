@@ -91,7 +91,7 @@ def _sections(share=0.35, sizes=(246, 487)):
     toolbox = types.SimpleNamespace(current=filtering, currentWidget=lambda: toolbox.current, minimumHeight=lambda: 0)
     sections = types.SimpleNamespace(
         top=top, detached=set(), _pages={"exploring": object()}, _share=share, _left=None,
-        _bottom_limits=None, _bottom_held=None, _toolbox_minimum=None,
+        _bottom_limits=None, _bottom_held=None, _toolbox_minimum=None, _stacked=False,
         _splitter=_Splitter([top, bottom], sizes), _toolbox=toolbox, _nothing=nothing, filtering=filtering,
         bottom_rail=types.SimpleNamespace(shown_sections=lambda: ["filtering", "exporting"]),
         _open_in_stack=lambda key: True, _headers_height=lambda: RAIL, _bottom_headers_height=lambda bottom: RAIL,

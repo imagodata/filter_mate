@@ -1,6 +1,7 @@
 """The face of the dock with the row of tabs: the row, the line of each half, the band of criteria, the main button of
 the bar (ui/widgets/duo_tabs.py, half_header.py, criteria_band.py, ui/layout/main_action.py), with real Qt controls."""
 import importlib
+import sys
 import types
 
 import pytest
@@ -1027,6 +1028,45 @@ def test_export_is_written_without_its_colour_while_there_is_nothing_to_export(b
     band.empty = False
     bar.main.sync()
     assert export.property("fm_main") == "on" and export.width() == width
+
+
+def test_filter_is_written_without_its_colour_while_the_project_has_nothing_to_filter(bar, monkeypatch):
+    """A blue Filter over an empty project (audit of 23/12/2026, seen again on 25/12): it can still be clicked."""
+    filtering, export = bar.dock.pushButton_action_filter, bar.dock.pushButton_action_export
+    bare = [True]
+    monkeypatch.setattr(bar.module, "nothing_to_filter", lambda: bare[0])
+    bar.main.sync()
+    assert filtering.property("fm_main") == "idle" and filtering.text() == "Filter" and filtering.isEnabled()
+    bar.opened["below"] = "exporting"  # Export says what its own band says, not what Filter has to do
+    bar.dock._fm_sections.view.export_band = types.SimpleNamespace(empty=False)
+    bar.main.sync()
+    assert export.property("fm_main") == "on" and filtering.property("fm_main") == "away"
+    bar.opened["below"], bare[0] = "filtering", False  # a layer arrived
+    bar.main.sync()
+    assert filtering.property("fm_main") == "on"
+
+
+@pytest.mark.parametrize("kinds, nothing", [
+    ((), True), (("web",), True), (("vector",), False), (("web", "raster"), False), (("cloud",), False),
+    (("tiles", "other"), True), (("web", "vector"), False)])
+def test_what_a_project_has_to_filter(bar, monkeypatch, kinds, nothing):
+    kind_of = importlib.import_module(PKG + ".filtermate_core.domain.layer_kind").LayerKind
+    named = dict(web=kind_of.RASTER, raster=kind_of.RASTER, vector=kind_of.VECTOR, cloud=kind_of.POINT_CLOUD,
+                 tiles=kind_of.VECTOR_TILE, other=kind_of.OTHER)
+    capability = types.ModuleType(PKG + ".adapters.qgis.point_cloud_capability")
+    capability.layer_kind_by_class = named.get
+    capability.is_non_analysis_raster = lambda layer: layer == "web"
+    for name in (".adapters", ".adapters.qgis"):
+        if PKG + name not in sys.modules:
+            package = types.ModuleType(PKG + name)
+            package.__path__ = []
+            monkeypatch.setitem(sys.modules, PKG + name, package)
+    monkeypatch.setitem(sys.modules, capability.__name__, capability)
+    core = types.ModuleType("qgis.core")
+    project = types.SimpleNamespace(mapLayers=lambda: dict(enumerate(kinds)))
+    core.QgsProject = types.SimpleNamespace(instance=lambda: project)
+    monkeypatch.setitem(sys.modules, "qgis.core", core)
+    assert bar.module.nothing_to_filter() is nothing
 
 
 @pytest.mark.parametrize("change", [lambda bar: bar.place.update(at="left"),
