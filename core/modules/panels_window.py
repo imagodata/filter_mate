@@ -79,12 +79,24 @@ def _holds(area: Rect, x: int, y: int) -> bool:
     return area[0] <= x < area[0] + area[2] and area[1] <= y < area[1] + area[3]
 
 
+def _first_width(area: Rect) -> int:
+    """How wide the window opens on its page, on the screen ``area``."""
+    return min(area[2], max(int(area[2] * GRID_SHARE), GRID_LEAST))
+
+
+def _never_sized(width: int, height: int, area: Rect) -> bool:
+    """The size the window was opened with before 24/12/2026, one column a panel even on its page: nobody chose it, and
+    a project kept it for good, its page one column of tiles (25/12/2026)."""
+    return height == int(area[3] * HEIGHT_SHARE) and (width == MIN_WIDTH or width % COLUMN_WIDTH == 0)
+
+
 def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1,
            grid: bool = False) -> Rect:
     """Where the window opens, whole on one screen. ``areas``: the room each screen gives windows; ``current``: the
     screen of QGIS; ``grid``: it shows its page, not its columns.
 
-    * Where it was, on the screen that holds its middle: brought in, and made smaller, so that it is whole there.
+    * Where it was, on the screen that holds its middle: brought in, and made smaller, so that it is whole there. On
+      its page, of the size it was first given before (``_never_sized``): as wide as it opens now, where it stands.
     * That screen gone (another set of screens, a project opened on another computer): on the screen of QGIS, in
       its middle, no larger than it.
     * Never opened: in the middle of the screen of QGIS; in columns, a column of ``COLUMN_WIDTH`` per panel; on its
@@ -99,6 +111,8 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
         left, top, width, height = (int(value) for value in geometry[:4])
         home = next((area for area in areas if _holds(area, left + width // 2, top + height // 2)), None)
         if home is not None:
+            if grid and _never_sized(width, height, home) and width < _first_width(home):
+                left, width = left - (_first_width(home) - width) // 2, _first_width(home)
             width, height = min(width, home[2]), min(height, home[3])
             left = max(home[0], min(left, home[0] + home[2] - width))
             top = max(home[1], min(top, home[1] + home[3] - height))
@@ -108,7 +122,7 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
     else:
         area = fallback
         if grid:
-            width = min(area[2], max(int(area[2] * GRID_SHARE), GRID_LEAST))
+            width = _first_width(area)
         else:
             width = min(int(area[2] * WIDTH_SHARE), max(MIN_WIDTH, COLUMN_WIDTH * max(1, columns)))
         height = int(area[3] * HEIGHT_SHARE)
