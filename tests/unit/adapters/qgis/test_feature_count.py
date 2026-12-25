@@ -404,6 +404,32 @@ def test_what_was_counted_for_the_file_as_it_is_is_told_without_reading_it(count
     assert counts.counted_before(layer) is None and len(fake_gdal.opened) == 1
 
 
+def test_the_count_said_of_a_filtered_geopackage_is_the_one_made_or_none(counts, gpkg, fake_gdal):
+    """``told_count`` (the badge, the history): ``featureCount()`` can be that of its whole table, 930 for 7."""
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8")
+    assert counts.told_count(layer) is None and not fake_gdal.opened, "nothing counted yet: nothing read"
+    assert counts.exact_feature_count(layer) == 7 and counts.told_count(layer) == 7
+    assert counts.told_count(_Layer(f"{gpkg}|layername=commune")) == 930
+    assert counts.told_count(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) == 7
+    os.utime(gpkg, ns=(1, 1))  # written since
+    assert counts.told_count(layer) is None and len(fake_gdal.opened) == 1
+
+
+def test_the_count_said_of_a_large_table_is_not_read_for_it(counts, gpkg, monkeypatch):
+    """The BD TOPO of the IGN, 100 000 rows and more: ``SELECT COUNT(*)`` for each layer an Unfilter wrote in the
+    history, and « ? » in the badge past its budget (review of the lot)."""
+    monkeypatch.setattr(counts, "_count_rows", lambda *_args: pytest.fail("the table was counted"))
+    assert counts.told_count(_Layer(f"{gpkg}|layername=commune", count=250_000)) == 250_000
+
+
+def test_a_limit_reads_a_filtered_geopackage_only_when_its_table_is_over_it(counts, gpkg, fake_gdal):
+    """Its ``featureCount()``, 930 here, is never under what its filter keeps: within the limit, nothing is read."""
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8")
+    assert counts.count_up_to(layer, 930) == 930 and not fake_gdal.opened
+    assert counts.count_up_to(layer, 930, exact=True) == 7 and len(fake_gdal.opened) == 1, "the number itself serves"
+    assert counts.count_up_to(layer, 500) == 7, "the filter of a large table that keeps few features goes through"
+
+
 @pytest.mark.parametrize("edits, shown", [(0, 7), (2, 9), (-3, 4)])
 def test_a_filtered_layer_being_edited_adds_its_edits_to_the_count_of_its_file(counts, gpkg, fake_gdal, edits, shown):
     """Q12 of 24/12/2026: QGIS shows what is added, in its filter or not, until it is saved: the count of the file under

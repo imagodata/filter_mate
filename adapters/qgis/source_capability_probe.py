@@ -209,7 +209,8 @@ def shown_feature_count_or_none(layer: Any) -> Optional[int]:
 
     ``featureCount()`` of a GeoPackage may ignore its subset (see ``feature_count``): a number shown after a
     filter is counted exactly there, or not shown. Limits and thresholds keep ``feature_count_or_none``:
-    the count of the provider is never under the real one.
+    the count of the provider is never under the real one, but what PostgreSQL only guesses: a limit that alone
+    keeps the main thread from reading too much takes ``feature_count.count_up_to``.
     """
     if layer is None or not counts_cheaply(layer):
         return None

@@ -228,6 +228,87 @@ check("the figure of a panel says « ≈ » of an estimate, and of a ratio made 
 whole.setSubsetString(SUBSET)
 check("the figure of a filtered table is what is read of it", figure(whole) == str(truth), figure(whole))
 
+# A limit on what the main thread reads (25/12/2026): the guess of the planner for a view let its features through.
+# ``LIMIT`` stands between that guess and what the view holds
+from types import SimpleNamespace  # noqa: E402
+
+from filter_mate.adapters.public_api import drawn_objects, introspection, layer_style, operations  # noqa: E402
+from filter_mate.adapters.qgis import feature_count as plugin_counts  # noqa: E402
+from filter_mate.infrastructure import feedback  # noqa: E402
+from filter_mate.ui.controllers import panel_actions  # noqa: E402
+from filter_mate.ui.widgets import spatial_row  # noqa: E402
+
+for statement in ("DROP VIEW IF EXISTS fm_zone_many", "DROP TABLE IF EXISTS fm_zone_many_of",
+                  "CREATE TABLE fm_zone_many_of AS SELECT i::int AS id, i % 7 AS size, 'n' || (i % 50) AS name, "
+                  "ST_SetSRID(ST_MakePoint(i, i), 31370)::geometry(Point, 31370) AS geom FROM generate_series(1, 3000) i",
+                  "ANALYZE fm_zone_many_of",
+                  # What the planner cannot tell: it takes a function of a column for one row in 200
+                  "CREATE VIEW fm_zone_many AS SELECT * FROM fm_zone_many_of WHERE abs(id) + size = size + id"):
+    connection.executeSql(statement)
+many = related("fm_zone_many")
+guess, held, LIMIT = many.featureCount(), 3000, 500
+check("the planner guesses fewer features than the limit for a view that holds more", 0 < guess < LIMIT < held,
+      f"{guess} for {held}")
+said = [plugin_counts.count_up_to(many, most) for most in (LIMIT, held - 1, held, 10_000)]
+check("a view is counted as far as the limit", said == [LIMIT + 1, held, held, held], said)
+filtered = related("fm_zone_many", '"size" < 3')
+kept = int(connection.executeSql('SELECT count(*) FROM fm_zone_many WHERE "size" < 3')[0][0])
+said = [plugin_counts.count_up_to(filtered, most) for most in (LIMIT, 10_000)]
+check("so is a filtered one", said == [LIMIT + 1, kept], (said, kept, filtered.featureCount()))
+check("a table told over the limit is not read, and stays an estimate",
+      isinstance(plugin_counts.count_up_to(related("fm_zone_many_of"), LIMIT), plugin_counts.Estimate),
+      plugin_counts.count_up_to(related("fm_zone_many_of"), LIMIT))
+told = [plugin_counts.told_count(found) for found in (many, filtered, related("fm_zone_many_of"))]
+check("a number said without reading: none for a view nor for a filter, the reltuples of a table",
+      told == [None, None, held] and isinstance(told[2], plugin_counts.Estimate), told)
+
+QgsProject.instance().addMapLayers([many, filtered], False)
+introspection.MAX_STAT_FEATURES = operations.MAX_SOURCE_FEATURES = panel_actions.MOST_WRITTEN = LIMIT
+
+
+def refused(call):
+    try:
+        call()
+    except ValueError as exc:
+        return str(exc)
+    return ""
+
+
+text = refused(lambda: layer_style._read_values_guard(many, all_values=True))
+check("graduated classes refuse the view", "more than 500 features" in text, text)
+report = operations.OperationReport()
+job = operations._source_job(many, operations.LayerKind.VECTOR, report, False, None, None, None, False, None, None)
+check("a source kept in memory refuses it", job is None and "more than 500 features" in report.error, report.error)
+check("the guide of segment_objects is counted as far as its limit",
+      [drawn_objects._guide_count(many, False, most) for most in (200, 5000)] == [201, held], guess)
+ids, names = spatial_row.ordered_features(many, '"name"', LIMIT)
+check("the features by name of a spatial filter are read as far as the limit", len(ids) == len(names) == LIMIT + 1,
+      len(ids))
+warned, added = [], []
+feedback.show_warning = feedback.show_info = lambda message, *_more: warned.append(message)
+
+
+def written(source):
+    asked = SimpleNamespace(_pixels=lambda _id: [], pictures=lambda _id: [], layers=lambda _id: [source],
+                            _written=lambda _id, layers: layers, _add=lambda made, _source: added.append(made))
+    return panel_actions.PanelActions.write(asked, "m1")
+
+
+check("the copy of a choice refuses it, and says no guess",
+      written(many) == [] and not added and ">\u00a0500 features are too many" in warned[-1], warned)
+introspection.MAX_STAT_FEATURES = operations.MAX_SOURCE_FEATURES = panel_actions.MOST_WRITTEN = held
+report = operations.OperationReport()
+job = operations._source_job(many, operations.LayerKind.VECTOR, report, False, None, None, None, False, None, None)
+(copied,) = written(many) or [None]
+check("at the limit itself all three go through",
+      refused(lambda: layer_style._read_values_guard(many, all_values=True)) == "" and job is not None
+      and not report.error and copied is not None and copied.featureCount() == held, (report.error, warned[-1]))
+QgsProject.instance().removeAllMapLayers()
+del many, filtered, job, copied
+added.clear()
+for statement in ("DROP VIEW fm_zone_many", "DROP TABLE fm_zone_many_of"):
+    connection.executeSql(statement)
+
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()
 sys.exit(0 if all(results) else 1)

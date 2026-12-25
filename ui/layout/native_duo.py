@@ -530,6 +530,7 @@ class NativeDuo(QObject):
         from ...adapters.backends.source_refusal import with_layer_context
         from ...adapters.qgis.async_query import submit_query
         from ...adapters.qgis.source_capability_probe import counts_cheaply
+        from ...adapters.qgis.feature_count import count_up_to
         from ...adapters.qgis.target_matches import MOST_CHOSEN, read_request
         try:
             from ...filtermate_core.domain.expression_kind import is_filter_expression
@@ -546,7 +547,7 @@ class NativeDuo(QObject):
         if request is None:  # it reads the layer or the project (an aggregate, get_feature()…): here, if it is short
             request = with_layer_context(QgsFeatureRequest().setFilterExpression(text), layer)
             select_quietly(layer, [feature.id() for feature in layer.getFeatures(request)]
-                           if 0 <= layer.featureCount() <= MOST_CHOSEN else [])
+                           if 0 <= count_up_to(layer, MOST_CHOSEN, 0) <= MOST_CHOSEN else [])
             return
 
         def deliver(ids: List[int]) -> None:

@@ -62,6 +62,10 @@ class FakeRequest:
     def setFlags(self, _flags):  # noqa: N802 - QGIS name
         return self
 
+    def setLimit(self, limit):  # noqa: N802 - QGIS name
+        self.limit = limit
+        return self
+
 
 class FakeLayer(QtCore.QObject):
     made = 0
@@ -308,8 +312,9 @@ def world(monkeypatch):
     def name_of(fid):
         return names.get(fid, "F%d" % fid)
 
-    def ordered(layer, _expression):
-        fids = sorted((feature.id() for feature in layer.getFeatures()), key=lambda fid: (name_of(fid).casefold(), fid))
+    def ordered(layer, _expression, most):
+        fids = sorted((feature.id() for feature in list(layer.getFeatures())[:most + 1]),
+                      key=lambda fid: (name_of(fid).casefold(), fid))
         return fids, [name_of(fid) for fid in fids]
 
     monkeypatch.setattr(module, "QgsApplication", types.SimpleNamespace(nullRepresentation=lambda: "NULL"))
@@ -1498,3 +1503,13 @@ def test_the_layers_offered_are_the_vector_layers_with_geometries_but_the_source
               Vector("Lakes"), Raster("Ortho")]
     project = types.SimpleNamespace(mapLayers=lambda: {str(n): layer for n, layer in enumerate(layers)})
     assert [layer.name() for layer in module.target_layers(project, "zones")] == ["Lakes", "roads"]
+
+
+def test_the_names_of_a_layer_are_asked_no_further_than_the_limit(real_qt, monkeypatch):
+    """The planner of PostgreSQL guesses how many features a view holds: the request itself stops (review of #207)."""
+    module, asked = importlib.import_module(PKG + ".ui.widgets.spatial_row"), []
+    monkeypatch.setattr(module, "_display", lambda layer, expression: (None, None, FakeRequest()))
+    monkeypatch.setattr(module, "_by_name", lambda layer, display, context, request: asked.append(request.limit))
+    module.ordered_features(None, "name", 5)
+    module.ordered_features(None, "name")
+    assert asked == [6, module.MAX_ORDERED + 1]

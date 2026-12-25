@@ -52,6 +52,18 @@ class FakeVectorLayer:
         self.counted += 1
         return self._features
 
+    def subsetString(self):
+        return ""
+
+    def isModified(self):
+        return False
+
+    def dataProvider(self):
+        return self
+
+    def storageType(self):
+        return "ESRI Shapefile"
+
 
 class FakeRasterLayer:
     """No featureCount(), like QgsRasterLayer / QgsPointCloudLayer."""
@@ -93,7 +105,8 @@ def backend_module(monkeypatch):
     qgis_core.QgsVectorLayer = FakeVectorLayer
     monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", qtcore)
     monkeypatch.setitem(sys.modules, "qgis.core", qgis_core)
-    for name in ("", ".ui", ".ui.controllers", ".ui.styles", ".infrastructure", ".infrastructure.database"):
+    for name in ("", ".ui", ".ui.controllers", ".ui.styles", ".infrastructure", ".infrastructure.database", ".adapters",
+                 ".adapters.qgis"):
         package = types.ModuleType(_PKG + name)
         package.__path__ = []
         monkeypatch.setitem(sys.modules, _PKG + name, package)
@@ -106,6 +119,7 @@ def backend_module(monkeypatch):
     modules = {}
     for name, path in (("ui.styles.mockup_design", "ui/styles/mockup_design.py"),
                        ("infrastructure.wording", "infrastructure/wording.py"),
+                       ("adapters.qgis.feature_count", "adapters/qgis/feature_count.py"),
                        ("ui.controllers.backend_controller", "ui/controllers/backend_controller.py")):
         spec = importlib.util.spec_from_file_location(f"{_PKG}.{name}", _ROOT / path)
         module = importlib.util.module_from_spec(spec)
@@ -134,6 +148,16 @@ def test_vector_layer_badge_shows_the_feature_count(controller):
     controller.update_for_layer(FakeVectorLayer(features=1234))
     tooltip = controller._indicator_label.setToolTip.call_args[0][0]
     assert "Layer: zones (1,234 features)" in tooltip
+
+
+@pytest.mark.parametrize("subset, said", [("", "≈\u00a0300,000"), ('"id" = 3', "?")])
+def test_the_badge_says_what_postgresql_only_estimates_and_not_what_it_guesses(controller, monkeypatch, subset, said):
+    layer = FakeVectorLayer(features=300_000, provider="postgres", source=(
+        "dbname='x' estimatedmetadata=true table=\"public\".\"zones\" (geom)"))
+    layer.subsetString = lambda: subset
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.feature_count"], "may_be_view", lambda _layer: False)
+    controller.update_for_layer(layer)
+    assert f"Layer: zones ({said} features)" in controller._indicator_label.setToolTip.call_args[0][0]
 
 
 def test_the_badge_says_the_key_that_loads_the_layers_again(controller):
