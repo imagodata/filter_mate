@@ -1679,6 +1679,16 @@ Verktøyene dens ser bare det av prosjektet ditt som agenten sender dem, og det 
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Betalingen for denne perioden av abonnementet ditt er ikke bekreftet ennå.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Resten av enhetene åpnes med betalingen, vanligvis innen en time. Send forespørselen på nytt da.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Den valgte modellen er ikke med i abonnementet ditt.</translation>
     </message>

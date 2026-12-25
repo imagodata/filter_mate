@@ -154,6 +154,10 @@ def _refusal_words(code: str):
     if code == "quota_exhausted":
         return ErrorWords(_tr("The units of this period of your subscription are used up."),
                           _tr("They come back with the next period of your subscription."), SETTINGS)
+    if code == "renewal_pending":  # renewed, and Stripe charges the card about an hour later: a part is open until then
+        return ErrorWords(_tr("The payment of this period of your subscription is not confirmed yet."),
+                          _tr("The rest of its units opens with the payment, usually within an hour. Send the request "
+                              "again then."), RETRY, True)
     if code == "model_not_in_plan":
         return ErrorWords(_tr("The model chosen is not in your plan."), _tr("Choose another model in the settings."),
                           SETTINGS)
