@@ -116,7 +116,7 @@ class AgentMcpBridge:
             served = with_skill_tool(served, names, audience="mcp")
             handlers = {**handlers, LOAD_SKILL: skill_loader(names, audience="mcp")}
         self._tools = tuple(served) + MCP_ONLY
-        self._executor = ToolExecutor(self._tools, {**handlers, **image_handlers()})
+        self._executor = ToolExecutor(self._tools, {**handlers, **image_handlers()}, pin=self._host.pin_layers)
         if not self._server.serves(values.mcp_port, values.mcp_token):
             self.error = self._server.listen(values.mcp_port, values.mcp_token)
 
@@ -195,6 +195,7 @@ class AgentMcpBridge:
             refused = ToolResultPart(call.call_id, protected, is_error=True)
             self._journal(call, refused, client)
             return refused
+        call = self._executor.pinned(call)
         policy = self._policy()
         verdict = self._executor.verdict(call, policy)
         if verdict in (TURNED_OFF, REFUSE):

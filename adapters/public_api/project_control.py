@@ -1633,21 +1633,30 @@ def _has_unsaved_edits(layer) -> bool:
 
 
 def remove_layers(layers: List[str]) -> Dict[str, Any]:
-    """Remove layers from the project (their files stay)."""
+    """Remove layers from the project (their files stay).
+
+    Every reference is read before anything goes: one layer listed twice by its name is one layer. The second time took
+    the next layer of that name away too (2026-12-25)."""
     from qgis.core import QgsProject
     project = QgsProject.instance()
-    done, failed = [], {}
+    done, failed, wanted = [], {}, {}
     for reference in layers:
         found = resolve_layer(reference)
         if found is None:
             failed[str(reference)] = 'layer not found'
+        else:
+            wanted[found.id()] = found.name()
+    for layer_id, name in wanted.items():
+        found = project.mapLayer(layer_id)
+        if found is None:  # gone with one before it
+            done.append(name)
             continue
         if _has_unsaved_edits(found):
             # Removed, they would be lost for good: undoing the turn brings the layer back, not its edit buffer.
-            failed[found.name()] = 'has unsaved edits: the user saves or drops them in QGIS first'
+            failed[name] = 'has unsaved edits: the user saves or drops them in QGIS first'
             continue
-        done.append(found.name())
-        project.removeMapLayer(found.id())
+        done.append(name)
+        project.removeMapLayer(layer_id)
     return {'done': done, 'failed': failed}
 
 

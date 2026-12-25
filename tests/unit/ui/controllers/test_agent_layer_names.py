@@ -96,7 +96,11 @@ def test_the_layers_of_a_call_and_nothing_else(project, layer_names):
         "source_layer": "Relief", "target_layers": ["Parcelles", "Routes"], "buffer": 5, "selected_only": False,
         "title": RELIEF, "expression": f"overlay_within('{RELIEF}')", "area": "Relief",
         "layers": [{"layer": "Parcelles", "abstract": PARCELS}]}
-    assert arguments["source_layer"] == RELIEF, "the tool runs with the arguments of the model"
+    assert arguments["source_layer"] == RELIEF, "what the tool runs with is not touched"
+    more = {"centroid_targets": [PARCELS], "layers_to_filter": [PARCELS], "layers_to_export": [PARCELS], "targets": [PARCELS]}
+    assert layer_names.named(more) == {key: ["Parcelles"] for key in more}
+    assert layer_names.named({"crs": RELIEF}, "set_project_crs") == {"crs": "Relief"}
+    assert layer_names.named({"crs": RELIEF}, "geometry_filter") == {"crs": RELIEF}
 
 
 def test_the_values_of_an_algorithm_whatever_its_parameters_are_called(project, layer_names):
@@ -112,6 +116,8 @@ def test_the_values_of_an_algorithm_whatever_its_parameters_are_called(project, 
     (("Lyon/Cadastre", "Nice/Cadastre"), ["Lyon / Cadastre", "Nice / Cadastre"]),  # a group of one name: the way to it
     (("Cadastre", "Cadastre"), [PARCELS[-6:], TWIN[-6:]]),
     (("Cadastre", ""), ["Cadastre", TWIN[-6:]]),  # each by its own place: one out of any group does not hide the other
+    (("Cadastre", "Lyon/Cadastre"), [PARCELS[-6:], "Lyon / Cadastre"]),  # « Cadastre » alone would be either of the two
+    (("A/2023/Cadastre", "A/2024/Cadastre"), ["2023 / Cadastre", "2024 / Cadastre"]),  # no more of the way than needed
 ])
 def test_two_layers_of_one_name_are_told_apart(project, layer_names, paths, said):
     project({PARCELS: ("Parcelles", paths[0]), TWIN: ("Parcelles", paths[1])})
@@ -161,6 +167,48 @@ def test_a_name_two_layers_have_is_asked_about_the_one_the_tool_takes(controller
     assert controller._confirm_layers(call) == ["Parcelles (2023)"]
     # A tool that chooses in another way (a vector layer first): what the model wrote, not a guess.
     assert controller._describe(_call("apply_filter", layer_name="Parcelles")) == "Filter on Parcelles"
+
+
+def test_the_layers_a_call_removes_empties_or_writes_are_fixed(project, layer_names, monkeypatch):
+    twins = {TWIN: ("Parcelles", "2024"), PARCELS: ("Parcelles", "2023"), RELIEF: ("Relief", "")}
+    held = project(twins)
+    assert layer_names.pinned({"layers": ["Parcelles", "Parcelles", TWIN, RELIEF]}, "remove_layers") == {"layers": [TWIN, RELIEF]}
+    assert layer_names.pinned({"layer": "Relief", "expression": "Relief"}, "delete_features") == {
+        "layer": RELIEF, "expression": "Relief"}, "one layer has the name now: another may take it before the call runs"
+    # An export keeps a name one layer has (a recipe finds it again), and says which of two.
+    assert layer_names.pinned({"layers": ["Relief", "Parcelles"], "subfolder": "Parcelles"}, "export_layers") == {
+        "layers": ["Relief", TWIN], "subfolder": "Parcelles"}
+    # An export of vector layers alone takes the first vector layer of the name, not the first one.
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsVectorLayer", type("Vector", (Layer,), {}), raising=False)
+    held.layers[PARCELS].__class__ = sys.modules["qgis.core"].QgsVectorLayer
+    assert layer_names.pinned({"layers": ["Parcelles"], "raster_format": "none"}, "export_layers")["layers"] == [PARCELS]
+    assert layer_names.pinned({"layers": ["Parcelles"], "raster_format": "COG"}, "export_layers")["layers"] == [TWIN]
+
+
+@pytest.mark.parametrize("name, arguments", [
+    ("apply_filter", {"layer_name": "Parcelles"}), ("rename_layer", {"layer": "Parcelles", "name": "x"}),
+    ("remove_layers", {"layers": [PARCELS]}), ("remove_layers", {"layers": ["gone"]}), ("remove_layers", {"layers": 5}),
+    ("remove_layers", {"layers": [{"layer": 1}, 2]}), ("export_layers", {"layers": ["Relief"]}), ("remove_layers", {}),
+    ("remove_layers", None), ("delete_features", {"layer": ""})])
+def test_the_other_calls_stay_the_very_same(project, layer_names, name, arguments):
+    project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024"), RELIEF: ("Relief", "")})
+    assert layer_names.pinned(arguments, name) is arguments
+
+
+def test_a_name_a_protected_layer_has_too_is_left_to_the_protection(controller, project, monkeypatch):  # noqa: F811
+    """« Parcelles » may be the protected one: the call is refused as before, not turned to the other layer."""
+    project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024")})
+    arguments = {"layers": ["Parcelles"]}
+    assert controller.pin_layers("remove_layers", arguments) == {"layers": [PARCELS]}
+    asked = []
+    monkeypatch.setattr(controller, "protection_refusal", lambda call: asked.append((call.name, call.arguments)) or "protected")
+    assert controller.pin_layers("remove_layers", arguments) is arguments and asked == [("remove_layers", arguments)]
+
+
+def test_arguments_that_are_not_what_the_tool_expects_are_said_as_written(controller, project):  # noqa: F811
+    assert controller._describe(_call("remove_layers", layers=5)) == "Layers removed: 5"
+    assert controller._describe(_call("clear_filters", layers="Parcelles")) == "Filters removed from Parcelles"
+    assert controller._confirm_layers(_call("remove_layers", layers=5)) == []
 
 
 def test_the_facts_of_a_removal_tell_two_layers_of_one_name_apart(project):
@@ -213,12 +261,75 @@ def test_a_recipe_names_the_layer_a_step_removes(ctrl_module, controller, projec
     assert logged == [("Layers removed: Parcelles", ("Parcelles",))]
 
 
-def test_another_application_too_even_when_the_thread_waits(ctrl_module, controller, project, logged, monkeypatch):  # noqa: F811
-    """The line of a change of another application is read before it runs, and kept as read while the chat works."""
+def _catalogue(*names):
+    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
+    return [tool for tool in catalog.chat_tools() if tool.name in names]
+
+
+def test_the_steps_a_recipe_asks_together_run_on_the_layers_of_the_question(ctrl_module, controller, project, logged,  # noqa: F811
+                                                                            monkeypatch):
+    """The first « Parcelles » once removed, the second took its name in the next step."""
+    held = project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024")})
+    ran, asked = [], []
+
+    def remove(arguments):
+        ran.append(("remove", arguments["layers"]))
+        for layer_id in arguments["layers"]:
+            held.layers.pop(layer_id)
+        return {"done": ["Parcelles"]}
+    monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: (
+        _catalogue("remove_layers", "export_layers"),
+        {"remove_layers": remove, "export_layers": lambda arguments: ran.append(("export", arguments["layers"])) or {}}, []))
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
+        {"tool": "remove_layers", "arguments": {"layers": ["Parcelles"]}, "label": "one"},
+        {"tool": "export_layers", "arguments": {"layers": ["Parcelles"]}, "label": "two"}]}]
+    controller.run_recipe("r1")
+    [question] = asked
+    assert "Layers removed: Parcelles (2023)" in question and "Export of Parcelles (2023)" in question
+    assert "2024" not in question
+    assert ran == [("remove", [PARCELS]), ("export", [PARCELS])] and list(held.layers) == [TWIN]
+
+
+@pytest.fixture
+def bridge_module(ctrl_module, monkeypatch):  # noqa: F811
     _module(monkeypatch, ".adapters.agent.native_mcp")
     _module(monkeypatch, ".adapters.public_api.map_images", handlers=lambda: {})
-    bridge_module = _load(monkeypatch, "ui.controllers.real_agent_mcp_bridge", "ui/controllers/agent_mcp_bridge.py")
-    monkeypatch.setattr(bridge_module, "TurnCheckpoint", FakeCheckpoint)
+    module = _load(monkeypatch, "ui.controllers.real_agent_mcp_bridge", "ui/controllers/agent_mcp_bridge.py")
+    monkeypatch.setattr(module, "TurnCheckpoint", FakeCheckpoint)
+    return module
+
+
+def test_another_application_removes_the_layer_of_the_question(controller, project, logged, monkeypatch, bridge_module):  # noqa: F811
+    """From the call to its line in the thread: the question, the tool and the line are about one layer."""
+    held = project({PARCELS: ("Parcelles", "2023"), TWIN: ("Parcelles", "2024")})
+    ran, asked = [], []
+
+    def remove(arguments):
+        ran.append(list(arguments["layers"]))
+        for layer_id in arguments["layers"]:
+            held.layers.pop(layer_id)
+        return {"done": ["Parcelles"]}
+    [tool] = _catalogue("remove_layers")
+    monkeypatch.setattr(controller, "tools_and_handlers",
+                        lambda values, for_chat=True: ([tool], {"remove_layers": remove}, []))
+    monkeypatch.setattr(controller, "_ask_user", lambda title, text: asked.append(text) or True)
+    values = types.SimpleNamespace(mcp_enabled=True, mcp_port=1, mcp_token="t", rules={})
+    monkeypatch.setattr(bridge_module, "load_settings", lambda: values)
+    monkeypatch.setattr(bridge_module, "QApplication", types.SimpleNamespace(activeModalWidget=lambda: None))
+    bridge = bridge_module.AgentMcpBridge(controller, None)
+    bridge._server = types.SimpleNamespace(serves=lambda port, token: True, client_still_there=lambda: True)
+    bridge.sync()
+    answer = bridge._run(tool, {"layers": ["Parcelles", "Parcelles"]}, "Claude Desktop")
+    assert not answer.is_error and ran == [[PARCELS]] and list(held.layers) == [TWIN]
+    [question] = asked
+    assert "from the project:\nParcelles (2023)\n\n" in question and "2024" not in question
+    [(line, names)] = logged
+    assert "Layers removed: Parcelles (2023)" in line and names == ("Parcelles (2023)",)
+
+
+def test_another_application_too_even_when_the_thread_waits(controller, project, logged, monkeypatch, bridge_module):  # noqa: F811
+    """The line of a change of another application is read before it runs, and kept as read while the chat works."""
     bridge = bridge_module.AgentMcpBridge(controller, None)
     call = _call("remove_layers", layers=[PARCELS])
     busy = {"now": True}
@@ -241,11 +352,7 @@ def test_another_application_too_even_when_the_thread_waits(ctrl_module, control
     assert logged[-1] == (line, names)
 
 
-def test_a_line_that_cannot_be_read_does_not_stop_the_other_application(ctrl_module, monkeypatch):  # noqa: F811
-    _module(monkeypatch, ".adapters.agent.native_mcp")
-    _module(monkeypatch, ".adapters.public_api.map_images", handlers=lambda: {})
-    bridge_module = _load(monkeypatch, "ui.controllers.real_agent_mcp_bridge", "ui/controllers/agent_mcp_bridge.py")
-
+def test_a_line_that_cannot_be_read_does_not_stop_the_other_application(bridge_module):
     def broken(_call, _client):
         raise RuntimeError("deleted")
     assert bridge_module.AgentMcpBridge(types.SimpleNamespace(said_of=broken), None)._said(None, "x") is None

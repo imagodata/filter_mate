@@ -3449,7 +3449,7 @@ class AgentChatController(QObject):
         # A recipe never runs a tool of the chat alone (the options of the agent, its questions): the recipes of a
         # project made by someone else must not turn its sources off or on. A step that names one stops the run.
         tools = [tool for tool in tools if not tool.chat_only]
-        executor = ToolExecutor(tools, self._chat_owned(handlers))
+        executor = ToolExecutor(tools, self._chat_owned(handlers), pin=self.pin_layers)
         available = {tool.name for tool in tools}
         level = posture_level(getattr(self, "_posture", POSTURE_ACT))
         # Nothing allowed beforehand counts, nor the sources of the chat; the protected layers and the exceptions
@@ -3467,7 +3467,7 @@ class AgentChatController(QObject):
         # number: the step at hand; executed: the last step whose tool returned without an error; asking: before any
         # step runs.
         done, stop, number, executed, asking = 0, "", 1, 0, True
-        together = {}
+        together, agreed = {}, {}  # agreed: the arguments of the steps asked together, their layers fixed
         proposal_calls = []
         proposal_outputs = []
         # The layers earlier steps made the first time (id -> (step, name); name -> step), and those they made in this
@@ -3504,7 +3504,7 @@ class AgentChatController(QObject):
                 if (verdict == ASK or (not strict_mode and level == ADVISOR and verdict == REFUSE)) and not on_made \
                         and not asked_alone(call.name, executor.spec(call.name)) and len(asked) < MAX_ASKED_TOGETHER \
                         and not policy.runs_agent_script(call.name, call.arguments):  # its question says so
-                    asked.append((number, call))
+                    asked.append((number, executor.pinned(call)))
                 ahead_ids.update(old["id"] for old in step.get("made", ()))
                 ahead_names.update(old["name"] for old in step.get("made", ()))
                 renamed = self._renamed_to(step["tool"], step["arguments"])
@@ -3513,6 +3513,7 @@ class AgentChatController(QObject):
             if len(asked) > 1 and not live:
                 yes = self.confirm_many([call for _number, call in asked], title)
                 together = {call.call_id: yes for _number, call in asked}
+                agreed = {number: call.arguments for number, call in asked}
                 if not yes:
                     # No to the list is no to the recipe: no step runs, and no other question follows.
                     number = asked[0][0]
@@ -3523,8 +3524,9 @@ class AgentChatController(QObject):
                 ids_now = {old: new for old, new in new_ids.items() if new in present}
                 names_now = {name: layer_id for name, layer_id in new_names.items() if layer_id in present}
                 layer_params = self._layer_params(step)
-                arguments = recipe_remap(step["tool"], step["arguments"], ids_now, names_now, layer_params)
-                call = ToolCallPart(f"recipe-{recipe_id}-{number}", step["tool"], arguments)
+                arguments = recipe_remap(step["tool"], agreed.get(number, step["arguments"]), ids_now, names_now,
+                                         layer_params)
+                call = executor.pinned(ToolCallPart(f"recipe-{recipe_id}-{number}", step["tool"], arguments))
                 if self._replay_stop:
                     stop = _tr("Stopped before step {}.").format(number)
                     break
@@ -3876,7 +3878,7 @@ class AgentChatController(QObject):
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
             lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now,
-            getattr(self, "_catalogue_sources", None)))
+            getattr(self, "_catalogue_sources", None)), pin=self.pin_layers)
         executor.hold(held)
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
@@ -4644,6 +4646,14 @@ class AgentChatController(QObject):
             logger.debug("Agent: memory not read", exc_info=True)
             return ""
 
+    def pin_layers(self, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """``arguments`` with the layers of a removal, a deletion or an export fixed, for the MCP server too.
+
+        Left as they are when one of the layers they may mean is protected: the call is then refused, as it was."""
+        if self.protection_refusal(ToolCallPart("", tool, arguments)):
+            return arguments
+        return layer_names.pinned(arguments, tool)
+
     def protection_refusal(self, call: ToolCallPart) -> str:
         """What a call that would change a protected layer, or of a tool turned off, is answered, for the MCP server
         too; "" otherwise."""
@@ -4783,7 +4793,8 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _names(values) -> str:
-        return ", ".join(str(value) for value in (values or []))
+        listed = values if isinstance(values, (list, tuple)) else [values] if values else []  # what the model wrote
+        return ", ".join(str(value) for value in listed)
 
     def _describe(self, call: ToolCallPart) -> str:
         """What the tool does, in the words of the user."""
@@ -5544,7 +5555,7 @@ class AgentChatController(QObject):
     def _reach(self, key: str, call) -> str:
         """What a yes kept under ``key`` covers; the layer of ``delete_features@<layer>`` by its name."""
         tool, _, layer = key.partition("@")
-        shown = f"{tool}@{layer_names.taken(layer)}" if tool == "delete_features" and layer else key
+        shown = f"{tool}@{layer_names.shown(layer)}" if tool == "delete_features" and layer else key
         return card_texts.scope_of(shown, call.name, self._connector_labels.get(call.name, ""))
 
     @contextmanager

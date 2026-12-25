@@ -12,7 +12,7 @@ import pytest
 from core.agent.chat_engine import ChatEngine
 from core.agent.json_schema import coerced, validate
 from core.agent.messages import ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, TurnComplete
-from core.agent.permissions import ADVISOR_REFUSAL, PermissionPolicy
+from core.agent.permissions import ADVISOR_REFUSAL, ASK, RUN, PermissionPolicy
 from core.agent.postures import posture_level
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
@@ -97,7 +97,7 @@ def policy_of(posture, rules=None, protected=()):
     return policy
 
 
-def chat(policy, accept=True):
+def chat(policy, accept=True, pin=None):
     """The chat as the controller builds it: the core offered, the rest held; ``auto_offer`` as
     ``AgentChatController._auto_offer_held`` decides (never a tool turned off, never past use_tools set to ask)."""
     session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), CORE, "S",
@@ -105,7 +105,7 @@ def chat(policy, accept=True):
     ran = []
     handlers = {name: (lambda name: lambda arguments: ran.append((name, arguments)) or {"ok": True})(name)
                 for name in TOOLS}
-    executor = ToolExecutor(CORE, handlers)
+    executor = ToolExecutor(CORE, handlers, pin=pin)
     executor.hold({name: ["open-data"] for name in HELD})
     later = {name: TOOLS[name] for name in HELD}
     offered = []
@@ -127,8 +127,8 @@ def chat(policy, accept=True):
     return engine, session, executor, transport, listener, ran, offered
 
 
-def play(policy, *calls, accept=True):
-    engine, session, executor, transport, listener, ran, offered = chat(policy, accept)
+def play(policy, *calls, accept=True, pin=None):
+    engine, session, executor, transport, listener, ran, offered = chat(policy, accept, pin)
     engine.send("go")
     transport.emit(turn(STOP_TOOL_USE, *calls))
     answers = session.messages[2].parts
@@ -308,6 +308,85 @@ def test_a_list_written_as_text_still_meets_the_protection():
     answers, ran, _listener, _offered, _session, _transport = play(policy_of("auto", protected=("Relief",)),
                                                                    remove('["Relief"]'))
     assert answers[0].is_error and "protected 'Relief'" in answers[0].content and ran == []
+
+
+# --- the layer of the question is the layer of the tool (2026-12-25) --------------------------------------------------
+
+class Names:
+    """A project where each name is taken by one layer, then by another; what the chat gives as ``pin``."""
+
+    def __init__(self, **names):
+        self.names, self.read = names, []
+
+    def __call__(self, tool, arguments):
+        self.read.append(tool)
+        if tool != "remove_layers":
+            return arguments
+        layers = [self.names.get(name, name) for name in arguments["layers"]]
+        return arguments if layers == arguments["layers"] else {**arguments, "layers": layers}
+
+
+def test_a_name_another_layer_takes_while_the_question_waits_keeps_its_layer():
+    names = Names(Parcelles="P1")
+
+    class Renaming(Listener):
+        def confirm(self, call):
+            names.names["Parcelles"] = "P2"
+            return super().confirm(call)
+    engine, session, _executor, transport, _listener, ran, _offered = chat(policy_of("act"), pin=names)
+    engine._listener = listener = Renaming()
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, remove(["Parcelles"])))
+    assert ("confirm", "remove_layers", '{"layers": ["P1"]}') in listener.log
+    assert ran == [("remove_layers", {"layers": ["P1"]})]
+    # What the conversation keeps, and sends back to the model, is the call as the model wrote it.
+    [kept] = [part for part in session.messages[1].parts if isinstance(part, ToolCallPart)]
+    assert kept.arguments == {"layers": ["Parcelles"]}
+
+
+def test_the_calls_of_a_turn_keep_the_layers_they_named_together():
+    """A turn that adds a layer under the name of the one it then removes: the new one went."""
+    names = Names(Parcelles="P1")
+    engine, _session, executor, transport, listener, ran, _offered = chat(policy_of("act"), pin=names)
+    executor._handlers["apply_filter"] = lambda arguments: names.names.update(Parcelles="P2") or {}
+    asked = []
+    listener.confirm_each = lambda calls: asked.extend(call.arguments["layers"] for call in calls) or {0: True, 1: True}
+    engine.send("go")
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("c0", "apply_filter", {"layer_name": "x", "expression": "1"}),
+                        remove(["Parcelles"], "c1"), remove(["Parcelles"], "c2")))
+    assert asked == [["P1"], ["P1"]] and ran == [("remove_layers", {"layers": ["P1"]})] * 2
+
+
+def test_layers_that_cannot_be_fixed_do_not_stop_the_call():
+    def broken(_tool, _arguments):
+        raise RuntimeError("deleted")
+    answers, ran, _listener, _offered, _session, _transport = play(policy_of("act"), remove(["Relief"]), pin=broken)
+    assert not answers[0].is_error and ran == [("remove_layers", {"layers": ["Relief"]})]
+
+
+def test_only_a_call_that_runs_has_its_layers_fixed():
+    names = Names(Parcelles="P1")
+    executor = ToolExecutor([TOOLS["remove_layers"]], {}, pin=names)
+    broken = ToolCallPart("c", "remove_layers", {"layers": ["Parcelles"]}, parse_error="bad")
+    held = ToolCallPart("c", "delete_features", {"layer": "Parcelles"})
+    same = remove(["P9"])
+    assert executor.typed(broken) is broken and executor.typed(held) is held and names.read == []
+    assert executor.typed(same) is same and executor.typed(remove('["Parcelles"]')).arguments == {"layers": ["P1"]}
+
+
+def test_a_yes_for_the_conversation_is_for_the_layer_not_for_its_name():
+    policy = policy_of("act")
+    delete = TOOLS["delete_features"]
+    names = {"Parcelles": "P1"}
+    executor = ToolExecutor([delete], {}, pin=lambda tool, arguments: {**arguments, "layer": names.get(
+        arguments["layer"], arguments["layer"])})
+    call = ToolCallPart("c", "delete_features", {"layer": "Parcelles", "expression": "a = 1"})
+    first = executor.typed(call)
+    assert executor.verdict(first, policy) == ASK
+    policy.grant(first.name, first.arguments)
+    assert executor.verdict(executor.typed(call), policy) == RUN
+    names["Parcelles"] = "P2"  # the first one removed, or renamed
+    assert executor.verdict(executor.typed(call), policy) == ASK
 
 
 SCHEMA = {"type": "object", "properties": {

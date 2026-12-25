@@ -7,6 +7,9 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT: the questions, their layers and the steps of the thread name a layer by its name when the model passed its id,
   also once the layer is removed or renamed. Two layers of one name are told apart by their group, or by the end of
   their id.
+- AGENT: a layer to remove, or to delete features from, is the one its question names, also when another layer has or
+  takes that name before the answer; an export too, when several layers have it. « Parcels » asked twice in one removal
+  took a second layer of that name away: a layer listed twice is one layer now.
 - History of the project: a filter by another layer reads « Filter on Parcels by Relief », in the language of QGIS,
   instead of « cross filter from Relief »; a filter by a drawn area, « Filter on Parcels by an area ».
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until

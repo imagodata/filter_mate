@@ -6,6 +6,9 @@ steps of the thread showed that id. Two layers of one name are told apart by the
 end of their id: never by a file, a table or a provider, as these words go back to the model in the recap of a
 conversation, which names no source.
 
+``pinned`` goes further: a call the user is asked about means one layer from the question to the tool, even when several
+have its name, or another takes it meanwhile.
+
 Read only, on the main thread. Nothing here raises: a layer that cannot be read keeps the words of the call.
 """
 from __future__ import annotations
@@ -21,10 +24,15 @@ logger = logging.getLogger("FilterMate.agent")
 
 _ID_END = 6  # characters of the id that tell two layers of one name apart, more when they end alike
 # The arguments whose value is a layer (``area``: a layer, a box or a WKT). An expression, a title, a path are never read.
-_KEYS = LAYER_KEYS | {"above", "area", "child_layer", "coverage_layer", "parent_layer"}
-# The tools that take the first layer of a name (``operations.resolve_layer``) and cannot be tried for nothing: the question
-# says which one it is when several have that name. The other tools have their own way to choose, and the name is left.
-_FIRST_OF_ITS_NAME = frozenset({"delete_features", "export_layers", "remove_layers"})
+_KEYS = LAYER_KEYS | {"above", "area", "centroid_targets", "child_layer", "coverage_layer", "layers_to_export",
+                      "layers_to_filter", "parent_layer", "targets"}
+_CRS_OF_A_LAYER = ("set_project_crs", "crs")  # a code, or a layer whose CRS is taken
+# The calls whose layers are fixed before the question (``pinned``): what they do is not seen beforehand on the map, and is
+# read in the question alone. The other tools are named as the model wrote them, whichever layer of a name they take.
+_PINNED = frozenset({"delete_features", "export_layers", "remove_layers"})
+# Fixed even when one layer has the name: a turn may add another of that name before it removes this one. An export keeps
+# the name then: a recipe finds the layer by it once it was added again.
+_ALWAYS_PINNED = frozenset({"delete_features", "remove_layers"})
 
 
 def told_apart(layer) -> str:
@@ -45,40 +53,70 @@ def told_apart(layer) -> str:
             parent = parent.parent()
         return tuple(path)
 
-    paths = {other.id(): groups(other) for other in same}
-    mine = paths.get(layer.id(), ())
-    for start in (-1, 0):  # its group, else the whole path to it
-        if mine and [path[start:] for path in paths.values()].count(mine[start:]) == 1:
-            return f"{name} ({' / '.join(mine[start:])})"
-    own, others = layer.id(), [layer_id for layer_id in paths if layer_id != layer.id()]
+    mine, own = groups(layer), layer.id()
+    others = [other.id() for other in same if other.id() != own]
+    paths = [groups(other) for other in same if other.id() != own]
+    for size in range(1, len(mine) + 1):  # its group, else as much of the way to it as tells it apart from every other
+        if all(path[-size:] != mine[-size:] for path in paths):
+            return f"{name} ({' / '.join(mine[-size:])})"
     size = _ID_END
     while size < len(own) and any(other.endswith(own[-size:]) for other in others):
         size += 1
     return f"{name} ({own[-size:]})"
 
 
-def _said(reference: Any, by_name: bool) -> str:
+def shown(reference: Any) -> str:
+    """The name of the layer whose id is ``reference``; any other text as it is."""
     text = str(reference or "")
     try:
-        project = QgsProject.instance()
-        layer = project.mapLayer(text) if text else None
-        if layer is None and text and by_name:
-            layer = next(iter(project.mapLayersByName(text)), None)
+        layer = QgsProject.instance().mapLayer(text) if text else None
         return (told_apart(layer) if layer is not None else "") or text
     except (AttributeError, RuntimeError, TypeError):  # deleted by QGIS meanwhile, or not in the tree
         logger.debug("Agent: layer not named", exc_info=True)
         return text
 
 
-def shown(reference: Any) -> str:
-    """The name of the layer whose id is ``reference``; any other text as it is."""
-    return _said(reference, False)
+def _taken(name: str, always: bool, vectors_first: bool) -> str:
+    """The id of the layer a tool takes for ``name``; ``name`` itself for an id, a name no layer has, or a name one layer
+    has unless ``always``."""
+    project = QgsProject.instance()
+    if not name or project.mapLayer(name) is not None:
+        return name
+    same = list(project.mapLayersByName(name))
+    if len(same) < (1 if always else 2):
+        return name
+    if vectors_first:
+        from qgis.core import QgsVectorLayer
+        same = [layer for layer in same if isinstance(layer, QgsVectorLayer)] or same
+    return same[0].id()
 
 
-def taken(reference: Any) -> str:
-    """The name of the layer a tool takes for ``reference``, an id or a name: the first of that name, told apart from the
-    others."""
-    return _said(reference, True)
+def pinned(arguments: Any, tool: str) -> Any:
+    """The ``arguments`` of a call of ``tool`` with the layers it would remove, empty or write by their id; ``arguments``
+    itself when nothing changes, or for another tool.
+
+    The layer is the one the tool takes for a name: the first that has it (``operations.resolve_layer``), the first vector
+    layer for an export of vector layers alone (``introspection.describe_layer``). A layer to remove is listed once."""
+    if tool not in _PINNED or not isinstance(arguments, dict):
+        return arguments
+    always = tool in _ALWAYS_PINNED
+    vectors_first = tool == "export_layers" and arguments.get("raster_format") == "none"
+
+    def fixed(value: Any) -> Any:
+        if isinstance(value, str):
+            return _taken(value, always, vectors_first)
+        if not isinstance(value, list):
+            return value
+        items = [fixed(item) if isinstance(item, str) else item for item in value]
+        once = tool == "remove_layers" and all(isinstance(item, str) for item in items)
+        return list(dict.fromkeys(items)) if once else items
+
+    try:
+        changed = {key: fixed(arguments[key]) for key in ("layer", "layers") if key in arguments}
+    except (AttributeError, ImportError, RuntimeError, TypeError):
+        logger.debug("Agent: layers not fixed", exc_info=True)
+        return arguments
+    return {**arguments, **changed} if any(arguments[key] != value for key, value in changed.items()) else arguments
 
 
 def named(arguments: Any, tool: str = "") -> Dict[str, Any]:
@@ -86,13 +124,13 @@ def named(arguments: Any, tool: str = "") -> Dict[str, Any]:
 
     Only where a layer is expected: under the keys that name one, at any depth, and in the values of an algorithm of
     Processing, whose parameters have the names of the algorithm. For what is written to the user only: the tool runs with
-    the arguments of the model."""
-    name = taken if tool in _FIRST_OF_ITS_NAME else shown
+    the arguments of the call."""
+    arguments = pinned(arguments, tool)
 
     def read(value: Any, here: bool, all_of_it: bool) -> Any:
         """``here``: a layer is expected; ``all_of_it``: under every key too (the values of an algorithm)."""
         if isinstance(value, str):
-            return name(value) if here and value else value
+            return shown(value) if here and value else value
         if isinstance(value, dict):
             return {key: read(item, all_of_it or key in _KEYS, all_of_it) for key, item in value.items()}
         if isinstance(value, (list, tuple)):
@@ -101,5 +139,5 @@ def named(arguments: Any, tool: str = "") -> Dict[str, Any]:
 
     if not isinstance(arguments, dict):
         return {}
-    return {key: read(item, (tool, key) == PROCESSING or key in _KEYS, (tool, key) == PROCESSING)
+    return {key: read(item, (tool, key) in (PROCESSING, _CRS_OF_A_LAYER) or key in _KEYS, (tool, key) == PROCESSING)
             for key, item in arguments.items()}

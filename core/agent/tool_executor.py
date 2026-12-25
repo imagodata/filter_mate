@@ -161,13 +161,17 @@ class ToolExecutor:
     """Calls the handler of each tool, whatever the model sent."""
 
     def __init__(self, tools: Sequence[ToolSpec], handlers: Mapping[str, Handler],
-                 checks: Optional[Callable[[ToolCallPart], str]] = None) -> None:
+                 checks: Optional[Callable[[ToolCallPart], str]] = None,
+                 pin: Optional[Callable[[str, Dict[str, Any]], Dict[str, Any]]] = None) -> None:
         """``checks``: a function that says why a call is certain to fail ("" when it may work), read without changing
         anything: such a call is never asked about (the user would say yes to a failure), and ``execute`` answers the
         reason at once. It answers the same for the same call until the call ran (one reading, however many questions
-        the engine asks about it)."""
+        the engine asks about it).
+
+        ``pin``: ``(tool, arguments)`` to the arguments with the layers of the call fixed (``pinned``), or the same ones."""
         self._tools = {tool.name: tool for tool in tools}
         self._checks = checks
+        self._pin = pin
         self._read: Dict[Tuple[str, str], Tuple[float, str]] = {}
         self._handlers = dict(handlers)
         self._held: Dict[str, Tuple[str, ...]] = {}
@@ -207,7 +211,8 @@ class ToolExecutor:
 
     def typed(self, call: ToolCallPart) -> ToolCallPart:
         """``call`` with the texts its schema expects as an array or a number made one (``json_schema.coerced``):
-        ``"limit": "5"`` is 5. ``call`` itself when nothing changes, or its tool is not offered.
+        ``"limit": "5"`` is 5, and with its layers fixed (``pinned``). ``call`` itself when nothing changes, or its tool is
+        not offered.
 
         Made before anything reads the call (the policy, the protected layers, the cards, the undo point), as the
         aliases are (``tool_catalog.ARGUMENT_ALIASES``): what is judged is what runs."""
@@ -215,6 +220,19 @@ class ToolExecutor:
         if tool is None or call.parse_error or not isinstance(call.arguments, dict):
             return call
         arguments = coerced(call.arguments, tool.input_schema)
+        return self.pinned(call if arguments is call.arguments else replace(call, arguments=arguments))
+
+    def pinned(self, call: ToolCallPart) -> ToolCallPart:
+        """``call`` with each layer it would remove, empty or write named by its id, where the model gave a name: the layer
+        the question names, the one a yes was given for and the one the tool takes are then the same (2026-12-25: two
+        layers of one name, or a layer that takes the name while the question waits)."""
+        if self._pin is None or call.name not in self._tools or call.parse_error or not isinstance(call.arguments, dict):
+            return call
+        try:
+            arguments = self._pin(call.name, call.arguments)
+        except Exception:  # the names of the model then: the tool takes the layer it finds
+            logger.exception("Agent tool %s: its layers could not be fixed", call.name)
+            return call
         return call if arguments is call.arguments else replace(call, arguments=arguments)
 
     def hold(self, names) -> None:
