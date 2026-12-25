@@ -916,6 +916,15 @@ l'archive validée, fusionnées au fur et à mesure.
   d'un graphique ou d'un cartogramme garde la supposition, dite « ≈ » (`features_to_read`). Aucune chaîne nouvelle,
   aucune description d'outil changée. **À confirmer par Simon** (pris par défaut en autopilot) : aucun nombre plutôt
   que « ≈ N », même pour les vues simples où il était juste ; une petite question de plus au serveur par relation.
+- **#PRNUM** (ce que les relectures de la #181 avaient laissé) : un chiffre de panneau qui compte une table PostgreSQL
+  en estimatedmetadata dit « ≈ 300 000 ». `agent_widgets._cheap_count` en faisait un `float`, qui perdait la marque.
+  Ce chiffre se montre quand la lecture commune du duo (`facets`) ne compte pas la table : trop grosse (500 000
+  entités pour la première couche, 300 000 en tout ensuite), portée « Entire filtered layer », ou filtre spatial actif
+  dans le duo ; une petite table peut donc dire « 200 », puis « ≈ 195 ». `row_controls.number_text`, par où passe tout
+  chiffre des panneaux, écrit le « ≈ » d'un nombre marqué ; un chiffre « par » fait d'une estimation l'est aussi
+  (`feature_count.EstimatedRatio`). La marque reste dans le chiffre gardé d'un regard à l'autre. L'historique la dit
+  aussi, après Défiltrer (`history_timeline._entry_count`). Deux contrôles de plus au banc `check_pg_estimated_count`.
+  Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1020,17 +1029,22 @@ Suites encore à faire :
 - relevés par la relecture de la #207, **à faire** : une supposition trop basse laisse passer une limite sans autre
   garde-fou, puis tout est lu sur le fil de l'interface (les classes graduées, `layer_style._read_values_guard` ; une
   source gardée en mémoire, `operations.py` ; les copies en mémoire de la marge, `panel_actions`), pour une vue comme
-  pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du
-  moteur (`backend_controller`) et dans « {count} features are too many » de la marge. **Laissés** : une vue recréée en
-  table, ou l'inverse, sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question prend une
-  connexion du même pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question échoue
-  toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et
-  prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
-  couches suivantes sont comptées au regard d'après.
-- relevés par les relectures de la #181, laissés : un `Estimate` posé seul dans une liste (sans clé) n'est pas marqué ;
-  le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
-  `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations
-  enregistrées avant la #181 n'ont pas la clé ; le serveur MCP autonome et l'API REST (voir la #163).
+  pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du moteur
+  (`backend_controller`) et dans « {count} features are too many » de la marge ; `segment_objects` de l'agent compte
+  son guide de même (`drawn_objects._guide_count`) : sa limite, `guide_features` et `without_object` s'y fient ; et
+  l'historique note le `featureCount()` brut des couches filtrées avec la source (`undo_redo_handler._history_count`),
+  qu'une ligne ne montre que si la source a quitté le projet. **Laissés** : une vue recréée en table, ou l'inverse,
+  sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question prend une connexion du même
+  pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question échoue toujours, sur un
+  serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et prive les autres
+  de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les couches suivantes
+  sont comptées au regard d'après.
+- relevés par les relectures de la #181, relus un à un le 25/12/2026 (la #PRNUM fait le chiffre des panneaux) et
+  **laissés pour ces raisons** : un `Estimate` posé seul dans une liste, sans clé, n'est pas marqué (aucun outil n'en
+  rend) ; le zip filtré (`filtered_zip`) ne reprend que le compte fait après le filtre, lu sur le serveur ou absent,
+  jamais une estimation ; `max(estimation, 0)` reste une estimation, comme il faut ; une conversation d'avant la #181
+  garde ce que l'outil avait dit alors ; le serveur MCP autonome et l'API REST (**gardé ainsi par Simon le
+  24/12/2026**, voir la #163).
 
 - relevés par les relectures de la #184, laissés : un Discard, ou un Done qui rend le panneau tel qu'il était, applique
   une valeur que le panneau tenait sans l'avoir appliquée avant la session (un choix dont une session ouverte pendant
