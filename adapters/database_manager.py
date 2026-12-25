@@ -523,6 +523,37 @@ class DatabaseManager:
         logger.info(f"✓ Project saved as another file: UUID={copied[:8]}... (was {bound[:8]}...)")
         return "copied"
 
+    def follow_saved_before(self, first: ProjectFile, saved: ProjectFile, favorite_ids=()) -> bool:
+        """« Save as » made before FilterMate was opened (SavedBeforeOpening): ``saved`` has the row it would have had
+        with FilterMate open, a copy of that of ``first`` as it was kept (``follow_saved_file``). Before the project is
+        bound: ``initialize_database`` finds that row.
+
+        Returns:
+            bool: False when nothing was copied: ``first`` was never opened with FilterMate, or a project is bound.
+        """
+        if self._bound_file is not None or not os.path.exists(self._db_file_path):
+            return False
+        try:
+            conn = self.get_connection()
+            if conn is None:
+                return False
+            try:
+                row = conn.execute("SELECT project_id, project_settings FROM fm_projects WHERE project_name = ? "
+                                   "AND project_path = ? LIMIT 1", first.identity).fetchone()
+            finally:
+                conn.close()
+            settings = json.loads(row[1].replace("''", "'")) if row else None  # as _load_or_create_project reads it
+        except Exception as e:  # a database not made yet, or of another time: a project never seen, as before
+            logger.debug(f"The project saved before FilterMate was opened is not followed: {e}")
+            return False
+        if row is None:
+            return False
+        bound, self._project_uuid, self._bound_file = self._project_uuid, row[0], first
+        try:
+            return self.follow_saved_file(saved, {"CURRENT_PROJECT": settings}, favorite_ids) == "copied"
+        finally:
+            self._project_uuid, self._bound_file = bound, None
+
     def _keep_uuid_in_project(self) -> None:
         """Write the id into the project when it was never saved, the only case where it is read back
         (_load_or_create_project). 2026-11-24: written into every project, it marked a .qgz modified at its opening

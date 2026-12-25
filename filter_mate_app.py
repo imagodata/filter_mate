@@ -621,6 +621,7 @@ class FilterMateApp:
 
         # « Save as »: where the project was saved and the favorites it had, until it is followed (_follow_saved_file)
         self._saved_file = None
+        self.saved_before = None  # (first, saved): saved under another name before FilterMate was opened (filter_mate.py)
         self.PROJECT.projectSaved.connect(self._on_project_saved)
 
         # Session & Flags
@@ -3343,12 +3344,36 @@ class FilterMateApp:
                     logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
         return followed
 
+    def _follow_saved_before(self):
+        """The project was saved under another name before FilterMate was opened: its copy starts with what FilterMate
+        keeps of the first file, as when it is open (_follow_in_database). Once, before the project is bound."""
+        before, self.saved_before = getattr(self, 'saved_before', None), None
+        manager = self._database_manager
+        if not before or not manager:
+            return
+        first, saved = before
+        try:
+            favorite_ids = self.favorites_manager.file_favorite_ids()
+            self._saved_file = (saved, favorite_ids)
+            written, self._saved_file = self._saved_file_written(), None
+            if not written or not manager.follow_saved_before(first, saved, favorite_ids):
+                return
+            question = self._layer_settings_question_service()
+            if question is not None:
+                question.follow_saved_file(first.file_name, saved.file_name)
+            from .ui.layout.stack_room import copy_places
+            copy_places(first, saved)
+        except Exception as e:  # the project opens all the same
+            self._saved_file = None
+            logger.warning(f"FilterMate: the project saved before it was opened did not follow: {e}")
+
     def init_filterMate_db(self):
         """Initialize FilterMate Spatialite database with required schema. Delegates to DatabaseManager."""
         if self.PROJECT is None:
             return
         if getattr(self, '_saved_file', None):  # saved under another name, and bound again at once (F5)
             self._follow_in_database()
+        self._follow_saved_before()
 
         self.project_file_name = os.path.basename(self.PROJECT.absoluteFilePath())
         self.project_file_path = self.PROJECT.absolutePath()

@@ -458,6 +458,14 @@ class FilterMate:
         except Exception as exc:  # a diagnostic: never in the way of the plugin
             logger.debug(f"Stall watch not started: {exc}")
 
+        self._saved_before = None
+        try:  # « Save as » before FilterMate is opened: the copy starts with what the first file had (run)
+            from qgis.core import QgsProject
+            from .adapters.project_identity import SavedBeforeOpening
+            self._saved_before = SavedBeforeOpening(QgsProject.instance())
+        except Exception as exc:  # the copy is a project never seen, as before
+            logger.debug(f"The saves made before FilterMate is opened are not followed: {exc}")
+
         try:
             # v4.4: QGIS factory already initialized in __init__ (required by AppInitializer)
             # This section kept for backward compatibility verification only
@@ -1500,6 +1508,7 @@ class FilterMate:
         except (AttributeError, RuntimeError, TypeError):  # canvas gone or never connected
             pass
 
+        self._take_saved_before()
         from .adapters.public_api.processing_catalogue import close_catalogue
         close_catalogue()
         layer_action = getattr(self, '_processing_layer_action', None)
@@ -2125,6 +2134,12 @@ class FilterMate:
             self._public_api = FilterMatePublicAPI(self)
         return self._public_api
 
+    def _take_saved_before(self):
+        """``(first, saved)``: the project was saved under another name before FilterMate was opened; None. Once: the
+        app follows the project from now on."""
+        watch, self._saved_before = getattr(self, '_saved_before', None), None
+        return watch.stop() if watch is not None else None
+
     def run(self):
         """Run method that loads and starts the plugin"""
 
@@ -2140,6 +2155,7 @@ class FilterMate:
                 if not self.app:
                     # Create app WITHOUT calling run() automatically
                     self.app = FilterMateApp(self.plugin_dir)
+                    self.app.saved_before = self._take_saved_before()
                     # NOW call run() after QGIS is stable and user clicked the button
                     self.app.run()
                     if self.app.dockwidget:

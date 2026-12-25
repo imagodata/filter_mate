@@ -9,6 +9,7 @@ project has. A project stored in a database is one like another, named by its UR
 
 The connection commits each statement by itself, as the one of the plugin does (sqlite_connect).
 """
+import importlib
 import json
 import sqlite3
 
@@ -275,3 +276,111 @@ def test_a_database_that_refuses_leaves_all_as_it_was(computer):
     assert computer.saves_as("/work/b.qgz") == ""
     assert computer.manager.project_uuid == first and computer.manager.bound_file.name == "a.qgz"
     assert computer.all_rows() == before
+
+
+# --- saved under another name before FilterMate is opened ------------------------------------------------------------
+
+class Signal:
+    def __init__(self):
+        self.slots = []
+
+    def connect(self, slot):
+        self.slots.append(slot)
+
+    def disconnect(self, slot):
+        self.slots.remove(slot)
+
+    def emit(self, *args):
+        for slot in list(self.slots):
+            slot(*args)
+
+
+@pytest.fixture
+def qgis(computer):
+    """QGIS with FilterMate not opened yet: what it says of its project, and what FilterMate then opens on."""
+    project = Project("")
+    project.cleared, project.readProject, project.projectSaved = Signal(), Signal(), Signal()
+
+    def reads(path):
+        project.path = ""
+        project.cleared.emit()
+        project.path = path
+        project.readProject.emit()
+
+    def saves(path):
+        project.path = path
+        project.projectSaved.emit()
+
+    def opens(favorite_ids=()):
+        """``FilterMateApp._follow_saved_before``, then the project bound."""
+        before = project.watch.stop()
+        manager = computer.module.DatabaseManager.__new__(computer.module.DatabaseManager)
+        manager._project, manager._project_uuid, manager._bound_file = Project(project.path), None, None
+        manager._db_file_path, manager.get_connection = computer.path, lambda: sqlite3.connect(
+            computer.path, isolation_level=None)
+        followed = manager.follow_saved_before(*before, favorite_ids) if before else None
+        assert manager._project_uuid is None and manager.bound_file is None  # bound as any project, after this
+        return followed, computer.opens(project.path).project_uuid
+
+    project.reads, project.saves, project.opens = reads, saves, opens
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    project.watch = identity.SavedBeforeOpening(project)
+    return project
+
+
+def test_a_copy_made_before_filtermate_is_opened_starts_with_what_the_first_file_had(computer, qgis):
+    """2026-12-25: it opened as a project never seen, no line of EXPORTING ticked."""
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.sets("one")
+    computer.favorite("f1", "Near the river", used=4)
+    computer.config = {"CURRENT_PROJECT": {"EXPORTING": {"HAS_STYLES_TO_EXPORT": "of another project"}}}
+    qgis.reads("/work/a.qgz")
+    qgis.saves("/work/b.qgz")
+    followed, copy = qgis.opens(["f1"])
+    assert followed and copy != first
+    assert computer.held(copy) == computer.held(first) == ("one", ["one"], ["one"])
+    assert computer.favorites(copy) == computer.favorites(first) == [("Near the river", 4)]
+    assert computer.projects() == ["/work/a.qgz", "/work/b.qgz"]
+    assert computer.config["CURRENT_PROJECT"]["EXPORTING"]["HAS_STYLES_TO_EXPORT"] == "one"
+
+
+def test_a_copy_made_before_of_a_copy_is_one_of_the_first_file(computer, qgis):
+    computer.opens("/work/a.qgz")
+    computer.sets("one")
+    qgis.reads("/work/a.qgz")
+    qgis.saves("/work/b.qgz")
+    qgis.saves("/work/c.qgz")
+    assert computer.held(qgis.opens()[1])[0] == "one" and computer.projects() == ["/work/a.qgz", "/work/c.qgz"]
+
+
+@pytest.mark.parametrize("steps", (
+    ("/work/a.qgz",),  # read, not saved
+    ("/work/a.qgz", "save /work/a.qgz"),
+    ("/work/a.qgz", "save /tmp/aside.qgz", "save /work/a.qgz"),  # written aside, named back
+    ("/work/a.qgz", "save /work/b.qgz", "/work/a.qgz"),  # read again since
+    ("", "save /work/a.qgz")))  # saved for the first time
+def test_a_project_that_is_no_copy_opens_as_it_is(qgis, steps):
+    for step in steps:
+        qgis.saves(step[5:]) if step.startswith("save ") else qgis.reads(step)
+    assert qgis.watch.stop() is None
+    assert [len(signal.slots) for signal in (qgis.cleared, qgis.readProject, qgis.projectSaved)] == [0, 0, 0]
+    assert qgis.watch.stop() is None  # asked again: nothing to let go
+
+
+def test_a_first_file_filtermate_never_opened_gives_nothing(computer, qgis):
+    computer.opens("/work/other.qgz")
+    qgis.reads("/work/a.qgz")
+    qgis.saves("/work/b.qgz")
+    followed, _copy = qgis.opens()
+    assert followed is False and computer.projects() == ["/work/b.qgz", "/work/other.qgz"]
+
+
+def test_a_database_not_made_yet_or_a_project_bound_is_left(computer, tmp_path):
+    manager = computer.opens("/work/a.qgz")
+    a, b = manager.bound_file, manager.bound_file._replace(name="b.qgz")
+    assert not manager.follow_saved_before(a, b) and manager.project_uuid  # bound already
+    manager._bound_file = None
+    computer.sql("DROP TABLE fm_projects")
+    assert not manager.follow_saved_before(a, b)
+    manager._db_file_path = str(tmp_path / "none.sqlite")
+    assert not manager.follow_saved_before(a, b) and not (tmp_path / "none.sqlite").exists()

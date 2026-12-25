@@ -12,8 +12,9 @@ import ast
 import logging
 import os
 import re
+import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -148,7 +149,7 @@ class TestFreshReloadSurvivesASecondBinding:
         project.absolutePath.return_value = "/work"
         manager = MagicMock()
         manager.initialize_database.side_effect = lambda config_data, **_: (False, config_data)
-        return SimpleNamespace(PROJECT=project, _database_manager=manager)
+        return SimpleNamespace(PROJECT=project, _database_manager=manager, _follow_saved_before=lambda: None)
 
     def test_the_reset_of_this_opening_is_kept(self):
         app = self._app()
@@ -203,7 +204,8 @@ def test_the_dock_takes_the_export_options_of_the_project_bound():
     manager = MagicMock(db_file_path=None, project_uuid="next")
     manager.initialize_database.side_effect = lambda config_data, **_: (
         True, dict(config_data, CURRENT_PROJECT={"EXPORTING": exporting}))
-    app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, dockwidget=dock, CONFIG_DATA={"APP": {}})
+    app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, dockwidget=dock, CONFIG_DATA={"APP": {}},
+                          _follow_saved_before=lambda: None)
     app.PROJECT.absoluteFilePath.return_value = "/work/next.qgz"
     _method("init_filterMate_db", os=__import__("os"), ENV_VARS={"CONFIG_JSON_PATH": "x"},
             _get_option_value=lambda value, default: default)(app)
@@ -262,7 +264,7 @@ class TestSavedInAnotherFile:
                                 ("_follow_later", {"weakref": SimpleNamespace(ref=lambda found: lambda: found),
                                                    "QTimer": timer}),
                                 ("_follow_saved_file", {}), ("_follow_in_database", {}),
-                                ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
+                                ("_follow_saved_before", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
                                 ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},
                                                         "_get_option_value": lambda _value, default: default}),
                                 ("cleanup", {"HEXAGONAL_AVAILABLE": False, "POSTGRESQL_AVAILABLE": False})):
@@ -422,6 +424,64 @@ class TestSavedInAnotherFile:
         assert app._saved_elsewhere() is False
         app._database_manager = None
         assert app._saved_elsewhere() is False
+
+
+class TestSavedBeforeFilterMateIsOpened:
+    """2026-12-25: a copy made by « Save as » before FilterMate was opened was a project never seen."""
+
+    A, B = _file("a.qgz"), _file("b.qgz")
+
+    def _app(self, monkeypatch, on_screen=B, on_disk=("/work/b.qgz",), copied=True, error=""):
+        order = []
+        package = ModuleType("fm_saved_before_test")
+        package.__path__ = []
+        room = ModuleType("fm_saved_before_test.ui.layout.stack_room")
+        room.copy_places = lambda *names: order.append(("splitter", *names))
+        for name in ("ui", "ui.layout"):
+            holder = ModuleType(f"fm_saved_before_test.{name}")
+            holder.__path__ = []
+            monkeypatch.setitem(sys.modules, holder.__name__, holder)
+        monkeypatch.setitem(sys.modules, package.__name__, package)
+        monkeypatch.setitem(sys.modules, room.__name__, room)
+        manager = SimpleNamespace(project_file=lambda: on_screen, follow_saved_before=lambda *a: order.append(
+            ("database", *a)) or copied)
+        question = SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a)))
+        app = SimpleNamespace(
+            _database_manager=manager, saved_before=(self.A, self.B), _saved_file=None, order=order,
+            PROJECT=SimpleNamespace(error=lambda: error), _layer_settings_question_service=lambda: question,
+            favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
+        path = SimpleNamespace(exists=lambda file: file in on_disk)
+        written = _method("_saved_file_written", os=SimpleNamespace(path=path))
+        app._saved_file_written = lambda: written(app)
+        follow = _method("_follow_saved_before", __package__=package.__name__, __name__=package.__name__ + ".app")
+        app.follow = lambda: follow(app)
+        return app
+
+    def test_the_copy_has_what_is_kept_of_the_first_file_once(self, monkeypatch):
+        app = self._app(monkeypatch)
+        app.follow()
+        assert app.order == [("database", self.A, self.B, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
+                             ("splitter", self.A, self.B)]
+        assert app.saved_before is None and app._saved_file is None  # the app follows what is saved from now on
+        app.follow()
+        assert len(app.order) == 3
+
+    def test_a_first_file_never_opened_with_filtermate_gives_nothing(self, monkeypatch):
+        app = self._app(monkeypatch, copied=False)
+        app.follow()
+        assert [step[0] for step in app.order] == ["database"]
+
+    @pytest.mark.parametrize("told", [dict(on_screen=A), dict(on_disk=()), dict(error="disk full")])
+    def test_another_project_on_screen_or_a_file_not_written_is_not_followed(self, monkeypatch, told):
+        app = self._app(monkeypatch, **told)
+        app.follow()
+        assert app.order == [] and app.saved_before is None and app._saved_file is None
+
+    def test_an_error_does_not_stop_the_opening(self, monkeypatch):
+        app = self._app(monkeypatch)
+        app.favorites_manager.file_favorite_ids = MagicMock(side_effect=RuntimeError("no project"))
+        app.follow()
+        assert app.order == [] and app._saved_file is None
 
 
 @pytest.mark.parametrize("saved, name", [
