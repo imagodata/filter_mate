@@ -3580,7 +3580,7 @@ class AgentChatController(QObject):
                 answered = together.get(call.call_id)
                 if answered and policy.runs_agent_script(call.name, call.arguments):
                     answered = None  # installed since the list was asked: asked alone, with what it is
-                if before is not None and call.arguments != before.arguments:
+                if before is not None and call.written and call.arguments != before.arguments:
                     answered = None  # a step before it removed or renamed the layer of the list: another has the name
                 # A live run asks nothing: a step that would ask stops it.
                 if verdict != RUN and (live or verdict == REFUSE or not (
@@ -4671,7 +4671,8 @@ class AgentChatController(QObject):
         Left as they are when one of the layers they may mean is protected: the call is then refused, as it was."""
         if self.protection_refusal(ToolCallPart("", tool, arguments)):
             return arguments
-        return layer_names.pinned(arguments, tool, before)
+        made = [layer["id"] for _name, _arguments, _failed, _label, layers in self._request_calls for layer in layers]
+        return layer_names.pinned(arguments, tool, before, made)
 
     def protection_refusal(self, call: ToolCallPart) -> str:
         """What a call that would change a protected layer, or of a tool turned off, is answered, for the MCP server

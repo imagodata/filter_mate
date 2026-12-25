@@ -14,7 +14,7 @@ Read only, on the main thread. Nothing here raises: a layer that cannot be read 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, FrozenSet, Iterator, Tuple
+from typing import Any, Collection, Dict, Iterator, Sequence, Tuple
 
 from qgis.core import QgsProject
 
@@ -76,16 +76,18 @@ def shown(reference: Any) -> str:
         return text
 
 
-def _taken(name: str, vectors_first: bool, before: FrozenSet[str]) -> str:
-    """The id of the layer a tool takes for ``name``, one of ``before`` if it still has that name; ``name`` itself for an id,
-    or a name no layer has."""
+def _taken(name: str, vectors_first: bool, before: Collection[str], made: Sequence[str]) -> str:
+    """The id of the layer a tool takes for ``name``: the last of ``made`` that has it, else one of ``before`` that still has
+    it, else the first; ``name`` itself for an id, or a name no layer has."""
     project = QgsProject.instance()
     if project.mapLayer(name) is not None:
         return name
     same = list(project.mapLayersByName(name))  # "" too: a layer may have no name, and the tool takes it
     if not same:
         return name
-    same = [layer for layer in same if layer.id() in before] or same
+    just_made = {layer.id(): layer for layer in same if layer.id() in made}
+    same = ([just_made[layer_id] for layer_id in reversed(made) if layer_id in just_made]
+            or [layer for layer in same if layer.id() in before] or same)
     if vectors_first:
         from qgis.core import QgsVectorLayer
         same = [layer for layer in same if isinstance(layer, QgsVectorLayer)] or same
@@ -97,13 +99,15 @@ def _references(arguments: Any) -> Iterator[Any]:
         yield from value if isinstance(value, list) else (value,)
 
 
-def pinned(arguments: Any, tool: str, before: Any = None) -> Any:
+def pinned(arguments: Any, tool: str, before: Any = None, made: Sequence[str] = ()) -> Any:
     """The ``arguments`` of a call of ``tool`` with the layers it would remove, empty, write or copy by their id;
     ``arguments`` itself when nothing changes, or for another tool.
 
     The layer is the one the tool takes for a name: the first that has it (``operations.resolve_layer``), the first vector
     layer for an export of vector layers alone (``introspection.describe_layer``). A layer to remove is listed once.
-    ``before``: what this gave for the same call earlier; its layers are kept while they have their name."""
+    ``before``: what this gave for the same call earlier; its layers are kept while they have their name. ``made``: the ids of
+    the layers the agent made for this request, in order: « buffer Parcels, export the result », under the same name, is
+    about the new layer. Not for a removal, which makes room for the new one."""
     if tool not in _PINNED or not isinstance(arguments, dict):
         return arguments
     vectors_first = tool == "export_layers" and arguments.get("raster_format") == "none"
@@ -111,7 +115,7 @@ def pinned(arguments: Any, tool: str, before: Any = None) -> Any:
 
     def fixed(value: Any) -> Any:
         if isinstance(value, str):
-            return _taken(value, vectors_first, held)
+            return _taken(value, vectors_first, held, () if tool == "remove_layers" else made)
         if not isinstance(value, list):
             return value
         items = [fixed(item) if isinstance(item, str) else item for item in value]

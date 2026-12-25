@@ -206,6 +206,23 @@ def test_a_layer_fixed_before_is_kept_while_it_has_the_name(project, layer_names
     assert layer_names.pinned(names, "remove_layers", before) is names
 
 
+def test_the_layer_the_agent_just_made_under_the_name_is_the_one_exported_or_emptied(controller, project):  # noqa: F811
+    """« Recompute Parcelles, export Parcelles »: the old one went out, its id noted when the turn began."""
+    held = project({TWIN: ("Parcelles", ""), RELIEF: ("Relief", "")})
+    names, before = {"layers": ["Parcelles"]}, {"layers": [TWIN]}
+    assert controller.pin_layers("export_layers", names, before) == before
+    made = _call("run_algorithm", "c0", algorithm_id="native:buffer")
+    controller.on_tool_start(made)
+    for layer_id in (PARCELS, "Parcelles_zz"):
+        held.layers[layer_id] = Layer(layer_id, "Parcelles")
+    controller.on_tool_end(made, _result("c0"))
+    assert controller.pin_layers("export_layers", names, before) == {"layers": ["Parcelles_zz"]}  # the last one made
+    assert controller.pin_layers("delete_features", {"layer": "Parcelles"}) == {"layer": "Parcelles_zz"}
+    assert controller.pin_layers("export_layers", {"layers": ["Relief"]}) == {"layers": [RELIEF]}
+    # « Add the fresh one, remove Parcelles »: the removal is of the one that was there.
+    assert controller.pin_layers("remove_layers", names, before) == before
+
+
 @pytest.mark.parametrize("name, arguments", [
     ("apply_filter", {"layer_name": "Parcelles"}), ("rename_layer", {"layer": "Parcelles", "name": "x"}),
     ("remove_layers", {"layers": [PARCELS]}), ("remove_layers", {"layers": ["gone"]}), ("remove_layers", {"layers": 5}),
@@ -329,6 +346,23 @@ def test_the_steps_a_recipe_asks_together_run_on_the_layers_of_the_question(ctrl
     assert "Layers removed: Parcelles (2023)" in question and "Export of Parcelles (2023)" in question
     assert "2024" not in question and "Parcelles" in again and "remove" not in again
     assert ran == [("remove", [PARCELS]), ("export", [TWIN])] and list(held.layers) == [TWIN]
+
+
+def test_a_step_whose_layer_is_gone_and_has_no_other_is_not_asked_twice(ctrl_module, controller, project, logged,  # noqa: F811
+                                                                        monkeypatch):
+    project({PARCELS: ("Parcelles", "")})
+    asked = []
+
+    def remove(_arguments):
+        project({RELIEF: ("Relief", "")})
+        return {"done": []}
+    monkeypatch.setattr(controller, "tools_and_handlers",
+                        lambda values, for_chat=True: (_catalogue("remove_layers"), {"remove_layers": remove}, []))
+    controller._ask_user = lambda title, text: asked.append(text) or True
+    step = {"tool": "remove_layers", "arguments": {"layers": ["Parcelles"]}, "label": "one"}
+    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [step, dict(step)]}]
+    controller.run_recipe("r1")
+    assert len(asked) == 1 and len(logged) == 2
 
 
 def test_the_steps_asked_together_keep_the_layer_of_the_list(ctrl_module, controller, project, logged, monkeypatch):  # noqa: F811

@@ -504,8 +504,8 @@ class ChatEngine:
     def _run_one(self, call: ToolCallPart, answered: Optional[bool] = None) -> ToolResultPart:
         generation = self._generation
         asked, call = call, self._executor.pinned(self._executor.typed(call))  # before anything reads it: what is judged runs
-        if answered and asked.written and call.arguments != asked.arguments:
-            answered = None  # its layer went, or changed its name, in a call before this one: the yes was not for another
+        if answered and asked.written and call.written and call.arguments != asked.arguments:
+            answered = None  # a call before this one gave the name to another layer: the yes was not for that one
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
