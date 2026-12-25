@@ -1181,7 +1181,7 @@ def test_a_chart_no_condition_can_say_is_told_as_a_choice_and_one_over_the_exten
         {"id": "m1.w3", "kind": "period", "layer_id": "L", "field": "day", "low": "2026-12-14",
          "high": "2026-12-20", "preset": "30d"},
         {"id": "m1.w4", "kind": "values", "layer_id": "L", "values": [1, 2.5], "chosen": [2.5, 1.0, 1]},
-        {"id": "m1.w5", "kind": "spatial", "layer_id": "L", "mode": "custom_selection", "expression": "\"name\"",
+        {"id": "m1.w5", "kind": "spatial", "layer_id": "M", "mode": "custom_selection", "expression": "\"name\"",
          "chosen": [], "targets": []}]}]
     picks = {"m1.w1": {"values": ["cafe"], "others": False, "named": ["bar", "cafe"]}}
     panels = types.SimpleNamespace(modules=lambda: modules, _closed=False,
