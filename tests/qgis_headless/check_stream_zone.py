@@ -35,6 +35,8 @@ import tempfile
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from urllib.parse import unquote
+from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -343,15 +345,15 @@ def check_work_area_kept(control, port):
     held = fixture.shown(layer)
     project.write(path)
     project.setFileName(named)
-    with open(path, encoding="utf-8") as stream:
-        written = stream.read()
+    [written] = [item.findtext("datasource") or "" for item in ElementTree.parse(path).getroot().iter("maplayer")
+                 if item.findtext("id") == layer.id()]
     copy_tool.local_copy(layer.id(), action="back")
     now = work_area.kept_cut(layer)
     check("work area: a copy made over a list of keys comes back to its own area, the project saved meanwhile",
           held == here and now not in ("", moved) and layer.subsetString() == now and fixture.shown(layer) == here,
           (len(held), layer.subsetString()[:90], len(fixture.shown(layer))))
-    check("work area: that project holds the service cut to the area, never whole", "intersects_bbox" in
-          written.partition("<datasource>")[2].partition("</datasource>")[0], written.partition("<datasource>")[2][:300])
+    check("work area: that project holds the service cut to the area, never whole", "intersects_bbox" in written
+          and "((95 95, 205 95" in unquote(written), written[:400])
 
     # Too many features in the area asked: no copy, but the layer goes there, on its service.
     options = ENV_VARS["CONFIG_DATA"]["APP"]["OPTIONS"]["STREAM_COPY"]
@@ -401,20 +403,19 @@ def check_work_area_kept(control, port):
           (partly[:120], layer.subsetString()[:90]))
 
     # The plugin stopped while the layer reads its copy, then started again (an update): with FilterMate off, the service is
-    # cut all the same.
+    # cut all the same, to the area it had: the copy is of a part of it, which does not narrow it.
     copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(695, 95, 805, 205)}")
     layer.setSubsetString('"num" >= 0')
     actions = copy_tool._actions()
     actions.stop()
-    off = (layer.providerType(), "intersects_bbox" in layer.subsetString(), fixture.shown(layer) == elsewhere)
+    off = (layer.providerType(), "intersects_bbox" in layer.subsetString(), fixture.shown(layer) == big)
     actions.start()
     check("work area: FilterMate stopped, the service is read in the area, under the filter; started, the copy is back",
           off == ("WFS", True, True) and layer.providerType() == "ogr" and layer.subsetString() == '"num" >= 0'
           and fixture.shown(layer) == elsewhere, (off, layer.providerType(), layer.subsetString()[:90]))
     copy_tool.local_copy(layer.id(), action="back")
-    at = work_area.kept_cut(layer)
-    check("work area: and back on its service it is cut to that area", bool(at) and at in layer.subsetString()
-          and fixture.shown(layer) == elsewhere, layer.subsetString()[:120])
+    check("work area: and back on its service it is cut to that area", work_area.kept_cut(layer) == at
+          and at in layer.subsetString() and fixture.shown(layer) == big, layer.subsetString()[:120])
 
     # The Unfilter of the dock, undone: the layer has its work area again, whatever its filter was.
     layer.setSubsetString(keys)

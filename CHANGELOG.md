@@ -11,6 +11,8 @@ All notable changes to FilterMate will be documented in this file.
   same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
 - Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
   to. Back on its service, or opened without the copy, the layer read the whole service.
+- AGENT, « Stop » while a layer of a web service is being added over an area: the answer says the layer was not added.
+  It could be an error about a deleted object.
 - A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
   the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
   changed.

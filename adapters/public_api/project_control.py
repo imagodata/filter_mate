@@ -1298,8 +1298,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     counted = service_area.count(layer, rect)  # under the filter of the add, when it has one
     rest_filter = split_extent_subset(layer.subsetString())[0]
     if counted.reason == 'canceled':
+        name = layer.name()  # read first: the project deletes the layer it removes
         QgsProject.instance().removeMapLayer(layer.id())
-        raise ValueError(f"'{layer.name()}' was not added: canceled while the server counted its features")
+        raise ValueError(f"'{name}' was not added: canceled while the server counted its features")
     mode = rules.decide(counted.count, limits.auto_features, limits.max_features)
     found['feature_count'] = counted.count if counted.count is not None else -1
     cut = _cut_layer_to_rect(layer, rect)
@@ -1323,8 +1324,9 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
                                               counted=True)
         except ValueError as exc:
             if str(exc).endswith('canceled'):
+                name = layer.name()
                 QgsProject.instance().removeMapLayer(layer.id())
-                raise ValueError(f"'{layer.name()}' was not added: canceled") from None
+                raise ValueError(f"'{name}' was not added: canceled") from None
             words = (f"'{layer.name()}': {counted.count:,} features in {zone.words}: the copy was not made ({exc}): the "
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
