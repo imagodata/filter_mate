@@ -939,7 +939,7 @@ l'archive validée, fusionnées au fur et à mesure.
   table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
   compte s'est arrêté à la limite. Onze contrôles de plus au banc `check_pg_estimated_count`. Aucune chaîne nouvelle,
   aucune description d'outil changée.
-- **#PRNUM** (ce que les relectures de la #184 avaient laissé) : une session rend aussi les widgets que d'autres
+- **#211** (ce que les relectures de la #184 avaient laissé) : une session rend aussi les widgets que d'autres
   panneaux prêtent à ceux qu'elle édite. Annuler, Rétablir et Abandonner remettent leurs réglages, ou le widget
   retiré, à sa place avec la zone dessinée partie avec lui (`LayoutEditor._lent_back`), et `changed()` les compte
   (`_session_lent`) : Abandonner demande. Le reste du panneau qui prête est vivant et garde ce qui y change
@@ -1080,7 +1080,7 @@ Suites encore à faire :
   garde ce que l'outil avait dit alors ; le serveur MCP autonome et l'API REST (**gardé ainsi par Simon le
   24/12/2026**, voir la #163).
 
-- relevés par les relectures de la #184, relus un à un le 25/12/2026 (la #PRNUM fait la passe relâchée en pleine
+- relevés par les relectures de la #184, relus un à un le 25/12/2026 (la #211 fait la passe relâchée en pleine
   session et le widget prêté) et **laissés pour ces raisons** : un Discard, ou un Done qui rend le panneau tel qu'il
   était, applique une valeur que le panneau tenait sans l'avoir appliquée avant la session (un choix dont une session
   ouverte pendant la pause a jeté la passe, une passe annulée), de même après une scission puis le formulaire du panneau
@@ -1092,7 +1092,7 @@ Suites encore à faire :
   carte des relations finit d'abord la session). **À trancher par Simon** : un widget neuf qui porte déjà une condition
   à sa première sauvegarde (un filtre spatial par expression, un widget que l'agent crée avec un choix) ne demande pas
   de passe dans un panneau qui filtre directement ; il attend le prochain choix.
-- vus en faisant la #PRNUM, **laissés** : pendant une session, un choix fait dans un panneau vivant qui doit déjà une
+- vus en faisant la #211, **laissés** : pendant une session, un choix fait dans un panneau vivant qui doit déjà une
   passe (quitté par la session, ou prêteur) attend la fin avec elle ; fait dans un prêteur qui n'en doit pas, il est
   gardé sans être appliqué, comme avant : cliquer Filtrer, ou choisir encore ; un choix fait dans le panneau quitté,
   qui ne doit rien, écrit tout le panneau, donc aussi une valeur changée pendant la session, qu'Abandonner reprend
