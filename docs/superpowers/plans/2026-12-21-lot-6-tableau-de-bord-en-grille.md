@@ -871,7 +871,7 @@ l'archive validée, fusionnées au fur et à mesure.
   fichier, réécrit depuis, n'est plus compté dans son budget (« 57 of 120 000 » pour un fichier qui en tient plus) ;
   pas le `reltuples` noté d'une table PostgreSQL, dit « ≈ ». La branche « Ajouter » de `target_matches.left` sur une
   estimation a son test. Aucune chaîne nouvelle.
-- **#PRNUM** (ce que les relectures de la #171 avaient laissé) : un choix que l'utilisateur vient de faire dans un
+- **#203** (ce que les relectures de la #171 avaient laissé) : un choix que l'utilisateur vient de faire dans un
   panneau, encore dans sa pause (400 ms) quand l'agent change un panneau, n'est plus repris par l'Annuler du tour. Il
   était écrit après la photo des panneaux, par sa minuterie ou par l'outil lui-même (`set_widget` vide les tampons des
   onglets). `TurnCheckpoint.begin` le fait maintenant écrire avant (`ModulesController.settle_choices`), pour tous les
@@ -950,7 +950,7 @@ Suites encore à faire :
   `featureCount()` de QGIS, qui peut ignorer le filtre (le total de la table dit comme ce que garde le filtre, sans
   « ≈ ») ; `_no_estimate` n'est vidé qu'au changement de projet.
 - relevés par les relectures de la #171, laissés pour ces raisons (le choix en attente repris par l'Annuler du tour
-  et le panneau qui redevient explorateur sont faits, #PRNUM) : un « Objet cliqué » dont l'agent change le moteur
+  et le panneau qui redevient explorateur sont faits, #203) : un « Objet cliqué » dont l'agent change le moteur
   garde l'objet tracé par l'ancien, comme sur la carte du widget, où le moteur ne vaut que pour le prochain clic
   (« SAM 2.1 outlines the next object clicked ») : à ne pas « corriger » ; un argument vide n'est « non donné » que là
   où le schéma le laisse passer (`kind: ""`, `layer: ""`, `targets: []` restent refusés, le refus dit pourquoi) ; une
@@ -962,9 +962,9 @@ Suites encore à faire :
   (`create_widget` et `set_widget` offerts ensemble) ; marges serrées : `set_widget` pèse 1 997 caractères sur 2 000
   (ses propriétés sont celles de `create_widget` : un mot de plus dans l'un pèse dans l'autre), le skill modules 8 978
   sur 9 000, l'index des outils 5 721 sur 5 750.
-- relevés par la relecture de la #PRNUM, laissés : avec « Filtrer directement », la passe d'un choix fait juste avant le
+- relevés par la relecture de la #203, laissés : avec « Filtrer directement », la passe d'un choix fait juste avant le
   tour part pendant le tour, dont l'Annuler reprend le filtre et garde le choix : le panneau dit « Changes to apply ·
-  click Filter » (de même avant la #PRNUM pour un choix déjà écrit ; relancer la passe après l'Annuler du tour est à
+  click Filter » (de même avant la #203 pour un choix déjà écrit ; relancer la passe après l'Annuler du tour est à
   trancher par Simon) ; l'Annuler d'un tour reprend aussi ce que l'utilisateur choisit **pendant** ce tour dans les
   panneaux (la photo est prise une fois, au premier outil, même refusé), comme les filtres posés pendant le tour ;
   `set_widget` valide encore une valeur en train d'être tapée quand il refait un widget (`_prepared_widget`) ; la clé

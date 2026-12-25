@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #PRNUM)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #203)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -21,7 +21,7 @@ relance la passe), la #185 (un comptage raté sur un disque froid est refait), l
 plus le compte de QGIS ; une grosse table en édition ajoute son tampon au compte de son fichier), la #188 (les
 passes que demande l'agent attendent la fin de son tour, son Annuler les reprend), la #190 (un GeoPackage filtré
 en édition dit son nombre), la #197 (un panneau scindé reprend la condition d'un panneau créé puis supprimé), la
-#199 (l'ancien total d'un GeoPackage réécrit n'est plus dit) et la #PRNUM (l'Annuler d'un tour de l'agent garde le
+#199 (l'ancien total d'un GeoPackage réécrit n'est plus dit) et la #203 (l'Annuler d'un tour de l'agent garde le
 choix fait juste avant). Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de la
@@ -60,14 +60,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 25/12/2026 (`main` du dépôt privé, après la #PRNUM)
+## État au 25/12/2026 (`main` du dépôt privé, après la #203)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
-  suites fusionnées (#153 à #188, #190, #197, #199, #PRNUM).**
+  suites fusionnées (#153 à #188, #190, #197, #199, #203).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -333,7 +333,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     édition dit le compte de son fichier plus son tampon (#190) ; un panneau scindé en session
     reprend la condition d'un panneau créé puis supprimé (#197) ; le total noté d'un GeoPackage réécrit est oublié
     quand son nouveau comptage échoue (#199) ; un choix fait dans un panneau juste avant un tour de l'agent est gardé,
-    par le tour et par son Annuler (#PRNUM).
+    par le tour et par son Annuler (#203).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
   MSSQL, sans serveur) ; ce que celles de la #173 (la suivante), de la #178, de la #181, de la #184, de la #185, de la #187, de la #188, de la #190 et de la #197 ont laissé.
