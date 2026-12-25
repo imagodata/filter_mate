@@ -353,14 +353,18 @@ def test_a_panel_scrolled_in_view_is_read(many):
     assert read == [1]
 
 
-def test_the_width_asked_holds_the_scroll_bar_while_there_is_one(many):
+def test_the_width_asked_holds_the_scroll_bar_there_or_not(many):
+    """Asked with the bar alone, it made a dock at its least width wider, and the map narrower, at the first scroll."""
     many.sections.set_headers("stacked")
     many.holder.resize(400, 1000)
     many.settle()
     area = area_of(many.sections)
-    assert area.minimumSizeHint().width() == many.splitter.minimumSizeHint().width()
+    bar = area.verticalScrollBar()
+    assert not bar.isVisible()
+    assert area.minimumSizeHint().width() == many.splitter.minimumSizeHint().width() + bar.sizeHint().width()
     many.fill()
-    assert area.minimumSizeHint().width() > many.splitter.minimumSizeHint().width()
+    assert bar.isVisible()
+    assert area.minimumSizeHint().width() == many.splitter.minimumSizeHint().width() + bar.sizeHint().width()
 
 
 def test_the_row_of_tabs_comes_back_with_the_splitter_in_the_dock(many):
@@ -413,3 +417,155 @@ def test_the_titles_are_no_rail_and_follow_the_theme(many, monkeypatch):
     for key in ("module_x0", "module_x1"):
         pixmap = many.sections.scrolled._labels[key].pixmap()
         assert pixmap.toImage().pixelColor(8, 8).name() == "#fedcba"
+
+
+def test_a_section_gone_to_its_own_panel_before_it_is_shown_is_left_alone(many, monkeypatch):
+    """Review of 25/12/2026: EXPLORING, opened in the stack then given back to its panel in the same turn (a layout
+    session undone), was still to be shown 50 ms later: ``mapTo`` on a page no longer under the splitter, which ends QGIS
+    with Qt 5."""
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    scrolled = many.sections.scrolled
+    scrolled._show_opened()
+    bar = area_of(many.sections).verticalScrollBar()
+    bar.setValue(40)
+    page, panel = QtWidgets.QWidget(), QtWidgets.QWidget()
+    QtWidgets.QVBoxLayout(panel).addWidget(page)
+    panel.show()
+    many.settle()
+    assert page.isVisible() and not many.splitter.isAncestorOf(page)
+    with monkeypatch.context() as patched:
+        patched.setitem(many.sections._pages, "exploring", page)
+        scrolled._wanted = "exploring"
+        scrolled._show_opened()  # said to be open in its stack: its parents say no
+        patched.setattr(many.sections, "_open_in_stack", lambda key: key != "exploring")
+        scrolled._asked = scrolled._wanted = "exploring"
+        scrolled._show_opened()
+    assert bar.value() == 40 and scrolled._wanted is None
+    panel.close()
+    panel.deleteLater()
+
+
+def test_a_panel_whose_values_come_after_it_opened_gets_their_height(many):
+    """Opened with nothing read yet, it stayed as low as an empty one until something else opened."""
+    many.fill()
+    high = {"module_x1": 60, "module_x4": 60}
+    for key in high:
+        many.sections._pages[key].natural_height = lambda key=key: high[key]
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    for key in high:
+        many.sections.open_section(key)
+    many.settle()
+    seen = lambda: [many.sections._top_widget("module_x1").height(),  # noqa: E731
+                    many.sections._pages["module_x4"].parentWidget().height()]
+    assert many.sections.scrolled.scrolls() and max(seen()) < 190
+    for key, height in (("module_x1", 240), ("module_x4", 230)):
+        high[key] = height
+        QtWidgets.QApplication.postEvent(many.sections._pages[key], QtCore.QEvent(QtCore.QEvent.Type.LayoutRequest))
+        many.settle()
+    given = seen()
+    assert given[0] >= 235 and given[1] >= 225 and not over_another(many.sections)
+    high["module_x4"] = 90  # less: what is under the pointer stays where it is
+    QtWidgets.QApplication.postEvent(many.sections._pages["module_x4"], QtCore.QEvent(QtCore.QEvent.Type.LayoutRequest))
+    many.settle()
+    assert seen() == given
+    many.sections.set_headers("rails")
+    many.settle()
+    assert many.sections.scrolled._followed == () and not many.sections.scrolled._given
+
+
+def test_a_section_folded_while_its_field_has_the_keyboard_does_not_move_the_page(many):
+    many.fill()
+    fields = {key: QtWidgets.QLineEdit(many.sections._pages[key]) for key in ("module_x1", "module_x10")}
+    for field in fields.values():
+        field.show()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    for key in fields:
+        many.sections.open_section(key)
+    many.holder.activateWindow()
+    many.settle()
+    many.sections.scrolled._show_opened()
+    many.sections.scrolled._shower.stop()
+    bar = area_of(many.sections).verticalScrollBar()
+    fields["module_x10"].setFocus()
+    many.settle()
+    if QtWidgets.QApplication.focusWidget() is not fields["module_x10"]:
+        pytest.skip("no window has the keyboard here")
+    bar.setValue(bar.maximum())
+    before = bar.value()
+    many.sections._pages["module_x10"].hide()
+    assert QtWidgets.QApplication.focusWidget() is not fields["module_x10"]
+    assert bar.value() == before > 0
+    many.sections._pages["module_x10"].show()
+    fields["module_x1"].setFocus()  # Tab still brings in view what it reaches
+    bar.setValue(bar.maximum())
+    area_of(many.sections).focusNextPrevChild(True)
+    reached = QtWidgets.QApplication.focusWidget()
+    if reached is not None and many.splitter.isAncestorOf(reached):
+        top = reached.mapTo(many.splitter, QtCore.QPoint(0, 0)).y()
+        assert bar.value() <= top + reached.height() and top <= bar.value() + area_of(many.sections).viewport().height()
+
+
+def test_two_panels_of_the_same_name_have_each_its_title(many):
+    """The second one had no icon, and the page went to the title of the first."""
+    many.fill()
+    many.sections.change_section("module_x10", title="Panel 0")
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    scrolled = many.sections.scrolled
+    one, other = scrolled._header("module_x0"), scrolled._header("module_x10")
+    assert one is not other and one.text() == other.text() == "Panel 0"
+    for header in (one, other):
+        assert not header.isHidden() and len(header.findChildren(QtWidgets.QLabel, "label_section_icon")) == 1
+    many.sections.open_section("exploring")
+    many.sections.open_section("filtering")
+    many.settle()
+    for key, header in (("module_x10", other), ("module_x0", one)):
+        header.click()
+        assert many.sections.bottom_key() == key
+        many.sections.open_section("module_x1")  # one stays open: what is below folds over it
+        assert many.sections.bottom_key() == key
+        header.click()  # the one that is open folds, not the first that has its name
+        assert many.sections.bottom_key() is None
+
+
+def test_what_opens_while_the_dock_is_closed_comes_in_view_when_it_shows(many):
+    many.fill()
+    many.sections.set_headers("stacked")
+    many.holder.resize(400, 600)
+    many.settle()
+    scrolled, bar = many.sections.scrolled, area_of(many.sections).verticalScrollBar()
+    scrolled._show_opened()
+    bar.setValue(0)
+    many.holder.hide()
+    many.sections.open_section("module_x10")
+    many.settle()
+    scrolled._shower.stop()
+    scrolled._show_opened()
+    assert scrolled._asked == "module_x10"
+    many.holder.show()
+    many.settle()
+    assert scrolled._shower.isActive()
+    scrolled._shower.stop()
+    scrolled._show_opened()
+    assert bar.value() > 0 and scrolled._asked is None
+
+
+def test_the_keyboard_stays_in_its_field_when_the_list_of_sections_changes(many):
+    field = QtWidgets.QLineEdit(many.sections._pages["exploring"])
+    field.show()
+    many.sections.open_section("exploring")
+    many.holder.activateWindow()
+    many.settle()
+    field.setFocus()
+    if QtWidgets.QApplication.focusWidget() is not field:
+        pytest.skip("no window has the keyboard here")
+    for mode in ("stacked", "rail"):
+        many.sections.set_headers(mode)
+        assert QtWidgets.QApplication.focusWidget() is field
+    field.deleteLater()

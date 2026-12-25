@@ -856,6 +856,16 @@ class DockSections(QObject):
         return [button for button in self._toolbox.findChildren(QAbstractButton)
                 if button.objectName() == "qt_toolbox_toolboxbutton" and button.text() != ""]
 
+    def _bottom_header_at(self, index: int) -> Optional[QAbstractButton]:
+        """The header QToolBox gives its page ``index``: what stands above the area that page scrolls in, not the one
+        that has its title (two panels may have the same)."""
+        page, layout = self._toolbox.widget(index), self._toolbox.layout()
+        viewport = page.parentWidget() if page is not None else None
+        area = viewport.parentWidget() if viewport is not None else None
+        at = layout.indexOf(area) if layout is not None and area is not None else -1
+        button = layout.itemAt(at - 1).widget() if at > 0 else None
+        return button if button is not None and button.objectName() == "qt_toolbox_toolboxbutton" else None
+
     def _refresh_headers(self) -> None:
         """Stacked: a header for each section the rails show, the open one of the upper stack checked. Otherwise
         none: the rails list the sections."""
@@ -867,13 +877,13 @@ class DockSections(QObject):
             exploring.setToolTip("" if self._open_in_stack("exploring") else _tr("Show EXPLORING"))
         shown = ({key for key in BOTTOM_KEYS if key not in self.detached and self._shown.get(key, True)}
                  if self._stacked else set())
-        titles = {self._toolbox.itemText(self._toolbox.indexOf(page)): key for key in BOTTOM_KEYS
+        owners = [(self._bottom_header_at(self._toolbox.indexOf(page)), key) for key in BOTTOM_KEYS
                   for page in [self._pages.get(key)]
-                  if page is not None and self._toolbox.indexOf(page) >= 0}
+                  if page is not None and self._toolbox.indexOf(page) >= 0]
         for button in self._toolbox.findChildren(QAbstractButton):
             if button.objectName() != "qt_toolbox_toolboxbutton":
                 continue
-            key = titles.get(button.text())
+            key = next((name for header, name in owners if header is button), None)
             button.setVisible(key in shown)  # never the header of "nothing open"
             if key is None or button in self._watched:
                 continue
@@ -891,7 +901,7 @@ class DockSections(QObject):
         (its own slot comes first): what was open is the page kept at the press."""
         self.scrolled.ask(self.bottom_key())  # not at the press: the header would go from under the pointer
         for index in range(self._toolbox.count()):
-            if self._toolbox.itemText(index) == button.text():
+            if self._bottom_header_at(index) is button:
                 if index == self._current_before_press and self._may_fold_bottom():  # not the last one open
                     self._toolbox.setCurrentWidget(self._nothing)
                 elif index == self._current_before_press:
@@ -1498,7 +1508,9 @@ class DockSections(QObject):
         upper = 0 if self.top.isHidden() else self._headers_height() + (STACK_GAP if above else 0)
         lower = self._bottom_headers_height(bottom)
         splitter = self._splitter
-        around = max(0, splitter.height() - splitter.contentsRect().height()) + splitter.handleWidth()
+        handle = splitter.handle(1)  # as high as Qt counts it, what the style adds around it included
+        around = max(0, splitter.height() - splitter.contentsRect().height()) + (
+            handle.sizeHint().height() if handle is not None else 0)
         # Never under what its layout asks (above) nor the least of the display profile (below): a height set takes the
         # place of the one of the layout for the splitter
         asked = self._top_layout.minimumSize().height()

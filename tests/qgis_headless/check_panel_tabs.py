@@ -859,6 +859,7 @@ def main():
           and bar["filter"].width() == bar["undo"].width(), [button.geometry() for button in bar.values()])
     shot("18_rails.png")
     apply_now = importlib.import_module("filter_mate.adapters.agent.plugin_settings").apply_values
+    high, wide = dock.height(), dock.width()
     apply_now({"APP.DOCKWIDGET.SECTION_HEADERS": "stacked"})  # by the setting: another one applied keeps it
     settle(900)
     splitter = dock.splitter_main
@@ -878,8 +879,8 @@ def main():
     area = in_place(splitter)
     check("headers stacked, fourteen panels: no title is over another", apart(), titles())
     check("the two stacks scroll as one page, the dock keeps its size", area is not splitter
-          and area.verticalScrollBar().maximum() > 0 and dock.height() <= dock.window().height(),
-          (area is splitter, dock.height()))
+          and area.verticalScrollBar().maximum() > 0 and (dock.height(), dock.width()) == (high, wide),
+          (area is splitter, (dock.height(), dock.width()), (high, wide)))
     shot("19_stacked.png")
     button = max((header for header in sections._bottom_headers() if not header.isHidden()),
                  key=lambda header: header.mapTo(splitter, QPoint(0, 0)).y())  # the last title of the dock
@@ -891,6 +892,11 @@ def main():
     check("the title clicked opens its panel, both in view", opened is not None and sections._pages[opened].isVisible()
           and 0 <= button.mapTo(area.viewport(), QPoint(0, 0)).y() < area.viewport().height() - 34 and apart(),
           (opened, button.mapTo(area.viewport(), QPoint(0, 0)).y(), titles()))
+    page = sections._pages[opened]
+    settle(1200)  # its values are read
+    check("the panel opened has the height of what it shows, up to half of the dock", page.parentWidget().height()
+          >= min(page.natural_height(), max(260, area.viewport().height() // 2)) - 1,
+          (page.parentWidget().height(), page.natural_height(), area.viewport().height()))
     shot("19b_stacked_opened.png")
     apply_now({"APP.DOCKWIDGET.ACTION_BAR_POSITION": "left"})
     settle(900)

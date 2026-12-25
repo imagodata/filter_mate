@@ -990,8 +990,11 @@ def bar(monkeypatch):
     manager = types.SimpleNamespace(dockwidget=dock, get_position=lambda: place["at"], _get_button_height=lambda: 30,
                                     _get_icon_size=lambda: 18)
     manager.main = module.MainAction(manager)
+    nothing_to_filter = module.nothing_to_filter
+    # The layers of the project are not those of whatever test ran before
+    monkeypatch.setattr(module, "nothing_to_filter", lambda: False)
     yield types.SimpleNamespace(dock=dock, main=manager.main, opened=opened, place=place, module=module, order=order,
-                                layout=layout)
+                                layout=layout, nothing_to_filter=nothing_to_filter)
     dock.deleteLater()
 
 
@@ -1066,7 +1069,7 @@ def test_what_a_project_has_to_filter(bar, monkeypatch, kinds, nothing):
     project = types.SimpleNamespace(mapLayers=lambda: dict(enumerate(kinds)))
     core.QgsProject = types.SimpleNamespace(instance=lambda: project)
     monkeypatch.setitem(sys.modules, "qgis.core", core)
-    assert bar.module.nothing_to_filter() is nothing
+    assert bar.nothing_to_filter() is nothing
 
 
 @pytest.mark.parametrize("change", [lambda bar: bar.place.update(at="left"),
