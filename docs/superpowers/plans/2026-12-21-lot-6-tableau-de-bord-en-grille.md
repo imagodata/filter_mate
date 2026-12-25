@@ -997,9 +997,10 @@ l'archive validée, fusionnées au fur et à mesure.
   `check_panel_spatial_filter` (retour avant le second pas, puis retour en avant). Deux relectures Opus. Aucune chaîne
   nouvelle (celle du bouton, déjà traduite), aucune description d'outil changée.
 - **#228** (ce que la #190 avait laissé) : dans un GeoPackage filtré en édition, une entité supprimée que le fichier ne
-  donne pas sous le filtre n'est plus ôtée du compte. La #190 croyait ce cas réservé aux scripts ; il suffit de
-  sélectionner des entités, de poser un filtre qui en cache, puis de « Supprimer la sélection ». Il en va de même d'une
-  entité qu'une autre couche a aussi supprimée du fichier. Le fichier est lu par les identifiants supprimés, une fois
+  donne pas sous le filtre n'est plus ôtée du compte : cachée par le filtre et supprimée par son identifiant (un script,
+  une autre extension, une sélection faite par identifiants), ou supprimée aussi du fichier par une autre couche.
+  Mesuré sous QGIS 3.28, 3.44 et 4.4 : poser un filtre vide la sélection, donc « Supprimer la sélection » n'y mène pas
+  tout seul, comme la #190 le disait. Le fichier est lu par les identifiants supprimés, une fois
   pour eux et pour son état (`feature_count._not_given`, un quart de seconde au plus), et seulement une fois son compte
   connu. « Exact ou rien » : une lecture ratée, trop longue, ou plus de 50 000 entités supprimées ne donnent pas de
   nombre, et l'essai est refait une minute plus tard. Une petite table, que QGIS compte sous son filtre, disait un nombre

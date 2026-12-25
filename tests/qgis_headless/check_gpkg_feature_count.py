@@ -178,15 +178,18 @@ def deleted_not_given(work, told_and_shown, holes):
     filter, or deleted from the file by another layer meanwhile. ``holes``, filtered, keeps « population » <= 5000."""
     kept = [feature.id() for feature in holes.getFeatures()]
     clean = told_and_shown()
-    holes.setSubsetString("")
-    holes.selectByIds([kept[0], 900, 901])
-    holes.setSubsetString('"population" <= 5000')
-    print(f"INFO 3 features selected, then a filter that hides 2: {holes.selectedFeatureCount()} still selected")
+    subset = holes.subsetString()
+    holes.selectByIds(kept[:2])
+    emptied = holes.setSubsetString("") and holes.setSubsetString(subset)
+    print(f"INFO 2 features selected, then a filter set ({emptied}): {holes.selectedFeatureCount()} still selected")
+    holes.selectByIds([kept[0], 900, 901])  # QGIS keeps the ids its filter hides
+    picked = holes.selectedFeatureCount()
     holes.startEditing()
     done = holes.deleteSelectedFeatures()
     looks = [told_and_shown() for _look in range(2)]
-    check("a selection the filter hides in part, deleted: what QGIS shows", looks == [(clean[0] - 1,) * 2] * 2,
-          (done, clean, looks, holes.editBuffer().deletedFeatureIds()))
+    check("a selection made by ids, the filter hides 2 of 3, deleted: what QGIS shows", picked == 3 and not
+          {900, 901, 902} & set(kept) and looks == [(clean[0] - 1,) * 2] * 2,
+          (picked, done, clean, looks, holes.editBuffer().deletedFeatureIds()))
     holes.deleteFeature(902)
     looks = told_and_shown()
     check("a hidden feature deleted by its id: what QGIS shows", looks == (clean[0] - 1,) * 2, looks)

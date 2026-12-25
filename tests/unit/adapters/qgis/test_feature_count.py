@@ -471,8 +471,8 @@ def _deleting(gpkg, *deleted, added=0, subset="fid < 8", told=930, **more):
 
 
 def test_a_feature_deleted_that_the_file_does_not_give_is_not_taken_off(counts, gpkg, fake_gdal):
-    """Selected, then hidden by the filter, then « Delete selected »: QGIS deletes it too, and shows as many as before.
-    So for one another layer deleted from the file (left by #190). Read by the ids, once for them and for the file."""
+    """Hidden by the filter and deleted by its id: QGIS deletes it too, and shows as many as before. So for one another
+    layer deleted from the file (left by #190). Read by the ids, once for them and for the file."""
     fake_gdal.given = 1
     for _look in range(2):
         assert counts.exact_feature_count(_deleting(gpkg, 3, 900, added=2)) == 7 + 2 - 1

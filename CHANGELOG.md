@@ -4,10 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- The count of a filtered GeoPackage layer being edited is right when features its filter hides are deleted: selected
-  before the filter was set, then « Delete selected ». They were taken off the number of features shown, and with more
-  of them than the filter keeps there was no number at all. So for a feature another layer also deleted from the file.
-  When the file cannot be read for it, no number is said until the edits are saved or a minute later.
+- The count of a filtered GeoPackage layer being edited is right when a feature deleted there is also deleted from the
+  file by another layer, or when a script or another plugin deletes features its filter hides, by their ids. They were
+  taken off the number of features shown, and with more of them than the filter keeps there was no number at all. When
+  the file cannot be read for it, no number is said until the edits are saved or a minute later.
 - AGENT with « Filter directly »: going back to before one step of a request no longer gives a layer the filter of a
   widget an earlier step had removed, with no panel left to take it away. Each filter the panels applied goes with the
   step that asked it. The history panel goes back, and compares, the same way.

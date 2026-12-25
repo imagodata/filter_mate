@@ -386,8 +386,9 @@ def _deleted(layer: Any) -> frozenset:
 
 def _not_given(layer: Any, budget: float) -> Optional[int]:
     """Of the features the edits of a filtered GeoPackage ``layer`` delete, those its file does not give under its
-    subset: nothing to take off its count. One the subset hides (selected before the filter was set, then « Delete
-    selected »), or one another layer or another program deleted from the file meanwhile.
+    subset: nothing to take off its count. One the subset hides, deleted by its id (a script, another plugin, or
+    selected by its id: QGIS keeps it, where a filter set empties the selection), or one another layer or another
+    program deleted from the file meanwhile.
 
     Read by their ids, once for the file as it is and these ids (``told``, the count of its provider, stands for a file
     of ``/vsimem/``, which has no state), within ``budget`` seconds, ``DELETED_BUDGET`` at most. None when it cannot be
