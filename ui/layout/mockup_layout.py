@@ -507,6 +507,9 @@ def update_section_icons(dw: Any, dark: Any = None) -> bool:
                 label.setPixmap(icon.pixmap(64, 64))
         except RuntimeError:  # the dock went away
             pass
+    titles = getattr(getattr(dw, '_fm_sections', None), 'scrolled', None)
+    if titles is not None:  # those of the custom panels, listed one above the other (ui/layout/stacked_headers.py)
+        titles.refresh_icons()
     for rail in getattr(dw, '_fm_rails', None) or ():  # the chips of the rails of sections (ui/widgets/section_rail.py)
         try:
             rail.refresh_icons(dark)

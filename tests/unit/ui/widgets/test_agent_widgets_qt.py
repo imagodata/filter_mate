@@ -464,6 +464,17 @@ class TestQuestionCard:
         main.click()  # frozen: a click changes nothing, and nothing is emitted again
         assert len(answered) == 1 and card.selections()[0] == (["Main only (Recommended)"], "")
 
+    def test_what_was_chosen_is_joined_as_the_language_writes_it(self, thread, monkeypatch):
+        """« Sections: FILTERING » in a French dock (seen on 25/12/2026): the colon is the one of the catalogue."""
+        monkeypatch.setattr(thread_module, "labelled", lambda label, text: f"{label}\u00a0: {text}")
+        card = thread.add_question_card(_TEXTS, _questions())
+        card._groups[0][0][0][0].click()
+        for button, _label in card._groups[1][0]:
+            button.click()
+        card.answer_button.click()
+        said = ["Roads\u00a0: Main only (Recommended)", "Extras\u00a0: Labels, Zoom"]
+        assert card.summary_lines() == said == card.result.text().split("\n")
+
     def test_other_needs_its_text_and_gives_it_as_the_answer(self, thread):
         card = thread.add_question_card(_TEXTS, _questions()[:1])
         answered = []

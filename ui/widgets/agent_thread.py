@@ -933,7 +933,7 @@ class QuestionCard(QFrame):
             return
         self._done = True
         if with_answers:
-            self._summary = [f"{question.header}: " + ", ".join([*selected, *([other] if other else [])])
+            self._summary = [labelled(question.header, ", ".join([*selected, *([other] if other else [])]))
                              for question, (selected, other) in zip(self._questions, self.selections())]
             self.result.setText("\n".join(self._summary))
         else:

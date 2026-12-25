@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>エージェントを使用するには、モデルを選択し、データの送信に同意してください。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>エージェントを使用するには、FilterMate Cloud へのデータの送信に同意してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>{} に接続中…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>エージェントの設定で FilterMate に接続してください。</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -5113,6 +5118,11 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2639"/>
         <source>Connect to FilterMate Cloud to start</source>
         <translation>開始するには FilterMate Cloud に接続してください</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud に接続</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -13327,11 +13337,6 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>FilterMate の新機能</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;レールは FilterMate のセクションを並べ、セクションは QGIS のパネルにでき、設定に AI モデルは不要です。&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate を設定&lt;/b&gt;では、使用するセクション、データ、外観、セクションとそのボタンの配置を、いくつかの選択で決めます。すべての設定の変更前と変更後を表示し、何も送信しません。&lt;/li&gt;&lt;li&gt;&lt;b&gt;セクションのレール&lt;/b&gt;がパネルの各スタックにあります。チップをクリックするとそのセクションが開き、ドラッグするとセクションの順序を変えられます。&lt;/li&gt;&lt;li&gt;&lt;b&gt;パネルになるセクション&lt;/b&gt;：頼んだときだけです（既定ではすべて FilterMate のパネルに残ります）。AGENT、FILTERING、EXPORTING、CONFIGURATION のチップを右クリックすると、QGIS の専用パネルで開きます。パネルのタイトルを右クリックすると、別のパネルとタブでグループ化したり、FilterMate に戻して統合したりできます。&lt;/li&gt;&lt;li&gt;&lt;b&gt;各セクションの下のボタン&lt;/b&gt;。使わない場合は、FILTERING や EXPORTING をオフにできます。&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; は、自分の API キーまたはローカルの Ollama モデルを使い、一文でフィルタ、スタイル設定、データの取り込みを行います。&lt;b&gt;FilterMate の使い方&lt;/b&gt;は、メニューから開くと各セクションをもう一度説明します。&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24456,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>レイヤをファイル（GeoPackage、Shapefile、KML...）や QFieldCloud にエクスポートします。</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>接続したモデルを使い、文章からフィルタします。モデルがない場合は、この設定のままになります。</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>FilterMate Cloud アカウントで、文章からフィルタします。アカウントがない場合は、この設定のままになります。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24921,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>エージェントで設定を細かく調整</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>モデルを接続して文章からフィルタ</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud に接続</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26047,34 @@ Folder: {6}</source>
         <translation>FilterMate を設定</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>モデルを接続</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>FilterMate Cloud に接続</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>FilterMate パネル上部のタブの列で、セクションとご自分のパネルを開きます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>この列のリストボタンでレイアウトを選びます。すべてを FilterMate のパネルに置くか、セクションを QGIS のパネルに置くかです。地図の上にドロップしたタブは、専用のパネルで開きます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING は、チェックした行だけを書き出します。投影法とスタイルは、その行にチェックを入れたときだけ反映されます。形式は常に反映されます。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION の先頭には言語、テーマ、レイアウト、セクションがあります。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT は、FilterMate Cloud アカウントを使って、文章からフィルタ、スタイル設定、データの追加を行います。それ以外はすべてアカウントなしで動作します。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

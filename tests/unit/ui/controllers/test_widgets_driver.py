@@ -145,6 +145,24 @@ def test_hidden_host_is_not_read_and_resumes_when_shown(env):
     host.set_bars.assert_called_once()
 
 
+def test_a_panel_scrolled_in_view_is_read_when_it_waited(env):
+    """The sections listed one above the other scroll as one page: a panel open below it gets no ``Show``."""
+    host = Host("module", [env.row])
+    host.visible = False
+    env.driver.add_host(host)
+    env.driver.refresh_stats()  # it waits
+    env.driver._stat_timer.start.reset_mock()
+    env.driver.hosts_scrolled()
+    env.driver._stat_timer.start.assert_not_called()  # not seen yet
+    host.visible = True
+    env.driver.hosts_scrolled()
+    env.driver._stat_timer.start.assert_called_once_with(300)
+    env.driver.refresh_stats()
+    env.driver._stat_timer.start.reset_mock()
+    env.driver.hosts_scrolled()
+    env.driver._stat_timer.start.assert_not_called()  # nothing waits
+
+
 def test_shared_readings_and_host_local_open_ranges(env):
     first, second = Host("first", [env.row]), Host("second", [env.row])
     env.driver.add_host(first)

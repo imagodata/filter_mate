@@ -658,6 +658,11 @@ Egyetért?</translation>
         <translation>Válasszon modellt, és fogadja el az adatai küldését az ügynök használatához.</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Fogadja el az adatai küldését a FilterMate Cloudnak az ügynök használatához.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>Csatlakozás: {}…</translation>
@@ -3192,7 +3197,7 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>Csatlakozzon a FilterMate-hez az ügynök beállításaiban.</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -5113,6 +5118,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2639"/>
         <source>Connect to FilterMate Cloud to start</source>
         <translation>A kezdéshez csatlakozzon a FilterMate Cloudhoz</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Csatlakozás a FilterMate Cloudhoz</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -13327,11 +13337,6 @@ Kattintson a ★ jelzőre és válassza a 'Jelenlegi szűrő hozzáadása a kedv
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>Újdonságok a FilterMate-ben</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Egy sáv felsorolja a FilterMate szakaszait, egy szakasz QGIS-panel is lehet, és a beállításához nincs szükség MI-modellre.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;A FilterMate beállítása&lt;/b&gt; néhány dolgot megkérdez: a használt szakaszokat, az adatait, a megjelenést, a szakaszok és gombjaik helyét. Minden beállítást előtte és utána mutat, és semmit sem küld el sehova.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Szakaszok sávja&lt;/b&gt; a panel minden kötegében: kattintson egy chipre a szakasza megnyitásához, húzza a szakaszok sorrendjének megváltoztatásához.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Szakaszok panelként&lt;/b&gt;, ha kéri (alapértelmezés szerint mind a FilterMate panelben marad): kattintson jobb gombbal az AGENT, a FILTERING, az EXPORTING vagy a CONFIGURATION chipjére, hogy saját QGIS-panelben nyissa meg. Egy panel címén jobb gombbal kattintva csoportosíthatja egy másikkal, lapokként, vagy visszaolvaszthatja a FilterMate-be.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Gombok minden szakasz alatt&lt;/b&gt;, és a FILTERING vagy az EXPORTING kikapcsolva, ha nem használja őket.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; egy mondatból szűr, stílust ad és adatokat hoz be, a saját API-kulcsával vagy egy helyi Ollama-modellel. &lt;b&gt;Hogyan működik a FilterMate&lt;/b&gt; a menüjében újra elmondja az egyes szakaszokat.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24456,9 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>Rétegek exportálása fájlokba (GeoPackage, Shapefile, KML...) és a QFieldCloudba.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>Szűrés egy mondatból, az Ön által csatlakoztatott modellel. Modell nélkül ez a beállítás marad.</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>Szűrés egy mondatból, FilterMate Cloud-fiókkal. Fiók nélkül ez a beállítás marad.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24921,9 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
         <translation>A beállítás finomhangolása az ügynökkel</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>Csatlakoztasson modellt a mondatból való szűréshez</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Csatlakozás a FilterMate Cloudhoz</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26047,34 @@ Mappa: {6}</translation>
         <translation>A FilterMate beállítása</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>Modell csatlakoztatása</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>Csatlakozás a FilterMate Cloudhoz</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>A FilterMate paneljének tetején lévő lapsor nyitja meg a szakaszokat és az Ön paneljeit.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>A sor listagombja választja ki az elrendezést: minden a FilterMate paneljén, vagy szakaszok a QGIS paneljein. A térképre ejtett lap saját panelen nyílik meg.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>Az EXPORTING a bejelölt sorokat írja ki, és semmi mást: a vetület és a stílusok akkor számítanak, ha a soruk be van jelölve. A formátum mindig számít.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>A CONFIGURATION a nyelvvel, a témával, az elrendezéssel és a szakaszokkal kezdődik.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>Az AGENT egy mondatból szűr, stílust ad és adatokat hoz be, FilterMate Cloud-fiókkal. Minden más fiók nélkül működik.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
