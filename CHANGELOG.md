@@ -24,6 +24,8 @@ All notable changes to FilterMate will be documented in this file.
 - A screen reader says the settings of the tree of CONFIGURATION in the words shown, not with their keys.
 - The link of the welcome of AGENT reads « Set up FilterMate, no account needed »: it spoke of a model, and AGENT asks
   for a FilterMate Cloud account.
+- A list of layers closed at the very moment it was being filled could make QGIS crash: its timer called a widget
+  already let go. So could a panel of EXPLORING for a raster or a point cloud, closed just after a change.
 - AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
   calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
   request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.

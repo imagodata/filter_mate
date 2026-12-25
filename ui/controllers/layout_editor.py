@@ -347,7 +347,10 @@ class _OrderList(QListWidget):
     def dropEvent(self, event):  # noqa: N802
         super().dropEvent(event)
         if event.isAccepted():
-            QTimer.singleShot(0, self.order_changed.emit)
+            QTimer.singleShot(0, self._say_order)
+
+    def _say_order(self):
+        self.order_changed.emit()
 
 
 class LayoutEditor(QObject):

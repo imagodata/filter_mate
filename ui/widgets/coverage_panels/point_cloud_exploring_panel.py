@@ -976,7 +976,7 @@ class PointCloudExploringPanel(QWidget):
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
-        self._debounce.timeout.connect(self.criteriaChanged.emit)
+        self._debounce.timeout.connect(self._say_criteria)
         self._build_ui()
         self.reset()
 
@@ -1926,6 +1926,9 @@ class PointCloudExploringPanel(QWidget):
         if hasattr(self, '_return_combo'):
             self._sync_return_combo()
         self._debounce.start()
+
+    def _say_criteria(self) -> None:
+        self.criteriaChanged.emit()
 
     # === Classes ===
 
