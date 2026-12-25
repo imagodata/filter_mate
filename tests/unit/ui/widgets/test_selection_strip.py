@@ -48,8 +48,12 @@ class TestVectorValue:
     def test_single_selection_without_feature_stops_the_filter(self):
         assert strip.vector_strip_value("single_selection", 0) == "no feature selected"
 
-    def test_no_selection_uses_the_whole_layer(self):
-        assert strip.vector_strip_value("multiple_selection", 0) == "whole layer"
+    def test_multiple_selection_without_feature_stops_the_filter(self):
+        # FilteringOrchestrator: « No valid selection », not the whole layer
+        assert strip.vector_strip_value("multiple_selection", 0) == "no feature selected"
+        assert strip.vector_strip_value("multiple_selection", None) == "no feature selected"
+
+    def test_custom_selection_without_expression_uses_the_whole_layer(self):
         assert strip.vector_strip_value("custom_selection", None) == "whole layer"
 
     def test_custom_expression_matching_nothing(self):
