@@ -435,6 +435,15 @@ def test_the_two_days_are_shown_whole_in_a_narrow_tile():
         text = day.fontMetrics().horizontalAdvance(day.text())
         assert day.lineEdit().contentsRect().width() - 4 >= text, (day.text(), day.width())
     assert shown(needs + word + 40) == "until"
+    beside = control.sizeHint().height()
+    shown(needs)  # no room for the dash: one under the other, each whole
+    assert control.until.isHidden() and control.sizeHint().height() > beside
+    shown(control.first.needs() + 2)
+    assert control.last.y() > control.first.y() and control.last.x() == control.first.x()
+    for day in (control.first, control.last):
+        assert day.lineEdit().contentsRect().width() - 4 >= day.fontMetrics().horizontalAdvance(day.text())
+    assert shown(needs + word + 40) == "until" and not control.until.isHidden()
+    assert control.last.y() == control.first.y() and control.sizeHint().height() == beside
     control.close()
 
 

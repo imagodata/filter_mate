@@ -190,8 +190,8 @@ class StackedHeaders(QObject):
         nothing (25/12/2026: it still had its cursor, its colour under the pointer, and gave way to nothing)."""
         try:
             handle = self._splitter.handle(1) if self._splitter.count() > 1 else None
-            if handle is not None and handle.isEnabled() != on:
-                handle.setEnabled(on)
+            if handle is not None:
+                handle.setEnabled(on)  # whatever ``isEnabled`` says: it is False too in a dock that is off
         except RuntimeError:  # the dock went away
             pass
 

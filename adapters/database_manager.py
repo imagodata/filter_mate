@@ -540,6 +540,12 @@ class DatabaseManager:
             try:
                 row = conn.execute("SELECT project_id, project_settings FROM fm_projects WHERE project_name = ? "
                                    "AND project_path = ? LIMIT 1", first.identity).fetchone()
+                if row and "fm_favorites_project_files" in _favorite_tables(conn.cursor()):
+                    # Those the first file had when it was last seen here: one it has no more was removed on another
+                    # computer, and goes from the copy too (project_favorites.reconcile)
+                    had = conn.execute("SELECT file_ids FROM fm_favorites_project_files WHERE project_uuid = ?",
+                                       (row[0],)).fetchone()
+                    favorite_ids = {*favorite_ids, *(json.loads(had[0] or "[]") if had else ())}
             finally:
                 conn.close()
             settings = json.loads(row[1].replace("''", "'")) if row else None  # as _load_or_create_project reads it

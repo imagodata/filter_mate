@@ -2120,6 +2120,30 @@ def test_alt_arrows_move_a_tile_alt_shift_arrows_size_it(boarded):
     assert board._cells == before
 
 
+def test_undo_puts_back_a_page_laid_out_by_itself_with_the_columns_its_tiles_had_kept(boarded, monkeypatch):
+    """25/12/2026 (review): a tile that had kept its column went where it lands anew, once a move was undone."""
+    board = boarded.board
+    monkeypatch.setattr(grid, "steady", lambda lay, stood: dict(stood) if stood else lay(None))
+    anew = dict(board._cells)
+    board._auto_cells = before = grid.stepped(anew, "m3.w1", 1, 0)
+    board.lay_out()
+    assert board._cells == before != anew
+    _edit(boarded)
+    start = board.page_state()
+    board.key("m3.w3", "move", -1, 0)
+    _flush()
+    assert boarded.window.is_set() and len(boarded.dock._fm_layout_editor.history.undo_stack) == 1
+    board.page_undo()
+    assert board._cells == before and not boarded.window.is_set()
+    board.page_redo()
+    assert board._cells != before
+    board.page_undo()
+    assert board._cells == before
+    # The columns kept are no change of their own: steps are compared
+    board._auto_cells = {}
+    assert board.page_state() == start and start != {**start, "map": 1}
+
+
 def test_reset_in_edit_is_a_step_and_the_page_is_moved_only_at_twelve_columns(boarded):
     board, window = boarded.board, boarded.window
     _edit(boarded)

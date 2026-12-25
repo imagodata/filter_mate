@@ -614,6 +614,13 @@ def test_the_handle_is_off_while_the_page_scrolls(many):
     many.holder.resize(400, 600)
     many.settle()
     assert not handle.isEnabled()
+    many.holder.resize(400, 2400)
+    many.settle()
+    many.splitter.setEnabled(False)  # the dock off for a while, made low meanwhile
+    many.holder.resize(400, 600)
+    many.settle()
+    many.splitter.setEnabled(True)
+    assert many.sections.scrolled.scrolls() and not handle.isEnabled()
     many.sections.set_headers("rails")
     many.settle()
     assert many.splitter.handle(1).isEnabled()

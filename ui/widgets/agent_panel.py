@@ -471,7 +471,7 @@ class AgentInput(QPlainTextEdit):
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
-        if event.type() == QEvent.Type.EnabledChange:
+        if event.type() in (QEvent.Type.EnabledChange, QEvent.Type.FontChange) and self._hint:
             self._fit()
 
     def _hint_shown(self) -> list:

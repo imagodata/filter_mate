@@ -382,11 +382,11 @@ class StackRoom(QObject):
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         kind = event.type()
         if watched is self._handle:
+            if not watched.isEnabled():  # nothing can be dragged now: it does not say « Drag… », nor fit the two
+                return kind in (QEvent.Type.ToolTip, QEvent.Type.MouseButtonDblClick)
             if kind == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton:
                 self.fit()
                 return True
-            if kind == QEvent.Type.ToolTip and not watched.isEnabled():
-                return True  # it says « Drag… », and nothing can be dragged now
         elif kind == QEvent.Type.LayoutRequest and self._pages and not self._timer.isActive():
             self._timer.start()
         return False

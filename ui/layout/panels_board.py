@@ -150,6 +150,19 @@ def _spare(frame: QFrame, pixels: int) -> None:
         column.setContentsMargins(margins.left(), margins.top(), margins.right() - had + pixels, margins.bottom())
 
 
+class _Stood:
+    """The columns the tiles of a page laid out by itself stood in, in a step of its session: put back with it, but no
+    change of their own when two steps are compared."""
+
+    def __init__(self, cells: grid.Items, narrow: Dict[int, grid.Items]) -> None:
+        self.cells, self.narrow = dict(cells), dict(narrow)
+
+    def __eq__(self, other: Any) -> bool:
+        return isinstance(other, _Stood)
+
+    __hash__ = None  # type: ignore[assignment]
+
+
 class _Lent:
     """A control lent by its row to a tile: where it comes from, and where it goes back."""
 
@@ -1680,7 +1693,7 @@ class Board(Banner):
         each step of its session (``LayoutEditor.step_page``), with the widgets and their panels."""
         window = self.window
         return {"grid": grid.written(window.grid_items), "zones": copy.deepcopy(window.adjustments),
-                "map": window.map_width}
+                "map": window.map_width, "stood": _Stood(self._auto_cells, self._auto_narrow)}
 
     def restore_page(self, state: Dict[str, Any]) -> None:
         """The page as a step of its session left it (Undo, Redo, Discard)."""
@@ -1688,6 +1701,11 @@ class Board(Banner):
         window.set_adjustments(state.get("zones") or None, by_user=True)
         window.set_grid(state.get("grid") or None, by_user=True)
         window.set_map_width(state.get("map"), by_user=True)
+        # Laid out by itself, its tiles were in the columns they had kept: they are back in them, not where they would
+        # land today (``_lay_anew``, by the lines above)
+        stood = state.get("stood")
+        if stood is not None:
+            self._auto_cells, self._auto_narrow = dict(stood.cells), dict(stood.narrow)
         self.lay_out()
 
     def _step(self, change: Any) -> None:

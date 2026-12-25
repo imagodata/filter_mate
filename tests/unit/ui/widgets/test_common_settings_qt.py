@@ -231,6 +231,14 @@ def test_a_screen_reader_says_what_the_tree_shows(tree, monkeypatch):
     read(QtCore.QModelIndex(), 1)
     assert set(found) == set(said.items())
     written = tree.model.serialize()  # the keys, as without another word
+    # Another language: the words of the one before go, and nothing hears of a setting changed
+    changed = []
+    tree.model.itemChanged.connect(changed.append)
+    monkeypatch.setattr(labels, "words", lambda: {"LANGUAGE": "Sprache"})
+    QtCore.QCoreApplication.sendEvent(tree, QtCore.QEvent(QtCore.QEvent.Type.LanguageChange))
+    found.clear()
+    read(QtCore.QModelIndex(), 1)
+    assert set(found) == {("LANGUAGE", "Sprache")} and changed == [] and not tree.model.signalsBlocked()
     monkeypatch.setattr(labels, "words", dict)
     tree.model.init(json.loads(json.dumps(DEFAULT)), editable_values=True)
     assert written == tree.model.serialize() and "DOCKWIDGET" in written["APP"]

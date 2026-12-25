@@ -338,3 +338,10 @@ def test_a_handle_that_is_off_offers_no_drag(room):
     assert not made.eventFilter(handle, asked)
     handle.setEnabled(False)
     assert made.eventFilter(handle, asked)
+    fitted = []
+    made.fit = lambda: fitted.append(True)
+    twice = types.SimpleNamespace(type=lambda: QtCore.QEvent.Type.MouseButtonDblClick,
+                                  button=lambda: QtCore.Qt.MouseButton.LeftButton)
+    assert made.eventFilter(handle, twice) and fitted == []  # what a filter hears of a widget that is off
+    handle.setEnabled(True)
+    assert made.eventFilter(handle, twice) and fitted == [True]

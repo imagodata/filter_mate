@@ -216,6 +216,22 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(2500)
     check("what is set in the copy stays in it", app.project_uuid == of_first and held_by(plugin, quarters) == before,
           (app.project_uuid == of_first, held_by(plugin, quarters)))
+    # What QGIS says, in its order, of a project made from a template and of one written aside by another extension
+    from filter_mate.adapters.project_identity import SavedBeforeOpening
+    watch = SavedBeforeOpening(project)
+    project.read(str(first))
+    project.setFileName("")  # as QgisApp::fileNewFromTemplate
+    project.write(str(WORK / "made.qgz"))
+    check("a project made from a template is no copy of it", watch.stop() is None)
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    project.write(str(WORK / "named.qgz"))
+    project.write(str(WORK / "aside.qgz"))
+    project.setFileName(str(WORK / "named.qgz"))
+    found = watch.stop()
+    check("written aside and named back, it is still a copy", found is not None
+          and [item.name for item in found] == [first.name, "named.qgz"], found)
+    settle(1500)
 
 
 def steps(plugin, dock, layers, shot):

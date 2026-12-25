@@ -60,7 +60,8 @@ def say(model: Any, parent: Any = None, depth: int = 1) -> None:
         if item is None:
             continue
         said = known.get(item.text())
-        if said is not None and said != item.text():
+        said = said if said != item.text() else None
+        if item.data(Qt.ItemDataRole.AccessibleTextRole) != said:  # another language: the word of the one before goes
             item.setData(said, Qt.ItemDataRole.AccessibleTextRole)
         if depth < LEVELS:
             say(model, item, depth + 1)

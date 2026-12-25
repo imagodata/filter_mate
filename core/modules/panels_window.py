@@ -84,10 +84,12 @@ def _first_width(area: Rect) -> int:
     return min(area[2], max(int(area[2] * GRID_SHARE), GRID_LEAST))
 
 
-def _never_sized(width: int, height: int, area: Rect) -> bool:
+def _never_sized(width: int, height: int, area: Optional[Rect]) -> bool:
     """The size the window was opened with before 24/12/2026, one column a panel even on its page: nobody chose it, and
-    a project kept it for good, its page one column of tiles (25/12/2026)."""
-    return height == int(area[3] * HEIGHT_SHARE) and (width == MIN_WIDTH or width % COLUMN_WIDTH == 0)
+    a project kept it for good, its page one column of tiles (25/12/2026). ``area``: the screen it was opened on; None
+    when it is gone, whose height cannot be read any more."""
+    return (area is None or height == int(area[3] * HEIGHT_SHARE)) and (
+        width == MIN_WIDTH or width % COLUMN_WIDTH == 0)
 
 
 def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1,
@@ -98,7 +100,7 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
     * Where it was, on the screen that holds its middle: brought in, and made smaller, so that it is whole there. On
       its page, of the size it was first given before (``_never_sized``): as wide as it opens now, where it stands.
     * That screen gone (another set of screens, a project opened on another computer): on the screen of QGIS, in
-      its middle, no larger than it.
+      its middle, no larger than it, and as wide as it opens now on its page when nobody sized it, as above.
     * Never opened: in the middle of the screen of QGIS; in columns, a column of ``COLUMN_WIDTH`` per panel; on its
       page, ``GRID_SHARE`` of the width of that screen, ``GRID_LEAST`` at least when the screen has them.
     """
@@ -118,6 +120,8 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
             top = max(home[1], min(top, home[1] + home[3] - height))
             return left, top, width, height
         area = fallback
+        if grid and _never_sized(width, height, None):
+            width = max(width, _first_width(area))
         width, height = min(width, area[2]), min(height, area[3])
     else:
         area = fallback

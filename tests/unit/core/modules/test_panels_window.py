@@ -497,6 +497,10 @@ def test_a_window_nobody_sized_opens_on_its_page_as_wide_as_a_new_one(panels):
     moved = (60, 30, *before[2:])  # carried to a side: its middle stays there, whole on the screen
     assert rules.placed(moved, [LEFT, RIGHT], 0, grid=True) == (0, 30, first[2], first[3])
     assert rules.placed(before, [LEFT, RIGHT], 0, columns=panels) == before  # in columns, as it was
+    away = (9000, 30, before[2], 1100)  # opened on a screen this computer does not have
+    assert rules.placed(away, [LEFT, RIGHT], 0, grid=True)[2] == first[2]
+    assert rules.placed(away, [LEFT, RIGHT], 0, columns=panels)[2] == before[2]
+    assert rules.placed((9000, 30, 700, 1100), [LEFT, RIGHT], 0, grid=True)[2] == 700  # sized by the user
 
 
 def test_a_window_the_user_sized_keeps_its_size_on_its_page():

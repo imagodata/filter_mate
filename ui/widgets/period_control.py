@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 from qgis.PyQt.QtCore import QDate, QEvent, QLocale, QRectF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFontMetrics, QPainter
-from qgis.PyQt.QtWidgets import QDateEdit, QHBoxLayout, QLabel, QSizePolicy, QToolTip, QWidget
+from qgis.PyQt.QtWidgets import QBoxLayout, QDateEdit, QHBoxLayout, QLabel, QSizePolicy, QToolTip, QWidget
 
 from ...core.modules import periods
 from .row_controls import RowControl, _tr, number_text, tick_font
@@ -239,12 +239,16 @@ class PeriodControl(RowControl):
 
     def _fit_days(self) -> None:
         """« until » between the two days while it leaves them their width; else a dash, closer to them: in the third
-        of a panels window of 1 140 px the last day read « 11 Dec 202 » (25/12/2026)."""
-        word = _tr("until")
+        of a panels window of 1 140 px the last day read « 11 Dec 202 » (25/12/2026). Narrower still, one day under the
+        other."""
+        word, wide = _tr("until"), self.until.fontMetrics().horizontalAdvance
         room = self.width() - self.first.needs() - self.last.needs()
-        short = self.until.fontMetrics().horizontalAdvance(word) + 2 * BETWEEN > room
+        short, under = wide(word) + 2 * BETWEEN > room, wide("–") + 2 * CLOSE > room
         self.until.setText("–" if short else word)
         self.days.setSpacing(CLOSE if short else BETWEEN)
+        if self.until.isHidden() != under:
+            self.until.setHidden(under)
+            self.days.setDirection(QBoxLayout.Direction.TopToBottom if under else QBoxLayout.Direction.LeftToRight)
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)

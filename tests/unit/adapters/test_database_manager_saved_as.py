@@ -300,6 +300,11 @@ def qgis(computer):
     """QGIS with FilterMate not opened yet: what it says of its project, and what FilterMate then opens on."""
     project = Project("")
     project.cleared, project.readProject, project.projectSaved = Signal(), Signal(), Signal()
+    project.fileNameChanged = Signal()
+
+    def named(path):
+        project.path = path
+        project.fileNameChanged.emit()
 
     def reads(path):
         project.path = ""
@@ -308,7 +313,7 @@ def qgis(computer):
         project.readProject.emit()
 
     def saves(path):
-        project.path = path
+        named(path)
         project.projectSaved.emit()
 
     def opens(favorite_ids=()):
@@ -322,7 +327,7 @@ def qgis(computer):
         assert manager._project_uuid is None and manager.bound_file is None  # bound as any project, after this
         return followed, computer.opens(project.path).project_uuid
 
-    project.reads, project.saves, project.opens = reads, saves, opens
+    project.reads, project.saves, project.opens, project.named = reads, saves, opens, named
     identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
     project.watch = identity.SavedBeforeOpening(project)
     return project
@@ -359,6 +364,10 @@ def test_a_copy_made_before_of_a_copy_is_one_of_the_first_file(computer, qgis):
     ("/work/a.qgz", "save /tmp/aside.qgz", "save /work/a.qgz"),  # written aside, named back
     ("/work/a.qgz", "save /work/b.qgz", "/work/a.qgz"),  # read again since
     ("/work/a.qgz", "new", "save /work/b.qgz"),  # another project, new, saved for the first time
+    ("/work/a.qgz", "name ", "save /work/b.qgz"),  # a template: read under its name, which QGIS takes off
+    ("/work/a.qgz", "save /work/b.qgz", "new", "save /work/b.qgz"),  # the copy written over by a new project
+    ("", "save /work/a.qgz", "save /work/b.qgz"),  # nothing was known of it under its first name either
+    ("/work/a.qgz", "save /work/b.qgz", "/work/c.qgz"),  # another one is on screen
     ("", "save /work/a.qgz")))  # saved for the first time
 def test_a_project_that_is_no_copy_opens_as_it_is(qgis, steps):
     for step in steps:
@@ -367,11 +376,49 @@ def test_a_project_that_is_no_copy_opens_as_it_is(qgis, steps):
             qgis.cleared.emit()
         elif step.startswith("save "):
             qgis.saves(step[5:])
+        elif step.startswith("name "):
+            qgis.named(step[5:])
         else:
             qgis.reads(step)
     assert qgis.watch.stop() is None
-    assert [len(signal.slots) for signal in (qgis.cleared, qgis.readProject, qgis.projectSaved)] == [0, 0, 0]
+    assert [len(signal.slots) for signal in (
+        qgis.cleared, qgis.readProject, qgis.projectSaved, qgis.fileNameChanged)] == [0, 0, 0, 0]
     assert qgis.watch.stop() is None  # asked again: nothing to let go
+
+
+@pytest.mark.parametrize("since", (
+    ("save /tmp/aside.qgz", "name /work/b.qgz"),  # written aside by another extension, and named back
+    ("/work/b.qgz",),  # « Revert »
+    ("/work/c.qgz", "/work/b.qgz"),  # another project meanwhile
+    ("/work/b.qgz", "save /work/b.qgz")))
+def test_a_copy_stays_one_whatever_is_done_before_filtermate_is_opened(computer, qgis, since):
+    computer.opens("/work/a.qgz")
+    computer.sets("one")
+    qgis.reads("/work/a.qgz")
+    qgis.saves("/work/b.qgz")
+    for step in since:
+        {"save": qgis.saves, "name": qgis.named}[step[:4]](step[5:]) if " " in step else qgis.reads(step)
+    followed, copy = qgis.opens()
+    assert followed and computer.held(copy)[0] == "one"
+
+
+def test_a_favorite_removed_on_another_computer_does_not_come_back_with_the_copy(computer, qgis):
+    """The first file, opened here, would lose it: the copy does too."""
+    first = computer.opens("/work/a.qgz").project_uuid
+    computer.favorite("f1", "Near the river")
+    computer.favorite("f2", "Removed there since")
+    computer.favorite("f3", "Made here, not saved")
+    computer.sql("INSERT INTO fm_favorites_project_files VALUES (?, ?, datetime())", (first, '["f1", "f2"]'))
+    qgis.reads("/work/a.qgz")
+    qgis.saves("/work/b.qgz")
+    _followed, copy = qgis.opens(["f1"])
+    ((known,),) = computer.sql("SELECT file_ids FROM fm_favorites_project_files WHERE project_uuid = ?", (copy,))
+    favorites = importlib.import_module(computer.module.__name__.rsplit(".adapters", 1)[0] + ".core.domain.project_favorites")
+    local = [{"id": row[0], "name": row[1]} for row in computer.sql(
+        "SELECT id, name FROM fm_favorites WHERE project_uuid = ? ORDER BY rowid", (copy,))]
+    stored, had = favorites.with_own_ids(copy, local, [{"id": "f1", "name": "Near the river"}], json.loads(known))
+    assert [row["name"] for row in favorites.reconcile(local, stored, True, had)] == [
+        "Near the river", "Made here, not saved"]
 
 
 def test_a_first_file_filtermate_never_opened_gives_nothing(computer, qgis):

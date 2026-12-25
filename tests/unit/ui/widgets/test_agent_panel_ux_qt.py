@@ -309,6 +309,11 @@ def test_the_hint_of_a_line_that_takes_nothing_yet_is_written_on_two_lines():
     line.resize(line.fontMetrics().horizontalAdvance(said) // 4, line.height())
     shown = line._hint_shown()
     assert len(shown) == line.HINT_LINES and shown[-1].endswith("…")  # never more: the end is in its tooltip
+    small, font = line.font(), line.font()
+    font.setPointSize(font.pointSize() + 8)
+    line.setFont(font)  # a larger text asked of QGIS
+    assert line.height() >= line.HINT_LINES * line.fontMetrics().lineSpacing()
+    line.setFont(small)
     line.setEnabled(True)
     assert line.height() == one
     line.close()
