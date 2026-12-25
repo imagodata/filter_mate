@@ -256,6 +256,13 @@ def test_a_line_taken_in_what_is_found_reads_from_its_beginning(source):
     assert combo.currentIndex() == 1 and combo.currentText() == OTHER and combo.lineEdit().cursorPosition() == 0
 
 
+def test_a_whole_name_typed_then_enter_too(source):
+    combo, _line, _other = source
+    typed(combo, "haies")  # not an accent: QTest stops the program on it
+    press(combo, Qt.Key.Key_Return)
+    assert combo.currentIndex() == 2 and combo.currentText() == "Haies" and combo.lineEdit().cursorPosition() == 0
+
+
 def test_a_line_clicked_in_what_is_found_too(source):
     combo, _line, _other = source
     typed(combo, "li")

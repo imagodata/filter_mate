@@ -53,6 +53,7 @@ class NameLine(QObject):
         for timer, slot in ((self._chosen, self._start), (self._away, self._left)):
             timer.setSingleShot(True)
             timer.timeout.connect(slot)
+        combo.activated.connect(lambda _row=None: self._chosen.start(0))  # a whole name typed, then Enter
         if combo.completer() is not None:  # it writes the name a second time, after the list
             combo.completer().activated.connect(lambda _found=None: self._chosen.start(0))
         self._start()
