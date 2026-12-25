@@ -408,6 +408,26 @@ def main():
     settle(800)
     check("a layer with a long name does not widen the dock", source.currentText().startswith("Places of the town")
           and dock.width() == wide and cut("filtering") <= 0, (source.currentText(), wide, dock.width(), cut("filtering")))
+    line, name_edit = source._fm_name_line, source.lineEdit()
+
+    def written():
+        """The columns of the first letters of the source layer with ink in them, and their darkest dot."""
+        image = name_edit.grab().toImage()
+        paper = image.pixelColor(image.width() - 1, 0)
+        dots = {(x, y): image.pixelColor(x, y) for x in range(60) for y in range(image.height())}
+        inked = {spot for spot, dot in dots.items() if abs(dot.lightness() - paper.lightness()) > 60}
+        return sorted({x for x, _y in inked}), sorted({y for _x, y in inked}), min(
+            (dot.lightness() for dot in dots.values()), default=0)
+
+    said = line.shown() or ""
+    check("its name reads from its beginning, and says there is more", said.startswith("Places of the")
+          and said.endswith("\u2026") and name_edit.cursorPosition() == 0, (said, name_edit.cursorPosition()))
+    ours = written()
+    name_edit.removeEventFilter(line)
+    of_qt = written()
+    name_edit.installEventFilter(line)
+    check("where Qt writes it, in the colour of the fields", ours[0] and ours[:2] == of_qt[:2]
+          and abs(ours[2] - of_qt[2]) <= 12, (ours, of_qt))
     sections.room.fit()
     settle(500)
     segments, key = dock.mQgsSpinBox_filtering_buffer_segments, dock.pushButton_checkable_filtering_buffer_value
@@ -429,6 +449,30 @@ def main():
     settle(500)
     check("stacked: no row of FILTERING is cut either", cut("filtering") <= 0,
           (dock.width(), cut("filtering"), dock.minimumWidth()))
+    # closed, a list of layers says how many names it does not show
+    from filter_mate.ui.widgets.check_field import closed_text
+    from qgis.PyQt.QtGui import QHelpEvent
+    from qgis.PyQt.QtWidgets import QStyleOptionComboBox
+    targets, target_key = dock.checkableComboBoxLayer_filtering_layers_to_filter, dock.pushButton_checkable_filtering_layers_to_filter
+    other = places("other")
+    other.setName("Trees of the town planted along its streets since the year 1950")
+    project.addMapLayer(other)
+    settle(800)
+    target_key.setChecked(True)
+    settle(500)
+    for row in range(targets.count()):
+        item = targets.model().item(row)
+        if item.text().startswith(("Trees of", "places")):
+            item.setCheckState(Qt.CheckState.Checked)  # as a click does: no signal but the one of the model
+    settle(500)
+    option = QStyleOptionComboBox()
+    targets.initStyleOption(option)
+    names, said = targets.checkedItems(), closed_text(targets, option, targets.checkedItems())
+    check("a closed list of layers says there are more names than it shows", len(names) >= 2
+          and said.startswith("Trees of") and said.endswith(f"\u2026 +{len(names) - 1}"), (names, said))
+    spot = QPoint(8, 8)
+    QCoreApplication.sendEvent(targets, QHelpEvent(QEvent.Type.ToolTip, spot, targets.mapToGlobal(spot)))
+    check("its tooltip gives them all", all(name in targets.toolTip() for name in names), targets.toolTip())
     shot("07_stacked.png")
     check("no exception", not ERRORS, ERRORS[:2])
 

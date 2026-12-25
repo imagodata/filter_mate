@@ -852,8 +852,8 @@ class ConfigurationManager(QObject):
 
         UX 2026-09-14: with a hundred layers the QgsMapLayerComboBox had to be
         scrolled. The combo becomes editable with a "contains", case-insensitive
-        completer; nothing is inserted into the model, and the text goes back
-        to the current layer's name when the edit loses focus.
+        completer; nothing is inserted into the model. The text goes back to the
+        current layer's name when the keyboard leaves it (ui/widgets/name_line.py).
         """
         try:
             from qgis.PyQt.QtCore import Qt
@@ -881,7 +881,6 @@ class ConfigurationManager(QObject):
                     except RuntimeError:  # the field went away with the dock
                         pass
 
-                line_edit.editingFinished.connect(lambda c=combo: c.setEditText(c.currentText()))
                 say_hint()
                 model = combo.model()
                 for changed in (model.rowsInserted, model.rowsRemoved, model.modelReset):
@@ -928,6 +927,11 @@ class ConfigurationManager(QObject):
             # Fallback to VectorLayer only
             d.comboBox_filtering_current_layer.setFilters(QgsMapLayerProxyModel.Filter.VectorLayer)
         self._enable_layer_search(d.comboBox_filtering_current_layer)
+        try:
+            from ..widgets.name_line import read_from_start
+            read_from_start(d.comboBox_filtering_current_layer)
+        except (ImportError, AttributeError, RuntimeError, TypeError) as e:
+            logger.debug(f"The name of the source layer is shown as Qt does: {e}")
         self._stamp_user_layer_picks(d)
 
         # Apply icon to centroids checkbox

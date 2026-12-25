@@ -47,7 +47,6 @@ from qgis.PyQt.QtGui import (
     QFont,
     QIcon,
     QPainter,
-    QPalette,
     QPen,
     QPixmap,
     QStandardItem,
@@ -66,9 +65,7 @@ from qgis.PyQt.QtWidgets import (
     QMenu,
     QSizePolicy,
     QStyle,
-    QStyleOptionComboBox,
     QStyleOptionViewItem,
-    QStylePainter,
     QStyledItemDelegate,
     QVBoxLayout,
     QWidget
@@ -84,6 +81,7 @@ from qgis.core import (
 
 # Import safe iteration utilities for OGR/GeoPackage error handling
 from ...infrastructure.utils import safe_iterate_features, is_layer_valid
+from .check_field import paint_closed
 
 # PERF 2026-09-13: an identical feature-list population request (same layer,
 # display expression, subset, sort and mode) issued within this delay of a
@@ -335,7 +333,7 @@ class QgsCheckableComboBoxLayer(QComboBox):
     Restored from before_migration/modules/widgets.py with full functionality:
     - Custom ItemDelegate for checkbox + icon + text
     - Context menu with Select All, Deselect All, filter by geometry type
-    - Custom paintEvent showing selected items as CSV
+    - Custom paintEvent showing the names checked that fit, then how many are left
     - Event filter for left/right click handling
 
     Signals:
@@ -345,6 +343,7 @@ class QgsCheckableComboBoxLayer(QComboBox):
     checkedItemsChanged = pyqtSignal(list)
     centroidsChanged = pyqtSignal(list)  # ids of the targets tested by their centroids
     populated = pyqtSignal()  # items were added: emitted once the filling is over (next event loop pass)
+    tip = None  # tip(names): its tooltip, written as it opens (a click on a line emits itemChanged of the model alone)
 
     def __init__(self, parent=None):
         super(QgsCheckableComboBoxLayer, self).__init__(parent)
@@ -722,15 +721,14 @@ class QgsCheckableComboBoxLayer(QComboBox):
         event = self.checkedItems()
         self.checkedItemsChanged.emit(event)
 
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and self.tip is not None:
+            self.setToolTip(self.tip(self.checkedItems()))
+        return super().event(event)
+
     def paintEvent(self, event):
-        """Custom paint to show checked items as CSV in the display."""
-        painter = QStylePainter(self)
-        painter.setPen(self.palette().color(QPalette.ColorRole.Text))
-        opt = QStyleOptionComboBox()
-        self.initStyleOption(opt)
-        opt.currentText = ",".join(self.checkedItems())
-        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, opt)
-        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, opt)
+        """The names checked, as many as the field holds, then how many are left (« Trees, Places +2 »)."""
+        paint_closed(self, self.checkedItems())
 
 
 class ListWidgetWrapper(QListWidget):

@@ -82,6 +82,7 @@ def choose(source: Any, dock: Any, index: int) -> None:
 def _mirror_class():
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QComboBox, QSizePolicy
+    from .check_field import paint_closed
 
     class LayerChooserMirror(QComboBox):
         """The chooser of the current layer again, tied to ``source`` (the one of FILTERING)."""
@@ -118,6 +119,10 @@ def _mirror_class():
                 self.setCurrentIndex(index)
             finally:
                 self.blockSignals(blocked)
+
+        def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+            """A name longer than its room is cut with « … »."""
+            paint_closed(self, [self.currentText()])
 
         def _choose(self, index: int) -> None:
             """The user picked a layer here: the first chooser takes it as a choice made in its own list, and the
