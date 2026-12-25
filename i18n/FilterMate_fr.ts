@@ -3363,6 +3363,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Résiliation prévue le {}.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renouvellement en cours : une partie des unités du mois est ouverte, le reste suit dès le paiement.</translation>
+    </message>
+    <message>
         <source>Check your payment in the billing portal.</source>
         <translation>Vérifiez votre paiement dans le portail de facturation.</translation>
     </message>

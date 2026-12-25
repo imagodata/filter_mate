@@ -6154,6 +6154,11 @@ Aktifkan server MCP?</translation>
         <translation>Cancellation scheduled for {}.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+    </message>
+    <message>
         <source>Change account</source>
         <translation>Change account</translation>
     </message>
