@@ -58,7 +58,8 @@ def test_the_two_pricing_pages_say_the_same_offer():
 
 
 @pytest.mark.parametrize("french_name, english_name, sections", [
-    ("confidentialite.fr.html", "privacy.html", 11), ("cgv.fr.html", "terms.html", 16)])
+    ("confidentialite.fr.html", "privacy.html", 11), ("cgv.fr.html", "terms.html", 16),
+    ("mentions-legales.fr.html", "legal-notice.html", 4)])
 def test_a_legal_page_says_the_same_in_french_and_in_english(french_name, english_name, sections):
     french, english = _page(french_name), _page(english_name)
     body = lambda source: source[source.index('<div class="container legal">'):source.index("</main>")]
@@ -71,6 +72,7 @@ def test_a_legal_page_says_the_same_in_french_and_in_english(french_name, englis
 
 def test_every_local_link_of_the_new_pages_leads_to_a_page():
     for name in ("cloud.html", "cloud.fr.html", "teams.html", "equipes.fr.html", "cgv.fr.html",
-                 "mentions-legales.fr.html", "confidentialite.fr.html", "privacy.html", "terms.html"):
+                 "mentions-legales.fr.html", "confidentialite.fr.html", "privacy.html", "terms.html",
+                 "legal-notice.html"):
         for target in re.findall(r'href="([^"#?:]+\.(?:html|png|ico|css))[#?"]', _page(name)):
             assert (WEBSITE / target).exists(), (name, target)
