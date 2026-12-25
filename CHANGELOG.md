@@ -4,11 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- With the sections listed by two rows of chips or one above the other (the setting « SECTION_HEADERS »), the rows
-  of FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
-  out of sight, and a scroll bar across took height from the section. Under the other versions it happened as soon as the
-  section was too short for its rows. The dock is now as wide as they need: 21 px more under QGIS 4.4, the same as before
-  under 3.44. The row of tabs, the default, never cut them.
+- With the sections listed by two rows of chips or one above the other (the setting « SECTION_HEADERS »), the rows of
+  FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
+  out of sight, and a scroll bar across took height from the section. Under the other versions it happened when the
+  section was too short for its rows. The dock is now as wide as they need, 327 px under both, and it can be made narrow
+  again once the section that needed the width is left. The row of tabs, the default, keeps its width.
 - AGENT: a value chosen in a panel, or a distance set in its band, just before the agent changes the panels is kept. It was
   lost at once when the agent renamed that widget or set « Filter directly », and the undo of the request took it back in
   the other cases. With « Filter directly », that undo still takes back the filter the value made during the request: the

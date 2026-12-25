@@ -234,6 +234,7 @@ def main():
     check("dragged, the handle is the user's again", splitter.sizes()[0] == fitted[0] - 60, splitter.sizes())
     click("exporting")
     check("for the other sections too, as before", abs(splitter.sizes()[0] - (fitted[0] - 60)) <= 1, splitter.sizes())
+    check("no row of EXPORTING is cut on the right", cut("exporting") <= 0, (dock.width(), cut("exporting")))
     click("filtering")
 
     # --- a short panel and a long one -------------------------------------------------------------------------------
@@ -392,6 +393,39 @@ def main():
     opens(quick)
     check("written over, a file opens with the place of the project written there", opens(copy) == of_first,
           (of_first, place()))
+
+    # --- the width of the rows, the sections listed otherwise ---------------------------------------------------------
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)  # as narrow as it goes
+    settle(500)
+    wide, source = dock.width(), dock.comboBox_filtering_current_layer
+    named = places("long")
+    named.setName("Places of the town, with their type, their stars and what is old among them")
+    project.addMapLayer(named)
+    settle(500)
+    source.setLayer(named)
+    settle(800)
+    check("a layer with a long name does not widen the dock", source.currentText().startswith("Places of the town")
+          and dock.width() == wide and cut("filtering") <= 0, (source.currentText(), wide, dock.width(), cut("filtering")))
+    segments = dock.mQgsSpinBox_filtering_buffer_segments
+    segments.setValue(segments.maximum())
+    sections.room.fit()
+    settle(500)
+    edit = segments.lineEdit()
+    said = edit.fontMetrics().boundingRect(edit.text()).width()
+    check("the most segments have their room in the narrowest dock", said + 4 <= edit.contentsRect().width(),
+          (edit.text(), said, edit.contentsRect().width(), segments.width()))
+    shot("07a_long_name.png")
+    sections.set_headers("stacked")
+    settle(800)
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)
+    settle(500)
+    check("stacked: no row of FILTERING is cut either", cut("filtering") <= 0,
+          (dock.width(), cut("filtering"), dock.minimumWidth()))
+    shot("07_stacked.png")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

@@ -1202,20 +1202,26 @@ def set_handle_height(splitter: Any, height: int) -> None:
 
 
 class _SplitterPadding(QObject if QObject is not None else object):
-    """The splitter of the dock is as wide as what it holds and its own padding (mockup.qss: 6 px on each side).
+    """The splitter of the dock leaves the tool box the width it needs, inside its own padding (mockup.qss: 6 px on each
+    side).
 
-    ``QSplitter`` leaves that padding out of its minimum size: a section that needs the whole width of the dock got
-    12 px less, and was cut on the right with no scroll bar to say so (seen on 25/12/2026, FILTERING under QGIS 4.4).
+    ``QSplitter`` leaves that padding out of its minimum size: the rows of FILTERING, held by ``follow_scroll_bar``, got
+    12 px less than they need, and were cut on the right with no scroll bar to say so (seen on 25/12/2026, QGIS 4.4).
+    Only the tool box is counted: the line of what is chosen, above, asks for the width it is given, and the dock grew
+    with it. Nothing is held while the tool box has its width.
+
+    When a section needs less, the dock gets its own minimum back: once a minimum was set on it (that of the display
+    profile), ``QDockWidget`` writes the widest its content ever needed over it, and never comes down.
     """
 
-    def __init__(self, splitter: Any) -> None:
+    def __init__(self, splitter: Any, toolbox: Any, dock: Any = None) -> None:
         super().__init__(splitter)
-        self._splitter = splitter
+        self._splitter, self._toolbox, self._dock = splitter, toolbox, dock
         splitter.installEventFilter(self)
         self.apply()
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
-        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.StyleChange, QEvent.Type.Show):
+        if event.type() == QEvent.Type.LayoutRequest:  # a section opened, a field that comes, another theme
             try:
                 self.apply()
             except RuntimeError:  # deleted (plugin closing)
@@ -1224,9 +1230,15 @@ class _SplitterPadding(QObject if QObject is not None else object):
 
     def apply(self) -> None:
         splitter = self._splitter
-        least = splitter.minimumSizeHint().width() + splitter.width() - splitter.contentsRect().width()
-        if splitter.minimumWidth() != least:
-            splitter.setMinimumWidth(least)
+        need = self._toolbox.minimumSizeHint().width() + splitter.width() - splitter.contentsRect().width()
+        least = need if need > splitter.minimumSizeHint().width() else 0
+        before = splitter.minimumWidth()
+        if before == least:
+            return
+        splitter.setMinimumWidth(least)
+        if least < before and self._dock is not None:
+            from ..config import UIConfig
+            self._dock.setMinimumWidth(UIConfig.get_config('dockwidget', 'min_width') or 0)
 
 
 def harmonize_spacing(dw: Any) -> bool:
@@ -1249,8 +1261,9 @@ def harmonize_spacing(dw: Any) -> bool:
         # the handle measures one block. The splitter manager's sheet is replaced (``splitter_sheet``).
         splitter.setStyleSheet(splitter_sheet(splitter.property(HANDLE_LINED) is True))
         set_handle_height(splitter, BLOCK)  # 24 px where the chain stands on it (``DuoView.refresh``, after this)
-        if getattr(dw, '_fm_splitter_padding', None) is None:
-            dw._fm_splitter_padding = _SplitterPadding(splitter)
+        toolbox = getattr(dw, 'toolBox_tabTools', None)
+        if toolbox is not None and getattr(dw, '_fm_splitter_padding', None) is None:
+            dw._fm_splitter_padding = _SplitterPadding(splitter, toolbox, dw)
     # EXPLORING: rail on the dock edge, groups one gap beside it, no stacked margins.
     _set_layout(getattr(dw, 'verticalLayout_main_content', None), (0, 0, 0, 0), GAP)
     if getattr(dw, '_fm_rail_packer', None) is not None:
@@ -1334,6 +1347,8 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         try:
+            if watched is self._content and event.type() == QEvent.Type.Hide and self._toolbox is not None:
+                self._let_width_go()
             if event.type() in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.ParentChange) \
                     or (watched is self._bar and event.type() == QEvent.Type.Hide) \
                     or (self._toolbox is not None and event.type() == QEvent.Type.LayoutRequest):
@@ -1388,14 +1403,20 @@ class _ScrollBarMargin(QObject if QObject is not None else object):
             pass  # deleted (plugin closing)
 
     def _hold_width(self, right: int) -> None:
-        """The same width whether the scroll bar shows or not: the dock does not move when it comes."""
+        """The same width whether the scroll bar shows or not: the dock does not move when it comes. Not while the
+        content is hidden: nothing tells that its rows became cards, and the dock would open at the width of the rows."""
         area = self._area()
-        if self._toolbox is None or area is None or not self._toolbox.isAncestorOf(area):
+        if self._toolbox is None or area is None or not self._toolbox.isAncestorOf(area) or not self._content.isVisible():
             return
         need = (self._content.minimumSizeHint().width() - right + SCROLLBAR_MARGIN
                 + area.verticalScrollBar().sizeHint().width())
         if area.minimumWidth() != need:
             area.setMinimumWidth(need)
+
+    def _let_width_go(self) -> None:
+        area = self._area()
+        if area is not None and self._toolbox.isAncestorOf(area):
+            area.setMinimumWidth(0)
 
 
 def scroll_bar_margin(bar_shown: bool) -> int:

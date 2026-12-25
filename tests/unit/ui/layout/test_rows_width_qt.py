@@ -84,6 +84,25 @@ def test_it_follows_a_field_that_comes_and_goes(form):
     assert form.area.minimumWidth() == before
 
 
+def test_a_hidden_page_holds_nothing(form):
+    """The rows became cards while the page was hidden: shown again, it held the width of the rows for a moment, and
+    ``QDockWidget`` never forgot it."""
+    form.toolbox.hide()
+    form.follow()
+    assert form.area.minimumWidth() == 0
+    form.toolbox.show()
+    settled()
+    held = form.area.minimumWidth()
+    assert held == 200 + layouts.SCROLLBAR_MARGIN + form.bar
+    form.toolbox.addItem(QtWidgets.QWidget(), "EXPORTING")
+    form.toolbox.setCurrentIndex(1)  # another section
+    settled()
+    assert form.area.minimumWidth() == 0
+    form.toolbox.setCurrentIndex(0)
+    settled()
+    assert form.area.minimumWidth() == held
+
+
 def test_a_page_out_of_the_tool_box_leaves_its_new_place_alone(form):
     form.follow()
     panel = QtWidgets.QScrollArea()
@@ -107,6 +126,22 @@ def test_a_content_without_tool_box_is_not_held(form):
     assert form.area.minimumWidth() == 0
 
 
+class Stack(QtWidgets.QWidget):
+    """A stack of the dock: as wide as the section it holds needs, as a tool box is."""
+
+    def __init__(self, width):
+        super().__init__()
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        self.section = QtWidgets.QWidget()
+        column.addWidget(self.section)
+        self.need(width)
+
+    def need(self, width):
+        self.section.setMinimumWidth(width)
+        settled()
+
+
 @pytest.fixture
 def dock(monkeypatch):
     """A window as narrow as Qt lets it be, around a splitter that has a padding of its own, as mockup.qss gives it."""
@@ -116,10 +151,9 @@ def dock(monkeypatch):
     column.setContentsMargins(0, 0, 0, 0)
     window.splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
     window.splitter.setStyleSheet("QSplitter { padding: 8px 6px 8px 6px; }")
-    window.above, window.below = QtWidgets.QWidget(), QtWidgets.QWidget()
-    for widget, width in ((window.above, 80), (window.below, 200)):
-        widget.setMinimumWidth(width)
-        window.splitter.addWidget(widget)
+    window.above, window.below = Stack(80), Stack(200)
+    for stack in (window.above, window.below):
+        window.splitter.addWidget(stack)
     column.addWidget(window.splitter)
     yield window
     window.hide()
@@ -135,22 +169,51 @@ def narrowest(window):
     return window.width(), window.splitter.contentsRect().width()
 
 
-def test_the_splitter_counts_its_own_padding(dock):
-    dock._padding = layouts._SplitterPadding(dock.splitter)
+def test_the_splitter_leaves_the_tool_box_its_width_inside_its_padding(dock):
+    dock._padding = layouts._SplitterPadding(dock.splitter, dock.below)
     assert narrowest(dock) == (212, 200)
-    dock.above.setMinimumWidth(260)  # a section that needs more
-    settled()
+    dock.below.need(260)  # a section that needs more
     assert narrowest(dock) == (272, 260)
-    dock.above.setMinimumWidth(80)
-    settled()
+    dock.below.need(100)
+    assert narrowest(dock) == (112, 100)
+
+
+def test_what_stands_above_does_not_widen_the_dock(dock):
+    """The line of what is chosen asks for the width it is given: counted with the padding, it widened the dock."""
+    dock._padding = layouts._SplitterPadding(dock.splitter, dock.below)
+    dock.above.need(240)
+    assert narrowest(dock) == (240, 228) and dock.splitter.minimumWidth() == 0
+    dock.above.need(205)  # wider than the tool box, not than the tool box in its padding
     assert narrowest(dock) == (212, 200)
 
 
 def test_a_padding_that_comes_later_is_counted(dock):
     sheet = dock.splitter.styleSheet()
     dock.splitter.setStyleSheet("")
-    dock._padding = layouts._SplitterPadding(dock.splitter)
+    dock._padding = layouts._SplitterPadding(dock.splitter, dock.below)
     assert narrowest(dock) == (200, 200)
     dock.splitter.setStyleSheet(sheet)  # another theme
     settled()
     assert narrowest(dock) == (212, 200)
+
+
+def test_a_docked_panel_gets_its_own_minimum_back(dock):
+    """The display profile sets a minimum on the dock: Qt then keeps the widest one its content ever needed."""
+    window, docked = QtWidgets.QMainWindow(), QtWidgets.QDockWidget()
+    window.setCentralWidget(QtWidgets.QWidget())
+    docked.setMinimumWidth(280)
+    docked.setWidget(dock)
+    dock._padding = layouts._SplitterPadding(dock.splitter, dock.below, docked)
+    window.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, docked)
+    window.resize(1200, 700)
+    window.show()
+    settled()
+    assert docked.minimumWidth() == 280
+    dock.below.need(400)
+    assert docked.minimumWidth() == docked.width() == 412
+    dock.below.need(200)
+    assert docked.minimumWidth() == 280
+    window.hide()
+    docked.setWidget(QtWidgets.QWidget())
+    dock.setParent(None)
+    window.deleteLater()
