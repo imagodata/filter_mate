@@ -98,6 +98,8 @@ class OperationResult:
     package: Optional[str] = None
     tables: Dict[str, str] = field(default_factory=dict)
     styles: Dict[str, str] = field(default_factory=dict)
+    # Layer name -> what is still true of it once done (a layer cleared of its filters, still cut to its work area).
+    notes: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
