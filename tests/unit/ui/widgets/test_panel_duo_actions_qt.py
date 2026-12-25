@@ -674,6 +674,9 @@ def test_a_reading_past_its_budget_is_kept_for_its_filter_and_one_with_no_number
     for _turn in range(3):
         assert told.counted([places]) == [], "not its guess on the map"
     assert told._showing(places) == 1 and served.readings == 2, "the band says the count of the provider, once read"
+    places.edited = True
+    assert told.counted([places]) == [] and served.readings == 2, "edited or not, not read again for that filter"
+    places.edited = False
     served.step, places.shown = 0.01, 80
     places.filter('"type" = 3', 80)
     assert told.counted([places])[0][2] == "80" and served.readings == 3, "another filter is read"
@@ -819,7 +822,7 @@ def test_a_table_postgresql_cannot_estimate_is_not_asked_again_at_each_turn(serv
 def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(told, places, monkeypatch):
     """A GeoPackage table of 100 000 rows or more without its row in ``gpkg_ogr_contents``: QGIS says ``MAX(fid) -
     MIN(fid) + 1`` (150 000 for 120 000 features, fids with holes). Counted by ``exact_feature_count``, as the layers
-    to filter count it (``ShownCounts``), or no number (review of #163). Not a file of ``/vsimem/``."""
+    to filter count it (``ShownCounts``), or no number (review of #163)."""
     feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
     table = {"count": 120_000}
@@ -836,9 +839,6 @@ def test_a_geopackage_table_qgis_does_not_count_is_counted_or_says_no_number(tol
     assert told.counted([places]) == [] and told._wholes == {}
     table["count"], places.every, places.edited = 98_000, 99_999, True  # deletions: under the threshold, not its provider
     assert told.counted([places])[0][2] == criteria._number(98_000), "being edited: counted all the same"
-    places.edited, places.every = False, 150_000
-    places.path = "/vsimem/places.gpkg"  # no state of its file: what QGIS says, not counted at each turn
-    assert told.counted([places])[0][2] == criteria._number(150_000)
 
 
 def test_the_whole_of_a_geopackage_that_can_no_longer_be_counted_is_not_said(told, places, monkeypatch):
@@ -998,76 +998,429 @@ def test_a_file_that_is_no_geopackage_is_not_opened_again_when_it_gave_no_total(
     assert [_figures(told, places) for _turn in range(5)] == [[("57", "")]] * 5 and len(asked) == 1
 
 
-def test_a_filtered_geopackage_never_says_its_own_count(told, places, monkeypatch):
-    """``featureCount()`` of a filtered GeoPackage can leave its filter out (930 for the 7 communes it keeps,
-    adapters/qgis/feature_count.py): after a reading past its budget, what was counted for its file as it is, else no
-    number, never the whole table said as what the filter keeps (review of #178). Being edited, its edits are added to
-    it (Q12 of 24/12/2026), read once then and once saved."""
+@pytest.fixture
+def gpkg(places, monkeypatch):
+    """``places`` in a GeoPackage, its counts and its clock: ``state`` is its file as it is, ``step`` what a reading takes,
+    ``counts`` what was counted under a filter for a file (None: nothing in that time), ``readings`` how many were made."""
     feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
-    clock = types.SimpleNamespace(now=1000.0, step=0.01, readings=0)
-    counted = {}  # what the cache of the counts holds for the file as it is
+    file = types.SimpleNamespace(now=1000.0, step=0.01, readings=0, state=1, counts={}, transaction=False)
+
+    def key(layer):
+        return layer.subsetString(), file.state
 
     def read(layer, budget=None, again=True):
         if not layer.subsetString():
             return layer.featureCount()
-        clock.readings += 1
-        clock.now += clock.step
-        if layer.shown is None:
-            return None
-        counted[layer.subsetString()] = layer.shown
+        file.readings += 1
+        if file.transaction and layer.edited:
+            return None  # what its edits add is not known: nothing is read
+        file.now += file.step
+        file.counts[key(layer)] = None if layer.shown is None else layer.shown - (1 if layer.edited else 0)
         return layer.shown
+
+    def before(layer):
+        count = file.counts.get(key(layer))
+        return None if count is None or file.transaction and layer.edited else count + (1 if layer.edited else 0)
     monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
     monkeypatch.setattr(feature_count, "exact_feature_count", read)
-    monkeypatch.setattr(feature_count, "counted_before", lambda layer: counted.get(layer.subsetString()))
-    files = types.SimpleNamespace(state=1)  # the file as it is
-    monkeypatch.setattr(feature_count, "edited_state", lambda layer: files.state)
-    monkeypatch.setattr(criteria, "_now", lambda: clock.now)
+    monkeypatch.setattr(feature_count, "counted_before", before)
+    monkeypatch.setattr(feature_count, "file_state", key)
+    monkeypatch.setattr(feature_count, "was_read", lambda layer, budget: key(layer) in file.counts)
+    monkeypatch.setattr(criteria, "_now", lambda: file.now)
     monkeypatch.setattr(places, "featureCount", lambda: places.every)  # its filter left out: the whole table
+    file.retry, file.share = feature_count.RETRY_AFTER, criteria.LATE_SHARE
+    return file
+
+
+def _shown(told, layer):
+    """What the band says of ``layer``, turn after turn: the same each time."""
+    said = [told.counted([layer]) for _turn in range(3)]
+    assert said[0] == said[1] == said[2]
+    return said[0][0][2] if said[0] else ""
+
+
+def test_a_filtered_geopackage_never_says_its_own_count(told, places, gpkg):
+    """``featureCount()`` of a filtered GeoPackage can leave its filter out (930 for the 7 communes it keeps,
+    adapters/qgis/feature_count.py): after a reading past its budget, what was counted for its file as it is, else no
+    number, never the whole table said as what the filter keeps (review of #178)."""
     assert told.counted([places])[0][2:4] == ("300", "")
     places.filter('"type" = 1', 57)
-    clock.step = 1.0  # a filter that keeps few features of a large table: read through it
+    gpkg.step = 1.0  # a filter that keeps few features of a large table: read through it
     for _turn in range(3):
         assert told.counted([places])[0][2:4] == ("57", "300"), "the number it ended with, not 300"
-    assert clock.readings == 1 and told._showing(places) == 57
-    counted.clear()  # the file written since
-    for _turn in range(3):
-        assert told.counted([places]) == [], "no number rather than the whole table"
-    assert told._showing(places) == -1 and clock.readings == 1, "nor read again for that filter"
-    places.edited, places.shown = True, 58
-    for _turn in range(3):
-        assert told.counted([places])[0][2] == "58" and clock.readings == 2, "edited: read once more, no more"
-    places.edited, places.shown = False, 57  # saved: one was changed to fall out of the filter
-    for _turn in range(3):
-        assert told.counted([places])[0][2] == "57" and clock.readings == 3, \
-            "read again once saved, under the filter a reading before had left out (review)"
-    places.edited, places.shown, files.state = True, 58, 2
-    assert told.counted([places])[0][2] == "58" and clock.readings == 4
-    counted.clear()  # saved and edited again between two looks, or written by another layer of the file
-    places.shown, files.state = 56, 3
-    for _turn in range(3):
-        assert told.counted([places])[0][2] == "56" and clock.readings == 5, "another file: read once more"
-    places.edited = False
-    assert told.counted([places])[0][2] == "56" and clock.readings == 6
-    counted.clear()  # late while it had no edits, then in time while edited, then saved
-    places.edited, clock.step = True, 0.01
-    assert told.counted([places])[0][2] == "56" and clock.readings == 7
-    counted.clear()
-    places.edited, places.shown = False, 55
-    assert told.counted([places])[0][2] == "55" and clock.readings == 8, "read once saved (review)"
-    clock.step = 1.0
+    assert gpkg.readings == 1 and told._showing(places) == 57
     places.filter('"type" = 2', None)  # past its budget with no number
-    assert told.counted([places]) == [] and told._showing(places) == -1 and clock.readings == 9
-    clock.step = 0.01
+    assert _shown(told, places) == "" and told._showing(places) == -1 and gpkg.readings == 2
+
+
+def test_the_edits_of_a_filtered_geopackage_do_not_read_its_file_again(told, places, gpkg):
+    """They are not in its file: its count of before and what they add are said (Q12 of 24/12/2026). Each edit begun, and
+    each one taken back without saving, read it again for 0.3 s (review of #187). Once saved, it is another file."""
+    gpkg.step = 1.0
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == "57" and gpkg.readings == 1
+    for _time in range(2):
+        places.edited, places.shown = True, 58
+        assert _shown(told, places) == "58" and gpkg.readings == 1
+        places.edited, places.shown = False, 57  # taken back
+        assert _shown(told, places) == "57" and gpkg.readings == 1
     places.edited = True
-    places.filter('"type" = 3', 80)
-    assert told.counted([places])[0][2] == "80"
-    places.filter('"type" = 4', None)  # what its edits add is not known (a transaction)
-    readings = clock.readings
-    for _turn in range(3):
-        assert told.counted([places]) == [] and clock.readings == readings + 1, "no number, asked once"
-    places.edited, places.shown = False, 81  # saved
-    assert told.counted([places])[0][2] == "81", "read once saved, not left out for that filter"
+    assert _shown(told, places) == "58"
+    places.edited, places.shown, gpkg.state = False, 56, 2  # saved: some were changed to fall out of the filter
+    assert _shown(told, places) == "56" and gpkg.readings == 2, "read at once"
+    places.edited, places.shown = True, 57
+    assert _shown(told, places) == "57" and gpkg.readings == 2
+    places.shown, gpkg.state = 55, 3  # saved and edited again between two looks
+    assert _shown(told, places) == "55" and gpkg.readings == 3
+    places.shown, gpkg.state = 54, 4
+    assert _shown(told, places) == "" and gpkg.readings == 3, "not at each file written while it is edited"
+    gpkg.now += gpkg.share
+    assert _shown(told, places) == "54" and gpkg.readings == 4
+    places.filter('"type" = 2', None)  # past its budget with no number, while edited
+    assert _shown(told, places) == "" and gpkg.readings == 5
+    places.edited = False
+    assert _shown(told, places) == "" and gpkg.readings == 5, "taken back: the same file, not read again for nothing"
+    places.edited = True
+    assert _shown(told, places) == "" and gpkg.readings == 5
+    places.edited, places.shown, gpkg.state, gpkg.step = False, 53, 5, 0.01
+    assert _shown(told, places) == "53", "saved"
+
+
+def test_what_a_transaction_hid_is_read_once_it_ends(told, places, gpkg):
+    places.filter('"type" = 1', 81)
+    gpkg.transaction = places.edited = True
+    assert _shown(told, places) == "" and gpkg.readings == 1, "no number, asked once"
+    places.edited = False
+    assert _shown(told, places) == "81", "nothing was read of that file"
+
+
+def test_a_geopackage_written_by_another_layer_says_its_count_again(told, places, gpkg):
+    """Another table of its file saved, or another program: the count of a layer slow to read was lost for the whole
+    session (review of #187). It is read again a minute later."""
+    gpkg.step = 0.4
+    places.filter('"type" = 1', 57)
+    start = gpkg.now
+    assert _shown(told, places) == "57" and gpkg.readings == 1
+    places.shown = 56
+    for gpkg.state in range(2, 6):
+        assert _shown(told, places) == "" and gpkg.readings == 1
+    gpkg.now = start + gpkg.retry - 1
+    assert _shown(told, places) == "" and gpkg.readings == 1
+    gpkg.now = start + gpkg.retry
+    assert _shown(told, places) == "56" and gpkg.readings == 2
+    gpkg.state = 6
+    assert _shown(told, places) == "" and gpkg.readings == 2, "a minute again"
+    gpkg.counts[places.subset, 6] = 55  # counted by the layers to filter
+    assert _shown(told, places) == "55" and gpkg.readings == 2
+    gpkg.state = 7
+    gpkg.now += gpkg.share
+    assert _shown(told, places) == "" and gpkg.readings == 2
+    places.edited = True  # edited meanwhile: not a minute
+    assert _shown(told, places) == "56" and gpkg.readings == 3
+    places.filter('"type" = 2', 12)
+    assert _shown(told, places) == "12" and gpkg.readings == 4, "another filter: at once"
+
+
+def _late_layers(gpkg, count):
+    """``count`` layers of one file, each longer to read than its budget."""
+    layers = [Layer(f"t{index}", 300, key=f"K{index}", path="/no/city.gpkg") for index in range(count)]
+    for index, layer in enumerate(layers):
+        layer.filter(f'"type" = {index}', index + 1)
+    gpkg.step = 0.4
+    return layers
+
+
+def test_the_layers_of_a_file_written_once_are_not_all_read_in_one_turn(told, gpkg):
+    """Ten layers of one file: one turn held the interface for all of them, a minute after another program wrote the file
+    (review of the follow-ups of #187)."""
+    layers = _late_layers(gpkg, 10)
+    assert len(told.counted(layers)) == 10 and gpkg.readings == 10, "each for its new filter"
+    gpkg.state = 2
+    gpkg.now += gpkg.retry
+    known, start = [], gpkg.now
+    while gpkg.now < start + 10 * (0.5 + gpkg.step * (gpkg.share + 1)):
+        before = gpkg.readings
+        known.append(len(told.counted(layers)))
+        assert gpkg.readings - before <= 1
+        gpkg.now += 0.5
+    assert known[0] == 1 and known[-1] == 10 and gpkg.readings == 20
+
+
+def test_each_layer_of_a_file_written_often_has_its_turn(told, gpkg):
+    """The first ones took the turn of the others again and again: five of ten never had their number back (second review
+    of the follow-ups of #187). One no longer looked at does not hold the others back."""
+    layers = _late_layers(gpkg, 10)
+    told.counted(layers)
+    gpkg.now += gpkg.retry
+    gone, read = layers.pop(0), {layer.id(): 0 for layer in layers}
+    gpkg.state = 2
+    told.counted([layers[0], gone])  # it waits for its turn, the oldest
+    for turn in range(2400):  # twenty minutes
+        if not turn % 10:
+            gpkg.state += 1
+        for known in told.counted(layers):
+            read[known.layer_id] += 1
+        gpkg.now += 0.5
+    assert min(read.values()) >= 5, read
+
+
+def test_what_was_read_for_another_reason_holds_nobody_back(told, places, gpkg, monkeypatch):
+    """A PostgreSQL layer being edited is read at each turn: it had a GeoPackage wait for ever, and one long reading had
+    them wait for minutes, in the next project too (second review of the follow-ups of #187)."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    late, = _late_layers(gpkg, 1)
+    assert _shown(told, late) == "1"
+    monkeypatch.setattr(feature_count, "_estimated_postgres", lambda layer: layer.providerType() == "postgres")
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: layer.providerType() == "ogr")
+    served = Layer("served", 300, provider="postgres", key="P")
+    served.filter('"type" = 1', 7)
+    served.edited, gpkg.state, start = True, 2, gpkg.now
+    while _figures(told, served, late)[1:] != [("1", "")]:
+        gpkg.now += 0.5
+        assert gpkg.now < start + gpkg.retry + 1
+
+
+def test_the_turns_begin_again_with_another_project(duo, told, gpkg):
+    first, second = _late_layers(gpkg, 2)
+    told.counted([first, second])
+    gpkg.state, gpkg.step = 2, 20.0
+    gpkg.now += gpkg.retry
+    assert len(told.counted([first, second])) == 1
+    duo.ctrl._generation += 1  # what ``reload`` does when a project is read
+    gpkg.step = 0.4
+    assert len(told.counted([first, second])) == 2
+    gpkg.state = 3
+    gpkg.now += gpkg.retry
+    assert len(told.counted([first, second])) == 1
+
+
+def test_a_reading_out_of_its_turn_does_not_shorten_the_wait(told, gpkg):
+    layers = _late_layers(gpkg, 3)
+    told.counted(layers)
+    gpkg.state = 2
+    gpkg.now += gpkg.retry
+    gpkg.step = 1.0
+    assert len(told.counted(layers)) == 1, "the first one, for a second"
+    gpkg.step = 0.01
+    layers[1].filter('"type" = 9', 9)
+    assert len(told.counted(layers)) == 2, "another filter: at once"
+    gpkg.now += 2.0
+    assert len(told.counted(layers)) == 2, "the last one still waits"
+    gpkg.now += gpkg.share
+    assert len(told.counted(layers)) == 3
+
+
+@pytest.mark.parametrize("filtered, known", [(2, 2), (0, 1)])
+def test_a_long_reading_out_of_its_turn_does_not_have_the_others_wait(told, gpkg, filtered, known):
+    """Of a layer that waits, or of the one just read at its turn."""
+    layers = _late_layers(gpkg, 3)
+    told.counted(layers)
+    gpkg.state, gpkg.step = 2, 1.0
+    gpkg.now += gpkg.retry
+    assert len(told.counted(layers)) == 1
+    gpkg.step = 20.0
+    layers[filtered].filter('"type" = 8', 8)
+    gpkg.now += 5.0
+    assert len(told.counted(layers)) == known
+    gpkg.step = 1.0
+    gpkg.now += gpkg.share
+    assert len(told.counted(layers)) == known + 1
+
+
+def test_edits_begun_while_a_layer_waits_for_its_turn_are_read_once_saved(told, gpkg):
+    first, second = _late_layers(gpkg, 2)
+    told.counted([first, second])
+    gpkg.state = 2
+    gpkg.now += gpkg.retry
+    gpkg.step = 1.0
+    assert len(told.counted([first, second])) == 1
+    second.edited = True
+    assert _shown(told, second) == ""
+    second.edited, gpkg.state = False, 3
+    assert _shown(told, second) == "2"
+
+
+def test_a_file_written_all_the_time_does_not_hold_the_interface(told, places, gpkg):
+    """Edited or not, a layer long to read is not read at each turn (review of the follow-ups of #187)."""
+    gpkg.step = 0.4
+    places.filter('"type" = 1', 57)
+    for places.edited in (False, True):
+        gpkg.readings, start = 0, gpkg.now
+        for _turn in range(600):
+            gpkg.state += 1
+            told.counted([places])
+            gpkg.now += 0.5
+        assert 2 <= gpkg.readings and gpkg.readings * gpkg.step < (gpkg.now - start) / gpkg.share + 2 * gpkg.step
+
+
+def test_a_geopackage_read_in_time_is_not_left(told, places, gpkg):
+    """Late, then in time (a warm disk): what was late is forgotten."""
+    gpkg.step = 1.0
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == "57"
+    gpkg.now += gpkg.retry * 10
+    gpkg.state, gpkg.step, places.shown = 2, 0.01, 58
+    assert _shown(told, places) == "58"
+    gpkg.state, places.shown = 3, 59
+    assert _shown(told, places) == "59", "at once: it is quick to read"
+    places.filter('"type" = 2', 12)
+    gpkg.step = 1.0
+    assert _shown(told, places) == "12"
+    gpkg.now += gpkg.share
+    gpkg.step, gpkg.state, places.edited = 0.01, 4, True  # in time, less than a minute after
+    assert _shown(told, places) == "12"
+    gpkg.state, places.edited, places.shown = 5, False, 11
+    assert _shown(told, places) == "11", "saved: at once"
+
+
+@pytest.fixture
+def memory(told, places, monkeypatch):
+    """``places`` in a GeoPackage of ``/vsimem/``: no state of its file, its readings, a clock. ``rows``: what its file
+    holds under its filter, ``edits``: what its edits add, ``fids``: ``MAX(fid) - MIN(fid) + 1``, what QGIS says of it."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
+    file = types.SimpleNamespace(now=1000.0, step=0.01, readings=0, rows=130_000, edits=0, fids=150_000,
+                                 life=criteria.SHOWN_LIFE, share=criteria.LATE_SHARE, late=criteria.MEMORY_LATE)
+
+    def read(layer, budget=None, again=True):
+        file.readings += 1
+        file.now += file.step
+        return None if file.rows is None or file.edits is None else file.rows + file.edits
+    places.path = "/vsimem/places.gpkg"
+    monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
+    monkeypatch.setattr(feature_count, "exact_feature_count", read)
+    monkeypatch.setattr(feature_count, "_buffered", lambda layer: file.edits)
+    monkeypatch.setattr(places, "featureCount", lambda: file.fids + (file.edits or 0))
+    monkeypatch.setattr(places, "isModified", lambda: file.edits != 0)
+    monkeypatch.setattr(places, "dataProvider", lambda: types.SimpleNamespace(featureCount=lambda: file.fids))
+    monkeypatch.setattr(criteria, "_now", lambda: file.now)
+    return file
+
+
+def test_a_large_geopackage_in_memory_is_counted_and_not_at_each_turn(told, places, memory):
+    """It said ``MAX(fid) - MIN(fid) + 1``, noted as its total too (review of #187). Its file has no state to keep a count
+    for: counted again ``SHOWN_LIFE`` seconds later, and once its edits are saved."""
+    number = importlib.import_module(PKG + ".ui.controllers.panel_criteria")._number
+    assert _shown(told, places) == number(130_000) and memory.readings == 1
+    memory.rows = 57
+    places.filter('"type" = 1', 57)
+    assert told.counted([places])[0][2:4] == ("57", number(130_000)) and memory.readings == 2
+    memory.rows = 130_001
+    places.filter("", 150_000)
+    assert _shown(told, places) == number(130_001) and memory.readings == 3, "another filter was read since"
+    memory.rows = 130_002
+    memory.now += memory.life - 1
+    assert _shown(told, places) == number(130_001) and memory.readings == 3
+    memory.now += 1
+    assert _shown(told, places) == number(130_002) and memory.readings == 4
+    memory.edits = 1
+    assert _shown(told, places) == number(130_003) and memory.readings == 4, "its edits added, not counted again"
+    memory.edits = 2
+    assert _shown(told, places) == number(130_004) and memory.readings == 4
+    memory.edits, memory.rows = 0, 130_004
+    assert _shown(told, places) == number(130_004) and memory.readings == 5, "saved: counted again"
+    memory.rows, memory.fids = 130_010, 150_006  # saved between two looks: QGIS says another number
+    assert _shown(told, places) == number(130_010) and memory.readings == 6
+    memory.edits = None  # a transaction
+    assert _shown(told, places) == "" and memory.readings == 6
+    memory.edits, memory.rows = 0, 130_009  # saved, QGIS saying the same number
+    assert _shown(told, places) == number(130_009) and memory.readings == 7
+
+
+def test_another_project_forgets_what_a_geopackage_in_memory_held(duo, told, places, memory):
+    assert told.counted([places]) and memory.readings == 1
+    duo.ctrl._generation += 1  # what ``reload`` does when a project is read
+    memory.rows = 120_000
+    number = importlib.import_module(PKG + ".ui.controllers.panel_criteria")._number
+    assert _shown(told, places) == number(120_000) and memory.readings == 2
+
+
+def test_a_geopackage_in_memory_first_counted_while_it_is_edited_adds_its_edits_once(told, places, memory):
+    number = importlib.import_module(PKG + ".ui.controllers.panel_criteria")._number
+    memory.edits = 2
+    assert _shown(told, places) == number(130_002)
+    memory.edits = 3
+    assert _shown(told, places) == number(130_003) and memory.readings == 1
+
+
+def test_a_geopackage_in_memory_under_the_threshold_says_what_qgis_counted(told, places, memory):
+    memory.rows = None  # not read
+    memory.fids, memory.edits = 300, 1
+    assert _shown(told, places) == "301" and memory.readings == 0
+    memory.fids, memory.edits = 301, 0  # saved
+    assert _shown(told, places) == "301"
+    memory.edits = None  # a transaction: QGIS counts what it shows
+    assert _shown(told, places) == "301" and memory.readings == 0
+
+
+@pytest.mark.parametrize("seen", [True, False])
+@pytest.mark.parametrize("step", [0.01, 0.4])
+def test_what_a_filter_kept_in_memory_is_not_said_after_edits_made_without_it(told, places, memory, step, seen):
+    """A small table: the filter removed, an attribute changed and saved, the filter set again (third review of the
+    follow-ups of #187)."""
+    memory.fids, memory.rows, memory.step = 300, 50, step
+    places.filter('"type" = 1', 50)
+    assert _shown(told, places) == "50"
+    places.filter("", 300)
+    memory.edits = 1 if seen else 0
+    assert _shown(told, places) == str(300 + memory.edits)
+    memory.edits, memory.rows = 0, 49
+    places.filter('"type" = 1', 49)
+    assert _shown(told, places) == "49"
+
+
+def test_a_geopackage_in_memory_long_to_count_is_not_counted_again_soon(told, places, memory):
+    """Two seconds each half a minute, for a file nobody writes (second review of the follow-ups of #187)."""
+    number = importlib.import_module(PKG + ".ui.controllers.panel_criteria")._number
+    for rows, step in ((None, 0.1), (130_000, 2.0)):
+        memory.rows, memory.step, memory.readings, start = rows, step, 0, memory.now
+        said = "" if rows is None else number(rows)
+        assert _shown(told, places) == said and memory.readings == 1
+        memory.now = start + memory.late - 1
+        assert _shown(told, places) == said and memory.readings == 1
+        memory.now = start + memory.late
+
+
+def test_a_filtered_geopackage_in_memory_is_not_read_at_each_turn(told, places, memory):
+    """Read in time, it was read again twice a second (review of #187); read late once, its number must not stay for the
+    whole session: nothing tells that its file changed (review of the follow-ups of #187)."""
+    places.filter('"type" = 1', 57)
+    memory.rows = 57
+    assert _shown(told, places) == "57" and memory.readings == 1
+    memory.rows = 58
+    memory.now += memory.life
+    assert _shown(told, places) == "58" and memory.readings == 2
+    memory.edits = 1
+    assert _shown(told, places) == "59" and memory.readings == 2, "its edits added"
+    memory.edits, memory.rows = 0, 60
+    assert _shown(told, places) == "60" and memory.readings == 3, "saved"
+    memory.now += memory.life
+    memory.step, memory.rows = 2.0, 61
+    assert _shown(told, places) == "61" and memory.readings == 4, "late: said, and kept"
+    memory.rows = 12  # written by a script
+    memory.now += memory.life * 3
+    assert _shown(told, places) == "61" and memory.readings == 4
+    memory.now += memory.late
+    assert _shown(told, places) == "12" and memory.readings == 5
+
+
+def test_several_geopackages_in_memory_are_counted_again_one_after_the_other(told, memory, monkeypatch):
+    """All of them: half kept the number of before for ever (second review of the follow-ups of #187)."""
+    memory.step = 0.2
+    layers = [Layer(f"t{index}", 300, key=f"K{index}", path=f"/vsimem/t{index}.gpkg") for index in range(10)]
+    for layer in layers:
+        monkeypatch.setattr(layer, "featureCount", lambda: memory.fids)
+    number = importlib.import_module(PKG + ".ui.controllers.panel_criteria")._number
+    assert len(told.counted(layers)) == 10 and memory.readings == 10
+    memory.now += memory.life
+    memory.rows = 120_000
+    for turn in range(200):
+        before = memory.readings
+        said = [known.count for known in told.counted(layers)]
+        assert len(said) == 10 and memory.readings - before <= 1, "the number of before meanwhile"
+        memory.now += 0.5
+    assert said == [number(120_000)] * 10
 
 
 def test_a_layer_of_one_geometry_type_out_of_a_mixed_table_says_the_count_qgis_reads(told, places, monkeypatch):
