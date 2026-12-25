@@ -8,6 +8,14 @@ All notable changes to FilterMate will be documented in this file.
   lost at once when the agent renamed that widget or set « Filter directly », and the undo of the request took it back in
   the other cases. With « Filter directly », that undo still takes back the filter the value made during the request: the
   panel then says there are changes to apply.
+- Panels: a click on an object with a tool of the buttons beside the panels is heard to its end when the panel that
+  holds them is folded, or its window hidden, meanwhile. The object of a point cloud read over the network was dropped,
+  and the mark of the click stayed on the map beside the object SAM outlined. What the click came to is said in the
+  panel in view, and a tool in hand is kept when this happens while a filter runs.
+- A panel of the dock that lends a widget to the page of the panels window keeps its figures up to date while that
+  window is hidden.
+- Panels side by side in their window: once it is minimized, the buttons of two panels that work together show in the one
+  left in the dock, as they do when the window is closed. They stayed in the minimized window.
 - « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
   favorites with their usage, the place of the handle between two panels, and what is set from then on is its own. FilterMate stayed with the first file until the
   project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,

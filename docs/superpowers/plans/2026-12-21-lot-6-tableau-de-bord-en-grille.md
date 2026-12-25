@@ -888,6 +888,20 @@ l'archive validée, fusionnées au fur et à mesure.
   hors de l'ensemble large, pour des phrases bien remplies ailleurs, dont deux de la #171 : elle est de nouveau verte ;
   et la partie « panneaux » de `check_agent_chat`, jouée seulement avec `FM_ONLY=modules`, l'est aussi dans le banc
   entier.
+- **#205** (ce que les relectures de la #173 avaient laissé) : l'outil tenu passe à l'autre moitié du duo avec la
+  marge (un panneau replié, la fenêtre cachée ou réduite), et ce qui était attendu le suit maintenant
+  (`PanelActions._holds`, le bouton tenu par l'une ou l'autre moitié du duo). L'objet que SAM détoure en quelques
+  secondes laissait la marque du clic sur la carte ; un objet d'un nuage distant lu pendant le passage était jeté sans
+  un mot, avec le clic qui attendait derrière. Il n'est jeté que si aucune moitié n'est en vue. Ce que dit un clic,
+  une zone ou SAM va à la moitié en vue, et part au clic suivant où qu'il soit (`_tell`) : une erreur restait dans la
+  moitié cachée, à la place de « Changes to apply ». L'outil passé pendant une opération, toutes les marges grisées,
+  n'est plus rangé (`_say` ; un bouton grisé hors opération, ou une session ouverte, le range toujours). Un panneau du
+  dock qui prête une ligne à la page n'est plus « hors de vue » quand la fenêtre est cachée (`Board.in_view`) : ses
+  chiffres sont lus et sa marge sert. En colonnes, une fenêtre des panneaux réduite est encore « visible » pour Qt et
+  gardait la marge du duo : `margin_room` la voit, et la marge passe à la moitié du dock, comme en grille.
+  `PanelsWindow._seen_now` ne tait plus que la `RuntimeError` d'un panneau qui s'en va ; le reste est un avertissement
+  du journal. Aucune chaîne nouvelle. Au passage, `test_panels_blocks_qt.py` était rouge depuis la #203 (son faux
+  contrôleur n'avait pas `_flush_bands`) : l'ensemble large ne le jouait pas, tout `tests/unit/ui/widgets` est à jouer.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -971,17 +985,23 @@ Suites encore à faire :
   `duo: filtering` des réponses reste là où FILTERING est coupé ; un choix fait pendant une étape qui ne touche pas aux
   panneaux (une note, un style), entre deux qui y touchent, fait laisser le panneau par « Revenir avant ce pas » ; les
   poignées de la coupe d'un nuage et de la ressemblance s'écrivent tenues (leur minuterie le fait déjà).
-- relevés par les relectures de la #173, laissés : ce qui est attaché à l'id du panneau qui tient l'outil se perd
-  quand l'outil passe à l'autre moitié (la réponse de SAM qui arrive après ne retire plus le point cliqué, `_unmark` ;
-  un objet d'un nuage distant lu pendant le passage est jeté, `stale` ; un clic fait pendant cette lecture est perdu) ;
-  la règle 1 de `holder` (le bas voulu, sans place) donne la marge à une moitié du haut sans vérifier qu'elle a des
-  widgets, la nouvelle le vérifie ; en colonnes, une fenêtre réduite reste « visible » pour `margin_room` (la règle 1
-  ne la voit pas ; `hidden_by_window` oui) ; `_seen` n'est pas appelé quand la marge change de place pendant que la
-  page est hors de vue (`Board._enter` / `_leave`, `add` / `take`) : le tour du statut la place, une fois l'opération
-  finie ; les mesures transitoires (`need()` à la largeur supposée d'un en-tête jamais placé, caches des layouts
-  imbriqués ; invalider dans `need()` relancerait la page, qui se refait à chaque LayoutRequest d'un en-tête) ; le RTL
-  changé à chaud sur plusieurs lignes ; le tiroir ouvert en édition rétrécit les en-têtes, dont la rangée peut alors
-  gagner une ligne ; `_seen_now` rattrape toute exception en debug (une régression de `place` y serait muette).
+- relevés par les relectures de la #173, relus un à un le 25/12/2026 (la #205 en fait trois) et **laissés pour ces
+  raisons** : le bas voulu, sans place, donne la marge à une moitié du haut même vide (aucun bouton ne se voit dans un
+  cas ni dans l'autre, mais l'outil tenu continue de choisir pour le duo : le garder au bas, hors de vue, le ferait
+  ranger au clic suivant) ; deux moitiés en colonnes dans une fenêtre réduite gardent l'outil, que la page range au
+  premier clic (`_seen`) : réduire la fenêtre pour cliquer sur la carte est un geste qui marche, l'aligner sur la page
+  l'ôterait (l'inverse, le permettre aussi sur la page, est à trancher par Simon) ; `_seen` n'est pas appelé quand la
+  marge change de place pendant que la page est hors de vue (`Board._enter` / `_leave`, `add` / `take`) : le tour du
+  statut la place une fois l'opération finie, et rien n'est à cliquer là d'ici là ; les mesures transitoires (`need()`
+  à la largeur supposée d'un en-tête jamais placé, caches des layouts imbriqués) se refont à la mise en page suivante,
+  et invalider dans `need()` relancerait la page, qui se refait à chaque LayoutRequest d'un en-tête ; le RTL changé à
+  chaud sur plusieurs lignes : rien dans FilterMate ne change le sens de lecture, qui est celui de QGIS, pris à son
+  démarrage ; le tiroir ouvert en édition rétrécit les en-têtes, dont la rangée peut gagner une ligne : c'est la règle
+  gardée par Simon (plusieurs lignes sous le nom).
+- relevés par les relectures de la #205, laissés : fenêtre cachée, la ligne qu'un panneau du dock en vue prête à la page
+  est relue avec les siennes, sans être vue (et la coupe d'un nuage prêtée trace sa ligne sur la carte), comme en
+  colonnes ; un clic qui attend est encore rejoué quand un outil de QGIS est pris juste avant la fin de la lecture ; un
+  objet qui arrive tard efface l'erreur que son panneau disait de lui-même, comme une zone tracée.
 - relevés par les relectures de la #181, laissés : un `Estimate` posé seul dans une liste (sans clé) n'est pas marqué ;
   le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
   `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations
