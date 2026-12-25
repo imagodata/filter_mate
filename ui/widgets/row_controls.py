@@ -16,14 +16,16 @@ from math import atan2, ceil, degrees, floor, isfinite, log10
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QLocale, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap, QValidator
+from qgis.PyQt.QtGui import (
+    QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPalette, QPen, QPixmap, QValidator,
+)
 try:
     from qgis.PyQt.QtGui import QAction
 except ImportError:  # QGIS < 3.34.2 (Qt5): QAction is in QtWidgets
     from qgis.PyQt.QtWidgets import QAction
 from qgis.PyQt.QtWidgets import (
-    QApplication, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
-    QSizePolicy, QToolTip, QVBoxLayout, QWidget,
+    QApplication, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QScrollArea, QSizePolicy, QToolTip, QVBoxLayout, QWidget,
 )
 
 from ...core.modules.chart_picks import picked_bars
@@ -41,6 +43,7 @@ from .check_field import CheckField
 from .checkable_menu import CheckableMenu
 from .class_colors import class_color, format_count
 from .class_rows import COLOR_ROLE, ROW as CLASS_ROW, ClassRows
+from .tab_chain import KeyedButton, draw_focus, names_joined
 
 APPLY_DELAY_MS = 400
 VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
@@ -72,6 +75,9 @@ LEAST_PLOT = 24  # px: the bars of a histogram or of columns, at their tallest
 LEAST_PIE = 64  # px: a pie, its legend beside it whole
 RANGE_LEAST_HEIGHT = LEAST_PLOT + 11  # px: the histogram of a range, its handles under it
 RANGE_HISTOGRAM_MIN_WIDTH = 60
+# The keys that go from bar to bar in a chart, and those that choose the one they are on
+BEFORE, AFTER = (Qt.Key.Key_Left, Qt.Key.Key_Up), (Qt.Key.Key_Right, Qt.Key.Key_Down)
+ENDS, CHOOSE = (Qt.Key.Key_Home, Qt.Key.Key_End), (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
 def _tr(text: str) -> str:
@@ -266,8 +272,27 @@ def tick_font(font: QFont) -> QFont:
     return small
 
 
+def _nothing_typed(line: QLineEdit) -> bool:
+    """Whether ``line`` has no typing to take back or to do again: Undo and Redo are for the filter."""
+    return not line.isUndoAvailable() and not line.isRedoAvailable()
+
+
+def leaves_undo(event, line: QLineEdit) -> bool:
+    """Whether ``event`` is Undo or Redo claimed by a field that has nothing of it to do: ``line`` takes both keys
+    even then, and Ctrl+Z in a field just applied did nothing instead of taking back the filter."""
+    if event.type() != QEvent.Type.ShortcutOverride or event.isAutoRepeat():
+        return False  # held down, the key takes back what is typed, then stops: it does not go on with the filters
+    if event.matches(QKeySequence.StandardKey.Undo):
+        return not line.isUndoAvailable()
+    return event.matches(QKeySequence.StandardKey.Redo) and _nothing_typed(line)
+
+
 class ChartView(QWidget):
-    """Clickable categorical bars and slices, and a brushable vertical histogram."""
+    """Clickable categorical bars and slices, and a brushable vertical histogram.
+
+    With the keyboard: the arrows, Home and End go from bar to bar, Space (or Enter) chooses the one they are on as a
+    click does, Ctrl+Space adds or removes it, Shift+arrows extend the range of a histogram, Escape clears.
+    """
 
     picked_changed = pyqtSignal(object)
 
@@ -293,11 +318,16 @@ class ChartView(QWidget):
         self.grown = 0  # the height the user gave it in a layout session, wherever it is shown (``grow``)
         # Labels and counts at the size of the text of the dock; the ticks of an axis smaller (tick_font).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.name = ""  # that of its row, for a screen reader
+        self._at = None  # the bar the keyboard is on
+        self._from = None  # the bar of a histogram a range extended by Shift+arrows starts at
+        self._framed = True  # the bar the keyboard is on is framed: not after a click, which shows its own choice
         self.setMouseTracking(True)
-        self.setToolTip(_tr("Click: select on the map · Ctrl+click: add or remove · Esc: clear") if mode == CATEGORIES
-                        else _tr("Click or drag: select on the map · Esc: clear"))
+        self.setToolTip((_tr("Click: select on the map · Ctrl+click: add or remove · Esc: clear") if mode == CATEGORIES
+                         else _tr("Click or drag: select on the map · Esc: clear")) + "\n" + self._keys_said())
         self._fit()
+        self._describe()
 
     def row(self) -> int:
         return max(CHART_ROW, self.fontMetrics().height() + 6)
@@ -349,9 +379,13 @@ class ChartView(QWidget):
         if bars != self.bars:
             self._brush = self._brush_before = None  # changed bins may no longer match the held mouse indices
             self.colors = None  # they were those of the bars of before, in their order
+            self._at, self._from = self._same_bar(bars), None
         self.bars = bars
         self.selected = None  # selected counts belong to the preceding total layout until supplied again
+        if self._at is None and bars and self._framed and self.hasFocus():
+            self._at = self._first()  # reached by Tab before it was read
         self._fit()
+        self._describe()
         self.update()
 
     def set_colors(self, colors) -> None:
@@ -471,6 +505,7 @@ class ChartView(QWidget):
     def set_picked(self, picked) -> None:
         """Draw a transient choice without emitting or changing the row description."""
         self.picked = deepcopy(picked) if picked else None
+        self._describe()
         self.update()
 
     def clear_pick(self):
@@ -480,6 +515,7 @@ class ChartView(QWidget):
 
     def set_selection(self, counts):
         self.selected = list(counts) if counts is not None and len(counts) == len(self.bars) else None
+        self._describe()
         self.update()
 
     def _bar_columns(self) -> Tuple[int, int]:
@@ -630,7 +666,9 @@ class ChartView(QWidget):
         return event.position() if hasattr(event, "position") else event.pos()
 
     def _brush_pick(self):
-        first, last = self._brush
+        return self._range_pick(*self._brush)
+
+    def _range_pick(self, first, last):
         return dict(low=float(self.bars[first]["low"]), high=float(self.bars[last]["high"]),
                     last=last == len(self.bars) - 1)
 
@@ -644,8 +682,11 @@ class ChartView(QWidget):
         if event.button() != Qt.MouseButton.LeftButton:
             return super().mousePressEvent(event)
         self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self._framed = False  # also when the keyboard was here already
         if self.bars:
             index = self.bar_at(self._position(event))
+            if index is not None:
+                self._at = self._from = index  # the arrows go on from the bar clicked
             if index is None:
                 self._choose(None)
             elif self.mode == CATEGORIES:
@@ -679,8 +720,143 @@ class ChartView(QWidget):
             self._brush = None
             self._choose(None)
             event.accept()
+        elif self._takes(event):
+            self._key(event)
+            event.accept()
         else:
             super().keyPressEvent(event)
+
+    # --- with the keyboard ---------------------------------------------------------------
+
+    def _keys_said(self) -> str:
+        return (_tr("Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove")
+                if self.mode == CATEGORIES else
+                _tr("Arrows: go from bar to bar · Space: select · Shift+arrows: select a range"))
+
+    def _takes(self, event) -> bool:
+        """Whether a key is the chart's own. Those with Alt are not: they move a tile of the page of the panels window
+        (panels_board.KEYS), a block in columns."""
+        other = Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier
+        return bool(self.bars) and event.key() in BEFORE + AFTER + ENDS + CHOOSE and not event.modifiers() & other
+
+    def _key(self, event) -> None:
+        key, modifiers = event.key(), event.modifiers()
+        self._framed = True
+        at = self._at if self._at is not None else self._first()
+        if key in CHOOSE:
+            self._at = self._from = at
+            if not event.isAutoRepeat():  # held down, it would choose and clear in turn
+                self._choose_at(at, bool(modifiers & Qt.KeyboardModifier.ControlModifier))
+        else:
+            last = len(self.bars) - 1
+            if key in ENDS:
+                to = 0 if key == Qt.Key.Key_Home else last
+            elif self._at is None:
+                to = at  # the first arrow shows where the keyboard is
+            else:
+                to = max(0, min(last, at + (-1 if key in BEFORE else 1)))
+            self._at = to
+            if self.mode != CATEGORIES and modifiers & Qt.KeyboardModifier.ShiftModifier:
+                start = self._from = self._from if self._from is not None else at
+                self._choose(self._range_pick(min(start, to), max(start, to)))
+            else:
+                self._from = to
+        self._describe()
+        self.update()
+        if self._at is None or self._at >= len(self.bars):
+            return  # the choice read the bars again, and none is left
+        self._reveal(self._at)
+        if key not in CHOOSE:
+            place = self._frame_of(self._at)
+            QToolTip.showText(self.mapToGlobal(place.bottomLeft().toPoint()),
+                              f"<qt>{escape(self._bar_text(self._at))}</qt>", self)
+
+    def _choose_at(self, index, control) -> None:
+        """Choose a bar as a click on it does."""
+        if self.mode == CATEGORIES:
+            self._category_pick(index, control)
+        else:
+            picked = self._range_pick(index, index)
+            self._choose(None if picked == self.picked else picked)
+
+    def _first(self) -> int:
+        """The bar the keyboard comes in on: the first one chosen, else the first."""
+        return next(iter(sorted(self.highlighted())), 0)
+
+    def _same_bar(self, bars) -> Optional[int]:
+        """Where the bar the keyboard is on went in ``bars``, the new ones: the same value, else the same place."""
+        if self._at is None or not bars:
+            return None
+        if self.mode == CATEGORIES:
+            was = self.bars[self._at]
+            for index, bar in enumerate(bars):
+                if bool(bar.get("others")) == bool(was.get("others")) and bar.get("value") == was.get("value"):
+                    return index
+        return min(self._at, len(bars) - 1)
+
+    def _frame_of(self, index) -> QRectF:
+        """What is framed for the bar the keyboard is on: its row, its column whole (a bar may be empty), its line in
+        the legend of a pie."""
+        if self.mode == CATEGORIES and self.shape == PIE:
+            return self._pie_layout()[2][index]
+        if self.mode == CATEGORIES and self.shape == BARS:
+            return self.bar_rects()[index]
+        return QRectF(index * self._step(), 0, self._step(), self._band() + self._plot() + 2)
+
+    def _paint_focus(self, painter) -> None:
+        if not (self._framed and self.hasFocus()):
+            return
+        place = self._frame_of(self._at) if self._at is not None and self.bars else QRectF(self.rect())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        draw_focus(painter, place, self.palette().text().color())
+
+    def _reveal(self, index) -> None:
+        """Scroll what shows the chart for the bar the keyboard is on, when it is out of view: its panel; its tile,
+        then the page of the panels window."""
+        place, insets, area = self._frame_of(index), None, self.parentWidget()
+        while area is not None and not area.isWindow():
+            insets = getattr(area, "cue_insets", None) or insets
+            if isinstance(area, QScrollArea) and area.widget() is not None and area.widget().isAncestorOf(self):
+                above, below = insets() if callable(insets) else (0, 0)  # what covers its edges: a bar, the footer
+                top = self.mapTo(area.widget(), place.topLeft().toPoint()).y()
+                bar, height = area.verticalScrollBar(), area.viewport().height()
+                if top < bar.value() + above:
+                    bar.setValue(top - above)
+                elif top + place.height() > bar.value() + height - below:
+                    bar.setValue(ceil(top + place.height()) - height + below)
+                insets = None
+            area = area.parentWidget()
+
+    def focusInEvent(self, event):  # noqa: N802 - Qt
+        super().focusInEvent(event)
+        if event.reason() == Qt.FocusReason.MouseFocusReason:
+            self._framed = False
+        elif event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            self._framed = True
+        if self._framed and self._at is None and self.bars:
+            self._at = self._first()
+        self._describe()
+        self.update()
+
+    def focusOutEvent(self, event):  # noqa: N802 - Qt
+        super().focusOutEvent(event)
+        self._describe()
+        self.update()
+
+    def name_fields(self, name: str) -> None:
+        self.name = name
+        self._describe()
+
+    def _describe(self) -> None:
+        """What a screen reader says: the name of the chart, with the bar the keyboard is on; then every bar, as their
+        tooltips say them, and the keys."""
+        at = self._at if self.bars and self.hasFocus() else None
+        said = ""
+        if at is not None:
+            said = self._bar_text(at) + (", " + _tr("chosen") if at in self.highlighted() else "")
+        self.setAccessibleName(names_joined(said, self.name))
+        bars = "; ".join(self._bar_text(index) for index in range(len(self.bars)))
+        self.setAccessibleDescription(". ".join(part for part in (bars, self._keys_said()) if part))
 
     def _fit(self) -> None:
         if self.grows():  # its parts, its font or its own height changed: what it was offered may draw too little
@@ -710,18 +886,24 @@ class ChartView(QWidget):
         if event.type() == QEvent.Type.ToolTip:
             index = self.bar_at(event.pos())
             if index is not None:
-                bar = self.bars[index]
-                if self.mode == CATEGORIES:
-                    original = _tr("others") if bar.get("others") else value_text(bar.get("value"))
-                else:
-                    original = f"{short_number(bar['low'])} – {short_number(bar['high'])}"
-                label = f"{bar['label']} ({original})" if bar.get("label") and bar["label"] != original else original
-                text = label + " · " + number_text(bar["count"])
-                if self.selected is not None:
-                    text = f"{label} · {number_text(self.selected[index])} / {number_text(bar['count'])}"
-                QToolTip.showText(event.globalPos(), f"<qt>{escape(text)}</qt>", self)
+                QToolTip.showText(event.globalPos(), f"<qt>{escape(self._bar_text(index))}</qt>", self)
                 return True
+        elif event.type() == QEvent.Type.ShortcutOverride and self._takes(event):
+            event.accept()  # before a shortcut of QGIS on the same key
+            return True
         return super().event(event)
+
+    def _bar_text(self, index) -> str:
+        """A bar in words: its whole name and its count, « selected / total » with a selection."""
+        bar = self.bars[index]
+        if self.mode == CATEGORIES:
+            original = _tr("others") if bar.get("others") else value_text(bar.get("value"))
+        else:
+            original = f"{short_number(bar['low'])} – {short_number(bar['high'])}"
+        label = f"{bar['label']} ({original})" if bar.get("label") and bar["label"] != original else original
+        if self.selected is not None:
+            return f"{label} · {number_text(self.selected[index])} / {number_text(bar['count'])}"
+        return label + " · " + number_text(bar["count"])
 
     def _paint_pie(self, painter, highlighted):
         circle, angles, legend = self._pie_layout()
@@ -778,11 +960,13 @@ class ChartView(QWidget):
                 painter.drawText(QRectF(self.rect()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
                                  # a histogram may be empty with features whose field holds no number
                                  _tr("No feature") if self.read and self.mode == CATEGORIES else "—")
+            self._paint_focus(painter)
             painter.end()
             return
         highlighted = set(self.highlighted())
         if self.mode == CATEGORIES and self.shape == PIE:
             self._paint_pie(painter, highlighted)
+            self._paint_focus(painter)
             painter.end()
             return
         width = self.width()
@@ -853,6 +1037,7 @@ class ChartView(QWidget):
             else:
                 painter.drawText(baseline, int(Qt.AlignmentFlag.AlignLeft), short_number(self.bars[0]["low"]))
                 painter.drawText(baseline, int(Qt.AlignmentFlag.AlignRight), short_number(self.bars[-1]["high"]))
+        self._paint_focus(painter)
         painter.end()
 
 
@@ -939,6 +1124,10 @@ class RowControl(QWidget):
         """Say the name of the widget by itself, in a card it shares with others ("" for a card of its own); False
         when it has no place for it: the card writes it above."""
         return False
+
+    def name_fields(self, name: str) -> None:
+        """Name its fields after the widget (``name``: its title), for a screen reader: what is written beside them is
+        not read with them. Nothing shows (``set_name`` is the name it shows)."""
 
     def set_counts(self, counts) -> None:
         """How many features each value of a list still gives, in their order; nothing to say by default."""
@@ -1033,6 +1222,38 @@ class NumberBox(QDoubleSpinBox):
         state = QValidator.State.Acceptable if parse_number(number) is not None else QValidator.State.Intermediate
         return state, text, position
 
+    def focusOutEvent(self, event):  # noqa: N802 - Qt
+        super().focusOutEvent(event)
+        line = self.lineEdit()
+        if event.reason() != Qt.FocusReason.PopupFocusReason and line.isUndoAvailable():
+            # What was typed is applied: taken back with the filter from now on, as after Return, which Qt sees to. Not
+            # for the menu of the box, whose Undo it is
+            line.setText(line.text())
+
+    def leaves_redo(self) -> bool:
+        """Whether Ctrl+Y is for the filter, where the system has another key for Redo (``_on_ctrl_y`` of the dock)."""
+        return _nothing_typed(self.lineEdit())
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ShortcutOverride and leaves_undo(event, self.lineEdit()):
+            event.ignore()  # nothing typed: the key takes back the filter (the shortcuts of the dock)
+            return True
+        return super().event(event)
+
+
+class SearchField(QLineEdit):
+    """The search of a list: Undo is its own while it has a typing to take back."""
+
+    def leaves_redo(self) -> bool:
+        """As that of a number (``NumberBox``)."""
+        return _nothing_typed(self)
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ShortcutOverride and leaves_undo(event, self):
+            event.ignore()
+            return True
+        return super().event(event)
+
 
 class RangeBars(RangeHistogramWidget):
     """The histogram under the bounds of a range, drawn as the histogram of a chart: its bars in the colours of the
@@ -1100,6 +1321,12 @@ class RangeControl(RowControl):
             self.note.hide()
             column.addWidget(self.note)
         column.addLayout(self._build_range())
+
+    def name_fields(self, name: str) -> None:
+        for widget, said in ((self.low, _tr("Minimum")), (self.high, _tr("Maximum")),
+                             (self.histogram, _tr("Histogram"))):
+            if widget is not None:
+                widget.setAccessibleName(names_joined(said, name))
 
     def _spin(self) -> QDoubleSpinBox:
         widget = self.widget
@@ -1244,6 +1471,7 @@ class ValuesControl(RowControl):
 
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(widget, parent)
+        self._ticks = []  # « All » and « None », when they are not those of a field
         values = self._build_values()
         if not self._opens():
             self._column().addWidget(values)
@@ -1296,7 +1524,7 @@ class ValuesControl(RowControl):
         self._values_menu = CheckableMenu(self.values, self._on_values)
         self.search = None
         if len(self.widget["values"]) > 6:
-            search = self.search = QLineEdit(box)
+            search = self.search = SearchField(box)
             search.setObjectName("lineEdit_widget_value_search")
             search.setPlaceholderText(_tr("Find a value"))
             search.setAccessibleName(search.placeholderText())
@@ -1312,13 +1540,23 @@ class ValuesControl(RowControl):
         buttons = QHBoxLayout()
         buttons.setSpacing(4)
         for text, state in ((_tr("All"), Qt.CheckState.Checked), (_tr("None"), Qt.CheckState.Unchecked)):
-            button = QPushButton(text, box)
+            button = KeyedButton(text, box)
             button.setObjectName("pushButton_agent_widget_tick")  # a small button, the same in both themes (mockup.qss)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _checked=False, state=state: self._tick_all(state))
             buttons.addWidget(button)
+            self._ticks.append(button)
         buttons.addStretch(1)
         return buttons
+
+    def name_fields(self, name: str) -> None:
+        self.values.setAccessibleName(name)
+        if self.field is not None:
+            self.field.name_fields(name)
+        for button in self._ticks:
+            button.setAccessibleName(names_joined(button.text(), name))
+        if self.search is not None:
+            self.search.setAccessibleName(names_joined(self.search.placeholderText(), name))
 
     def set_colors(self, colors) -> None:
         """A dot before each value, in the colour the map draws it with (in the order of the values; None: no dot).
@@ -1646,6 +1884,9 @@ class ChartControl(RowControl):
     def picked(self):
         return self.chart.picked
 
+    def name_fields(self, name: str) -> None:
+        self.chart.name_fields(name)
+
     def clear_pick(self):
         self.chart.clear_pick()
 
@@ -1710,6 +1951,8 @@ class SummaryTable(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMouseTracking(True)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
+        # By Tab only: to copy without the mouse (Ctrl+C, or its menu by the Menu key)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         copy = QAction(_tr("Copy statistics"), self)
         copy.triggered.connect(self.copy)
         self.addAction(copy)
@@ -1722,6 +1965,7 @@ class SummaryTable(QWidget):
         rows = [(str(name), str(value)) for name, value in rows]
         if rows != self.rows:
             self.rows = rows
+            self.setAccessibleDescription("; ".join(f"{name} · {value}" for name, value in rows))
             self.setFixedHeight(max(1, len(rows)) * self.line())
             self.updateGeometry()
             self.update()
@@ -1733,6 +1977,8 @@ class SummaryTable(QWidget):
         return QSize(60, max(1, len(self.rows)) * self.line())
 
     def copy(self) -> None:
+        if not self.rows:
+            return  # nothing read yet: what the user copied before stays
         QApplication.clipboard().setText("\n".join(f"{name}\t{value}" for name, value in self.rows))
 
     def _columns(self, metrics, value):
@@ -1749,7 +1995,25 @@ class SummaryTable(QWidget):
                 name, value = self.rows[index]
                 QToolTip.showText(event.globalPos(), f"<qt>{escape(name)} \u00b7 {escape(value)}</qt>", self)
                 return True
+        elif event.type() == QEvent.Type.ShortcutOverride and event.matches(QKeySequence.StandardKey.Copy):
+            event.accept()  # before Copy features of QGIS
+            return True
         return super().event(event)
+
+    def keyPressEvent(self, event):  # noqa: N802 - Qt
+        if event.matches(QKeySequence.StandardKey.Copy):
+            self.copy()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+    def focusInEvent(self, event):  # noqa: N802 - Qt
+        super().focusInEvent(event)
+        self.update()
+
+    def focusOutEvent(self, event):  # noqa: N802 - Qt
+        super().focusOutEvent(event)
+        self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: N802 - Qt name
         painter = QPainter(self)
@@ -1775,6 +2039,8 @@ class SummaryTable(QWidget):
             painter.setPen(muted)
             painter.drawText(QRectF(6, top, name_width, line), int(Qt.AlignmentFlag.AlignVCenter),
                              painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, name_width))
+        if self.hasFocus():
+            draw_focus(painter, QRectF(self.rect()), text)
         painter.end()
 
 
@@ -1791,6 +2057,9 @@ class SummaryControl(RowControl):
         column.addWidget(self.table)
         self._selection_note(column)
         self.set_statistics(None)
+
+    def name_fields(self, name: str) -> None:
+        self.table.setAccessibleName(name)
 
     def set_statistics(self, shown) -> None:
         """``shown``: ``{"reading", "note"}``, the reading of ``agent_widgets.summary_statistics`` to show (None:

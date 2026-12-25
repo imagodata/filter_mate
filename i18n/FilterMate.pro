@@ -139,6 +139,7 @@ SOURCES = \
     ../ui/widgets/clicked_object_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
+    ../ui/widgets/row_card.py \
     ../ui/widgets/shared_card.py \
     ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \

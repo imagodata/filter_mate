@@ -92,7 +92,7 @@ class SharedCard(RowCard):
         self.setObjectName("groupBox_module_card_" + self.members[0].row_id.replace(".", "_"))
         self.setTitle(name)
         # Without a title, the names of its widgets say what it is to who does not see it
-        self.setAccessibleName(name or ", ".join(member.name for member in self.members if member.name))
+        self.say_name(name or ", ".join(member.name for member in self.members if member.name))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -162,6 +162,7 @@ class SharedCard(RowCard):
             self.blockSignals(True)
             self.setCollapsed(folded)
             self.blockSignals(False)
+            self._say_arrow()
 
 
 class SharedCards:

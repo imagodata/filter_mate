@@ -9140,6 +9140,21 @@ MCP サーバーをオンにしますか?</translation>
         <translation>クリックまたはドラッグ: 地図上で選択 · Esc: クリア</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>矢印: バー間を移動 · スペース: 選択 · Ctrl+スペース: 追加または解除</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>矢印: バー間を移動 · スペース: 選択 · Shift+矢印: 範囲を選択</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>選択済み</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>選択範囲が大きすぎるため表示できません。</translation>

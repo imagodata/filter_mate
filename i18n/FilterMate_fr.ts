@@ -8936,6 +8936,21 @@ Activer le serveur MCP ?</translation>
         <translation>Clic ou glisser : sélectionner sur la carte · Échap : effacer</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Flèches : aller d’une barre à l’autre · Espace : sélectionner · Ctrl+Espace : ajouter ou retirer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Flèches : aller d’une barre à l’autre · Espace : sélectionner · Maj+flèches : sélectionner une plage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>choisi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>La sélection est trop volumineuse pour être affichée.</translation>

@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import QDateEdit, QHBoxLayout, QLabel, QSizePolicy, QTo
 from ...core.modules import periods
 from .row_controls import RowControl, _tr, number_text, tick_font
 from .segments import Segments
+from .tab_chain import names_joined
 
 BARS, GAP, AIR = 42, 2, 4  # px: the height of the bars, between two of them, above the names under them
 EVERY = "all"
@@ -231,6 +232,12 @@ class PeriodControl(RowControl):
         self.first.dateChanged.connect(lambda _day: self._typed(self.first))
         self.last.dateChanged.connect(lambda _day: self._typed(self.last))
         self._show()
+
+    def name_fields(self, name: str) -> None:
+        self.presets.name_fields(name)
+        self.bars_view.setAccessibleName(name)
+        self.first.setAccessibleName(names_joined(_tr("First day"), name))
+        self.last.setAccessibleName(names_joined(_tr("Last day"), name))
 
     def set_dates(self, dates: Any) -> None:
         """What the other choices leave (``adapters/modules/facets.py:Dates``); None for a field without a date."""

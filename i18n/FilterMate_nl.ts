@@ -9140,6 +9140,21 @@ De MCP-server inschakelen?</translation>
         <translation>Klikken of slepen: selecteren op de kaart · Esc: wissen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Pijlen: van balk naar balk · Spatie: selecteren · Ctrl+spatie: toevoegen of verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Pijlen: van balk naar balk · Spatie: selecteren · Shift+pijlen: een bereik selecteren</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>gekozen</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>De selectie is te groot om weer te geven.</translation>

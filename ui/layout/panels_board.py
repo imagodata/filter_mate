@@ -62,6 +62,7 @@ from ...core.modules.model import shared_cards
 from ...core.modules.panels_window import FIGURES, GAP, MAP, RAIL, use_grid, zone_of
 from ...core.modules.widget_types import COMPARE
 from ..widgets.scroll_cues import ScrollCues
+from ..widgets.tab_chain import chain, names_joined, opener
 from ..widgets.undo_line import LINE_NAME as UNDO_LINE
 from ..widgets.wheel_guard import guard_input_wheel
 from .panels_banner import Banner, ByChip, _alive, _module_id, _tr
@@ -200,6 +201,7 @@ class _Tile(QFrame):
         self.area.setObjectName("scrollArea_panels_window_tile")
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # Tab goes to what it holds, not to a frame nothing shows
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # A figure is shown whole in a tile laid out by itself; in one set lower than its number, it scrolls to it:
         # never cut without a bar
@@ -217,6 +219,7 @@ class _Tile(QFrame):
     def set_title(self, text: str, shown: bool = True) -> None:
         self.title.set_name(text)
         self.title.setVisible(bool(text) and shown)
+        self.menu_button.setAccessibleName(names_joined(_tr("More"), text))  # there are as many as tiles
 
     def join(self, how: str) -> None:
         """Drawn as one tile with the figures of its group beside it: ``FIRST``, ``MIDDLE``, ``LAST`` of them, or ""
@@ -319,6 +322,11 @@ class _PanelHead(QFrame):
         column.addStretch(1)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(lambda pos: board.panel_menu(key, self.mapToGlobal(pos)))
+
+    def set_title(self, text: str) -> None:
+        self.title.set_name(text)
+        for button in (self.menu_button, self.plus, self.add, self.back):  # there are as many as panels
+            button.setAccessibleName(names_joined(button.toolTip() or button.text(), text))
 
     def need(self) -> int:
         """The height it needs at its width: its line, and what is under it (the buttons of its margin when they
@@ -802,6 +810,7 @@ class Board(Banner):
         self.area.setObjectName("scrollArea_panels_window_page")
         self.area.setWidgetResizable(True)
         self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.area.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # as those of its tiles
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.surface = _Surface(self)
         self.area.setWidget(self.surface)
@@ -837,6 +846,7 @@ class Board(Banner):
         """The panel whose control lent here holds ``widget`` (the keyboard in it): None out of them."""
         if not self.active or widget is None:
             return None
+        widget = opener(widget)
         for lent in self._lent.values():
             try:
                 if widget is lent.frame or lent.frame.isAncestorOf(widget):
@@ -1334,7 +1344,7 @@ class Board(Banner):
                 lent.control.updateGeometry()
             lent.natural = lent.frame.need()
         for key, head in self._heads.items():
-            head.title.set_name(self.window.title_of(key))
+            head.set_title(self.window.title_of(key))
         self._say_adds()
 
     def _say_adds(self) -> None:
@@ -1495,6 +1505,9 @@ class Board(Banner):
         finally:
             self._placing = False
         self._grip_all()
+        # Tab: the page as it is read, tile by tile
+        shown = [self._widget_of(name) for name in self.shown_cells]
+        chain(self.surface, [widget for widget in shown if widget is not None and _alive(widget)])
         if narrower and self.editing:  # moved only at twelve columns: the banner says it
             self._said_last = None
             self._said.start()

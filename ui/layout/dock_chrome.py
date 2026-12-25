@@ -81,6 +81,7 @@ class DockTitleButton(QAbstractButton):
         self.setObjectName(f"toolButton_dock_{kind}")
         self.setFixedSize(TITLE_BUTTON, TITLE_BUTTON)
         self.setToolTip(tooltip)
+        self.setAccessibleName(tooltip)  # it only has a drawing
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)  # a repaint on enter and leave

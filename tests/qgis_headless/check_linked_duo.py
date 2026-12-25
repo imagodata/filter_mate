@@ -207,9 +207,9 @@ def main():
 
     def listed(title):
         shown = control(title)
-        if hasattr(shown, "choices"):  # « done · 12 »
+        if hasattr(shown, "choices"):  # « done · 12 · Status »
             words = [shown.choices.button(str(index)).accessibleName() for index in range(len(shown.widget["values"]))]
-            return [f"{name} ({count})" for name, count in (word.split(" · ") for word in words)]
+            return [f"{name} ({count})" for name, count in (word.split(" · ")[:2] for word in words)]
         return [shown.values.item(index).text() for index in range(shown.values.count())]
 
     def bars(title):

@@ -9140,6 +9140,21 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Tıkla veya sürükle: haritada seç · Esc: temizle</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Oklar: çubuktan çubuğa geç · Boşluk: seç · Ctrl+boşluk: ekle veya kaldır</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Oklar: çubuktan çubuğa geç · Boşluk: seç · Shift+oklar: aralık seç</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>seçildi</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Seçim görüntülenemeyecek kadar büyük.</translation>

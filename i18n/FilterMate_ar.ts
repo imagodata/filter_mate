@@ -9140,6 +9140,21 @@ Turn the MCP server on?</source>
         <translation>نقر أو سحب: تحديد على الخريطة · Esc: مسح</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>الأسهم: الانتقال من شريط إلى آخر · مسافة: تحديد · Ctrl+مسافة: إضافة أو إزالة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>الأسهم: الانتقال من شريط إلى آخر · مسافة: تحديد · Shift+الأسهم: تحديد نطاق</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>مختار</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>التحديد كبير جدًا بحيث يتعذر عرضه.</translation>

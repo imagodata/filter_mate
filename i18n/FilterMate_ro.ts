@@ -9140,6 +9140,21 @@ Activați serverul MCP?</translation>
         <translation>Clic sau tragere: selectează pe hartă · Esc: șterge</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Săgeți: treci de la o bară la alta · Spațiu: selectează · Ctrl+spațiu: adaugă sau elimină</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Săgeți: treci de la o bară la alta · Spațiu: selectează · Shift+săgeți: selectează un interval</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>ales</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Selecția este prea mare pentru a fi afișată.</translation>

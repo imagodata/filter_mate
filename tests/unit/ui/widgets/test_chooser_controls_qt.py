@@ -725,6 +725,24 @@ def test_a_layer_too_large_is_searched_in_place_of_the_list(big):
     assert not control.modes.isHidden() and not control.shown_by.isHidden()
 
 
+def test_the_search_of_a_large_layer_is_reached_between_the_arrows_of_the_list(big):
+    """Made once the layer is read, after the order of Tab: it was the last stop of the window."""
+    window = QtWidgets.QWidget()
+    column = QtWidgets.QVBoxLayout(window)
+    control, after = build("pick", key="id"), QtWidgets.QLineEdit(window)
+    column.addWidget(control)
+    column.addWidget(after)
+    _module("ui.widgets.tab_chain").chain(window, [control, after])  # as its panel does
+    control.set_searched()
+    order, widget = [], control.previous
+    while widget is not after:
+        order.append(widget)
+        widget = widget.nextInFocusChain()
+    stops = (control.previous, control.picker.edit, control.picker.combo, control.next)
+    assert [stop for stop in order if stop in stops] == list(stops)
+    window.deleteLater()
+
+
 def test_a_feature_found_is_chosen_by_its_key_and_its_name(big):
     control = build("pick", key="id")
     control.set_searched()

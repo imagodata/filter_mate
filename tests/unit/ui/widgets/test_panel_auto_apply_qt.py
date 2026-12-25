@@ -7,6 +7,7 @@ from . import test_module_tab_qt as support
 from .test_module_tab_qt import _APP, PKG, controller_module, model
 
 # The fixtures of the panels (pytest finds them in this module's names).
+QtWidgets = support.QtWidgets
 real_qt, host, passes, layout_editor = support.real_qt, support.host, support.passes, support.layout_editor
 
 pytestmark = pytest.mark.unit
@@ -543,6 +544,66 @@ def test_the_field_typed_in_has_the_focus_back_after_the_pass(passes):
     assert passes.made and _APP.focusWidget() is not box  # its panel is disabled during the pass
     passes.made[0].finish(applied=APPLIED)
     assert _APP.focusWidget() is box
+
+
+def _shown(tab):
+    window = tab.window()
+    window.show()
+    window.activateWindow()
+    _APP.setActiveWindow(window)
+    _APP.processEvents()
+
+
+def test_the_field_ctrl_z_was_typed_in_has_the_focus_back_after_the_undo(passes, monkeypatch):
+    """Nothing had it any more: the next Ctrl+Z went to no panel, and Tab started from the top of the dock."""
+    ctrl, tab = automatic(passes, on=False)
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    box, held = tab.control("m1.w2").low, []
+
+    def undo(module_id, project=None):
+        held.append(_APP.focusWidget())
+        return runner.RunReport(applied={}, stages=None)
+    monkeypatch.setattr(runner, "undo", undo)
+    _shown(tab)
+    box.setFocus()
+    for time in (1, 2):
+        ctrl.run("m1", "undo")
+        assert held == [None] * time and _APP.focusWidget() is box
+    field = importlib.import_module(PKG + ".ui.widgets.check_field").CheckField(tab.control("m1.w2"), "field", "Types")
+    search = QtWidgets.QLineEdit()
+    field.set_content(search)
+    field.show()
+    field.showPopup()  # a window of its own, closed with its panel
+    assert _APP.focusWidget() is search
+    ctrl.run("m1", "undo")
+    assert held == [None] * 3 and _APP.focusWidget() is field
+
+
+def test_the_focus_given_back_does_not_take_the_bar_from_the_section_opened_since(passes):
+    ctrl, tab = automatic(passes, on=False)
+    box = tab.control("m1.w2").low
+    _shown(tab)
+    box.setFocus()
+    _APP.processEvents()
+    assert ctrl.active_id() == "m1"
+    ctrl.run("m1", "filter", confirmed=True)
+    ctrl.section_opened("filtering")  # a click on its title, which takes no focus
+    passes.made[0].finish(applied=APPLIED)
+    assert _APP.focusWidget() is box and ctrl.active_id() is None
+
+
+def test_a_button_clicked_is_not_framed_once_the_pass_it_starts_is_over(passes):
+    ctrl, tab = automatic(passes)
+    chain_module = importlib.import_module(PKG + ".ui.widgets.tab_chain")
+    button, reasons = chain_module.KeyedButton("All", tab.control("m1.w2")), support.QtCore.Qt.FocusReason
+    _shown(tab)
+    for reason, framed in ((reasons.MouseFocusReason, False), (reasons.TabFocusReason, True)):
+        tab.control("m1.w2").low.setFocus()
+        button.setFocus(reason)
+        ctrl.run("m1", "filter", confirmed=True)
+        assert _APP.focusWidget() is None
+        passes.made[-1].finish(applied=APPLIED)
+        assert _APP.focusWidget() is button and button._framed is framed
 
 
 def opened_applied(passes, monkeypatch, low=3):

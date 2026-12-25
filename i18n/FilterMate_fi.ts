@@ -9140,6 +9140,21 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Napsauta tai vedä: valitse kartalta · Esc: tyhjennä</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Nuolet: siirry palkista toiseen · Välilyönti: valitse · Ctrl+välilyönti: lisää tai poista</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Nuolet: siirry palkista toiseen · Välilyönti: valitse · Vaihto+nuolet: valitse väli</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>valittu</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Valinta on liian suuri näytettäväksi.</translation>

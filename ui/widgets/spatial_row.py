@@ -42,6 +42,7 @@ from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, QgsCheckableComboBoxLayer, apply_feature_picker_fetch_limit,
     clear_feature_picker_feature,
 )
+from .tab_chain import KeyedButton, chain, names_joined
 from .wheel_guard import guard_input_wheel
 
 try:
@@ -379,6 +380,7 @@ class SpatialRow(QWidget):
         super().__init__(parent)
         self.widget, self.applied = dict(row), dict(row)
         self.control = self.selection = None
+        self._title = ""  # that of the widget, for a screen reader (``name_fields``)
         self._slot = None
         self._loading, self._valid, self._stage, self._clone = False, True, None, None
         self._clone_source, self._unclonable = None, False
@@ -850,7 +852,7 @@ class SpatialRow(QWidget):
             # Each key: fieldChanged(str) alone comes only once the editing finishes (Return, focus out).
             self.control.fieldChanged[str, bool].connect(self._expression_typed)
         else:
-            self.selection = QPushButton(slot)
+            self.selection = KeyedButton(slot)
             self.selection.setObjectName("pushButton_spatial_selection")
             self.selection.setCheckable(True)
             self.selection.setStyleSheet("text-align: left;")
@@ -870,7 +872,27 @@ class SpatialRow(QWidget):
             layout.addWidget(self.control)
         self._column.insertWidget(0, slot)
         slot.setVisible(not self._reads)
+        self._name_control()
         guard_input_wheel(slot, lists=True)
+
+    def name_fields(self, name):
+        """Name its fields after the widget (``name``: its title), for a screen reader."""
+        self._title = name
+        self.targets.setAccessibleName(names_joined(
+            QCoreApplication.translate("FilterMateDockWidget", "Layers to filter"), name))
+        self._name_control()
+
+    def _name_control(self):
+        if self.selection is not None:
+            self.selection.setAccessibleName(names_joined(self.selection.text(), self._title))
+            for field in (self.control.filter_le, *self.control.list_widgets.values()):
+                field.setAccessibleName(self._title)
+            return
+        for field in (self.control, *self.control.findChildren(QComboBox)):
+            field.setAccessibleName(self._title)
+        if self.previous is not None:
+            self.previous.setAccessibleName(names_joined(_tr("Previous feature"), self._title))
+            self.next.setAccessibleName(names_joined(_tr("Next feature"), self._title))
 
     def _step_button(self, parent, name, step):
         """The button of the feature before (``step`` -1) or after (1) the one chosen; off at the end of the list."""
@@ -884,7 +906,6 @@ class SpatialRow(QWidget):
         if side > 0:
             button.setFixedSize(side, side)  # square, as high as the picker beside it
         button.setToolTip(self._step_tip(step, False))
-        button.setAccessibleName(_tr("Previous feature") if step < 0 else _tr("Next feature"))
         button.setEnabled(False)  # until the list is read (``_update_steps``)
         button.clicked.connect(lambda _checked=False: self.step(step))
         return button
@@ -965,6 +986,7 @@ class SpatialRow(QWidget):
         self.control.reset()  # a list is kept per layer: the clone of a stage, or the source again, starts afresh
         self.control.setLayer(layer, props)
         guard_input_wheel(self.control, lists=True)  # the list is a new one
+        chain(self.selection, [self.control])  # the last Tab stop of the window until then
 
     def _restore(self):
         was, self._loading = self._loading, True
@@ -977,6 +999,7 @@ class SpatialRow(QWidget):
     def _caption(self):
         labels = [str(item[0]) for item in self.control.checkedItems()]
         self.selection.setText(", ".join(labels[:4]) or str(len(self.widget.get("chosen", []))) + " ▾")
+        self._name_control()
 
     def _fit(self):
         """The height of the list from its rows: three to eight in view, no blank under a short list."""

@@ -9140,6 +9140,21 @@ Zapnout server MCP?</translation>
         <translation>Kliknutí nebo tažení: vybrat v mapě · Esc: vymazat</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Šipky: přechod mezi sloupci · Mezerník: vybrat · Ctrl+mezerník: přidat nebo odebrat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Šipky: přechod mezi sloupci · Mezerník: vybrat · Shift+šipky: vybrat rozsah</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>vybráno</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Výběr je příliš velký pro zobrazení.</translation>

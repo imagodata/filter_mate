@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from qgis.PyQt.QtCore import QPointF, QRect, QSize, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QPointF, QRect, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QPainter
 from qgis.PyQt.QtWidgets import QGroupBox, QWidget
 
@@ -16,6 +16,8 @@ try:
     from qgis.gui import QgsCollapsibleGroupBox
 except ImportError:
     QgsCollapsibleGroupBox = None
+
+from ..layout.mockup_layout import _collapse_button
 
 _NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
@@ -98,9 +100,27 @@ class RowCard(_NativeGroupBox):
         self._pressed_band = False
         self.layer_tag = LayerTag(self)
         self.layer_tag.hide()
+        # The group of QGIS takes the keyboard from its making: Tab stopped on it, where nothing shows. It goes to its
+        # arrow, that folds it, then to its fields. Not NoFocus: a group box then hands the keyboard « Go to » gives it
+        # to its first field, and the wheel with it.
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self._arrow = _collapse_button(self)
+        if self._arrow is not None:
+            self.collapsedStateChanged.connect(lambda _folded: self._say_arrow())
 
     def is_card(self) -> bool:
         return bool(self.property("fm_row_group"))
+
+    def say_name(self, name: str) -> None:
+        """What a screen reader says of the card, and of its arrow, which only has a drawing."""
+        self.setAccessibleName(name)
+        self._say_arrow()
+
+    def _say_arrow(self) -> None:
+        if self._arrow is not None:
+            words = "Unfold “{}”" if self.isCollapsed() else "Fold “{}”"  # as the menu of a tile (panels_board.py)
+            self._arrow.setAccessibleName(
+                QCoreApplication.translate("SectionPanels", words).format(self.accessibleName()))
 
     def say_layer(self, name: str, icon: str) -> None:
         """The layer named at the right of the band; "" for none."""

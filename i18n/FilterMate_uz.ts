@@ -9140,6 +9140,21 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Bosish yoki sudrash: xaritada tanlash · Esc: tozalash</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Strelkalar: ustundan ustunga o'tish · Bo'shliq: tanlash · Ctrl+bo'shliq: qo'shish yoki olib tashlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Strelkalar: ustundan ustunga o'tish · Bo'shliq: tanlash · Shift+strelkalar: oraliqni tanlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>tanlangan</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Tanlov ko'rsatish uchun juda katta.</translation>

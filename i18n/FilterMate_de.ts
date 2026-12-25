@@ -9140,6 +9140,21 @@ MCP-Server einschalten?</translation>
         <translation>Klicken oder ziehen: auf der Karte auswählen · Esc: leeren</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Pfeiltasten: von Balken zu Balken · Leertaste: auswählen · Strg+Leertaste: hinzufügen oder entfernen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Pfeiltasten: von Balken zu Balken · Leertaste: auswählen · Umschalt+Pfeiltasten: Bereich auswählen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>gewählt</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Die Auswahl ist zu groß, um sie anzuzeigen.</translation>

@@ -1067,6 +1067,7 @@ def _collapse_button(group: Any) -> Any:
 
 
 COLLAPSE_BUTTON_HEIGHT = BAND - 2  # inside the borders: arrow and title centred in the band
+COLLAPSE_BUTTON_WIDTH = 24  # of QGIS: 16 px, less than a target needs (WCAG 2.5.8); the title starts there at the least
 
 
 def fit_group(group: Any) -> None:
@@ -1088,7 +1089,7 @@ def fit_group(group: Any) -> None:
     for button in group.findChildren(QAbstractButton):
         if button.parentWidget() is group and (button.objectName() == 'collapseButton'
                                                or type(button).__name__ == 'QgsGroupBoxCollapseButton'):
-            button.setFixedHeight(COLLAPSE_BUTTON_HEIGHT)
+            button.setFixedSize(COLLAPSE_BUTTON_WIDTH, COLLAPSE_BUTTON_HEIGHT)
     if hasattr(group, 'collapsedStateChanged') and getattr(group, '_fm_band', None) is None:
         group._fm_band = _CollapsedBand(group)
     # A layout centres a widget in a taller cell: top-aligned, the gaps stay one GAP.

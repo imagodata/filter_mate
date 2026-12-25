@@ -9140,6 +9140,21 @@ Vklopiti strežnik MCP?</translation>
         <translation>Klik ali vlečenje: izberi na zemljevidu · Esc: počisti</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Puščice: premik med stolpci · Preslednica: izberi · Ctrl+preslednica: dodaj ali odstrani</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Puščice: premik med stolpci · Preslednica: izberi · Shift+puščice: izberi obseg</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>izbrano</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Izbor je prevelik za prikaz.</translation>

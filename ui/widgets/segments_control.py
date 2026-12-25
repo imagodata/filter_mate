@@ -27,6 +27,9 @@ class SegmentsControl(RowControl):
         self.choices.chosen.connect(self._clicked)
         self._show()
 
+    def name_fields(self, name: str) -> None:
+        self.choices.name_fields(name)
+
     def take_row(self, row: Dict[str, Any]) -> None:
         """Another choice, made elsewhere."""
         self.widget, self.applied = dict(row), dict(row)

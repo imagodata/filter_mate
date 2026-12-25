@@ -9140,6 +9140,21 @@ Hidupkan pelayan MCP?</translation>
         <translation>Klik atau seret: pilih pada peta · Esc: kosongkan</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Anak panah: pergi dari bar ke bar · Ruang: pilih · Ctrl+ruang: tambah atau alih keluar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Anak panah: pergi dari bar ke bar · Ruang: pilih · Shift+anak panah: pilih julat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>dipilih</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Pilihan terlalu besar untuk dipaparkan.</translation>
