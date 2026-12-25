@@ -962,7 +962,7 @@ l'archive validée, fusionnées au fur et à mesure.
   chaque tour. Coupée, une table de moins de 100 000 lignes dit le nombre que GDAL tient dans `gpkg_ogr_contents`.
   Un journal `-wal` vide ne compte plus comme un autre état du fichier : notre lecture en crée un. Contrôles ajoutés au banc `check_gpkg_feature_count`. Aucune chaîne nouvelle, aucune
   description d'outil changée.
-- **#PRNUM** (ce que les relectures de la #187 avaient laissé) : une couche GeoPackage filtrée dont la lecture dépasse
+- **#220** (ce que les relectures de la #187 avaient laissé) : une couche GeoPackage filtrée dont la lecture dépasse
   0,3 s mais aboutit retrouve son nombre après une écriture de son fichier par une autre couche ou un autre programme. Il
   disparaissait jusqu'au changement de son filtre. Elle est relue une minute après la lecture d'avant
   (`PanelCriteria._left`) ; ces relectures, que personne n'attend, se font une par une, la couche qui attend depuis le
@@ -1154,7 +1154,7 @@ Suites encore à faire :
   finit la requête comme faite (suggestions et dialogues prévus compris) ; une passe que l'utilisateur demande pendant
   l'attente la prolonge et entre dans le tour ; rien ne dit l'attente (l'état du chat reste celui de la réponse) ; un seul
   `_turn_open` pour tous les `TurnCheckpoint` (jamais deux à la fois aujourd'hui : `chat_busy`, `_mcp.busy`).
-- relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #PRNUM en fait quatre) et **laissés pour ces
+- relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #220 en fait quatre) et **laissés pour ces
   raisons** : un filtre `SELECT` / `WITH`, `UNION` ou `random()` ne dit pas de nombre dans le bandeau (comme dans les
   couches à filtrer : le compter comme QGIS le lit n'est pas sûr) ; un GeoPackage non local (`/vsizip/`, `/vsicurl/`)
   dit le compte de QGIS sans filtre, et rien avec ; en transaction, une table de 100 000 lignes ou plus ouvre son
@@ -1162,7 +1162,7 @@ Suites encore à faire :
   #185) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()` (un quart de seconde au plus, comme pour la
   #185) ; un comptage fait pendant `commitChanges` verrait les suppressions deux fois (aucun chemin trouvé : le bandeau
   passe par une minuterie).
-- relevés par la relecture de la #PRNUM, laissés : une couche dont seules les couches à filtrer savent finir le compte
+- relevés par la relecture de la #220, laissés : une couche dont seules les couches à filtrer savent finir le compte
   (0,3 s n'y suffit pas, une seconde si) perd encore son nombre après une écriture d'ailleurs, jusqu'au changement de son
   filtre : l'état de `ShownCounts` ne contient pas celui du fichier ; une lecture sans nombre (disque froid, fichier
   verrouillé) n'est pas refaite tant que le fichier ne change pas, alors qu'une table entière a un second essai (piste :
