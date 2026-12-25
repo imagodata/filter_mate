@@ -1,0 +1,62 @@
+# -*- coding: utf-8 -*-
+"""What is not ready to publish on the site is marked, counted, and kept away from search engines.
+
+stdlib only, no browser needed.
+"""
+import importlib.util
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WEBSITE = ROOT / "website"
+_spec = importlib.util.spec_from_file_location("site_release_check", ROOT / "scripts" / "site_release_check.py")
+check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check)
+
+
+def _page(name):
+    return (WEBSITE / name).read_text(encoding="utf-8")
+
+
+def test_the_check_counts_each_mark_and_only_marks(tmp_path):
+    (tmp_path / "a.html").write_text(
+        '<p data-draft>x</p><span data-provisional>1</span><span data-provisional>2</span>'
+        '<mark data-todo="">[y]</mark><p>data-draft said in a text</p><p class="data-todo-like">z</p>', encoding="utf-8")
+    (tmp_path / "b.html").write_text("<p>ready</p>", encoding="utf-8")
+    (tmp_path / "notes.md").write_text("<p data-draft>", encoding="utf-8")
+    assert check.pending(tmp_path) == [("a.html", "data-draft", 1), ("a.html", "data-provisional", 2),
+                                       ("a.html", "data-todo", 1)]
+
+
+def test_a_draft_page_is_kept_from_search_engines_and_from_the_sitemap():
+    sitemap = _page("sitemap.xml") if (WEBSITE / "sitemap.xml").exists() else ""
+    drafts = {page for page, mark, _ in check.pending() if mark == "data-draft"}
+    assert drafts, "this test holds the drafts while there are some; drop it with the last one"
+    for name in drafts:
+        source = _page(name)
+        assert '<meta name="robots" content="noindex">' in source, name
+        assert "/" + name + "<" not in sitemap, name
+        # A reader who lands on it is told, in the page itself.
+        assert re.search(r'class="draft-banner" data-draft>', source), name
+    # A blank to fill only ever sits in a draft.
+    assert {page for page, mark, _ in check.pending() if mark == "data-todo"} <= drafts
+
+
+def test_the_two_pricing_pages_say_the_same_offer():
+    french, english = _page("cloud.fr.html"), _page("cloud.html")
+    figures = lambda source: [re.sub(r"[^0-9]", "", value) for value in
+                              re.findall(r"<span data-provisional>([^<]+)</span>", source)]
+    assert figures(french) == figures(english) and len(figures(french)) >= 8
+    for source, thousand in ((french, "1 500"), (english, "1,500")):
+        assert f"{thousand} " in source and "500 unités d’usage IA par mois</li>\n                    <li>Jusqu’à 25" not in source
+        assert source.count('class="tier-price"') == 3
+        assert len(re.findall(r"<details><summary>", source)) == 8
+    assert "9 € <small>HT par mois</small>" in french and "29 € <small>HT par mois</small>" in french
+    assert "€9 <small>per month excl. VAT</small>" in english and "€29 <small>per month excl. VAT</small>" in english
+
+
+def test_every_local_link_of_the_new_pages_leads_to_a_page():
+    for name in ("cloud.html", "cloud.fr.html", "teams.html", "equipes.fr.html", "cgv.fr.html",
+                 "mentions-legales.fr.html", "confidentialite.fr.html"):
+        for target in re.findall(r'href="([^"#?:]+\.(?:html|png|ico|css))[#?"]', _page(name)):
+            assert (WEBSITE / target).exists(), (name, target)
