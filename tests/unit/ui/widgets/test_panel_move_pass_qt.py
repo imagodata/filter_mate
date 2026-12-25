@@ -259,6 +259,76 @@ def test_a_session_opened_before_the_passes_of_a_move_makes_them_wait_for_its_en
     assert [call[0] for call in applied.ran] == ["m1", other]
 
 
+@pytest.mark.parametrize("ended", ["finish", "abandon"])
+def test_a_session_that_goes_on_in_another_panel_keeps_the_pass_of_the_one_it_left(applied, ended):
+    """Left by #184: the session follows a row to another panel, and the pass of the one it left started at once;
+    Discard then put its widget back, and the layers kept the condition of the change taken back."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    assert editor.begin() and editor.move_row("filtering.buffer", "module_m1", 0) and editor.finish()
+    assert editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert editor.move_row("filtering.buffer", "module_" + other, 0)
+    assert editor.is_editing("module_" + other) and not editor.is_editing("module_m1")
+    assert list(ctrl._deferred) == ["m1"] and not ctrl._auto
+    ctrl._auto_apply()
+    assert not applied.ran
+    getattr(editor, ended)()
+    assert not ctrl._deferred and list(ctrl._auto) == (["m1"] if ended == "finish" else [])
+    assert _rows_of(state, "m1") == (["stat"] if ended == "finish" else ["stat", "range"])
+
+
+@pytest.mark.parametrize("ended", ["finish", "abandon"])
+@pytest.mark.parametrize("session", ["its panel showing it", "its own, which followed it", "then followed to another"])
+def test_a_widget_removed_where_another_panel_shows_it_asks_the_pass_at_the_end_of_the_session(applied, session, ended):
+    """The range of m1 shown in FILTERING, removed there: Discard gives it back. The pass of m1 started at once, as no
+    row left of m1 was edited, and Discard gave back a range whose condition was gone (review of the follow-ups of #184)."""
+    editor, ctrl, state = applied.editor, applied.ctrl, applied.state
+    assert editor.begin_panel("module_m1") and editor.move_row("m1.w2", "filtering", 0)  # the session follows it
+    if session != "its own, which followed it":
+        assert editor.finish() and editor.begin_panel("filtering")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    if session == "then followed to another":
+        assert editor.move_row("filtering.buffer", "module_" + applied.other, 0)
+    assert _rows_of(state, "m1") == ["stat"] and list(ctrl._deferred) == ["m1"] and not ctrl._auto
+    getattr(editor, ended)()
+    assert _rows_of(state, "m1") == (["stat"] if ended == "finish" else ["stat", "range"])
+    assert not ctrl._deferred and list(ctrl._auto) == (["m1"] if ended == "finish" else [])
+
+
+def test_a_widget_moved_out_of_a_panel_the_session_left_waits_with_it(applied):
+    """m1 owes a pass and the session went on in Other: a widget moved from m1 to Third asks both, m1 first. Third passed
+    at once, before m1, and lost the condition of the widget (review of the follow-ups of #184)."""
+    editor, ctrl, state, other = applied.editor, applied.ctrl, applied.state, applied.other
+    _two_ranges(applied)
+    third = ctrl.create("Third", allow_empty=True)
+    _apply_all(ctrl, state)
+    assert editor.begin() and editor.move_row("filtering.buffer", "module_m1", 0) and editor.finish()
+    assert editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w3")
+    assert editor.move_row("filtering.buffer", "module_" + other, 0)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(third), "m1.w2", 0)
+    ctrl._auto_apply()
+    assert not applied.ran and list(ctrl._deferred) == ["m1", third]
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", third]
+
+
+def test_the_panel_a_widget_went_to_waits_behind_the_one_it_left_when_a_session_asked_that_one_again(applied):
+    """A widget moved from m1 to Other, then a session of m1 opened within the pause of the pass removes another one: m1
+    waits for its end already, and Other behind it."""
+    editor, ctrl, other = applied.editor, applied.ctrl, applied.other
+    _two_ranges(applied)
+    ctrl.move_row(ctrl._generation, ctrl.tab("m1"), ctrl.tab(other), "m1.w2", 0)
+    assert list(ctrl._auto) == ["m1", other] and editor.begin_panel("module_m1")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w3")
+    ctrl._auto_apply()
+    assert not applied.ran and list(ctrl._deferred) == ["m1", other]
+    editor.finish()
+    ctrl._auto_apply()
+    assert [call[0] for call in applied.ran] == ["m1", other]
+
+
 def _value(ctrl, module_id, index, **changes):
     return dict(next(module for module in ctrl.modules() if module["id"] == module_id)["rows"][index], **changes)
 
@@ -780,6 +850,21 @@ def test_a_widget_whose_form_changes_its_condition_asks_the_pass_of_its_panel_at
     assert not ctrl._deferred and list(ctrl._auto) == (["m1"] if ended == "finish" else [])
     ctrl._auto_apply()
     assert formed.ran == ([("m1", "filter", True)] if ended == "finish" else [])
+
+
+@pytest.mark.parametrize("ended", ["finish", "abandon"])
+def test_the_form_of_a_widget_shown_in_another_panel_is_taken_back_with_the_session_of_that_panel(formed, ended):
+    """The range of m1 shown in FILTERING, whose session is open: Discard gives its settings back and asks nothing."""
+    editor, ctrl, state = formed.editor, formed.ctrl, formed.state
+    assert editor.begin() and editor.move_row("m1.w2", "filtering", 0) and editor.finish()
+    assert editor.begin_panel("filtering")
+    form = ctrl._inline.form("m1.w2")
+    form.layer.setCurrentIndex(form.layer.findData("Numbers"))
+    ctrl._inline.flush()
+    assert _range_of(state)["layer_id"] == "Numbers" and list(ctrl._deferred) == ["m1"]
+    getattr(editor, ended)()
+    assert _range_of(state)["layer_id"] == ("Numbers" if ended == "finish" else "Zones")
+    assert not ctrl._deferred and list(ctrl._auto) == (["m1"] if ended == "finish" else [])
 
 
 def test_a_widget_renamed_by_its_form_asks_no_pass(formed):

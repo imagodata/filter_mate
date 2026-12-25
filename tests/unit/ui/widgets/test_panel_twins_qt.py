@@ -413,11 +413,11 @@ def test_a_line_that_goes_while_the_panel_kept_is_edited_leaves_its_pass_to_the_
     directly(pair)
     ctrl.twins.merge("m1", "m2")
     settle()
-    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: True)  # « Edit layout » on the panel kept, meanwhile
+    monkeypatch.setattr(ctrl, "_in_session", lambda name: True)  # « Edit layout » on the panel kept, meanwhile
     lines.shown_line(ctrl.tab("m1")).dismiss()
     settle()
     assert "m1" not in ctrl._auto and "m1" in ctrl._deferred
-    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: False)  # Done
+    monkeypatch.setattr(ctrl, "_in_session", lambda name: False)  # Done
     ctrl._resume_auto()
     assert "m1" in ctrl._auto and "m1" not in ctrl._deferred
     ctrl._auto.clear()

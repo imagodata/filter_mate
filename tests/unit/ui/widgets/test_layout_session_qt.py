@@ -278,9 +278,9 @@ def test_discard_does_not_bring_back_the_place_of_a_widget_removed_meanwhile(lay
     assert editor.begin_panel("module_m1")
     assert editor.move_row("m1.w2", "filtering", 0)
     assert editor.finish() and editor.host_of("m1.w2") == "filtering"
-    assert editor.begin_panel("filtering")
+    assert editor.begin_panel("exporting")  # neither m1 nor FILTERING, which shows the widget: not of the session
     ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
-    assert editor.abandon() and not editor.editing  # the baseline names m1.w2 in FILTERING; its tab is not put back
+    assert editor.abandon() and not editor.editing  # the baseline named m1.w2 in FILTERING; its tab is not put back
     assert all("m1.w2" not in names for names in editor._state["rows"].values())
     tab = next(module for module in ctrl.modules() if module["id"] == "m1")
     row = kinds.get("stat").make(dict(id=model.new_row_id(tab), kind="stat", layer_id="L", layer_name="Layer",

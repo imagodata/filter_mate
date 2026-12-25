@@ -670,10 +670,9 @@ class ModulesController(QObject):
             if module is None and module_id in self._gone and session:
                 behind = True
                 continue  # deleted in the session, which its Undo may give back: those after it wait for its end
-            if module is not None and (behind or any(self._panel_editing(host) for host in {
-                    model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]})):
+            if module is not None and (behind or self._in_session(module_id)):
                 behind = True
-                continue  # still edited, or after one that is: at the end of its session
+                continue  # Discard may still give back something of it, or of one before it: at the end of the session
             del self._deferred[module_id]
             if (module is not None and module.get("applied_settings") != settings(module)
                     and any(item in present if isinstance(item, str)
@@ -707,6 +706,13 @@ class ModulesController(QObject):
     def _panel_editing(self, host):
         editor = getattr(self._dock, "_fm_layout_editor", None)
         return editor is not None and editor.is_editing(host) is True
+
+    def _in_session(self, module_id):
+        """Whether the Discard of the session open would give back something of the panel ``module_id``
+        (``LayoutEditor.gives_back``): the pass a change of it asks waits for the end of the session. Started before, the
+        layers held the change that Discard then took back, or no longer the condition of a widget it gave back."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        return editor is not None and editor.gives_back(module_id) is True
 
     def _remove(self, module_id):
         if not self._loading:
@@ -1649,11 +1655,12 @@ class ModulesController(QObject):
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
             if module_id in self._deferred:  # it waits for the end of a session behind a panel asked before it, or after
-                if owed:  # its split: its pass is then, whatever becomes of that split
+                if owed:  # its split: its pass is then, whatever becomes of that split; those asked after it too
                     self._deferred[module_id] = (*self._deferred[module_id], module_id)
+                    behind = True
                 continue
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
-            if (owed and behind) or any(self._panel_editing(host) for host in hosts):
+            if (owed and (behind or self._in_session(module_id))) or any(self._panel_editing(host) for host in hosts):
                 if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
                     self._deferred[module_id] = (*self._deferred.pop(module_id, ()), module_id)
                     behind = True
@@ -1726,8 +1733,8 @@ class ModulesController(QObject):
         value it had not applied (a choice whose pass a session dropped): its pass applies it too (left, see the plan
         of lot 6).
 
-        In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
-        order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
+        In a layout session whose Discard would give back something of either of them (``_in_session``) no pass starts:
+        both wait for its end, in this order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
         value changed in the session stays unapplied, as it would without the move (review of lot 6).
 
         ``hold``: asked by a call of the agent, the pass waits for the end of its turn (``release_turn``): started in the
@@ -1748,9 +1755,7 @@ class ModulesController(QObject):
             asked.append(name)
         if not asked:
             return
-        hosts = {model.section_key(name) for name in asked} | {
-            self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
-        if any(self._panel_editing(host) for host in hosts):
+        if any(self._in_session(name) for name in asked):
             # With what a split, a merge or a move of the session asked first, at its end, in this order
             # Once each: the form of a widget asks again after each pause in typing
             _queue(self._deferred, asked, lambda name: tuple(dict.fromkeys((*self._deferred.get(name, ()), name))))

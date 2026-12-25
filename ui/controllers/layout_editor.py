@@ -964,12 +964,20 @@ class LayoutEditor(QObject):
         if set(before) != set(after):
             return False
         changed = [key for key in after if after[key] != before[key]]
+        # What no widget shows goes with the last one of its duo that reads it (the zone of a raster,
+        # ``module_model.settled``): with a row of the session, it is the session's too.
+        touched = {key for key in changed if self._touches(before[key], after[key])}
         live = {}
         for key in changed:
             module_live = not self.is_editing(model_section_key(key))
+            zones = set()
+            if touched & {key, module_model.mate(self._last_modules, key)}:
+                kept = {row["id"] for row in after[key].get("rows", ())}
+                zones = {row["id"] for row in before[key].get("rows", ())
+                         if row["id"] not in kept and kinds.hidden(row.get("kind"))}
 
-            def row_live(row_id, key=key):
-                return not self.is_editing(self._shown_in(row_id, key))
+            def row_live(row_id, key=key, zones=zones):
+                return row_id not in zones and not self.is_editing(self._shown_in(row_id, key))
             partial = self._carried(before[key], before[key], after[key], row_live, module_live)
             if partial != before[key]:
                 live[key] = (row_live, module_live)
@@ -995,6 +1003,12 @@ class LayoutEditor(QObject):
                               else before[key] for key in before]
         return True
 
+    def _touches(self, before, now):
+        """Whether a row of a panel, shown in one the session edits, was changed or removed from ``before`` to ``now``."""
+        new = {row["id"]: row for row in now.get("rows", ())}
+        return any(row != new.get(row["id"]) and self.is_editing(self._shown_in(row["id"], now["id"]))
+                   for row in before.get("rows", ()))
+
     @staticmethod
     def _carried(module, before, now, row_live, module_live, keep_link=False):
         """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``.
@@ -1010,6 +1024,9 @@ class LayoutEditor(QObject):
                     out[key] = copy.deepcopy(now[key])
                 else:
                     out.pop(key, None)
+        if before.get("applied") != now.get("applied"):
+            # What its charts applied is a stamp too: a panel filters while it lends one of them to a panel edited
+            out = module_model.with_applied_picks(out, now.get("rows", ()))
         old = {row["id"]: row for row in before.get("rows", ())}
         new = {row["id"]: row for row in now.get("rows", ())}
         rows = []
@@ -1503,6 +1520,17 @@ class LayoutEditor(QObject):
         return self.editing and (self.editing_host is None or self.editing_host == host or host in self._duo
                                  or host in self._window)
 
+    def gives_back(self, module_id):
+        """Whether Discard would put back something of the panel ``module_id``: the panel itself, edited now or earlier
+        in the session, which followed a row moved to another panel (``_follow_editing``); a row it lends, or lent when
+        the session began, to a panel of the session, even removed since."""
+        if not self.editing:
+            return False
+        if self.editing_host is None or model_section_key(module_id) in self._edited_hosts:
+            return True
+        return any(name.split(".", 1)[0] == module_id
+                   for name in self._lent_rows(self._baseline["layout"], self._state))
+
     def edits_rows(self, host):
         """Whether the rows of ``host`` show what edits them (their tools, their settings, a plain row each): in its
         session, but not in that of the page of the panels window, whose tiles keep showing the widgets."""
@@ -1679,21 +1707,24 @@ class LayoutEditor(QObject):
         for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
             if snapshot is not None:
                 saved = {module["id"]: module for module in snapshot["modules"]}
+                lent = self._lent_rows(snapshot["layout"], self._state)
+                taken = [copy.deepcopy(saved[module["id"]]) if module["id"] in kept and module["id"] in saved
+                         else self._lent_back(module, saved.get(module["id"]), lent) for module in current]
+                held = rows_now | {row["id"] for module in taken for row in module.get("rows", ())}
                 # A snapshot is how _without_gone_rows knows what was removed since: once it takes the tabs of
                 # today, the place of what the live panels removed meanwhile has to go with them, or it comes
                 # back with Undo or Discard for the next widget that takes the identifier. A tab of the
                 # session keeps its own: Discard brings its rows back, and their place with them.
                 replaced = [module for module in snapshot["modules"]
                             if module["id"] not in kept or module["id"] not in tabs_now]
-                gone = {row["id"] for module in replaced for row in module.get("rows", ())} - rows_now
+                gone = {row["id"] for module in replaced for row in module.get("rows", ())} - held
                 rows = snapshot["layout"]["rows"]
                 for module in replaced:
                     if module["id"] not in tabs_now:
                         rows.pop("module_" + module["id"], None)
                 for names in rows.values():
                     names[:] = [name for name in names if name not in gone]
-                snapshot["modules"] = [copy.deepcopy(saved[module["id"]] if module["id"] in kept
-                                                     and module["id"] in saved else module) for module in current]
+                snapshot["modules"] = taken
         self._last_modules = current
         # A step that only held what another panel did puts nothing back now: Undo would do nothing, once
         # per value changed elsewhere.
@@ -2410,8 +2441,9 @@ class LayoutEditor(QObject):
                     targets = {host[7:] for host in self._edited_hosts if host.startswith("module_")}
                     current = modules.modules()
                     saved = {module["id"]: module for module in restored}
-                    restored = [saved[module["id"]] if module["id"] in targets and module["id"] in saved else module
-                                for module in current]
+                    lent = self._lent_rows(snapshot["layout"], self._state)
+                    restored = [saved[module["id"]] if module["id"] in targets and module["id"] in saved
+                                else self._lent_back(module, saved.get(module["id"]), lent) for module in current]
                 try:
                     modules.save(restored)
                 except Exception as exc:  # the tabs stay as they are; the placement still goes back
@@ -2445,6 +2477,7 @@ class LayoutEditor(QObject):
         now = self._snapshot()
         return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
                 or self._session_modules(now, but) != self._session_modules(self._baseline, but)
+                or self._session_lent(now, but) != self._session_lent(self._baseline, but)
                 or now.get("page") != self._baseline.get("page"))  # the page of the panels window, in its session
 
     def _layout_effect(self, layout):
@@ -2480,6 +2513,45 @@ class LayoutEditor(QObject):
             return snapshot["modules"]
         targets = {host[7:] for host in self._edited_hosts if host.startswith("module_") and host != but}
         return [module for module in snapshot["modules"] if module["id"] in targets]
+
+    def _session_lent(self, snapshot, but=""):
+        """The rows other panels lend to those of the session, by id, as ``snapshot`` holds them: Discard puts them
+        back."""
+        if self.editing_host is None:
+            return {}
+        lent = self._lent_rows(self._baseline["layout"], self._state, but=but)
+        return {row["id"]: row for module in snapshot["modules"]
+                if model_section_key(module["id"]) not in self._edited_hosts
+                for row in module.get("rows", ()) if row["id"] in lent}
+
+    def _lent_rows(self, *layouts, but=""):
+        """The rows shown in the panels of the session by any of ``layouts``, with those another panel lends them.
+        ``but``: a panel of the session left out."""
+        return {name for layout in layouts for host in self._edited_hosts if host != but
+                for name in layout["rows"].get(host, ())}
+
+    @staticmethod
+    def _lent_back(now, saved, lent):
+        """The panel ``now``, that the session does not edit, with its rows ``lent`` to a panel it edits as a snapshot
+        holds them (``saved``, None when it had no such panel): the form or the menu of a row changes or removes it
+        where it is shown, whatever panel it belongs to. The rest of the panel is live (``_carry_live_changes``), but
+        what no widget shows and went with one of them."""
+        out = copy.deepcopy(now)
+        if saved is None:
+            return out
+        present = {row["id"] for row in now.get("rows", ())}
+        held = {row["id"]: row for row in saved.get("rows", ())
+                if row["id"] in lent or (row["id"] not in present and kinds.hidden(row.get("kind")))}
+        rows = [copy.deepcopy(held.get(row["id"], row)) for row in now.get("rows", ())
+                if row["id"] not in lent or row["id"] in held]
+        before = set()
+        for row in saved.get("rows", ()):
+            if row["id"] in held and row["id"] not in present:  # removed in the session: after those it followed
+                rows.insert(1 + max((index for index, other in enumerate(rows) if other["id"] in before), default=-1),
+                            copy.deepcopy(row))
+            before.add(row["id"])
+        out["rows"] = rows
+        return out
 
     def abandon(self, confirm=False):
         """Discard: put back what the session began with and end it; False only when it stays open.
@@ -2736,18 +2808,20 @@ class LayoutEditor(QObject):
         if self.editing_host is None or self.editing_host == host or self._duo or self._window:
             return
         if host not in self._edited_hosts:
-            self._edited_hosts.add(host)
-            # Other panels were live until the drop: keep their intervening value changes on Discard.
+            # Other panels were live until the drop: keep their intervening value changes on Discard, but for the
+            # rows they lent to a panel already edited.
             if host.startswith("module_"):
                 current = next((module for module in self._modules_data() if module["id"] == host[7:]), None)
                 if current is not None:
                     for snapshot in [self._baseline] + self.history.undo_stack + self.history.redo_stack:
                         if snapshot is not None:
-                            saved = [copy.deepcopy(current) if module["id"] == current["id"] else module
-                                     for module in snapshot["modules"]]
+                            lent = self._lent_rows(snapshot["layout"], self._state)
+                            saved = [self._lent_back(current, module, lent) if module["id"] == current["id"]
+                                     else module for module in snapshot["modules"]]
                             if not any(module["id"] == current["id"] for module in saved):
                                 saved.append(copy.deepcopy(current))
                             snapshot["modules"] = saved
+            self._edited_hosts.add(host)
         self.editing_host = host
         self._set_editing(True)
         # The panel left is no longer edited: the editor of one of its widgets goes, as at the end of a session.
@@ -2959,7 +3033,7 @@ class LayoutEditor(QObject):
 
     def _edited_row(self, row_id):
         """The row of a custom panel ``row_id`` is, as the project holds it, while it is edited; None otherwise. Not
-        the row another panel lends to one edited: Undo and Discard put back the panels of the session only."""
+        the row another panel lends to one edited: its settings change there, not its type nor its height."""
         row = self.rows.get(row_id)
         modules = getattr(self.dock, "_fm_modules", None)
         if row is None or modules is None or not row.owner.startswith("module_") or not self.is_editing(

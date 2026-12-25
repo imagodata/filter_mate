@@ -451,9 +451,7 @@ class PanelTwins(QObject):
                 queued = False
                 for module in waiting:
                     module_id = module["id"]
-                    hosts = {model.section_key(module_id)} | {
-                        panels._widget_host(module_id, row["id"]) for row in module["rows"]}
-                    if any(panels._panel_editing(host) for host in hosts):
+                    if panels._in_session(module_id):
                         # With what a move or a split of the session asked first, in its place
                         panels._deferred[module_id] = (*panels._deferred.get(module_id, ()), module_id)
                         continue

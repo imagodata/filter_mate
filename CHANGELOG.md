@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Undo, Redo and Discard of the editing of a panel also put back a widget another panel shows there: its settings
+  changed, or the widget removed, with the zone drawn for it. Undo did nothing and Discard kept the change.
+- A panel that filters directly waits for the end of the editing when one of its widgets is removed from the panel
+  that shows it, and when the editing goes on in another panel after a widget moved there. Its filter started at once,
+  and after Discard the layers no longer matched the panel.
 - A limit on what is read at once no longer trusts what PostgreSQL guesses of a table or a view opened with estimated
   metadata: a view told to hold 125 features could have its 168 099 read in the window of QGIS, which froze. Graduated
   classes, a source the agent reads, « Write the choice to a new layer », the features « Select » shows for an
