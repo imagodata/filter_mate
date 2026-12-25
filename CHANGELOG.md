@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT: a value chosen in a panel, or a distance set in its band, just before the agent changes the panels is kept. It was
+  lost at once when the agent renamed that widget or set « Filter directly », and the undo of the request took it back in
+  the other cases. With « Filter directly », that undo still takes back the filter the value made during the request: the
+  panel then says there are changes to apply.
 - « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
   favorites with their usage, the place of the handle between two panels, and what is set from then on is its own. FilterMate stayed with the first file until the
   project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,

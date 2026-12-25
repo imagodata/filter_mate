@@ -32,9 +32,16 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "NOT_ABOVE"),  # filled by create_widget, with why its new panel is alone
     ("adapters/agent/modules_tools.py", "OWN_FILTER"),  # filled by run, with the panel of the answer
     ("adapters/agent/modules_tools.py", "OWN_FILTER_KEPT"),
+    ("adapters/agent/modules_tools.py", "UNDER_AGAIN"),
+    ("adapters/agent/modules_tools.py", "HIDDEN_ROW"),  # the refusals of set_widget
+    ("adapters/agent/modules_tools.py", "SET_WHOLE"),
     ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
     ("core/modules/band_words.py", "ALSO"),
+    ("core/modules/band_words.py", "FILTERED_BY"),
+    ("infrastructure/wording.py", "PATTERN"),  # filled by labelled, when no translation can be
+    ("infrastructure/invalid_features_note.py", "MESSAGE"),  # filled by message, one or the other
+    ("infrastructure/invalid_features_note.py", "words"),
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.
@@ -95,6 +102,9 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
         # docstrings, f-string parts, dict keys/values (lookup tables)
         if isinstance(parent, (ast.Expr, ast.JoinedStr, ast.Dict)):
             continue
+        # « "{label}" not in pattern »: a name looked for in a sentence, nothing to fill
+        if isinstance(parent, ast.Compare):
+            continue
         if isinstance(parent, ast.Attribute) and parent.attr == "format":
             continue
         # logging calls use %-style or are diagnostics
@@ -104,6 +114,9 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
                 "debug", "info", "warning", "error", "critical", "log", "exception",
                 "log_debug", "log_info", "log_warning", "log_error", "translate", "tr",
             }:
+                continue
+            # a table of sentences, each translated there: a lookup table, as above
+            if isinstance(func, ast.Name) and func.id == "_tr" and isinstance(getattr(parent, "_parent", None), ast.Dict):
                 continue
             # the sentences of the band, translated one by one and filled by core/modules/band_words.py
             if isinstance(func, ast.Name) and func.id == "_tr" and path.replace(os.sep, "/").endswith(TRANSLATED_TABLE):

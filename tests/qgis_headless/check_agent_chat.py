@@ -2057,6 +2057,7 @@ def check_chat(provider, layer, authcfg, work):
     check_card_in_view(chat, provider, settings, ask, layer)
     check_widgets(chat, provider, settings, ask, layer)
     check_undo_leftovers(chat, provider, settings, ask, layer)
+    check_modules(chat, provider, settings, ask, layer)
     check_propose_panels(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
@@ -2629,12 +2630,55 @@ def check_modules(chat, provider, settings, ask, layer):
         check("modules agent: tab removed", not store.read_modules())
         chat._on_undo()
         check("modules agent: removal undone", store.read_modules() == tabs)
+        _check_choice_waiting(host._fm_modules, provider, ask, chat, tabs)
         check("modules agent: context has tab descriptions", "Custom tabs of the project" in chat._project_context(True))
     finally:
         store.write_modules([])
         store.set_direct(False)
         host._fm_modules = old_controller
         QgsProject.instance().removeMapLayer(target.id())
+
+
+def _check_choice_waiting(controller, provider, ask, chat, tabs):
+    """A value the user just chose waits for its pause when the agent changes that widget (through the real
+    ``ModulesController.save_widget``, which writes it too): the undo of the turn takes back the change of the agent,
+    not that choice (review of #171)."""
+    import types
+    from filter_mate.adapters.agent import turn_checkpoint
+    from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import model
+    from filter_mate.ui.controllers.modules_controller import ModulesController
+    waiting = [200]
+
+    def flush():
+        if waiting:
+            row = dict(model.find_row(store.read_modules(), "m1.w1")[1], low=waiting.pop())
+            store.write_modules(model.replaced_row(store.read_modules(), row))
+
+    vars(controller).update(
+        settle_choices=flush, _flush_tabs=flush, modules=store.read_modules, _project=QgsProject.instance(),
+        _inline=types.SimpleNamespace(form=lambda row_id: None),
+        _margin=types.SimpleNamespace(near_soon=lambda *given, **said: None),
+        ask_after_save=lambda before, module_id, hold=False: None)
+    for name in ("_stands_for", "_prepared_widget", "save_widget"):
+        setattr(controller, name, getattr(ModulesController, name).__get__(controller))
+    panels, turn_checkpoint._panels = turn_checkpoint._panels, lambda: controller
+    try:
+        before = tabs[0]["rows"][0]
+        provider.reset((200, {}, tool_turn("set_widget", {"widget_id": "m1.w1", "kind": "range", "layer": "communes",
+                                                          "field": "pop", "title": "People"})),
+                       (200, {}, text_turn("ok")))
+        ask("Appelle ce curseur People.")
+        row = model.find_row(store.read_modules(), "m1.w1")[1]
+        check("modules agent: a widget changed keeps the value chosen just before", not waiting
+              and (row["title"], row["low"]) == ("People", 200) and before["low"] != 200, row)
+        chat._on_undo()
+        row = model.find_row(store.read_modules(), "m1.w1")[1]
+        check("modules agent: the turn undone leaves the user the value chosen just before it",
+              (row["title"], row["low"]) == (before["title"], 200), row)
+        store.write_modules(tabs)
+    finally:
+        turn_checkpoint._panels = panels
 
 
 def _zoned_layer(name, zone_values):

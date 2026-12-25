@@ -334,11 +334,16 @@ class ModulesController(QObject):
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
         (``panel_duos.DuoActions``); ``run`` is one panel alone."""
+        self._flush_bands()  # the distance just set in the band is in this pass
+        return self._duos.act(module_id, command)
+
+    def _flush_bands(self):
+        """What was just set in the band (a distance, a relation, once its arrows are let go), or in that of a block of
+        the panels window, written now in the spatial filter of its panel."""
         band = getattr(self._view, "band", None)
         if band is not None and hasattr(band, "flush"):
-            band.flush()  # the distance just set in the band is in this pass
-        self._tell_window("flush_bands")  # and that set in the band of a block of the panels window
-        return self._duos.act(module_id, command)
+            band.flush()
+        self._tell_window("flush_bands")
 
     def acting(self, module_id):
         """The panels a button of the bar acts on for ``module_id``: itself and the one it opens with, unless one of
@@ -1773,6 +1778,15 @@ class ModulesController(QObject):
         last = max((order.index(name) for name in names if name in self._auto), default=-1)
         self._turn_held.difference_update(names, order[:last + 1])
 
+    def settle_choices(self):
+        """The choices of the user whose pause is not over, written now, as their timers would in an instant: a turn of
+        the agent photographs the panels (``TurnCheckpoint.begin``), and what it does not find there is taken for its
+        own. A value typed without Enter, a handle of a histogram still held are no choice yet, and the call may well
+        be refused: they are left alone."""
+        self._flush_bands()
+        for tab in list(self._tabs.values()):
+            tab.settle()
+
     def begin_turn(self):
         """A turn of the agent opens (``TurnCheckpoint.begin``): the passes its calls ask (``hold``) wait for its end.
         Out of one (a script, a bench that runs the tools alone), they start at once: nothing would let them go."""
@@ -2281,7 +2295,10 @@ class ModulesController(QObject):
         refusal = self._direct_refusal()
         if refusal:
             raise model.ModuleError(refusal)
-        self._flush_tabs()
+        if not hold:
+            # Asked by the agent, what waits was written when its call began (``settle_choices``). A value being typed
+            # stays typed: written here, the panels the tool read before and saves after took it back at once.
+            self._flush_tabs()
         names, was = self.direct()
         if not store.set_direct(bool(on)):
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))

@@ -99,6 +99,7 @@ def checkpoint_module(monkeypatch, packages):
     _module(monkeypatch, ".adapters.qgis.coverage_layers.snapshots",
             take_snapshot=lambda layer, kind: filter_state.LayerSnapshot(layer.id(), kind.value, subset=layer.subset))
     _module(monkeypatch, ".adapters.agent.turn_effects", EffectsRecorder=Effects, apply_effects=MagicMock(),
+            MODULE_TOOLS=("set_widget", "create_widget", "set_module"),
             # as adapters/agent/turn_effects.takes_away (the module itself needs QGIS)
             takes_away=lambda effect, undo: effect[0] in ("added", "removed") and (effect[0] == "removed") != undo)
     holder = types.SimpleNamespace(project=None)
@@ -620,6 +621,43 @@ def test_each_change_of_a_turn_holds_the_passes_it_asks(settling):
     assert panels.opened == 1
     checkpoint.begin(types.SimpleNamespace(name="set_widget", arguments={}))
     assert panels.opened == 2
+
+
+def test_a_choice_that_waits_is_written_before_the_panels_are_photographed(monkeypatch, checkpoint_module, settling):
+    """Written after (by its timer, or by set_widget while it runs), the photo did not hold it, and the Undo of the turn
+    took the choice of the user back with the change of the agent (review of #171). Written before the step under way
+    ends too: in neither of two steps, « undo back to here » left the panel, taken for changed by the user."""
+    done = []
+
+    class Photo(Effects):
+        def before_call(self, call, step=0):
+            done.append("photo of the turn" if self._turn else "photo of the step")
+
+        def finish(self):
+            done.append("end of the step")
+            return ()
+
+    monkeypatch.setattr(checkpoint_module, "EffectsRecorder", Photo)
+    settling[1].settle_choices = lambda: done.append("written")
+    checkpoint = checkpoint_module.TurnCheckpoint()
+    for name in checkpoint_module.MODULE_TOOLS:
+        checkpoint.begin(types.SimpleNamespace(name=name, arguments={}))
+        assert done == ["written", *([] if name == checkpoint_module.MODULE_TOOLS[0] else ["end of the step"]),
+                        "photo of the turn", "photo of the step"], name
+        done.clear()
+    checkpoint.begin(types.SimpleNamespace(name="apply_filter", arguments={}))
+    checkpoint.begin()
+    assert "written" not in done  # these change no panel
+
+
+def test_a_choice_that_cannot_be_written_keeps_no_change_from_being_made(settling):
+    checkpoint, panels = settling
+
+    def gone():
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    panels.settle_choices = gone
+    checkpoint.begin(types.SimpleNamespace(name="set_widget", arguments={}))
+    assert panels.opened == 2  # begun all the same
 
 
 def test_the_end_of_a_turn_starts_its_passes_and_waits_for_them(settling):
