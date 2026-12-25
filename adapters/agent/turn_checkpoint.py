@@ -107,6 +107,9 @@ class TurnCheckpoint:
         self.recorded: Optional[Tuple[int, Dict[int, Optional[int]]]] = None
         # What looks whether the passes ``settle`` started are over (kept: a QTimer without parent).
         self._settle_timer = None
+        # The panels and the layers when they started: ``(panels, {layer id: its state})``, None without a pass
+        # (``turn_passes``: which step of the turn each belongs to).
+        self._passes_from: Optional[Tuple[str, Dict[str, LayerSnapshot]]] = None
 
     @staticmethod
     def _snapshot(layer, kind):
@@ -147,7 +150,7 @@ class TurnCheckpoint:
         now = time.time()
         if not self._open or not self._started:
             self._started = now
-        self._open = True
+        self._open, self._passes_from = True, None
         states: Dict[str, LayerSnapshot] = {}
         for layer in QgsProject.instance().mapLayers().values():
             kind = layer_kind(layer)
@@ -266,6 +269,7 @@ class TurnCheckpoint:
         if not (self._open and _release_passes()):
             done()
             return
+        self._before_passes()
         from qgis.PyQt.QtCore import QTimer
         deadline = time.monotonic() + SETTLE_LIMIT
         timer = QTimer()
@@ -291,6 +295,38 @@ class TurnCheckpoint:
         self._settle_timer = timer
         timer.start()
 
+    def _before_passes(self) -> None:
+        """The passes of the turn start at the next turn of the event loop: the panels and the layers are noted as they
+        are. A turn of one step needs none of it: its passes are its own."""
+        if len(self._steps) < 2:
+            return
+        try:
+            from ...core.modules.model import dumps
+            from ..modules.store import read_modules
+            project, states = QgsProject.instance(), {}
+            for layer_id, (_before, kind) in self._before.items():
+                layer = project.mapLayer(layer_id)
+                snapshot = self._snapshot(layer, kind) if layer is not None else None
+                if snapshot is not None:
+                    states[layer_id] = snapshot
+            self._passes_from = (dumps(read_modules(project)), states)
+        except Exception:  # noqa: BLE001 - they count for the last step, as before
+            logger.debug("Agent undo: the panels before the passes of the turn not noted", exc_info=True)
+
+    def _place_passes(self, final: Dict[str, LayerSnapshot]) -> None:
+        """The passes of the turn go with the steps that asked them (``turn_passes.in_their_steps``)."""
+        noted, self._passes_from = self._passes_from, None
+        if noted is None or len(self._step_effects) != len(self._steps):
+            return
+        try:
+            from ...core.modules.model import dumps
+            from ..modules.store import read_modules
+            from .turn_passes import in_their_steps
+            self._steps, self._step_effects = in_their_steps(
+                self._steps, self._step_effects, noted[0], dumps(read_modules(QgsProject.instance())), noted[1], final)
+        except Exception:  # noqa: BLE001 - they count for the last step, as before; the turn is undone whole all the same
+            logger.warning("Agent undo: the passes of the turn stay with its last step", exc_info=True)
+
     def discard(self) -> None:
         """Forget the turn under way without recording it: its project is closing.
 
@@ -304,6 +340,7 @@ class TurnCheckpoint:
         self._effects = EffectsRecorder()
         self._step_effects, self._step_recorder = [], None
         self._started, self._step_times, self._calls = 0.0, [], []
+        self._passes_from = None
         self.recorded = None
         _release_passes(start=False)  # their project is going: they go with it
         try:
@@ -335,6 +372,7 @@ class TurnCheckpoint:
             if after is not None and not after.same_state(before):
                 changes.append((before, after))
                 names.append(layer.name())
+        self._place_passes(final)
         effects = self._effects.finish()
         calls: List[int] = []
         steps, step_effects = self._step_record(final, calls, frozenset(

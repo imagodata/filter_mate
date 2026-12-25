@@ -1239,6 +1239,19 @@ def s_agent_turn_passes():
         now = stored(panel_id)
         check(f'turn, {said}: its Redo takes them away again', not left and subsets(mro, bat) == {mro: '', bat: ''}
               and now['rows'] == after['rows'] and now['applied'] == after['applied'], (left, subsets(mro, bat), now))
+        # Back to before its second step (the count): the first one stays, and what its pass did
+        _names, left = checkpoint.undo_to_step(1)
+        yield settled(1.5, over)
+        now = stored(panel_id)
+        check(f'turn, {said}: back to before the next step, the filter of the widget does not come back alone', not left
+              and subsets(mro, bat) == {mro: '', bat: ''} and len(now['rows']) == len(after['rows']) - 1
+              and now['applied'] == after['applied'] and now['applied_settings'] == after['applied_settings'],
+              (left, subsets(mro, bat), now, after))
+        _names, left = checkpoint.undo()
+        yield settled(1.5, over)
+        now = stored(panel_id)
+        check(f'turn, {said}: and forward again', not left and subsets(mro, bat) == {mro: '', bat: ''}
+              and now['rows'] == after['rows'] and now['applied'] == after['applied'], (left, subsets(mro, bat), now))
         checkpoint.undo()
         yield settled(1.5, over)
     if not was:

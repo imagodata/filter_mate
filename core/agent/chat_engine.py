@@ -116,6 +116,7 @@ class ChatListener(Protocol):
 
     # Optional: ``confirm_many(calls) -> bool``, one question for several calls of a turn, all or none.
     # Optional: ``on_retry(seconds, error)``, the provider failed for a moment: the turn is asked again after this wait.
+    # Optional: ``on_settling()``, the answer is in and the request waits for what its turn owes (``Checkpoint.settle``).
 
     def on_finished(self, outcome: ChatOutcome) -> None:
         """The request is over."""
@@ -628,6 +629,8 @@ class ChatEngine:
         except Exception:
             logger.exception("Agent: what the turn owes was not waited for")
             close()
+        if self._settling is close and callable(getattr(type(self._listener), "on_settling", None)):
+            self._notify(self._listener.on_settling)
 
     def _close(self, outcome: ChatOutcome, pending: Tuple[str, ...]) -> None:
         self._busy = False

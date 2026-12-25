@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT with « Filter directly »: going back to before one step of a request no longer gives a layer the filter of a
+  widget an earlier step had removed, with no panel left to take it away. Each filter the panels applied goes with the
+  step that asked it. The history panel goes back, and compares, the same way.
+- AGENT says « Filter directly… » while the panels filter after its answer, instead of « Thinking… ».
 - The count of a large filtered GeoPackage layer is right where GDAL is 3.10 or 3.11 before 3.11.4 (Debian 13 for
   instance): about one time in a hundred it was wrong, and more rarely QGIS closed on its own. This GDAL makes mistakes
   when it reads many features at a time; they are read one by one there, which takes longer.
