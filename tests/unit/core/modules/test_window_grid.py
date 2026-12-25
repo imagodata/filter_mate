@@ -60,18 +60,33 @@ def test_the_tiles_of_a_row_fill_the_page_whatever_its_width(width):
     rects = [grid.rect_of((column, 0, 1, 1), width) for column in range(grid.COLUMNS)]
     assert rects[0][0] == 0
     assert rects[-1][0] + rects[-1][2] == width
-    assert all(after[0] - (before[0] + before[2]) in (grid.GAP, grid.GAP + 1) for before, after in zip(rects, rects[1:]))
+    assert all(after[0] - (before[0] + before[2]) == grid.GAP for before, after in zip(rects, rects[1:]))
 
 
 @pytest.mark.parametrize("columns", (grid.COLUMNS, grid.HALF))
-def test_a_tile_is_as_wide_in_every_column(columns):
+def test_what_a_tile_holds_is_as_wide_in_every_column(columns):
     """Review of 25/12/2026: a pixel more in one column than in another, a text goes to a second line, the tile needs a
     row more, that row sends it to the other column, where it needs one less, without end."""
     for width in range(700, 2100):
         for wide in range(1, columns + 1):
-            rects = [grid.rect_of((x, 0, wide, 2), width, columns) for x in range(columns - wide + 1)]
-            assert len({rect[2] for rect in rects}) == 1, (width, wide)
+            cells = [(x, 0, wide, 2) for x in range(columns - wide + 1)]
+            rects = [grid.rect_of(cell, width, columns) for cell in cells]
+            spares = [grid.spare_of(cell, width, columns) for cell in cells]
+            assert set(spares) <= {0, 1}
+            assert len({rect[2] - spare for rect, spare in zip(rects, spares)}) == 1, (width, wide)
             assert rects[0][0] == 0 and rects[-1][0] + rects[-1][2] == width
+
+
+@pytest.mark.parametrize("columns", (grid.COLUMNS, grid.HALF))
+def test_tiles_that_end_at_the_same_column_end_at_the_same_pixel(columns):
+    """Seen on 25/12/2026: under a tile of eight columns, one of four ended a pixel further."""
+    for width in range(700, 2100):
+        for end in range(1, columns + 1):
+            rights = {left + wide for left, _top, wide, _high in (
+                grid.rect_of((x, 0, end - x, 2), width, columns) for x in range(end))}
+            assert len(rights) == 1, (width, end)
+            if end < columns:
+                assert grid.rect_of((end, 0, 1, 2), width, columns)[0] - rights.pop() == grid.GAP
 
 
 @pytest.mark.parametrize("width", (700, 1188, 1600, 1921))
@@ -1011,3 +1026,74 @@ def test_with_nothing_set_a_tile_is_as_high_as_what_it_holds():
     assert grid.fitted_rows("chart", 120, grows=True) == grid.size_of("chart")[1]
     assert grid.fitted_rows("chart", 400, grows=True) == grid.rows_for(400) > grid.size_of("chart")[1]
     assert grid.fitted_rows(None, None) == 1 and grid.fitted_rows("no kind", "x", grows=True) == grid.OTHER[0][1]
+
+
+# --- what is laid out by itself again --------------------------------------------------------------------------------
+
+def _twice(panels, before, after, columns=grid.COLUMNS, with_map=False):
+    """The page with the rows ``before``, then ``after``: as it is laid out again, and as it would be anew."""
+    def page(sizes, stood, narrow):
+        twelve = grid.steady(lambda last: grid.arranged(panels, with_map, sizes=sizes, stood=last), stood)
+        rows = {MAP: grid.size_of(MAP)[1], **{name: size[1] for name, size in sizes.items()}}
+        return twelve, grid.shown(twelve, columns, list(twelve), rows, narrow)
+    first = page(before, None, None)
+    return first[1], page(after, *first)[1], page(after, None, None)[1]
+
+
+@pytest.mark.parametrize("columns", (grid.COLUMNS, grid.HALF))
+def test_a_list_that_has_a_line_more_leaves_the_chart_beside_it_where_it_is(columns):
+    """25/12/2026: a click in a filter, a list has a line more, and the chart beside it went to the other side."""
+    rows, sizes = _sized([("p.a", "values", 9), ("p.b", "chart", 6), ("p.c", "chart", 8)])
+    first, again, anew = _twice([("p", rows)], sizes, {**sizes, "p.a": (sizes["p.a"][0], 10)}, columns)
+    assert first["p.c"][0] == again["p.c"][0] != anew["p.c"][0]
+    assert sound(again, columns) and list(again) == list(anew)
+    assert 0 <= grid.rows_of(again) - grid.rows_of(anew) <= grid.LOW
+
+
+def test_a_tile_does_change_column_for_more_than_a_few_rows():
+    """What the page would save by it is worth the move."""
+    rows, sizes = _sized([("p.a", "values", 9), ("p.b", "chart", 6), ("p.c", "chart", 8)])
+    moved = []
+    for high in range(10, 21):
+        first, again, anew = _twice([("p", rows)], sizes, {**sizes, "p.a": (sizes["p.a"][0], high)})
+        assert grid.rows_of(again) - grid.rows_of(anew) <= grid.LOW
+        moved.append(again["p.c"][0] != first["p.c"][0])
+    assert not moved[0] and moved[-1] and moved == sorted(moved)
+
+
+def test_another_page_is_laid_out_anew():
+    rows, sizes = _sized([("p.a", "values", 9), ("p.b", "chart", 6), ("p.c", "chart", 6)])
+    stood = grid.arranged([("p", rows)], sizes=sizes)
+    for panels, given in (
+            ([("p", rows[:-1])], sizes),  # a widget less
+            ([("p", rows)], {**sizes, "p.b": (4, 6)}),  # narrower
+            ([("p", rows), ("q", [])], sizes)):
+        asked = []
+        page = grid.steady(lambda last, panels=panels, given=given: asked.append(last) or grid.arranged(
+            panels, sizes=given, stood=last), stood)
+        assert asked == [None] and page == grid.arranged(panels, sizes=given)
+    assert grid.steady(lambda last: grid.arranged([("p", rows)], sizes=sizes, stood=last), stood) == stood
+
+
+def test_a_page_laid_out_again_stays_sound_and_as_short():
+    """Pages drawn at random, a line more or less in one of their tiles, four times: no tile over another, in the order
+    they are read, a few rows higher at the most than laid out anew; and fewer tiles go to another column."""
+    draw, moves = random.Random(25), [0, 0]
+    kinds_of = ("stat", "values", "pick", "range", "chart", "summary", "record", "results")
+    for _page in range(250):
+        panels, sizes = [], {}
+        for number in range(draw.randint(1, 3)):
+            held = [(f"p{number}.w{row}", draw.choice(kinds_of)) for row in range(draw.randint(1, 6))]
+            sizes.update({name: (grid.size_of(kind)[0], draw.randint(2, 18)) for name, kind in held})
+            panels.append((f"p{number}", held))
+        columns, with_map = draw.choice((grid.COLUMNS, grid.HALF)), draw.random() < 0.3
+        for _step in range(4):
+            name = draw.choice(sorted(sizes))
+            after = {**sizes, name: (sizes[name][0], max(2, sizes[name][1] + draw.choice((-1, 1))))}
+            first, again, anew = _twice(panels, sizes, after, columns, with_map)
+            assert sound(again, columns) and list(again) == list(anew)
+            assert grid.rows_of(again) - grid.rows_of(anew) <= 2 * grid.LOW  # that of twelve columns, then of six
+            for index, page in enumerate((again, anew)):
+                moves[index] += any(first[tile][0] != page[tile][0] for tile in page)
+            sizes = after
+    assert moves[0] < 0.75 * moves[1]

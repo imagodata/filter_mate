@@ -74,6 +74,7 @@ FOLDED_ROWS = 2  # a tile folded by the user: as high as its name
 # filter, and the tiles under them would go up and down with them. More lines than its tile holds scroll in it.
 STEADY = ("results",)
 FIRST, MIDDLE, LAST = "first", "middle", "last"  # a figure drawn as one tile with those of its group
+SPARE = "fm_spare"  # the pixels at the right of a tile, a head, that what it holds is not given (``_spare``)
 # « Edit »
 EDGE = 7  # px: the band along the right edge, the bottom edge of a tile that sizes it
 RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
@@ -137,6 +138,16 @@ class _Name(QLabel):
         shown = self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight, max(0, self.width()))
         if shown != self.text():
             self.setText(shown)
+
+
+def _spare(frame: QFrame, pixels: int) -> None:
+    """The pixel a tile, a head has in its column alone (``grid.spare_of``) stays at its right, inside its frame: what
+    it holds is as wide in every column. ``pixels`` 0 takes it back."""
+    column = frame.layout()
+    margins, had = column.contentsMargins(), frame.property(SPARE) or 0
+    if had != pixels:
+        frame.setProperty(SPARE, pixels)
+        column.setContentsMargins(margins.left(), margins.top(), margins.right() - had + pixels, margins.bottom())
 
 
 class _Lent:
@@ -812,7 +823,12 @@ class Board(Banner):
         self._refit.setSingleShot(True)
         self._refit.setInterval(0)
         self._refit.timeout.connect(self._fit_page)
-        self._auto_cells: grid.Items = {}  # the page as it is laid out by itself, now: the automatic size of a tile
+        # The page as it is laid out by itself, now (the automatic size of a tile), and in fewer columns, by their
+        # number: its tiles stay in the columns they stand in there (``grid.steady``), while the same ones are folded
+        # and none asks for many rows more, or less (``_lay_anew``)
+        self._auto_cells: grid.Items = {}
+        self._auto_narrow: Dict[int, grid.Items] = {}
+        self._auto_folded: Set[str] = set()
         # « Edit »: the grips over the tiles, the gesture under way, the steps of the page
         self._grips: Dict[str, _Grip] = {}
         self.gesture: Optional[_Gesture] = None
@@ -997,6 +1013,7 @@ class Board(Banner):
         for key in list(self._heads):
             self._drop_head(key)
         self._panels, self._cells, self.shown_cells, self._head_rows = [], {}, {}, {}
+        self._lay_anew()
         try:
             self.window.seat_map(None)
             self.window.seat_pencils()
@@ -1381,6 +1398,8 @@ class Board(Banner):
             except RuntimeError:  # its control went before the page followed its panel
                 continue
             if need != lent.natural:
+                if not lent.natural:
+                    self._lay_anew()  # measured for the first time
                 lent.natural, changed = need, True
         if changed:
             self.lay_out()
@@ -1416,6 +1435,10 @@ class Board(Banner):
             sizes[grid.head_of(key)] = (grid.least_of(grid.HEAD)[0], rows)
         return sizes
 
+    def _lay_anew(self) -> None:
+        """The page laid out by itself next is not the one of before with other heights: no tile keeps its column."""
+        self._auto_cells, self._auto_narrow = {}, {}
+
     def lay_out(self) -> None:
         """The cells of every tile: as the project kept them, or laid out by themselves; then each where they say."""
         if not self.active or self.gesture is not None:
@@ -1425,11 +1448,16 @@ class Board(Banner):
         self._head_rows = self._measured()
         self._figure_columns = grid.figure_columns(self._full_width())
         sizes = self.sizes()
-        self._asked = {MAP: grid.size_of(MAP)[1], **{name: size[1] for name, size in sizes.items()}}
-        page = grid.arranged(panels, window.map_on_page(), window.adjustments.get("order", ()), sizes)
+        before, self._asked = self._asked, {MAP: grid.size_of(MAP)[1], **{name: size[1] for name, size in sizes.items()}}
+        folded = {row for row, lent in self._lent.items() if lent.folded}
+        if folded != self._auto_folded or any(abs(rows - before.get(name, rows)) > grid.LOW
+                                              for name, rows in self._asked.items()):
+            self._auto_folded = folded  # by the user, or a chart just read: not a line more in a list
+            self._lay_anew()
+        with_map, order = window.map_on_page(), window.adjustments.get("order", ())
+        page = grid.steady(lambda stood: grid.arranged(panels, with_map, order, sizes, stood=stood), self._auto_cells)
         self._auto_cells = page
         if window.grid_items:
-            folded = {row for row, lent in self._lent.items() if lent.folded}
             page = self._kept(window.grid_items, page, panels, self._head_rows, folded, self._asked)
         self._cells = page
         self.place()
@@ -1483,7 +1511,10 @@ class Board(Banner):
             width, columns = self.page_width(), grid.columns_for(full)
             # Read in the order it was laid out, of the rows each tile asks for; one the user set, as it stands
             cells = (grid.shown(self._cells, columns, grid.by_panel(self._cells, self._owners())) if kept
-                     else grid.shown(self._cells, columns, list(self._cells), self._asked))
+                     else grid.shown(self._cells, columns, list(self._cells), self._asked,
+                                     self._auto_narrow.get(columns)))
+            if not kept and columns < grid.COLUMNS:
+                self._auto_narrow[columns] = cells
             self._put(cells, columns, width)
             window_map = getattr(self.window, "window_map", None)
             if MAP not in cells and window_map is not None and window_map.parentWidget() is self.surface:
@@ -1527,9 +1558,11 @@ class Board(Banner):
             widget = window_map if name == MAP else self._heads.get(key) if key else lent.frame if lent else None
             if widget is None or not _alive(widget):
                 continue
-            how = joined.get(name, "")
+            how, spare = joined.get(name, ""), grid.spare_of(cell, width, columns)
             if how in (FIRST, MIDDLE):  # up to the next figure of its group: no gap between them
-                wide = grid.rect_of((cell[0] + cell[2], *cell[1:]), width, columns)[0] - left
+                wide, spare = grid.rect_of((cell[0] + cell[2], *cell[1:]), width, columns)[0] - left, 0
+            if isinstance(widget, (_Tile, _PanelHead)):
+                _spare(widget, spare)
             if lent is not None:
                 lent.frame.join(how)
             widget.setGeometry(PAGE_MARGIN + left, PAGE_MARGIN + top, wide, high)
@@ -1590,6 +1623,7 @@ class Board(Banner):
         """What the window keeps of its layout changed (a project read, Reset, the map shown or hidden): the page as it
         says now."""
         if self.active:
+            self._lay_anew()
             self.lay_out()
 
     # --- « Edit »: the tiles moved and sized -------------------------------------------------------
