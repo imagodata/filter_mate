@@ -946,8 +946,8 @@ class NativeDuo(QObject):
         if names:
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
             return said, both(said_count(count) if count and count > 1 and not labelled else "")
-        if group == "single_selection":
-            return _tr("Nothing chosen"), ""
+        if group in ("single_selection", "multiple_selection"):
+            return _tr("Nothing chosen"), ""  # Filter stops: it does not take the whole layer
         if has_expression:
             return has_expression, both(said_count(count) if count is not None else "")
         return self.whole(layer), kept

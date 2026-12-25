@@ -909,6 +909,8 @@ All notable changes to FilterMate will be documented in this file.
   EPSG:3857: the UTM zone of its middle does not reach features 90° away.
 - With « Show Feature Count », the counts of each class in the Layers panel are counted again once a filter is set or
   taken off: QGIS keeps them through a new filter, and they said the count before it.
+- « Several » with nothing ticked: the band says « Nothing chosen » and no number is said, as Filter stops there
+  (« No valid selection »). They said « All of Places » and counted the whole layer, which Filter never takes.
 - The Relations tab of the panels window draws, dotted, the links the values of two layers tell but the project does
   not declare: every value of a field of one layer is a key of the other. Its pill says « field ? »; a click adds it
   to the relations of the project, after the values are read again; a second click, while the window stays open,
