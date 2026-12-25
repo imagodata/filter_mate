@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- With the sections listed by two rows of chips or one above the other (« How the panel lists its sections »), the rows
+  of FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
+  out of sight, and a scroll bar across took height from the section. Under the other versions it happened as soon as the
+  section was too short for its rows. The dock is now as wide as they need: 21 px more under QGIS 4.4, the same as before
+  under 3.44. The row of tabs, the default, never cut them.
 - « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
   favorites with their usage, the place of the handle between two panels, and what is set from then on is its own. FilterMate stayed with the first file until the
   project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,
