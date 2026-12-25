@@ -147,17 +147,18 @@ def filter_of(layer) -> str:
     return asked if held == answered and asked else held
 
 
-def _cheap_count(layer) -> Optional[float]:
-    """The features of ``layer`` as filtered now. featureCount() of a web service can ask its server, on the main
-    thread, at each refresh: not read."""
+def _cheap_count(layer) -> Optional[int]:
+    """The features of ``layer`` as filtered now, an ``Estimate`` when PostgreSQL only estimates them. featureCount() of
+    a web service can ask its server, on the main thread, at each refresh: not read."""
     from ..qgis.feature_count import exact_feature_count
     from ..qgis.source_capability_probe import counts_cheaply
     count = exact_feature_count(layer) if counts_cheaply(layer) else None
-    return float(count) if isinstance(count, int) and count >= 0 else None
+    return count if isinstance(count, int) and count >= 0 else None
 
 
 def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[float]:
-    """The number of a stat widget on its layer as filtered now; None when it cannot be computed."""
+    """The number of a stat widget on its layer as filtered now; None when it cannot be computed. A count PostgreSQL
+    only estimates, and a ratio of one, keep the mark ``estimated`` (feature_count.py): the panel says « ≈ »."""
     layer = widget_layer(widget)
     if layer is None:
         return None
@@ -166,7 +167,11 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
         if selected_only or extent is not None or other is None:
             return None
         count, others = _cheap_count(layer), _cheap_count(other)
-        return count / others if count is not None and others else None
+        if count is None or not others:
+            return None
+        from ..qgis.feature_count import Estimate, EstimatedRatio
+        estimated = isinstance(count, Estimate) or isinstance(others, Estimate)
+        return EstimatedRatio(count / others) if estimated and count else count / others  # none kept: 0, exact
     if widget.get("aggregate") == SHARE:
         values = _field_values(widget, selected_only, extent=extent)
         return None if values is None else float(sum(value in widget["among"] for value in values))

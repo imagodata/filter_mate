@@ -96,7 +96,8 @@ def _sections(share=0.35, sizes=(246, 487)):
         bottom_rail=types.SimpleNamespace(shown_sections=lambda: ["filtering", "exporting"]),
         _open_in_stack=lambda key: True, _headers_height=lambda: RAIL, _bottom_headers_height=lambda bottom: RAIL,
         _hold_toolbox=lambda nothing: None, _has_tabs=lambda: False,
-        room=types.SimpleNamespace(sizes=lambda: None, moved=lambda sizes: False))  # no custom panel open
+        room=types.SimpleNamespace(sizes=lambda: None, moved=lambda sizes: False),  # no custom panel open
+        scrolled=types.SimpleNamespace(scrolls=lambda: False))
     for name in ("_fit", "_room", "_share_room", "_both_open", "_on_handle_moved", "dimensions_applied", "eventFilter"):
         setattr(sections, name, types.MethodType(getattr(chrome.DockSections, name), sections))
     sections.refresh_rails = sections._fit

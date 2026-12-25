@@ -15,14 +15,18 @@ the SQL count. Python of QGIS without its interface:
 
 Prints one line per check, ``PASS`` or ``FAIL``, then ``RESULT n/m``; exit 1 on a failure.
 """
+import copy
 import importlib.util
 import os
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, "/src")
 
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsProviderRegistry, QgsVectorLayer  # noqa: E402
+from qgis.core import (  # noqa: E402
+    QgsApplication, QgsDataSourceUri, QgsProject, QgsProviderRegistry, QgsVectorLayer,
+)
 
 app = QgsApplication([], False)
 app.initQgis()
@@ -198,6 +202,31 @@ check("a filtered view is read as a table is", counts.exact_feature_count(view) 
 del view, stored
 for statement in ("DROP VIEW fm_zone_near", "DROP MATERIALIZED VIEW \"fm zone's \"\"kept\"\"\""):
     connection.executeSql(statement)
+
+# The figure of a panel (25/12/2026) reads that count through the plugin itself, and wrote it as an exact number
+package = tempfile.mkdtemp(prefix="fm_pg_")
+os.symlink("/src", os.path.join(package, "filter_mate"))
+sys.path.insert(0, package)
+sys.dont_write_bytecode = True
+from filter_mate.adapters.agent import agent_widgets  # noqa: E402
+from filter_mate.ui.widgets.row_controls import number_text  # noqa: E402
+
+QgsProject.instance().addMapLayers([whole, exact], False)
+exact.setSubsetString("")
+
+
+def figure(layer, per=None):
+    widget = {"kind": "stat", "layer_id": layer.id(), "aggregate": "per" if per else "count"}
+    if per:
+        widget["per"] = {"layer_id": per.id()}
+    return number_text(copy.deepcopy(agent_widgets.stat_value(widget)))  # kept between two looks (widgets_driver)
+
+
+said = [figure(whole), figure(exact), figure(whole, exact), figure(exact, exact)]
+check("the figure of a panel says « ≈ » of an estimate, and of a ratio made of one",
+      said == ["≈\u00a0195", "200", "≈\u00a00.975", "1"], said)
+whole.setSubsetString(SUBSET)
+check("the figure of a filtered table is what is read of it", figure(whole) == str(truth), figure(whole))
 
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()

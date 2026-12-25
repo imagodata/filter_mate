@@ -18,6 +18,9 @@ All notable changes to FilterMate will be documented in this file.
 - With the sections listed one above the other (the setting « SECTION_HEADERS »), many panels no longer draw their
   titles over each other. When they need more than the dock has, the two halves scroll as one page, and the section
   that opens comes in view. The titles of the panels have the look of the others, with their icon at the left.
+- A figure of a panel says « ≈ 300 000 » when it shows what PostgreSQL only estimates of a table opened with estimated
+  metadata, as the band, the layers to filter and EXPORTING do; a figure « per » made of such a count too, and the
+  history after Unfilter (« ≈ 300000 features kept »). They wrote it as an exact number.
 - A view of a PostgreSQL database opened with estimated metadata, and without a filter, says no number of features any
   more: on the map of the relations, in the band of the panels, in a figure that counts it, in the layers to filter, in
   EXPORTING, and in what the agent reads. PostgreSQL keeps no count for a view, and its planner guesses one that can be
