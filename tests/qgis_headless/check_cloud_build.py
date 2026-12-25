@@ -154,6 +154,7 @@ class Service:
 
     def __init__(self, texts, openers):
         self.script, self.requests, self.refused, self.seen = [], [], [], []
+        self.usage_read = []  # the session each reading of the usage came with
         service = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -183,11 +184,22 @@ class Service:
                     self._send(422, json.dumps({"error": {"code": "agent_text_unknown"}}).encode())
                     return
                 service.requests.append({"raw": raw.decode("utf-8"), "payload": payload, "composed": composed,
-                                         "authorization": self.headers.get("Authorization", "")})
+                                         "authorization": self.headers.get("Authorization", ""),
+                                         "asked": (self.headers.get("X-Agent-Request"), self.headers.get("X-Agent-Request-Kind")),
+                                         "headers": str(self.headers)})
                 self._send(200, service.script.pop(0) if service.script else text_turn("…"), "text/event-stream")
 
             def do_GET(self):
                 service.seen.append("GET " + self.path)
+                if self.path == "/v1/usage" and service.requests:  # its last call still counted the first time it is read
+                    service.usage_read.append(self.headers.get("Authorization", ""))
+                    counted = len(service.usage_read) > 1
+                    self._send(200, json.dumps({
+                        "limit_micro_usd": 15_000_000, "remaining_micro_usd": 4_120_000, "calls": [], "requests": [{
+                            "id": service.requests[-1]["asked"][0], "state": "settled" if counted else "pending",
+                            "charged_amount": 13_000 if counted else 5000, "reserved_amount": 0 if counted else 25_000,
+                            "usage_confirmed": counted}]}).encode())
+                    return
                 self._send(200, b"{}")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -371,7 +383,7 @@ def check_imports(copy):
 
 def check_chat(service, bundle):
     from unittest.mock import patch
-    from filter_mate.adapters.agent import cloud_account
+    from filter_mate.adapters.agent import cloud_account, cloud_usage_reader
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, set_cloud_ref, target_of
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.core.agent.providers import PRESETS
@@ -394,7 +406,12 @@ def check_chat(service, bundle):
     def config(values, key):  # a session of the account, signed in (check_cloud_account signs in for real)
         return ProviderConfig(PRESETS[values.preset][0], values.model, base_url=service.url, api_key="access-token",
                               max_tokens=4096)
+    session = json.dumps({
+        "origin": service.url, "issuer": service.url + "/auth/realms/r", "client_id": "filtermate-qgis",
+        "token_endpoint": service.url + "/auth/realms/r/protocol/openid-connect/token", "access_token": "access-token",
+        "refresh_token": "refresh-token", "expires_at": time.time() + 280})
     with patch.object(controller_module, "read_key", lambda authcfg: "session"), \
+            patch.object(cloud_usage_reader, "read_key", lambda authcfg: session), \
             patch.object(controller_module, "provider_config", config), \
             patch.object(cloud_account, "refreshed_secret", lambda values, key: key), \
             patch.object(cloud_account, "access_token_source", lambda values: (lambda: "access-token")):
@@ -424,6 +441,19 @@ def check_chat(service, bundle):
         first = requests[0]
         check("the session of the account is sent", first["authorization"] == "Bearer access-token",
               first["authorization"])
+        asked = {request["asked"] for request in requests}
+        check("the calls of the request share an identifier and a kind", len(asked) == 1 and re.fullmatch(
+            r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", str(first["asked"][0])) and first["asked"][1] == "question", asked)
+        check("no header holds the words of the request", not any(
+            "communes" in request["headers"].lower() for request in requests), first["headers"])
+        counted = wait(lambda: "1.3 units" in panel.status.text(), 8)
+        check("the line under the answer says what the whole request cost, once it is counted", counted
+              and "tokens" not in panel.status.text() and "tokens" in panel.status.accessibleDescription(),
+              (panel.status.text(), panel.status.accessibleDescription(), service.seen))
+        check("the usage was read twice, with the session of the account", service.usage_read == [
+            "Bearer access-token"] * 2, service.usage_read)
+        check("the units left are beside it", panel.units_gauge.isVisibleTo(panel)
+              and panel.units_gauge.accessibleName().startswith("412 "), panel.units_gauge.accessibleName())
         opener = TOKEN.match(first["payload"]["system"][0]["text"])
         check("the instructions open with those of the chat, named",
               opener is not None and opener.group(1).startswith("system.chat.") and opener.group(1) in bundle["openers"],
@@ -467,6 +497,7 @@ def check_chat(service, bundle):
         check("another provider saved by a fuller copy is not used", not load_settings().ready
               and load_settings().preset == "filtermate_cloud" and len(service.requests) == before,
               (load_settings(), service.seen[-3:]))
+        check("the units of the account are gone with it", not panel.units_gauge.isVisibleTo(panel))
         check("the welcome offers no other way to connect", not panel.configure_button.isVisibleTo(panel))
     host.close()
 

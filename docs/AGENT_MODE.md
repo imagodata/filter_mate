@@ -351,8 +351,13 @@ Rules worth keeping:
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
   as the provider counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
   detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
-  has none. While a request runs, the line at the foot of the thread says what Enter and Ctrl+Shift+Enter do
-  (*Enter: tell the agent now…*); the longer sentence is its tooltip.
+  has none. With FilterMate Cloud the line says *· 1.3 units* instead, and the tokens stay in the tooltip: every call of
+  a request carries its identifier and its kind (`core/agent/request_kind.py`: twelve, the same list and order as the
+  service, read from the tools that answered), and `GET /v1/usage` gives what they cost together. It is read a moment
+  after the end, from the event loop (`ui/controllers/agent_cloud_cost.py`), again while a call is still counted
+  (*≈* before an estimate), and never renews the session. Beside it, a thin bar and *412 left of 1,500* (the bar alone
+  under 480 px). A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
+  thread says what Enter and Ctrl+Shift+Enter do (*Enter: tell the agent now…*); the longer sentence is its tooltip.
 - **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider tab,
   under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
   panel and of the thread (`AgentPanel._tokens`) then take the accent of the system: on Windows the one the user picked in
@@ -1749,8 +1754,8 @@ Microphone dictation:
   Send cannot submit while dictation is active; the user reviews the text and sends it afterwards;
 - **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
   a fresh access token of that session and the language in the query. The service picks its transcription model and
-  counts the recording in the units of the account; its refusals (account, plan, month) are said as the agent says
-  them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  counts the recording in the units of the account, with the request the draft becomes (`AgentPanel.draft_request`);
+  its refusals (account, plan, month) are said as the agent says them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
   needs an explicit yes in the microphone settings;
 - **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
   (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost
