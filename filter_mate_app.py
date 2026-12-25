@@ -3332,12 +3332,15 @@ class FilterMateApp:
         first = manager.bound_file
         followed = manager.follow_saved_file(
             saved, self.dockwidget.CONFIG_DATA if self.dockwidget is not None else self.CONFIG_DATA, favorite_ids)
-        question = getattr(self, '_layer_settings_question', None)
-        try:
-            if followed and question is not None:
-                question.follow_saved_file(first.file_name, saved.file_name)
-        except Exception as e:  # the settings of QGIS: the rest follows
-            logger.warning(f"FilterMate: the answers about the layer settings did not follow the project: {e}")
+        if followed:  # what the settings of QGIS keep for each project
+            question = getattr(self, '_layer_settings_question', None)
+            room = getattr(getattr(self.dockwidget, '_fm_sections', None), 'room', None)
+            for follows, names in ((question, (first.file_name, saved.file_name)), (room, (first, saved))):
+                try:
+                    if follows is not None:
+                        follows.follow_saved_file(*names)
+                except Exception as e:  # the rest follows
+                    logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
         return followed
 
     def init_filterMate_db(self):

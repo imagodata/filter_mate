@@ -9,7 +9,7 @@ All notable changes to FilterMate will be documented in this file.
   the other cases. With « Filter directly », that undo still takes back the filter the value made during the request: the
   panel then says there are changes to apply.
 - « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
-  favorites with their usage, and what is set from then on is its own. FilterMate stayed with the first file until the
+  favorites with their usage, the place of the handle between two panels, and what is set from then on is its own. FilterMate stayed with the first file until the
   project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,
   and the copy opened with no line ticked. The same goes for a project saved for the first time, written over another
   one, or stored in a database (PostgreSQL, GeoPackage), which was a project never seen until it was saved twice. When
