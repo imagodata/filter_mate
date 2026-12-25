@@ -20,6 +20,7 @@ pytestmark = pytest.mark.unit
 adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
 probe = importlib.import_module(_PKG + ".adapters.qgis.source_capability_probe")
 Link = importlib.import_module(_PKG + ".core.modules.facets").Link
+read_values = adapter._holds  # ``project`` stands in for it: the values as the layers give them
 
 SURE = [Link("districts", "name", "stops", "district")]  # by their values
 NAMED = [Link("districts", "id", "places", "district_id"), Link("districts", "id", "places", "quarter_id"),
@@ -243,6 +244,7 @@ def test_values_are_read_no_further_than_the_limit_whatever_the_count_says(proje
     read on the main thread. Past the limit, nothing is guessed nor confirmed: what was read is not all."""
     qgis, layers, _seen = project
     monkeypatch.setattr(adapter, "MOST_VALUES", 3)
+    monkeypatch.setattr(adapter, "_holds", read_values)
     districts, stops = layers["districts"], layers["stops"]
     districts.values, stops.values = {"name": ("A", "B", "C")}, {"district": ("A", "B")}
     districts.count = stops.count = 3

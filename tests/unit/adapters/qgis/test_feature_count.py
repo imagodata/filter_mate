@@ -400,6 +400,8 @@ def test_what_was_counted_for_the_file_as_it_is_is_told_without_reading_it(count
     assert counts.counted_before(_Layer(f"{gpkg}|layername=commune")) is None, "no filter: its own count"
     assert counts.counted_before(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) is None
     assert counts.counted_before(_Layer(f"{gpkg}|layername=commune", "SELECT * FROM commune")) is None
+    os.utime(gpkg, ns=(1, 1))  # written since
+    assert counts.counted_before(layer) is None and len(fake_gdal.opened) == 1
 
 
 def test_the_count_said_of_a_filtered_geopackage_is_the_one_made_or_none(counts, gpkg, fake_gdal):
@@ -410,7 +412,7 @@ def test_the_count_said_of_a_filtered_geopackage_is_the_one_made_or_none(counts,
     assert counts.told_count(_Layer(f"{gpkg}|layername=commune")) == 930
     assert counts.told_count(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) == 7
     os.utime(gpkg, ns=(1, 1))  # written since
-    assert counts.counted_before(layer) is None and len(fake_gdal.opened) == 1
+    assert counts.told_count(layer) is None and len(fake_gdal.opened) == 1
 
 
 @pytest.mark.parametrize("edits, shown", [(0, 7), (2, 9), (-3, 4)])
