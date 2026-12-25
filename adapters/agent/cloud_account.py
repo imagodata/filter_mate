@@ -557,6 +557,8 @@ class CloudAccountWidget(QWidget):
                     # Time offered may end after the period under way (free_ends_at): the subscription stops there.
                     words += '\n' + _tr('Cancellation scheduled for {}.').format(
                         self._date(value.get('free_ends_at') or value['period_ends_at']))
+                if value.get('renewal_pending'):
+                    words += '\n' + self._renewal_words()
             elif state in ('incomplete', 'past_due', 'unpaid', 'paused'):  # paused: time offered ended without a card
                 words = _tr('Check your payment in the billing portal.')
             elif value.get('checkout_pending'):
@@ -621,6 +623,11 @@ class CloudAccountWidget(QWidget):
     def _date(timestamp):
         return datetime.fromtimestamp(int(timestamp)).strftime('%Y-%m-%d %H:%M') if timestamp else '—'
 
+    @staticmethod
+    def _renewal_words():
+        """The month is renewed and its payment is still to come, about an hour later (``renewal_pending``)."""
+        return _tr('Renewal under way: part of the units of the month are open, the rest follow once it is paid.')
+
     def _usage(self):
         try:
             usage = self._account_request('/v1/usage')
@@ -634,7 +641,10 @@ class CloudAccountWidget(QWidget):
             words = _tr('{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved').format(remaining, limit, spent, reserved)
             if limit:
                 words += '\n' + _tr('Current period ends {} (local time).').format(self._date(usage['period_ends_at']))
-                if remaining <= 0:
+                if usage.get('renewal_pending'):
+                    # The quota read is a part of the month: how much of it is used says nothing of the month.
+                    words += '\n' + self._renewal_words()
+                elif remaining <= 0:
                     words += '\n' + _tr('The quota is currently exhausted.')
                 elif spent >= limit * 0.9:
                     words += '\n' + _tr('You have used at least 90% of your quota.')

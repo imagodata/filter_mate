@@ -23,6 +23,8 @@ All notable changes to FilterMate will be documented in this file.
 - A screen reader says the settings of the tree of CONFIGURATION in the words shown, not with their keys.
 - The link of the welcome of AGENT reads « Set up FilterMate, no account needed »: it spoke of a model, and AGENT asks
   for a FilterMate Cloud account.
+- FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
+  the payment. The account and its usage say so, instead of a small quota that looks almost used up.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a
   cold disk for instance: it is asked once more a minute later. The band of the panels and the map of the relations kept
   « 57 » alone for as long as the layer held that filter. This total is read without writing to the file.
