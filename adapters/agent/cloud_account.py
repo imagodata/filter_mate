@@ -554,8 +554,10 @@ class CloudAccountWidget(QWidget):
                 words = _tr('Subscription: {} · {} units remaining').format(
                     str(value['plan'])[:20], round(float(value['remaining_units']), 2))
                 if value.get('cancel_at_period_end'):
-                    words += '\n' + _tr('Cancellation scheduled for {}.').format(self._date(value['period_ends_at']))
-            elif state in ('incomplete', 'past_due', 'unpaid'):
+                    # Time offered may end after the period under way (free_ends_at): the subscription stops there.
+                    words += '\n' + _tr('Cancellation scheduled for {}.').format(
+                        self._date(value.get('free_ends_at') or value['period_ends_at']))
+            elif state in ('incomplete', 'past_due', 'unpaid', 'paused'):  # paused: time offered ended without a card
                 words = _tr('Check your payment in the billing portal.')
             elif value.get('checkout_pending'):
                 words = _tr('Payment is being confirmed. Refresh your account after Checkout.')

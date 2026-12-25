@@ -2974,7 +2974,7 @@ class AgentPanel(QFrame):
         library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
             # The Cloud copy has no key of the user nor Ollama to offer.
-            return [(_tr("Connect a provider"),
+            return [(_tr("Connect to FilterMate Cloud") if CLOUD_ONLY else _tr("Connect a provider"),
                      QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.') if CLOUD_ONLY
                      else _tr("It needs an AI provider: your own API key, or a local model with "
                               "Ollama. Nothing is sent before you agree."),

@@ -745,6 +745,12 @@ class WidgetsDriver(QObject):
         if host_id in self._waiting:
             self._stat_timer.start(300)
 
+    def hosts_scrolled(self):
+        """What is in view moved (the sections listed one above the other, ui/layout/stacked_headers.py): the panels
+        that waited and are seen now are read."""
+        if any(host.in_view() for host_id, host in list(self._hosts.items()) if host_id in self._waiting):
+            self._stat_timer.start(300)
+
     def refresh_stats(self):
         if self._closed:
             return

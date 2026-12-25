@@ -60,7 +60,18 @@ def test_the_tiles_of_a_row_fill_the_page_whatever_its_width(width):
     rects = [grid.rect_of((column, 0, 1, 1), width) for column in range(grid.COLUMNS)]
     assert rects[0][0] == 0
     assert rects[-1][0] + rects[-1][2] == width
-    assert all(after[0] - (before[0] + before[2]) == grid.GAP for before, after in zip(rects, rects[1:]))
+    assert all(after[0] - (before[0] + before[2]) in (grid.GAP, grid.GAP + 1) for before, after in zip(rects, rects[1:]))
+
+
+@pytest.mark.parametrize("columns", (grid.COLUMNS, grid.HALF))
+def test_a_tile_is_as_wide_in_every_column(columns):
+    """Review of 25/12/2026: a pixel more in one column than in another, a text goes to a second line, the tile needs a
+    row more, that row sends it to the other column, where it needs one less, without end."""
+    for width in range(700, 2100):
+        for wide in range(1, columns + 1):
+            rects = [grid.rect_of((x, 0, wide, 2), width, columns) for x in range(columns - wide + 1)]
+            assert len({rect[2] for rect in rects}) == 1, (width, wide)
+            assert rects[0][0] == 0 and rects[-1][0] + rects[-1][2] == width
 
 
 @pytest.mark.parametrize("width", (700, 1188, 1600, 1921))
@@ -459,6 +470,155 @@ def test_a_list_is_never_made_to_end_with_the_panel_beside_its_own():
     # Whichever of the two panels above is the lowest, those under them stand at the same place
     other = grid.arranged(panels, sizes={"a.v": (3, 20), "b.r": (4, 5)})
     assert _of_heads(page, panels) == _of_heads(other, panels)
+
+
+# A panel of the bench of 25/12/2026: two figures, two drop-down lists, a yes or no, a chart.
+PLACES = ("p", [("p.f1", "stat"), ("p.f2", "stat"), ("p.q", "pick"), ("p.l", "pick"), ("p.o", "values"),
+                ("p.t", "chart")])
+PLACES_ROWS = {"p.f1": 5, "p.f2": 5, "p.q": 7, "p.l": 7, "p.o": 5, "p.t": 11}
+
+
+def _places(figure, **rows):
+    kinds_of = dict(PLACES[1])
+    return {name: (figure if kind == "stat" else grid.size_of(kind)[0],
+                   rows.get(name[2:], PLACES_ROWS[name])) for name, kind in kinds_of.items()}
+
+
+@pytest.mark.parametrize("figure", (2, 3))
+def test_a_chart_goes_to_the_left_rather_than_a_step_lower_than_the_short_list_beside_it(figure):
+    """Seen on 25/12/2026: « Type » started two rows under « Ouvert », at its right, and half the page was empty under
+    « Ouvert »."""
+    page = grid.arranged([PLACES], sizes=_places(figure))
+    assert sound(page) and list(page) == [grid.head_of("p"), *(name for name, _kind in PLACES[1])]
+    low, chart = page["p.o"], page["p.t"]
+    assert low[0] == 0 and chart[0] == 0 and chart[1] == low[1] + low[3]
+    assert [name for name in grid.reading(page) if name in ("p.o", "p.t")] == ["p.o", "p.t"]
+    asked = {name: size[1] for name, size in _places(figure).items()}
+    narrow = grid.flowed(page, 6, list(page), asked)
+    assert sound(narrow, 6) and narrow["p.t"][0] == 0
+    kept = grid.flowed(page, 6)  # a page the user set: each tile where it always landed
+    assert sound(kept, 6) and kept["p.t"][0] == kept["p.o"][0] > 0
+
+
+def _sized(rows):
+    """``[(widget, kind)]`` and the sizes of a panel whose ``rows`` are ``(widget, kind, rows high)``."""
+    return [row[:2] for row in rows], {name: (grid.size_of(kind)[0], high) for name, kind, high in rows}
+
+
+def test_the_panels_under_a_chart_put_at_the_left_keep_their_columns():
+    """The chart at the left costs one row, and the two heads under it would no longer stand side by side the same."""
+    first, sizes = _sized([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)])
+    under = [(name, [(f"{name}.w", "record")]) for name in ("q", "r")]
+    sizes.update({"q.w": (4, 4), "r.w": (4, 4)})
+    page = grid.arranged([("p", first), *under], sizes=sizes)
+    assert sound(page) and [page[grid.head_of(name)][0::2] for name in ("q", "r")] == [(0, 6), (6, 6)]
+    assert page["p.b"][0] == 3  # it stays
+
+
+def test_a_tile_stays_where_the_next_one_fills_the_hole_at_its_left():
+    rows, sizes = _sized([("p.a", "results", 12), ("p.b", "summary", 8), ("p.c", "record", 10), ("p.d", "record", 6)])
+    page = grid.arranged([("p", rows)], sizes=sizes)
+    assert page["p.c"][:2] == (6, page["p.b"][1] + 8) and page["p.d"][:2] == (0, page["p.a"][1] + 12)
+
+
+def _same(count, rows):
+    """``count`` panels that hold the same ``rows`` (``_sized``)."""
+    held, one = _sized(rows)
+    panels = [(f"p{number}", [(f"p{number}{name[1:]}", kind) for name, kind in held]) for number in range(count)]
+    return panels, {f"p{number}{name[1:]}": size for number in range(count) for name, size in one.items()}
+
+
+@pytest.mark.parametrize("rows, chart", (
+    ([("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)], "b"),
+    ([(name, kind, PLACES_ROWS[name]) for name, kind in PLACES[1]], "t"),
+))
+def test_two_panels_that_hold_the_same_are_laid_out_the_same_however_many_there_are(rows, chart):
+    """Review of 25/12/2026: the rows a chart at the left costs were counted for the whole page. The first panel had
+    its chart at the left, those after it kept their hole, and a third one gave it back to the two others in a narrow
+    window."""
+    seen = set()
+    for count in range(1, 7):
+        panels, sizes = _same(count, rows)
+        page = grid.arranged(panels, sizes=sizes)
+        narrow = grid.flowed(page, grid.HALF, list(page), {name: size[1] for name, size in sizes.items()})
+        assert sound(page) and sound(narrow, grid.HALF)
+        for shown in (page, narrow):
+            places = [[(cell[0], cell[1] - shown[grid.head_of(f"p{number}")][1], *cell[2:])
+                       for name, cell in shown.items() if name.startswith(f"p{number}.")] for number in range(count)]
+            assert all(place == places[0] for place in places)
+            seen.add((shown is page, str(places[0])))
+        assert page[f"p{count - 1}.{chart}"][0] == narrow[f"p{count - 1}.{chart}"][0] == 0
+    assert len(seen) == 2  # one way at twelve columns, one at six
+
+
+def test_a_panel_grows_by_a_few_rows_at_the_most_for_a_tile_at_the_left():
+    rows = [("p.a", "record", 6), ("p.b", "chart", 11), ("p.c", "range", 8)]
+    panels, sizes = _same(4, rows)
+    page = grid.arranged(panels, sizes=sizes)
+    feet = [max(page[name][1] + page[name][3] for name, _kind in held) for _panel, held in panels]
+    tops = [page[grid.head_of(panel)][1] for panel, _held in panels]
+    assert tops[1:] == feet[:-1]
+    kept = grid.arranged([("p", [("p.a", "record"), ("p.b", "chart"), ("p.c", "range")]), ("q", [("q.w", "record")]),
+                          ("r", [("r.w", "record")])],
+                         sizes={"p.a": sizes["p0.a"], "p.b": sizes["p0.b"], "p.c": sizes["p0.c"], "q.w": (4, 4),
+                                "r.w": (4, 4)})  # its chart stays, for the two panels under it
+    stayed = max(kept[name][1] + kept[name][3] for name in ("p.a", "p.b", "p.c"))
+    assert kept["p.b"][0] > 0 and 0 < feet[0] - stayed <= grid.LOW
+
+
+def test_a_page_does_not_grow_for_a_tile_at_the_left():
+    """Review of 25/12/2026: what is higher at the right of the tile moved is not come back to, and the two lists after
+    it, side by side, went one under the other: 16 rows more, the right half of the page empty."""
+    kinds_of = dict([("p.a", "results"), ("p.b", "record"), ("p.c", "values"), ("p.d", "results"), ("p.e", "results")])
+    rows = {"p.a": 12, "p.b": 14, "p.c": 16, "p.d": 12, "p.e": 12}
+    sizes = {name: (grid.size_of(kind)[0], rows[name]) for name, kind in kinds_of.items()}
+    page = grid.arranged([("p", list(kinds_of.items()))], sizes=sizes)
+    assert sound(page) and page["p.d"][1] == page["p.e"][1]
+    narrow = [grid.flowed(page, 6, list(page), rows_given) for rows_given in (None, rows)]
+    assert grid.rows_of(narrow[1]) - grid.rows_of(narrow[0]) <= grid.LOW
+
+
+def test_beside_the_map_a_tile_goes_under_the_one_at_its_left_when_the_next_head_stays_as_wide():
+    """Second review of 25/12/2026: under the map either way, the next head took the whole width in both cases, and the
+    hole stayed because the two were told apart."""
+    panels = [("p", [("p.a", "record"), ("p.b", "record")]), ("q", [("q.w", "values")])]
+    page = grid.arranged(panels, True, sizes={"p.a": (6, 12), "p.b": (3, 16)})
+    narrow = grid.flowed(page, 6, list(page), {"p.a": 12, "p.b": 16, MAP: 12})
+    assert sound(narrow, 6) and narrow["p.b"][:2] == (0, 14)  # not (3, 12), under the map
+    assert narrow["head:q"] == (0, 30, 6, 2)
+
+
+def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
+    # A list nearly as high as the chart: no hole to speak of
+    assert grid.arranged([PLACES], sizes=_places(2, o=9))["p.t"][0] == 3
+    # A row of its own: a figure and a chart that start together are read together
+    beside = grid.arranged([("m", [("m.f", "stat"), ("m.t", "chart")])])
+    assert beside["m.f"][1] == beside["m.t"][1] and beside["m.t"][0] == grid.size_of("stat")[0]
+    # The next tile stands at its right, on its row: the row is full, the page shorter
+    rows = [*PLACES[1][:-1], ("p.r", "values"), ("p.last", "values")]
+    page = grid.arranged([("p", rows)], sizes={**_places(2), "p.r": (6, 11), "p.last": (3, 4)})
+    assert page["p.r"][0] == 3 and page["p.last"][:2] == (9, page["p.r"][1])
+
+
+def test_a_tile_goes_under_the_one_at_its_left_for_a_hole_to_speak_of_and_a_few_rows():
+    """The tile at the left, three columns wide, ends on row 8; the one at its right would start on row 2."""
+    def under(high, floor=8, row=2):
+        return grid._under_step([floor] * 3 + [row] * 9, [0] * 12, (0, 0), (row, 3), (6, high), 0)
+    assert under(11, floor=6) == (6, 0)  # nine rows of hole, four rows lower
+    assert under(8, floor=6) is None and under(9, floor=6) == (6, 0)  # four rows of hole are left
+    assert under(11, floor=7) is None  # five rows lower
+
+
+def test_a_chart_put_at_the_left_never_parts_the_panels_that_stood_side_by_side_under_it():
+    """Moved to the left, « Type » leaves the drop-down lists above the right half of the page: no head stands under
+    one of those beside a panel that goes on."""
+    under = [("a", [("a.v", "values"), ("a.w", "values")]), ("b", [("b.v", "values"), ("b.w", "values")])]
+    sizes = _places(2)
+    page = grid.arranged([PLACES, *under], sizes=sizes)
+    heads = [page[grid.head_of(panel)] for panel in ("a", "b")]
+    assert sound(page) and heads[0][1] == heads[1][1] and [head[0] for head in heads] == [0, 6]
+    alone = grid.arranged([PLACES, ("a", PLACES[1])], sizes=sizes)
+    assert alone["p.t"][0] == 0  # nobody beside anybody: it goes to the left
 
 
 @pytest.mark.parametrize("seed", range(40))

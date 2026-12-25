@@ -469,7 +469,7 @@ def test_the_trial_of_the_profile_lets_the_agent_answer_and_is_said_while_unused
         status["trial_units"] = trial
     account = FakeAccount(signed_in=True, words="Signed in", status=status)
     panel, chat, welcome = _wired(account)
-    consent = "Choose a model and agree to send your data to use the agent."
+    consent = "Agree to send your data to FilterMate Cloud to use the agent."
     real = chat.send_on_cloud
     chat.send_on_cloud = lambda origin, text, holds=None: (False, consent)  # the consent refused
     panel.try_button.click()
@@ -659,9 +659,9 @@ def test_what_the_welcome_sends_is_what_the_controller_says_of_it():
     account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
     panel, chat, welcome = _wired(account)
     chat.send_on_cloud = lambda origin, text, **_kwargs: (
-        False, "Choose a model and agree to send your data to use the agent.")
+        False, "Agree to send your data to FilterMate Cloud to use the agent.")
     assert welcome.try_it() is False
-    assert panel.account_words.text() == "Choose a model and agree to send your data to use the agent."
+    assert panel.account_words.text() == "Agree to send your data to FilterMate Cloud to use the agent."
 
 
 # --- the trial said: never once the service no longer says it --------------------------------------------------------
@@ -822,3 +822,29 @@ def test_a_price_no_float_holds_never_breaks_the_account_page(monkeypatch):
         assert page.essential_button.isHidden()
     assert page.busy is False
     page.deleteLater()
+
+
+def _said(monkeypatch, status):
+    """What the account page says of the profile ``status`` of ``GET /v1/me``."""
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    page = account_module.CloudAccountWidget(lambda: ORIGIN)
+    monkeypatch.setattr(page, "_account_request", lambda path: status)
+    assert page.refresh() is True
+    words = page.note.text()
+    page.deleteLater()
+    return words
+
+
+@pytest.mark.parametrize("state", ["incomplete", "past_due", "unpaid", "paused"])
+def test_a_subscription_held_by_its_payment_sends_to_the_portal(monkeypatch, state):
+    """Never « New subscriptions are currently closed »: the account has one, and the way out is its payment."""
+    assert _said(monkeypatch, {"subscription_status": state, "plan": None, "checkout_available": False,
+                               "portal_available": True}) == "Check your payment in the billing portal."
+
+
+@pytest.mark.parametrize("free_ends_at, day", [(None, "2027-01-10"), (1802952000, "2027-02-18")])
+def test_a_cancellation_is_dated_at_the_end_of_the_time_offered(monkeypatch, free_ends_at, day):
+    words = _said(monkeypatch, {
+        "subscription_status": "trialing" if free_ends_at else "active", "plan": "essential", "remaining_units": 12,
+        "cancel_at_period_end": True, "period_ends_at": 1799582400, "free_ends_at": free_ends_at})
+    assert words.splitlines()[1].startswith(f"Cancellation scheduled for {day} ")

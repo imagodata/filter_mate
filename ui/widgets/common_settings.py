@@ -113,7 +113,7 @@ class CommonSettings(RowCard):
         tips = {"filtering": _tr("Filter layers by the features selected in EXPLORING. Off: the source layer is chosen "
                                  "at the top of EXPLORING."),
                 "exporting": _tr("Export layers to files (GeoPackage, Shapefile, KML...), QFieldCloud."),
-                "agent": _tr("Filter from a sentence, with a model you connect. Without a model it keeps this setup.")}
+                "agent": _tr("Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.")}
         for key, box in self.boxes.items():
             box.setToolTip(tips[key])
         self._fill("language", self._languages())

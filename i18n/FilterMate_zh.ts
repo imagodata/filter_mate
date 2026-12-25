@@ -658,6 +658,11 @@ Do you agree?</source>
         <translation>请选择模型并同意发送数据，以使用智能体。</translation>
     </message>
     <message>
+        <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>请同意将数据发送到 FilterMate Cloud，以使用智能体。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
         <source>Connecting to {}…</source>
         <translation>正在连接 {}…</translation>
@@ -3192,7 +3197,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
-        <translation>Connect to FilterMate in the agent settings.</translation>
+        <translation>请在智能体设置中连接 FilterMate。</translation>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
@@ -5113,6 +5118,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="2639"/>
         <source>Connect to FilterMate Cloud to start</source>
         <translation>连接 FilterMate Cloud 以开始</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/agent_panel.py" line="2977"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>连接 FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -13327,11 +13337,6 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <location filename="../../filter_mate.py" line="1900"/>
         <source>What&apos;s new in FilterMate</source>
         <translation>FilterMate 新功能</translation>
-    </message>
-    <message>
-        <location filename="../../filter_mate.py" line="1906"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with your own API key or a local Ollama model. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;导轨列出 FilterMate 的各个部分，某个部分可以成为 QGIS 的面板，其设置无需 AI 模型。&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;设置 FilterMate&lt;/b&gt; 会让你做几个选择：你使用的部分、你的数据、外观，以及各部分及其按钮的位置。它会显示每项设置的前后对比，并且不会向任何地方发送任何内容。&lt;/li&gt;&lt;li&gt;&lt;b&gt;各部分的导轨&lt;/b&gt;位于面板的每个堆栈中：单击胶囊即可打开对应的部分，拖动胶囊可调整各部分的顺序。&lt;/li&gt;&lt;li&gt;&lt;b&gt;以面板形式使用部分&lt;/b&gt;，需要时再启用（默认情况下它们都留在 FilterMate 面板中）：右键单击 AGENT、FILTERING、EXPORTING 或 CONFIGURATION 的胶囊，即可在 QGIS 的单独面板中打开它。右键单击面板标题，可将它与另一个面板以选项卡形式组合，或合并回 FilterMate。&lt;/li&gt;&lt;li&gt;&lt;b&gt;每个部分下方的按钮&lt;/b&gt;；不使用 FILTERING 或 EXPORTING 时，可以将它们关闭。&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; 可以根据一句话进行过滤、设置样式并导入数据，使用你自己的 API 密钥或本地的 Ollama 模型。&lt;b&gt;FilterMate 的工作方式&lt;/b&gt;（在它的菜单中）会再次介绍每个部分。&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="1906"/>
@@ -24451,9 +24456,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>将图层导出为文件（GeoPackage、Shapefile、KML...）或导出到 QFieldCloud。</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
-        <source>Filter from a sentence, with a model you connect. Without a model it keeps this setup.</source>
-        <translation>用你连接的模型，根据一句话进行过滤。没有模型时，保持此设置。</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="93"/>
+        <source>Filter from a sentence, with a FilterMate Cloud account. Without one, it keeps this setup.</source>
+        <translation>使用 FilterMate Cloud 账户，根据一句话进行过滤。没有账户时，保持此设置。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="73"/>
@@ -24916,9 +24921,9 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>用智能体进一步完善设置</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/setup_wizard.py" line="258"/>
-        <source>Connect a model to filter from a sentence</source>
-        <translation>连接模型以根据一句话过滤</translation>
+        <location filename="../../ui/controllers/setup_wizard.py" line="481"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>连接 FilterMate Cloud</translation>
     </message>
     <message>
         <location filename="../ui/controllers/setup_wizard.py" line="61"/>
@@ -26042,9 +26047,34 @@ Folder: {6}</source>
         <translation>设置 FilterMate</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
-        <source>Connect a model</source>
-        <translation>连接模型</translation>
+        <location filename="../../ui/controllers/welcome_tour.py" line="98"/>
+        <source>Connect to FilterMate Cloud</source>
+        <translation>连接 FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
+        <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
+        <translation>FilterMate 面板顶部的一排选项卡用于打开各分区和您的面板。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
+        <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
+        <translation>这一排中的列表按钮用于选择布局：全部放在 FilterMate 面板中，或将各分区放在 QGIS 面板中。拖放到地图上的选项卡会在自己的面板中打开。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="63"/>
+        <source>EXPORTING writes the lines you tick, and nothing else: the projection and the styles count once their line is ticked. The format always counts.</source>
+        <translation>EXPORTING 只写入您勾选的行：投影和样式仅在勾选其所在行后才生效。格式始终生效。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="72"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections.</source>
+        <translation>CONFIGURATION 开头是语言、主题、布局和各分区。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
+        <translation>AGENT 使用 FilterMate Cloud 账户，根据一句话进行过滤、设置样式并引入数据。其他功能都无需账户即可使用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

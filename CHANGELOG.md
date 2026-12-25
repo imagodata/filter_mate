@@ -9,6 +9,28 @@ All notable changes to FilterMate will be documented in this file.
 - A panel that filters directly waits for the end of the editing when one of its widgets is removed from the panel
   that shows it, and when the editing goes on in another panel after a widget moved there. Its filter started at once,
   and after Discard the layers no longer matched the panel.
+- « What's new », shown once after an update, tells how FilterMate is used now: the row of tabs, the layouts, the panels
+  and their window, the lines of EXPORTING, the first page of CONFIGURATION, and the FilterMate Cloud account of AGENT.
+  It still spoke of the rail of 5.1.
+- The setup, the tour, the tooltip of AGENT in the common settings and the menu of AGENT speak of the FilterMate Cloud
+  account, as the welcome of AGENT does. They asked to connect a model; so did the refusal of a request sent without
+  the agreement of the user, with FilterMate Cloud. « Connect to FilterMate in the agent settings. » is translated.
+- « Filter » is written without its colour while the project has no layer to filter, as « Export » is while there is
+  nothing to export. It takes it back with the first layer.
+- An answered card of AGENT writes « Sections : FILTERING » with the colon of the language.
+- Window of the panels, in a grid: a chart no longer starts a step lower than a short list at its left, over an empty
+  corner. It goes to the left, under the list, where that costs its panel a few rows at the most and leaves the panels
+  under it side by side. Two panels that hold the same are laid out the same. A page the user arranged is not touched.
+- With the sections listed one above the other (the setting « SECTION_HEADERS »), many panels no longer draw their
+  titles over each other. When they need more than the dock has, the two halves scroll as one page, and the section
+  that opens comes in view, and gets the height of its values once they are read. The titles of the panels have the
+  look of the others, with their icon at the left; two panels of the same name have each its own.
+- FilterMate Cloud: a paused subscription (time offered that ended without a card) reads « Check your payment in the
+  billing portal », where the settings and the welcome of AGENT said that new subscriptions were closed. A subscription
+  cancelled during time offered gives the date that time ends, no longer the end of the month under way.
+- FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
+  loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
+  writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
 - A limit on what is read at once no longer trusts what PostgreSQL guesses of a table or a view opened with estimated
   metadata: a view told to hold 125 features could have its 168 099 read in the window of QGIS, which froze. Graduated
   classes, a source the agent reads, « Write the choice to a new layer », the features « Select » shows for an

@@ -7,7 +7,8 @@ drive it from signals. :func:`run_exchange` is the blocking way, for the evaluat
 from __future__ import annotations
 
 import json
-import uuid
+import secrets
+import string
 from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
@@ -106,6 +107,17 @@ _RESULT_FINDINGS = {
                                      "Report the observed local state. Treat repository entries as candidates. "
                                      "Report algorithm IDs and output geometries only when verified for that plugin."),
 }
+
+
+_ID_LETTERS = string.ascii_letters + string.digits
+
+
+def _call_id(prefix: str) -> str:
+    """The id of a call the plugin writes itself: ``prefix`` and 7 letters or digits, 9 in all, the form every
+    provider accepts (Mistral asks for 9 letters and digits). 41 bits of chance rather than the 28 of 7 hex digits:
+    FilterMate Cloud keeps the ids of the calls it served for 30 days, and two calls of an account under one id would
+    read as one."""
+    return prefix + "".join(secrets.choice(_ID_LETTERS) for _ in range(7))
 
 
 @dataclass(frozen=True)
@@ -351,7 +363,7 @@ class AgentSession:
     def request_tool(self, name: str, arguments: dict) -> ToolCallPart:
         """Record an explicit request as a normal tool exchange before calling the model."""
         # 9 letters and digits, as preload_skills: Mistral refuses any other form of id.
-        call = ToolCallPart('us' + uuid.uuid4().hex[:7], name, arguments)
+        call = ToolCallPart(_call_id('us'), name, arguments)
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
 
@@ -372,7 +384,7 @@ class AgentSession:
             if content is None:
                 continue
             # 9 letters and digits, the form every provider accepts (Mistral asks for it), and not one of an earlier request
-            call = ToolCallPart("pl" + uuid.uuid4().hex[:7], "load_skill", {"name": name})
+            call = ToolCallPart(_call_id("pl"), "load_skill", {"name": name})
             pairs.append((call, ToolResultPart(call.call_id, content)))
         if pairs:
             self._messages.append(Message(ROLE_ASSISTANT, tuple(call for call, _result in pairs)))
@@ -563,6 +575,12 @@ class AgentSession:
             # The handler still runs and checks approval. Only identical instructions already visible to the model
             # are omitted; after trimming, compaction or restart the history itself remains the source of truth.
             seen = {name: key for name, (_position, key) in loaded_skills(self._messages).items()}
+            # FilterMate Cloud puts the text of a skill only where it knows the call of load_skill: one it served, or
+            # the last one of the request. An earlier load it does not know (a conversation resumed after its 30 days,
+            # a record it could not write) tells the model to load the skill again, and "already loaded" would never
+            # give the text back. Its provider asks for the instructions again; the service sends each text once a
+            # request (filtermate_cloud: agent_texts.compose).
+            repeats = bool(getattr(self._provider, "repeats_skills", False))
             ids = [call.call_id for call in calls]
             shortened = []
             for rank, result in enumerate(results):
@@ -570,7 +588,7 @@ class AgentSession:
                     calls[rank] if rank < len(calls) else None)
                 key = loaded_skill_key(call, result) if call is not None else None
                 if key is not None:
-                    if seen.get(key[0]) == key:
+                    if seen.get(key[0]) == key and not repeats:
                         answer = json.loads(result.content)
                         answer.pop("instructions")
                         answer.update(already_loaded=True, note="The instructions are already in this conversation.")
