@@ -950,7 +950,7 @@ l'archive validée, fusionnées au fur et à mesure.
   qui a suivi un widget, ou prêteur d'un widget, même retiré depuis. Elle partait tout de suite, et après Abandonner
   les couches ne correspondaient plus au panneau. Celles demandées après elle attendent derrière elle. Contrôles
   ajoutés au banc `check_panel_inline_edit`. Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (ce que la relecture de la #185 avait laissé) : le total d'une couche GeoPackage filtrée (« 57 sur 280 »)
+- **#218** (ce que la relecture de la #185 avait laissé) : le total d'une couche GeoPackage filtrée (« 57 sur 280 »)
   est compté dans son fichier, ouvert en lecture seule (`feature_count.count_table`, `PanelCriteria._total`), et non
   plus par une seconde couche ouverte dessus en écriture. Raté sur un disque froid, il est redemandé une minute plus tard, ou dit dès qu'une autre couche a
   fait compter la même table ; il restait absent tant que la couche gardait ce filtre. Les tables qui ont échoué
@@ -1117,13 +1117,13 @@ Suites encore à faire :
   prêté ne changent toujours pas depuis le panneau qui le montre (`_edited_row`), alors que la session saurait
   maintenant les rendre.
 
-- relevés par la relecture de la #185, relus un à un le 25/12/2026 (la #PRNUM en fait trois) et **laissés pour ces
+- relevés par la relecture de la #185, relus un à un le 25/12/2026 (la #218 en fait trois) et **laissés pour ces
   raisons** : `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET` (un quart de seconde au plus, une fois par
   regard, plutôt que laisser la table sans nombre jusqu'au regard suivant ; écrit dans le code) ; `_CACHE`, `_FAILED`
   et `_table_seconds` ne sont pas protégés pour plusieurs fils (aucun appelant hors du fil principal trouvé) ; les
   premiers essais de plusieurs tables froides restent faits au même tour (une fois par fichier : les espacer ferait
   venir les nombres l'un après l'autre à l'ouverture d'un projet).
-- relevés par les relectures de la #PRNUM, laissés : `ShownCounts` ne redemande qu'une fois un nombre manquant, et trop
+- relevés par les relectures de la #218, laissés : `ShownCounts` ne redemande qu'une fois un nombre manquant, et trop
   tôt si le bandeau a refait un essai entre-temps ; la couche à filtrer reste alors sans nombre pour cet état (déjà le
   cas avant) ; après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
   retirer son filtre (choisi : c'est ce qui borne un fichier écrit sans cesse) ; les seconds essais des couches à filtrer (`ShownCounts`, dans son
