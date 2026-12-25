@@ -650,12 +650,16 @@ class PanelCriteria:
         known, start, told = self._in_memory.get(key), _now(), layer.featureCount() - edits
         if known is None or (known.held, known.told) != (held, told) or (known.edited and not edited) \
                 or start >= known.until and self._turn(key):
-            count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+            if held:
+                count = feature_count.count_in_file(layer, SHOWN_BUDGET)
+            else:
+                count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
+                count = None if count is None else count - edits
             late = self._timed(key, start) > SHOWN_BUDGET or count is None
-            known = _InMemory(held, told, edited, start + (MEMORY_LATE if late else SHOWN_LIFE),
-                              None if count is None else count - edits)
+            known = _InMemory(held, told, edited, start + (MEMORY_LATE if late else SHOWN_LIFE), count)
         self._in_memory[key] = known._replace(edited=edited)
-        return -1 if known.count is None else known.count + edits
+        shown = None if known.count is None else feature_count.shown_count(layer, known.count, edits)
+        return -1 if shown is None else shown
 
     def _provider_count(self, layer: Any) -> int:
         """``layer.featureCount()``, -1 when it is not known. A table opened with estimated metadata that PostgreSQL

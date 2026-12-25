@@ -996,6 +996,18 @@ l'archive validée, fusionnées au fur et à mesure.
   (`ChatListener.on_settling`), au lieu de « Réflexion… » sous une réponse déjà lue. Contrôles ajoutés au banc
   `check_panel_spatial_filter` (retour avant le second pas, puis retour en avant). Deux relectures Opus. Aucune chaîne
   nouvelle (celle du bouton, déjà traduite), aucune description d'outil changée.
+- **#PRNUM** (ce que la #190 avait laissé) : dans un GeoPackage filtré en édition, une entité supprimée que le fichier ne
+  donne pas sous le filtre n'est plus ôtée du compte. La #190 croyait ce cas réservé aux scripts ; il suffit de
+  sélectionner des entités, de poser un filtre qui en cache, puis de « Supprimer la sélection ». Il en va de même d'une
+  entité qu'une autre couche a aussi supprimée du fichier. Le fichier est lu par les identifiants supprimés, une fois
+  pour eux et pour son état (`feature_count._not_given`, un quart de seconde au plus), et seulement une fois son compte
+  connu. « Exact ou rien » : une lecture ratée, trop longue, ou plus de 50 000 entités supprimées ne donnent pas de
+  nombre, et l'essai est refait une minute plus tard. Une petite table, que QGIS compte sous son filtre, disait un nombre
+  négatif, donc rien, dès que les cachées supprimées dépassaient celles que le filtre garde : elle dit le sien. Les
+  couches à filtrer (`edited_state`) retiennent quelles entités sont supprimées, plus seulement combien ; une limite de
+  lecture (`count_up_to`) ne passe plus grâce à elles. La couche `/vsimem/`, troisième point laissé, était faite par la
+  #220. Contrôles ajoutés au banc `check_gpkg_feature_count`. Une relecture Opus, dix-sept constats, corrigés ou laissés
+  plus bas. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1198,6 +1210,11 @@ Suites encore à faire :
   écriture ; une édition commencée et enregistrée entre deux tours attend la minute ; un compte chassé du cache par 64
   autres entre deux tours n'est pas refait ; l'état du fichier est demandé deux fois par tour au système pour chaque
   couche GeoPackage filtrée (à revoir si un disque réseau s'en ressent).
+- relevés par la relecture de la #PRNUM, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
+  en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
+  entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans
+  `/vsimem/`, dont l'état ne se lit pas, ce cas attend que QGIS dise un autre nombre ; chaque suppression vue rouvre le
+  fichier une fois (quelques millisecondes sur un disque local, à revoir si un disque réseau s'en ressent).
 
 ## Hors de ce lot
 

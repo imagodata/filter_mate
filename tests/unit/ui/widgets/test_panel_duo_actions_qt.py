@@ -1278,7 +1278,13 @@ def memory(told, places, monkeypatch):
         file.readings += 1
         file.now += file.step
         return None if file.rows is None or file.edits is None else file.rows + file.edits
+
+    def read_file(layer, allowed):
+        assert layer.subsetString(), "for a filter only"
+        count = read(layer)
+        return None if count is None else count - file.edits
     places.path = "/vsimem/places.gpkg"
+    monkeypatch.setattr(feature_count, "count_in_file", read_file)
     monkeypatch.setattr(feature_count, "_is_geopackage", lambda layer: True)
     monkeypatch.setattr(feature_count, "exact_feature_count", read)
     monkeypatch.setattr(feature_count, "_buffered", lambda layer: file.edits)
@@ -1394,6 +1400,24 @@ def test_a_filtered_geopackage_in_memory_is_not_read_at_each_turn(told, places, 
     assert _shown(told, places) == "61" and memory.readings == 4
     memory.now += memory.late
     assert _shown(told, places) == "12" and memory.readings == 5
+
+
+def test_the_features_deleted_from_a_geopackage_in_memory_do_not_count_it_again(told, places, memory, monkeypatch):
+    """Those its filter hides are given back (``_not_given``), its file not read again for each of them; no number when
+    they cannot be looked for."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    given = {"back": 0}
+    monkeypatch.setattr(feature_count, "_not_given", lambda layer, budget: given["back"])
+    places.filter('"type" = 1', 57)
+    memory.rows = 57
+    assert _shown(told, places) == "57" and memory.readings == 1
+    for deleted in range(1, 5):
+        memory.edits, given["back"] = -deleted, deleted - 1  # one of them was shown
+        assert _shown(told, places) == "56" and memory.readings == 1
+    given["back"] = None
+    assert _shown(told, places) == "" and memory.readings == 1
+    given["back"] = 0
+    assert _shown(told, places) == "53" and memory.readings == 1
 
 
 def test_several_geopackages_in_memory_are_counted_again_one_after_the_other(told, memory, monkeypatch):
