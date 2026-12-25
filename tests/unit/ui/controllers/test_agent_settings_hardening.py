@@ -221,7 +221,8 @@ class TestTheMcpServerTakesEveryTool:
         asked = []
         bridge = object.__new__(mcp_bridge.AgentMcpBridge)  # no server: sync alone
         bridge._host = SimpleNamespace(
-            tools_and_handlers=lambda values, for_chat=True: asked.append(for_chat) or ([], {}, []))
+            tools_and_handlers=lambda values, for_chat=True: asked.append(for_chat) or ([], {}, []),
+            pin_layers=lambda tool, arguments, before=None: arguments)
         bridge._server = SimpleNamespace(serves=lambda port, token: True, close=lambda: None)
         monkeypatch.setattr(mcp_bridge, "load_settings",
                             lambda: SimpleNamespace(mcp_enabled=True, mcp_port=1, mcp_token="t"))

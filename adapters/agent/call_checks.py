@@ -82,7 +82,8 @@ class CallChecks:
         except ValueError as exc:
             return str(exc)
         if count == 0:
-            return f"No feature of '{layer}' matches: nothing to delete."
+            from .layer_names import shown
+            return f"No feature of '{shown(layer)}' matches: nothing to delete."
         from . import card_facts
         card_facts.remember_count(arguments, count)  # the card says it without counting again
         return ""
