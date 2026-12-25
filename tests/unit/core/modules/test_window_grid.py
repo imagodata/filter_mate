@@ -581,11 +581,11 @@ def test_a_page_does_not_grow_for_a_tile_at_the_left():
 def test_beside_the_map_a_tile_goes_under_the_one_at_its_left_when_the_next_head_stays_as_wide():
     """Second review of 25/12/2026: under the map either way, the next head took the whole width in both cases, and the
     hole stayed because the two were told apart."""
-    panels = [("p", [("p.f", "stat"), ("p.s", "range")]), ("q", [("q.w", "values")])]
-    sizes = {"p.f": (4, 7), "p.s": (3, 16)}
-    page = grid.arranged(panels, True, sizes=sizes)
-    narrow = grid.flowed(page, 6, list(page), {**{name: size[1] for name, size in sizes.items()}, MAP: 16})
-    assert sound(narrow, 6) and narrow["p.s"][0] == 0 and narrow["head:q"][2] == 6
+    panels = [("p", [("p.a", "record"), ("p.b", "record")]), ("q", [("q.w", "values")])]
+    page = grid.arranged(panels, True, sizes={"p.a": (6, 12), "p.b": (3, 16)})
+    narrow = grid.flowed(page, 6, list(page), {"p.a": 12, "p.b": 16, MAP: 12})
+    assert sound(narrow, 6) and narrow["p.b"][:2] == (0, 14)  # not (3, 12), under the map
+    assert narrow["head:q"] == (0, 30, 6, 2)
 
 
 def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
