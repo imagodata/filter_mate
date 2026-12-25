@@ -939,7 +939,8 @@ provider, file-only ones included, can write them.
   `add_service_layer` of a WFS layer counts the area (`service_area.count`), then `decide`: up to `auto_features` a copy
   (`local_copy` inside the same call, no question of its own: Act and Auto already run `add_service_layer` of a source
   ticked alone, a platform not ticked is asked, the explicit `local_copy` stays asked), above a layer cut to the area by
-  `intersects_bbox` (the filter the server applies; `apply_filter` keeps it, `clear_filters` takes it off). The tools of
+  `intersects_bbox` (the filter the server applies; `apply_filter` and `clear_filters` keep it: the layer remembers it apart from the text of its
+  filter, `adapters/qgis/work_area_cut.py`; the Unfilter of the dock takes it off). The tools of
   introspection read a service layer in its area (`service_area.read`, `REMOTE_MATERIALIZATION` bounds) instead of refusing.
 - Count before copying (2026-11-29): `local_copy` of a layer of features asks the server how many it holds in the area
   (`adapters/qgis/service_area.count`: the layer is cloned in a worker with `restrictToRequestBBOX` and the area as a

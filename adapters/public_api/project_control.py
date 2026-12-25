@@ -1406,7 +1406,8 @@ def _copy_area(layer, rect, zone) -> Tuple[str, str]:
 
 def _cut_layer_to_rect(layer, rect) -> bool:
     """The layer, on its service, cut to ``rect`` (the CRS of the layer) by a filter the server applies; its own filter
-    stays. False when the server did not take it."""
+    stays. False when the server did not take it. The cut is kept with the layer as its work area
+    (``work_area_cut.remember_cut``): a filter written over it does not lose it."""
     try:
         from ...filtermate_core.domain.source_capability import extent_expression, split_extent_subset
     except ImportError:  # loaded outside the plugin package (unit tests)
@@ -1418,9 +1419,13 @@ def _cut_layer_to_rect(layer, rect) -> bool:
     rest, _clip, _clean = split_extent_subset(layer.subsetString())
     subset = f"({rest}) AND {box}" if rest else box
     try:
-        return bool(safe_set_subset_string(layer, subset))
+        cut = bool(safe_set_subset_string(layer, subset))
     except Exception:
         return False
+    if cut:
+        from ..qgis.work_area_cut import remember_cut
+        remember_cut(layer, box)
+    return cut
 
 
 def _service_parts(source: str, provider: str):
@@ -1518,7 +1523,13 @@ def _already_there(layer, zone=None, filter_asked: bool = False) -> Dict[str, An
         held = (f" It is a copy that holds only what its filter kept ({record.subset[:200]}): clear_filters does not "
                 "bring the rest back, local_copy with action back reads the whole service.")
     else:
-        held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
+        from ..qgis.work_area_cut import cut_alone
+        area = cut_alone(layer) if subset else ''
+        if area and area == subset.strip():
+            held = " It is cut to its work area, with no filter."
+        else:
+            held = (f" It is filtered now ({subset[:200]}): clear_filters gives all of {'its work area' if area else 'it'}."
+                    if subset else '')
     other = ''
     if zone is not None:
         try:

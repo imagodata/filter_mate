@@ -41,8 +41,11 @@ class FakeCopy(types.ModuleType):
         if layer.id() not in self.copies:
             return None
         record = SimpleNamespace(notes=(), path=f"/w/{layer.id()}.tif")
-        record.replaced = lambda **changes: SimpleNamespace(to_json=lambda: "{}")
+        record.replaced = lambda **changes: SimpleNamespace(to_json=lambda: str(changes.get("subset", "")))
         return record
+
+    def for_service(self, layer, record, subset):
+        return f"({subset}) AND cut"
 
     def copy_text(self, record):
         return "Local copy of 2026-11-22 15:00: still image"
@@ -308,8 +311,19 @@ def test_stop_puts_the_copies_back_on_their_service(env):
     layer(env, "C")
     env.fake.copies.add("C")
     env.actions.start()
+    env.fake.copies.add("C")
     env.actions.stop()
     assert env.fake.back == ["C"]
+
+
+def test_stop_keeps_the_cut_of_the_service_in_the_record_of_the_copy(env):
+    """2026-12-25: the record took the filter of the copy alone, and the service was read whole once FilterMate was off."""
+    held = layer(env, "C")
+    held.subsetString.return_value = '"a" = 1'
+    env.fake.copies.add("C")
+    env.actions.start()
+    env.actions.stop()
+    held.setCustomProperty.assert_called_with("filtermate/local_copy", '("a" = 1) AND cut')
 
 
 def test_stop_keeps_a_copy_the_user_saved_as_permanent_data(env):

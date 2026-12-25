@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
+  answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
+  filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area
+  moves the layer there; it was refused, or reduced to where the two areas meet. The REST API and the MCP server do the
+  same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
+- Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
+  to. Back on its service, or opened without the copy, the layer read the whole service.
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
   the payment. The account and its usage say so, instead of a small quota that looks almost used up.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a

@@ -24,11 +24,14 @@ except ImportError:
 OPERATORS = ("AND", "OR", "AND NOT")
 
 
-def combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tuple[str, str]:
+def combined(previous: Optional[str], new: str, operator: Optional[str], area: str = "") -> Tuple[str, str]:
     """The expression to apply, and the filter it replaces (empty when it keeps or extends it).
 
     The cut by extent of a web service layer (``intersects_bbox``, the work area the agent added it over, or a cross
-    filter) is not a filter of the user: it stays whatever the operator, and is not told as replaced.
+    filter) is not a filter of the user: it stays whatever the operator, and is not told as replaced. ``area``: the cut of
+    that work area (:func:`work_area`), for a filter whose text does not hold it any more (a cross filter writes over it):
+    what replaces that filter, or widens it, is asked in the area, never of the whole service. A filter that is replaced
+    leaves nothing then, the extent of a cross filter included, which is told.
 
     ``operator`` None replaces the previous filter; AND narrows it, OR widens it, AND NOT takes the new
     condition out of it. Without a previous filter the new condition applies alone, and AND NOT takes it
@@ -37,6 +40,15 @@ def combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tupl
     """
     rest, bounds, clean = split_extent_subset(previous)
     clip = extent_expression(*bounds) if bounds is not None and clean else None
+    asked = (operator or "").strip().upper()
+    if area and not asked:
+        applied = f"({new.strip()}) AND {area}" if (new or "").strip() else area
+        kept = clean and (bounds is None or bounds == split_extent_subset(area)[1])
+        return applied, rest if kept else (previous or "").strip()
+    if area and asked == "OR" and not clip:
+        if not clean:  # the area is a part of that filter already, under an OR: what is added is asked in it
+            return _combined(previous, f"({new}) AND {area}" if (new or "").strip() else "", operator)
+        clip = area
     if clip:
         applied, replaced = _combined(rest, new, operator)
         return (f"({applied}) AND {clip}" if applied else clip), replaced
@@ -59,6 +71,17 @@ def _combined(previous: Optional[str], new: str, operator: Optional[str]) -> Tup
     if op == "AND NOT":
         return f"({previous}) AND NOT ({new})", ""
     return f"({previous}) {op} ({new})", ""
+
+
+def work_area(accessor, layer_name: str) -> str:
+    """The cut of the work area of a web service layer, '' when it has none (or for an accessor that knows none)."""
+    from .accessors import FilterRejected
+    read = getattr(accessor, "work_area_cut", None)
+    try:
+        found = read(layer_name) if read is not None else ""
+    except FilterRejected:  # a busy QGIS is said as such: without its area, the filter would be asked of the whole service
+        return ""
+    return found if isinstance(found, str) else ""
 
 
 def current_filter(accessor, layer_name: str) -> str:

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -410,6 +411,9 @@ class QGISFilterMateAccessor:
     def describe_layer(self, layer: str) -> Optional[LayerDetails]:
         details = self._introspect("describe_layer", layer)
         return None if details is None else LayerDetails(**details)
+
+    def work_area_cut(self, layer: str) -> str:
+        return self._introspect("work_area_cut", layer)
 
     def field_values(self, layer: str, field_name: str, search: str = "", limit: int = 50) -> Optional[FieldValues]:
         values = self._introspect("field_values", layer, field_name, search=search, limit=limit)
@@ -1013,11 +1017,13 @@ class QGISFilterMateAccessor:
         except ImportError as exc:
             return OperationResult(error=_unavailable(exc))
         _refuse_protected("clear_filters", {"layers": list(layers)})  # none: every layer
-        report = operations.clear_filters(layers)
+        # The tool of the agent, the REST route and the MCP server come here: a web service layer keeps the work area it was
+        # added over (2026-12-25). The Unfilter of the dock does not.
+        report = operations.clear_filters(layers, keep_work_area=True)
         _report_busy(report)
         if report.done:
             self._mark_applied(report.done_names[0], "rest_api:clear")
-        return self._operation_result(report)
+        return replace(self._operation_result(report), notes=dict(report.details.get("notes") or {}))
 
     def export_layers(self, layers: List[str], folder: str, vector_format: str, raster_format: str,
                       point_cloud_format: str, crs: Optional[str] = None, styles: str = "none",

@@ -36,6 +36,10 @@ def _too_many(name: str, count: int, limit: int, piece: int) -> str:
             "user can copy more from the dock. Never add the layer again to copy it by pieces.")
 
 
+class _TooMany(ValueError):
+    """More features in the area than the chat copies."""
+
+
 def _not_kept(name: str, why: str) -> str:
     return (f"'{name}' was not copied completely ({why}): the layer reads its service again and no partial copy is kept. "
             "Give a smaller extent_wkt, or keep working on the service (apply_filter and cross_filter are applied by "
@@ -89,12 +93,14 @@ def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, serve
         from ...filtermate_core.domain.source_capability import split_extent_subset
     except ImportError:  # loaded outside the plugin package (unit tests)
         from filtermate_core.domain.source_capability import split_extent_subset
+    from ...adapters.qgis.work_area_cut import kept_cut
     from .work_area import resolve
     given = bool((extent_wkt or '').strip()) or rules.parse_area(area)[0] != 'empty'
     clip = None
     if not given:
         _rest, clip, clean = split_extent_subset(layer.subsetString() if hasattr(layer, 'subsetString') else '')
-        clip = clip if clean else None
+        # Its work area when a filter took the place of that cut: never the data of the project, nor the map.
+        clip = clip or split_extent_subset(kept_cut(layer))[1] if clean else None
     if clip is not None:
         from qgis.core import QgsRectangle
         extent, extent_crs, words, screen = QgsRectangle(*clip), layer.crs(), "the extent this layer is cut to", 1000
@@ -106,7 +112,8 @@ def plan_for(layer, extent_wkt: str = '', crs: str = '', area: Any = None, serve
             screen = 0
         else:
             extent, extent_crs, screen = found.rect, found.crs, 1000  # a WMS: at most twice the detail of 1000 pixels
-    plan = stream_copy.plan_copy(layer, extent, extent_crs, screen, in_memory=True, server_filter=server_filter)
+    plan = stream_copy.plan_copy(layer, extent, extent_crs, screen, in_memory=True, server_filter=server_filter,
+                                 work_area=kept_cut(layer) if given else '')
     plan.area_words = words
     return plan
 
@@ -127,6 +134,7 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
             in the area, too old a QGIS) or failed; the message says why.
     """
     from ...adapters.qgis import stream_copy
+    from ...core.agent import work_area as work_area_rules
     action = (action or 'copy').strip().lower()
     if action not in ACTIONS:
         raise ValueError(f"action is one of {', '.join(ACTIONS)}")
@@ -151,6 +159,7 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     if busy:
         raise ValueError(busy)
     previous = None
+    before = found.subsetString() if hasattr(found, 'subsetString') else ''
     if action == 'again':
         if not stream_copy.is_local_copy(found):
             raise ValueError(f"'{found.name()}' does not read a local copy: call local_copy with action copy")
@@ -185,10 +194,15 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         if not plan.refusal and not counted:
             try:
                 _count_before_copying(found, plan)  # a copy again is counted only when it was made in pieces
-            except ValueError:
+            except ValueError as exc:
                 from ..agent import data_store
                 data_store.discard(plan.path)  # the folder the plan reserved, for a copy that is not made
-                raise
+                if not (isinstance(exc, _TooMany) and _moved_on_its_service(found, plan)):
+                    raise
+                # 2026-12-25: refused, the layer stayed on the area it had, and nothing could take it out of there:
+                # not clear_filters, which keeps that area, nor a second layer.
+                actions._changed(found.id())
+                return _answer(found, None, (str(exc), work_area_rules.MOVED_ON_SERVICE), area=plan.area_words)
     if plan.refusal:
         raise ValueError(plan.refusal)
     if geojson is not None:
@@ -200,6 +214,7 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
         plan.geojson = geojson
         rect = plan.area
         plan.subset = extent_expression(rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()) or ''
+        plan.work_area = plan.subset
     from dataclasses import replace
     from qgis.PyQt.QtCore import QEventLoop, QTimer
     # 2026-11-29 (audit P7): the chat waits for its service the time the chat allows, not the 600 s of the dock (two
@@ -277,12 +292,40 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
             stream_copy.switch_to_stream(found)
         except RuntimeError as exc:
             raise ValueError(f"'{name}' was copied only partly and could not go back to its service: {exc}") from None
+        refused = ''
+        if geojson is None and getattr(plan, 'work_area', '') and found.subsetString() != before:
+            # Nothing was kept: not the area of that copy either.
+            if not found.setSubsetString(before):
+                refused = " Its service did not take back the filter it had: the layer is cut to the area of that copy."
         actions._changed(found.id())
-        raise ValueError(_not_kept(name, '; '.join(record.notes) or 'the service stopped answering'))
+        raise ValueError(_not_kept(name, '; '.join(record.notes) or 'the service stopped answering') + refused)
     pieces = getattr(ended, 'pieces', 0)
     notes = ((f"The server counted {plan.pieces_total:,} features in the area, more than {plan.limits.auto_features:,}: "
               f"they were copied in {pieces} pieces into one file, each feature once.",) if pieces else ())
+    if getattr(plan, 'work_area', ''):
+        from ...adapters.qgis.work_area_cut import remember_cut
+        remember_cut(found, plan.work_area)  # the area of the copy is the one its service comes back with
+        notes += (work_area_rules.MOVED,) if geojson is None else ()
     return _answer(found, record, notes, area=getattr(plan, 'area_words', ''))
+
+
+def _moved_on_its_service(layer, plan) -> bool:
+    """The layer cut to the area asked, on its service, when that area took the place of the work area it was cut to.
+
+    Another area, never a larger one around it: the map zoomed out to a country would open the layer on all of it."""
+    if not getattr(plan, 'work_area', ''):
+        return False
+    from qgis.core import QgsRectangle
+    from ...adapters.qgis.work_area_cut import kept_cut
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
+    bounds = split_extent_subset(kept_cut(layer))[1]
+    if bounds is None or plan.area.contains(QgsRectangle(*bounds)):
+        return False
+    from .project_control import _cut_layer_to_rect
+    return _cut_layer_to_rect(layer, plan.area)
 
 
 def _count_before_copying(layer, plan) -> None:
@@ -313,8 +356,8 @@ def _count_before_copying(layer, plan) -> None:
                          "a smaller extent_wkt, or filter the layer. Never add the layer again to copy it by pieces.")
     way = copy_rules.copy_in(counted.count, plan.limits.auto_features, plan.limits.chat_max_features)
     if way == copy_rules.TOO_MANY:
-        raise ValueError(_too_many(layer.name(), counted.count, plan.limits.chat_max_features,
-                                   plan.limits.auto_features))
+        raise _TooMany(_too_many(layer.name(), counted.count, plan.limits.chat_max_features,
+                                 plan.limits.auto_features))
     plan.pieces_total = counted.count if way == copy_rules.PIECES else 0
 
 
