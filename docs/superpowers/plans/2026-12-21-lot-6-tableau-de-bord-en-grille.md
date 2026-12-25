@@ -934,10 +934,9 @@ l'archive validée, fusionnées au fur et à mesure.
   relu avant d'être écrit. La liste par nom d'un filtre spatial et les valeurs d'un lien deviné bornent leur lecture
   elle-même (`setLimit`, `uniqueValues`). Une supposition trop haute n'y refuse plus un filtre qui garde peu, et la source
   de l'agent, la copie de la marge et le guide ne prennent plus un GeoPackage filtré pour sa table entière (compté en
-  une seconde au plus, et seulement quand sa table dépasse la limite). L'emprise d'une couche filtrée
-  (`get_filtered_layer_extent`) et celle des projections de l'agent (`_bounds_in_degrees`) sont celles de la couche quand
-  il y a plus d'entités qu'elles n'en lisent. Les nombres dits sans lire la couche (info-bulle du badge du moteur, historique) passent par `feature_count.told_count` : « ≈ »
-  pour une table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
+  une seconde au plus ; pour la source et la copie, seulement quand sa table dépasse la limite). Les nombres dits sans
+  lire la couche (info-bulle du badge du moteur, historique) passent par `feature_count.told_count` : « ≈ » pour une
+  table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
   compte s'est arrêté à la limite. Onze contrôles de plus au banc `check_pg_estimated_count`. Aucune chaîne nouvelle,
   aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
@@ -1047,7 +1046,11 @@ Suites encore à faire :
   échoue toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai
   et prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
   couches suivantes sont comptées au regard d'après.
-- vus en faisant la #210, **laissés** : la sélection sur la carte à chaque choix d'un panneau
+- vus en faisant la #210, **laissés** : le zoom sur une couche filtrée (`get_filtered_layer_extent`) et la projection
+  proposée par l'agent (`_bounds_in_degrees`) s'arrêtent aux premières entités d'un filtre deviné trop petit ; prendre
+  alors l'emprise de la couche serait pire, car avec les métadonnées estimées PostgreSQL donne celle de toute la table,
+  sans le filtre (essayé et retiré à la relecture ; une table filtrée au-dessus de 10 000 entités, bien devinée, a déjà
+  ce défaut) ; la sélection sur la carte à chaque choix d'un panneau
   (`choice_selection.too_many`, 300 000) se fie encore à la supposition, car compter coûterait à chaque nouveau filtre
   plus que la sélection, que PostgreSQL fait en général lui-même ; le filtre natif qui évalue une expression dans QGIS
   (`native_filter_translation`, un million) le fait dans une tâche, qui s'arrête ; l'avertissement des cibles lentes

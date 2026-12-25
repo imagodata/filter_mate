@@ -148,31 +148,6 @@ def test_filtered_extent_of_a_web_service_is_not_scanned():
     assert layer.counted == 0
 
 
-@pytest.mark.parametrize("held, whole", [(10_001, True), (10_000, False)])
-def test_the_extent_of_a_view_guessed_small_is_not_that_of_its_first_features(held, whole):
-    """125 told by the planner of PostgreSQL: the zoom went to the first 10 000 features read (review of #207)."""
-    method, layer = _dock_method("get_filtered_layer_extent"), _Layer(*PG_ESTIMATED, count=125)
-
-    class Box:
-        def __init__(self, empty=True):
-            self.empty = empty
-
-        def isEmpty(self):  # noqa: N802 - QGIS name
-            return self.empty
-
-        def combineExtentWith(self, _other):  # noqa: N802 - QGIS name
-            return None
-    method.__globals__.update(QgsRectangle=Box, QgsFeatureRequest=lambda: types.SimpleNamespace(
-        setNoAttributes=lambda: None))
-    box = Box(empty=False)
-    geometry = types.SimpleNamespace(isEmpty=lambda: False, boundingBox=lambda: box)
-    feature = types.SimpleNamespace(hasGeometry=lambda: True, geometry=lambda: geometry)
-    layer.updateExtents, layer.extent = lambda: None, lambda: "the layer"
-    layer.getFeatures = lambda _request: iter([feature] * held)
-    found = method(types.SimpleNamespace(), layer)
-    assert found == "the layer" if whole else found is box
-
-
 def test_layer_refresh_uses_the_real_gdal_error_handler():
     """The import named a module that does not exist: the no-op test double was silently used."""
     module = _load("layer_refresh_manager")

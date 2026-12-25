@@ -188,33 +188,3 @@ def test_zoom_problem_reads_the_arguments_alone(qgis):
     assert project_control.zoom_problem("bad", "") == "the WKT could not be read"
     assert project_control.zoom_problem("POLYGON((0 0, 1 0, 1 1, 0 0))", "") == ""
     assert project_control.zoom_problem("", "") == ""
-
-
-@pytest.mark.parametrize("held, bounds", [(4, [0, 0, 50, 40]), (3, [0, 0, 1, 1])])
-def test_the_bounds_of_a_view_guessed_small_are_not_those_of_its_first_features(qgis, monkeypatch, held, bounds):
-    """2 told by the planner of PostgreSQL, 4 held, 3 read at most: the projection was chosen for those read (review
-    of #207). Past what is read, the extent of the layer counts."""
-    class Vector(Layer):
-        def extent(self):
-            return Rect(0, 0, 50, 40)
-
-        def updateExtents(self):
-            pass
-
-        def subsetString(self):
-            return '"kept"'
-
-        def featureCount(self):
-            return 2
-
-        def getFeatures(self, limit):
-            part = types.SimpleNamespace(boundingBox=lambda: Rect(0, 0, 1, 1))
-            geometry = types.SimpleNamespace(constParts=lambda: [part])
-            return [types.SimpleNamespace(hasGeometry=lambda: True, geometry=lambda: geometry)] * min(held, limit)
-    core = sys.modules["qgis.core"]
-    monkeypatch.setattr(core, "QgsVectorLayer", Vector, raising=False)
-    monkeypatch.setattr(core, "QgsFeatureRequest", lambda: types.SimpleNamespace(
-        setNoAttributes=lambda: types.SimpleNamespace(setLimit=lambda limit: limit)), raising=False)
-    monkeypatch.setattr(project_control, "MAX_FEATURES_READ", 3)
-    qgis.layers = [Vector("view")]
-    assert project_control._bounds_in_degrees(["view"])[0] == bounds

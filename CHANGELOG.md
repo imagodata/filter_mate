@@ -11,8 +11,6 @@ All notable changes to FilterMate will be documented in this file.
   guessed on the map of the relations and the objects SAM draws from a layer count the features themselves, as far as
   their limit. A filter whose number was guessed too high is no longer refused there either; nor is a filtered
   GeoPackage taken for its whole table by the source of the agent, the new layer and the objects of SAM.
-- The zoom to a filtered view of PostgreSQL, and the projection the agent proposes for it, no longer stop at its first
-  features when PostgreSQL guessed fewer than there are.
 - The tooltip of the badge of the engine and the history say « ≈ » before what PostgreSQL estimates of a table, and no
   number (« ? » in the tooltip) for what it only guesses, nor for a filtered GeoPackage nothing counted yet.
 - A figure of a panel says « ≈ 300 000 » when it shows what PostgreSQL only estimates of a table opened with estimated

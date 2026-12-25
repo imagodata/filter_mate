@@ -4831,7 +4831,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 if f.hasGeometry() and not f.geometry().isEmpty():
                     extent = f.geometry().boundingBox() if extent.isEmpty() else extent.combineExtentWith(f.geometry().boundingBox()) or extent
                     count += 1
-                    if count > MAX_FEATURES: return layer.extent()  # PostgreSQL guessed fewer than there are
+                    if count >= MAX_FEATURES: break
             return layer.extent() if extent.isEmpty() else extent
         except (RuntimeError, AttributeError, TypeError):
             from .adapters.qgis.source_capability_probe import counts_cheaply
