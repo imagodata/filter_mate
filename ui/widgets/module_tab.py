@@ -428,12 +428,13 @@ class ModuleTab(QWidget):
 
     def margin_room(self):
         """Whether a margin would show in this panel now: in the head of the panel on the page of the panels window,
-        while that page is in view (not under the relations, nor with the window hidden); else on screen, its widgets in
-        place (not on that page), and without a column of buttons of its own, beside which no margin shows
-        (``model.keyed``: a spatial filter turned off, or a series of them)."""
+        while that page is in view (not under the relations, nor with the window hidden); else on screen (Qt says so of
+        a window that is minimized), its widgets in place (not on that page), and without a column of buttons of its
+        own, beside which no margin shows (``model.keyed``: a spatial filter turned off, or a series of them)."""
         if self.actions.seated():
             return bool(self.in_view())
-        return self.isVisible() and not self._rows_elsewhere() and self.keys.isHidden()
+        return (self.isVisible() and not self.hidden_by_window() and not self._rows_elsewhere()
+                and self.keys.isHidden())
 
     def has_widgets(self):
         """Whether it shows a widget: what the margin of buttons acts for (``_configure``)."""

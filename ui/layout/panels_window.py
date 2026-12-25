@@ -2105,8 +2105,10 @@ class PanelsWindow(QWidget):
             return
         try:
             seen()
-        except Exception:  # noqa: BLE001 - a slot run later: a panel may go with the plugin, placed at its next change
+        except RuntimeError:  # a slot run later: a panel on its way out, with the plugin
             logger.debug("The margins were not placed again", exc_info=True)
+        except Exception:  # noqa: BLE001 - a slot run later: placed at the next change of the panels
+            logger.warning("The margins of the panels were not placed again", exc_info=True)
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is getattr(self, "bar", None):

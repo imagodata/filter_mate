@@ -676,6 +676,7 @@ def test_a_panel_of_the_window_is_hidden_by_it_under_the_relations_hidden_or_min
         window.showMinimized()
         _flush()
         assert tab.hidden_by_window() or not window.isMinimized(), layout  # a platform with no minimized window
+        assert not (tab.hidden_by_window() and tab.margin_room()), layout  # Qt says a minimized window is visible
         window.showNormal()
         window.hide()
         _flush()
@@ -687,9 +688,14 @@ def test_a_panel_of_the_window_is_hidden_by_it_under_the_relations_hidden_or_min
                                    types.SimpleNamespace(set_button_icon=Mock()))
     try:
         outside.placer = boarded.board  # a panel of the dock that lends it a row: not held by it
+        window.set_layout("grid")
+        _flush()
+        assert boarded.board.in_view(outside) is True  # its row is read on the page, wherever the panel is
         window.hide()
         _flush()
         assert not outside.hidden_by_window()
+        assert boarded.board.active and boarded.board.in_view(tab) is False
+        assert boarded.board.in_view(outside) is None  # as the dock shows it: its figures are read there
     finally:
         outside.deleteLater()
 
@@ -2386,6 +2392,20 @@ def test_the_margin_of_a_head_is_placed_again_as_soon_as_the_page_leaves_the_vie
     window.show()
     _flush()
     assert tab.holds_margin() and margin.isVisible()
+
+
+def test_margins_that_cannot_be_placed_are_said_in_the_log_unless_a_panel_is_on_its_way_out(paged, monkeypatch):
+    """Caught in silence, a fault of the placing would show nowhere but as a margin lost."""
+    said, window = [], paged.window
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    monkeypatch.setattr(window_module, "logger", types.SimpleNamespace(
+        debug=lambda *args, **kwargs: said.append("debug"), warning=lambda *args, **kwargs: said.append("warning")))
+    for error in (RuntimeError("wrapped C/C++ object has been deleted"), KeyError("m9")):
+        def seen(error=error):
+            raise error
+        monkeypatch.setattr(paged.ctrl, "view_changed", seen)
+        window._seen_now()
+    assert said == ["debug", "warning"]
 
 
 def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_and_the_widgets(paged, monkeypatch):
