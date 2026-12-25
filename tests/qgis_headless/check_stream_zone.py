@@ -15,6 +15,8 @@ apart from QGIS.
 * field_values, preview_filter, layer_statistics, sample_features on a layer left on its service: they answer in the area,
   bounded, or refuse with what to do;
 * a filter at the add of a WFS layer: asked of the server, counted and copied under it, refused when it is not plain;
+* the clear_filters of the agent keeps the cut of the work area, whatever a filter wrote over it, and a local copy of
+  another area moves it there; the Unfilter of the dock takes everything off (2026-12-25);
 * a filter at the add of a WFS layer is validated over the area, and asked a second time when the delay was spent;
 * the tools that bring data in (elevation, population, OpenStreetMap, imagery) take ``area`` like the others: a WKT in
   degrees with no CRS on a projected map is that extent read in EPSG:4326, not the data of the project (2026-11-30);
@@ -33,6 +35,8 @@ import tempfile
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from urllib.parse import unquote
+from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -230,6 +234,214 @@ def check_add_service(control, port):
         refused = str(exc)
     check("an area that names no layer: refused with the way to give a place", "find_place" in refused and "no layer" in refused,
           refused)
+    clean(project)
+
+
+def check_work_area_kept(control, port):
+    """The clear_filters of the agent took the cut of the work area off with the filters: the next filter read the whole
+    service (a real take: 10 347 689 parcels of France instead of an area of 8 x 11 km)."""
+    from filter_mate.adapters.public_api import operations, stream_copy as copy_tool
+    from filter_mate.adapters.qgis import work_area_cut as work_area
+    from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.config.config import ENV_VARS
+    from filter_mate.filtermate_api.filter_combine import combined
+    if not supports_reply_validation():
+        return  # a QGIS that cannot count a service adds no layer cut to an area
+    project = QgsProject.instance()
+    clean(project)
+    accessor = QGISFilterMateAccessor(None, None)
+    area = fixture.inside(-5, -5, 505, 305)  # 51 x 31 = 1581 points: over the copy threshold, a layer on its service
+    whole = fixture.inside(-100, -100, 2000, 1000)
+    answer = control.add_service_layer("ign_wfs", "fm:keyed", name="Parcelles", area=f"SRID=3857;{box(-5, -5, 505, 305)}")
+    layer = project.mapLayer(answer["layer_id"])
+    zone = layer.subsetString()
+    check("work area: the layer stays on its service, cut to the area, and that cut is kept with it",
+          answer["mode"] == "stream" and zone.startswith("intersects_bbox(") and work_area.kept_cut(layer) == zone
+          and fixture.shown(layer) == area, (answer.get("mode"), zone[:80]))
+    again = control.add_service_layer("ign_wfs", "fm:keyed", name="Encore")
+    check("work area: the layer asked again is said cut to its area, not filtered", again.get("existing")
+          and "cut to its work area" in again["note"] and "clear_filters" not in again["note"], again.get("note"))
+
+    layer.setSubsetString(combined(zone, '"num" < 300', None)[0])
+    kept = fixture.shown(layer)
+    again = control.add_service_layer("ign_wfs", "fm:keyed", name="Encore")
+    check("work area: under a filter, clear_filters is said to give its work area, not the service",
+          "clear_filters gives all of its work area" in again["note"], again.get("note"))
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: clear_filters takes the filter off, keeps the cut, and says it",
+          kept == [n for n in area if n < 300] and cleared.done == ["Parcelles"] and layer.subsetString() == zone
+          and fixture.shown(layer) == area and "work area" in cleared.notes.get("Parcelles", ""),
+          (len(kept), cleared, layer.subsetString()[:80]))
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: a layer left with that cut alone is not filtered", cleared.done == [] and not cleared.failed
+          and cleared.skipped == {"Parcelles": "not filtered"} and layer.subsetString() == zone, cleared)
+
+    # A cross filter in « Replace »: its own extent takes the place of the cut in the text of the filter.
+    crs = QgsCoordinateReferenceSystem("EPSG:3857")
+    trapeze = QgsGeometry.fromWkt("POLYGON((95 95, 905 95, 705 405, 95 405, 95 95))")  # out of the area, over 500 points
+    report = operations.cross_filter_by_geometry(trapeze, crs, [layer.id()])
+    replaced, beyond = layer.subsetString(), fixture.shown(layer)
+    check("work area: a cross filter in « Replace » writes its extent over the cut", not report.failed and zone not in
+          replaced and any(n not in area for n in beyond), (report.failed, replaced[:80], len(beyond)))
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: clear_filters gives the area back all the same", cleared.done == ["Parcelles"]
+          and layer.subsetString() == zone and fixture.shown(layer) == area, (cleared, layer.subsetString()[:80]))
+
+    # The project keeps it.
+    path, named = os.path.join(tempfile.mkdtemp(), "saved.qgs"), project.fileName()
+    project.write(path)
+    project.setFileName(named)
+    reopened = QgsProject()
+    reopened.read(path)
+    read_again = reopened.mapLayer(layer.id())
+    check("work area: a project saved and read again keeps it, without the address of the service",
+          read_again is not None and work_area.kept_cut(read_again) == zone
+          and "127.0.0.1" not in str(read_again.customProperty("filtermate/work_area_cut")),
+          read_again and read_again.customProperty("filtermate/work_area_cut"))
+    reopened.clear()
+
+    # Another area: the copy of it takes the place of the first, and its service comes back with that one.
+    layer.setSubsetString(combined(zone, '"num" >= 0', None)[0])
+    elsewhere = fixture.inside(695, 95, 805, 205)  # 11 x 11 points, none in the first area
+    try:
+        copied, refused = copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(695, 95, 805, 205)}"), ""
+    except ValueError as exc:
+        copied, refused = {}, str(exc)
+    check("work area: a local copy of another area holds that area, not where the two meet", not refused
+          and copied.get("feature_count") == len(elsewhere) == 121 and fixture.shown(layer) == elsewhere
+          and layer.subsetString() == '"num" >= 0', (refused, copied.get("feature_count"), layer.subsetString()))
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: on its copy, clear_filters gives the whole copy, with nothing to say of a cut",
+          cleared.done == ["Parcelles"] and cleared.notes == {} and layer.subsetString() == ""
+          and fixture.shown(layer) == elsewhere, (cleared, layer.subsetString()))
+    layer.setSubsetString('"num" >= 0')
+    copy_tool.local_copy(layer.id(), action="back")
+    moved = work_area.kept_cut(layer)
+    check("work area: back on its service, the layer is cut to the area of its copy", layer.providerType() == "WFS"
+          and moved and moved != zone and moved in layer.subsetString() and fixture.shown(layer) == elsewhere,
+          (moved[:90], layer.subsetString()[:120]))
+    accessor.clear_filters(["Parcelles"])
+    check("work area: and clear_filters gives that one back", layer.subsetString() == moved
+          and fixture.shown(layer) == elsewhere, layer.subsetString()[:90])
+    copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(695, 95, 735, 125)}")
+    copy_tool.local_copy(layer.id(), action="back")
+    check("work area: a copy of a part of the area does not narrow it", work_area.kept_cut(layer) == moved,
+          work_area.kept_cut(layer)[:90])
+
+    # A filter in « Replace » after a cross filter that wrote over the cut: asked in the area, never of the whole service.
+    keys = '"num" IN (4990, 4991, 4992)'  # what a cross filter writes under its limit of keys: no extent at all
+    layer.setSubsetString(keys)
+    applied = combined(layer.subsetString(), '"num" >= 0', None, accessor.work_area_cut("Parcelles"))[0]
+    layer.setSubsetString(applied)
+    check("work area: a filter that replaces a list of keys is asked in the area", fixture.shown(layer) == elsewhere,
+          (applied[:160], len(fixture.shown(layer))))
+
+    # A copy of another area while the text holds no cut, the filter taken off the copy, the project saved in between.
+    layer.setSubsetString(keys)
+    here = fixture.inside(95, 95, 205, 205)
+    copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(95, 95, 205, 205)}")
+    layer.setSubsetString("")
+    held = fixture.shown(layer)
+    project.write(path)
+    project.setFileName(named)
+    [written] = [item.findtext("datasource") or "" for item in ElementTree.parse(path).getroot().iter("maplayer")
+                 if item.findtext("id") == layer.id()]
+    copy_tool.local_copy(layer.id(), action="back")
+    now = work_area.kept_cut(layer)
+    check("work area: a copy made over a list of keys comes back to its own area, the project saved meanwhile",
+          held == here and now not in ("", moved) and layer.subsetString() == now and fixture.shown(layer) == here,
+          (len(held), layer.subsetString()[:90], len(fixture.shown(layer))))
+    check("work area: that project holds the service cut to the area, never whole", "intersects_bbox" in written
+          and "((95 95, 205 95" in unquote(written), written[:400])
+
+    # Too many features in the area asked: no copy, but the layer goes there, on its service.
+    options = ENV_VARS["CONFIG_DATA"]["APP"]["OPTIONS"]["STREAM_COPY"]
+    saved = {name: options.get(name) for name in ("auto_features", "chat_max_features")}
+    options["auto_features"] = options["chat_max_features"] = {"value": 1000}
+    big = fixture.inside(295, 95, 805, 405)  # 51 x 31 = 1581 points
+    try:
+        there = copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(295, 95, 805, 405)}")
+    except ValueError as exc:
+        there = {"error": str(exc)}
+    check("work area: an area too large to copy: the layer is cut to it on its service, and it is said",
+          there.get("reads") == "service" and any("moved to this area" in note for note in there.get("notes", ()))
+          and layer.providerType() == "WFS" and fixture.shown(layer) == big, (there, len(fixture.shown(layer))))
+    at = layer.subsetString()
+    try:
+        inside = copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(295, 95, 805, 395)}")  # 51 x 30: too many, inside
+    except ValueError as exc:
+        inside = {"error": str(exc)}
+    check("work area: too many features in a part of that area: refused, nothing moves", "takes" in inside.get("error", "")
+          and layer.subsetString() == at, inside)
+    try:
+        around = copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(-100, -100, 2000, 1000)}")  # the map zoomed out
+    except ValueError as exc:
+        around = {"error": str(exc)}
+    check("work area: too many features in an area around that one: refused, the layer is not opened on all of it",
+          "takes" in around.get("error", "") and layer.subsetString() == at and work_area.kept_cut(layer) == at, around)
+    for name, value in saved.items():
+        if value is None:
+            options.pop(name, None)
+        else:
+            options[name] = value
+
+    # A copy that stops before its end is not kept: nor is its area.
+    from filter_mate.filtermate_core.domain import stream_copy as copy_rules
+    real = copy_rules.LocalCopy.from_json
+    partial_read = lambda text: (lambda record: record and record.replaced(complete=False))(real(text))  # noqa: E731
+    copy_rules.LocalCopy.from_json = staticmethod(partial_read)
+    try:
+        copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(695, 95, 805, 205)}")
+        partly = ""
+    except ValueError as exc:
+        partly = str(exc)
+    finally:
+        copy_rules.LocalCopy.from_json = real
+    check("work area: a copy that stopped before its end leaves the layer on the area it had", "not copied completely" in
+          partly and layer.subsetString() == at and work_area.kept_cut(layer) in at and fixture.shown(layer) == big,
+          (partly[:120], layer.subsetString()[:90]))
+
+    # The plugin stopped while the layer reads its copy, then started again (an update): with FilterMate off, the service is
+    # cut all the same, to the area it had: the copy is of a part of it, which does not narrow it.
+    copy_tool.local_copy(layer.id(), area=f"SRID=3857;{box(695, 95, 805, 205)}")
+    layer.setSubsetString('"num" >= 0')
+    actions = copy_tool._actions()
+    actions.stop()
+    off = (layer.providerType(), "intersects_bbox" in layer.subsetString(), fixture.shown(layer) == big)
+    actions.start()
+    check("work area: FilterMate stopped, the service is read in the area, under the filter; started, the copy is back",
+          off == ("WFS", True, True) and layer.providerType() == "ogr" and layer.subsetString() == '"num" >= 0'
+          and fixture.shown(layer) == elsewhere, (off, layer.providerType(), layer.subsetString()[:90]))
+    copy_tool.local_copy(layer.id(), action="back")
+    check("work area: and back on its service it is cut to that area", work_area.kept_cut(layer) == at
+          and at in layer.subsetString() and fixture.shown(layer) == big, layer.subsetString()[:120])
+
+    # The Unfilter of the dock, undone: the layer has its work area again, whatever its filter was.
+    layer.setSubsetString(keys)
+    operations.clear_filters([layer.id()])
+    opened = work_area.kept_cut(layer)
+    layer.setSubsetString(keys)
+    check("work area: an Unfilter undone gives the work area back with the filter", opened == ""
+          and work_area.kept_cut(layer) == at, (opened[:60], work_area.kept_cut(layer)[:60]))
+    double = layer.clone()  # Duplicate Layer copies the properties: the copy is heard too
+    project.addMapLayer(double)
+    double.setSubsetString("")
+    check("work area: a duplicate has the area, and is opened by its own Unfilter alone", work_area.kept_cut(double) == ""
+          and work_area.kept_cut(layer) == at, (work_area.kept_cut(double)[:60], work_area.kept_cut(layer)[:60]))
+    project.removeMapLayer(double.id())
+
+    # The Unfilter of the dock is unchanged; the agent does not cut again what the user opened.
+    operations.clear_filters([layer.id()])
+    check("work area: the Unfilter of the dock takes the cut off with the rest", layer.subsetString() == ""
+          and fixture.shown(layer) == whole, layer.subsetString()[:80])
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: a layer with no filter at all is left as the user wants it", layer.subsetString() == ""
+          and cleared.skipped == {"Parcelles": "not filtered"} and cleared.notes == {}, cleared)
+    layer.setSubsetString('"num" < 300')
+    cleared = accessor.clear_filters(["Parcelles"])
+    check("work area: nor once the user filtered it again", cleared.done == ["Parcelles"] and cleared.notes == {}
+          and layer.subsetString() == "" and accessor.work_area_cut("Parcelles") == "", (cleared, layer.subsetString()[:80]))
     clean(project)
 
 
@@ -694,6 +906,7 @@ def main():
     control = setup_catalog(server.server_port)
     check_add_service(control, server.server_port)
     check_cascade(control, server.server_port)
+    check_work_area_kept(control, server.server_port)
     check_empty_area(control, introspection, server.server_port)
     check_tools_on_stream(introspection, server.server_port)
     check_filter_at_the_add(control, server.server_port)

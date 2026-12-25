@@ -197,6 +197,14 @@ def _vector_layer(reference: str):
     return layer
 
 
+def work_area_cut(reference: str) -> str:
+    """The cut by extent of the work area a web service layer was added over (a filter its server applies), '' when it has
+    none now: ``apply_filter`` keeps it when a filter that replaced it is replaced in turn."""
+    from ..qgis.work_area_cut import kept_cut
+    layer = resolve_layer(reference)
+    return kept_cut(layer) if layer is not None else ""
+
+
 def describe_layer(reference: str) -> Optional[Dict[str, Any]]:
     """Fields, bands or attributes of a layer of any kind; None when it does not resolve."""
     layer = _resolve(reference)

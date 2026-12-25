@@ -103,3 +103,31 @@ def test_with_no_authid_on_either_side_no_copy_is_made(copies):
     found = project_control._cut_to_zone(_layer(""), _zone(""))
     assert copies == [] and found["mode"] == "stream"
     assert "no CRS known by an identifier" in found["zone_note"]
+
+
+@pytest.mark.parametrize("stopped, said", [
+    ("count", "'parcels' was not added: canceled while the server counted its features"),
+    ("copy", "'parcels' was not added: canceled")])
+def test_an_add_that_is_stopped_says_so_though_its_layer_is_deleted(copies, monkeypatch, stopped, said):
+    """The project deletes the layer it removes: its name read after that is a RuntimeError of the bindings."""
+    alive = [True]
+
+    def name():
+        if not alive:
+            raise RuntimeError("wrapped C/C++ object of type QgsVectorLayer has been deleted")
+        return "parcels"
+
+    def refused(layer_id, **options):
+        raise ValueError("the copy was canceled")
+    if stopped == "count":
+        monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.service_area"], "count",
+                            lambda layer, rect: SimpleNamespace(count=None, reason="canceled"))
+    else:
+        monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.public_api.stream_copy"], "local_copy", refused)
+    project = SimpleNamespace(removeMapLayer=lambda layer_id: alive.clear())
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", SimpleNamespace(instance=lambda: project), raising=False)
+    layer = _layer("EPSG:2154")
+    layer.name = name
+    with pytest.raises(ValueError) as error:
+        project_control._cut_to_zone(layer, _zone("EPSG:4326"))
+    assert str(error.value) == said and not alive
