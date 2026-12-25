@@ -57,6 +57,7 @@ class Panel:
         self._speech_state = 'idle'
         self._queue = []
         self._queue_paused = False
+        self.draft_request, self._queued_requests = "", {}
         self._queue_holds = 0  # nothing holds the pile back (a card that waits for an answer does)
         self._posture = "act"
         self.queue_label = SimpleNamespace(full="", set_full_text=lambda text: setattr(self.queue_label, "full", text),
@@ -72,7 +73,7 @@ class Panel:
         self.queued_send_requested = SimpleNamespace(emit=lambda text, posture: self.sent.append((text, posture)))
         self.queued_push_requested = SimpleNamespace(emit=lambda text, posture: self.pushed.append((text, posture)))
         for name in ("_on_send", "_on_push", "_send_queued", "_push_queued", "_refresh_queue_row", "pause_queued", "cancel_queued",
-                     "restore_queued", "_refresh_activity_interaction"):
+                     "restore_queued", "_refresh_activity_interaction", "_keep_request", "take_request"):
             setattr(self, name, MethodType(_method(name), self))
 
 

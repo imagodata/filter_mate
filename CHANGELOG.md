@@ -10,6 +10,9 @@ All notable changes to FilterMate will be documented in this file.
 - Starting to edit such a layer, or taking its edits back, no longer stops QGIS a third of a second to count it again.
 - A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
   those deleted could be counted in. Filtered, it is no longer read twice a second.
+- AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
+  calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
+  request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
   the payment. The account and its usage say so, instead of a small quota that looks almost used up. A request this part
   does not cover asks to wait for the payment; it said that the units come back with the next period.
