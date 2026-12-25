@@ -2138,7 +2138,11 @@ class FilterMate:
         """``(first, saved, since)``: the project was saved under another name before FilterMate was opened; None. Once:
         the app follows the project from now on."""
         watch, self._saved_before = getattr(self, '_saved_before', None), None
-        return watch.stop() if watch is not None else None
+        try:
+            return watch.stop() if watch is not None else None
+        except Exception as exc:  # FilterMate opens, and is unloaded, all the same
+            logger.debug(f"The saves made before FilterMate was opened are not followed: {exc}")
+            return None
 
     def run(self):
         """Run method that loads and starts the plugin"""
