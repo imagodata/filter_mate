@@ -670,8 +670,8 @@ class PanelCriteria:
 
     def _total(self, layer: Any, asked: Optional[Tuple[str, Optional[int]]]) -> Optional[int]:
         """The features of the file of ``layer`` without its filter. Those of a table of a GeoPackage are counted in the
-        file (``feature_count.count_table``): a second layer opened on it rewrote its header, and the counts kept for
-        the file as it was were lost (review of the follow-ups of #185). It says when a count that failed is made again.
+        file (``feature_count.count_table``), read only, without a second layer opened on it to be written (review of
+        the follow-ups of #185). It says when a count that failed is made again.
         ``asked``: what was noted for this filter already: any other file is not opened again at each turn."""
         from ...adapters.qgis import feature_count
         table = feature_count.table_of(layer)

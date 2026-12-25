@@ -339,11 +339,27 @@ def main(work):
             print(f"INFO the table of a filtered layer counted: {total} in {time.perf_counter() - started:.3f} s")
             check("the total of a filtered layer: its table, its file left as it is",
                   total == 130_000 and state() == before, (total, before, state()))
-            copy = unfiltered_copy(holes)
-            opened = state()
-            copied, copy = copy.featureCount() if copy is not None else None, None
-            print(f"INFO a second layer without the filter: featureCount() {copied}, the file another one while it is open: "
-                  f"{opened != before}, once it is closed: {state() != before}")
+            # What a second layer without the filter does to a file no layer was edited in: told, as QGIS may change it
+            fresh = make_gpkg(os.path.join(work, "fresh.gpkg"), "troncon", 500)
+            filtered = QgsVectorLayer(fresh + '|subset="population" <= 5000', "fresh", "ogr")
+            path = feature_count.table_of(filtered)[0]
+
+            def file_state():
+                with open(path, "rb") as file:
+                    return file.read(100), feature_count._cache_key(path, "", 0, "")
+            states = [file_state()]
+            counted = feature_count.count_table(feature_count.table_of(filtered))
+            states.append(file_state())
+            copy = unfiltered_copy(filtered)
+            states.append(file_state())
+            copied = copy.featureCount() if copy is not None else None
+            del copy
+            states.append(file_state())
+            check("the total of a layer opened with its filter: its table, its file left as it is",
+                  counted == copied == 500 and states[0] == states[1], (counted, copied, states[:2]))
+            print("INFO a second layer opened without the filter: the file changed while it is open: "
+                  f"{states[2] != states[1]} (its header: {states[2][0] != states[1][0]}), once it is closed: "
+                  f"{states[3] != states[1]} (its header: {states[3][0] != states[1][0]})")
             held = big.subsetString()
             check("the filter of the large table that GDAL counts is set", big.setSubsetString('"population" <= 5000'))
             check("the total of a filtered layer whose number GDAL holds",

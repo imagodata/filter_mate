@@ -952,8 +952,7 @@ l'archive validée, fusionnées au fur et à mesure.
   ajoutés au banc `check_panel_inline_edit`. Aucune chaîne nouvelle, aucune description d'outil changée.
 - **#PRNUM** (ce que la relecture de la #185 avait laissé) : le total d'une couche GeoPackage filtrée (« 57 sur 280 »)
   est compté dans son fichier, ouvert en lecture seule (`feature_count.count_table`, `PanelCriteria._total`), et non
-  plus par une seconde couche ouverte dessus, qui en réécrivait l'en-tête et perdait les comptes gardés pour le fichier
-  tel qu'il était. Raté sur un disque froid, il est redemandé une minute plus tard, ou dit dès qu'une autre couche a
+  plus par une seconde couche ouverte dessus en écriture. Raté sur un disque froid, il est redemandé une minute plus tard, ou dit dès qu'une autre couche a
   fait compter la même table ; il restait absent tant que la couche gardait ce filtre. Les tables qui ont échoué
   ensemble ne refont plus leur essai au même tour du bandeau : compter des tables y prend `TABLE_BUDGET` par seconde
   au plus, à une table près (`PanelCriteria._may_try`). Un échec a sa place à part (`_FAILED`, une par table, à la
@@ -1131,8 +1130,7 @@ Suites encore à faire :
   budget d'une seconde) et de la liste des couches de l'agent ne sont pas espacés ; le total d'une vue de GeoPackage
   qui appelle une fonction de GDAL (`ST_…`) n'est plus dit quand la couche est rencontrée filtrée (sqlite3 ne connaît
   pas ces fonctions) ; les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche
-  en écriture (`source_refusal.unfiltered_copy`), ce qui réécrit l'en-tête d'un GeoPackage : à regarder avec les suites
-  de la #187, qui parlent du même effet.
+  en écriture (`source_refusal.unfiltered_copy`) ; mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change pas le fichier.
 - relevés par la relecture de la #188, laissés : dans un tour de plusieurs pas, les filtres des passes comptent pour le
   dernier pas : « revenir avant le pas j » défait la passe sur les couches sans rendre le widget qu'un pas d'avant a
   retiré (l'Annuler du tour entier est juste) ; l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose

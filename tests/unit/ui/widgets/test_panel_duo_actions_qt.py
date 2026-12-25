@@ -884,7 +884,7 @@ def _figures(told, *layers):
 def test_the_whole_of_a_filtered_table_that_was_not_counted_in_time_is_said_after_its_second_try(told, places, tables):
     """« 57 » stayed without its « of 280 » as long as the layer held that filter: the total missed once, on a cold
     disk, was not asked again (review of #185). Its second try comes a minute later, then no more. No second layer is
-    opened on the file: it rewrites its header, and what was counted for the file as it was is lost."""
+    opened on the file."""
     places.filter('"type" = 1', 57)
     tables.answers = [None, 280]
     assert [_figures(told, places) for _turn in range(3)] == [[("57", "")]] * 3 and len(tables.read) == 1
