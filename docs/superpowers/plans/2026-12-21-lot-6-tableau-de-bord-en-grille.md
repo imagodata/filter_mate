@@ -996,7 +996,7 @@ l'archive validée, fusionnées au fur et à mesure.
   (`ChatListener.on_settling`), au lieu de « Réflexion… » sous une réponse déjà lue. Contrôles ajoutés au banc
   `check_panel_spatial_filter` (retour avant le second pas, puis retour en avant). Deux relectures Opus. Aucune chaîne
   nouvelle (celle du bouton, déjà traduite), aucune description d'outil changée.
-- **#PRNUM** (ce que la #190 avait laissé) : dans un GeoPackage filtré en édition, une entité supprimée que le fichier ne
+- **#228** (ce que la #190 avait laissé) : dans un GeoPackage filtré en édition, une entité supprimée que le fichier ne
   donne pas sous le filtre n'est plus ôtée du compte. La #190 croyait ce cas réservé aux scripts ; il suffit de
   sélectionner des entités, de poser un filtre qui en cache, puis de « Supprimer la sélection ». Il en va de même d'une
   entité qu'une autre couche a aussi supprimée du fichier. Le fichier est lu par les identifiants supprimés, une fois
@@ -1210,7 +1210,7 @@ Suites encore à faire :
   écriture ; une édition commencée et enregistrée entre deux tours attend la minute ; un compte chassé du cache par 64
   autres entre deux tours n'est pas refait ; l'état du fichier est demandé deux fois par tour au système pour chaque
   couche GeoPackage filtrée (à revoir si un disque réseau s'en ressent).
-- relevés par la relecture de la #PRNUM, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
+- relevés par la relecture de la #228, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
   en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
   entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans
   `/vsimem/`, dont l'état ne se lit pas, ce cas attend que QGIS dise un autre nombre ; chaque suppression vue rouvre le

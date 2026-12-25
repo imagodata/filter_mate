@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #PRNUM)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #228)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -28,7 +28,7 @@ l'historique), la #210 (une limite de lecture ne se fie plus à ce que PostgreSQ
 rend aussi les widgets prêtés à ses panneaux), la #218 (le total d'une couche filtrée, raté sur un disque froid,
 est redemandé), la #220 (le compte d'une couche longue à lire revient quand son fichier a été réécrit), la #225
 (un GeoPackage n'est lu par lots qu'à partir de GDAL 3.11.4), la #227 (« revenir avant ce pas » d'un tour de l'agent
-rend aussi ce que les passes ont fait) et la #PRNUM (une entité que le filtre cache, supprimée, n'est plus ôtée du
+rend aussi ce que les passes ont fait) et la #228 (une entité que le filtre cache, supprimée, n'est plus ôtée du
 compte d'un GeoPackage en édition).
 Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
@@ -68,7 +68,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 25/12/2026 (`main` du dépôt privé, après la #PRNUM)
+## État au 25/12/2026 (`main` du dépôt privé, après la #228)
 
 Fait et fusionné :
 
@@ -76,7 +76,7 @@ Fait et fusionné :
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
   suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #207, #208, #210, #211, #218,
-  #220, #225, #227, #PRNUM).**
+  #220, #225, #227, #228).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -353,10 +353,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     minute ou plus après une écriture de son fichier, et l'éditer ne relit plus ce fichier (#220) ;
     la lecture par lots d'un GeoPackage ne sert qu'à partir de GDAL 3.11.4 (#225) ; chaque passe d'un tour de l'agent
     compte pour le pas qui l'a demandée, et le chat dit qu'il les attend (#227) ;
-    une entité que le filtre d'un GeoPackage cache, supprimée en édition, n'est plus ôtée de son compte (#PRNUM).
+    une entité que le filtre d'un GeoPackage cache, supprimée en édition, n'est plus ôtée de son compte (#228).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #197 (la suivante), de la #218, de la #220, de la #227 et de la #PRNUM ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #197 (la suivante), de la #218, de la #220, de la #227 et de la #228 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
