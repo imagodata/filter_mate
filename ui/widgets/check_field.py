@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QPainter, QPen
+from qgis.PyQt.QtGui import QColor, QPainter, QPalette, QPen
 from qgis.PyQt.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLineEdit, QPushButton, QSizePolicy, QStyle, QStyleOptionComboBox, QStylePainter,
     QVBoxLayout, QWidget,
@@ -38,6 +38,45 @@ def shown_names(names: Sequence[str], width: int, measure: Callable[[str], int],
         if count == 1 or measure(text) + each * count <= width:
             return count, text
     return 0, ""
+
+
+def fitted_names(names: Sequence[str], width: int, metrics: Any, each: int = 0) -> str:
+    """``shown_names`` in ``width`` px; one name too long by itself is cut with « … », and how many are left after it
+    stays readable. ``metrics``: of the font they are written in."""
+    count, text = shown_names(names, width, metrics.horizontalAdvance, each)
+    room = max(0, width - each * count)
+    if not count or metrics.horizontalAdvance(text) <= room:
+        return text
+    first = str(names[0])
+    tail = text[len(first):]
+    return metrics.elidedText(first, Qt.TextElideMode.ElideRight, max(0, room - metrics.horizontalAdvance(tail))) + tail
+
+
+def tooltip_lines(lines: Sequence[str]) -> str:
+    """One name a line, and how many are left past the first ones."""
+    left = len(lines) - TOOLTIP_LINES
+    return "\n".join([str(line) for line in lines[:TOOLTIP_LINES]] + ([f"+{left}"] if left > 0 else []))
+
+
+def closed_text(combo: Any, option: QStyleOptionComboBox, names: Sequence[str]) -> str:
+    """What a closed list writes of the ``names`` checked in it: what its field holds, beside its icon if any. Qt
+    cuts there a text too long in the middle of a letter, with nothing to tell there is more."""
+    width = combo.style().subControlRect(QStyle.ComplexControl.CC_ComboBox, option,
+                                         QStyle.SubControl.SC_ComboBoxEditField, combo).width() - 2
+    if not option.currentIcon.isNull():
+        width -= option.iconSize.width() + 4  # as QCommonStyle draws the label of a combo box
+    return fitted_names(names, width, option.fontMetrics)
+
+
+def paint_closed(combo: Any, names: Sequence[str]) -> None:
+    """A closed list drawn as Qt does, but for its ``names``: see ``closed_text``."""
+    painter = QStylePainter(combo)
+    painter.setPen(combo.palette().color(QPalette.ColorRole.Text))
+    option = QStyleOptionComboBox()
+    combo.initStyleOption(option)
+    option.currentText = closed_text(combo, option, names)
+    painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+    painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
 
 
 class _Popup(QFrame):
@@ -202,26 +241,17 @@ class CheckField(QComboBox):
             return
         self._names, self._lines, self._in_use = names, lines, in_use
         self._dots = dots if len(dots) == len(names) and any(dots) else ()
-        shown = list(lines[:TOOLTIP_LINES]) + ([f"+{len(lines) - TOOLTIP_LINES}"] if len(lines) > TOOLTIP_LINES else [])
-        self.setToolTip("\n".join(shown))
+        self.setToolTip(tooltip_lines(lines))
         self.setAccessibleDescription(", ".join(names[:TOOLTIP_LINES]))
         self.update()
 
     def text(self, width: Optional[int] = None) -> str:
         """What is written in ``width`` px (by default, those of the field)."""
-        metrics = self.fontMetrics()
         if width is None:
             width = self._text_rect().width()
         if not self._names:
             return _tr("Nothing chosen")
-        each = DOT + DOT_GAP if self._dots else 0
-        count, text = shown_names(self._names, width, metrics.horizontalAdvance, each)
-        room = max(0, width - each * count)
-        if metrics.horizontalAdvance(text) <= room:
-            return text
-        tail = text[len(self._names[0]):]  # one name, too long by itself: how many are left stays readable
-        return metrics.elidedText(self._names[0], Qt.TextElideMode.ElideRight,
-                                  max(0, room - metrics.horizontalAdvance(tail))) + tail
+        return fitted_names(self._names, width, self.fontMetrics(), DOT + DOT_GAP if self._dots else 0)
 
     def _option(self) -> QStyleOptionComboBox:
         option = QStyleOptionComboBox()

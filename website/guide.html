@@ -635,7 +635,7 @@ AND ST_Intersects("geom",
     <h3>GeoPackage projects</h3>
     <p>
         When the output format is GeoPackage and several layers are exported together, FilterMate embeds a QGIS project in the file with
-        the layer group hierarchy, styles and CRS preserved. Before writing, a recap dialog lists what will be exported and lets you keep or flatten the group structure.
+        the layer group hierarchy and CRS preserved, and the styles when the Styles row is on. Before writing, a recap dialog lists what will be exported and lets you keep or flatten the group structure.
         Opening the resulting <code>.gpkg</code> in QGIS restores the whole map.
     </p>
     <div class="callout tip">
@@ -1039,7 +1039,7 @@ processing.run("filtermate:batch_filter", {
     <ul>
         <li><strong>Create the account.</strong> <em>Try it on this project</em>, or <em>Cloud account…</em> in the menu of the panel, opens the account page in your browser. Verify your email address, then come back to QGIS.</li>
         <li><strong>Trial.</strong> A new account receives trial credit, once per verified email address, without a card. The trial uses Haiku.</li>
-        <li><strong>Plans.</strong> Essentiel (€9 a month excl. VAT, 200 units, Haiku) and Pro (€29 a month excl. VAT, 500 units, Haiku and Sonnet). <em>See the plans</em> opens them, and Stripe handles payment in the browser. Units renew with each paid period, with no top-up or overage charge.</li>
+        <li><strong>Plans.</strong> Essentiel (€9 a month excl. VAT, 200 units, Haiku) and Pro (€29 a month excl. VAT, 1,500 units, Haiku and Sonnet). <em>See the plans</em> opens them, and Stripe handles payment in the browser. Units renew with each paid period, with no top-up or overage charge.</li>
         <li><strong>When the units run out</strong>, the agent stops until the next paid period, or until you choose a plan. Filtering and the rest of FilterMate keep working.</li>
         <li><strong>Consent.</strong> Nothing leaves your computer before you have signed in and agreed. Your requests go through FilterMate Cloud to Anthropic; <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md" target="_blank" rel="noopener">docs/AI_AND_DATA.md</a> details what is sent.</li>
     </ul>

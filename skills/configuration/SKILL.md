@@ -7,7 +7,6 @@ metadata:
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: describe_settings, get_setting, change_settings, list_layers, map_context, diagnose_performance, show_settings_link, export_settings_profile, apply_settings_profile, ask_user, agent_options, turn_off_agent_options, turn_on_agent_options
-  risk: change
   trust: builtin
 ---
 
@@ -31,7 +30,7 @@ The settings of FilterMate are its configuration file, kept on this machine for 
 
 ## First setup
 
-When the user asks to set FilterMate up (offered once per version by the panel, or from the menu). Never change a
+When the user asks to set FilterMate up (from the welcome of AGENT, its menu, or in a request). Never change a
 setting before the user answered.
 
 1. Look before any question: list_layers and map_context for the kinds of layers and sources (PostgreSQL,

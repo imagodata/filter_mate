@@ -790,7 +790,8 @@ def main():
     canvas.setExtent(QgsRectangle(649900, 6859950, 650200, 6860150))
     until(lambda: not canvas.isDrawing(), 20)
     drag((650150, 6860100), (650170, 6860080))
-    status = modules.tab(above)._status
+    # Said beside the buttons, in the half of the duo that holds the margin
+    status = modules.tab(modules._margin.holder(above))._status
     check("beside the raster, it is said and no zone is kept", not zones() and "beside Hauteurs" in status.text(),
           (zones(), status.text()))
     margin._draw_shape(above, "polygon")

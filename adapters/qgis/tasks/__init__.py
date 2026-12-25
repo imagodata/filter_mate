@@ -36,21 +36,6 @@ from .filter_task import (  # noqa: F401
     ClearFilterTask,
 )
 
-from .spatial_task import (  # noqa: F401
-    SpatialFilterTask,
-    BufferFilterTask,
-)
-
-from .layer_task import (  # noqa: F401
-    GatherLayerInfoTask,
-    ValidateExpressionsTask,
-    CreateSpatialIndexTask,
-)
-
-from .multi_step_task import (  # noqa: F401
-    MultiStepFilterTask,
-)
-
 from .progress_handler import (  # noqa: F401
     ProgressHandler,
     ProgressAggregator,
@@ -67,14 +52,8 @@ __all__ = [
     'FilterTask',
     'ClearFilterTask',
     # Spatial
-    'SpatialFilterTask',
-    'BufferFilterTask',
     # Layer
-    'GatherLayerInfoTask',
-    'ValidateExpressionsTask',
-    'CreateSpatialIndexTask',
     # Multi-step (MIG-023)
-    'MultiStepFilterTask',
     # Progress (MIG-023)
     'ProgressHandler',
     'ProgressAggregator',

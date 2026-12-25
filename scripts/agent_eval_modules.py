@@ -8,6 +8,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 from agent.tool_executor import ToolFailure
 from modules import duos, kinds, model, roles, split
 from modules.errors import WidgetError
+from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
 
 
 class SimulatedPanels:
@@ -29,12 +30,15 @@ class SimulatedPanels:
 
     def _row(self, args, panel):
         name, layer = self.project._layer(args["layer"])
-        if layer["kind"] != "vector":
-            raise ToolFailure("A widget needs a vector layer.")
         kind = args["kind"]
         descriptor = kinds.get(kind)
         if descriptor is None:
             raise ToolFailure("Unknown row kind.")
+        taken = {"raster": RASTER_KINDS, "point_cloud": CLOUD_KINDS}.get(layer["kind"])
+        if kind not in taken if taken is not None else kind in NO_FEATURES:
+            raise ToolFailure(f"The layer {name!r} takes no widget of kind {kind}.")
+        if taken is not None:
+            return self._coverage_row(args, panel, name, layer, descriptor)
         requested = args.get("field") or ""
         fields = layer.get("fields", {})
         field = next((field for field in fields if field.casefold() == requested.casefold()), "")
@@ -50,7 +54,8 @@ class SimulatedPanels:
             raise ToolFailure("This row needs a field.")
         options = dict(aggregate=args.get("aggregate", ""), values=values, numeric=numeric,
                        minimum=min(numbers) if numbers else None, maximum=max(numbers) if numbers else None,
-                       integer=bool(numbers) and all(isinstance(value, int) for value in numbers))
+                       integer=bool(numbers) and all(isinstance(value, int) for value in numbers),
+                       **{key: args[key] for key in ("shape", "statistics") if args.get(key)})
         if descriptor.role == kinds.FIELD and any(row["layer_id"] == layer["id"] and row["field"] == field
                                                   and kinds.get(row["kind"]) is not None
                                                   and kinds.get(row["kind"]).role == kinds.FIELD
@@ -84,6 +89,20 @@ class SimulatedPanels:
         base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
                     field=field, title=args.get("title", ""),
                     show_title=bool(args.get("show_title", kinds.named_when_new(kind))))  # as rows.create_row
+        return descriptor.make(base, **options)
+
+    @staticmethod
+    def _coverage_row(args, panel, name, layer, descriptor):
+        """A widget of a raster or of a point cloud, as rows.create_row makes one: its band (the first by default) or its
+        attribute, and what its options say. The bounds are made up: the simulated layers hold no pixel."""
+        kind, options = args["kind"], dict(args.get("options") or {})
+        field = args.get("field") or ("@1" if layer["kind"] == "raster" else "")  # core/modules/raster_filter.band_field
+        if layer["kind"] == "point_cloud" and kind in ("range", "values") and field not in layer.get("attributes", ()):
+            raise ToolFailure(f"No attribute {field!r} in {name!r}: see describe_layer.")
+        classes = next((band["classes"] for band in layer.get("bands", ()) if band.get("classes")), ())
+        options.update(minimum=0.0, maximum=100.0, integer=False, values=[item["value"] for item in classes] or [2, 5, 6])
+        base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name, field=field,
+                    title=args.get("title", ""), show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
         return descriptor.make(base, **options)
 
     def summary(self):
@@ -154,6 +173,42 @@ class SimulatedPanels:
                 raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
+        elif name == "set_widget":
+            # As adapters/agent/modules_tools.py changes a widget in its place: a title alone renames it; else it is
+            # remade from all create_widget takes, its id, its card (unless options.card) and its title shown kept,
+            # its title too while it shows the same field of the same layer the same way. "" is not given.
+            row_id = args["widget_id"]
+            if "." not in row_id:
+                raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
+            panel, old = model.find_row(self.modules, row_id)
+            module_id, made = panel["id"], row_id
+            given = {key: value for key, value in args.items()
+                     if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
+            if isinstance(given.get("title"), str) and not given["title"].strip():
+                del given["title"]
+            if not given:
+                raise ToolFailure("Give what changes: title alone renames the widget; kind and layer with the "
+                                  "settings remake it.")
+            if set(given) == {"title"}:
+                row = dict(old, title=given["title"].strip())
+            else:
+                missing = [key for key in ("kind", "layer") if key not in given]
+                if missing:
+                    raise ToolFailure(f"set_widget renames with title alone. To change anything else, give the widget "
+                                      f"whole as create_widget takes it, kind and layer included (missing: "
+                                      f"{', '.join(missing)}); its place, size and, on the same field, what is chosen "
+                                      f"stay.")
+                others = dict(panel, rows=[row for row in panel["rows"] if row["id"] != row_id])
+                row = dict(self._row(given, others), id=row_id)
+                card = (given.get("options") or {}).get("card", old.get("card"))
+                row.update(card=card or "", show_title=bool(old.get("show_title", True)))
+                same = (row.get("layer_id"), row.get("field"), row.get("kind"), row.get("aggregate") or "count") == (
+                    old.get("layer_id"), old.get("field"), old.get("kind"), old.get("aggregate") or "count")
+                if "title" in given:
+                    row["title"] = given["title"].strip()
+                elif same:
+                    row["title"] = old.get("title", "")
+            self.modules = model.with_row(self.modules, module_id, row)
         elif name == "split_module":
             # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
             panel = self._panel(args["module_id"])

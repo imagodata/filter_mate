@@ -431,7 +431,7 @@ def test_the_pencil_of_a_column_of_the_panels_window_opens_the_session_of_its_du
     below = editor_module.window_pencil(dock, duo.lower, holder)
     above = editor_module.window_pencil(dock, duo.upper, holder)
     alone = editor_module.window_pencil(dock, "filtering", holder)
-    assert below.objectName() == editor_module.WINDOW_PENCIL and below.toolTip() == "Edit panel layout"
+    assert below.objectName() == editor_module.WINDOW_PENCIL and below.toolTip() == "Edit panel layout (Ctrl+Shift+E)"
     assert not below.isChecked()
     below.click()
     assert editor.editing and editor._duo == (duo.upper, duo.lower)

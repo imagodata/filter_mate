@@ -66,24 +66,33 @@ class ShownCounts:
     BUDGET = 1.0  # seconds of the interface one look at all the layers may take
 
     def __init__(self) -> None:
-        self._known: Dict[str, Tuple[tuple, Optional[int]]] = {}  # {layer id: (its state, its number)}
+        # {layer id: (its state, its number, when a number missing in that state is asked once more, or None)}
+        self._known: Dict[str, Tuple[tuple, Optional[int], Optional[float]]] = {}
 
     def of(self, layers: Iterable[Any]) -> Dict[str, Optional[int]]:
-        """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget."""
-        from ...adapters.qgis.feature_count import exact_feature_count
+        """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget. A number missing
+        for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a table read
+        on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then). That of a table of
+        PostgreSQL whose server did not answer is asked until it does (``feature_count.may_be_view``)."""
+        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count, may_be_view
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
         deadline, found = time.monotonic() + self.BUDGET, {}
         for layer in layers:
             told = feature_count_or_none(layer)
-            state = (layer.source(), told, layer.isModified())
+            state = (layer.source(), told, edited_state(layer))
             known = self._known.get(layer.id())
-            if known is None or known[0] != state:
+            again = (known is not None and known[0] == state and known[2] is not None
+                     and time.monotonic() >= known[2])
+            if known is None or known[0] != state or again:
                 left = deadline - time.monotonic()
                 if left <= 0:
                     found[layer.id()] = None  # at the next look
                     continue
-                known = self._known[layer.id()] = (
-                    state, exact_feature_count(layer, left) if told is not None and told >= 0 else None)
+                counts = told is not None and told >= 0
+                number = exact_feature_count(layer, left) if counts else None
+                more = number is None and counts and (not again or may_be_view(layer))
+                retry = time.monotonic() + RETRY_AFTER if more else None
+                known = self._known[layer.id()] = (state, number, retry)
             found[layer.id()] = known[1]
         return found
 
@@ -481,7 +490,12 @@ class TargetCounts(QObject):
             return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
-        return _tr("{count} kept").format(count=number(sum(shown))) if shown and None not in shown else ""
+        if not shown or None in shown:
+            return ""
+        from ...adapters.qgis.feature_count import Estimate
+        kept = sum(shown)  # what PostgreSQL estimates of one of them makes the sum an estimate
+        return _tr("{count} kept").format(count=number(Estimate(kept) if any(
+            isinstance(count, Estimate) for count in shown) else kept))
 
     def none(self) -> bool:
         """The choice waits for Filter and keeps nothing in the layers to filter: each of them counted, none matching.

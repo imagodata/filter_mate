@@ -21,6 +21,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from core.domain.compare_states import together
+from infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_VECTOR, PANEL_KEY_PREFIX, TimelineItem,
                                           UndoFocus, agent_turns_next, back_first, changed_layers, cross_items,
                                           gone_back_over, holding, label_of, lost_for_redo, made_at, of_panels,
@@ -149,7 +150,8 @@ class World:
         self.messages = []
         dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", _DOCK, extra=("_apart",),
                              show_info=lambda text: self.messages.append(("info", text)),
-                             show_warning=lambda text: self.messages.append(("warning", text)))
+                             show_warning=lambda text: self.messages.append(("warning", text)),
+                             labelled=labelled)
         history_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _HISTORY,
                                 extra=_REFUSAL, **_refusal_globals(), UndoFocus=UndoFocus,
                                 KIND_VECTOR=KIND_VECTOR, agent_turns_next=agent_turns_next,
@@ -159,6 +161,7 @@ class World:
                                 of_unfilter=of_unfilter, UNFILTER_KEY=UNFILTER_KEY, UNFILTER="unfilter",
                                 lost_for_redo=lost_for_redo, made_at=made_at, redoable=redoable, walkable=walkable,
                                 redo_marks=redo_marks, together=together, Dict=Dict, Sequence=Sequence,
+                                labelled=labelled,
                                 __package__=f"{_PKG}.ui.controllers")
         dock_focus_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _DOCK_FOCUS,
                                    UndoFocus=UndoFocus, KIND_VECTOR=KIND_VECTOR, KIND_COVERAGE=KIND_COVERAGE,
@@ -614,7 +617,8 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
     modules = {".core": {}, ".core.modules": {},
                ".core.modules.model": {"history_key": lambda module_id: "filtermate_module:" + module_id},
                ".core.services": {}, ".core.services.cross_filter_service": {
-                   "get_cross_filter_service": lambda: types.SimpleNamespace(history=cross)}}
+                   "get_cross_filter_service": lambda: types.SimpleNamespace(history=cross)},
+               ".infrastructure": {}, ".infrastructure.wording": {"labelled": labelled}}
     for suffix, names in modules.items():
         module = types.ModuleType(_PKG + suffix)
         module.__path__ = []
@@ -826,7 +830,8 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
                            label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
-                           of_unfilter=of_unfilter)
+                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)
     focus = world.history.focus()
     namespace["_show_tips"](world.history, focus)
     tip = shown[0].split("\n")
@@ -839,7 +844,7 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
         assert case in ("after on roads", "panel on roads")  # the third filter, the step of the panel, on roads
     else:
         assert not taken and case in ("undone", "panel elsewhere")
-        assert tip[0] in ("Undo: F3", "Undo: tab Panel") and "Steps to undo: " in tip[2]
+        assert tip[0] in ("Undo: F3 (Ctrl+Z)", "Undo: tab Panel (Ctrl+Z)") and "Steps to undo: " in tip[2]
     if tab == 3:
         assert run.called is (case == "panel elsewhere")
 
@@ -1092,12 +1097,13 @@ def test_with_agent_open_the_tooltip_says_the_go_back_comes_first_only_when_it_d
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
                            label_of=label_of, went_back=went_back, of_panels=of_panels, together=together,
-                           of_unfilter=of_unfilter)
+                           of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)
     focus = world.history.focus()
     assert focus.undo == (api.undo[-1],)
     namespace["_show_tips"](world.history, focus)
     tip = shown[0].split("\n")
-    assert tip[0] == "Undo the go-back to before: F1"
+    assert tip[0] == "Undo the go-back to before: F1 (Ctrl+Z)"
     assert (tip[1] == "A go-back comes first, whatever section is open.") is not held
     assert (tip[1] == "History: turns of the agent") is held
 
@@ -1503,13 +1509,14 @@ def test_the_tooltips_say_the_whole_click_on_unfilter_a_panel_took_a_part_of(api
                       UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                       REDO_BUTTON="pushButton_action_redo_filter", button_tip=_tips().button_tip, label_of=label_of,
                       went_back=went_back, of_panels=of_panels, together=together,
-                      of_unfilter=of_unfilter)["_show_tips"]
+                      of_unfilter=of_unfilter, keys_said=keys_said, UNDO_KEYS=UNDO_KEYS, REDO_KEYS=REDO_KEYS,
+                           labelled=labelled)["_show_tips"]
     show(world.history, world.history.focus())
-    assert shown[0].split("\n")[0] == "Undo: Places: Unfilter Roads · Unfilter: Towns"
+    assert shown[0].split("\n")[0] == "Undo: Places: Unfilter Roads · Unfilter: Towns (Ctrl+Z)"
     said_with, world.dock._fm_modules.said_with = world.dock._fm_modules.said_with, MagicMock(side_effect=RuntimeError)
     del shown[:]
     show(world.history, world.history.focus())
-    assert shown[0].split("\n")[0] == "Undo: Unfilter: Towns"  # a help: the click says its own words
+    assert shown[0].split("\n")[0] == "Undo: Unfilter: Towns (Ctrl+Z)"  # a help: the click says its own words
     world.dock._fm_modules.said_with = said_with
     world.dock.launchTaskEvent(None, "undo")
     api.unfiltered_redo = [click]
@@ -1517,7 +1524,7 @@ def test_the_tooltips_say_the_whole_click_on_unfilter_a_panel_took_a_part_of(api
     focus = world.history.focus()
     assert focus.redo == (held,)
     show(world.history, focus)
-    assert shown[1].split("\n")[0] == "Redo: Places: Unfilter Roads · Unfilter: Towns"
+    assert shown[1].split("\n")[0] == "Redo: Places: Unfilter Roads · Unfilter: Towns (Ctrl+Y)"
     world.vector.append(filter_on(300, "D"))  # a filter made since: Redo lost the step of the panel and the click
     del shown[:]
     show(world.history, world.history.focus())

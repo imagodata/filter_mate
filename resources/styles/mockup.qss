@@ -1352,6 +1352,19 @@
     background-color: {fm_group_border};
     color: {fm_text_disabled};
 }
+/* Nothing to act on (« No layer to export »): written, and it can be clicked to be told so, but not in colour. */
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"] {
+    background-color: transparent;
+    color: {fm_text_muted};
+    border: 1px solid {fm_group_border};
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 0px 10px 0px 10px;
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"]:hover,
+#dockWidgetContents #frame_actions QPushButton[fm_main="idle"]:pressed {
+    background-color: {fm_hover};
+}
 
 /* --- Splitter and scroll bars ------------------------------------------- */
 
@@ -1606,8 +1619,9 @@
     font-weight: 600;
     padding: 3px 10px;
 }
-/* Done, while the page is edited: the chip of a choice made, so the way out of the edit is seen at once; Reset beside
-   the undo and redo of the page, a light chip. */
+/* Done, while the page is edited: alone in the plain accent, as the Done of a layout session of the dock, so the way
+   out of the edit is seen at once (it had the ground of the checked « Grid » beside it: a state and an action read
+   the same, 23/12/2026); Reset beside the undo and redo of the page, a light chip. */
 #dockWidgetContents QPushButton#pushButton_panels_window_done,
 #dockWidgetContents QPushButton#pushButton_panels_window_page_reset {
     border-radius: 4px;
@@ -1616,16 +1630,19 @@
     font-weight: 600;
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_done {
-    background-color: {fm_active};
-    border: 1px solid {fm_active_border};
-    color: {fm_text};
+    background-color: {fm_accent};
+    border: 1px solid {fm_accent};
+    color: {fm_accent_text};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_done:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_done:focus {
+    border: 1px solid {fm_text};
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_page_reset {
     background-color: transparent;
     border: 1px solid {fm_field_border};
     color: {fm_text_muted};
 }
-#dockWidgetContents QPushButton#pushButton_panels_window_done:hover,
 #dockWidgetContents QPushButton#pushButton_panels_window_page_reset:hover {
     background-color: {fm_hover};
     color: {fm_text};
@@ -1658,6 +1675,18 @@
     background-color: {fm_group};
     border: 1px solid {fm_group_border};
     border-radius: 6px;
+}
+/* The figures of a group beside each other: one tile, a line between two of them. */
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="first"],
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="middle"] {
+    border-right: none;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="middle"],
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_joined="last"] {
+    border-top-left-radius: 0px;
+    border-bottom-left-radius: 0px;
 }
 #dockWidgetContents QFrame#frame_panels_window_head {
     background: transparent;

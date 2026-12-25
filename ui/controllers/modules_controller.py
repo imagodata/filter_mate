@@ -8,6 +8,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
+from ...infrastructure.wording import labelled
 from ...core.modules import (choosers, duo_links, duos, icon_choice, model, roles, row_shape, similar_objects,
                              split)
 from ...core.modules.apply_plan import follows, last_spatial, settings
@@ -52,6 +53,26 @@ def _edits_widget(editor):
     return editor.objectName() == "dialog_module_widget_editor"
 
 
+def _row_ids(module):
+    return {row["id"] for row in module["rows"]}
+
+
+def _queue(queue, names, value):
+    """``names`` in ``queue`` (an ordered dict of passes), each with ``value(name)``, the first one before the others:
+    it keeps its place when it waits already, and one of the others goes to the end only when it waits before it.
+
+    The panel a widget left, or that lost one, takes it back before the one it went to writes it: put at the end each
+    time, the panel left by a move and then losing another widget in the same session passed after the one it went to,
+    which then lost the widget given (third review of the follow-ups of #162)."""
+    first = names[0]
+    queue[first] = value(first)
+    for name in names[1:]:
+        given = value(name)  # from what it holds before it moves
+        if name not in queue or list(queue).index(name) < list(queue).index(first):
+            queue.pop(name, None)
+        queue[name] = given
+
+
 class ModulesController(QObject):
     def __init__(self, dock, driver):
         super().__init__(dock)
@@ -81,12 +102,22 @@ class ModulesController(QObject):
         # The panels whose pass is asked, in the order they asked it; with the steps of the passes one gesture asks
         # of several panels ({panel: operation id}, ``DuoActions.asked``), None for a pass alone
         self._auto = {}
-        # The passes a split, a merge or a move asked in an editing session, by panel: the panels one of which must
-        # still be there for it to be asked (those the split made; the panel itself)
+        # The passes a split, a merge or a move asked in an editing session, by panel, with what lets it start at its
+        # end, one is enough: a panel still there (its id: those the split made; the panel itself), or a widget the
+        # split took from it, that it had when the session began and Undo did not give back: ``(its id, the settings of
+        # the panel then)``. Another one has its id: ``(None, those settings)``, that the panel no longer has
+        # (``_rows_changed``)
         self._deferred = {}
+        # panel id -> [(the panel as it was, its entry)] of those deleted in a session of every panel while their pass
+        # waited there: its Undo gives one back with its pass; another panel given its id takes none (``_found_again``)
+        self._gone = {}
         # The panels whose pass a move or a split asked out of a session (``ask_moved``): a session opened before it
         # starts makes it wait for its end, where the pass of a choice is dropped (``_auto_apply``)
         self._owed = set()
+        # The panels whose pass a call of the agent asked (``hold``): it waits in ``_auto`` for the end of the turn,
+        # whose record then holds it (``release_turn``, ``adapters/agent/turn_checkpoint.py``; Simon, 24/12/2026)
+        self._turn_held = set()
+        self._turn_open = False  # between ``begin_turn`` and ``release_turn``: only then is a pass held
         self._owed_run = None  # the panel whose pass under way was owed: asked again, it stays owed (``_pass_done``)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
@@ -303,11 +334,16 @@ class ModulesController(QObject):
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
         (``panel_duos.DuoActions``); ``run`` is one panel alone."""
+        self._flush_bands()  # the distance just set in the band is in this pass
+        return self._duos.act(module_id, command)
+
+    def _flush_bands(self):
+        """What was just set in the band (a distance, a relation, once its arrows are let go), or in that of a block of
+        the panels window, written now in the spatial filter of its panel."""
         band = getattr(self._view, "band", None)
         if band is not None and hasattr(band, "flush"):
-            band.flush()  # the distance just set in the band is in this pass
-        self._tell_window("flush_bands")  # and that set in the band of a block of the panels window
-        return self._duos.act(module_id, command)
+            band.flush()
+        self._tell_window("flush_bands")
 
     def acting(self, module_id):
         """The panels a button of the bar acts on for ``module_id``: itself and the one it opens with, unless one of
@@ -397,6 +433,12 @@ class ModulesController(QObject):
             self._driver.set_mates(self._duos.mates())
             self._margin.place()
             self._show_turns()
+
+    def view_changed(self):
+        """The panels of the panels window came into view or left it (PanelsWindow._seen): the margin of a duo with a
+        half there is placed again (PanelActions.place: in the half of the dock while the other one is out of view)."""
+        if not self._closed and not self._loading:
+            self._margin.place()
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -609,22 +651,34 @@ class ModulesController(QObject):
         step of Undo.
 
         Only those: a value changed during a session is saved and never applied by itself, at its end either
-        (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone; nor a panel that holds
-        what it applied again (a move or a merge taken back).
+        (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone, its widgets back in the
+        panel split; nor a panel that holds what it applied again (a move or a merge taken back). A panel made by a
+        split then deleted leaves the pass of the panel split: the condition that went with it is on the layers.
         """
-        if self._closed or self._loading or not self._deferred:
+        if self._closed or self._loading:
+            return
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        session = editor is not None and editor.editing
+        if not session:
+            self._gone.clear()  # no Undo gives back a panel deleted in a session over
+        if not self._deferred:
             return
         present = {module["id"]: module for module in self.modules()}
         released, behind = [], False
         for module_id, made in list(self._deferred.items()):
             module = present.get(module_id)
+            if module is None and module_id in self._gone and session:
+                behind = True
+                continue  # deleted in the session, which its Undo may give back: those after it wait for its end
             if module is not None and (behind or any(self._panel_editing(host) for host in {
                     model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]})):
                 behind = True
                 continue  # still edited, or after one that is: at the end of its session
             del self._deferred[module_id]
-            if (module is not None and any(item in present for item in made)
-                    and module.get("applied_settings") != settings(module)):
+            if (module is not None and module.get("applied_settings") != settings(module)
+                    and any(item in present if isinstance(item, str)
+                            else item[1] != settings(module) if item[0] is None else item[0] not in _row_ids(module)
+                            for item in made)):
                 released.append(module_id)
         lot = next((self._auto[name] for name in released if self._auto.get(name) is not None),
                    {} if len(released) > 1 else None)
@@ -633,6 +687,7 @@ class ModulesController(QObject):
             self._auto.pop(name, None)  # in the order asked
             self._auto[name] = lot
             self._owed.add(name)
+        self._let_go(released)
         if self._auto:
             self._auto_timer.start(0)
 
@@ -663,10 +718,19 @@ class ModulesController(QObject):
             self._needs_select = True
             if not self._loading:
                 self._action_timer.start()
+        if module_id in self._deferred:
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None and editor.editing and editor.editing_host is None:
+                # Deleted in a session of every panel while its pass waits there (its own session would have ended
+                # first): the Undo of the session may give it back, its pass with it; meanwhile its entry keeps its
+                # place, and one still gone at its end asks nothing (``_resume_auto``)
+                self._gone.setdefault(module_id, []).append((self._rendered.get(module_id), self._deferred[module_id]))
+            else:
+                del self._deferred[module_id]  # the Undo of a session of some panels gives back none deleted
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
-        self._deferred.pop(module_id, None)
+        self._following.discard(module_id)
         self._owed.discard(module_id)
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
@@ -691,7 +755,10 @@ class ModulesController(QObject):
         self._auto.clear()
         self._following.clear()
         self._deferred.clear()
+        self._gone.clear()
         self._owed.clear()
+        self._turn_held.clear()
+        self._turn_open = False
         self._owed_run = None
         self._held.clear()
         self._held_picks.clear()
@@ -804,6 +871,8 @@ class ModulesController(QObject):
             module_id, key = module["id"], model.section_key(module["id"])
             tab = self._tabs.get(module_id)
             if tab is None:
+                if module_id in self._gone:
+                    self._found_again(module_id, module)
                 tab = ModuleTab(module, self._dock._icon_manager, self._dock)
                 tab.bind_actions({key: getattr(self._dock, name) for key, name in MODULE_ACTIONS.items()
                                   if getattr(self._dock, name, None) is not None})
@@ -908,11 +977,29 @@ class ModulesController(QObject):
                 room.forget(model.section_key(module_id) for module_id in retired)
         fresh = not (exact or getattr(editor, "restoring", False))  # not brought back by Undo, Discard
         self._forget_in_window(previous, checked, set() if later else retired, came if fresh else (), fresh)
+        if fresh:
+            self._rows_changed(previous, checked)
         self._sync(checked)
         if not exact:
             self._lead_first(previous, checked)
         self._role_follows(previous, checked)
         return checked
+
+    def _rows_changed(self, previous, modules):
+        """A widget a split took from a panel, in a session, takes the split back when Undo gives it back
+        (``_resume_auto``). Come otherwise, given back by hand or another one with its id, free since, it leaves the pass
+        of the panel asked, unless the panel holds what it applied again, or ends the session with the settings it began
+        it with. Taken away once back, it is no longer of the split: no Redo makes it again, and what takes it away asks
+        by itself (``ask_moved``; reviews of 24/12/2026)."""
+        for module in modules:
+            name = module["id"]
+            if name not in self._deferred or name not in previous:
+                continue
+            was, now = _row_ids(previous[name]), _row_ids(module)
+            came = now - was if module.get("applied_settings") != settings(module) else ()
+            kept = [item for item in self._deferred[name] if isinstance(item, str) or item[0] not in was - now]
+            self._deferred[name] = tuple(
+                item if isinstance(item, str) or item[0] not in came else (None, item[1]) for item in kept)
 
     def _role_follows(self, previous, modules):
         """A panel the project links to FILTERING began to filter by itself by this save, or stopped (a layer ticked
@@ -1055,7 +1142,9 @@ class ModulesController(QObject):
         if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
         if subject_icon and not source_id and module["icon"] == model.DEFAULT_ICON:
-            module["icon"] = icon_choice.panel_icon(module, module["icon"]) or module["icon"]
+            below = place == "bottom" and bool(mate)  # the panel below of a duo shows its icon on no tab
+            taken = () if below else icon_choice.siblings(modules, module["id"], mate)
+            module["icon"] = icon_choice.panel_icon(module, module["icon"], taken) or module["icon"]
         module["applied_settings"] = settings(dict(module, rows=[]))
         candidates = model.with_module(candidates, module)
         if mate:
@@ -1200,8 +1289,10 @@ class ModulesController(QObject):
             self.tab(module_id).set_editing(True)
         return self._inline.open(module_id, row_id if row is not None else "", kind)
 
-    def _prepared_widget(self, module_id, description, row_id=""):
-        """Validate settings through the same row factory, keeping a widget's runtime choices when possible."""
+    def _prepared_widget(self, module_id, description, row_id="", worth=False, said=()):
+        """Validate settings through the same row factory, keeping a widget's runtime choices when possible.
+        ``worth``: a field worth no widget is refused, as the agent asks (``rows.create_row``). ``said``: the settings
+        the agent gave (set_widget), which win over what the widget kept (a mode, a likeness, where a cut stands)."""
         from ...adapters.modules.rows import create_row
         from ...core.modules.domains import refreshed_domain
         self._flush_tabs()
@@ -1216,7 +1307,10 @@ class ModulesController(QObject):
                 return modules, dict(old, title=description.get("title", ""),
                                      show_title=bool(description.get("show_title", False)))
         candidates = model.without_row(modules, row_id) if old else modules
-        row = create_row(candidates, module_id, project=self._project, **description)
+        row = create_row(candidates, module_id, project=self._project, worth=worth, **description)
+        # What the agent gave, and what it left out of the row it made (« One », a list without an expression)
+        given = {name: model._copy(row[name]) for name in said if name in row}
+        unsaid = [name for name in said if name not in row]
         if old is not None:
             # The icon somebody chose stays; the one of its kind goes with the kind (a range made a chart kept
             # the funnel, taken from then on for a choice: its button no longer showed the shape of the chart).
@@ -1249,8 +1343,11 @@ class ModulesController(QObject):
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
                     # With what its other view keeps beside it (« List · Card »): the form does not hold it
                     # and its mode, One or Several, clicked on the widget
+                    # A list by an expression keeps it with its mode (model._CHOICE_MODE): the form says neither
                     row.update({name: model._copy(old[name]) for name in ("chosen", "name", "mode",
                                                                           choosers.OTHER_VIEW) if name in old})
+                    if row["kind"] == choosers.PICK and "expression" in old:
+                        row["expression"] = old["expression"]
                 elif row["kind"] == choosers.PERIOD:
                     row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             elif old["kind"] != row["kind"] and choosers.same_choice(old, row):
@@ -1258,6 +1355,9 @@ class ModulesController(QObject):
                 # core/modules/catalogue.py): the feature chosen, by the same key of the same layer, stays
                 row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
                 row[choosers.OTHER_VIEW] = model._copy(choosers.own(old))  # found again when it is turned back
+            row.update(given)  # what the agent said (set_widget), never taken back by what the widget kept
+            for name in unsaid:
+                row.pop(name, None)
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.
@@ -1276,10 +1376,20 @@ class ModulesController(QObject):
             return None
         return layer.id()
 
-    def save_widget(self, module_id, description, row_id=""):
-        modules, row = self._prepared_widget(module_id, description, row_id)
+    def save_widget(self, module_id, description, row_id="", worth=False, said=(), ask=True, hold=False):
+        """The widget ``description`` saved in the panel ``module_id``, in the place of ``row_id`` when given (its
+        form, the agent's set_widget): its id, place, size and what it chose stay as ``_prepared_widget`` keeps them.
+        ``ask``: a widget changed in its place asks the pass of a panel that applies by itself (``ask_moved``);
+        ``hold``: set_widget of the agent, whose pass waits for the end of its turn (``ask_moved``)."""
+        modules, row = self._prepared_widget(module_id, description, row_id, worth, said)
         old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
+        if ask and old is not None:
+            # A widget changed in its place (the settings of its tile, its form saved again): a panel that applies by
+            # itself takes back the condition it wrote and writes the new one, at the end of the session
+            # (``ask_moved``). Asked nothing, the condition of the widget as it was stayed on the layers until the next
+            # choice (review of #176). A name changed changes no condition: nothing is asked.
+            self.ask_after_save(modules, module_id, hold=hold)
         was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
         if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
             self._margin.near_soon(module_id, cleared=True)
@@ -1307,6 +1417,7 @@ class ModulesController(QObject):
             if command == "remove":
                 gone = model.find_row(modules, row_id)[1]
                 self.save(model.without_row(modules, row_id))
+                self.ask_moved(modules, tab.module_id())  # a panel that applies by itself takes its condition back
                 if gone.get("kind") == SIMILAR_OBJECTS and gone.get("near"):
                     self._margin.near_soon(tab.module_id(), cleared=True)  # what « Keep nearby » chose goes with it
             elif command in ("up", "down"):
@@ -1421,6 +1532,7 @@ class ModulesController(QObject):
             self._tries.pop(name, None)
             self._auto[name] = lot
             self._auto_timer.start(0)
+        self._let_go(names)
         if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
         else:  # it filters by itself: what the other panels wait for is selected with its new choice
@@ -1501,6 +1613,7 @@ class ModulesController(QObject):
             return
         self._tries.pop(module_id, None)
         self._auto.setdefault(module_id, None)
+        self._let_go((module_id,))
         self._auto_timer.start(APPLY_DELAY_MS)
 
     def _auto_apply(self):
@@ -1510,8 +1623,8 @@ class ModulesController(QObject):
         for it to be free. Never during the editing session of the panel, nor for a panel whose choice is invalid,
         nor for what its layers already hold.
         """
-        if self._closed or self._loading or not self._auto:
-            return
+        if self._closed or self._loading or not any(name not in self._turn_held for name in self._auto):
+            return  # none, or only passes that wait for the end of a turn of the agent (``release_turn``)
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
@@ -1527,14 +1640,18 @@ class ModulesController(QObject):
                 return  # a pass started: the next ones when it is over
             if module_id not in self._auto:
                 continue  # dropped meanwhile: the follower of a pass refused at once (``_release``)
+            if module_id in self._turn_held:
+                continue  # asked by a call of the agent: at the end of its turn (``release_turn``)
             lot = self._auto.pop(module_id)
             owed = module_id in self._owed
             self._owed.discard(module_id)
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
-            if module_id in self._deferred:
-                continue  # it waits for the end of a session behind a panel asked before it: its pass is then
+            if module_id in self._deferred:  # it waits for the end of a session behind a panel asked before it, or after
+                if owed:  # its split: its pass is then, whatever becomes of that split
+                    self._deferred[module_id] = (*self._deferred[module_id], module_id)
+                continue
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
             if (owed and behind) or any(self._panel_editing(host) for host in hosts):
                 if owed:  # a session opened before the pass a move or a split asked: at its end (``_resume_auto``)
@@ -1556,6 +1673,7 @@ class ModulesController(QObject):
                     self._auto.pop(name, None)
                     self._auto[name] = lot
                     self._following.add(name)
+                    self._turn_held.discard(name)  # with the pass it follows, even one the agent asked
             self._owed_run = module_id if owed else None  # asked again when not ready, it stays owed
             self.run(module_id, "filter", auto=True, lot=lot)
 
@@ -1594,17 +1712,27 @@ class ModulesController(QObject):
             return
         self.ask_moved(before, source.module_id(), target.module_id())
 
-    def ask_moved(self, before, *names):
+    def ask_moved(self, before, *names, hold=False):
         """A widget given from the panel ``names[0]`` to ``names[1]`` (« Move to ▸ », a drop on the map of the
         relations, the other half of a duo); ``before``: the panels just before the move. Those of them that apply by
         themselves and whose conditions the move changed take back what went away, then write it again where it went,
-        the one it left first, in one step of Undo, as after a split (``split``). Asked nothing, the condition of the
-        widget stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6,
-        23/12/2026).
+        the one it left first, in one step of Undo, as after a split (``split``): the other one would start from the
+        condition it still holds there, the same text, which its pass then took off (two reviews of #162, by passes;
+        not the order of Filter of the bar, ``apply_plan.pass_order``). Asked nothing, the condition of the widget
+        stayed on the layers of the panel it left, and no choice there took it back (follow-up of lot 6, 23/12/2026).
+        Asked too for a widget removed or changed in its place (``names``: its panel alone; its form, the settings of its
+        tile) and for a split made by the agent (the panel split, then those it made): their condition stayed on the
+        layers as well. A panel back at the end of the session to what it held before asks nothing, unless it held a
+        value it had not applied (a choice whose pass a session dropped): its pass applies it too (left, see the plan
+        of lot 6).
 
         In a layout session that edits either of them no pass starts (``_auto_apply``): both wait for its end, in this
         order (``_resume_auto``); one taken back by Undo or Discard asks nothing. Only what the move changed asks: a
-        value changed in the session stays unapplied, as it would without the move (review of lot 6)."""
+        value changed in the session stays unapplied, as it would without the move (review of lot 6).
+
+        ``hold``: asked by a call of the agent, the pass waits for the end of its turn (``release_turn``): started in the
+        middle of it, it refused the next call (« Wait for the filtering operation… ») and ended after the record of the
+        turn, whose Undo then left the panel as changed by the user (decision of Simon of 24/12/2026)."""
         if self._closed or self._loading:
             return
         was = {module["id"]: module for module in before}
@@ -1612,11 +1740,10 @@ class ModulesController(QObject):
         asked = []
         for name in names:
             module = present.get(name)
-            if (module is None or not module.get("auto") or self._tabs.get(name) is None
-                    or "applied_settings" not in module):
+            if module is None or not module.get("auto") or self._tabs.get(name) is None:
                 continue  # a panel that waits for Filter
             now = settings(module)
-            if (name in was and settings(was[name]) == now) or module["applied_settings"] == now:
+            if (name in was and settings(was[name]) == now) or module.get("applied_settings") == now:
                 continue  # a widget that chose nothing, or a panel that holds what it applied: nothing to write
             asked.append(name)
         if not asked:
@@ -1624,18 +1751,89 @@ class ModulesController(QObject):
         hosts = {model.section_key(name) for name in asked} | {
             self._widget_host(name, row["id"]) for name in asked for row in present[name]["rows"]}
         if any(self._panel_editing(host) for host in hosts):
-            for name in asked:  # with what a split or a merge of the session asked first, at the end, in this order
-                self._deferred[name] = (*self._deferred.pop(name, ()), name)
+            # With what a split, a merge or a move of the session asked first, at its end, in this order
+            # Once each: the form of a widget asks again after each pause in typing
+            _queue(self._deferred, asked, lambda name: tuple(dict.fromkeys((*self._deferred.get(name, ()), name))))
             return
         # With the steps of a gesture still waiting, when there is one, as a choice that asks several passes
         lot = next((self._auto[name] for name in asked if self._auto.get(name) is not None),
                    {} if len(asked) > 1 else None)
         for name in asked:
             self._tries.pop(name, None)
-            self._auto.pop(name, None)  # asked again, in this order: a pass waiting for the other one goes after it
-            self._auto[name] = lot
             self._owed.add(name)
+        _queue(self._auto, asked, lambda _name: lot)
+        if hold and self._turn_open:
+            self._turn_held.update(asked)
+        else:
+            self._let_go(asked)
         self._auto_timer.start(APPLY_DELAY_MS)
+
+    def _let_go(self, names):
+        """The user asks the passes of ``names``: at once, though a call of the agent asked them before (``hold``), with
+        those held that wait before them. The panel a widget left passes before the one it went to (``ask_moved``): a
+        choice in the second one alone made it pass first, and the condition moved was lost (review of 24/12/2026)."""
+        if self._turn_held.isdisjoint(names):
+            return
+        order = list(self._auto)
+        last = max((order.index(name) for name in names if name in self._auto), default=-1)
+        self._turn_held.difference_update(names, order[:last + 1])
+
+    def settle_choices(self):
+        """The choices of the user whose pause is not over, written now, as their timers would in an instant: a turn of
+        the agent photographs the panels (``TurnCheckpoint.begin``), and what it does not find there is taken for its
+        own. A value typed without Enter, a handle of a histogram still held are no choice yet, and the call may well
+        be refused: they are left alone."""
+        self._flush_bands()
+        for tab in list(self._tabs.values()):
+            tab.settle()
+
+    def begin_turn(self):
+        """A turn of the agent opens (``TurnCheckpoint.begin``): the passes its calls ask (``hold``) wait for its end.
+        Out of one (a script, a bench that runs the tools alone), they start at once: nothing would let them go."""
+        self._turn_open = True
+
+    def release_turn(self, start=True):
+        """The turn of the agent is over: the passes its calls asked (``hold``) start now, in the order they were
+        asked, as one asked at the time. True when one waits for it (``passes_pending`` then says when they are over).
+        ``start`` False: its project closes, they go with it."""
+        self._turn_open = False
+        held, self._turn_held = self._turn_held, set()
+        held = {name for name in held if name in self._auto}
+        if not start:
+            for name in held:
+                del self._auto[name]
+                self._owed.discard(name)
+            return False
+        if held and not (self._closed or self._loading):
+            self._auto_timer.start(0)
+        return bool(held)
+
+    def passes_pending(self):
+        """A pass of a panel that applies by itself runs, or waits for its turn: the end of a turn of the agent waits
+        for those its calls asked (``adapters/agent/turn_checkpoint.py``)."""
+        return not (self._closed or self._loading) and (self._feedback is not None or any(
+            name not in self._turn_held for name in self._auto))
+
+    def ask_after_save(self, before, module_id, hold=False):
+        """``ask_moved`` for a widget saved in its place: the save is done, so a pass that cannot be asked is only
+        logged, never said as a save that failed (review: the form then kept a write already made as pending)."""
+        try:
+            self.ask_moved(before, module_id, hold=hold)
+        except Exception:  # noqa: BLE001 - saved: the panel waits for its next choice, as before
+            logger.warning("No pass asked for the panel %s after a widget saved", module_id, exc_info=True)
+
+    def _found_again(self, module_id, module):
+        """A panel with the id of one deleted in the session of every panel while its pass waited there (``_remove``):
+        the same one given back by Undo finds its pass again, in its place while it is still there; another one made
+        with that id (ids are used again) takes none, which stays aside for the one deleted."""
+        kept = self._gone[module_id]
+        index = next((index for index, (was, _made) in enumerate(kept) if was == module), None)
+        if index is None:
+            self._deferred.pop(module_id, None)
+            return
+        self._deferred[module_id] = kept.pop(index)[1]
+        if not kept:
+            del self._gone[module_id]
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;
@@ -1704,6 +1902,7 @@ class ModulesController(QObject):
         for index, module in enumerate(modules):
             if module["id"] in created:  # nothing applied yet, as a panel made in the dock (``create``)
                 modules[index] = dict(module, applied_settings=settings(dict(module, rows=[])))
+        left = _row_ids(next(item for item in self.modules() if item["id"] == module_id))
         saved = self.save(modules) or ()
         # The panels that apply by themselves take back what moved away, then write it again where it went: the
         # layers end with the filter they had (a pass at a time, the source first). In an editing session no pass
@@ -1714,10 +1913,15 @@ class ModulesController(QObject):
             if (module["id"] == module_id or module["id"] in created) and module.get("auto") \
                     and module.get("applied_settings") != settings(module):
                 if waits:  # with what a move of the session asked first, in its place (``ask_moved``)
-                    self._deferred[module["id"]] = (*self._deferred.get(module["id"], ()), *created)
+                    asked = created
+                    if module["id"] == module_id:
+                        start = editor.module_at_start(module_id) or {"rows": ()}  # made since, it applied nothing
+                        asked = [(row_id, settings(start)) for row_id in (left & _row_ids(start)) - _row_ids(module)]
+                    self._deferred[module["id"]] = (*self._deferred.get(module["id"], ()), *asked)
                 else:
                     self._auto[module["id"]] = None
                     self._owed.add(module["id"])
+                    self._let_go((module["id"],))
         if self._auto:
             self._auto_timer.start(APPLY_DELAY_MS)
         return created
@@ -2070,7 +2274,7 @@ class ModulesController(QObject):
     def can_set_direct(self):
         return not self._closed and not self._loading and not self._direct_refusal()
 
-    def set_direct(self, on, quiet=False):
+    def set_direct(self, on, quiet=False, hold=False):
         """« Filter directly » ticked or not, in the options of a panel or of EXPLORING and FILTERING (the mockup of
         2026-12-16): from now on each choice in every panel filters by itself, without the Filter button, and so does a
         choice in a panel made later or in EXPLORING; unticked, a choice selects on the map again and waits for Filter.
@@ -2080,7 +2284,8 @@ class ModulesController(QObject):
         or for Filter: nobody chose it there since (it may be the feature EXPLORING fell on). Unticked, the layers keep
         the filter they have. It took the place of « Apply automatically » of the bar of a layout session, that was the
         option of one panel. ``quiet``: an undo or a redo of a turn of the agent puts it back, and what waits keeps
-        waiting, no pass in the middle of it (``adapters/agent/turn_effects.py``).
+        waiting, no pass in the middle of it (``adapters/agent/turn_effects.py``). ``hold``: ticked by a call of the
+        agent, the passes of what waits start at the end of its turn (``ask_moved``, ``release_turn``).
 
         Raises:
             ModuleError: While a panel works or a layout is edited, or in a project that cannot be written.
@@ -2090,7 +2295,10 @@ class ModulesController(QObject):
         refusal = self._direct_refusal()
         if refusal:
             raise model.ModuleError(refusal)
-        self._flush_tabs()
+        if not hold:
+            # Asked by the agent, what waits was written when its call began (``settle_choices``). A value being typed
+            # stays typed: written here, the panels the tool read before and saves after took it back at once.
+            self._flush_tabs()
         names, was = self.direct()
         if not store.set_direct(bool(on)):
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
@@ -2124,6 +2332,10 @@ class ModulesController(QObject):
                 self._tries.pop(name, None)
                 self._auto.pop(name, None)  # asked again, in this order
                 self._auto[name] = lot
+            if hold and self._turn_open:
+                self._turn_held.update(waiting)
+            else:
+                self._let_go(waiting)
             if waiting:
                 self._auto_timer.start(0)
         elif not on and not quiet:  # an undo puts back the selection of the map itself
@@ -2369,6 +2581,9 @@ class ModulesController(QObject):
             if once:
                 self._read_once = self.modules()
             self._view.say_bands(bands)
+            told = getattr(window, "bands_told", None)
+            if callable(told):
+                told()  # each block shows its band or not, the banner says once what the others keep
         except RuntimeError:  # the window gone with the main window of QGIS, before the plugin unloads
             pass
         finally:
@@ -2435,7 +2650,7 @@ class ModulesController(QObject):
             if command == "reset":
                 self._slow.pop(module_id, None)
                 result = runner.unfilter(module, rows=shared_choice.neutral(module)["rows"], picks=tab.picks(),
-                                         said=f"{module['title']}: {_tr('Reset all')}", released=released)
+                                         said=labelled(module['title'], _tr('Reset all')), released=released)
             else:
                 result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only),
                                           released=released)
@@ -2468,18 +2683,18 @@ class ModulesController(QObject):
         from ...adapters.qgis.point_cloud_classes import class_name
         from ..widgets.period_control import said_period
         try:
-            chosen = [criterion.text for criterion in criteria(module, class_name, said_period)]
+            chosen = [criterion.text for criterion in criteria(module, class_name, said_period, labelled)]
         except Exception:  # the words of its history are a help: a row they cannot read does not keep it from filtering
             logger.debug("A pass not put into words", exc_info=True)
             return module["title"]
-        return f"{module['title']}: {', '.join(chosen) or _tr('no choice')}"
+        return labelled(module['title'], ', '.join(chosen) or _tr('no choice'))
 
     def _said_unfilter(self, module, only=None):
         """"Places: Unfilter", with the layers when they are not all those the panel filters."""
         held = list(module.get("applied") or ())
         layers = [self._project.mapLayer(key) for key in held if only is not None and key in only]
         names = [layer.name() for layer in layers if layer is not None] if len(layers) < len(held) else []
-        return f"{module['title']}: {_tr('Unfilter')}" + (f" {', '.join(names)}" if names else "")
+        return labelled(module['title'], _tr('Unfilter') + (f" {', '.join(names)}" if names else ""))
 
     def _reset_asked(self, generation, tab):
         """« Reset all » clicked in a panel (``ModuleTab.reset_asked``)."""
@@ -2581,8 +2796,11 @@ class ModulesController(QObject):
             except RuntimeError:  # drawn again meanwhile
                 pass
         if canceled:
-            self._auto.clear()
-            self._owed.clear()
+            # Not those the agent asked, which wait for the end of its turn: the condition of a widget it removed
+            # would stay on the layers without a word
+            for name in [name for name in self._auto if name not in self._turn_held]:
+                del self._auto[name]
+            self._owed.intersection_update(self._auto)
             self._following.clear()
         elif failed:
             for name in self._following:  # the pass it followed did nothing: neither does its own
@@ -2593,6 +2811,7 @@ class ModulesController(QObject):
             del self._held_picks[module_id]
             if not canceled and module_id in self._tabs:
                 self._auto.setdefault(module_id, None)
+                self._let_go((module_id,))
         for module_id, rows in list(self._held.items()):  # those its own result did not take (``_apply_report``)
             del self._held[module_id]
             tab = self._tabs.get(module_id)
@@ -2665,6 +2884,7 @@ class ModulesController(QObject):
             if clicked:
                 tab.show_picks(clicked)
                 self._auto.setdefault(module_id, None)  # its pass follows (``_release``), unless it would write what is there
+                self._let_go((module_id,))
             if merged:
                 del self._held[module_id]
                 saved = next((item for item in modules if item["id"] == module_id), None)
@@ -2672,11 +2892,13 @@ class ModulesController(QObject):
                 if current.get("auto") and saved is not None and settings(saved) != settings(updated):
                     self._tries.pop(module_id, None)
                     self._auto[module_id] = lot  # its pass follows (``_release``)
+                    self._let_go((module_id,))
                 for module in modules:  # so does that of the panel it works with, whose card follows the choice
                     if (module.get("auto") and module["id"] != module_id
                             and any(item["id"] in followed for item in module["rows"])):
                         self._tries.pop(module["id"], None)
                         self._auto[module["id"]] = lot
+                        self._let_go((module["id"],))
         from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         linked = {reason: [name for name, why in report.skipped.items() if why == reason]

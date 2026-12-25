@@ -181,10 +181,6 @@ def main():
     settings.setValue("FilterMate/discord_welcome_dismissed", True)
     settings.setValue("FilterMate/whats_new_seen", 99)
     settings.setValue("FilterMate/agent/starter_sources_offered", "1")
-    import configparser
-    metadata = configparser.ConfigParser(interpolation=None)
-    metadata.read(str(SOURCE / "filter_mate/metadata.txt"), encoding="utf-8")
-    settings.setValue("FilterMate/agent/setup_offered_version", metadata.get("general", "version", fallback=""))
     profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
     profile_config.parent.mkdir(parents=True, exist_ok=True)
     config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
@@ -206,7 +202,7 @@ def main():
     QTest.qWait(2500)
     view = dock._fm_sections.view
     window = qgis.utils.iface.mainWindow()
-    translated = QCoreApplication.translate("Modules", "Opens with") != "Opens with"
+    translated = QCoreApplication.translate("Modules", "Duo with") != "Duo with"
     print("a catalogue of another language is loaded:", translated, flush=True)
 
     def shot(name, widget=None):

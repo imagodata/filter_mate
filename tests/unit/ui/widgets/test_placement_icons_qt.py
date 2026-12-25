@@ -32,11 +32,27 @@ def test_each_placement_has_its_own_drawing_in_the_colours_of_the_dock(icons):
         icons.pixmap("nowhere")
 
 
+def test_each_layout_of_the_panel_has_its_own_drawing_too(icons):
+    """Classic, Hybrid, Separate panels (ui/widgets/layout_icons.py): in « Layout ▸ » of the row of tabs and on the card
+    of the setup."""
+    layouts = importlib.import_module(PKG + ".ui.widgets.layout_icons")
+    presets = importlib.import_module(PKG + ".core.domain.layout_presets")
+    assert layouts.KEYS == presets.PRESETS
+    drawn = {(key, dark): layouts.pixmap(key, dark).toImage() for key in layouts.KEYS for dark in (False, True)}
+    for key in layouts.KEYS:
+        assert drawn[key, False] != drawn[key, True], f"{key}: the same in the dark dock"
+        assert all(drawn[key, False] != drawn[other, False] for other in layouts.KEYS if other != key), key
+        assert drawn[key, False].size() == icons.pixmap(icons.KEYS[0]).toImage().size()
+    with pytest.raises(KeyError):
+        layouts.pixmap(presets.CUSTOM)
+
+
 def test_every_form_of_the_page_is_drawn_as_the_placement_it_makes(icons):
     ready = importlib.import_module(PKG + ".core.modules.ready_duos")
     roles = importlib.import_module(PKG + ".core.modules.roles")
     assert set(icons.FORMS) == set(ready.FORMS)
     assert icons.FORMS[ready.SINGLE] == roles.ALONE and icons.FORMS[ready.ABOVE] == roles.ABOVE
+    assert icons.FORMS[ready.DASHBOARD] == roles.WINDOW  # the picture of « Placement ▸ Dashboard »
     assert set(icons.FORMS.values()) - {icons.APART} <= set(roles.PLACEMENTS)
 
 
@@ -48,7 +64,7 @@ def test_the_forms_of_the_page_carry_their_thumbnails(icons):
     page = page_module.ReadyDuosPage(host, row)
     try:
         page.set_forms(controller.forms())
-        assert len(page.forms) == 4
+        assert len(page.forms) == 5
         for radio in page.forms:
             assert not radio.icon().isNull(), radio.property("fm_form")
             assert radio.iconSize() == icons.SIZE

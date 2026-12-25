@@ -39,7 +39,7 @@ def history_name(kind: str, source: str = "") -> str:
 
 def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, source: str = "",
                available: Optional[bool] = None, right_click: bool = True, went_back: Optional[str] = None,
-               refused: str = "", first: bool = False) -> str:
+               refused: str = "", first: bool = False, keys: str = "") -> str:
     """The tooltip of Undo (``undo``) or Redo.
 
     Args:
@@ -56,6 +56,8 @@ def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, sourc
             H7), said instead of it; "" when it does not.
         first: The go-back is taken first, whatever section is open (``back_first``); else the history of the section
             takes it (AGENT open: one of the steps of the agent).
+        keys: The keys that do what the click does (« Ctrl+Z »), written after the first line while the click
+            would do something; "" for none.
     """
     available = bool(label) if available is None else available
     name = history_name(kind, source)
@@ -73,6 +75,8 @@ def button_tip(undo: bool, label: str = "", kind: str = "", left: int = 0, sourc
         lines = [_tr("Undo") if undo else _tr("Redo")]
     else:
         lines = [_tr("Nothing to undo.") if undo else _tr("Nothing to redo.")]
+    if keys and available and not refused:
+        lines[0] = f"{lines[0]} ({keys})"
     if name:
         lines.append(_tr("History: {}").format(name))
     if available and left > 0:

@@ -5110,6 +5110,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>एजेंट से पूछें…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>शुरू करने के लिए FilterMate Cloud से जुड़ें</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>बताएँ कि क्या योजना बनानी है…</translation>
@@ -7799,6 +7804,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>प्रोफ़ाइल कौशल</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (छोड़ा गया)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>प्रोजेक्ट मॉडल</translation>
@@ -8502,6 +8512,299 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>इस प्रोजेक्ट को पढ़ो और उसके लिए उपयुक्त डैशबोर्ड सुझाओ</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>विश्लेषण: प्रोसेसिंग, फ़ील्ड और जोड़</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>अवसंरचना और रखरखाव</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>इस जगह के लिए आधार मानचित्र खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>गहराई के आँकड़े खोजें और तुलना करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>मिलकर हल खोजें और निखारें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>कार्टोग्राम और अनोखे मानचित्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>परतों को रंगें, लेबल दें और क्रम में रखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>चार्ट और इन्फ़ोग्राफ़िक बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>FilterMate को कॉन्फ़िगर करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>डेटासेट और उपयुक्त स्रोत खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>डेटा फ़ाइलों के रूप में दें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>शैलियों, थीम और प्रिंट लेआउट का तालमेल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>किसी परत का डेटा संपादित करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>बिजली वितरण नेटवर्क</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>GIS, डेटाविज़ और संबंधित स्किल खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>डेटा प्रविष्टि के लिए फ़ॉर्म और संबंध</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>उपग्रह चित्र और NDVI तैयार करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>प्रिंट लेआउट और एटलस</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>कस्टम पैनल और उनके विजेट बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>यात्रा-समय के अनुसार पहुँच क्षेत्र तैयार करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>डेटा लाएँ: फ़ाइलें, सेवाएँ, चित्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>OpenStreetMap में दर्ज चीज़ें लाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>अपने कस्टम पैनल सजाएँ या बाँटें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>चित्रों, पॉइंट क्लाउड और आँकड़ों के विजेट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>EXPLORING, FILTERING और EXPORTING सेट करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>QGIS प्रोसेसिंग जाँचें और एक्सटेंशन खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>प्रोसेसिंग मॉडल और डिज़ाइनर</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>मानचित्र का प्रक्षेपण चुनें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>विशेषज्ञ मोड के लिए PyQGIS लिखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>QGIS विंडो का उपयोग करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>रास्टर पर वस्तुएँ, SAM और FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>तैयार शैली रचें: रंग-पट्टी, रूप, आइकन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>दूरसंचार और फ़ाइबर नेटवर्क</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>भू-आकृति दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>पेयजल नेटवर्क</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>अनुरोध के चरणों को जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>डेटा</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>मानचित्र और शैलियाँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>विश्लेषण</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>नेटवर्क</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate और QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>आपके स्किल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>कनेक्टर</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>इसके निर्देश {size} अक्षरों के हैं: अधिकतम {limit}। इसे दो में बाँटें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>इसकी फ़ाइल {file} {limit} KB से बड़ी है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>यह FilterMate {version} या बाद के संस्करण के लिए लिखा गया है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>इसकी SKILL.md का नाम “{given}” है: फ़ोल्डर और नाम एक ही होने चाहिए।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>FilterMate के एक स्किल का यही नाम है: फ़ोल्डर और नाम बदलें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>आपकी QGIS प्रोफ़ाइल के एक स्किल का यही नाम है: प्रोजेक्ट वाला छोड़ दिया गया।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>“connector-” से शुरू होने वाले नाम कनेक्टरों के लिए आरक्षित हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>यह एक लिंक है: स्किल अपना अलग फ़ोल्डर होता है, अपनी SKILL.md के साथ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>इसमें ऐसा अक्षर है जो स्क्रीन पर नहीं दिखता ({where})।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>ये बहुत अधिक हैं: अधिकतम {limit} पढ़े जाते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>इसे पढ़ा नहीं जा सकता ({error})।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>इस फ़ोल्डर में {limit} से अधिक प्रविष्टियाँ हैं: कोई भी नहीं पढ़ी जाती।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>इसकी फ़ाइल {file} मानक के अनुसार नहीं है: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>इसका शीर्षक मानक के अनुसार नहीं है: {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>परिवर्तन रद्द करने में त्रुटि: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>एक्सटेंशन</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>प्रोजेक्ट के साथ खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>पसंदीदा पर नाम</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>इंटरफ़ेस</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>सुविधाएँ और प्रदर्शन</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>दिखाए जाने वाले संदेश</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>विंडो का पक्ष</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>EXPLORING के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>हाशियों के बटन</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>रूप</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>दूरस्थ लेयर की प्रतियाँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>वेब सेवाओं की स्थानीय प्रतियाँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>एजेंट के स्रोत</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>सर्वर पर चलने वाले फ़िल्टर</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>सेटिंग्स</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>भाषा</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>पैनल का आकार</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>लेआउट</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>बफ़र के सिरे</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>चिह्नित: यह स्थानिक फ़िल्टर चालू है। अचिह्नित: यह बंद है।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>व्यंजक से दूरी</translation>
@@ -11175,11 +11576,6 @@ MCP सर्वर चालू करें?</translation>
         <translation>फ़िल्टर करने के लिए फ़ीचर गिने जा रहे हैं…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} चुने हुए</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} मेल खाते</translation>
@@ -11191,8 +11587,8 @@ MCP सर्वर चालू करें?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>“{title}” के साथ खुलता है</translation>
+        <source>Duo with “{title}”</source>
+        <translation>“{title}” के साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>पैनलों को जोड़ने या अलग करने के लिए लेआउट का संपादन समाप्त करें।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>पैनल का लेआउट बदलने के लिए विजेट का संपादन समाप्त करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>टैब हिलाने के लिए लेआउट का संपादन समाप्त करें।</translation>
@@ -11543,6 +11944,26 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, साथ ही “{panel}” द्वारा भी</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>« {panel} » द्वारा फ़िल्टर</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>गंतव्य</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>निर्यात करने के लिए परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>प्रारूप</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>{0} एक्सटेंशन बंद है क्योंकि {1} उपलब्ध नहीं है: {2}, फिर QGIS पुनः आरंभ करें।</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>बंद: {0} उपलब्ध नहीं है</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMate कैसे काम करता है</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>कुछ चरण, हर एक में वही खोलने वाला बटन जिसकी वह बात करता है: AI मॉडल की ज़रूरत नहीं</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>हर अनुभाग क्या करता है, अनुभाग QGIS के पैनल के रूप में, बटन कहाँ हैं</translation>
@@ -13155,6 +13586,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  Discord पर हमसे जुड़ें</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;पट्टी FilterMate के अनुभागों की सूची दिखाती है, कोई अनुभाग QGIS का पैनल बन सकता है, और उसके सेटअप में AI मॉडल की ज़रूरत नहीं।&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMate सेट करें&lt;/b&gt; कुछ विकल्प पूछता है: आप कौन से अनुभाग इस्तेमाल करते हैं, आपका डेटा, रूप-रंग, अनुभागों और उनके बटनों की जगह। यह हर सेटिंग पहले और बाद में दिखाता है और कुछ भी कहीं नहीं भेजता।&lt;/li&gt;&lt;li&gt;&lt;b&gt;अनुभागों की पट्टी&lt;/b&gt; पैनल के हर स्टैक में: किसी अनुभाग को खोलने के लिए चिप पर क्लिक करें, अनुभागों को दूसरे क्रम में रखने के लिए चिप को खींचें।&lt;/li&gt;&lt;li&gt;&lt;b&gt;पैनल के रूप में अनुभाग&lt;/b&gt;, जब आप कहें (डिफ़ॉल्ट रूप से सब FilterMate पैनल में रहते हैं): AGENT, FILTERING, EXPORTING या CONFIGURATION के चिप पर राइट-क्लिक करके उसे QGIS के अपने पैनल में खोलें। किसी पैनल के शीर्षक पर राइट-क्लिक करके उसे किसी दूसरे के साथ टैब में समूहित करें, या वापस FilterMate में मिलाएँ।&lt;/li&gt;&lt;li&gt;&lt;b&gt;हर अनुभाग के नीचे बटन&lt;/b&gt;, और जब आप FILTERING या EXPORTING इस्तेमाल न करें तो उन्हें बंद करने की सुविधा।&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; एक वाक्य से फ़िल्टर करता है, स्टाइल देता है और डेटा लाता है, FilterMate Cloud खाते के साथ। &lt;b&gt;FilterMate कैसे काम करता है&lt;/b&gt;, उसके मेनू में, हर अनुभाग को फिर से समझाता है।&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>यह फिर न दिखाएं</translation>
@@ -13262,6 +13698,16 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">आपकी QGIS प्रोफ़ाइल में इंस्टॉल किया गया: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>अमान्य ज्यामिति वाले फ़ीचर बिना सूचना के FilterMate के निर्यात से बाहर रह जाते हैं: Processing का विकल्प « {option} »।</translation>
     </message>
 </context>
 <context>
@@ -14378,6 +14824,11 @@ Drop anyway?</source>
         <translation>परत खोजने के लिए टाइप करें</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>शुरू करने के लिए प्रोजेक्ट में एक परत जोड़ें</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>स्वतः-चयन वाली सभी परतें</translation>
@@ -14563,16 +15014,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>कस्टम चयन</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>फ़िल्टरिंग</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>निर्यात</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17281,8 +17722,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>इसके साथ खुलता है</translation>
+        <source>Duo with</source>
+        <translation>इसके साथ जोड़ी</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17313,6 +17754,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>अन्वेषण: इस डॉक में FILTERING किसी पैनल के नीचे नहीं खुलता</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>FILTERING के ऊपर: इसके स्थानिक फ़िल्टर की परतों से निशान हटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>FILTERING के ऊपर: इस डॉक में FILTERING किसी पैनल के नीचे नहीं खुलता</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17348,6 +17799,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>FILTERING के ऊपर</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>गोल</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>सपाट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>चौकोर</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22204,6 +22670,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (औसत)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (संख्या)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} प्रति {}</translation>
     </message>
@@ -22282,6 +22753,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>फ़िल्टरिंग पूरी होने तक प्रतीक्षा करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>पैनल विंडो यहाँ नहीं खुल सकती।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>यह पैनल Dashboard पर नहीं रखा जा सका: यह डॉक में ही रहता है।</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22379,6 +22860,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>एकल पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: पैनल विंडो के पेज पर</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22599,6 +23085,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>{0} मिले</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>सेटिंग खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>सेटिंग को उसके नाम, कुंजी या मान से खोजें (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22859,6 +23355,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>इसे किसी दूसरे पैनल पर खींचें, या इसका अपना पैनल बनाने के लिए नक्शे की किसी खाली जगह पर।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>इसे किसी दूसरे पैनल पर खींचें।</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 अन्य फ़ील्ड</translation>
@@ -22977,6 +23478,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, ऊपर</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24080,6 +24586,56 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>अनुभाग कहाँ रहें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>अनुभाग और उनके बटन कहाँ रहें (फ़िल्टर, निर्यात करें...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>क्लासिक</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>डिफ़ॉल्ट: एक पैनल, जहाँ किसी टैब पर क्लिक करने से दो अनुभाग खुलते हैं; बटन उनके नीचे एक ही बार में रहते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>हाइब्रिड</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>वही पैनल; हर अनुभाग के अपने बटन उसके हाशिये में रहते हैं, जैसे EXPLORING में।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>अलग-अलग पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT अपने अलग पैनल में, FILTERING, EXPORTING और CONFIGURATION एक साथ दूसरे पैनल में, नक्शे के बगल में या तैरते हुए, हर एक के अपने बटन के साथ; EXPLORING FilterMate में ही रहता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT अपने अलग पैनल में, FILTERING, EXPORTING और CONFIGURATION एक साथ दूसरे पैनल में, नक्शे के बगल में या तैरते हुए, हर एक के अपने बटन के साथ; EXPLORING FilterMate में ही रहता है। छोटी स्क्रीन पर AGENT उनके टैब में से एक होता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>मेरा लेआउट रखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>आपका लेआउट इन तीनों में से कोई नहीं है: वह जैसा है वैसा ही रहेगा।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>शीर्षक</translation>
@@ -24335,6 +24891,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>बदलाव देखें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>शुरू करने के लिए इतना काफ़ी है। और फिर?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>और सेटिंग्स</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>रंग, भाषा, EXPLORING के बटन, फ़िल्टर करना, निर्यात करना।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>बदलने को कुछ नहीं: FilterMate पहले से इसी तरह काम करता है।</translation>
@@ -24368,6 +24939,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>QGIS को पुनः आरंभ करने के बाद AGENT अनुभाग हट जाता है। इसे वापस लाने के लिए: {}।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>सामान्य सेटिंग</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT, QGIS को पुनः आरंभ करने पर आता या हटता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>कस्टम</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +26012,11 @@ Folder: {6}</source>
         <translation>AGENT एक वाक्य से वही काम करता है, और उससे ज़्यादा भी (स्टाइल, लेबल, लाया जाने वाला डेटा), आपके जोड़े गए मॉडल के साथ: आपकी अपनी API कुंजी, या इस कंप्यूटर पर Ollama। हर अनुरोध को पूर्ववत किया जा सकता है।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT एक वाक्य से वही काम करता है, और उससे ज़्यादा भी (स्टाइल, लेबल, लाया जाने वाला डेटा), FilterMate Cloud खाते के साथ। हर अनुरोध को पूर्ववत किया जा सकता है।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>CONFIGURATION सभी सेटिंग की सूची देता है। FilterMate सेट करें मुख्य सेटिंग कुछ विकल्पों में पूछता है और हर सेटिंग पहले और बाद में दिखाता है।</translation>
@@ -25454,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>मॉडल जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate कुछ चरणों में: हर चरण के नीचे का बटन वही खोलता है जिसकी वह बात करता है। AGENT, जहाँ आप यह पढ़ रहे हैं, इन्हें एक वाक्य से भी करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>EXPLORING में फ़ीचर चुनें: फ़िल्टर मानचित्र पर केवल वही रखता है जिसे वे FILTERING में चुनी गई लेयर में छूते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>EXPLORING में फ़ीचर चुनें: फ़िल्टर मानचित्र पर केवल उन्हें रखता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>“+” से सूचियों, स्लाइडर और चार्ट के पैनल बनाएँ, या एक तैयार जोड़ी लें: दो पैनल, जिनमें एक में आपका चुनाव दूसरे को फ़िल्टर करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>पैनल विंडो आपके सभी पैनल एक मानचित्र के साथ एक ही पृष्ठ पर दिखाती है; इसका संबंध टैब बनाता है कि कौन किसे फ़िल्टर करता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION भाषा, थीम, लेआउट और अनुभागों से शुरू होता है; FilterMate सेट करें बाकी सेटिंग पूछता है, एक बार में कुछ ही विकल्प।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>{} खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>तैयार जोड़ियाँ देखें</translation>
     </message>
 </context>
 <context>
@@ -25839,6 +26470,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (आपकी यूनिट में गिना जाता है)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>रिकॉर्ड किया गया ऑडियो ट्रांसक्रिप्शन के लिए FilterMate Cloud को भेजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud रिकॉर्डिंग प्राप्त करता है, उसे ट्रांसक्राइब करवाता है और आपके खाते की यूनिट में गिनता है, जैसे वह एजेंट के अनुरोधों को गिनता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>पहले एजेंट की सेटिंग में FilterMate Cloud में साइन इन करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>चुनें कि रिकॉर्ड किया गया ऑडियो ट्रांसक्रिप्शन के लिए FilterMate Cloud को भेजना है या नहीं।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>अपनी डिक्टेशन को ट्रांसक्राइब कराने के लिए एजेंट की सेटिंग में FilterMate Cloud में साइन इन करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud अभी डिक्टेशन को ट्रांसक्राइब नहीं करता। अपने सिस्टम की डिक्टेशन या इस कंप्यूटर पर Whisper का उपयोग करें (माइक्रोफ़ोन सेटिंग)।</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>यह डिक्टेशन मोड ट्रांसक्रिप्शन मॉडल का उपयोग नहीं करता।</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

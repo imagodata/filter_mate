@@ -5110,6 +5110,11 @@ Activați serverul MCP?</translation>
         <translation>Întrebați agentul…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Conectați-vă la FilterMate Cloud pentru a începe</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Descrieți ce trebuie planificat…</translation>
@@ -7799,6 +7804,11 @@ Activați serverul MCP?</translation>
         <translation>Skill din profil</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (lăsat deoparte)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Model din proiect</translation>
@@ -8502,6 +8512,299 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Citește acest proiect și propune tablourile de bord potrivite</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>Analiză: prelucrări, câmpuri și uniuni</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>Active de infrastructură și întreținere</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>Găsirea unei hărți de fundal pentru acest loc</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>Găsirea și compararea batimetriei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>Explorarea și rafinarea împreună a unei soluții</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>Cartograme și hărți ieșite din comun</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>Colorarea, etichetarea și ordonarea straturilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>Desenarea graficelor și infograficelor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>Configurarea FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>Găsirea seturilor de date și a surselor potrivite</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>Livrarea datelor ca fișiere</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>Coordonarea stilurilor, temelor și machetelor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>Editarea datelor unui strat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>Rețele de distribuție a electricității</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>Găsirea de skilluri GIS, dataviz și înrudite</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>Formulare și relații pentru introducerea datelor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>Pregătirea imaginilor satelitare și a NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>Machete de tipărire și atlase</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>Crearea panourilor personalizate și a widgeturilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>Pregătirea zonelor accesibile după timpul de călătorie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>Aducerea datelor: fișiere, servicii, imagini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>Aducerea celor cartografiate de OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>Ordonarea sau împărțirea panourilor personalizate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>Widgeturi pentru imagini, nori de puncte și statistici</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>Reglarea EXPLORING, FILTERING și EXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>Diagnosticarea prelucrărilor QGIS și găsirea extensiilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>Modele de prelucrare și modelator</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>Alegerea proiecției hărții</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>Scrierea PyQGIS pentru modul expert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>Folosirea ferestrei QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>Obiecte pe un raster, SAM și FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>Compunerea unui stil finit: paletă, aspect, pictograme</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>Rețele de telecomunicații și fibră</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>Desenarea reliefului</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>Rețele de apă potabilă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>Înlănțuirea pașilor unei cereri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>Hartă și stiluri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>Panouri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>Analiză</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>Rețele</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate și QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>Skillurile dvs.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>Conectori</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>Instrucțiunile lui au {size} caractere: cel mult {limit}. Împărțiți-l în două.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>Fișierul lui {file} depășește {limit} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>Este scris pentru FilterMate {version} sau mai nou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>SKILL.md al lui se numește „{given}”: dosarul și numele trebuie să fie aceleași.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>Un skill FilterMate are acest nume: redenumiți dosarul și numele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>Un skill din profilul dvs. QGIS are acest nume: cel al proiectului este lăsat deoparte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>Numele care încep cu „connector-” sunt rezervate conectorilor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>Este o legătură: un skill este un dosar propriu, cu propriul SKILL.md.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>Conține un caracter care nu se vede pe ecran ({where}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>Sunt prea multe: se citesc cel mult {limit}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>Nu poate fi citit ({error}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Acest dosar conține peste {limit} elemente: niciunul nu este citit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Fișierul lui {file} nu respectă standardul: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>Antetul lui nu respectă standardul: {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>Eroare la anularea modificărilor: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Extensii</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Deschide odată cu proiectul</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Numele de pe favorite</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Interfață</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Funcții și performanță</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Mesaje afișate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Partea ferestrei</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>Butoanele EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Butoanele marginilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Aspect</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Copii ale straturilor la distanță</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Copii locale ale serviciilor web</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Sursele agentului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Filtre executate de servere</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Setări</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Limbă</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Mărimea panoului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Dispunere</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ Activați serverul MCP?</translation>
         <translation>Capetele zonei tampon</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Bifat: acest filtru spațial este activ. Nebifat: este dezactivat.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Distanță printr-o expresie</translation>
@@ -11175,11 +11576,6 @@ Activați serverul MCP?</translation>
         <translation>Se numără entitățile de filtrat…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} alese</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} corespunzătoare</translation>
@@ -11191,8 +11587,8 @@ Activați serverul MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Se deschide cu „{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Duo cu „{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ Activați serverul MCP?</translation>
         <translation>Terminați editarea dispunerii pentru a lega sau a separa panourile.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Terminați editarea widgeturilor pentru a schimba dispunerea panoului.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Terminați editarea dispunerii pentru a muta filele.</translation>
@@ -11543,6 +11944,26 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, și de „{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrat de „{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Destinație</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Straturi de exportat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Format</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ Activați serverul MCP?</translation>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Extensia {0} este dezactivată deoarece lipsește {1}: {2}, apoi reporniți QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Dezactivată: lipsește {0}</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +13314,11 @@ Faceți clic pe indicatorul ★ și selectați 'Adăugați filtrul curent la fav
         <translation>Cum funcționează FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Câțiva pași, fiecare cu un buton care deschide lucrul despre care vorbește: nu este nevoie de niciun model de IA</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Ce face fiecare secțiune, secțiunile ca panouri ale QGIS, unde sunt butoanele</translation>
@@ -13155,6 +13586,11 @@ Vă rugăm să reporniți QGIS pentru a aplica modificările.</translation>
         <translation>  Alăturați-vă pe Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;O bară listează secțiunile FilterMate, o secțiune poate fi un panou al QGIS, iar configurarea nu necesită niciun model de IA.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Configurare FilterMate&lt;/b&gt; pune câteva alegeri: secțiunile pe care le folosiți, datele dvs., aspectul, unde se pun secțiunile și butoanele lor. Arată fiecare setare înainte și după și nu trimite nimic nicăieri.&lt;/li&gt;&lt;li&gt;&lt;b&gt;O bară de secțiuni&lt;/b&gt; în fiecare stivă a panoului: faceți clic pe un chip pentru a deschide secțiunea lui, trageți-l pentru a pune secțiunile în altă ordine.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Secțiuni ca panouri&lt;/b&gt;, atunci când cereți (implicit rămân toate în panoul FilterMate): faceți clic dreapta pe chip-ul secțiunii AGENT, FILTERING, EXPORTING sau CONFIGURATION pentru a o deschide în propriul panou al QGIS. Faceți clic dreapta pe titlul unui panou pentru a-l grupa cu altul, în file, sau pentru a-l îmbina înapoi în FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Butoane sub fiecare secțiune&lt;/b&gt;, iar FILTERING sau EXPORTING dezactivate atunci când nu le folosiți.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filtrează, aplică stiluri și aduce date dintr-o frază, cu un cont FilterMate Cloud. &lt;b&gt;Cum funcționează FilterMate&lt;/b&gt;, din meniul său, explică din nou fiecare secțiune.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Nu mai afișa acest mesaj</translation>
@@ -13262,6 +13698,16 @@ Primul atribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Instalat în profilul dvs. QGIS: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Entitățile cu geometrie nevalidă lipsesc, fără avertisment, din ceea ce exportă FilterMate: opțiunea „{option}” din Processing.</translation>
     </message>
 </context>
 <context>
@@ -14378,6 +14824,11 @@ Eliminați oricum?</translation>
         <translation>Tastați pentru a găsi un strat</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Adăugați un strat în proiect pentru a începe</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>Toate straturile cu selecție automată</translation>
@@ -14563,16 +15014,6 @@ Entități: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>SELECȚIE PERSONALIZATĂ</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTRARE</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EXPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17281,8 +17722,8 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Se deschide cu</translation>
+        <source>Duo with</source>
+        <translation>Duo cu</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17313,6 +17754,16 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>Explorează: FILTERING nu se deschide sub un panou în acest dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Deasupra FILTERING: debifați straturile filtrului său spațial</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Deasupra FILTERING: FILTERING nu se deschide sub un panou în acest dock</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17348,6 +17799,21 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Deasupra FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Rotund</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Plat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Pătrat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22204,6 +22670,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>{} (medie)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (număr)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} per {}</translation>
     </message>
@@ -22282,6 +22753,16 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>Așteaptă finalizarea filtrării.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Fereastra panourilor nu se poate deschide aici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Acest panou nu a putut fi pus pe tabloul de bord: rămâne în doc.</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22379,6 +22860,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Un singur panou</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Tablou de bord: pe pagina ferestrei panourilor</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22599,6 +23085,16 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>{0} găsite</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Caută o setare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Caută o setare după nume, cheie sau valoare (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22859,6 +23355,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Trageți-l în alt panou sau într-un loc liber al hărții pentru a-i face un panou propriu.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Trageți-l în alt panou.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 alt câmp</translation>
@@ -22977,6 +23478,11 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, sus</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, tablou de bord</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24080,6 +24586,56 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Unde se pun secțiunile</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Unde se pun secțiunile și butoanele lor (Filtrează, Exportă...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Clasic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Implicit: un singur panou, în care un clic pe o filă deschide două secțiuni; butoanele într-o singură bară sub ele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Hibrid</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Același panou; fiecare secțiune are propriile butoane în marginea sa, ca EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Panouri separate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT în propriul panou, FILTERING, EXPORTING și CONFIGURATION împreună într-altul, lângă hartă sau plutitoare, fiecare cu propriile butoane; EXPLORING rămâne în FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT în propriul panou, FILTERING, EXPORTING și CONFIGURATION împreună într-altul, lângă hartă sau plutitoare, fiecare cu propriile butoane; EXPLORING rămâne în FilterMate. Pe un ecran mic, AGENT este una dintre filele lor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Păstrează dispunerea mea</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>A dumneavoastră nu este niciuna dintre cele trei: rămâne așa cum este.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Anteturi</translation>
@@ -24335,6 +24891,21 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <translation>Vezi modificările</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Este suficient pentru început. Și apoi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Mai multe setări</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Culori, limbă, butoanele EXPLORING, filtrare, export.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>Nimic de schimbat: FilterMate funcționează deja așa.</translation>
@@ -24368,6 +24939,21 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>Secțiunea AGENT dispare după repornirea QGIS. Pentru a o recupera: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Setări uzuale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT apare sau dispare la repornirea QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Personalizat</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +26012,11 @@ Dosar: {6}</translation>
         <translation>AGENT face același lucru dintr-o frază, și mai mult (stiluri, etichete, date de adus), cu un model pe care îl conectați: propria cheie API sau Ollama pe acest computer. Fiecare cerere poate fi anulată.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT face același lucru dintr-o frază, și mai mult (stiluri, etichete, date de adus), cu un cont FilterMate Cloud. Fiecare cerere poate fi anulată.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>CONFIGURATION listează toate setările. Configurare FilterMate le cere pe cele principale prin câteva alegeri și arată fiecare setare înainte și după.</translation>
@@ -25454,6 +26045,46 @@ Dosar: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Conectați un model</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate în câțiva pași: butonul de sub fiecare deschide lucrul despre care vorbește. AGENT, unde citiți acest text, îi face și pornind de la o frază.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Alegeți entități în EXPLORING: Filtrează păstrează pe hartă ceea ce ating ele în straturile bifate în FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Alegeți entități în EXPLORING: Filtrează le păstrează doar pe ele pe hartă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>Cu „+”, faceți panouri din liste, glisoare și diagrame sau luați un duo gata făcut: două panouri, în care ce alegeți într-unul îl filtrează pe celălalt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>Fereastra panourilor arată toate panourile pe o singură pagină, cu o hartă; fila Relații desenează care pe care îl filtrează.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION începe cu limba, tema, dispunerea și secțiunile; Configurare FilterMate cere celelalte setări, câteva opțiuni o dată.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Deschide {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Vezi duourile gata făcute</translation>
     </message>
 </context>
 <context>
@@ -25839,6 +26470,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (se contorizează în unitățile dvs.)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>Trimiteți înregistrarea audio către FilterMate Cloud pentru transcriere</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud primește înregistrarea, o transcrie și o contorizează în unitățile contului dvs., așa cum contorizează și cererile agentului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>Conectați-vă mai întâi la FilterMate Cloud în setările agentului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>Alegeți dacă înregistrarea audio se trimite către FilterMate Cloud pentru transcriere.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>Conectați-vă la FilterMate Cloud în setările agentului pentru a vă transcrie dictarea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud nu transcrie încă dictarea. Folosiți dictarea sistemului dvs. sau Whisper pe acest computer (Setările microfonului).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>Acest mod de dictare nu folosește un model de transcriere.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

@@ -12,10 +12,13 @@ See docs/architecture.md for migration guide.
 
 from .config.config import ENV_VARS
 import os
+import re
 import weakref
 from typing import Optional
 
 # Import logging for error handling
+from .infrastructure import combo_keys
+from .infrastructure.wording import labelled
 from .infrastructure.logging import get_app_logger
 from .infrastructure.perf_timer import perf_mark_start, perf_mark_end
 from .infrastructure.signal_utils import SignalBlocker
@@ -99,6 +102,7 @@ try:
     from .filtermate_core.domain.exceptions import SignalStateChangeError
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.exceptions import SignalStateChangeError
+from .adapters.project_identity import project_file
 from .ui.styles import StyleLoader, QGISThemeWatcher
 from .infrastructure.feedback import show_info, show_warning, show_error, show_success
 
@@ -597,6 +601,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._last_multiple_selection_fids = self._last_multiple_selection_layer_id = None
         self.predicates = self.project_props = self.layer_properties_tuples_dict = self.export_properties_tuples_dict = None
         self.buffer_property_has_been_init = False
+        self._export_lines_due = True  # the lines of EXPORTING are to be ticked as the project has them
         self.json_template_project_exporting = (
             '{"has_layers_to_export":false,"layers_to_export":[],'
             '"has_projection_to_export":false,"projection_to_export":"",'
@@ -2587,8 +2592,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """Deprecated: reload button removed. No-op for compatibility."""
 
     def manage_output_name(self):
-        """v4.0 S18: Set export output name."""
-        self.current_project_title, self.current_project_path = self.PROJECT.fileName().split('.')[0], self.PROJECT.homePath()
+        """v4.0 S18: Set export output name. 2026-12-24: its whole path was in the name (``export_/work/town``)."""
+        saved = project_file(self.PROJECT)
+        title = os.path.splitext(saved.name)[0] if saved.on_disk else re.sub(r'[\\/:*?"<>|]', '_', saved.name)
+        self.current_project_title, self.current_project_path = title, self.PROJECT.homePath()
         self.output_name = f"export_{self.current_project_title}" if self.current_project_title else 'export'
 
     def set_widget_icon(self, config_widget_path):
@@ -2955,6 +2962,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             'comboBox_filtering_current_layer',
             'checkBox_filtering_use_centroids_source_layer'
         }
+
+        if not state:  # every key is turned off below, whatever the project holds: the lines of EXPORTING are read again
+            self._export_lines_due = True
 
         for wg in self.widgets:
             for wn in self.widgets[wg]:
@@ -3731,6 +3741,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 panels.restore()
         except Exception:
             logger.exception("The panels of the sections could not be restored")
+        try:  # the layout named as the panels of the last time and the configuration make it
+            from .ui.layout.layout_preset import refresh_soon
+            refresh_soon(self)
+        except Exception as e:
+            logger.debug(f"Layout not named: {e}")
 
     def _connect_groupbox_signals_directly(self):
         """v4.0 S18: Connect groupbox signals for exclusive behavior.
@@ -5602,7 +5617,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def get_current_crs_authid(self):
         """v4.0 S18: Get current export CRS."""
-        return self.widgets["EXPORTING"]["PROJECTION_TO_EXPORT"]["WIDGET"].crs().authid() if self.widgets_initialized and self.has_loaded_layers else None
+        if not self.widgets_initialized or not self.has_loaded_layers:
+            return None
+        crs = self.widgets["EXPORTING"]["PROJECTION_TO_EXPORT"]["WIDGET"].crs()
+        return crs.authid() or crs.toWkt()  # a projection of the user may have no id
 
     def _validate_and_prepare_layer(self, layer):
         """Validate and prepare layer for change. Returns: (should_continue, layer, layer_props)"""
@@ -5758,8 +5776,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                         elif widget_type == 'ComboBox':
                             if prop_tuple[1] in ('source_layer_combine_operator', 'other_layers_combine_operator'):
                                 widget.setCurrentIndex(self._combine_operator_to_index(stored_value))
-                            else:
-                                idx = widget.findText(str(stored_value) if stored_value else "")
+                            else:  # by the key of the entry where it has one (the ends of the buffer), by its text
+                                idx = combo_keys.index_of_key(widget, stored_value)
                                 widget.setCurrentIndex(max(idx, 0))
                         elif widget_type == 'QgsFieldExpressionWidget':
                             widget.setLayer(layer)
@@ -6549,6 +6567,31 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def set_exporting_properties(self):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
         self._export_dialog_manager.set_exporting_properties()
+        self._export_keys_written()
+
+    def take_export_options(self, exporting):
+        """Another project is open: its export options (its database, FilterMateApp.init_filterMate_db), in place of those
+        of the project before. None: the project was closed, or its options could not be read: no line is ticked.
+        Shown at once, and again when EXPORTING is next set: its lists are filled and the project has its projection."""
+        if self.project_props is None:
+            return
+        if not isinstance(exporting, dict):
+            from .core.domain.export_lines import none_ticked
+            exporting = none_ticked(self.project_props.get('EXPORTING') or {})
+        self.project_props['EXPORTING'] = exporting
+        self._export_lines_due = True
+        if self.widgets_initialized:
+            try:
+                self._export_dialog_manager.tick_lines_of_project()
+                self._export_keys_written()
+            except Exception as e:  # the project is bound all the same
+                logger.warning(f"The lines of EXPORTING could not be shown: {e}")
+
+    def _export_keys_written(self):
+        """The keys of EXPORTING were set without their signals: what shows them reads them again."""
+        native = getattr(self, '_fm_native', None)
+        if native is not None:
+            native.sync_export_keys()
 
     def _set_widget_value(self, widget_data, value, prop_name=None):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
@@ -7755,7 +7798,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 del panel.set_status
         if said:
             text, error = said[-1]
-            (show_warning if error else show_info)(f"{label}: {text}" if label else text)
+            (show_warning if error else show_info)(labelled(label, text) if label else text)
 
     # The Unfilter button's controller (ui/controllers/unfilter_menu_controller.py): None until installed, and when it
     # could not be (the historical Unfilter then runs alone).
@@ -7932,87 +7975,15 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             except Exception as e:
                 logger.warning(f"Failed to sync HAS_LAYERS_TO_EXPORT: {e}")
 
-            # FIX 2026-01-22 v4.3.7: Sync ALL export flags JUST-IN-TIME
-            # Qt restores widget states without emitting signals - sync all flags to match UI
+            # The options say what the panel shows: the lines that are ticked, with what their fields hold now.
             try:
-                exporting_props = self.project_props.get('EXPORTING', {})
-
-                # Sync HAS_DATATYPE_TO_EXPORT (value too: the user may have switched
-                # format after the flag was already on, e.g. SHP -> GPKG)
-                datatype_widget = self.widgets.get('EXPORTING', {}).get('DATATYPE_TO_EXPORT', {}).get('WIDGET')
-                if datatype_widget:
-                    current_datatype = datatype_widget.currentText()
-                    if current_datatype and current_datatype.strip():
-                        stored_datatype = exporting_props.get('DATATYPE_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_DATATYPE_TO_EXPORT', False) or stored_datatype != current_datatype:
-                            self.project_props['EXPORTING']['HAS_DATATYPE_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['DATATYPE_TO_EXPORT'] = current_datatype
-                            has_datatype_widget = self.widgets.get('EXPORTING', {}).get('HAS_DATATYPE_TO_EXPORT', {}).get('WIDGET')
-                            if has_datatype_widget and hasattr(has_datatype_widget, 'setChecked'):
-                                with SignalBlocker(has_datatype_widget):
-                                    has_datatype_widget.setChecked(True)
-
-                # Sync HAS_OUTPUT_FOLDER_TO_EXPORT (value too: a new .gpkg path
-                # picked after the flag was on must replace the stored one)
-                output_folder_widget = self.widgets.get('EXPORTING', {}).get('OUTPUT_FOLDER_TO_EXPORT', {}).get('WIDGET')
-                if output_folder_widget:
-                    current_folder = output_folder_widget.text() if hasattr(output_folder_widget, 'text') else ''
-                    if current_folder and current_folder.strip():
-                        stored_folder = exporting_props.get('OUTPUT_FOLDER_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_OUTPUT_FOLDER_TO_EXPORT', False) or stored_folder != current_folder:
-                            self.project_props['EXPORTING']['HAS_OUTPUT_FOLDER_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['OUTPUT_FOLDER_TO_EXPORT'] = current_folder
-                            has_folder_widget = self.widgets.get('EXPORTING', {}).get('HAS_OUTPUT_FOLDER_TO_EXPORT', {}).get('WIDGET')
-                            if has_folder_widget and hasattr(has_folder_widget, 'setChecked'):
-                                with SignalBlocker(has_folder_widget):
-                                    has_folder_widget.setChecked(True)
-
-                # Sync HAS_ZIP_TO_EXPORT (FilterMate 5: a ZIP path typed without the toggle counts too)
-                zip_widget = self.widgets.get('EXPORTING', {}).get('ZIP_TO_EXPORT', {}).get('WIDGET')
-                if zip_widget:
-                    current_zip = zip_widget.text() if hasattr(zip_widget, 'text') else ''
-                    if current_zip and current_zip.strip():
-                        stored_zip = exporting_props.get('ZIP_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_ZIP_TO_EXPORT', False) or stored_zip != current_zip:
-                            self.project_props['EXPORTING']['HAS_ZIP_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['ZIP_TO_EXPORT'] = current_zip
-                            has_zip_widget = self.widgets.get('EXPORTING', {}).get('HAS_ZIP_TO_EXPORT', {}).get('WIDGET')
-                            if has_zip_widget and hasattr(has_zip_widget, 'setChecked'):
-                                with SignalBlocker(has_zip_widget):
-                                    has_zip_widget.setChecked(True)
-
-                # Sync HAS_PROJECTION_TO_EXPORT
-                projection_widget = self.widgets.get('EXPORTING', {}).get('PROJECTION_TO_EXPORT', {}).get('WIDGET')
-                if projection_widget and hasattr(projection_widget, 'crs'):
-                    crs = projection_widget.crs()
-                    if crs and crs.isValid():
-                        current_wkt = crs.toWkt()
-                        stored_wkt = exporting_props.get('PROJECTION_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_PROJECTION_TO_EXPORT', False) or stored_wkt != current_wkt:
-                            self.project_props['EXPORTING']['HAS_PROJECTION_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['PROJECTION_TO_EXPORT'] = current_wkt
-                            has_proj_widget = self.widgets.get('EXPORTING', {}).get('HAS_PROJECTION_TO_EXPORT', {}).get('WIDGET')
-                            if has_proj_widget and hasattr(has_proj_widget, 'setChecked'):
-                                with SignalBlocker(has_proj_widget):
-                                    has_proj_widget.setChecked(True)
-
-                # Sync HAS_STYLES_TO_EXPORT
-                styles_widget = self.widgets.get('EXPORTING', {}).get('STYLES_TO_EXPORT', {}).get('WIDGET')
-                if styles_widget:
-                    current_style = styles_widget.currentText() if hasattr(styles_widget, 'currentText') else ''
-                    if current_style and current_style.strip():
-                        stored_style = exporting_props.get('STYLES_TO_EXPORT', '')
-                        if not exporting_props.get('HAS_STYLES_TO_EXPORT', False) or stored_style != current_style:
-                            self.project_props['EXPORTING']['HAS_STYLES_TO_EXPORT'] = True
-                            self.project_props['EXPORTING']['STYLES_TO_EXPORT'] = current_style
-                            has_styles_widget = self.widgets.get('EXPORTING', {}).get('HAS_STYLES_TO_EXPORT', {}).get('WIDGET')
-                            if has_styles_widget and hasattr(has_styles_widget, 'setChecked'):
-                                with SignalBlocker(has_styles_widget):
-                                    has_styles_widget.setChecked(True)
+                if self._export_dialog_manager.write_ticked_lines():
+                    self.setProjectVariablesEvent()  # as a click on a line does
             except Exception as e:
-                logger.warning(f"Failed to sync export flags: {e}")
+                logger.warning(f"Failed to read the lines of EXPORTING: {e}")
+            self._export_keys_written()
 
-            # FilterMate 5 (after the flags above, so a folder typed without the toggle counts too):
+            # FilterMate 5 (after the lines above, whose folder, projection and ZIP they take):
             # raster / point cloud layers checked in EXPORTING are
             # written by their own exporters (GeoTIFF / COG, LAZ / COPC) as they
             # are filtered; the vector export only receives the vector layers.
@@ -8189,23 +8160,22 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """v4.0 Sprint 17: Setup tooltips for widgets with truncated text."""
         widgets = [
             (self.comboBox_filtering_current_layer, 'currentTextChanged', lambda: self._update_combo_tooltip(self.comboBox_filtering_current_layer)),
-            (self.checkableComboBoxLayer_filtering_layers_to_filter, 'checkedItemsChanged', lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_filtering_layers_to_filter)),
-            (self.checkableComboBoxLayer_exporting_layers, 'checkedItemsChanged',
-             lambda: [self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_exporting_layers),
-                      self._update_export_buttons_state()]),
+            (self.checkableComboBoxLayer_exporting_layers, 'checkedItemsChanged', lambda: self._update_export_buttons_state()),
             (self.mFieldExpressionWidget_exploring_single_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_single_selection)),
             (self.mFieldExpressionWidget_exploring_multiple_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_multiple_selection)),
             (self.mFieldExpressionWidget_exploring_custom_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_custom_selection)),
             (self.mFeaturePickerWidget_exploring_single_selection, 'featureChanged', lambda: self._update_feature_picker_tooltip(self.mFeaturePickerWidget_exploring_single_selection))]
+        for combo in (self.checkableComboBoxLayer_filtering_layers_to_filter, self.checkableComboBoxLayer_exporting_layers):
+            combo.tip = self._checked_layers_tip
         for w, sig, slot in widgets:
-            if w and hasattr(w, sig):
+            if w is not None and hasattr(w, sig):  # an empty list is false: opened on an empty project, it had no tooltip
                 try: getattr(w, sig).connect(slot); slot()
                 except Exception:  # nosec B110 - Signal may already be connected - expected
                     pass
 
     def _update_combo_tooltip(self, combo):
         """v4.0 Sprint 17: Update tooltip for combo widget."""
-        if not combo or not hasattr(combo, 'currentText'): return
+        if combo is None or not hasattr(combo, 'currentText'): return
         try:
             t = combo.currentText()
             if t and len(t) > 30:
@@ -8220,15 +8190,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception:  # nosec B110 - Tooltip update is cosmetic - non-critical
             pass
 
-    def _update_checkable_combo_tooltip(self, combo):
-        """v4.0 Sprint 17: Update tooltip for checkable combo showing selected items."""
-        if not combo or not hasattr(combo, 'checkedItems'): return
-        try:
-            items = combo.checkedItems()
-            t = "\n".join([i.text() for i in items if hasattr(i, 'text')]) if items else ""
-            combo.setToolTip(QCoreApplication.translate("FilterMate", "Selected layers:\n{0}").format(t) if t else QCoreApplication.translate("FilterMate", "No layers selected"))
-        except Exception:  # nosec B110 - Tooltip update is cosmetic - non-critical
-            pass
+    @staticmethod
+    def _checked_layers_tip(names):
+        """The layers checked in a list, by their whole names: closed, it cuts them."""
+        from .ui.widgets.check_field import tooltip_lines
+        if not names:
+            return QCoreApplication.translate("FilterMate", "No layers selected")
+        return QCoreApplication.translate("FilterMate", "Selected layers:\n{0}").format(tooltip_lines(names))
 
     def _update_export_buttons_state(self):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
@@ -8286,8 +8254,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         tooltip_refreshers = [
             lambda: self._update_combo_tooltip(self.comboBox_filtering_current_layer),
-            lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_filtering_layers_to_filter),
-            lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_exporting_layers),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_single_selection),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_multiple_selection),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_custom_selection),

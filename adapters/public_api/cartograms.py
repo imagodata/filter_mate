@@ -82,7 +82,9 @@ def _read(layer, field: str, polygons: bool) -> Tuple[List[Dict[str, Any]], List
         raise CartogramError(f"'{field}' of '{layer.name()}' is not numeric: a cartogram shows quantities")
     count = layer.featureCount()
     if count > MAX_FEATURES:
-        raise CartogramError(f"'{layer.name()}' shows {count} features: {MAX_FEATURES} at most, filter it first")
+        from ..qgis.feature_count import estimated_count
+        about = "≈ " if estimated_count(layer) else ""  # reltuples, or the guess of the planner (PostgreSQL)
+        raise CartogramError(f"'{layer.name()}' shows {about}{count} features: {MAX_FEATURES} at most, filter it first")
     crs, made_for = _working_crs(layer)
     transform = QgsCoordinateTransform(layer.crs(), crs, QgsProject.instance())
     features, sources = [], []

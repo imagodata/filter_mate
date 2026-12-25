@@ -13,13 +13,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSize, Qt, QTimer
-from qgis.PyQt.QtGui import QPainter
-from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QPoint, QRectF, QSize, Qt, QTimer
+from qgis.PyQt.QtGui import QColor, QPainter, QPen
+from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from ..controllers.action_tips import unfilter_tip
+from ...infrastructure.wording import labelled
 
 logger = logging.getLogger("FilterMate")
 WAIT_MS = 50  # banner Filter: how often it looks whether the pass of the panel before is over
@@ -48,9 +49,15 @@ def _module_id(key: str) -> str:
 class _Note(QLabel):
     """A note of the banner: cut with « … » when the banner lacks room (its tooltip says it whole), never sharply. What
     waits for the user, or went wrong, keeps a width to be read in, the line of a panel a smaller one: the others
-    give way first, down to nothing."""
+    give way first, down to nothing.
 
-    LEAST = {"pending": 150, "error": 150, "status": 90}
+    How the page is edited (``HELP``) is never cut (23/12/2026: « …Alt+Shift+arrows size i… » read nothing): it asks
+    for its whole line, so the banner gives it the line under its buttons when theirs lacks the room
+    (``PanelsWindow._fit_notes``), and there it takes a second line in a window narrower than its words."""
+
+    HELP = "help"
+    KEPT = "kept"  # what the filter of other blocks keeps of the layers of a block that shows no band (``ByChip``)
+    LEAST = {"pending": 150, "error": 150, "status": 90, "kept": 90}
 
     def __init__(self, text: str, kind: str, parent: QWidget) -> None:
         super().__init__(text, parent)
@@ -59,22 +66,151 @@ class _Note(QLabel):
         self.setProperty("fm_note", kind)
         self.setToolTip(text)
         self._least = self.LEAST.get(kind, 0)
+        self._whole = kind == self.HELP
+        if self._whole:
+            self.setWordWrap(True)  # its height for the width it is given (QLabel.heightForWidth)
+
+    def _line(self) -> QSize:
+        """What its words take on one line."""
+        margins = self.contentsMargins()
+        metrics = self.fontMetrics()
+        # + 2: a width rounded down by the layout does not send its last word to a second line
+        return QSize(metrics.horizontalAdvance(self.text()) + margins.left() + margins.right() + 2 * self.margin() + 2,
+                     metrics.height() + margins.top() + margins.bottom() + 2 * self.margin())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return self._line() if self._whole else super().sizeHint()
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        if self._whole:
+            return self._line()
         hint = super().minimumSizeHint()
         return QSize(min(hint.width(), self._least), hint.height())
 
     def shown_text(self) -> str:
         """What the width leaves of its text."""
+        if self._whole:
+            return self.text()
         # One pixel of slack: a width rounded down by the layout does not cut a text that fits.
         return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width() + 1)
 
-    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+    def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if self._whole:
+            super().paintEvent(event)  # on as many lines as its width asks
+            return
         painter = QPainter(self)
         try:
             painter.setPen(self.palette().color(self.foregroundRole()))
             painter.drawText(self.contentsRect(), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading),
                              self.shown_text())
+        finally:
+            painter.end()
+
+
+class ByChip(QLabel):
+    """« filtered by « Filters, Mixed » » beside the title of a block of the panels window, or of a panel of its page,
+    that shows no band: other blocks alone filtered its layers (``band_words.THEIRS``, 23/12/2026: each panel that
+    only reads said the whole sentence again in a band of its own). A chip drawn here, cut with « … » when it lacks
+    the room; its tooltip says what the layers keep, that the banner of the window says once.
+
+    It never asks for room: it takes what the name beside it leaves, at most half of their line (``LEAST`` at
+    least, set by who holds it), and draws nothing in less than its « … » takes; the buttons of a head stay on its
+    line (review of 24/12/2026: it sent them under the name, and a block was 60 px wider at least with it).
+    ``on_click``: what its « × » does, the « Unfilter » of the band it stands for (asked first: the filter is not of
+    this block); none, it is words alone."""
+
+    PAD, LEAST, CROSS = 7, 56, 13
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("label_panels_window_by")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self._full = ""
+        self.on_click: Optional[Callable[[], None]] = None
+        self.hide()
+
+    def act(self, on_click: Optional[Callable[[], None]]) -> None:
+        """What a click on it does (its « × »), None for nothing."""
+        had = self.on_click is not None
+        self.on_click = on_click
+        if had != (on_click is not None):
+            if on_click is None:
+                self.unsetCursor()
+            else:
+                self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.updateGeometry()
+            self.update()
+
+    def _cross(self) -> int:
+        """The room of its « × », none without a click."""
+        return self.CROSS if self.on_click is not None else 0
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        if (self.on_click is not None and event.button() == Qt.MouseButton.LeftButton
+                and self.rect().contains(event.pos())):
+            event.accept()
+            self.on_click()
+            return
+        super().mouseReleaseEvent(event)
+
+    def say(self, text: str, tip: str = "") -> None:
+        """``text`` beside the title, "" for none; ``tip``: the sentence of what the layers keep."""
+        tip = tip or text
+        if text == self._full and tip == self.toolTip() and self.isHidden() == (not text):
+            return
+        self._full = text
+        self.setToolTip(tip)
+        self.setAccessibleName(text)
+        self.setVisible(bool(text))
+        self.updateGeometry()
+        self.update()
+
+    def full(self) -> str:
+        return self._full
+
+    def shown_text(self) -> str:
+        """What its width leaves of its words."""
+        return self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight,
+                                             max(0, self.width() - 2 * self.PAD - self._cross()) + 1)
+
+    def drawn(self) -> bool:
+        """Whether its width leaves it anything to draw: its « … » at least."""
+        return self.width() >= 2 * self.PAD + self._cross() + self.fontMetrics().horizontalAdvance("\u2026")
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        metrics = self.fontMetrics()
+        # Two pixels over its words, not four: the head of a block is ``TITLE_BUTTON + 6`` high, and squashed it
+        return QSize(metrics.horizontalAdvance(self._full) + 2 * self.PAD + self._cross() + 2, metrics.height() + 2)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(0, self.sizeHint().height())
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        if not self.drawn():
+            return
+        try:
+            from ..styles.mockup_design import plugin_is_dark, tokens
+            found = tokens(plugin_is_dark(self))
+            ink, edge = QColor(found["fm_text_muted"]), QColor(found["fm_field_border"])
+        except Exception:  # no theme read: the colours of the words of the window
+            ink = self.palette().color(self.foregroundRole())
+            edge = QColor(ink)
+            edge.setAlpha(90)
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setPen(QPen(edge, 1.0))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+            painter.drawRoundedRect(box, box.height() / 2.0, box.height() / 2.0)
+            painter.setPen(ink)
+            cross = self._cross()
+            painter.drawText(self.rect().adjusted(self.PAD, 0, -self.PAD - cross, 0),
+                             int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading), self.shown_text())
+            if cross:
+                painter.drawText(self.rect().adjusted(self.width() - self.PAD - cross, 0, -self.PAD + 2, 0),
+                                 int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), "\u00d7")
         finally:
             painter.end()
 
@@ -304,6 +440,11 @@ class Banner(QWidget):
         except (AttributeError, RuntimeError, TypeError):  # panels that tell no duo: one panel, one entry
             return {key}
 
+    def say_soon(self) -> None:
+        """What the banner says changed (what the layers of the blocks keep: ``PanelsWindow.bands_told``): said again
+        once the events under way are over."""
+        self._said.start()
+
     def refresh_banner(self) -> None:
         """What the banner says (``notes``) and offers, as the panels of the window are now."""
         try:
@@ -323,23 +464,25 @@ class Banner(QWidget):
                 if state["pending"]:
                     waits = _tr("{}: changes to apply").format(state["title"])
                     if said and state.get("slow"):
-                        waits = "{}: {}".format(state["title"], said)  # why it waits: its slow targets
+                        waits = labelled(state["title"], said)  # why it waits: its slow targets
                     elif said and text.startswith(_waits()):
                         waits = "{} · {}".format(waits, said)
                     notes.append(("pending", key, waits))  # its line may still be that of before the change
                 elif said and self.active:  # the line of the panel is not in view on the page: the banner says it
-                    told.append(("status", key, "{}: {}".format(state["title"], said)))
+                    told.append(("status", key, labelled(state["title"], said)))
                 if error and text:
-                    notes.append(("error", key, "{}: {}".format(state["title"], text)))
+                    notes.append(("error", key, labelled(state["title"], text)))
             notes += told  # after what waits for the user
             automatic = [state["title"] for _key, state in states if state["auto"]]
             if automatic and len(automatic) == len(states):
                 notes.append(("auto", "", _tr("Applies automatically")))
             elif automatic:
                 notes.append(("auto", "", _tr("Applies automatically: {}").format(", ".join(automatic))))
+            # What the filter of other blocks keeps of the layers of a block that shows no band for it: once, here
+            notes += [(_Note.KEPT, "", text) for text in getattr(window, "kept_notes", ())]
             self._titles = {key: state["title"] for key, state in states}
             if self.editing:  # its actions are those of the page: what waits for Filter waits until « Done »
-                notes = [("info", "", text) for text in self._edit_notes()]
+                notes = [(_Note.HELP, "", text) for text in self._edit_notes()]
             self._say(notes, busy)
             pending = [state["title"] for _key, state in states if state["pending"] and state["valid"]]
             applied = [state["title"] for _key, state in states if state["applied"]]

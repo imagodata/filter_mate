@@ -9,6 +9,7 @@ re-migrated the "orphan" favorites. Method extracted with ast on a temporary
 SQLite database.
 """
 import ast
+import os
 import sqlite3
 import types
 from pathlib import Path
@@ -25,9 +26,10 @@ def _save_project_variables():
         for node in cls.body:
             if isinstance(node, ast.FunctionDef) and node.name == "save_project_variables":
                 import json
-                import os
                 from typing import Any, Dict, Optional
-                ns = {"logger": MagicMock(), "os": os, "json": json, "Dict": Dict, "Any": Any, "Optional": Optional}
+                ns = {"logger": MagicMock(), "json": json, "Dict": Dict, "Any": Any, "Optional": Optional,
+                      "project_file": lambda project: types.SimpleNamespace(
+                          identity=(os.path.basename(project.absoluteFilePath()), project.absolutePath()))}
                 exec(compile(ast.Module(body=[node], type_ignores=[]), str(_MODULE), "exec"), ns)
                 return ns["save_project_variables"]
     raise AssertionError("save_project_variables not found")
@@ -80,10 +82,12 @@ class TestProjectRowIdentityIsPreserved:
         assert m.save_project_variables({"CURRENT_PROJECT": {"k": 3}}) is False
         assert _row(db, "u1") == ("bdd.qgz", "C:/Users/Simon", "{}")
 
-    def test_unsaved_project_gets_its_name_on_first_save(self, tmp_path):
+    def test_unsaved_project_gets_no_name_before_its_file_is_written(self, tmp_path):
+        """2026-12-24: QGIS says the new name, then it may not write the file. The row is named once it is saved
+        (follow_saved_file, test_database_manager_saved_as.py)."""
         m, db = _manager(tmp_path, "u1", "", "", "C:/Users/Simon/new.qgz")
-        assert m.save_project_variables({"CURRENT_PROJECT": {}}) is True
-        assert _row(db, "u1")[:2] == ("new.qgz", "C:/Users/Simon")
+        assert m.save_project_variables({"CURRENT_PROJECT": {"k": 6}}) is True
+        assert _row(db, "u1") == ("", "", '{"k": 6}')
 
     def test_unsaved_project_stays_unsaved(self, tmp_path):
         m, db = _manager(tmp_path, "u1", "", "", "")

@@ -90,6 +90,9 @@ def test_agent_exporting_the_list_and_the_creator_are_there_whatever_the_number_
     bar = row(360, [f"Panel {number}" for number in range(30)], current="module_t17")
     assert bar.chip("agent").isVisible() and bar.chip("exporting").isVisible()
     assert bar._more.isVisible() and bar._create.isVisible()
+    # The keys that walk the row are said where the row is listed (A12, 23/12/2026)
+    assert bar._more.toolTip().split("\n") == ["Every panel", "Ctrl+PgDown: Next · Ctrl+PgUp: Previous"]
+    assert bar._more.accessibleName() == "Every panel"
     boxes = sorted((bar.chip(key).geometry() for key in seen(bar)), key=lambda box: box.x())
     assert all(left.right() < right.x() for left, right in zip(boxes, boxes[1:]))
     ends = [box.right() for box in boxes] + [bar._more.geometry().right(), bar._create.geometry().right()]
@@ -939,6 +942,32 @@ def test_the_sign_stands_out_on_a_light_panel_and_on_a_dark_one():
 
 # --- the main button of the bar -----------------------------------------------------------------------------------
 
+def test_the_band_tells_the_head_of_its_block_what_to_make_of_it(band):
+    """23/12/2026, the panels window: shown while it has something of its own to say or to set, else the title of its
+    block alone, with « filtered by … » beside it when other blocks alone filtered its layers."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    assert band.head() == (words.QUIET, "", "")  # never said
+    band.say([], words.Said())
+    assert band.head() == (words.QUIET, "", "")
+    band.say([("module_m1", "w1", "Type = road", "")], words.Said())
+    assert band.head() == (words.SHOWN, "", "")
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    band.say([], theirs)
+    assert band.head() == (words.THEIRS, "filtered by « Filters, Mixed »",
+                           "12 of 48 places kept by « Filters, Mixed »")
+    band.say([], words.told(words.KEPT, [words.Counted("L", "places", "12", "48", held=True)], filtered=True))
+    assert band.head() == (words.SHOWN, "", "")  # its own filter
+    band.say([], "A plain text")
+    assert band.head() == (words.SHOWN, "", "")
+    band.say([], words.Said())
+    row = dict(id="m1.w9", kind="cross", settings=dict(geometric_predicates=["intersects"], buffer_value=0.0))
+    band.set_relation(("module_m1", row), lambda *args: True)
+    assert band.holds_relation() and band.head() == (words.SHOWN, "", "")  # its relation is set there, at rest too
+    band.set_relation(None)
+    assert band.head() == (words.QUIET, "", "")
+
+
 @pytest.fixture
 def bar(monkeypatch):
     """The dock as the main button reads it: its bar with the six buttons, what is open, where the bar is."""
@@ -983,6 +1012,21 @@ def test_filter_is_written_at_the_left_and_export_takes_its_place(bar):
     bar.opened["agent"] = True  # AGENT open over it: its requests are not exports
     bar.main.sync()
     assert filtering.text() == "Filter"
+
+
+def test_export_is_written_without_its_colour_while_there_is_nothing_to_export(bar):
+    """« No layer to export » over a blue Export (audit of 23/12/2026, A13): it can still be clicked."""
+    export, band = bar.dock.pushButton_action_export, types.SimpleNamespace(empty=True)
+    bar.dock._fm_sections.view.export_band = band
+    bar.main.sync()
+    assert bar.dock.pushButton_action_filter.property("fm_main") == "on"  # Filter knows nothing of that band
+    bar.opened["below"] = "exporting"
+    bar.main.sync()
+    assert export.property("fm_main") == "idle" and export.text() == "Export" and export.isEnabled()
+    width = export.width()
+    band.empty = False
+    bar.main.sync()
+    assert export.property("fm_main") == "on" and export.width() == width
 
 
 @pytest.mark.parametrize("change", [lambda bar: bar.place.update(at="left"),
@@ -1167,7 +1211,10 @@ def test_the_band_of_a_duo_proposes_a_spatial_filter_with_a_choice_never_at_rest
     band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=True)
     assert not band._own.isHidden() and not band.holds_relation(), "with a choice: proposed, not holding"
     assert not band._use.isChecked() and band._predicate.currentData() == "Intersect" and band._distance.value() == 50.0
-    assert band._use.toolTip() == "Places around what is kept in Districts" and band.maximumHeight() > low
+    # the box without a word says what ticking it does, then what the filter is (audit of 23/12/2026, B2)
+    assert band._use.toolTip() == ("Checked: this spatial filter is on. Unchecked: it is off.\n"
+                                   "Places around what is kept in Districts")
+    assert band._predicate.toolTip() == "Places around what is kept in Districts" and band.maximumHeight() > low
     band._distance.setValue(120.0)
     assert not band._relation_timer.isActive() and written == [], "proposed: nothing written while unchecked"
     band._use.setChecked(True)

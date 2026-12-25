@@ -90,6 +90,39 @@ def layers():
     window.deleteLater()
 
 
+def test_the_closed_list_says_there_are_more_names_than_it_shows(layers, monkeypatch):
+    """The rows of the sections listed otherwise: its text was cut in the middle of a letter, without a word."""
+    combo, _field = layers
+    said, write = [], check_field.closed_text
+    monkeypatch.setattr(check_field, "closed_text", lambda *given: said.append(write(*given)) or said[-1])
+    for row in range(3):
+        combo.model().item(row).setCheckState(Qt.CheckState.Checked)
+    combo.resize(130, 28)
+    combo.grab()
+    assert said[-1].startswith("Arbres") and said[-1].endswith(" +2")
+    combo.resize(900, 28)
+    combo.grab()
+    assert said[-1] == "Arbres [EPSG:2154], Lieux [EPSG:2154], Quartiers [EPSG:2154]"
+
+
+def test_its_tooltip_is_written_as_it_opens(layers):
+    """A click on a line emits ``itemChanged`` of the model alone: a tooltip written on a signal told the layers before."""
+    combo, _field = layers
+
+    def told():
+        spot = QtCore.QPoint(5, 5)
+        QtWidgets.QApplication.sendEvent(combo, QtGui.QHelpEvent(QtCore.QEvent.Type.ToolTip, spot, combo.mapToGlobal(spot)))
+        QtWidgets.QToolTip.hideText()
+        return combo.toolTip()
+    combo.setToolTip("before")
+    assert told() == "before"
+    combo.tip = " / ".join
+    combo.model().item(1).setCheckState(Qt.CheckState.Checked)
+    assert told() == "Lieux [EPSG:2154]"
+    combo.model().item(0).setCheckState(Qt.CheckState.Checked)
+    assert told() == "Arbres [EPSG:2154] / Lieux [EPSG:2154]"
+
+
 def click(field, name):
     model = field.list.model()
     row = next(row for row in range(model.rowCount()) if model.index(row, 0).data().startswith(name))
@@ -234,8 +267,26 @@ def test_segments_say_what_the_user_chose_and_not_what_the_dock_set():
 
 def test_the_band_of_exporting_names_the_layers_and_their_features():
     assert export_band.words([]) == "No layer to export"
+    estimate = type("Estimate", (int,), {"estimated": True})  # feature_count.Estimate: what PostgreSQL estimates
+    assert export_band.words([("Zones", estimate(1200))]).startswith("To export: ≈\u00a01")
     assert export_band.words([("Arbres", 1500), ("Pente", None)]).endswith("Arbres, Pente")
     assert "1\u202f500" in export_band.words([("Arbres", 1500)]) or "1 500" in export_band.words([("Arbres", 1500)])
+
+
+def test_the_band_of_exporting_tells_when_there_is_nothing_to_export():
+    band = export_band.ExportBand(types.SimpleNamespace(), None)
+    heard, layers = [], [("Arbres", 3)]
+    band.emptied.connect(heard.append)
+    band._layers = lambda: list(layers)
+    band._read()
+    assert heard == [] and not band.empty
+    layers.clear()
+    band._read()
+    band._read()
+    assert heard == [True] and band.empty
+    layers.append(("Arbres", 3))
+    band._read()
+    assert heard == [True, False] and not band.empty
 
 
 @pytest.fixture
@@ -282,6 +333,55 @@ def test_a_live_field_turns_its_key_on_with_its_first_use(form):
     assert field.isEnabled()  # greyed by the dock with its key, and live again
     live.set_on(False)
     assert not field.isEnabled()
+
+
+# --- the rows of FILTERING lent to a band (NativeDuo.lent_rows); in QGIS: check_first_launch.py ----------------------
+
+def _duo_of_rows(holder=None, cards=True, joined=True, strip=None, moved=()):
+    """What ``lent_rows`` reads: who holds the fields of the relation and of the distance, the band of EXPLORING
+    (None: not built yet, as in a project without a layer), the rows the project shows in another panel."""
+    synced = []
+    duo = types.SimpleNamespace(
+        filtering=types.SimpleNamespace(holder=lambda: duo.holder), holder=holder, cards=cards, joined=joined,
+        extras=lambda: types.SimpleNamespace(_strip=duo.strip), strip=strip, _moved=lambda row: row in duo.moved,
+        moved=moved, _lent_placed=(), _synced=False, synced=synced,
+        _editor=lambda: types.SimpleNamespace(sync=lambda: synced.append(duo.lent_rows())))
+    duo._band_to_come = lambda: native_duo.NativeDuo._band_to_come(duo)
+    duo.lent_rows = lambda: native_duo.NativeDuo.lent_rows(duo)
+    return duo
+
+
+@pytest.mark.parametrize("state, lent", [
+    ({}, True),  # no layer yet: the band comes with the first one, its two rows do not stand alone under the cards
+    ({"strip": object(), "holder": object()}, True),  # the band has their fields
+    ({"strip": object()}, False),  # a band that gave them back
+    ({"joined": False}, False),  # the rows of FILTERING edited, or the sections apart: no band to come
+    ({"cards": False}, False),  # the sections stacked, as in 5.1.1
+    ({"moved": ("filtering.buffer",)}, False)])  # the project shows one of them in another panel
+def test_the_rows_of_the_band_are_lent_to_the_band_to_come_as_well(state, lent):
+    duo = _duo_of_rows(**state)
+    assert native_duo.NativeDuo.lent_rows(duo) == (native_duo.BAND_ROWS if lent else ())
+    duo.filtering = None  # FILTERING not built
+    assert native_duo.NativeDuo.lent_rows(duo) == ()
+
+
+def test_the_rows_are_placed_again_when_what_is_lent_changes_with_nothing_else():
+    """The band to come is awaited no longer (the rows of FILTERING edited in a project without a layer, the row of
+    the source layer shown in another panel): nothing else asked the editor to place the rows, and the relation and
+    the distance stayed out of sight (review of 2026-12-23)."""
+    duo = _duo_of_rows()
+    native_duo.NativeDuo._place_lent(duo)
+    assert duo.synced == [native_duo.BAND_ROWS] and duo._lent_placed == native_duo.BAND_ROWS
+    native_duo.NativeDuo._place_lent(duo)
+    assert len(duo.synced) == 1  # the same rows: nothing to place
+
+    duo.joined = False  # the rows of FILTERING are edited
+    native_duo.NativeDuo._place_lent(duo)
+    assert duo.synced == [native_duo.BAND_ROWS, ()]
+
+    duo.joined, duo._synced = True, True  # back, in a refresh that placed the rows already
+    native_duo.NativeDuo._place_lent(duo)
+    assert len(duo.synced) == 2 and duo._lent_placed == native_duo.BAND_ROWS
 
 
 # --- whose choice is on the map (NativeDuo.selects); in QGIS: check_native_duo.py -----------------------------------
@@ -347,6 +447,97 @@ def test_what_filter_would_leave_is_said_for_each_layer():
     assert len(outcomes.said()) == 4 and outcomes.more.isHidden()
     outcomes.show_lines([])
     assert outcomes.isHidden() and outcomes.said() == []
+
+
+def test_what_postgresql_estimates_is_said_so_in_the_layers_to_filter(monkeypatch):
+    """The ``reltuples`` of a table without a filter (``feature_count.Estimate``): « ≈ 1 200 → 12 », « ≈ 1 212 kept »
+    (23/12/2026). What the choice keeps, counted, is not."""
+    estimate = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count").Estimate
+    assert native_filtering.number(estimate(1200)) == "≈\u00a01\u202f200" and native_filtering.number(1200) == "1\u202f200"
+    card = QtWidgets.QWidget()  # kept: the lines are its children
+    outcomes = native_filtering.Outcomes(card)
+    outcomes.show_lines([("Zones", estimate(1200), 12), ("Arbres", estimate(1200), estimate(1188))])
+    assert outcomes.said() == [("Zones", "≈\u00a01\u202f200 → 12"), ("Arbres", "≈\u00a01\u202f200 → ≈\u00a01\u202f188")]
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    monkeypatch.setattr(targets, "_tr", lambda text: text)
+    layers = {"a": types.SimpleNamespace(id=lambda: "a"), "b": types.SimpleNamespace(id=lambda: "b")}
+    monkeypatch.setattr(targets, "QgsProject", types.SimpleNamespace(
+        instance=lambda: types.SimpleNamespace(mapLayer=layers.get)))
+    for shown, said in (({"a": estimate(1200), "b": 12}, "≈\u00a01\u202f212 kept"), ({"a": 1200, "b": 12}, "1\u202f212 kept")):
+        counts = types.SimpleNamespace(_key="k", _found={key: types.SimpleNamespace(count=1) for key in layers}, pending=lambda: False,
+                                       _native=types.SimpleNamespace(shown=types.SimpleNamespace(
+                                           of=lambda found, shown=shown: {layer.id(): shown[layer.id()] for layer in found})))
+        assert targets.TargetCounts.total(counts) == said
+
+
+def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(monkeypatch):
+    """A table counted on a cold disk ran out of its budget: the layers to filter asked nothing more in that state of the
+    layer, so it stayed without a number for the whole session (review of the retry of ``_whole_table``). Asked once more
+    ``RETRY_AFTER`` seconds later, then no more; a layer QGIS does not count is not asked again."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    asked, answers, now = [], {"big": [None, 150_000], "far": [None, None]}, [100.0]
+    monkeypatch.setattr(targets.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.id() == "wfs" else 150_000)
+    monkeypatch.setattr(feature_count, "exact_feature_count",
+                        lambda layer, budget=None: asked.append(layer.id()) or answers[layer.id()].pop(0))
+
+    def layer(name):
+        return types.SimpleNamespace(id=lambda: name, source=lambda: name + ".gpkg", isModified=lambda: False)
+    layers = [layer("big"), layer("far"), layer("wfs")]
+    shown = targets.ShownCounts()
+    assert shown.of(layers) == {"big": None, "far": None, "wfs": None} and asked == ["big", "far"]
+    now[0] += feature_count.RETRY_AFTER - 1
+    assert shown.of(layers)["big"] is None and asked == ["big", "far"]  # not yet
+    now[0] += 1
+    assert shown.of(layers) == {"big": 150_000, "far": None, "wfs": None} and asked == ["big", "far"] * 2
+    now[0] += 10 * feature_count.RETRY_AFTER
+    assert shown.of(layers)["big"] == 150_000 and asked == ["big", "far"] * 2  # once only
+
+
+def test_a_table_whose_server_did_not_answer_is_asked_until_it_does(monkeypatch):
+    """PostgreSQL out of reach for longer than a minute: « ≈ 195 » was not said again for the whole session (second
+    review of 25/12/2026). A table that has no number is asked once more only, as a table read on a cold disk."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    now, server, asked = [1000.0], types.SimpleNamespace(silent=True, number=195), []
+    monkeypatch.setattr(targets, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 195)
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: False)
+    monkeypatch.setattr(feature_count, "may_be_view", lambda layer: server.silent)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: asked.append(1) or (
+        None if server.silent else server.number))
+    layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "dbname=wyre", isModified=lambda: False)
+    shown = targets.ShownCounts()
+    for look in range(1, 6):
+        assert [shown.of([layer])["a"] for _twice in range(2)] == [None, None] and len(asked) == look
+        now[0] += feature_count.RETRY_AFTER
+    server.silent = False
+    assert shown.of([layer])["a"] == 195 and len(asked) == 6
+    server.number, layer.source = None, lambda: "dbname=wyre table=new"  # never analysed: it answers, with no number
+    for _look in range(5):
+        assert shown.of([layer])["a"] is None
+        now[0] += feature_count.RETRY_AFTER
+    assert len(asked) == 8
+
+
+def test_a_layer_edited_again_after_a_save_is_counted_again(monkeypatch):
+    """Saved then edited again between two looks, with the same count of QGIS: its file keeps other features under its
+    filter, so the number of before is not said (review of 24/12/2026)."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    file, reads = types.SimpleNamespace(state=("file", 1), kept=42), []
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 930)
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: file.state)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: reads.append(1) or file.kept)
+    layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "a.gpkg", isModified=lambda: True)
+    shown = targets.ShownCounts()
+    assert [shown.of([layer])["a"] for _look in range(2)] == [42, 42] and len(reads) == 1
+    file.state, file.kept = ("file", 2), 41
+    assert [shown.of([layer])["a"] for _look in range(2)] == [41, 41] and len(reads) == 2
 
 
 def test_a_word_says_what_it_does_to_the_filter_there_is():
@@ -702,7 +893,7 @@ def test_under_a_panel_the_layers_to_filter_are_counted_and_its_choice_is_not_th
     counts = types.SimpleNamespace(figures=lambda: {}, outcomes=lambda: {}, follow_select=lambda: None,
                                    schedule=lambda: asked.append("counted"))
     duo = types.SimpleNamespace(choice=types.SimpleNamespace(sync=lambda: None), _dock=types.SimpleNamespace(),
-                                _sync_export=lambda: None, filtering=cards, counts=counts)
+                                sync_export_keys=lambda: None, filtering=cards, counts=counts)
     native_duo.NativeDuo.sync(duo)
     assert asked == ["counted"], "the relation in the band of the panels: what the panel chose is counted"
     cards.holder = lambda: None
@@ -728,7 +919,7 @@ def test_a_refresh_says_the_band_of_the_panels_again_once_over():
     def place_filtering():
         assert duo._busy
         duo._criteria_wanted = duo._criteria_wanted or moved.pop() if moved else duo._criteria_wanted
-    for name in ("place_coverage", "_place_source", "_tell_exploring", "_place_export"):
+    for name in ("place_coverage", "_place_source", "_tell_exploring", "_place_export", "_place_lent"):
         setattr(duo, name, lambda: None)
     duo._place_filtering = place_filtering
     native_duo.NativeDuo.refresh(duo)

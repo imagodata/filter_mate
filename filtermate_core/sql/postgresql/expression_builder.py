@@ -529,7 +529,8 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             spatial_filters=spatial_filters,
             buffer_value=buffer_value,
             buffer_expression=buffer_expression,  # v4.3.5
-            session_id=session_id
+            session_id=session_id,
+            buffer_segments=(self.task_params or {}).get('buffer_segments', 8) or 8,
         )
 
         # Get predicate function
@@ -1045,10 +1046,16 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         # 2026-10-17: a lon/lat source is buffered in metres on the geography
         # (the distances of the expression are metres, not degrees)
         source_geom_sql = self._quote_ident(source_geom_field)
+        # The segments of the panel, as the other buffers of this builder: this table wrote 5 whatever it said
+        try:
+            quad_segs = max(1, int((self.task_params or {}).get('buffer_segments', 8) or 8))
+        except (TypeError, ValueError):
+            quad_segs = 8
         if self._srid_is_geographic(self._source_table_srid()):
-            buffered_sql = f"ST_Buffer(({source_geom_sql})::geography, {buffer_expr_sql}, 'quad_segs=5')::geometry"
+            buffered_sql = (f"ST_Buffer(({source_geom_sql})::geography, {buffer_expr_sql}, "
+                            f"'quad_segs={quad_segs}')::geometry")
         else:
-            buffered_sql = f"ST_Buffer({source_geom_sql}, {buffer_expr_sql}, 'quad_segs=5')"
+            buffered_sql = f"ST_Buffer({source_geom_sql}, {buffer_expr_sql}, 'quad_segs={quad_segs}')"
         sql_create = f"""
             CREATE TABLE IF NOT EXISTS {q_temp_table} AS
             SELECT
@@ -1490,7 +1497,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         predicate matches (disjoint is NOT intersects).
         """
         endcap_style = self._get_buffer_endcap_style()
-        quad_segs = self.task_params.get('buffer_segments', 5)
+        quad_segs = self.task_params.get('buffer_segments', 8)
         style_params = f"quad_segs={quad_segs}"
         if endcap_style != 'round':
             style_params += f" endcap={endcap_style}"
@@ -1902,7 +1909,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
     def _build_st_buffer_with_style(self, geom_expr: str, buffer_value: float) -> str:
         """Build ST_Buffer expression with endcap style."""
         endcap_style = self._get_buffer_endcap_style()
-        quad_segs = self.task_params.get('buffer_segments', 5)
+        quad_segs = self.task_params.get('buffer_segments', 8)
 
         style_params = f"quad_segs={quad_segs}"
         if endcap_style != 'round':
@@ -1932,7 +1939,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
             ST_Buffer expression with dynamic buffer
         """
         endcap_style = self._get_buffer_endcap_style()
-        quad_segs = self.task_params.get('buffer_segments', 5)
+        quad_segs = self.task_params.get('buffer_segments', 8)
 
         style_params = f"quad_segs={quad_segs}"
         if endcap_style != 'round':
@@ -1951,7 +1958,7 @@ class PostgreSQLSqlBuilder(GeometricFilterPort):
         returns it in the SRID of the input.
         """
         endcap_style = self._get_buffer_endcap_style()
-        quad_segs = self.task_params.get('buffer_segments', 5)
+        quad_segs = self.task_params.get('buffer_segments', 8)
         style_params = f"quad_segs={quad_segs}"
         if endcap_style != 'round':
             style_params += f" endcap={endcap_style}"

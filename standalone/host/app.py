@@ -276,7 +276,10 @@ def main(argv=None) -> int:
     app.processEvents()
     init_processing()
 
-    welcome_keys = ("FilterMate/discord_welcome_dismissed", "FilterMate/whats_new_seen")
+    # The first opening since a first install (filter_mate.py, FIRST_OPENING_KEY) is one of them: opened here, the
+    # panel would use it up, and the user would meet the Discord invitation at what is a first opening for them.
+    welcome_keys = ("FilterMate/discord_welcome_dismissed", "FilterMate/whats_new_seen",
+                    "FilterMate/first_opening_pending")
     kept_welcome = {}
     if automated or options.no_welcome:
         # For this session only: the values a user would see next time are put back when it ends.
@@ -284,6 +287,7 @@ def main(argv=None) -> int:
         kept_welcome = {key: settings.value(key) for key in welcome_keys}
         settings.setValue("FilterMate/discord_welcome_dismissed", True)
         settings.setValue("FilterMate/whats_new_seen", 9999)
+        settings.remove("FilterMate/first_opening_pending")
 
     def restore_welcome():
         settings = QSettings()

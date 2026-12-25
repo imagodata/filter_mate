@@ -23,8 +23,10 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.agent.project_notes import MAX_NOTE_CHARS
 from ...core.agent.questions import MAX_OTHER
+from ...infrastructure.wording import labelled
 from ..styles.mockup_design import TOKENS
 from . import thread_style as look_of
+from .wrapped_choice import WrappedCheckBox, WrappedRadioButton
 from .agent_markdown import (CODE_SCHEME, FileReference, LayerReference, anchor_html, answer_html, code_blocks,
                              file_reference, layer_href, layer_of_link, layer_reference, table_columns, web_url)
 
@@ -334,7 +336,7 @@ class PanelsCard(QFrame):
         self.choices: List[QCheckBox] = []
         self._muted: List[QLabel] = []
         for title, reason, widgets in proposals:
-            choice = QCheckBox(title.replace("&", "&&"), self)  # a lone & would make a shortcut and vanish
+            choice = WrappedCheckBox(title.replace("&", "&&"), self)  # a lone & would make a shortcut and vanish
             choice.setObjectName("checkBox_agent_panels_choice")
             choice.setCursor(Qt.CursorShape.PointingHandCursor)
             choice.setChecked(True)
@@ -350,12 +352,11 @@ class PanelsCard(QFrame):
         self.forms: List[QRadioButton] = []
         self._forms = QButtonGroup(self)
         for key, words in texts.get("forms") or ():
-            radio = QRadioButton(words.replace("&", "&&"), self)
+            # A long sentence of another language wraps, it does not widen the dock (``wrapped_choice``)
+            radio = WrappedRadioButton(words.replace("&", "&&"), self)
             radio.setObjectName("radioButton_agent_panels_form")
             radio.setProperty("fm_form", key)
             radio.setCursor(Qt.CursorShape.PointingHandCursor)
-            # A long sentence of another language is cut, it does not widen the dock
-            radio.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             radio.setChecked(not self.forms)
             self._forms.addButton(radio)
             self.forms.append(radio)
@@ -819,6 +820,7 @@ class QuestionCard(QFrame):
         self._headings: List[QLabel] = []
         self._muted: List[QLabel] = []
         self._choices = []  # every radio / check box, for the theme
+        self._drawn = []  # those with a drawing beside their label (the layouts of the setup): (button, its key)
         self._fields: List[QLineEdit] = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(look_of.INSET, look_of.INSET, look_of.INSET, look_of.INSET)
@@ -844,11 +846,14 @@ class QuestionCard(QFrame):
             buttons = []
             for option in question.options:
                 shown = option.label.replace("&", "&&")  # a lone & would make a shortcut and vanish ("R&D")
-                button = QCheckBox(shown, self) if question.multi_select else QRadioButton(shown, self)
+                # Its text goes to the next line: at 327 px a setting of the setup was cut flat (audit of 23/12/2026)
+                button = WrappedCheckBox(shown, self) if question.multi_select else WrappedRadioButton(shown, self)
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
                 group.addButton(button)
                 self._choices.append(button)
                 buttons.append((button, option.label))
+                if option.drawing:
+                    self._drawn.append((button, option.drawing))
                 button.setChecked(bool(getattr(option, "selected", False)))
                 column.addWidget(button)
                 if option.description:
@@ -952,6 +957,10 @@ class QuestionCard(QFrame):
         _sheet(self.result, look_of.text("consequence", palette, dark))
         for choice in self._choices:
             _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
+        for button, key in self._drawn:  # in the colours of the theme, as the page « + » draws its forms
+            from . import layout_icons
+            button.setIconSize(layout_icons.SIZE)
+            button.setIcon(layout_icons.icon(key, dark))
         for field in self._fields:
             _sheet(field, look_of.field(palette))
         _sheet(self.answer_button, look_of.button(look_of.PRIMARY, palette, dark))
@@ -1061,7 +1070,7 @@ class ChangeCard(QFrame):
         self.compare_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.compare_button.clicked.connect(self._compare)
         self.compare_button.setVisible(False)
-        self.compare_button.setAccessibleName(f"{_tr('Compare')}: {text}")
+        self.compare_button.setAccessibleName(labelled(_tr('Compare'), text))
         actions.addWidget(self.compare_button)
         self.undo_button = QPushButton(_tr("Undo"), self)
         self.undo_button.setObjectName("pushButton_agent_card_undo")
@@ -1178,7 +1187,7 @@ class ProposalStrip(QFrame):
         self.guidance = None
         if guidance is not None:
             label, tooltip, checked, on_change = guidance
-            self.guidance = QCheckBox(label, self.body)
+            self.guidance = WrappedCheckBox(label, self.body)
             self.guidance.setObjectName("checkBox_agent_suggestion_guidance")
             self.guidance.setToolTip(plain_tooltip(tooltip))
             self.guidance.setChecked(checked)
@@ -1622,7 +1631,7 @@ class AgentThread(QScrollArea):
         strip.toggle.toggled.connect(lambda _opened: self._fit_timer.start())
         if self.viewport().height() < PROPOSALS_MIN_VIEW:
             strip.set_folded(True)
-        plain = "\n".join([f"{texts['heading']}: {texts['note']}", *(f"→ {item[0]}" for item in items)])
+        plain = "\n".join([labelled(texts['heading'], texts['note']), *(f"→ {item[0]}" for item in items)])
         item = _Item(strip, plain, "proposals", strip.restyle)
         strip.dismiss.clicked.connect(lambda: self._remove(item))
         self._append(item)
@@ -1648,7 +1657,7 @@ class AgentThread(QScrollArea):
     def add_panels_card(self, texts: dict, proposals) -> "PanelsCard":
         """Custom panels proposed for the project, to create (PanelsCard); the caller listens to its signals."""
         card = PanelsCard(texts, proposals, self._content)
-        plain = "\n".join([texts["heading"], *(f"   {title}: {reason}" for title, reason, _widgets in proposals)])
+        plain = "\n".join([texts["heading"], *("   " + labelled(title, reason) for title, reason, _widgets in proposals)])
         self._append(_Item(card, plain, "panels", card.restyle))
         self.end_answer()
         return card

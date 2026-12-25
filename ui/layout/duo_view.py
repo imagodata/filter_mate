@@ -111,6 +111,7 @@ class DuoView(QObject):
         self.slot.hide()
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
+        self.export_band.emptied.connect(lambda _empty: self._sync_main())
 
     def set_panels(self, criteria: Any, create_button: Any, link: Any = None, open_at: Any = None) -> None:
         """What the custom panels choose, the button that creates one, hidden with the rail it is in, what makes
@@ -118,6 +119,7 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button, open_at=open_at)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
+        self.row.set_layouts(self._layout_now, self.ask_layout)
         self._say_window()
 
     def _say_window(self) -> None:
@@ -126,6 +128,19 @@ class DuoView(QObject):
         panels = getattr(self._sections._dock, "_fm_panels", None)
         holds = getattr(panels, "window_holds_all", None)
         self.row.set_window(holds() if callable(holds) else None, getattr(panels, "toggle_window", None))
+
+    def _layout_now(self) -> str:
+        from .layout_preset import preset_now
+        return preset_now(self._sections._dock)
+
+    def ask_layout(self, name: str) -> None:
+        """A layout of the list, « Layout ▸ », or of « Common settings » (ui/widgets/common_settings.py). Not during a layout session, as the chain:
+        the panels edited stay in view, and it says why."""
+        if self._editing():
+            self._say_editing(_tr("Finish editing the widgets to change the layout of the panel."))
+            return
+        from .layout_preset import put_soon
+        put_soon(self._sections._dock, name)
 
     def _show_history(self) -> None:
         """« Project history… » of the list: the steps of the panels and of the dock, where a right click on Undo
@@ -684,7 +699,8 @@ class DuoView(QObject):
         """The band of each duo of the panels window, ``(its panels, its band)`` (``PanelsWindow.bands``), said and set
         here as that of the dock, at the same time. Each says its block alone: its choices, what its layers keep, and
         its « Unfilter » and « Clear » take back theirs, never those of another block (``only``; its block sets them,
-        PanelsWindow.unfilter_block). Seen at rest too, grey: the window has the room."""
+        PanelsWindow.unfilter_block). Its block shows it while it has something of its own to say or to set
+        (``PanelsWindow.bands_told``, 23/12/2026), as the dock shows its own."""
         if self.criteria is None or not bands:
             return
         criteria, found = self.criteria, self._criteria()

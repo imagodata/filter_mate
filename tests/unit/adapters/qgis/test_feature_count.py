@@ -36,7 +36,9 @@ def gpkg(tmp_path):
 
 
 class _Layer:
-    def __init__(self, source, subset="", count=930, provider="ogr", storage="GPKG", modified=False):
+    def __init__(self, source, subset="", count=930, provider="ogr", storage="GPKG", modified=False, edits=0,
+                 transaction=None, told=None):
+        self._told, self._transaction = count - edits if told is None else told, transaction
         self._source, self._subset, self._count = source, subset, count
         self._provider, self._storage, self._modified = provider, storage, modified
 
@@ -44,7 +46,8 @@ class _Layer:
         return self._provider
 
     def dataProvider(self):
-        return types.SimpleNamespace(storageType=lambda: self._storage)
+        return types.SimpleNamespace(storageType=lambda: self._storage, featureCount=lambda: self._told,
+                                     transaction=lambda: self._transaction)
 
     def source(self):
         return self._source + (f"|subset={self._subset}" if self._subset else "")
@@ -159,7 +162,6 @@ def test_featurecount_is_kept_without_a_subset_and_off_geopackage(counts, gpkg, 
 
 
 @pytest.mark.parametrize("source, subset", [
-    ("{gpkg}|layername=commune|geometrytype=Point", "fid < 5"),
     ("/vsizip//data/x.zip/a.gpkg|layername=commune", "fid < 5"),
     ("/nowhere/x.gpkg|layername=commune", "fid < 5"),
     ("{gpkg}|layername=commune", "SELECT * FROM commune WHERE fid < 5"),
@@ -171,11 +173,6 @@ def test_featurecount_is_kept_without_a_subset_and_off_geopackage(counts, gpkg, 
 ])
 def test_what_is_not_counted(counts, gpkg, fake_gdal, source, subset):
     assert counts.exact_feature_count(_Layer(source.format(gpkg=gpkg), subset)) is None
-    assert fake_gdal.opened == []
-
-
-def test_a_layer_with_edits_not_saved_has_no_number(counts, gpkg, fake_gdal):
-    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 5", modified=True)) is None
     assert fake_gdal.opened == []
 
 
@@ -387,6 +384,90 @@ def test_a_trial_is_adopted_for_its_own_filter_and_table_and_not_for_long(counts
     os.utime(gpkg, ns=(2, 2))
     counts.adopt_trial(_Layer(f"{gpkg}|layername=commune", "fid < 8"))
     assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 3
+
+
+def test_what_was_counted_for_the_file_as_it_is_is_told_without_reading_it(counts, gpkg, fake_gdal):
+    """``counted_before``, for a caller that does not read again at each call (the band of the panels after a reading
+    past its budget, ``PanelCriteria._shows``): the count made for the file as it is, nothing read; none for the file
+    changed since, for another filter, and for what is not counted here."""
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8")
+    assert counts.counted_before(layer) is None and not fake_gdal.opened, "nothing counted yet: nothing read"
+    assert counts.exact_feature_count(layer) == 7
+    assert counts.counted_before(layer) == 7 and len(fake_gdal.opened) == 1
+    assert counts.counted_before(_Layer(f"{gpkg}|layername=commune", "fid < 9")) is None
+    edited = _Layer(f"{gpkg}|layername=commune", "fid < 8", modified=True, edits=2)
+    assert counts.counted_before(edited) == 9 and len(fake_gdal.opened) == 1, "its edits added"
+    assert counts.counted_before(_Layer(f"{gpkg}|layername=commune")) is None, "no filter: its own count"
+    assert counts.counted_before(_Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")) is None
+    assert counts.counted_before(_Layer(f"{gpkg}|layername=commune", "SELECT * FROM commune")) is None
+    os.utime(gpkg, ns=(1, 1))  # written since
+    assert counts.counted_before(layer) is None and len(fake_gdal.opened) == 1
+
+
+@pytest.mark.parametrize("edits, shown", [(0, 7), (2, 9), (-3, 4)])
+def test_a_filtered_layer_being_edited_adds_its_edits_to_the_count_of_its_file(counts, gpkg, fake_gdal, edits, shown):
+    """Q12 of 24/12/2026: QGIS shows what is added, in its filter or not, until it is saved: the count of the file under
+    the filter, and the edits (``featureCount()`` of the layer less that of its provider, wrong both of them here)."""
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8", 930 + edits, modified=True, edits=edits)
+    assert counts.exact_feature_count(layer) == shown
+    assert counts.exact_feature_count(layer) == counts.counted_before(layer) == shown and len(fake_gdal.opened) == 1
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 7, "kept without the edits"
+
+
+@pytest.mark.parametrize("given", [
+    dict(transaction=object()),  # the provider counts the edits on its own connection
+    dict(told=-1), dict(count=-1),  # not known
+    dict(count=930, edits=-8),  # more taken off than the filter keeps: features it hides, deleted by a script
+])
+def test_edits_that_cannot_be_told_give_no_number(counts, gpkg, fake_gdal, given):
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 7
+    layer = _Layer(f"{gpkg}|layername=commune", "fid < 8", modified=True, **given)
+    assert counts.exact_feature_count(layer) is None and counts.counted_before(layer) is None
+
+
+def test_a_count_that_gave_nothing_is_not_tried_again_at_each_edit(counts, gpkg, fake_gdal):
+    """A slow filter would hold the interface for the budget at each feature drawn (review of 24/12/2026)."""
+    fake_gdal.fails = True
+
+    def edited(edits):
+        return _Layer(f"{gpkg}|layername=commune", "fid < 8", 930 + edits, modified=True, edits=edits)
+    assert counts.exact_feature_count(edited(1), 0.3) is None
+    read = len(fake_gdal.opened)
+    assert counts.exact_feature_count(edited(2), 0.3) is None and len(fake_gdal.opened) == read
+    assert counts.exact_feature_count(edited(2), 1.0) is None and len(fake_gdal.opened) > read, "more time: tried"
+    read = len(fake_gdal.opened)
+    assert counts.exact_feature_count(edited(3), 0.3) is None and len(fake_gdal.opened) == read
+    fake_gdal.fails = False
+    os.utime(gpkg, ns=(1, 1))  # saved
+    assert counts.exact_feature_count(edited(3), 0.3) == 10
+
+
+def test_what_a_count_kept_while_edited_answers_to(counts, gpkg):
+    source = f"{gpkg}|layername=commune"
+    assert counts.edited_state(_Layer(source, "fid < 8")) is False
+    assert counts.edited_state(_Layer(source, modified=True)) is True, "no filter: its own count says its edits"
+    before = counts.edited_state(_Layer(source, "fid < 8", modified=True))
+    assert before == counts.edited_state(_Layer(source, "fid < 8", modified=True)) and before is not True
+    os.utime(gpkg, ns=(1, 1))
+    assert counts.edited_state(_Layer(source, "fid < 8", modified=True)) != before
+
+
+def test_a_layer_of_one_geometry_type_out_of_a_mixed_table_is_read_by_qgis(counts, gpkg, fake_gdal):
+    """QGIS counts it by reading, its subset included (QgsOgrProvider): its count is right, told everywhere it is
+    counted (the layers to filter, what the agent reads), being edited too; not read here (review)."""
+    assert counts.read_by_qgis(_Layer(f"{gpkg}|layername=t|geometrytype=Point", "fid < 3"))
+    assert counts.read_by_qgis(_Layer(f"{gpkg}|layerid=0|GeometryType=Point25D", "fid < 3")), "QGIS ignores the case"
+    assert not counts.read_by_qgis(_Layer(f"{gpkg}|layername=t", "geometrytype=Point")), "a subset is no option"
+    assert not counts.read_by_qgis(_Layer(f"{gpkg}|layername=t"))
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=t|geometrytype=Point", "fid < 3", count=2)) == 2
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=t|geometrytype=Point", "fid < 3", count=3,
+                                             modified=True)) == 3
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=t|geometrytype=Point", "fid < 3", count=-1)) is None
+    assert not fake_gdal.opened
+
+
+def test_the_options_of_a_source_are_read_whatever_their_case(counts, gpkg):
+    assert counts.source_parts(f"{gpkg}|LayerName=commune|LayerId=2") == (gpkg, "commune", 2)
 
 
 def test_nothing_is_noted_for_what_is_not_counted_here(counts, gpkg, fake_gdal):

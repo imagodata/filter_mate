@@ -496,7 +496,7 @@ class DockSections(QObject):
         opens = {**self._mates, **dict.fromkeys(self._explorers, FILTERING)}
         try:
             for rail in (self.top_rail, self.bottom_rail):
-                rail.set_notes({key: _tr("Opens with “{title}”").format(title=REGISTRY.get(other).title)
+                rail.set_notes({key: _tr("Duo with “{title}”").format(title=REGISTRY.get(other).title)
                                 for key, other in opens.items() if REGISTRY.get(other) is not None})
         except RuntimeError:  # the dock went away
             pass

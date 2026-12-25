@@ -171,3 +171,23 @@ def test_a_panel_made_without_auto_keeps_no_option(effects, monkeypatch):
     recorder.before_call(_call("remove_module", module_id="m1"))
     panels["now"] = []
     assert recorder.finish() == (("modules", "", before, model.dumps([])),)
+
+
+@pytest.mark.parametrize("now, gone, left", [
+    ({}, True, False),  # as the turn made it
+    ({"id": "of the copy"}, True, False),
+    ({"id": "of the copy", "expression": "re-written"}, False, False),  # another one, of this name
+    ({"expression": "re-written"}, False, True)])
+def test_the_favorite_of_a_turn_is_undone_in_a_project_saved_as_another_since(effects, monkeypatch, now, gone, left):
+    """2026-12-24: « Save as » gives other ids to the favorites; the undo found none, and said nothing."""
+    made = dict.fromkeys(effects.module._FAVORITE_FIELDS, None)
+    made.update(id="f1", name="mine", expression="1")
+    held = {}
+    favorite = types.SimpleNamespace(**{**made, **now})
+    held[favorite.id] = favorite
+    service = types.SimpleNamespace(
+        get_favorite=held.get, remove_favorite=lambda found: held.pop(found, None) is not None,
+        get_favorite_by_name=lambda name: next((item for item in held.values() if item.name == name), None))
+    monkeypatch.setattr(effects.module, "_favorites_service", lambda: service)
+    done, not_done = effects.module.apply_effects((("favorite", "", made, "", "mine"),), True)
+    assert (held == {}) is gone and list(done) == (["mine"] if gone else []) and list(not_done) == (["mine"] if left else [])

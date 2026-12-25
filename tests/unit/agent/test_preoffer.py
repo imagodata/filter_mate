@@ -74,6 +74,55 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
 
 
+@pytest.mark.parametrize("text", ["Change mon widget de population en histogramme.",
+                                  "Change le titre du widget m1.w2 en Habitants.",
+                                  "Change le titre du dernier widget en Habitants.",
+                                  "Change the title of the population widget to Inhabitants.",
+                                  "Renomme le widget m1.w2 en Habitants.",
+                                  "Turn this widget into a pie chart.",
+                                  "Mets à jour le widget des types pour n'en garder que trois.",
+                                  "Change ce widget en widget de liste.",
+                                  "Turn widget m1.w2 into a new widget of kind list.",
+                                  "Ajoute un curseur de population et change le titre du widget de types."])
+def test_a_widget_changed_offers_set_widget(text):
+    """23/12/2026: a widget is changed in its place, not removed then made again."""
+    assert "set_widget" in decide(text).tools
+
+
+@pytest.mark.parametrize("text", ["Turn population into a widget in a new panel.",
+                                  "Transforme la population en widget dans un nouveau panneau.",
+                                  "Turn on the widget of population.",
+                                  "Crée un widget de population."])
+def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
+    assert "set_widget" not in decide(text).tools
+
+
+@pytest.mark.parametrize("text, kept", [
+    ("Mets à jour la couche et crée un widget de population.", "create_widget"),
+    ("Modifie le panneau et ajoute un widget de population.", "create_widget"),
+    ("Update the panel and add a widget for population.", "create_widget"),
+    ("Ajoute un curseur de population et change le titre du widget de types.", "create_widget"),
+    ("Renomme la couche communes et ajoute un widget de population.", "rename_layer"),
+    ("Change la valeur du champ statut en Actif pour les entités choisies dans le widget.", "update_features"),
+])
+def test_a_request_that_says_widget_keeps_its_other_tools(text, kept):
+    """Third review of set_widget: words of a change read on the whole request took the tools of the rest away."""
+    assert kept in decide(text).tools
+
+
+@pytest.mark.parametrize("text", ["Mets à jour la couche et crée un widget de population.",
+                                  "Modifie mon dashboard pour ajouter un widget."])
+def test_a_widget_made_after_another_change_is_no_widget_changed(text):
+    assert "set_widget" not in decide(text).tools
+
+
+def test_a_request_to_create_in_a_panel_does_not_carry_set_widget_and_keeps_its_style():
+    """Review of set_widget: offered with every widget of a panel, its weight pushed the style out of this request."""
+    offer = decide("Crée un panneau pour les communes, ajoute un curseur de population dans le panneau et colore les "
+                   "communes par population.")
+    assert "set_widget" not in offer.tools and "set_layer_style" in offer.tools
+
+
 def test_plotting_a_curve_does_not_offer_processing_history():
     offer = decide("Trace une courbe des altitudes des communes.")
     assert "show_chart" in offer.tools and "processing_history" not in offer.tools
@@ -106,8 +155,8 @@ def test_catalogue_keywords_and_resource_checks_offer_different_tools():
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("text, skill, tools", [
-    ("Ajoute les bâtiments de Toulouse.", "open-data", {"find_place", "add_osm_features"}),
-    ("Add the hospitals of Pune from OpenStreetMap.", "open-data", {"add_osm_features"}),
+    ("Ajoute les bâtiments de Toulouse.", "openstreetmap", {"find_place", "add_osm_features"}),
+    ("Add the hospitals of Pune from OpenStreetMap.", "openstreetmap", {"add_osm_features"}),
     ("Colore les communes par population.", "cartography", {"set_layer_style"}),
     ("Fais une mise en page A3 et exporte le PDF.", "layouts", {"create_layout", "export_layout"}),
     ("Generate a print layout in A4 landscape with a title and export it as PNG", "layouts", {"create_layout", "export_layout"}),
@@ -183,6 +232,129 @@ def test_a_request_that_calls_for_a_rule_gets_it_in_any_language(text):
 def test_without_the_rule_the_words_of_another_language_offer_nothing():
     assert not decide("このプロジェクトを読んで、合うダッシュボードを提案してください")  # one word for the split
     assert "propose_panels" not in decide("Lee este proyecto y propón los tableros que le convienen").tools
+
+
+@pytest.mark.parametrize("text, skill, tool", [
+    ("Färbe die Gemeinden nach ihrer Einwohnerzahl ein", "cartography", "set_layer_style"),
+    ("Pinta los municipios según su población", "cartography", "set_layer_style"),
+    ("Cambia la simbologia dei comuni per popolazione", "cartography", "set_layer_style"),
+    ("Erstelle ein Drucklayout in A3 mit Legende", "layouts", "create_layout"),
+    ("Prepara una composición de impresión con la leyenda", "layouts", "create_layout"),
+    ("Voglio una carta dei comuni pronta per la stampa", "layouts", "create_layout"),
+    ("Quero um mapa dos municípios pronto para imprimir", "layouts", "create_layout"),
+    ("Erstelle ein Panel mit den Schulen und ihren Plätzen", "modules", "create_widget"),
+    ("Crea un pannello per i comuni e la loro popolazione", "modules", "create_widget"),
+    ("Cria um painel para os municípios", "modules", "create_widget"),
+    ("Lade die Straßen von Freiburg aus OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Descarga los edificios de Sevilla desde OSM", "openstreetmap", "add_osm_features"),
+    ("Aggiungi i ristoranti di Torino da OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Baixe as escolas de Lisboa do OpenStreetMap", "openstreetmap", "add_osm_features"),
+    ("Füge den Kataster als WFS hinzu", "open-data", "add_service_layer"),
+    ("Lege ein neues Feld mit der Dichte an", "analysis", "add_field"),
+    ("Crea un formulario con una lista desplegable para el estado", "forms", "set_form"),
+    ("Prüfe das Glasfasernetz der Gemeinde", "telecom-fiber", ""),
+])
+def test_a_task_of_several_steps_is_understood_in_german_spanish_italian_and_portuguese(text, skill, tool):
+    """The words read were French and English only, of an interface in 34 languages (audit of 23/12/2026, C4)."""
+    offer = decide(text)
+    assert offer.skills == (skill,) and (not tool or tool in offer.tools), offer
+
+
+@pytest.mark.parametrize("text", [
+    "Zeige nur die Schulen mit mehr als 200 Plätzen",
+    "Filtra los municipios de más de 5000 habitantes",
+    "Mostra solo i comuni con più di 5000 abitanti",
+    "Mostre apenas os municípios com mais de 5000 habitantes",
+    "Guten Tag, wie geht es dir heute",
+])
+def test_a_plain_request_in_another_language_offers_nothing(text):
+    assert not decide(text), decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Welche Farben haben die Gemeinden?",
+    "¿Qué simbología tienen los municipios?",
+    "Propón una simbología para los municipios sin cambiar nada",
+    "Quale composizione di stampa mi consigli per i comuni?",
+])
+def test_a_question_in_another_language_joins_no_skill_nor_a_tool_that_changes(text):
+    offer = decide(text)
+    assert not offer.skills
+    if text.endswith("?"):
+        assert all(TOOLS[name].read_only for name in offer.tools), offer
+
+
+@pytest.mark.parametrize("text", [
+    # French and English that call for no rule: the stems of the four languages are in their words
+    "Vérifie que le SRC est bien 2154", "Est-ce que le SRC du projet est correct", "Je veux que le SRC soit le même partout",
+    "Create a layer with one solar panel per roof", "The machine panel table should be filtered on status",
+    "Crée un point pour chaque panel de consommateurs", "Fill the holes of the cadastre polygons",
+    "Select the holes in the cadastral parcels", "Select roads with fugitive osm tags", "Delete the imported DTM layer",
+    "Zoom on the imported cadastre layer", "Hide the imported WMS", "Masque le WMS importé hier", "Déplace la couche importée du WFS",
+    "Filter imported features of the wms layer", "Envoie ce fichier a un client", "What did our collega say about these",
+    # their own words, that are no order: a noun, an adjective, a greeting, the name of a field
+    "Hola, filtra las parcelas del catastro por municipio", "Hola, muestra solo los edificios de la capa osm",
+    "Filtra las carreteras más importantes de la capa OSM", "Selecciona los municipios importados del catastro",
+    "Quiero que el SRC del proyecto sea 25830", "Filtra los edificios que tienen src nulo", "Selecciona los colegas del barrio",
+    "Muestra solo los edificios que cargan datos del catastro", "Selecciona los centros de carga cerca del catastro",
+    "Selecciona los puntos de carga de la capa OSM", "Crea una capa con un panel solar por tejado",
+    "Zeige nur die Bäume im Panel", "Filtere nach Baujahr im Panel", "Zeige nur die Gebäude der Farbe rot",
+    "Filtere die Gebäude mit dem Feld Farbe gleich rot", "Lösche die geladenen Kataster-Flächen",
+    "Ladestationen im Kataster auswählen", "Holzgebäude aus OSM auswählen", "Zeige nur Ladestationen aus OpenStreetMap",
+    "Seleziona i colleghi della zona nord", "Filtra le strade più importanti del catasto",
+    "Mostra solo le particelle importate dal catasto", "Seleziona le colonnine di carica del catasto",
+    "No importa, filtra las parcelas del catastro", "Non importa, filtra le particelle del catasto",
+    "Muestra las zonas de carga y descarga en la capa OSM", "Filtra gli ordini per cliente", "Zeige alle OSM Läden",
+    "Seleziona i lotti venduti a clienti privati", "Selecciona las parcelas que pertenecen a los clientes",
+    "Filtere die Lieferungen an Kunden im Norden", "Filtra os edifícios importantes do cadastro", "Seleciona os bairros com cadastro", "Mostre as zonas de baixa densidade do cadastro",
+    # and other languages
+    "Laske kuntien pinta-ala uuteen kenttään", "Suodata kunnat joiden pinta-ala on yli 100", "Välj holmarna i OSM lagret",
+    "Vraag het aan mijn collega voor deze kaart", "Selecteer de belangrijkste wegen van OSM", "Pilih bangunan import dari OSM sahaja",
+])
+def test_words_that_look_like_an_order_of_the_four_languages_call_for_nothing(text):
+    """Review of 24/12/2026: « crea » is in « create », « import » in « importantes », « mach » in « machine »."""
+    assert po._elsewhere(po.plain(text)) == [], [rule.key for _place, rule in po._elsewhere(po.plain(text))]
+
+
+@pytest.mark.parametrize("text, key", [
+    ("¿Cuál es la mejor proyección para Andalucía?", "crs_advice"), ("Welche Projektion passt zu Bayern?", "crs_advice"),
+    ("Qual é a melhor projeção para Portugal?", "crs_advice"), ("Quale proiezione uso per la Sicilia?", "crs_advice"),
+    ("Kannst du die Gemeinden nach Einwohnern einfärben?", "style"), ("Colorea los municipios por población", "style"),
+    ("Colora i comuni per popolazione", "style"), ("Pinte os municípios por população", "style"),
+    ("Mach mir bitte ein neues Panel für die Schulen", "panel_make"), ("Créame un nuevo panel de las escuelas", "panel_make"),
+    ("Baue ein kleines Panel mit den Schulen", "panel_make"), ("Preparami un pannello per i comuni", "panel_make"),
+    ("Kannst du mir den Kataster als WFS laden und hinzufügen: hole mir den Kataster", "service"),
+    ("Carga el catastro de Sevilla", "service"), ("Por favor, añade el WMS del IGN", "service"),
+    ("Scarica le particelle del catasto di Torino", "service"), ("Carregue o cadastro de Lisboa", "service"),
+    ("Importa el MDT de la provincia", "elevation"), ("Aggiungi il DTM della regione", "elevation"),
+    ("Manda la carta a un colega", "deliver"), ("Bereite die Karte für einen Kunden vor", "deliver"),
+    ("Prepara la consegna per il cliente", "deliver"), ("Schicke die Karte meinem Kunden", "deliver"),
+    ("Hol Gebäude aus OSM", "osm"), ("Holen Sie die Gebäude aus OSM", "osm"), ("Baixa os edifícios do OSM", "osm"),
+    ("Descarregar as ruas do OSM", "osm"), ("Kannst du die Straßen aus OpenStreetMap hinzufügen?", "osm"),
+    ("Den Kataster als WFS einfügen", "service"), ("Färbe Gemeinden nach Einwohnerzahl ein", "style"),
+    ("Pinta de rojo los municipios", "style"), ("Quiero un panel con las escuelas", "panel_make"),
+    ("Vorrei un pannello per i comuni", "panel_make"), ("Ich möchte ein Panel mit den Schulen", "panel_make"),
+])
+def test_the_forms_of_an_order_are_read(text, key):
+    assert key in [rule.key for _place, rule in po._elsewhere(po.plain(text))]
+
+
+@pytest.mark.parametrize("text", [
+    "Kannst du die Gemeinden nach Einwohnern einfärben?", "Färbe die Schläge nach ihrer Kultur ein",
+    "¿Puedes colorear los municipios por población?", "Puoi colorare i comuni per popolazione?",
+])
+def test_an_order_put_politely_joins_its_skill(text):
+    """« ? » after « can you », and the plots (« Schläge ») that « schlag … vor » is not."""
+    offer = decide(text)
+    assert offer.skills == ("cartography",) and "set_layer_style" in offer.tools, offer
+
+
+def test_the_words_of_other_languages_are_read_only_when_french_and_english_said_nothing():
+    assert set(po.ELSEWHERE) <= {rule.key for rule in po.RULES}
+    known = {rule.key: rule for rule in po.RULES}
+    assert all(known[key].skill for key in po.ELSEWHERE)  # the tasks that have a skill
+    text = "Colore les communes, puis Drucklayout"
+    assert decide(text).why == ("style", "skill:cartography")
 
 
 def test_a_rule_called_for_still_needs_its_tool_held_and_its_layers():
@@ -333,6 +505,58 @@ def test_a_prefered_official_source_goes_to_the_service_not_to_osm():
 def test_the_cadastre_and_its_parcels_bring_the_service_and_its_skill(text):
     offer = decide(text)
     assert "add_service_layer" in offer.tools and "open-data" in offer.skills, text
+
+
+@pytest.mark.parametrize("text", [
+    "Ajoute un jeu de données des arbres de Paris depuis data.gouv",
+    "Charge une scène Landsat de Toulouse",
+    "Affiche les images satellite de Lyon",
+    "Ajoute l'orthophoto de Toulouse",
+    "Add the elevation of Grenoble",
+    "Ajoute la population de Toulouse",
+    "Add worldpop population of Nairobi",
+    "Ajoute les départements de France",
+    "Je veux les parcelles cadastrales de Blagnac",
+    "Trouve les parcelles de Blagnac",
+])
+def test_what_an_official_source_holds_joins_its_skill_not_the_tags_of_openstreetmap(text):
+    """Review of the skills cut in two: one alone is joined, that of OpenStreetMap was for all of these."""
+    assert decide(text).skills == ("open-data",), text
+
+
+def test_what_a_place_holds_joins_the_skill_of_openstreetmap():
+    for text in ("Ajoute les bâtiments de Toulouse", "Ajoute les arrêts de bus de Lyon depuis OpenStreetMap",
+                 "Add the restaurants of Nairobi"):
+        assert decide(text).skills == ("openstreetmap",), text
+
+
+MIXED = po.Facts(kinds=frozenset({"vector", "raster"}), layers=5, sources=frozenset({"ign_wfs"}), posture="act")
+
+
+@pytest.mark.parametrize("text", [
+    "Ajoute un curseur sur le MNT",
+    "Crée un panneau avec un curseur sur le MNT",
+    "J'ai un raster dans le projet.\nAjoute un widget pour choisir ses valeurs",
+    "J'ai un MNT dans le projet. Ajoute un curseur pour l'altitude",
+    "Ajoute un widget pour cliquer un objet sur la photo aérienne",
+    "Ajoute un widget sur l'image satellite",
+    "Add a widget with the statistical summary of the income",
+])
+def test_a_widget_of_a_raster_or_a_photo_joins_the_skill_that_says_them(text):
+    assert decide(text, MIXED).skills == ("panel-widgets",), text
+
+
+@pytest.mark.parametrize("text, skills", [
+    ("Crée un panneau pour explorer les communes par population, avec l'orthophoto en fond", ("modules",)),
+    ("Crée un panneau pour les communes avec l'orthophoto en fond", ("modules",)),
+    ("Create a panel to filter my buildings by height, the DEM stays under it", ("modules",)),
+    ("Add a widget for the quartile of income and a chart of communes", ("modules",)),
+    ("Trouve où poser un panneau solaire d'après le MNT", ()),
+    ("Find where a solar panel fits on the DEM", ()),
+])
+def test_a_raster_named_beside_a_panel_is_not_what_its_widgets_read(text, skills):
+    """Second review: a raster named anywhere took the place of the skill of the panels."""
+    assert decide(text, MIXED).skills == skills, text
 
 
 @pytest.mark.parametrize("text", [
@@ -495,7 +719,8 @@ def test_taking_a_filter_or_a_selection_away_offers_nothing_that_deletes(text):
                                   "Get the statistics of Population field"])
 def test_a_name_with_a_capital_is_not_a_place_to_bring_data_from(text):
     offer = decide(text)
-    assert "open-data" not in offer.skills and "add_osm_features" not in offer.tools and "find_place" not in offer.tools
+    assert not {"open-data", "openstreetmap"} & set(offer.skills)
+    assert "add_osm_features" not in offer.tools and "find_place" not in offer.tools
 
 
 @pytest.mark.parametrize("text", ["Quelle couleur ont les routes ?", "Pourquoi les communes sont en rouge ?",

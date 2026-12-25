@@ -234,7 +234,7 @@ class CrossFilterRequest:
     targets: Tuple[TargetSpec, ...] = ()
     predicates: Tuple[str, ...] = ()
     buffer_value: float = 0.0
-    buffer_segments: int = 5
+    buffer_segments: int = 8
     buffer_type: str = "Round"
     coverage_min: float = 0.0
     other_layers_combine_operator: Optional[str] = None

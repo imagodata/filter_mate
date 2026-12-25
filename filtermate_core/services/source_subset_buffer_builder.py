@@ -33,7 +33,7 @@ BUFFER_TYPE_MAPPING = {
 }
 
 DEFAULT_BUFFER_TYPE = 0  # Round
-DEFAULT_BUFFER_SEGMENTS = 5
+DEFAULT_BUFFER_SEGMENTS = 8
 
 
 # =============================================================================
@@ -350,7 +350,7 @@ class SourceSubsetBufferBuilder:
         else:
             buffer_type = DEFAULT_BUFFER_TYPE
             buffer_segments = DEFAULT_BUFFER_SEGMENTS
-            logger.info("  ℹ️  Buffer type default: Round (0), segments=5")
+            logger.info("  ℹ️  Buffer type default: Round (0), segments=8")
 
         return {'type': buffer_type, 'segments': buffer_segments}
 

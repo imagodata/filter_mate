@@ -158,6 +158,14 @@ class LayerSettingsQuestion:
             kept = dict(self.remembered(key), **decisions)
             self._qgs_settings().setValue(self._answer_key(key), answer_text(kept))
 
+    def follow_saved_file(self, first: str, saved: str) -> None:
+        """The project of the file ``first`` was saved in ``saved`` (``project_key`` of both): the copy holds the same
+        settings on both sides, so the answers given for the first are its own; those of a project written over go."""
+        answers = self.remembered(first)
+        self._qgs_settings().remove(self._answer_key(saved))
+        if answers:
+            self.remember(saved, answers)
+
     def forget_answers(self) -> None:
         """Every remembered answer of this computer (the option turned off)."""
         self._qgs_settings().remove(ANSWERS_GROUP)

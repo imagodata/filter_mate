@@ -353,6 +353,13 @@ class ModuleTab(QWidget):
             if hasattr(control, "flush"):
                 control.flush()
 
+    def settle(self):
+        """The choices whose pause is not over, written now; what is being typed or dragged is left alone."""
+        for row_id in list(self._views):
+            control = self.control(row_id)
+            if hasattr(control, "settle"):
+                control.settle()
+
     def is_valid(self):
         return all(not self._rows[key].get("on", True) or not hasattr(view[1], "is_valid") or view[1].is_valid()
                    for key, view in self._views.items())
@@ -421,12 +428,25 @@ class ModuleTab(QWidget):
 
     def margin_room(self):
         """Whether a margin would show in this panel now: in the head of the panel on the page of the panels window,
-        while that page is in view (not under the relations, nor with the window hidden); else on screen, its widgets in
-        place (not on that page), and without a column of buttons of its own, beside which no margin shows
-        (``model.keyed``: a spatial filter turned off, or a series of them)."""
+        while that page is in view (not under the relations, nor with the window hidden); else on screen (Qt says so of
+        a window that is minimized), its widgets in place (not on that page), and without a column of buttons of its
+        own, beside which no margin shows (``model.keyed``: a spatial filter turned off, or a series of them)."""
         if self.actions.seated():
             return bool(self.in_view())
-        return self.isVisible() and not self._rows_elsewhere() and self.keys.isHidden()
+        return (self.isVisible() and not self.hidden_by_window() and not self._rows_elsewhere()
+                and self.keys.isHidden())
+
+    def has_widgets(self):
+        """Whether it shows a widget: what the margin of buttons acts for (``_configure``)."""
+        return bool(self._rows)
+
+    def hidden_by_window(self):
+        """Whether the panels window holds this panel and does not show it now: the window hidden or minimized, the map
+        of its relations over its page or its columns. Not a panel of the dock that lends it a row."""
+        window = getattr(self.placer, "window", None)
+        if window is None or self.host_id() not in window.members:
+            return False
+        return not window.isVisible() or window.isMinimized() or window.tab() == "relations"
 
     def _editing(self):
         editor = getattr(self, "_layout_editor", None)
@@ -692,7 +712,7 @@ class ModuleTab(QWidget):
         self.split_button.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
-        self.actions.setEnabled(not busy)
+        self.actions.set_busy(busy)
         self.values.setEnabled(not busy)
         self._tell_placer()  # the controls shown elsewhere are not children of ``values``: they follow it there
 

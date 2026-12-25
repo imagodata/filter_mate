@@ -6,17 +6,29 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 23/12/2026, après la #163)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 25/12/2026, après la #208)**, à coller tel
 quel dans une session neuve :
 
 ```
 Lis docs/superpowers/plans/2026-12-21-suite-des-developpements-prompt.md et reprends les suites du lot 6.
 
 Le lot 6 est fait (6a à 6g, #117 à #151) et ses suites sont fusionnées de la #153 à la #160, puis la #162 (un
-widget déplacé relance les passes) et la #163 (« ≈ » devant ce que PostgreSQL estime). Il reste les suites listées
-à la fin du plan du lot 6, docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites
-du lot 6 », sous « Suites encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par
-l'outil set_widget de l'agent. Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+widget déplacé relance les passes), la #163 (« ≈ » devant ce que PostgreSQL estime), la #171 (l'outil set_widget
+de l'agent), la #173 (les suites du 6f), la #176 (un widget retiré et une scission de l'agent relancent les
+passes), la #178 (les comptes de PostgreSQL du bandeau et de la carte), la #180 (« ≈ » dans les cibles et
+EXPORTING), la #181 (« ≈ » dans ce que lit l'agent), la #184 (un widget changé par son formulaire ou sa tuile
+relance la passe), la #185 (un comptage raté sur un disque froid est refait), la #187 (un GeoPackage filtré ne dit
+plus le compte de QGIS ; une grosse table en édition ajoute son tampon au compte de son fichier), la #188 (les
+passes que demande l'agent attendent la fin de son tour, son Annuler les reprend), la #190 (un GeoPackage filtré
+en édition dit son nombre), la #197 (un panneau scindé reprend la condition d'un panneau créé puis supprimé), la
+#199 (l'ancien total d'un GeoPackage réécrit n'est plus dit), la #203 (l'Annuler d'un tour de l'agent garde le
+choix fait juste avant), la #205 (l'objet attendu suit l'outil qui passe à l'autre moitié d'un duo), la #207
+(une vue PostgreSQL sans filtre ne dit plus de nombre) et la #208 (« ≈ » dans les chiffres des panneaux et dans
+l'historique). Il reste les suites listées à la fin du plan du lot 6,
+docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
+encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que la relecture de la
+#207 a trouvé (une supposition trop basse laisse passer une limite de lecture), puis ce que les relectures de la #184
+ont laissé (ce que laissent la #171, la #173, la #176, la #178, la #180 et la #181 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -51,14 +63,14 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 23/12/2026 (`main` du dépôt privé, après la #163)
+## État au 25/12/2026 (`main` du dépôt privé, après la #208)
 
 Fait et fusionné :
 
 - Rapport d'audit (#78) et son lot 1, huit défauts graves (#81, #82, #85, #86).
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
-  suites fusionnées (#153 à #163).**
+  suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #207, #208).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -83,8 +95,9 @@ Fait et fusionné :
   (#117, #125, #128, #131, #135, #138, #140, #143), puis le 6f (#146), puis le 6g, Relations palier B, au glisser,
   en deux PR : la carte mise à jour sur signal, par différence (#150), puis le glisser lui-même (#151). Suites en
   petites PR : #153 à #160, puis la #162 (un widget déplacé relance les passes des panneaux qui s'appliquent seuls)
-  et la #163 (« ≈ » devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer) (voir la
-  section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
+  et la #163 (« ≈ » devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer), la #171, la #173 et la
+  #176 (un widget retiré et une scission de l'agent relancent les passes), la #178 (les comptes de PostgreSQL du
+  bandeau et de la carte), la #180 (« ≈ » dans les cibles de FILTERING et EXPORTING), la #181 (« ≈ » dans ce que lit l'agent), la #184 (un widget changé par son formulaire ou sa tuile relance la passe), la #185 (un comptage raté sur un disque froid est refait), la #187 (un GeoPackage filtré ne dit plus le compte de QGIS, une grosse table en édition ajoute son tampon), la #188 (les passes que demande l'agent attendent la fin de son tour) (voir la section du lot 6) ; les suivantes sont listées dans le plan du lot 6.
 - Lot 4 du rapport (création simplifiée), mené dans une autre session : conception (#136, #137), PR 0, la recherche
   dans une couche trop grosse pour être lue (#139), PR 1, le « + » qui ouvre un menu de ce qu'on peut faire de la
   couche active (#141), PR 2 (#144), PR 3, la page des duos « Add panels » (#149), PR 4, « Autour » (#152). La
@@ -304,12 +317,32 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     large que ses réglages, jusqu'à 520 px (#156) ; plus de poignées sur la page cachée sous Relations (#157) ; un
     panneau « Lire » qui explore après un « + » le dit (#159) ; une session ouverte depuis la carte la laisse en vue
     (#160) ; un widget déplacé relance les passes des panneaux qui s'appliquent seuls, dans l'ordre (#162) ; « ≈ »
-    devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer (#163).
+    devant le nombre qu'une table PostgreSQL en estimatedmetadata ne fait qu'estimer (#163) ; l'outil `set_widget`
+    de l'agent, qui change un widget à sa place au lieu de le retirer puis le refaire (#171) ; les suites du 6f : les
+    boutons d'un en-tête trop étroit sur plusieurs lignes, la marge placée dès que la page sort de la vue ou y revient
+    (aussi quand la moitié du haut explore), grisée après « Terminé » tant qu'une opération tourne, et le contrôle
+    rouge du banc réglé (#173) ; un widget retiré et une scission de l'agent relancent les passes, le panneau
+    quitté d'abord, et un panneau supprimé en session puis rendu par Annuler garde la sienne (#176) ; une requête
+    filtrée lue trop tard dit son nombre sur la carte, le `reltuples` noté reste, une table non estimée n'est plus
+    redemandée à chaque tour (#178) ; « ≈ » devant ce que PostgreSQL estime dans les cibles de FILTERING, EXPORTING
+    et le message après Défiltrer, un GeoPackage sans `gpkg_ogr_contents` compté dans les panneaux (#180) ; « ≈ »
+    dans ce que lit l'agent : une clé `<…count>_estimated` dans les résultats d'outils, le résumé du projet, la carte
+    du chat, les refus d'un graphique et d'un cartogramme (#181) ; un widget changé par son formulaire ou les réglages
+    de sa tuile relance la passe de son panneau, à la fin de la session (#184) ; un GeoPackage dont le premier comptage
+    a dépassé son budget sur un disque froid est compté une fois de plus une minute plus tard (#185) ; un GeoPackage
+    filtré lu trop tard ne dit plus le `featureCount()` de QGIS, qui peut ignorer le filtre, et une table de 100 000
+    lignes ou plus sans `gpkg_ogr_contents` en édition dit son fichier plus son tampon (#187) ; les passes que demande
+    l'agent attendent la fin de son tour, son Annuler les reprend, `set_widget` en demande une (#188) ; un GeoPackage filtré en
+    édition dit le compte de son fichier plus son tampon (#190) ; un panneau scindé en session
+    reprend la condition d'un panneau créé puis supprimé (#197) ; le total noté d'un GeoPackage réécrit est oublié
+    quand son nouveau comptage échoue (#199) ; un choix fait dans un panneau juste avant un tour de l'agent est gardé,
+    par le tour et par son Annuler (#203) ; l'objet attendu de SAM ou d'un nuage distant suit l'outil qui passe à
+    l'autre moitié d'un duo, et la marge quitte une fenêtre réduite en colonnes (#205) ; une vue PostgreSQL sans
+    filtre, que PostgreSQL ne sait pas compter, ne dit plus de nombre (#207) ; un chiffre de panneau, et l'historique
+    après Défiltrer, disent « ≈ » d'une table que PostgreSQL ne fait qu'estimer (#208).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
-  encore à faire ») : `set_widget` de l'agent (la suivante) ; quatre points du 6f ; le contrôle rouge de
-  `check_panels_window` (rouge sur `main` d'avant le 6g aussi) ; ce que les relectures de la #162 ont laissé
-  (scission et retrait d'un widget par l'agent sans passe, ordre des passes et filtre spatial) ; ce que celles de la
-  #163 ont laissé (le « ≈ » ailleurs que sur Relations et le bandeau).
+  encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
+  MSSQL, sans serveur) ; ce que celle de la #207 a trouvé, à faire (la suivante) ; ce que celles de la #184, de la #185, de la #187, de la #188, de la #190 et de la #197 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
@@ -335,14 +368,22 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
   - suites : le tiroir reste sur une saisie incomplète (#154) ; un widget déplacé ne reste en vue que s'il l'était
     (#155) ; le tiroir s'élargit plutôt que les formulaires changent (#156).
 - **À confirmer par Simon** : les passes relâchées ensemble à la fin d'une session font un seul pas d'Annuler,
-  scission comprise, et une passe due applique le panneau entier (#162).
+  scission comprise, et une passe due applique le panneau entier (#162) ; l'agent passe par `ask_moved` et ses
+  passes partent pendant son tour, le panneau quitté passe d'abord plutôt que dans l'ordre du Filtrer de la barre, et
+  un panneau supprimé puis rendu ne garde sa passe que dans une session de tous les panneaux (#176) ; le
+  `reltuples` noté gardé plutôt que le plus grand nombre vu, et 30 s sans redemander une table non estimée (#178) ; aucun nombre pour une vue PostgreSQL sans filtre, même quand la supposition était juste, et une question de plus au serveur par relation (#207) ; un entier marqué (`Estimate`), un GeoPackage compté
+  ou sans nombre, un `reltuples` 0 sans nombre partout (#180) ; une clé sœur `<clé>_estimated` pour l'agent plutôt
+  qu'un texte « ≈ N » à la place du nombre, et l'API publique laissée (#181) ; `set_widget` de l'agent sans passe pour
+  l'instant, et la passe en trop d'un Discard laissée plutôt que des empreintes (#184).
 - **Vérifier un changement du lot 6.**
-  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 323 contrôles après la #162 (un rouge, déjà
-    rouge avant le 6g) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
+  - Banc : `check_panels_window.py` sous QGIS LTR, environ 12 minutes, 329 contrôles après la #176, tous verts (le
+    rouge d'avant le 6g réglé par la #173) ; `check_relations_guess.py` pour Relations (40 contrôles après la #151) ; seul sur la machine (sous la charge d'autres tests, il dépasse son délai de 12
     minutes) (commande dans le
     skill `qgis-headless-bench`). Sous `qgis/qgis:4.4.0-trixie`, ajouter `-e QTWEBENGINE_DISABLE_SANDBOX=1 -e
     QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox` (sinon QGIS quitte sans écrire `checks.log`) ; ce banc y finit en
     segfault (139) à un endroit variable, sur `main` aussi : la LTR fait foi.
+  - Tout `tests/unit/ui/widgets` aussi (`-n 4`, 75 s) : l'ensemble large n'en joue que onze fichiers, et la #203 en a
+    laissé un rouge sans le voir.
   - Tests unitaires, « l'ensemble large » : `tests/unit/ui/widgets/test_{panels_board,panels_window,
     panel_duo_actions,duo_edit,module_tab,widget_edit_lock,panel_inline_edit,panel_workflow,panel_split,
     relations_view}_qt.py`, `tests/unit/core/modules`, `tests/unit/ui/layout`, `tests/unit/ui/controllers`, sous PyQt5

@@ -53,8 +53,9 @@ ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {
 # A value an argument had under another name, still taken and no longer said: a spatial filter of a panel was made as
 # "cross" (the spatial list of 5.1.5) until 21/12/2026, and a model that read it in a thread of before says it again.
 # Handed under the name of today with the aliases (``documented_arguments``), before anything judges the call: what is
-# judged is what runs. No recipe replays create_widget (recipes.NOT_KEPT), so the executor reads no former value.
-FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}}
+# judged is what runs. No recipe replays create_widget nor set_widget (recipes.NOT_KEPT), so the executor reads no
+# former value.
+FORMER_VALUES = {"create_widget": {"kind": {"cross": "spatial"}}, "set_widget": {"kind": {"cross": "spatial"}}}
 
 
 @dataclass(frozen=True)
@@ -190,6 +191,7 @@ RUN_PYTHON = "run_pyqgis"
 SHOW_CODE = "show_code"
 CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
+SET_WIDGET = "set_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 PROPOSE_PANELS = "propose_panels"
 SPLIT_MODULE = "split_module"
@@ -226,6 +228,52 @@ _PROPOSAL_STEPS = {'type': 'array', 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
     'required': ['id', 'algorithm_id'], 'additionalProperties': False}}
 _PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
 _PROPOSAL_LAYOUT = {'type': 'string', 'maxLength': 100, 'description': 'Exact title as requested, with spaces and accents.'}
+
+# What create_widget takes, and set_widget less its panel and its place (one source: the two never drift apart).
+_WIDGET_PROPERTIES = {
+    # A spatial filter is asked under its own name since 21/12/2026; "cross", the spatial list of 5.1.5 it
+    # was made as, is still taken and no longer said (FORMER_VALUES). Its choice and its other settings go in
+    # ``options`` (modules_tools.WIDGET_OPTIONS).
+    "kind": {"type": "string", "enum": [name for name in widget_kinds.names() if name != "cross"]},
+    "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
+    "display": {"type": "string", "maxLength": 1000, "description": "spatial: label"},
+    "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "spatial: layers to filter",
+                "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
+    "centroid_targets": {"type": "array", "maxItems": 50,
+                         "description": "spatial",
+                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
+    "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
+                   "description": "spatial; default Intersect",
+                   "items": {"type": "string", "enum": list(PREDICATES)}},
+    # "spatial" is two letters more than "cross" five times over: the tool weighs 2000 at most
+    # (test_tool_weight.py), and the buffer follows the predicates it goes with
+    "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "metres"},
+    "position": {"type": "integer", "minimum": 0, "maximum": 11,
+                 "description": "0 top; default last"},
+    # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
+    "layer": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "field": {"type": "string", "maxLength": 200, "description": "Numeric: range, histogram, stat but count"},
+    "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
+    "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
+    "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "chart"},
+    "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "chart, stat"},
+    "aggregate": {"type": "string", "enum": list(PANEL_AGGREGATES), "default": "count",
+                  "description": "stat"},
+    # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it (it names panel-widgets for a raster,
+    # a cloud, a photo: no room here for two names), and so does a refusal.
+    "options": {"type": "object", "description": "see skill modules"},
+    # summary: its keys are in the skill panel-widgets, and a key refused is answered with those of the field (the
+    # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
+    "statistics": {"type": "array", "items": {"type": "string"}},
+    "title": {"type": "string", "maxLength": 60, "description": "User's words"}}
+# No default in set_widget: the executor would fill it in, and a title alone would no longer rename (the remade widget
+# takes the aggregate create_widget would, modules_tools.ModuleTools._set_widget).
+_SET_WIDGET_PROPERTIES = {
+    "widget_id": {"type": "string", "minLength": 1, "maxLength": 20, "description": "m1.w1"},
+    **{key: {word: said for word, said in value.items() if word != "default"}
+       for key, value in _WIDGET_PROPERTIES.items() if key not in ("module", "position", "title")},
+    "title": {"type": "string", "maxLength": 60, "description": "User's words; alone, renames"}}
+
 
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
@@ -653,41 +701,7 @@ CHAT_ONLY = (
         name=CREATE_WIDGET, title="Make a widget for the user",
         description=("Save one widget in a custom panel: module, else the open one, else new. "
                      "Its choices select; Filter filters. Returns widget, module."),
-        input_schema={"type": "object", "properties": {
-            # A spatial filter is asked under its own name since 21/12/2026; "cross", the spatial list of 5.1.5 it
-            # was made as, is still taken and no longer said (FORMER_VALUES). Its choice and its other settings go in
-            # ``options`` (modules_tools.WIDGET_OPTIONS).
-            "kind": {"type": "string", "enum": [name for name in widget_kinds.names() if name != "cross"]},
-            "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
-            "display": {"type": "string", "maxLength": 1000, "description": "spatial: label"},
-            "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "spatial: layers to filter",
-                        "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
-            "centroid_targets": {"type": "array", "maxItems": 50,
-                                 "description": "spatial",
-                                 "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
-            "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
-                           "description": "spatial; default Intersect",
-                           "items": {"type": "string", "enum": list(PREDICATES)}},
-            # "spatial" is two letters more than "cross" five times over: the tool weighs 2000 at most
-            # (test_tool_weight.py), and the buffer follows the predicates it goes with
-            "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "metres"},
-            "position": {"type": "integer", "minimum": 0, "maximum": 11,
-                         "description": "0 top; default last"},
-            # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000},
-            "field": {"type": "string", "maxLength": 200, "description": "Numeric: range, histogram, stat but count"},
-            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
-            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
-            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "chart"},
-            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "chart, stat"},
-            "aggregate": {"type": "string", "enum": list(PANEL_AGGREGATES), "default": "count",
-                          "description": "stat"},
-            # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it, and so does a refusal.
-            "options": {"type": "object", "description": "see skill modules"},
-            # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
-            # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
-            "statistics": {"type": "array", "items": {"type": "string"}},
-            "title": {"type": "string", "maxLength": 60, "description": "User's words"}},
+        input_schema={"type": "object", "properties": _WIDGET_PROPERTIES,
             "required": ["kind", "layer"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
@@ -697,6 +711,16 @@ CHAT_ONLY = (
         input_schema={"type": "object", "properties": {
             "widget_id": {"type": "string", "minLength": 1, "maxLength": 20, "description": "m1.w1"}},
             "required": ["widget_id"], "additionalProperties": False},
+        chat_only=True),
+    ToolSpec(
+        # 23/12/2026: what its form changes, in its place (lot 6 of the panels). A title alone renames it; anything
+        # else remakes it from all create_widget takes, through the form's own saving.
+        name=SET_WIDGET, title="Change a widget",
+        description=("Change a widget of a custom panel in place: title alone renames it; else give kind, layer and "
+                     "settings as create_widget. Its place, size and, on the same field, its choice stay. A filter "
+                     "it set stays until the panel filters again. Returns widget, module."),
+        input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
+                      "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
         name=CREATE_MODULE, title="Create a custom panel",
@@ -1226,7 +1250,7 @@ for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "c
               "ask_user"):
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
-              "create_widget", "remove_widget", "create_module", "set_module", "remove_module", "propose_panels",
+              "create_widget", "remove_widget", "set_widget", "create_module", "set_module", "remove_module", "propose_panels",
               "split_module"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",

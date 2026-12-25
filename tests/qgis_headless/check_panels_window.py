@@ -175,19 +175,20 @@ def zones_of(name, spans):
 
 
 def arranged(board, zone=None, key=None):
-    """The widgets on the page of the window as it is read (from the top, each row from the left): of the panel
+    """The widgets on the page of the window as it is read (panel by panel, each row from the left): of the panel
     ``key``, or of them all; of ``zone`` only (« figures », « rail »: what chooses, « tiles »: what shows), or all."""
     from filter_mate.core.modules.panels_window import zone_of
-    from filter_mate.core.modules.window_grid import reading
+    from filter_mate.core.modules.window_grid import by_panel
     lent = board._lent
-    return [name for name in reading(board.shown_cells) if name in lent
+    return [name for name in by_panel(board.shown_cells) if name in lent
             and (key is None or lent[name].member == key) and (zone is None or zone_of(lent[name].kind) == zone)]
 
 
 def page_read(board):
-    """The page of the window as it is read, but the map: the heads of the panels (``head:<panel>``) and the widgets."""
-    from filter_mate.core.modules.window_grid import reading
-    return [name for name in reading(board.shown_cells) if name != "map"]
+    """The page of the window as it is read, panel by panel, but the map: the heads of the panels (``head:<panel>``) and
+    the widgets."""
+    from filter_mate.core.modules.window_grid import by_panel
+    return [name for name in by_panel(board.shown_cells) if name != "map"]
 
 
 def page_order(holder):
@@ -1391,6 +1392,16 @@ def blocks_checks(scope):
             if edge > viewport.width() + 1 or lent.control.width() < lent.control.minimumSizeHint().width():
                 out.append((lent.row_id, lent.control.width(), lent.control.minimumSizeHint().width(), edge,
                             viewport.width()))
+        # The buttons of a margin in a head: on more lines under its name when it is narrow, never past its edges,
+        # each within the margin
+        for key, head in board._heads.items():
+            margin = head.margin
+            if margin is not None and margin.seated() and margin.isVisible():
+                corner = margin.mapTo(head, QPoint(margin.width(), margin.height()))
+                outside = [name for name, button in margin.buttons.items()
+                           if button.isVisible() and not margin.rect().contains(button.geometry())]
+                if corner.x() > head.width() or corner.y() > head.height() or outside:
+                    out.append((key, "margin", corner.x(), corner.y(), head.width(), head.height(), outside))
         return out
 
     def duo(title, above, below):
@@ -1438,13 +1449,16 @@ def blocks_checks(scope):
           board.active and all(head is not None for head in heads.values()) and read == page_order(holder)
           and all(read.index(head_of(upper)) < read.index(head_of(lower)) for upper, lower in pairs),
           (read, page_order(holder)))
-    check("the band of each duo in the head of its panel below, the one that filters, grey at rest; none in the "
-          "head of its panel above", all(
+    # At rest a head is the name of its panel, on one line: its band comes with what it has to say (24/12/2026)
+    check("the band of each duo in the head of its panel below, the one that filters, out of sight at rest; none in "
+          "the head of its panel above", all(
               block is not None and heads[lower].band is block.band and heads[lower].isAncestorOf(block.band)
-              and block.band.isVisible() and block.band.state == band_words.REST and heads[upper].band is None
+              and not block.band.isVisible() and not block.band_shown and block.band.state == band_words.REST
+              and heads[upper].band is None and not heads[lower].by.isVisible()
               for block, (upper, lower) in zip(blocks, pairs)),
           [(block and block.band.state, heads[lower] and heads[lower].band is (block and block.band),
-            heads[upper] and heads[upper].band) for block, (upper, lower) in zip(blocks, pairs)])
+            block and block.band.isVisible(), heads[upper] and heads[upper].band)
+           for block, (upper, lower) in zip(blocks, pairs)])
     listed = row_id(empty[1], "List")
     lent = board._lent.get(listed)
     # The zones folded such a tile to one line; the page keeps its place, its control says why
@@ -1488,6 +1502,32 @@ def blocks_checks(scope):
     zoom = margins[pairs[0][0]][0].buttons["zoom"]
     check("the buttons of a head say what they do, as in the dock", zoom.isEnabled() and bool(zoom.toolTip())
           and zoom.accessibleName() == zoom.toolTip(), (zoom.isEnabled(), zoom.toolTip()))
+    # « Edit the page » (6f): the buttons of each head greyed as the controls of the tiles, in view, the head as high;
+    # « Done » gives them back. Here, where panels above hold them: the page of ``edit_checks`` has none
+    rows = {upper: board.shown_cells.get(head_of(upper)) for upper in margins}
+    holder.more_button.click()
+    menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
+    edit = next((action for action in (menu.actions() if menu else []) if action.objectName()
+                 == "action_panels_window_edit"), None)
+    if check("the banner offers to edit the page of the duos", edit is not None and edit.isEnabled()):
+        edit.trigger()
+        menu.close()
+        settle(800)
+        check("edited, the buttons of the margin of each duo greyed in the head of its panel above, in view, the head "
+              "as high", board.editing and all(
+                  heads[upper].margin is above and above.isVisible() and not above.isEnabled()
+                  and board.shown_cells.get(head_of(upper)) == rows[upper]
+                  for upper, (above, _below) in margins.items()),
+              {upper: (above.isVisible(), above.isEnabled(), board.shown_cells.get(head_of(upper)), rows[upper])
+               for upper, (above, _below) in margins.items()})
+        holder.edit_button.click()  # « Done »
+        settle(600)
+        check("Done: the buttons of the heads usable again, where they were", not board.editing and all(
+            heads[upper].margin is above and above.isVisible() and above.isEnabled()
+            and heads[upper].inline.indexOf(above) >= 0 for upper, (above, _below) in margins.items()),
+            {upper: (above.isVisible(), above.isEnabled()) for upper, (above, _below) in margins.items()})
+    elif menu is not None:
+        menu.close()
     check("1600 px: every widget of the page whole in its tile", not cut(), cut())
     shot("30_blocks_1600.png")
 
@@ -1545,12 +1585,14 @@ def blocks_checks(scope):
     # Columns: the blocks.
     holder.layout_buttons["columns"].click()
     settle(1200)
-    check("in columns, each duo is one block: its panel above, its band back between them, its panel below",
+    check("in columns, each duo is one block: its panel above, its band back between them (out of sight at rest), "
+          "its panel below",
           not board.active and all(
               block is not None and block is holder.block_of(lower) and block.keys() == [upper, lower]
               and block.halves.indexOf(holder.column(upper)) < block.halves.indexOf(block.band_slot)
               < block.halves.indexOf(holder.column(lower)) and block.band_slot.isAncestorOf(block.band)
-              and block.band.isVisible() and block.band.state == band_words.REST
+              and not block.band.isVisible() and not block.band_slot.isVisible()
+              and block.band.state == band_words.REST
               for block, (upper, lower) in zip(blocks, pairs)),
           [block and (block.keys(), block.band_slot.isAncestorOf(block.band), block.band.isVisible())
            for block in blocks])
@@ -1645,7 +1687,7 @@ def blocks_checks(scope):
     settle(1000)
     check("on its page again, the band of each duo in the head of its panel below", board.active and all(
         board.head(lower) is not None and board.head(lower).band is block.band
-        and board.head(lower).isAncestorOf(block.band) and block.band.isVisible()
+        and board.head(lower).isAncestorOf(block.band) and not block.band.isVisible()
         for block, (_upper, lower) in zip(blocks, pairs)), [board.head(lower) and board.head(lower).band
                                                              for _upper, lower in pairs])
 
@@ -1662,6 +1704,9 @@ def blocks_checks(scope):
     settle(600)
     check("another block, on its own layer, stays grey while a choice waits in the first", until(
         lambda: other.state == band_words.REST, 5) and not other.criteria(), (other.state, other.criteria()))
+    check("the choice brings the band under the name of its panel; the other block keeps its name alone",
+          until(lambda: band.isVisible(), 5) and blocks[0].band_shown and not other.isVisible()
+          and not blocks[2].band_shown, (band.isVisible(), blocks[0].band_shown, other.isVisible()))
     shot("36_band_chosen.png")
     other._clear.click()
     settle(800)
@@ -1949,6 +1994,17 @@ def relations_checks(scope):
         menu.deleteLater()
     check("each field read has its « + »: a widget on it", card is not None and sorted(card.adds) == sorted(
         card.fields), card and (sorted(card.adds), sorted(card.fields)))
+    # Point 13 (23/12/2026): the tooltip of a widget promises a free place of the map only where its drop makes a panel
+    tips = {key: button.toolTip() for key, button in drawn.node_buttons.items()}
+    inside = [key for key in tips if page.in_window(*key)]
+    check("a widget of a panel of the window says in its tooltip that it goes to another panel, no free place",
+          bool(inside) and all(tips[key].endswith("\nDrag it to another panel.") and "free place" not in tips[key]
+                               for key in inside), [(key, tips[key]) for key in inside][:2])
+    check("a widget of a panel of the dock still promises a free place, as its drop makes a panel", all(
+        "to a free place of the map to make a panel of its own." in tips[key] for key in tips if key not in inside),
+        [(key, tips[key]) for key in tips if key not in inside][:2])
+    check("what the tooltip promises is what the drop does", all(
+        page.drops_free(*key) == (key not in inside) for key in tips), inside)
     check("one layer: no link", not drawn.pills and not drawn.plan.bonds)
     check("the padding of the frames of the dock does not reach the map", page.geometry() == holder.pages.rect()
           and page.area.contentsRect() == page.area.rect() and card.contentsRect().adjusted(-1, -1, 1, 1) == card.rect()
@@ -2328,7 +2384,7 @@ def adjust_checks(scope):
     modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Kept count"))
     settle(1000)
     added = row_id(mixed, "Kept count")
-    read = window_grid.reading(board.shown_cells)
+    read = window_grid.by_panel(board.shown_cells)
     mates = [window_grid.head_of(m_key)] + [row for row, lent in board._lent.items()
                                             if lent.member == m_key and row != added]
     check("a widget added to a page set: a tile after those of its panel, the page set as it was",
@@ -2412,10 +2468,11 @@ def edit_checks(scope):
           and not editor.toolbar.isVisible()
           and all(editor.is_editing(key) for key in holder.members),
           (editor.editing, editor.edits_window(), board.active, editor.toolbar.isVisible()))
-    # The panels of this page are alone and below (no « place » top): none holds a margin, as in the dock. Each margin
-    # lent to a head, if any, is greyed and in view; the duos above (``blocks_checks``) show one, and the freeze is
-    # proved there by the unit tests with the real editor
-    held = [head.margin for head in board._heads.values() if head.margin is not None and head.margin.seated()]
+    # The panels of this page are alone and below (no « place » top): none holds a margin, as in the dock; each head
+    # keeps the one of its panel, hidden. Each margin a panel holds, if any, is greyed and in view; the duos of
+    # ``blocks_checks`` hold one each, and the freeze is checked there too
+    held = [head.margin for key, head in board._heads.items() if head.margin is not None and head.margin.seated()
+            and getattr(dock._fm_modules.tab(key[len("module_"):]), "holds_margin", lambda: False)()]
     margins = [margin for margin in held if margin.isVisible()]
     check("edited, the buttons of any margin in the heads greyed as the controls of the tiles, still in view (6f)",
           len(margins) == len(held) and not any(margin.isEnabled() for margin in margins),

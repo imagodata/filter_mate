@@ -5110,6 +5110,11 @@ Zapnout server MCP?</translation>
         <translation>Zeptejte se agenta…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>Pro začátek se připojte k FilterMate Cloud</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>Popište, co naplánovat…</translation>
@@ -7799,6 +7804,11 @@ Zapnout server MCP?</translation>
         <translation>Dovednost profilu</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (vynechán)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Model projektu</translation>
@@ -8502,6 +8512,299 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Přečti si tento projekt a navrhni řídicí panely, které se k němu hodí</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>Analýza: zpracování, pole a připojení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>Infrastruktura a údržba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>Najít podkladovou mapu pro toto místo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>Najít a porovnat batymetrii</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>Společně prozkoumat a doladit řešení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>Kartogramy a neobvyklé mapy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>Obarvit, popsat a seřadit vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>Kreslit grafy a infografiky</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>Nastavit FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>Najít datové sady a vhodné zdroje</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>Předat data v souborech</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>Sladit styly, témata a tisková rozvržení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>Upravit data vrstvy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>Sítě rozvodu elektřiny</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>Najít skilly pro GIS, dataviz a příbuzné</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>Formuláře a relace pro zadávání dat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>Připravit družicové snímky a NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>Tisková rozvržení a atlasy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>Vytvořit vlastní panely a jejich widgety</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>Připravit oblasti dostupné podle doby cesty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>Přidat data: soubory, služby, snímky</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>Přidat to, co mapuje OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>Uspořádat nebo rozdělit vlastní panely</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>Widgety pro snímky, mračna bodů a statistiky</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>Nastavit EXPLORING, FILTERING a EXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>Prověřit zpracování QGIS a najít rozšíření</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>Modely zpracování a modelář</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>Zvolit projekci mapy</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>Psát PyQGIS pro expertní režim</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>Používat okno QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>Objekty na rastru, SAM a FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>Složit hotový styl: paleta, vzhled, ikony</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>Telekomunikační a optické sítě</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>Vykreslit reliéf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>Sítě pitné vody</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>Zřetězit kroky požadavku</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>Mapa a styly</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>Panely</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>Analýza</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>Sítě</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate a QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>Vaše skilly</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>Konektory</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>Jeho pokyny mají {size} znaků: nejvýše {limit}. Rozdělte ho na dva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>Jeho soubor {file} přesahuje {limit} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>Je napsán pro FilterMate {version} nebo novější.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>Jeho SKILL.md se jmenuje „{given}“: složka a název musí být stejné.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>Skill FilterMate má tento název: přejmenujte složku i název.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>Skill z vašeho profilu QGIS má tento název: ten z projektu je vynechán.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>Názvy začínající „connector-“ jsou vyhrazeny konektorům.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>Je to odkaz: skill je vlastní složka s vlastním SKILL.md.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>Obsahuje znak, který není na obrazovce vidět ({where}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>Je jich příliš mnoho: čte se nejvýše {limit}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>Nelze ho přečíst ({error}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>Tato složka obsahuje více než {limit} položek: žádná se nečte.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>Jeho soubor {file} neodpovídá standardu: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>Jeho hlavička neodpovídá standardu: {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>Chyba při rušení změn: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>Rozšíření</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>Otevřít s projektem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>Jméno u oblíbených</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>Rozhraní</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>Funkce a výkon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>Zobrazované zprávy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>Strana okna</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>Tlačítka sekce EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>Tlačítka okrajů</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>Vzhled</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>Kopie vzdálených vrstev</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>Místní kopie webových služeb</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>Zdroje agenta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>Filtry spouštěné na serverech</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>Jazyk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>Velikost panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>Rozvržení</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ Zapnout server MCP?</translation>
         <translation>Konce obalové zóny</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>Zaškrtnuto: tento prostorový filtr je zapnutý. Nezaškrtnuto: je vypnutý.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>Vzdálenost podle výrazu</translation>
@@ -11175,11 +11576,6 @@ Zapnout server MCP?</translation>
         <translation>Počítání objektů k filtrování…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} vybráno</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} odpovídajících</translation>
@@ -11191,8 +11587,8 @@ Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>Otevírá se s panelem „{title}“</translation>
+        <source>Duo with “{title}”</source>
+        <translation>Dvojice s panelem „{title}“</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ Zapnout server MCP?</translation>
         <translation>Dokončete úpravu rozvržení, abyste mohli panely propojit nebo oddělit.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>Dokončete úpravu prvků, abyste mohli změnit rozvržení panelu.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>Dokončete úpravu rozvržení, abyste mohli přesouvat záložky.</translation>
@@ -11543,6 +11944,26 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}, také blokem „{panel}“</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>filtrováno panelem „{panel}“</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>Cíl</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>Vrstvy k exportu</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>Formát</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ Zapnout server MCP?</translation>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>Rozšíření {0} je vypnuté, protože chybí {1}: {2} a poté restartujte QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>Vypnuto: chybí {0}</translation>
     </message>
 </context>
 <context>
@@ -12887,6 +13313,11 @@ Klikněte na indikátor ★ a vyberte „Přidat aktuální filtr do oblíbenýc
         <translation>Jak FilterMate funguje</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>Pár kroků, každý s tlačítkem, které otevře to, o čem mluví: není potřeba žádný model AI</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>Co dělá každá sekce, sekce jako panely QGIS, kde jsou tlačítka</translation>
@@ -13154,6 +13585,11 @@ Prosím restartujte QGIS pro aplikaci změn.</translation>
         <translation>  Připojte se k nám na Discordu</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Lišta vypisuje sekce FilterMate, sekce může být panelem QGIS a nastavení nepotřebuje žádný model AI.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Nastavit FilterMate&lt;/b&gt; se zeptá na pár voleb: sekce, které používáte, vaše data, vzhled, umístění sekcí a jejich tlačítek. Ukáže každé nastavení před a po a nic nikam neodesílá.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Lišta sekcí&lt;/b&gt; v každém bloku panelu: kliknutím na čip otevřete jeho sekci, přetažením změníte pořadí sekcí.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sekce jako panely&lt;/b&gt;, když o to požádáte (ve výchozím stavu zůstávají všechny v panelu FilterMate): klikněte pravým tlačítkem na čip sekce AGENT, FILTERING, EXPORTING nebo CONFIGURATION a otevřete ji ve vlastním panelu QGIS. Kliknutím pravým tlačítkem na název panelu ho seskupíte s jiným, jako karty, nebo sloučíte zpět do FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Tlačítka pod každou sekcí&lt;/b&gt; a vypnuté FILTERING nebo EXPORTING, když je nepoužíváte.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filtruje, upravuje styly a přidává data z jedné věty, s účtem FilterMate Cloud. &lt;b&gt;Jak FilterMate funguje&lt;/b&gt; v jeho nabídce znovu popíše každou sekci.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>Příště nezobrazovat</translation>
@@ -13261,6 +13697,16 @@ První atribut: {1}</translation>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">Nainstalováno ve vašem profilu QGIS: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>Prvky s neplatnou geometrií bez upozornění vypadnou z toho, co FilterMate exportuje: volba „{option}“ v Processingu.</translation>
     </message>
 </context>
 <context>
@@ -14377,6 +14823,11 @@ Přesto odstranit?</translation>
         <translation>Pište pro nalezení vrstvy</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>Pro začátek přidejte do projektu vrstvu</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>Všechny vrstvy s automatickým výběrem</translation>
@@ -14562,16 +15013,6 @@ Prvky: {2:,}</translation>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>VLASTNÍ VÝBĚR</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>FILTROVÁNÍ</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>EXPORT</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17274,8 +17715,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>Otevírá se s</translation>
+        <source>Duo with</source>
+        <translation>Dvojice s</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17306,6 +17747,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>Prozkoumat: FILTERING se v tomto doku pod panelem neotevírá</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>Nad FILTERING: zrušte zaškrtnutí vrstev jeho prostorového filtru</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>Nad FILTERING: FILTERING se v tomto doku pod panelem neotevírá</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17341,6 +17792,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>Nad FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>Kulatý</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>Plochý</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>Čtvercový</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22197,6 +22663,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>{} (průměr)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (počet)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} na {}</translation>
     </message>
@@ -22275,6 +22746,16 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>Počkejte, až filtrování skončí.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>Okno panelů se zde nemůže otevřít.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>Tento panel se nepodařilo umístit na dashboard: zůstává v doku.</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22372,6 +22853,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>Jeden panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: na stránce okna panelů</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22592,6 +23078,16 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>Nalezeno: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>Hledat nastavení</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>Hledat nastavení podle názvu, klíče nebo hodnoty (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22852,6 +23348,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Přetáhněte ho do jiného panelu nebo na volné místo mapy, aby měl vlastní panel.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>Přetáhněte ho do jiného panelu.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 další pole</translation>
@@ -22970,6 +23471,11 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}, nahoře</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}, Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24073,6 +24579,56 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Kam umístit sekce</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>Kam patří sekce a jejich tlačítka (Filtrovat, Exportovat...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>Klasické</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>Výchozí stav: jeden panel, kde kliknutí na kartu otevře dvě sekce; tlačítka jsou v jedné liště pod nimi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>Hybridní</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>Stejný panel; každá sekce má na svém okraji vlastní tlačítka, stejně jako EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>Oddělené panely</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT ve vlastním panelu, FILTERING, EXPORTING a CONFIGURATION spolu v jiném, vedle mapy nebo plovoucí, každá s vlastními tlačítky; EXPLORING zůstává ve FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT ve vlastním panelu, FILTERING, EXPORTING a CONFIGURATION spolu v jiném, vedle mapy nebo plovoucí, každá s vlastními tlačítky; EXPLORING zůstává ve FilterMate. Na malé obrazovce je AGENT jednou z jejich karet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>Ponechat moje rozvržení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>Vaše rozvržení není žádné z těchto tří: zůstane, jak je.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>Záhlaví</translation>
@@ -24328,6 +24884,21 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <translation>Zobrazit změny</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>Pro začátek to stačí. A co dál?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>Další nastavení</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>Barvy, jazyk, tlačítka EXPLORING, filtrování, export.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>Není co měnit: FilterMate už takto funguje.</translation>
@@ -24361,6 +24932,21 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>Sekce AGENT zmizí po restartu QGIS. Chcete-li ji vrátit: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>Běžná nastavení</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT se objeví nebo zmizí po restartu QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>Vlastní</translation>
     </message>
 </context>
 <context>
@@ -25419,6 +26005,11 @@ Složka: {6}</translation>
         <translation>AGENT dělá totéž z jedné věty a umí i víc (styly, popisky, data k přidání) s modelem, který připojíte: vlastní klíč API, nebo Ollama v tomto počítači. Každý požadavek lze vrátit zpět.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT dělá totéž z jedné věty a umí i víc (styly, popisky, data k přidání) s účtem FilterMate Cloud. Každý požadavek lze vrátit zpět.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>CONFIGURATION uvádí všechna nastavení. Nastavit FilterMate se zeptá na ta hlavní v několika volbách a ukáže každé nastavení před a po.</translation>
@@ -25447,6 +26038,46 @@ Složka: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>Připojit model</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate v několika krocích: tlačítko pod každým otevře to, o čem mluví. AGENT, kde to právě čtete, je udělá i podle věty.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>Vyberte prvky v EXPLORING: Filtrovat ponechá na mapě jen to, čeho se dotýkají ve vrstvách zaškrtnutých ve FILTERING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>Vyberte prvky v EXPLORING: Filtrovat ponechá na mapě jen je.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>Pomocí „+“ vytvořte panely se seznamy, posuvníky a grafy, nebo použijte hotovou dvojici: dva panely, kde výběr v jednom filtruje druhý.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>Okno panelů ukazuje všechny vaše panely na jedné stránce s mapou; jeho karta Vztahy kreslí, který filtruje který.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION začíná jazykem, motivem, rozvržením a sekcemi; Nastavit FilterMate se ptá na další nastavení, vždy na několik voleb najednou.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>Otevřít {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>Zobrazit hotové dvojice</translation>
     </message>
 </context>
 <context>
@@ -25832,6 +26463,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (odečítá se z vašich jednotek)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>Odeslat nahraný zvuk do FilterMate Cloud k přepisu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud přijme nahrávku, nechá ji přepsat a odečte ji z jednotek vašeho účtu, stejně jako odečítá požadavky agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>Nejprve se přihlaste k FilterMate Cloud v nastavení agenta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>Zvolte, zda se má nahraný zvuk odesílat do FilterMate Cloud k přepisu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>Přihlaste se k FilterMate Cloud v nastavení agenta, aby se vaše diktování přepsalo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud zatím diktování nepřepisuje. Použijte diktování svého systému nebo Whisper na tomto počítači (Nastavení mikrofonu).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>Tento režim diktování nepoužívá model přepisu.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

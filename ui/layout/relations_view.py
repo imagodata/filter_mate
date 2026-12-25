@@ -12,7 +12,7 @@ It draws and says. It changes a guessed link whose key the user clicks: once its
 becomes a relation of the project, which a second click takes back while the window is open, in that project. And, in
 the panels window, the widgets and the panels (palier A of lot 6): the "⋯" of a widget, a right click on it, offer
 « Edit widget », « Move to ▸ » and « Remove widget », a double click edits it (``RelationsPage.edit``, ``move``,
-``remove``); the "⋯" of a panel, a right click on its name, offer « Rename… », « Opens with ▸ », « Split into
+``remove``); the "⋯" of a panel, a right click on its name, offer « Rename… », « Duo with ▸ », « Split into
 panels… » and « Add widget » (``panel_menu``); the « + » of a field makes a widget on it (``add_on_field``), by the
 commands of the panels and in their layout sessions. A layer says what its filter keeps of its features, « 12 of 48 »
 (``figures_of``). ``core/modules/relations_map.py`` says what there is to draw and where; ``source`` gives the panels
@@ -110,6 +110,23 @@ def _holds(link: Any, names: Dict[str, str]) -> str:
         parent=names.get(link.parent, link.parent), parent_field=link.parent_field)
 
 
+def band_name(band: Any) -> str:
+    """How the map names a panel: by where it opens. « Places, dashboard » in the panels window (it read « Places,
+    bottom » there, the half of the dock it would open in: 23/12/2026); in the dock, the half it opens in."""
+    if band.windowed:
+        return _tr("{panel}, dashboard").format(panel=band.title)
+    return (_tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")).format(panel=band.title)
+
+
+def _windowed(dock: Any) -> List[str]:
+    """The panels of the panels window, by their ids; none without it."""
+    try:
+        keys = dock._fm_panels.windowed()
+    except (AttributeError, RuntimeError):  # no panels yet, or the window gone with QGIS
+        return []
+    return [key[len("module_"):] for key in keys if isinstance(key, str) and key.startswith("module_")]
+
+
 def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]:
     """(the map, the names of the layers, the features each one shows) for the panels of the project of ``dock``;
     None without its panels."""
@@ -159,7 +176,8 @@ def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str
         return list(ready_duos.guessed_between(found, project)) if len(found) > 1 else []
 
     vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
-    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of)
+    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors, guessed_of,
+                                windowed=_windowed(dock))
     criteria = getattr(getattr(controller, "_view", None), "criteria", None)  # what counts for the band of the dock
     figures = figures_of(criteria, [layers[card.layer] for card in drawn.cards if card.layer in vectors])
     # The names of the layers drawn only: another layer of the project renamed draws nothing again
@@ -275,7 +293,9 @@ class _Row(QPushButton):
     menu_asked = pyqtSignal(object)  # where, on the screen
     drag_asked = pyqtSignal()  # pressed and moved further than a click: dragged to a panel (``RelationsMap.drag``)
 
-    def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False) -> None:
+    def __init__(self, node: Node, layer: str, parent: QWidget, editable: bool = False, free: bool = True) -> None:
+        """``free``: whether dropped on a free place of the map, it makes a panel of its own (``RelationsPage.
+        drops_free``): what its tooltip promises."""
         super().__init__(parent)
         word = kind_word(node.kind)
         self.setObjectName("pushButton_relations_widget_" + _name(node.row))
@@ -302,8 +322,8 @@ class _Row(QPushButton):
         self._pressed_at: Optional[QPoint] = None
         if not editable:
             return
-        self.setToolTip(said + "\n" + _tr("Drag it to another panel, or to a free place of the map to make a panel "
-                                          "of its own."))
+        self.setToolTip(said + "\n" + (_tr("Drag it to another panel, or to a free place of the map to make a panel "
+                                           "of its own.") if free else _tr("Drag it to another panel.")))
         self.more = QToolButton(self)
         self.more.setObjectName("toolButton_relations_widget_more")
         self.more.setText("⋯")
@@ -540,6 +560,9 @@ class RelationsMap(QWidget):
         self.others: Optional[Callable[[str, Any], Tuple[str, ...]]] = None
         # (what is dragged, where it would go) -> whether it is taken there: ``RelationsPage.can_drop``
         self.can_drop: Optional[Callable[[Dragged, Target], bool]] = None
+        # (panel, widget) -> whether that widget dropped on a free place makes a panel of its own, which its tooltip
+        # says: ``RelationsPage.drops_free``; None: it does
+        self.drops_free: Optional[Callable[[str, str], bool]] = None
         self.dragging = False  # a drag from the map is under way: it is not drawn again meanwhile (``RelationsPage``)
         self._drop: Optional[Tuple[Target, bool]] = None  # where what is dragged would go, and whether it is taken
         self._unfolded: Set[str] = set()  # the layers whose other fields are shown
@@ -572,7 +595,7 @@ class RelationsMap(QWidget):
         self.pills: List[QWidget] = []  # one for each link drawn: ``plan.bonds``; a button for one guessed
         # What each of them was made for (``show_map`` keeps those it would make the same)
         self._band_made: Dict[str, Tuple[str, str, bool]] = {}
-        self._node_made: Dict[Tuple[str, str], Tuple[Node, str, bool]] = {}
+        self._node_made: Dict[Tuple[str, str], Tuple[Node, str, bool, bool]] = {}
         self._card_made: Dict[str, Tuple[Any, Tuple[str, ...]]] = {}
         self._pill_made: List[Tuple[Tuple[Any, ...], int]] = []  # of each of ``pills``: (``_pill_key``, its width)
 
@@ -581,7 +604,8 @@ class RelationsMap(QWidget):
     def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
         if drawn == self.drawn and names == self.names and frozenset(self.added) == self._kept and all(
-                self._card_made.get(card.layer) == self._card_of(card) for card in drawn.cards):
+                self._card_made.get(card.layer) == self._card_of(card) for card in drawn.cards) and all(
+                    made[3] == self._frees(key) for key, made in self._node_made.items()):  # a panel went to the window
             if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
                 self._figures = dict(figures)
                 for layer, card in self.cards.items():
@@ -624,6 +648,10 @@ class RelationsMap(QWidget):
         for before, after in zip(chain, chain[1:]):
             QWidget.setTabOrder(before, after)
 
+    def _band_key(self, band: Any) -> tuple:
+        """What the name of a panel is made of: made again when one of them changes."""
+        return band.title, band.side, band.windowed, self.editable
+
     def _remake(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
         """Draw ``drawn``, making again only what changed (``show_map``)."""
         was, now = self.focus(), drawn.node(*self._focus) if self._focus is not None else None
@@ -638,13 +666,12 @@ class RelationsMap(QWidget):
         bands, mores, buttons, cards, pills = {}, {}, {}, {}, []
         for band in drawn.bands():
             made = self._band_made.get(band.panel)
-            if made is not None and made == (band.title, band.side, self.editable) and band.panel in self.band_labels:
+            if made is not None and made == self._band_key(band) and band.panel in self.band_labels:
                 bands[band.panel] = self.band_labels.pop(band.panel)
                 if band.panel in self.band_more:
                     mores[band.panel] = self.band_more.pop(band.panel)
             else:
-                words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
-                label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
+                label = _Cut(band_name(band), "label_relations_band_" + _name(band.panel), self)
                 label.setProperty("fm_relations", "band")
                 label.setToolTip(label.text())
                 label.show()
@@ -654,10 +681,11 @@ class RelationsMap(QWidget):
             for node in band.nodes:
                 key = (node.panel, node.row)
                 layer = names.get(node.layer, node.layer)
-                if self._node_made.get(key) == (node, layer, self.editable) and key in self.node_buttons:
+                free = self._frees(key)
+                if self._node_made.get(key) == (node, layer, self.editable, free) and key in self.node_buttons:
                     buttons[key] = self.node_buttons.pop(key)
                     continue
-                button = _Row(node, layer, self, self.editable)
+                button = _Row(node, layer, self, self.editable, free)
                 button.clicked.connect(lambda _checked=False, key=key: self.click(key))
                 button.edit_asked.connect(lambda key=key: self.edit_asked.emit(key))
                 button.menu_asked.connect(lambda place, key=key: self.menu_asked.emit(key, place))
@@ -691,8 +719,9 @@ class RelationsMap(QWidget):
                       *self.cards.values(), *(pill for pill, _wide in old_pills.values())):
             self._dropped(child)
         self.band_labels, self.band_more, self.node_buttons, self.cards, self.pills = bands, mores, buttons, cards, pills
-        self._band_made = {band.panel: (band.title, band.side, self.editable) for band in drawn.bands()}
-        self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable)
+        self._band_made = {band.panel: self._band_key(band) for band in drawn.bands()}
+        self._node_made = {(node.panel, node.row): (node, names.get(node.layer, node.layer), self.editable,
+                                                    self._frees((node.panel, node.row)))
                            for band in drawn.bands() for node in band.nodes}
         self._card_made = card_made
         self._pill_made = pill_made
@@ -722,6 +751,16 @@ class RelationsMap(QWidget):
         link = bond.link
         return (link, bond.guessed, link in self.added, names.get(link.child, link.child),
                 names.get(link.parent, link.parent))
+
+    def _frees(self, key: Tuple[str, str]) -> bool:
+        """Whether the widget ``key`` dropped on a free place of the map makes a panel of its own (its tooltip says so);
+        read again at each drawing, as a panel goes to the window or back to the dock between two of them."""
+        if not self.editable or self.drops_free is None:
+            return True
+        try:
+            return bool(self.drops_free(*key))
+        except Exception:  # noqa: BLE001 - a tooltip: it promises nothing it cannot read
+            return False
 
     @staticmethod
     def _dropped(child: QWidget) -> None:
@@ -1488,6 +1527,7 @@ class RelationsPage(QWidget):
         # Palier B: a widget, a field, dragged to a panel or to a free place of the map; the other fields of a layer
         self.map.others = self._others_of
         self.map.can_drop = self.can_drop
+        self.map.drops_free = self.drops_free
         self.map.dropped.connect(self.drop, Qt.ConnectionType.QueuedConnection)  # once the drag is over
         # After what was dropped (``dropped``, queued too): what changed meanwhile is read once it is made
         self.map.drag_ended.connect(self._drag_over, Qt.ConnectionType.QueuedConnection)
@@ -1765,7 +1805,7 @@ class RelationsPage(QWidget):
         return next((band.title for band in self.map.drawn.bands() if band.panel == panel), "")
 
     def panel_menu(self, panel: str) -> Optional[QMenu]:
-        """The menu of the panel ``panel``, on its name on the map: « Rename… », « Opens with ▸ » the panels it can open
+        """The menu of the panel ``panel``, on its name on the map: « Rename… », « Duo with ▸ » the panels it can open
         with (``ModulesController.fill_mates``: greyed while it cannot), « Split into panels… » when a split is proposed
         for it, « Add widget » (``rename``, ``split``, ``add_widget``); the words of the menu of its chip and of the bar
         of its session. None when the map edits nothing."""
@@ -1778,7 +1818,7 @@ class RelationsPage(QWidget):
         rename = menu.addAction(menu_label("rename"))
         rename.setObjectName("action_relations_panel_rename")
         rename.triggered.connect(self._in_era(lambda: self.rename(panel)))
-        mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+        mates = menu.addMenu(QCoreApplication.translate("Modules", "Duo with"))
         mates.setObjectName("menu_relations_panel_mates")
         controller.fill_mates(mates, panel)
         # Once its entry has done what it does: the map drawn again, with the duo it made or undid; a refusal, said in
@@ -2115,6 +2155,12 @@ class RelationsPage(QWidget):
         band = next((band for band in self.map.drawn.bands() if band.panel == panel), None)
         return [node.row for node in band.nodes] if band is not None else []
 
+    def drops_free(self, panel: str, row: str) -> bool:
+        """Whether the widget ``row`` of ``panel``, dropped on a free place of the map, can make a panel of its own: not
+        a widget of a panel of the window, whose panel would be made in the dock (``can_drop``, which its tooltip
+        follows). Said apart from ``_may_make``: a tooltip does not follow a filter that runs."""
+        return not self.in_window(panel, row)
+
     def can_drop(self, dragged: Dragged, target: Target) -> bool:
         """Whether ``dragged`` is taken at ``target``: a widget by another panel that can take it (« Move to ▸ »), by
         its own panel at another place, by a free place of the map as a panel of its own; a field by a panel that
@@ -2135,7 +2181,7 @@ class RelationsPage(QWidget):
             if not self._still(key):
                 return False
             if goal == "new":
-                return not self.in_window(*key) and self._may_make()
+                return self.drops_free(*key) and self._may_make()
             if panel == first:
                 from ...core.modules.model import section_key
                 rows = self._band_rows(panel)
@@ -2237,7 +2283,8 @@ class RelationsPage(QWidget):
         made = ""
         try:
             moved = model.find_row(controller.modules(), row)[1]
-            icon = icon_choice.panel_icon(dict(title=title, rows=[moved]), model.DEFAULT_ICON) or model.DEFAULT_ICON
+            icon = icon_choice.panel_icon(dict(title=title, rows=[moved]), model.DEFAULT_ICON,
+                                          icon_choice.siblings(controller.modules())) or model.DEFAULT_ICON
             made = controller.create(unique_title(controller.modules(), title),
                                      place=(module or {}).get("place") or "bottom", icon=icon, allow_empty=True,
                                      by_user=True, subject_icon=True)

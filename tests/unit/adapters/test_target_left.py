@@ -12,6 +12,9 @@ _SPEC = importlib.util.spec_from_file_location("fm_target_matches_test", _PATH)
 reads = importlib.util.module_from_spec(_SPEC)
 sys.modules[_SPEC.name] = reads  # its dataclasses look for their module
 _SPEC.loader.exec_module(reads)
+_COUNT = importlib.util.spec_from_file_location("fm_feature_count_left_test", _PATH.parent / "feature_count.py")
+counts = importlib.util.module_from_spec(_COUNT)
+_COUNT.loader.exec_module(counts)
 
 LAYER = range(20)  # the identifiers of a layer of 20 features
 
@@ -63,3 +66,27 @@ def test_an_expression_taken_away_leaves_what_it_says_no_of(way, shown, kept, ev
 ])
 def test_a_number_that_contradicts_its_word_is_not_said(way, shown, kept, everywhere, filtered):
     assert reads.left(way, shown, kept, everywhere, filtered) is None
+
+
+@pytest.mark.parametrize("way, kept, rest, said, estimate", [
+    ("replace", 210, None, 210, False),  # no filter: what the choice keeps, counted, past reltuples (old statistics)
+    ("refine", 12, None, 12, False),
+    ("add", 12, None, 12, False),
+    ("exclude", 12, None, 183, True),  # what is shown less what is chosen: an estimate
+    ("exclude", 12, 150, 150, False),  # what an expression taken away leaves, counted
+    ("exclude", 210, None, None, False),  # less than nothing: not known
+])
+def test_what_postgresql_estimates_is_compared_with_nothing_and_what_comes_of_it_is_an_estimate(
+        way, kept, rest, said, estimate):
+    """A layer without a filter whose count is the ``reltuples`` of PostgreSQL (``feature_count.Estimate``): 195 for
+    200 rows, the choice may keep more. Its outcome is not dropped as a contradiction (23/12/2026)."""
+    found = reads.left(way, counts.Estimate(195), kept, kept, False, rest)
+    assert found == said and isinstance(found, counts.Estimate) is estimate
+    assert reads.left("replace", 195, 210, 210, False) is None, "a number counted is still compared"
+
+
+def test_add_to_a_filter_over_an_estimate_is_an_estimate():
+    """« Add » over a layer that shows an estimate: what is shown, and what the choice brings that is not (review of
+    #180)."""
+    found = reads.left("add", counts.Estimate(195), 5, 20, True)
+    assert found == 210 and isinstance(found, counts.Estimate)

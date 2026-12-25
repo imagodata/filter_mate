@@ -5110,6 +5110,11 @@ Turn the MCP server on?</source>
         <translation>اسأل الوكيل…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>اتصل بـ FilterMate Cloud للبدء</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>صف ما يجب تخطيطه…</translation>
@@ -7799,6 +7804,11 @@ Turn the MCP server on?</source>
         <translation>مهارة الملف الشخصي</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (تُركت جانبًا)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>نموذج المشروع</translation>
@@ -8502,6 +8512,299 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>اقرأ هذا المشروع واقترح لوحات المعلومات المناسبة له</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>تحليل: معالجة وحقول وربط</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>أصول البنية التحتية والصيانة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>العثور على خريطة أساس لهذا المكان</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>العثور على بيانات الأعماق ومقارنتها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>استكشاف حل وتحسينه معًا</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>خرائط تمثيلية وخرائط غير مألوفة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>تلوين الطبقات وتسميتها وترتيبها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>رسم المخططات والإنفوغرافيك</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>إعداد FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>العثور على مجموعات بيانات ومصادر مناسبة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>تسليم البيانات في ملفات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>تنسيق الأنماط والسمات وتخطيطات الطباعة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>تحرير بيانات طبقة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>شبكات توزيع الكهرباء</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>العثور على مهارات GIS وعرض البيانات وما يتصل بها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>نماذج وعلاقات لإدخال البيانات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>تجهيز صور الأقمار الصناعية وNDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>تخطيطات الطباعة والأطالس</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>إنشاء لوحات مخصصة وعناصرها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>تجهيز مناطق الوصول حسب زمن التنقل</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>جلب البيانات: ملفات وخدمات وصور</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>جلب ما يرسمه OpenStreetMap</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>ترتيب لوحاتك المخصصة أو تقسيمها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>عناصر للصور وسحب النقاط والإحصاءات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>ضبط EXPLORING وFILTERING وEXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>تشخيص معالجة QGIS واكتشاف الإضافات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>نماذج المعالجة والمصمم</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>اختيار إسقاط الخريطة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>كتابة PyQGIS لوضع الخبير</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>استخدام نافذة QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>الكائنات على صورة نقطية، SAM وFLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>تأليف نمط مكتمل: لوحة ألوان ومظهر وأيقونات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>شبكات الاتصالات والألياف</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>رسم التضاريس</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>شبكات مياه الشرب</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>ربط خطوات الطلب</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>البيانات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>الخريطة والأنماط</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>اللوحات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>التحليل</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>الشبكات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate وQGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>مهاراتك</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>الموصلات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>تعليماتها {size} حرفًا: {limit} على الأكثر. قسّمها إلى اثنتين.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>ملفها {file} يتجاوز {limit} كيلوبايت.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>كُتبت لـ FilterMate {version} أو أحدث.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>اسم ملف SKILL.md فيها «{given}»: يجب أن يتطابق المجلد والاسم.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>توجد مهارة في FilterMate بهذا الاسم: أعد تسمية المجلد والاسم.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>توجد مهارة في ملف تعريف QGIS بهذا الاسم: تُركت مهارة المشروع جانبًا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>الأسماء التي تبدأ بـ «connector-» محجوزة للموصلات.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>هذا رابط: المهارة مجلد مستقل له ملف SKILL.md خاص به.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>تحتوي على حرف لا يظهر على الشاشة ({where}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>عددها كبير جدًا: يُقرأ {limit} على الأكثر.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>لا يمكن قراءتها ({error}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>يحتوي هذا المجلد على أكثر من {limit} عنصر: لا يُقرأ أي منها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>ملفها {file} لا يتبع المعيار: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>ترويستها لا تتبع المعيار: {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>خطأ في إلغاء التغييرات: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>الإضافات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>الفتح مع المشروع</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>الاسم على المفضلات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>الواجهة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>الميزات والأداء</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>الرسائل المعروضة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>جانب النافذة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>أزرار EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>أزرار الهوامش</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>المظهر</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>نسخ الطبقات البعيدة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>نسخ محلية من خدمات الويب</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>مصادر الوكيل</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>عوامل التصفية التي تنفذها الخوادم</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>الإعدادات</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>اللغة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>حجم اللوحة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>التخطيط</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ Turn the MCP server on?</source>
         <translation>أطراف المنطقة العازلة</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>محدَّد: عامل التصفية المكاني هذا مفعَّل. غير محدَّد: معطَّل.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>المسافة بتعبير</translation>
@@ -11175,11 +11576,6 @@ Turn the MCP server on?</source>
         <translation>جارٍ عدّ المعالم المراد تصفيتها…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} مختارة</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} مطابقة</translation>
@@ -11191,8 +11587,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>تُفتح مع «{title}»</translation>
+        <source>Duo with “{title}”</source>
+        <translation>ثنائي مع «{title}»</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ Turn the MCP server on?</source>
         <translation>أنهِ تعديل التخطيط لربط اللوحتين أو فصلهما.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>أنهِ تعديل عناصر الواجهة لتغيير تخطيط اللوحة.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>أنهِ تعديل التخطيط لنقل علامات التبويب.</translation>
@@ -11543,6 +11944,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}، وكذلك بواسطة «{panel}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>مُصفّى بواسطة « {panel} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>الوجهة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>الطبقات المراد تصديرها</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>التنسيق</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ Turn the MCP server on?</source>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>الامتداد {0} معطّل لأن {1} غير موجود: {2}، ثم أعد تشغيل QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>معطّل: {0} غير موجود</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>كيف يعمل FilterMate</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>بضع خطوات، لكل منها زر يفتح ما تتحدث عنه: لا حاجة إلى نموذج ذكاء اصطناعي</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>ما يفعله كل قسم، والأقسام كلوحات في QGIS، وموضع الأزرار</translation>
@@ -13155,6 +13586,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  انضم إلينا على Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;يسرد الشريط أقسام FilterMate، ويمكن أن يصبح القسم لوحة في QGIS، ولا يحتاج إعداده إلى نموذج ذكاء اصطناعي.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;إعداد FilterMate&lt;/b&gt; يطرح بضعة خيارات: الأقسام التي تستخدمها، وبياناتك، والمظهر، وموضع الأقسام وأزرارها. يعرض كل إعداد قبل التغيير وبعده، ولا يرسل أي شيء إلى أي مكان.&lt;/li&gt;&lt;li&gt;&lt;b&gt;شريط للأقسام&lt;/b&gt; في كل كومة من اللوحة: انقر على شريحة لفتح قسمها، واسحبها لوضع الأقسام بترتيب آخر.&lt;/li&gt;&lt;li&gt;&lt;b&gt;الأقسام كلوحات&lt;/b&gt;، عندما تطلب ذلك (افتراضيًا تبقى كلها في لوحة FilterMate): انقر بزر الفأرة الأيمن على شريحة AGENT أو FILTERING أو EXPORTING أو CONFIGURATION لفتح قسمها في لوحة QGIS خاصة به. انقر بزر الفأرة الأيمن على عنوان لوحة لتجميعها مع لوحة أخرى في تبويبات، أو لدمجها من جديد في FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;أزرار تحت كل قسم&lt;/b&gt;، وتعطيل FILTERING أو EXPORTING عندما لا تستخدمهما.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; يصفّي ويضبط الأنماط ويجلب البيانات انطلاقًا من جملة، بحساب FilterMate Cloud. &lt;b&gt;كيف يعمل FilterMate&lt;/b&gt;، في قائمته، يشرح كل قسم من جديد.&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>لا تظهر هذا مرة أخرى</translation>
@@ -13262,6 +13698,16 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">مثبَّت في ملف تعريف QGIS الخاص بك: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>العناصر ذات الهندسة غير الصالحة تُستبعد ممّا يصدّره FilterMate دون تنبيه: خيار « {option} » في Processing.</translation>
     </message>
 </context>
 <context>
@@ -14378,6 +14824,11 @@ Drop anyway?</source>
         <translation>اكتب للعثور على طبقة</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>أضف طبقة إلى المشروع للبدء</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>جميع الطبقات التي تستخدم الاختيار التلقائي</translation>
@@ -14563,16 +15014,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>اختيار مخصص</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>التصفية</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>التصدير</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17281,8 +17722,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>تُفتح مع</translation>
+        <source>Duo with</source>
+        <translation>ثنائي مع</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17313,6 +17754,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>استكشاف: لا يُفتح FILTERING تحت لوحة في هذا الشريط</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>فوق FILTERING: ألغِ تحديد طبقات عامل التصفية المكاني الخاص به</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>فوق FILTERING: لا يُفتح FILTERING تحت لوحة في هذا الشريط</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17348,6 +17799,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>فوق FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>مستدير</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>مسطّح</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>مربّع</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22204,6 +22670,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (المتوسط)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (العدد)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} لكل {}</translation>
     </message>
@@ -22282,6 +22753,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>انتظر انتهاء التصفية.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>لا يمكن فتح نافذة اللوحات هنا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>تعذّر وضع هذه اللوحة في لوحة المعلومات: تبقى في اللوحة المثبتة.</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22379,6 +22860,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>لوحة واحدة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>لوحة المعلومات: في صفحة نافذة اللوحات</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22599,6 +23085,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>تم العثور على {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ابحث عن إعداد</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ابحث عن إعداد باسمه أو مفتاحه أو قيمته (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22859,6 +23355,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>اسحبه إلى لوحة أخرى، أو إلى مكان فارغ في الخريطة لإنشاء لوحة خاصة به.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>اسحبه إلى لوحة أخرى.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>حقل آخر واحد</translation>
@@ -22977,6 +23478,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}، أعلى</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}، لوحة المعلومات</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24080,6 +24586,56 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>موضع الأقسام</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>موضع الأقسام وأزرارها (تصفية، تصدير...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>كلاسيكي</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>الافتراضي: لوحة واحدة، حيث يفتح النقر على علامة تبويب قسمين؛ والأزرار في شريط واحد تحتهما.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>هجين</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>اللوحة نفسها؛ لكل قسم أزراره الخاصة في هامشه، مثل EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>لوحات منفصلة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT في لوحة خاصة به، وFILTERING وEXPORTING وCONFIGURATION معًا في لوحة أخرى، بجانب الخريطة أو عائمة، لكل منها أزراره الخاصة؛ ويبقى EXPLORING في FilterMate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT في لوحة خاصة به، وFILTERING وEXPORTING وCONFIGURATION معًا في لوحة أخرى، بجانب الخريطة أو عائمة، لكل منها أزراره الخاصة؛ ويبقى EXPLORING في FilterMate. على شاشة صغيرة، يكون AGENT إحدى علامات تبويبها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>الإبقاء على تخطيطي</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>تخطيطك ليس أيًّا من هذه الثلاثة: يبقى كما هو.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>العناوين</translation>
@@ -24335,6 +24891,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>عرض التغييرات</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>هذا يكفي للبدء. وماذا بعد؟</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>إعدادات أخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>الألوان واللغة وأزرار EXPLORING والتصفية والتصدير.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>لا شيء لتغييره: FilterMate يعمل بهذه الطريقة بالفعل.</translation>
@@ -24368,6 +24939,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>يختفي قسم AGENT بعد إعادة تشغيل QGIS. لإعادته: {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>الإعدادات الشائعة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>يظهر AGENT أو يختفي عند إعادة تشغيل QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>مخصص</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +26012,11 @@ Folder: {6}</source>
         <translation>يقوم AGENT بالمهمة نفسها انطلاقًا من جملة، وبأكثر من ذلك (الأنماط والتسميات والبيانات المراد جلبها)، بنموذج تربطه أنت: مفتاح API الخاص بك أو Ollama على هذا الحاسوب. يمكن التراجع عن كل طلب.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>يقوم AGENT بالمهمة نفسها انطلاقًا من جملة، وبأكثر من ذلك (الأنماط والتسميات والبيانات المراد جلبها)، بحساب FilterMate Cloud. يمكن التراجع عن كل طلب.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>يسرد CONFIGURATION كل الإعدادات. يسأل إعداد FilterMate عن أهمها ببضعة خيارات، ويعرض كل إعداد قبل التغيير وبعده.</translation>
@@ -25454,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>ربط نموذج</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate في بضع خطوات: الزر أسفل كل خطوة يفتح ما تتحدث عنه. وAGENT، حيث تقرأ هذا، ينفذها أيضًا انطلاقًا من جملة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>اختر معالم في EXPLORING: يُبقي زر تصفية على الخريطة ما تلامسه في الطبقات المحددة في FILTERING فقط.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>اختر معالم في EXPLORING: يُبقي زر تصفية هذه المعالم وحدها على الخريطة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>باستخدام “+” أنشئ لوحات من القوائم وأشرطة التمرير والمخططات، أو خذ ثنائيًا جاهزًا: لوحتان، ما تختاره في إحداهما يصفّي الأخرى.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>تعرض نافذة اللوحات كل لوحاتك في صفحة واحدة مع خريطة؛ ويرسم تبويب العلاقات فيها أيها يصفّي أيها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>تبدأ CONFIGURATION باللغة والسمة والتخطيط والأقسام؛ ويسألك إعداد FilterMate عن الإعدادات الأخرى، بضعة خيارات في كل مرة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>فتح {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>عرض الثنائيات الجاهزة</translation>
     </message>
 </context>
 <context>
@@ -25839,6 +26470,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (تُحتسب من وحداتك)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>إرسال التسجيل الصوتي إلى FilterMate Cloud للتفريغ النصي</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>يستقبل FilterMate Cloud التسجيل ويُفرّغه نصيًا ويحتسبه من وحدات حسابك، كما يحتسب طلبات الوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>سجّل الدخول أولًا إلى FilterMate Cloud في إعدادات الوكيل.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>اختر ما إذا كنت تريد إرسال التسجيل الصوتي إلى FilterMate Cloud للتفريغ النصي.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>سجّل الدخول إلى FilterMate Cloud في إعدادات الوكيل لتفريغ إملائك الصوتي نصيًا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>لا يدعم FilterMate Cloud تفريغ الإملاء الصوتي نصيًا بعد. استخدم الإملاء الصوتي في نظامك أو Whisper على هذا الحاسوب (إعدادات الميكروفون).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>لا يستخدم وضع الإملاء الصوتي هذا نموذج تفريغ نصي.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

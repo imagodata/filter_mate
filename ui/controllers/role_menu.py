@@ -7,7 +7,7 @@ bottom » and of « Open with FILTERING » / « Place above FILTERING ». The ro
 is checked, and checked does nothing. A role that cannot be chosen is greyed, and its entry says why. « Explore » puts
 a panel that only reads above FILTERING, « Read » takes it away from FILTERING when that link alone made it explore
 (``roles.offers``); « Filter » is never written, it comes from the layers ticked in a spatial filter. Out of the dock
-(the panels window, a panel of QGIS), an entry that would write waits for the panel to come back to it.
+(the panels window, a panel of QGIS), an entry that would write waits for the panel to come back to it, and says so.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ except ImportError:
 
 from ...adapters.modules import store
 from ...core.modules import roles
+from ...infrastructure.wording import labelled
 
 
 def _tr(text: str) -> str:
@@ -43,6 +44,13 @@ def reasons() -> dict:
         roles.FILTERS: _tr("Read: it filters other layers"),
         roles.CHOOSES: _tr("Read: one of its widgets chooses features"),
     }
+
+
+def back_first(entry: str) -> str:
+    """« Explore: Bring back to the dock »: the text of the entry ``entry`` of a panel out of the dock (the panels
+    window, a panel of QGIS), which waits for it to come back: what to do first, in the words of the entry of the
+    same menu that does it. A tip alone was read by nobody (audit of 23/12/2026, B6)."""
+    return labelled(entry, QCoreApplication.translate("SectionPanels", "Bring back to the dock"))
 
 
 def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
@@ -81,7 +89,8 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
         if why:
             action.setToolTip(text)
         elif back:
-            action.setToolTip(QCoreApplication.translate("SectionPanels", "Bring back to the dock"))
+            action.setText(back_first(words[role]))
+            action.setToolTip(action.text())
         if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
             action.triggered.connect(lambda _checked=False, does=does: _choose(panels, module_id, does))
     return submenu

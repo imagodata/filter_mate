@@ -12,13 +12,15 @@ import re
 import time
 import unicodedata
 from contextlib import contextmanager
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QSettings, QSize, QStringListModel, Qt, QTimer,
+    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, Qt, QTimer,
     QUrl, pyqtSignal,
 )
-from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QTextCursor, QTextOption
+from qgis.PyQt.QtGui import (
+    QColor, QDesktopServices, QFont, QPainter, QPalette, QStandardItem, QStandardItemModel, QTextCursor, QTextOption,
+)
 try:
     from qgis.PyQt.QtGui import QActionGroup
 except ImportError:  # Qt5 keeps actions in QtWidgets
@@ -39,8 +41,9 @@ from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
 )
 from ...core.agent.example_places import Place, draw_places
+from ...infrastructure.wording import labelled
 from ...core.agent.mentions import mention_rows
-from ...core.agent.skill_commands import completion_prefix
+from ...core.agent.skill_commands import completion_prefix, matching
 from ...core.agent.tool_catalog import SETTINGS_TAB_ALIASES
 from ...core.agent.modes import ACT, ASK, PLAN  # noqa: F401 - ASK and PLAN: a legacy mode set_mode takes
 from ...core.agent.postures import ACT as POSTURE_ACT
@@ -51,19 +54,15 @@ from ...core.agent.memory import (
     ADD, EDIT, MAX_NOTES, MAX_SOURCE_NOTES, MAX_USER_NOTES, REMOVE, SCOPE_SOURCE, SCOPE_USER, Memory, Note,
     chosen as memory_chosen,
 )
-from ...core.agent.mcp_server import EXTERNAL_MARK, claude_code_command, claude_desktop_config, client_config, new_token, server_url
+from ...core.agent.mcp_shared import EXTERNAL_MARK
 from ...core.agent.open_data import (
     KIND_CKAN, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS, KIND_WFS, KIND_WMS,
     KIND_WMTS, KIND_XYZ,
 )
 from ...core.agent.project_notes import MAX_NOTE_CHARS
-from ...core.agent.providers import PRESETS
+from ...core.agent.providers import ALL_PRESETS, PRESETS
 from ...core.agent.providers.base import check_base_url, without_credentials, without_key
-from ...core.agent.providers.model_list import KEY_PAGES
-from ...core.agent.providers.ollama_chat import (
-    OLLAMA_DOWNLOAD_PAGE, RECOMMENDED_LOCAL_MODEL, PullError, canonical_model, installed_models, pull_body, pull_progress, pull_url,
-    tags_url,
-)
+from ...core.agent.served import CLOUD_ONLY
 from ...core.agent.sources import (
     KIND_MCP, KIND_STAC, MAX_CUSTOM, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, ORIGIN_USER, SOURCE_GROUPS, all_sources,
     custom_from_json, source_group,
@@ -395,6 +394,8 @@ class AgentInput(QPlainTextEdit):
     push_pressed = pyqtSignal()
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
+    WIDEST_SKILLS = 480  # the list of the skills, in pixels, in a panel narrower than that
+    MOST_LAYERS, MOST_SKILLS = 7, 12  # rows shown at once: 7 is the default of Qt; the skills come with their headings
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -405,21 +406,26 @@ class AgentInput(QPlainTextEdit):
         # (id, name, qualifier) of the layers, for "@" rows that tell homonyms apart; the panel sets it.
         self.layer_rows: Callable[[], Sequence[tuple]] = lambda: ()
         self.skill_rows: Callable[[], Sequence[tuple]] = lambda: ()
+        self.skill_family: Callable[[str], str] = lambda name: ""  # the heading a skill is listed under after a lone "/"
+        self.skill_titled: Callable[[Any], bool] = lambda chosen: True  # whether its line says what it is (``matching``)
         # (name, what it does, the editable request it writes): the commands of the panel, offered with the skills. The
         # Designer workspace had four buttons for them (5.1.4).
         self.commands: Sequence[tuple] = ()
         self._completion_kind = ''
+        self._hint = ""  # what the empty line says (placeholderText): drawn by paintEvent, not by Qt
+        self.hint_color: Optional[QColor] = None  # the muted text of the theme, set by the panel; else the palette's
         self.setTabChangesFocus(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.document().setDocumentMargin(2)
-        self._names_model = QStringListModel(self)
+        self._names_model = QStandardItemModel(self)
         self.completer = QCompleter(self._names_model, self)
         self.completer.setWidget(self)
         self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self.completer.popup().installEventFilter(self)  # after that of the completer: this one is asked first
         self._mention_rows: list = []  # (label shown, text written) of the "@" popup, in its order
         self.completer.activated[QModelIndex].connect(self._insert_row)
         self.textChanged.connect(self._fit)
@@ -444,6 +450,44 @@ class AgentInput(QPlainTextEdit):
         if not self._history or self._history[-1] != text:
             self._history.append(text)
         self._position = len(self._history)
+
+    # --- the hint of the empty line ----------------------------------------------
+    # Drawn here, not by Qt. Qt 5.15 (QGIS 3) decides whether the placeholder of a QPlainTextEdit shows only when its
+    # text changes: a hint set on a line that had already "changed" while it had none was never drawn, and the line
+    # of the agent stayed blank and mute under QGIS 3.44 (2026-12-23; Qt 6 draws it). Qt is left without a
+    # placeholder, so it is never drawn twice.
+
+    def placeholderText(self) -> str:  # noqa: N802 - Qt name
+        return self._hint
+
+    def setPlaceholderText(self, text: str) -> None:  # noqa: N802 - Qt name
+        text = text or ""
+        if text != self._hint:
+            self._hint = text
+            self.viewport().update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        super().paintEvent(event)
+        if not self._hint or not self.document().isEmpty():
+            return
+        block = self.firstVisibleBlock()
+        if block.isValid() and block.layout() is not None and block.layout().preeditAreaText():
+            return  # an input method is composing: its text is in the line, not yet in the document
+        viewport = self.viewport()
+        margin = int(self.document().documentMargin())
+        room = viewport.rect().adjusted(margin, margin, -margin, 0)
+        painter = QPainter(viewport)
+        try:
+            painter.setPen(self.hint_color if self.hint_color is not None
+                           else self.palette().color(QPalette.ColorRole.PlaceholderText))
+            # One line, cut with "…": the line is as tall as its text, a hint that wrapped would lose its end.
+            where = QTextOption(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            where.setWrapMode(QTextOption.WrapMode.NoWrap)
+            where.setTextDirection(self.layoutDirection())  # at the right in Arabic, where the text is typed
+            painter.drawText(QRectF(room), self.fontMetrics().elidedText(
+                self._hint, Qt.TextElideMode.ElideRight, room.width()), where)
+        finally:
+            painter.end()
 
     # --- height ------------------------------------------------------------------
 
@@ -483,8 +527,8 @@ class AgentInput(QPlainTextEdit):
         if popup.isVisible() and self._completion_kind == 'skill':
             if key in (Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Tab):
                 index = popup.currentIndex()
-                if not index.isValid():
-                    index = self.completer.completionModel().index(0, 0)
+                if not index.isValid() or not index.flags() & Qt.ItemFlag.ItemIsEnabled:
+                    index = self._first_choice()
                 self._insert_row(index)
                 popup.hide()
                 event.accept()
@@ -556,11 +600,13 @@ class AgentInput(QPlainTextEdit):
         if not rows:
             self.completer.popup().hide()
             return
+        if skill is not None and typed:
+            rows = matching(typed, rows, self.skill_titled)  # by the names, then by the words of the titles: the completer filters nothing
         self._mention_rows = rows
         self._completion_kind = 'skill' if skill is not None else 'layer'
-        self._names_model.setStringList([label for label, _insert in rows])
-        self.completer.setFilterMode(Qt.MatchFlag.MatchStartsWith if skill is not None else Qt.MatchFlag.MatchContains)
-        self.completer.setCompletionPrefix('/' + typed if skill is not None else typed)
+        self._fill_names(rows, self.skill_family if skill is not None and not typed else None)
+        self.completer.setMaxVisibleItems(self.MOST_SKILLS if skill is not None else self.MOST_LAYERS)
+        self.completer.setCompletionPrefix(typed if skill is None else "")
         if self.completer.completionCount() == 0:
             self.completer.popup().hide()
             return
@@ -568,10 +614,64 @@ class AgentInput(QPlainTextEdit):
         rect.setWidth(max(160, self.completer.popup().sizeHintForColumn(0)
                           + self.completer.popup().verticalScrollBar().sizeHint().width()))
         if skill is not None:
-            rect.setWidth(min(rect.width(), max(160, self.viewport().width())))
+            # Wider than a narrow panel, over the map: its titles were cut after two words
+            rect.setWidth(min(rect.width(), max(self.WIDEST_SKILLS, self.viewport().width())))
         self.completer.complete(rect)
         if skill is not None:
-            self.completer.popup().setCurrentIndex(self.completer.completionModel().index(0, 0))
+            self.completer.popup().setCurrentIndex(self._first_choice())
+
+    def _fill_names(self, rows: Sequence[tuple], heading: Optional[Callable[[str], str]] = None) -> None:
+        """The labels of ``rows``, under the headings ``heading`` gives the skills (a row no one can choose)."""
+        self._names_model.clear()
+        last = ""
+        for label, chosen in rows:
+            family = heading(chosen) if heading is not None and isinstance(chosen, str) else ""
+            if family and family != last:
+                title = QStandardItem(family)
+                font = QFont(self.completer.popup().font())
+                font.setBold(True)
+                title.setFont(font)
+                title.setFlags(Qt.ItemFlag.NoItemFlags)
+                self._names_model.appendRow(title)
+                last = family
+            item = QStandardItem(label)
+            item.setEditable(False)
+            item.setToolTip(plain_tooltip(label))
+            self._names_model.appendRow(item)
+
+    def _first_choice(self) -> QModelIndex:
+        """The first row of the list that can be chosen, a heading being none."""
+        model = self.completer.completionModel()
+        found = (model.index(row, 0) for row in range(model.rowCount()))
+        return next((index for index in found if index.flags() & Qt.ItemFlag.ItemIsEnabled), QModelIndex())
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt name
+        """The keys that move in the list of the skills go from one that can be chosen to another: the completer
+        stops on nothing past the last one, then on the heading at the top, and Qt 6 turns no page past a heading."""
+        if (event.type() == QEvent.Type.KeyPress and self._completion_kind == 'skill'
+                and watched is self.completer.popup() and self._move_choice(event.key())):
+            return True
+        return super().eventFilter(watched, event)
+
+    def _move_choice(self, key: int) -> bool:
+        """The list moved by ``key``: round from one end to the other by a row, up to the ends by a page. False: a key
+        that moves nothing here."""
+        steps = {Qt.Key.Key_Up: -1, Qt.Key.Key_Down: 1, Qt.Key.Key_PageUp: 1 - self.MOST_SKILLS,
+                 Qt.Key.Key_PageDown: self.MOST_SKILLS - 1}
+        if key not in steps:
+            return False
+        popup, model, step = self.completer.popup(), self.completer.completionModel(), steps[key]
+        rows = [row for row in range(model.rowCount()) if model.index(row, 0).flags() & Qt.ItemFlag.ItemIsEnabled]
+        if not rows:
+            return False
+        current = popup.currentIndex().row() if popup.currentIndex().isValid() else -1
+        at = rows.index(current) if current in rows else (-1 if step > 0 else len(rows))
+        at = (at + step) % len(rows) if abs(step) == 1 else max(0, min(len(rows) - 1, at + step))
+        popup.setCurrentIndex(model.index(rows[at], 0))
+        if rows[at] and rows[at] - 1 not in rows:
+            popup.scrollTo(model.index(rows[at] - 1, 0))  # its heading with it
+            popup.scrollTo(model.index(rows[at], 0))
+        return True
 
     def _insert_row(self, index: QModelIndex) -> None:
         """The "@..." typed becomes the row chosen: a name, or the id of one layer among homonyms."""
@@ -1941,6 +2041,8 @@ class AgentPanel(QFrame):
         palette = self._tokens()
         muted = palette["fm_text_muted"]
         self.destination.setStyleSheet(f"color: {muted};")
+        self.input.hint_color = QColor(muted)  # the hint of the empty line, drawn by AgentInput
+        self.input.viewport().update()
         stopping = self._working and not self.input.text().strip()
         send_color = palette["fm_danger"] if stopping else palette["fm_accent"]
         mic_color = {'recording': palette['fm_danger'], 'transcribing': palette['fm_accent']}.get(
@@ -1958,6 +2060,9 @@ class AgentPanel(QFrame):
             f"QPlainTextEdit#lineEdit_agent_input {{ border: 1px solid {palette['fm_field_border']}; border-radius: 6px;"
             f" padding: 2px 6px; background: {palette['fm_field']}; color: {palette['fm_text']}; }}"
             f"QPlainTextEdit#lineEdit_agent_input:focus {{ border-color: {palette['fm_accent']}; }}"
+            # Without an account the line takes nothing: it looks so, and its hint says what to do.
+            f"QPlainTextEdit#lineEdit_agent_input:disabled {{ background: {palette['fm_header']};"
+            f" border-color: {palette['fm_group_border']}; color: {palette['fm_text_disabled']}; }}"
             f"QFrame#frame_agent_queued {{ background: {palette['fm_group']}; border: 1px dashed"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QLabel#label_agent_queued {{ font-size: 12px; color: {muted}; background: transparent; border: none; }}"
@@ -2340,7 +2445,7 @@ class AgentPanel(QFrame):
         self.welcome_icon.setVisible(not ready)
         self.try_button.setVisible(not ready)
         self.cloud_note.setVisible(not ready)
-        self.configure_button.setVisible(not ready)
+        self.configure_button.setVisible(not ready and not CLOUD_ONLY)  # the Cloud copy has no other way
         self.setup_button.setVisible(not ready)
         self._say_cloud()
         self._say_by_hand()
@@ -2577,7 +2682,7 @@ class AgentPanel(QFrame):
             action.setChecked(each == self._posture)
         label = self._mode_actions[self._posture][1]
         self.mode_button.setText(f"{label} \u25be")  # the word of the mode, and the arrow of a menu
-        self.mode_button.setAccessibleName(f"{_tr('What the agent may do')}: {label}")
+        self.mode_button.setAccessibleName(labelled(_tr('What the agent may do'), label))
         self.mode_button.setToolTip(label + '\n' + _tr(
             "What the agent may do: Answer reads and changes nothing. Propose shows each change before applying it. "
             "Act changes the project and brings in the data of the sources you enabled; it asks before files written, "
@@ -2594,7 +2699,12 @@ class AgentPanel(QFrame):
         if not hasattr(self, "input"):
             return
         if not self._ready:
-            self.input.setPlaceholderText(_tr("Connect a provider to start"))
+            # The welcome above says the same: the agent comes with a FilterMate Cloud account (2026-12-23: the line
+            # read "Connect a provider to start"). The line is disabled; its tooltip and screen readers say why.
+            hint = _tr("Connect to FilterMate Cloud to start")
+            self.input.setPlaceholderText(hint)
+            self.input.setToolTip(hint)
+            self.input.setAccessibleDescription(hint)
             return
         # Propose asks as Act does, and says its name: nothing is planned first since the postures
         # (2026-11-29: the line still read "Describe what to plan…").
@@ -2863,8 +2973,11 @@ class AgentPanel(QFrame):
         processing = (_tr("Processing catalogue"), "", self.processing_catalogue_requested.emit)
         library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
-            return [(_tr("Connect a provider"), _tr("It needs an AI provider: your own API key, or a local model with "
-                                                    "Ollama. Nothing is sent before you agree."),
+            # The Cloud copy has no key of the user nor Ollama to offer.
+            return [(_tr("Connect a provider"),
+                     QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.') if CLOUD_ONLY
+                     else _tr("It needs an AI provider: your own API key, or a local model with "
+                              "Ollama. Nothing is sent before you agree."),
                      self.settings_requested.emit),
                     (_tr("Set up FilterMate, no model needed"), "", self.setup_requested.emit),
                     (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]
@@ -3220,6 +3333,16 @@ class AgentPanel(QFrame):
         self.thread.clear_steps()
 
 
+def _key_page(preset: str) -> Optional[str]:
+    """Where the user makes a key for ``preset``; None for none (FilterMate Cloud, Ollama), and in the plugin of
+    FilterMate Cloud, which has no other provider (model_list.py stays in the repository)."""
+    try:
+        from ...core.agent.providers.model_list import KEY_PAGES
+    except ImportError:
+        return None
+    return KEY_PAGES.get(preset)
+
+
 class AgentSettingsDialog(QDialog):
     """Provider, model, key and what may leave this machine."""
 
@@ -3510,7 +3633,7 @@ class AgentSettingsDialog(QDialog):
         self._tab_pages["integrations"] = self._build_applications(values)
         self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
         self.tabs.currentChanged.connect(self._settings_tab_changed)
-        if mcp_error:
+        if mcp_error and self.mcp_enabled is not None:
             self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
@@ -3706,7 +3829,7 @@ class AgentSettingsDialog(QDialog):
                     continue  # code is confirmed at every run
                 box.addItem(label, value)
             box.setCurrentIndex(max(box.findData(rules.get(name, "")), 0))
-            box.setAccessibleName(f"{title}: {_tr('Rule')}")
+            box.setAccessibleName(labelled(title, _tr('Rule')))
             self.tool_rules.setItemWidget(item, 2, box)
             self._rule_boxes[name] = box
         self.tool_rules.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -4002,9 +4125,33 @@ class AgentSettingsDialog(QDialog):
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
 
     def _build_applications(self, values) -> QWidget:
-        """The MCP server of the plugin: off by default, and only ever reachable from this computer."""
+        """The MCP server of the plugin (off by default, and only ever reachable from this computer), then the
+        microphone. The plugin of FilterMate Cloud has no MCP server of its own: the microphone alone."""
         self._mcp_token = self._mcp_token_start = values.mcp_token
         page = QWidget(self)
+        layout = QVBoxLayout(page)
+        self.mcp_enabled = None
+        if not CLOUD_ONLY:
+            self._build_mcp(page, layout, values)
+        mic_title = QLabel(_tr("MICROPHONE"), page)
+        mic_title.setObjectName("label_agent_settings_heading")
+        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
+                          page)
+        mic_note.setObjectName("label_agent_settings_sub")
+        mic_note.setWordWrap(True)
+        self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
+        self.microphone_button.setObjectName("pushButton_agent_microphone_setup")
+        self.microphone_button.setEnabled(self._microphone_setup is not None)
+        self.microphone_button.clicked.connect(lambda: self._microphone_setup() if self._microphone_setup else None)
+        layout.addWidget(mic_title)
+        layout.addWidget(mic_note)
+        layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        return page
+
+    def _build_mcp(self, page, layout, values) -> None:
+        """The MCP server of the plugin, above the microphone (core/agent/mcp_server.py, in the repository only)."""
+        from ...core.agent.mcp_server import claude_code_command, claude_desktop_config, client_config
         hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
                           "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
                           "filters can be undone here. That application sends what it reads to its own AI provider."), page)
@@ -4047,20 +4194,9 @@ class AgentSettingsDialog(QDialog):
         row.addWidget(self.copy_command_button)
         row.addWidget(self.new_token_button)
         row.addStretch(1)
-        mic_title = QLabel(_tr("MICROPHONE"), page)
-        mic_title.setObjectName("label_agent_settings_heading")
-        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
-                          page)
-        mic_note.setObjectName("label_agent_settings_sub")
-        mic_note.setWordWrap(True)
-        self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
-        self.microphone_button.setObjectName("pushButton_agent_microphone_setup")
-        self.microphone_button.setEnabled(self._microphone_setup is not None)
-        self.microphone_button.clicked.connect(lambda: self._microphone_setup() if self._microphone_setup else None)
         line = QFrame(page)
         line.setObjectName("frame_agent_settings_line")
         line.setFixedHeight(1)
-        layout = QVBoxLayout(page)
         layout.addWidget(hint)
         layout.addWidget(self.mcp_enabled)
         layout.addLayout(form)
@@ -4068,15 +4204,11 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(self.mcp_result)
         layout.addSpacing(10)
         layout.addWidget(line)
-        layout.addWidget(mic_title)
-        layout.addWidget(mic_note)
-        layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
-        layout.addStretch(1)
         self._refresh_mcp_address()
         self._on_mcp_toggled(values.mcp_enabled)
-        return page
 
     def _refresh_mcp_address(self, _value: int = 0) -> None:
+        from ...core.agent.mcp_server import server_url
         self.mcp_address.setText(server_url(self.mcp_port.value()))
 
     def _confirm_mcp(self, on: bool) -> None:
@@ -4090,6 +4222,7 @@ class AgentSettingsDialog(QDialog):
             self._mcp_token = self._mcp_token_start  # the token the click made is not kept
 
     def _on_mcp_toggled(self, on: bool) -> None:
+        from ...core.agent.mcp_server import new_token
         if on and not self._mcp_token:
             self._mcp_token = new_token()
         for widget in (self.mcp_port, self.copy_config_button, self.copy_desktop_button, self.copy_command_button,
@@ -4097,6 +4230,7 @@ class AgentSettingsDialog(QDialog):
             widget.setEnabled(on)
 
     def _on_new_mcp_token(self) -> None:
+        from ...core.agent.mcp_server import new_token
         self._mcp_token = new_token()
         self.mcp_result.setText(_tr("New token: it applies once these settings are saved."))
 
@@ -4106,6 +4240,13 @@ class AgentSettingsDialog(QDialog):
 
     def chosen_mcp_token(self) -> str:
         return self._mcp_token
+
+    def chosen_mcp(self, values) -> Tuple[bool, int, str]:
+        """The MCP server as set here (on, its port, its token); as ``values`` holds it in the plugin of FilterMate
+        Cloud, which shows no such setting."""
+        if self.mcp_enabled is None:
+            return values.mcp_enabled, values.mcp_port, values.mcp_token
+        return self.mcp_enabled.isChecked(), self.mcp_port.value(), self._mcp_token
 
     def chosen_designer(self) -> bool:
         return self.designer_workspace.isChecked()
@@ -4491,7 +4632,7 @@ class AgentSettingsDialog(QDialog):
         self.key_label.setVisible(not no_key)
         self.key.setVisible(not no_key)
         self.key_note.setVisible(not no_key)
-        link = KEY_PAGES.get(name)
+        link = _key_page(name)
         self.key_link.setVisible(link is not None)
         if link is not None:
             # The text is translated, so it is escaped; the address is ours (KEY_PAGES).
@@ -4523,7 +4664,8 @@ class AgentSettingsDialog(QDialog):
             return
         from qgis.core import QgsNetworkAccessManager
         from qgis.PyQt.QtNetwork import QNetworkRequest
-        url = tags_url(self.base_url.text().strip() or PRESETS["ollama"][1])
+        from ...core.agent.providers.ollama_chat import tags_url
+        url = tags_url(self._ollama_address())
         try:
             check_base_url(url, None)  # http(s) only: a file:// address typed here was read as it was
         except ValueError:
@@ -4546,7 +4688,7 @@ class AgentSettingsDialog(QDialog):
 
     def _ollama_address(self) -> str:
         """The address of Ollama as typed in the dialog (its default when empty), not the URL of one of its routes."""
-        return self.base_url.text().strip().rstrip("/") or PRESETS["ollama"][1]
+        return self.base_url.text().strip().rstrip("/") or ALL_PRESETS["ollama"][1]
 
     def _show_provider_result(self, text: str) -> None:
         self.provider_result.setText(text)
@@ -4629,6 +4771,7 @@ class AgentSettingsDialog(QDialog):
         names, every_name, answers = [], [], False
         try:
             import json
+            from ...core.agent.providers.ollama_chat import installed_models
             payload = json.loads(bytes(reply.read(OLLAMA_TAGS_MAX_BYTES) or b"").decode("utf-8", "replace") or "{}")
             names = installed_models(payload)
             every_name = installed_models(payload, limit=None)  # the list shown is cut; "is it installed?" is not
@@ -4643,6 +4786,7 @@ class AgentSettingsDialog(QDialog):
         if not names:
             self._forget_listed_models()
             if answers:  # Ollama is there and has no chat model: the one that fits a small GPU is proposed
+                from ...core.agent.providers.ollama_chat import RECOMMENDED_LOCAL_MODEL
                 self.model.setToolTip(_tr("Ollama has no chat model yet: download one."))
                 if not self.model.currentText().strip():
                     self.model.setEditText(RECOMMENDED_LOCAL_MODEL)
@@ -4658,6 +4802,7 @@ class AgentSettingsDialog(QDialog):
 
     def _set_ollama_state(self, answers: bool, names, address: str) -> None:
         """What the last list said: Ollama answers or not, and which models it has. The note shows the address."""
+        from ...core.agent.providers.ollama_chat import OLLAMA_DOWNLOAD_PAGE
         self._ollama_up, self._ollama_installed = bool(answers), tuple(names)
         text = html.escape(_tr("Ollama does not answer at {}: install it, start it, then Refresh.").format(
             without_credentials(address)))
@@ -4670,9 +4815,11 @@ class AgentSettingsDialog(QDialog):
         ollama = self.preset.currentData() == "ollama"
         pulling = self._pull_reply is not None
         wanted = self.model.currentText().strip()
-        installed = {canonical_model(name) for name in self._ollama_installed}  # "llama3" is "llama3:latest"
-        offer = (ollama and self._ollama_up is True and bool(wanted) and canonical_model(wanted) not in installed
-                 and not pulling)
+        offer = False
+        if ollama and self._ollama_up is True and wanted and not pulling:
+            from ...core.agent.providers.ollama_chat import canonical_model
+            installed = {canonical_model(name) for name in self._ollama_installed}  # "llama3" is "llama3:latest"
+            offer = canonical_model(wanted) not in installed
         self.ollama_install_row.setVisible(ollama and self._ollama_up is False and not pulling)
         self.ollama_download_button.setVisible(offer)
         self.ollama_progress.setVisible(ollama and pulling)
@@ -4683,11 +4830,12 @@ class AgentSettingsDialog(QDialog):
 
     def _on_download_model(self) -> None:
         """Download: ask first (several GB), then post to the Ollama of this dialog and follow the lines it streams."""
+        from ...core.agent.providers.ollama_chat import pull_body, pull_url
         model = self.model.currentText().strip()
         if (self._pull_reply is not None or self._testing or self._closing or self.preset.currentData() != "ollama"
                 or not model):
             return  # a Test spins the event loop: a click let through must not start a download beside it
-        url = pull_url(self.base_url.text().strip() or PRESETS["ollama"][1])
+        url = pull_url(self._ollama_address())
         try:
             check_base_url(url, None)  # the same address as the list, http(s) only
         except ValueError:
@@ -4752,6 +4900,7 @@ class AgentSettingsDialog(QDialog):
         if last and rest.strip():
             lines.append(rest)
             self._pull_buffer = bytearray()
+        from ...core.agent.providers.ollama_chat import PullError, pull_progress
         for line in lines:
             if self._pull_end is not None:
                 return

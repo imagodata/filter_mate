@@ -59,6 +59,27 @@ def test_the_first_time_a_column_per_panel_in_the_middle_of_the_screen_of_qgis()
     assert rules.placed(None, [LEFT], 0, columns=1)[2] == rules.MIN_WIDTH
 
 
+def test_the_first_time_on_its_page_seven_tenths_of_the_screen_of_qgis():
+    # Chosen by Simon on 23/12/2026: the window opened 480 px wide, one column of tiles, the words of its banner cut
+    x, y, width, height = rules.placed(None, [LEFT, RIGHT], 0, columns=1, grid=True)
+    assert width == int(1920 * rules.GRID_SHARE) and height == int(1040 * rules.HEIGHT_SHARE)
+    assert (x, y) == ((1920 - width) // 2, (1040 - height) // 2)
+    assert rules.placed(None, [LEFT, RIGHT], 1, grid=True)[2] == int(2560 * rules.GRID_SHARE)  # that of QGIS
+    assert rules.placed(None, [LEFT], 0, columns=4, grid=True)[2] == width  # whatever it holds: its page, not columns
+
+
+def test_on_its_page_never_narrower_than_its_twelve_columns_while_the_screen_has_them():
+    from core.modules import window_grid
+    assert rules.GRID_LEAST >= window_grid.WIDE_FROM
+    assert rules.placed(None, [(0, 0, 1366, 728)], 0, grid=True)[2] == rules.GRID_LEAST  # 70 % would be 956
+    assert rules.placed(None, [(0, 0, 1024, 728)], 0, grid=True)[:3:2] == (0, 1024)  # a small screen: all of it
+    assert rules.placed(None, [], 0, grid=True)[2:] == (rules.GRID_LEAST, 600)  # no screen told
+
+
+def test_a_place_kept_is_kept_on_its_page_too():
+    assert rules.placed((100, 100, 480, 600), [LEFT], 0, grid=True) == (100, 100, 480, 600)
+
+
 def test_no_screen_known_keeps_what_it_was_given():
     assert rules.placed((10, 20, 600, 400), [], 0) == (10, 20, 600, 400)
     assert rules.placed(None, [], 0, columns=2)[2:] == (max(rules.MIN_WIDTH, 2 * rules.COLUMN_WIDTH), 600)

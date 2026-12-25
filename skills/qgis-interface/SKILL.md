@@ -8,7 +8,6 @@ metadata:
   audience: chat
   tools: qgis_capabilities, control_qgis, list_layers, describe_layer, map_context, find_algorithms, describe_algorithm, run_algorithm
   requires: qgis_capabilities, control_qgis
-  risk: change
   trust: builtin
 ---
 

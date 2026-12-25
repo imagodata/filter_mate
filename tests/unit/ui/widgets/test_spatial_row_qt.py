@@ -1240,6 +1240,28 @@ def test_a_layer_ticked_is_a_target_at_once_and_one_unticked_no_more(world):
     assert control.is_valid() and control.error.isHidden()
 
 
+def test_settled_a_row_writes_what_its_timers_hold_and_leaves_an_open_list(world):
+    """What a turn of the agent asks before it photographs the panels (``ModulesController.settle_choices``)."""
+    world.layers["Lakes"] = FakeLayer("Lakes", "Lakes")
+    control = world.build(make_row(targets=[]))
+    control.show()
+    sent = collected(control)
+    assert not control.settle() and sent == []
+    tick(control, "Lakes")
+    assert control.settle() is True and sent[-1]["targets"] == targets("Lakes") and len(sent) == 1
+    control.targets.showPopup()
+    settle()
+    tick(control, "Roads")
+    assert not control.settle() and len(sent) == 1, "the list is still open: nothing chosen yet"
+    control.targets.hidePopup()
+    settle()
+    assert len(sent) == 2
+    custom = world.build(make_row("custom_selection"))
+    sent = collected(custom)
+    custom.control.type('"id" IN (2)')
+    assert custom.settle() is True and sent[-1]["expression"] == '"id" IN (2)' and not custom.settle()
+
+
 def test_the_layers_ticked_in_the_open_list_are_written_when_it_closes(world):
     """Review of 20/12/2026: each tick written at once, a panel that filters by itself ran a pass per layer, and
     drew its row again, closing the list under the hand."""

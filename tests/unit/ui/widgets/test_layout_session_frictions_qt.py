@@ -128,6 +128,26 @@ def test_a_retry_that_works_gives_the_bar_its_name_back(layout_editor, monkeypat
     assert editor.mode_label.text() == "EDIT LAYOUT · FILTERING"
 
 
+def test_the_name_of_the_session_never_runs_under_its_buttons(layout_editor):
+    """« MODIFIER LA DISPOSITION » took three lines and touched « ⋯ » at 394 px (audit of 23/12/2026, B7): in a bar
+    too narrow for its longest word, a pencil stands for it and the tooltip says it whole."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("filtering")
+    whole = "EDIT LAYOUT · FILTERING"
+    row = editor.toolbar.layout()
+    buttons = sum(row.itemAt(index).widget().sizeHint().width() + row.spacing() for index in range(row.count())
+                  if row.itemAt(index).widget() is not editor.mode_label and not row.itemAt(index).widget().isHidden())
+    margins = row.contentsMargins().left() + row.contentsMargins().right()
+    longest = editor.mode_label.fontMetrics().horizontalAdvance("LAYOUT")
+    editor._say_mode(buttons + margins + longest + 400)
+    assert editor.mode_label.text() == whole
+    editor._say_mode(buttons + margins + longest - 4)  # no room for « LAYOUT »
+    assert editor.mode_label.text() == importlib.import_module(PKG + ".ui.controllers.layout_editor").MODE_MARK
+    assert editor.mode_label.toolTip() == whole and editor.mode_label.accessibleName() == whole
+    editor._say_mode(buttons + margins + longest + 400)  # wider again: its name is back
+    assert editor.mode_label.text() == whole
+
+
 def test_the_busy_check_does_not_read_the_project_every_time(layout_editor, monkeypatch):
     """M8: Discard read the project entry every 500 ms to know whether it could be written."""
     editor, ctrl, state, project, dock, entries = layout_editor

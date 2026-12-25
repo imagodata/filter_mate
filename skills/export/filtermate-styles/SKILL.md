@@ -1,6 +1,6 @@
 ---
 name: filtermate-styles
-description: "Design a modern style through the MCP server of the FilterMate QGIS plugin: finished styles: palettes, looks, icons. Use when the user asks for it in QGIS with FilterMate."
+description: "Compose a finished style: palette, look, icons through the MCP server of the FilterMate QGIS plugin: finished styles from a palette, icons. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/styles/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
@@ -8,6 +8,9 @@ description: "Design a modern style through the MCP server of the FilterMate QGI
 Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab Integrations: turn it on and copy the configuration for this application. Its tools carry the names below.
 
 # Design a modern style
+
+This skill does not set labels alone, the CRS, the themes nor the tree of layers (see cartography), nor a page to print
+(see layouts).
 
 design_style composes a finished style: the colours of a palette chosen by the job they do and checked for the
 readers who see colours differently, one symbol or categories or classes, a look made for the geometry, SVG icons in

@@ -29,6 +29,53 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def note_extensions(view) -> None:
+    """Write, on the row of each extension left on that waits for a dependency, why it is off: a few words in the
+    value column, the whole sentence (what to install) as the tooltip of the row.
+
+    The start of QGIS says nothing of it any more (2026-12-23: two sticky notices of the message bar met every new
+    user, about extensions nobody had asked for). The note is of the tree only: the file never holds it, a section
+    is serialized from its children."""
+    from qgis.PyQt.QtCore import Qt
+    from qgis.PyQt.QtWidgets import QTreeView
+
+    model = QTreeView.model(view)  # the view keeps an attribute ``model`` that hides the method
+    if model is None or not hasattr(model, "invisibleRootItem"):
+        return
+    try:
+        from ...extensions import get_extension_registry
+        waiting = get_extension_registry().waiting()
+    except Exception as error:  # noqa: BLE001 - the tree without its notes
+        logger.debug(f"Extensions: what waits could not be read: {error}")
+        return
+    if not waiting:
+        return
+
+    def json_key(item):
+        original = item.data(Qt.ItemDataRole.UserRole)  # a section shown under its _display_name keeps its key here
+        return original if isinstance(original, str) and original else str(item.data(Qt.ItemDataRole.DisplayRole) or "")
+
+    root = model.invisibleRootItem()
+    section = next((root.child(row, 0) for row in range(root.rowCount())
+                    if root.child(row, 0) is not None and json_key(root.child(row, 0)) == "EXTENSIONS"), None)
+    if section is None:
+        return
+    blocked = model.blockSignals(True)  # a note is no edit: nothing to save, no handler of the tree to run
+    try:
+        for row in range(section.rowCount()):
+            key_item, value_item = section.child(row, 0), section.child(row, 1)
+            note = waiting.get(json_key(key_item)) if key_item is not None else None
+            if note is None or value_item is None:
+                continue
+            short, sentence = note
+            value_item.setData(short, Qt.ItemDataRole.DisplayRole)
+            value_item.setData(sentence, Qt.ItemDataRole.ToolTipRole)
+            key_item.setData(sentence, Qt.ItemDataRole.ToolTipRole)
+    finally:
+        model.blockSignals(blocked)
+    view.viewport().update()
+
+
 class ConfigModelManager:
     """
     Manages the configuration model, view, and persistence for FilterMate.
@@ -61,6 +108,16 @@ class ConfigModelManager:
         # Live-apply language change immediately (don't wait for OK)
         if input_data is not None:
             self._try_live_language_change(input_data)
+        self._sync_common()
+
+    def _sync_common(self):
+        """« Common settings » says what the configuration holds now, once this change is over."""
+        card = getattr(self.dockwidget, 'config_common', None)
+        if card is not None:
+            try:
+                card.schedule()
+            except RuntimeError:  # the dock is going away
+                pass
 
     def _try_live_language_change(self, item):
         """Apply language change live: reload translator, retranslate, save.
@@ -69,10 +126,10 @@ class ConfigModelManager:
         leaking into JSON. Defers the save to next event loop tick so it doesn't
         interfere with the delegate's setModelData still in progress.
         No tree rebuild — the tree already shows the correct value from setModelData.
-        """
-        if self._language_change_pending:
-            return
 
+        An editor of the tree sets the text of the value, then the value: two itemChanged, the first one still with
+        the language there was. That one asks for nothing, and of several choices before the next tick the last wins.
+        """
         from qgis.PyQt.QtCore import Qt
         try:
             # Use the item's own model (not config_view.model which may be a proxy)
@@ -99,27 +156,34 @@ class ConfigModelManager:
             if not new_locale:
                 return
 
-            # Ignore if this matches the currently active translator locale
-            # (spurious itemChanged when editor opens / setEditorData runs)
-            from qgis.utils import plugins
-            from ...core.domain.plugin_package import PLUGIN_PACKAGE
-            plugin = plugins.get(PLUGIN_PACKAGE)
-            active_locale = getattr(plugin, '_current_locale', None) if plugin else None
-            if new_locale == active_locale:
+            # Against the language of the configuration, not the one shown: « auto » may show French, and French
+            # chosen then is a choice to keep. Also what the editor of the row writes when it opens: nothing new.
+            chosen = self._chosen_language()
+            if self._language_change_pending:
+                self._pending_locale = new_locale if new_locale != chosen else None  # back to it: nothing to do
                 return
-
-            self._language_change_pending = True
-            self._pending_locale = new_locale
-            logger.info(f"Live language change: {active_locale} -> {new_locale}")
-
-            # Defer everything to next event loop tick
-            # (setModelData is still in progress — retranslateUi during it can cause issues)
-            from qgis.PyQt.QtCore import QTimer
-            QTimer.singleShot(0, self._deferred_language_apply)
+            if new_locale == chosen:
+                return
+            logger.info(f"Live language change: {chosen} -> {new_locale}")
+            self._ask_language(new_locale)
 
         except Exception as e:
             self._language_change_pending = False
             logger.warning(f"_try_live_language_change failed: {e}")
+
+    def _ask_language(self, locale):
+        """Show ``locale`` and save it, once the event under way is over: the editor still sets the row, and the panel
+        cannot take its new words meanwhile."""
+        from qgis.PyQt.QtCore import QTimer
+        self._language_change_pending = True
+        self._pending_locale = locale
+        QTimer.singleShot(0, self._deferred_language_apply)
+
+    def _chosen_language(self):
+        """The language of the configuration in use (« auto »: the one of QGIS), None when it holds none."""
+        app = (getattr(self.dockwidget, 'CONFIG_DATA', None) or {}).get('APP')
+        lang = (app.get('DOCKWIDGET') or {}).get('LANGUAGE') if isinstance(app, dict) else None
+        return lang.get('value') if isinstance(lang, dict) else lang
 
     def _deferred_language_apply(self):
         """Apply language change: reload translator, retranslate UI, save to disk.
@@ -282,6 +346,7 @@ class ConfigModelManager:
                 'CONFIG_JSON_PATH', dw.plugin_dir + '/config/config.json'
             )
             atomic_json_write(config_path, self._sanitize_for_json(dw.CONFIG_DATA), indent=4)
+            self._sync_common()
         except Exception as e:
             logger.error(f"Error reloading configuration model: {e}")
 
@@ -320,12 +385,16 @@ class ConfigModelManager:
                     raise RuntimeError(f"{path} is not in the configuration tree")
                 if path in missing:
                     self.data_changed_configuration_model(item)  # already holds its value: run the handlers
+                    if path == 'APP.DOCKWIDGET.LANGUAGE':
+                        self._ask_language(value)  # the configuration holds it as well: it would pass for no change
                 else:
                     self._edit_leaf(item, value)  # itemChanged: the handlers of an edit in the tree
                 applied.append(path)
             return applied
         except Exception as exc:  # all or none: the configuration in use goes back to what it was
             logger.warning(f"Settings of the agent not applied: {exc}")
+            if 'APP.DOCKWIDGET.LANGUAGE' in values:
+                self._pending_locale = None  # it goes back with the rest: not applied at the next tick
             kinds_before, targets_before = self._layer_kind_flags(), self._target_option_flags()
             dw.CONFIG_DATA.clear()
             dw.CONFIG_DATA.update(saved)
@@ -353,6 +422,8 @@ class ConfigModelManager:
         if toolbox is not None and page is not None and toolbox.indexOf(page) >= 0:
             toolbox.setCurrentWidget(page)
         index = item.index().siblingAtColumn(0)  # the search only highlights rows: the user's search stays
+        if view.isRowHidden(index.row(), index.parent()):  # a setting of the layout while it has a name
+            return False
         parent = index.parent()
         while parent.isValid():
             view.expand(parent)
@@ -477,6 +548,17 @@ class ConfigModelManager:
             ]
         return obj
 
+    @staticmethod
+    def _refill(config, fresh):
+        """``config`` holds ``fresh`` from now on, in place, but for the project that is open: the model and the file hold
+        the one of when they were made (2026-12-24: a setting changed brought back the export options of the last project
+        of the session before, which the next save wrote under the project that is open)."""
+        project = config.get("CURRENT_PROJECT")
+        config.clear()
+        config.update(fresh)
+        if isinstance(project, dict):
+            config["CURRENT_PROJECT"] = project
+
     def save_configuration_model(self):
         """Save current config model to file and sync ENV_VARS."""
         from ...config.config import ENV_VARS
@@ -495,8 +577,7 @@ class ConfigModelManager:
             # orphans those references and the next persist drops keys
             # that only existed on the orphaned dict.
             if isinstance(dw.CONFIG_DATA, dict):
-                dw.CONFIG_DATA.clear()
-                dw.CONFIG_DATA.update(serialized)
+                self._refill(dw.CONFIG_DATA, serialized)
             else:
                 dw.CONFIG_DATA = serialized
         else:
@@ -694,15 +775,14 @@ class ConfigModelManager:
                 # holders of the live reference (registry seed slices,
                 # app.CONFIG_DATA) are not orphaned.
                 if isinstance(dw.CONFIG_DATA, dict):
-                    dw.CONFIG_DATA.clear()
-                    dw.CONFIG_DATA.update(fresh_config)
+                    self._refill(dw.CONFIG_DATA, fresh_config)
                 else:
                     dw.CONFIG_DATA = fresh_config
                 # Keep ENV_VARS pointing at the same live dict.
                 live = ENV_VARS.get("CONFIG_DATA")
                 if isinstance(live, dict) and live is not dw.CONFIG_DATA:
                     live.clear()
-                    live.update(fresh_config)
+                    live.update(dw.CONFIG_DATA)
                 else:
                     ENV_VARS["CONFIG_DATA"] = dw.CONFIG_DATA
                 logger.info(f"Config reloaded from {config_path}")
@@ -750,6 +830,27 @@ class ConfigModelManager:
                     dw._refresh_config_view_theme()  # plugin theme, not the QGIS palette
                 except Exception as e:
                     logger.debug(f"Config view theme not refreshed: {e}")
+
+            # The settings of the layout shown only with a custom one, in this model and in those that follow
+            try:
+                from ..layout import layout_preset
+                layout_preset.install(dw)
+            except Exception as e:
+                logger.debug(f"Rows of the layout not hidden: {e}")
+
+            # Why an extension left on is off, on its row, in this model and in those that follow
+            try:
+                dw.config_view.row_noter = note_extensions
+                dw.config_view.note_rows()
+            except Exception as e:
+                logger.debug(f"Extensions not noted in the tree: {e}")
+
+            # The settings most people look for, over the tree, in the words of the setup (audit of 23/12/2026, A8)
+            try:
+                from ..widgets import common_settings
+                common_settings.install(dw, dw.CONFIGURATION.layout())
+            except Exception as e:
+                logger.warning(f"Common settings not shown over the tree: {e}")
 
             # Connect signal using centralized method
             self.connect_config_model_signal()

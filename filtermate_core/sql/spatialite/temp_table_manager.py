@@ -593,7 +593,7 @@ class SpatialiteTempTableManager(MaterializedViewPort):
         primary_key: str = "id",
         srid: int = 4326,
         buffer_value: Optional[float] = None,
-        buffer_segments: int = 5
+        buffer_segments: int = 8
     ) -> str:
         """
         Create a filtered temp table with optional buffer.

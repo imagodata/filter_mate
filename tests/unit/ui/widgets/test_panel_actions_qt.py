@@ -368,6 +368,12 @@ def test_the_lower_half_folded_or_in_the_panels_window_the_margin_stays_in_view_
     lower._rows_elsewhere = lambda: False
     world.actions.refresh()
     assert upper.actions.isHidden() and not lower.actions.isHidden()
+    lower.hidden_by_window = lambda: True  # in a column of the panels window, minimized: Qt still says it is visible
+    world.actions.place()
+    assert not upper.actions.isHidden() and lower.actions.isHidden()
+    lower.hidden_by_window = lambda: False
+    world.actions.place()
+    assert upper.actions.isHidden() and not lower.actions.isHidden()
 
 
 def test_on_the_page_of_the_panels_window_the_margin_of_the_half_that_explores_is_said_and_used_in_its_head(world):
@@ -398,6 +404,43 @@ def test_on_the_page_of_the_panels_window_the_margin_of_the_half_that_explores_i
         assert upper.actions.isHidden() and not lower.actions.isHidden()
     finally:
         lower.actions.seat(None)
+        head.deleteLater()
+
+
+def test_the_half_above_that_explores_on_the_page_gives_the_margin_to_the_half_in_the_dock_out_of_view(world):
+    """The page under the relations, the window hidden or minimized: the head of the half above has no room for the
+    margin, the half in the dock shows it; back in view, the head holds it again (whichever half explores)."""
+    upper, lower = world.ctrl.tab("m1"), world.ctrl.tab("m2")  # both choose: the margin above
+    lower.isVisible = lambda: True  # the lower one in view in the dock, the upper one on the page
+    upper._rows_elsewhere = lambda: True
+    head = QtWidgets.QWidget()
+    try:
+        upper.actions.seat(head)
+        world.actions.refresh()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and upper.margin_room()
+        world.actions.act("m1", "pick", True)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)  # ModuleTab.hidden_by_window
+        world.actions.place()  # as the window says it (PanelsWindow._seen)
+        _APP.processEvents()  # shown, its buttons are said (``ActionMargin.shown``)
+        assert upper.actions.isHidden() and not lower.actions.isHidden()
+        assert world.actions._tool[0] == "m2" and lower.actions.buttons["pick"].isChecked()  # the tool with it
+        click_map(world)
+        world.driver.user_selected.emit("L")
+        assert [row["chosen"] for row in kept(world, "m1")] == [[2, 4]] and kept(world, "m2") == []  # for the duo
+        upper.in_view, upper.hidden_by_window = (lambda: True), (lambda: False)
+        world.actions.place()
+        assert not upper.actions.isHidden() and lower.actions.isHidden() and world.actions._tool[0] == "m1"
+        world.actions.act("m1", "pick", False)
+        upper.in_view, upper.hidden_by_window = (lambda: False), (lambda: True)
+        lower.isVisible = lambda: False  # the half in the dock folded too: no room anywhere, above as before
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+        lower.isVisible = lambda: True
+        lower.has_widgets = lambda: False  # nothing in it to act for: above as before
+        world.actions.place()
+        assert upper.holds_margin() and not lower.holds_margin()
+    finally:
+        upper.actions.seat(None)
         head.deleteLater()
 
 
@@ -1643,6 +1686,52 @@ def test_an_object_awaited_for_a_project_gone_or_a_raster_removed_is_no_zone(out
     assert zone_rows(outlined) == []
 
 
+def out_of_view(world, module_id="m1"):
+    """The window no longer shows the half that holds the margin: the other half takes it, the tool in hand with it."""
+    tab = world.ctrl.tab(module_id)
+    tab.in_view, tab.hidden_by_window = (lambda: False), (lambda: True)
+    world.actions.place()  # as the window says it (PanelsWindow._seen)
+    assert world.actions._tool[0] != module_id
+
+
+def test_the_point_clicked_goes_with_its_object_though_the_tool_went_to_the_other_half_meanwhile(outlined):
+    """SAM takes some seconds: a half folded or a window hidden meanwhile left the mark of the click on the map, beside
+    the outline of the object."""
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    outlined.drawer.marked = True  # as the tool marks the point clicked
+    out_of_view(outlined)
+    (task,) = outlined.started
+    task.done(task, True)
+    assert [row["wkt"] for row in zone_rows(outlined)] == [outlined.text[0]]
+    assert outlined.actions._tool[:2] == ("m2", "object") and not outlined.drawer.marked
+
+
+def test_what_sam_misses_is_said_in_the_half_in_view(outlined):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    out_of_view(outlined)
+    task = outlined.started[-1]
+    task.failure = "no memory"
+    task.done(task, False)
+    assert status(outlined, "m2") == "The segmentation of this area failed: no memory"
+    assert status(outlined, "m1") == ""  # « Preparing the segmentation… » goes all the same
+
+
+def test_the_mark_of_another_button_or_of_another_duo_stays_when_an_object_comes_late(outlined):
+    outlined.sam = "SAM 2.1"
+    for held in (("m1", "drop"), ("m3", "object")):  # the pipette since, or the object of other panels
+        outlined.actions.act("m1", "object", True)
+        outlined.drawer.clicked.emit(point(4.0, 5.0))
+        outlined.actions._tool = held + (outlined.module.OWN,)
+        outlined.drawer.marked = True  # by its click
+        task = outlined.started[-1]
+        task.done(task, True)
+        assert len(zone_rows(outlined)) == 1 and outlined.drawer.marked, held
+
+
 def test_a_task_still_queued_is_flagged_not_cancelled_and_held_until_its_callback(outlined):
     outlined.sam, outlined.queued = "SAM 2.1", True
     outlined.actions.act("m1", "object", True)
@@ -2022,13 +2111,174 @@ def test_a_click_made_while_a_cloud_is_read_waits_for_its_tool(picked, monkeypat
         read.append(code)
         if len(read) == 1:
             picked.drawer.clicked.emit("point")  # a click with the object…
-            picked.actions.act("m1", "drop", True)  # …then the pipette taken
+            picked.actions.act("m1", "drop", True)  # …then the pipette taken, and the object again: its mark went
+            picked.actions.act("m1", "object", True)
         return picked.found
     monkeypatch.setattr(objects, "clicked_object", remote)
     picked.actions.act("m1", "object", True)
     picked.drawer.clicked.emit("point")
     assert read == [6] and zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
     assert picked.actions._later is None
+
+
+def test_an_object_read_while_the_tool_goes_to_the_other_half_is_chosen_and_so_is_a_click_made_meanwhile(
+        picked, monkeypatch):
+    """A remote cloud is read with the loop of Qt turning: the half that holds the margin folded, or its window hidden
+    meanwhile, the object and the click that waited for it were dropped without a word."""
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    meanwhile, read = [], []
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        read.append(code)
+        if meanwhile:
+            meanwhile.pop()()
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    meanwhile.append(lambda: out_of_view(picked))
+    picked.drawer.marked = True
+    picked.drawer.clicked.emit("point")
+    assert row_of(picked, "m1.w11")["chosen"] == [6] and len(zone_rows(picked)) == 1
+    assert picked.actions._tool[:2] == ("m2", "object") and not picked.drawer.marked
+
+    def click_then_back():
+        picked.code = 5
+        picked.drawer.clicked.emit("point")  # waits for the one heard, with the tool of the half below
+        upper = picked.ctrl.tab("m1")
+        upper.in_view, upper.hidden_by_window = (lambda: True), (lambda: False)
+        picked.actions.place()
+        assert picked.actions._tool[:2] == ("m1", "object")
+    meanwhile.append(click_then_back)
+    picked.drawer.clicked.emit("point")
+    assert read == [6, 6, 5] and row_of(picked, "m1.w11")["chosen"] == [5]
+
+
+def test_an_object_read_before_the_margin_is_placed_in_the_half_in_view_is_chosen(picked, monkeypatch):
+    """The window says it is hidden at the next turn of the loop (PanelsWindow._seen): the object may come first."""
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        picked.ctrl.tab("m1").in_view = lambda: False
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert row_of(picked, "m1.w11")["chosen"] == [6] and len(zone_rows(picked)) == 1
+
+
+def test_what_a_click_came_to_is_said_in_the_half_in_view_and_goes_with_the_next_click(picked, monkeypatch):
+    """The half that held the margin is hidden while the cloud is read: said there, nobody read it, and it was still
+    there after a click that chose an object."""
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    meanwhile = [lambda: out_of_view(picked)]
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        if meanwhile:
+            meanwhile.pop()()
+            return types.SimpleNamespace(geometry=None, truncated=False, message="", cell_size=0.5)
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    said = "No point of class 6 under the click: click on the object itself"
+    assert status(picked, "m2") == said and status(picked, "m1") != said
+    upper = picked.ctrl.tab("m1")  # the window back: the margin above again, what was said still below
+    upper.in_view, upper.hidden_by_window = (lambda: True), (lambda: False)
+    picked.actions.place()
+    picked.drawer.clicked.emit("point")
+    assert row_of(picked, "m1.w11")["chosen"] == [6]
+    assert status(picked, "m1") == "Changes to apply · click Filter" and status(picked, "m2") != said
+
+
+def test_what_a_click_came_to_is_said_in_view_though_the_margin_stays_in_the_half_folded(picked, monkeypatch):
+    """Two halves in the dock: the one above, folded, keeps the margin; the one below is read."""
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        picked.ctrl.tab("m1").in_view = lambda: False
+        return types.SimpleNamespace(geometry=None, truncated=False, message="", cell_size=0.5)
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    said = "No point of class 6 under the click: click on the object itself"
+    assert picked.ctrl.tab("m1").holds_margin() and status(picked, "m1") != said and status(picked, "m2") == said
+
+
+def test_too_many_features_under_a_late_object_is_said_in_the_half_in_view(outlined):
+    outlined.sam, outlined.vectors = "SAM 2.1", [outlined.layer]
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    out_of_view(outlined)
+    outlined.said.selected = list(range(outlined.module.MAX_KEYS + 1))
+    task = outlined.started[-1]
+    task.done(task, True)
+    said = "{} features selected: a choice holds {} at most.".format(
+        outlined.module.MAX_KEYS + 1, outlined.module.MAX_KEYS)
+    assert status(outlined, "m2") == said and status(outlined, "m1") != said
+
+
+def test_an_object_that_did_not_come_leaves_what_a_panel_says_of_itself(outlined):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    outlined.ctrl.tab("m1").set_status("Its filter failed", True)
+    task = outlined.started[-1]
+    task.canceled = True
+    task.done(task, False)
+    assert outlined.ctrl.tab("m1").status() == ("Its filter failed", True)
+
+
+def test_a_click_leaves_what_the_other_half_says_of_itself(picked):
+    lower = picked.ctrl.tab("m2")
+    lower.set_status("Its filter failed", True)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert lower.status() == ("Its filter failed", True)
+
+
+def test_a_tool_that_goes_to_the_other_half_while_an_operation_runs_is_kept(picked):
+    """Every margin is greyed meanwhile: its button was taken for one its layers no longer offer."""
+    ctrl = picked.ctrl
+    picked.actions.act("m1", "object", True)
+    for name in ("m1", "m2"):
+        ctrl.tab(name).set_busy(True)
+    out_of_view(picked)
+    picked.actions._say_one(ctrl.tab("m2"))  # its margin shows (``ActionMargin.shown``)
+    assert picked.actions._tool[:2] == ("m2", "object") and picked.drawer.pointing
+    for name in ("m1", "m2"):
+        ctrl.tab(name).set_busy(False)
+    picked.actions.refresh()
+    assert picked.actions._tool[:2] == ("m2", "object") and ctrl.tab("m2").actions.buttons["object"].isChecked()
+
+
+def test_a_tool_whose_button_is_greyed_with_no_operation_running_is_put_away(picked):
+    ctrl, margin = picked.ctrl, picked.ctrl.tab("m1").actions
+    picked.actions.act("m1", "object", True)
+    margin.setEnabled(False)  # as a session of the layout freezes it (LayoutEditor._freeze)
+    picked.actions.refresh()
+    assert picked.actions._tool is None and not margin.buttons["object"].isChecked()
+    margin.setEnabled(True)
+    picked.actions.act("m1", "object", True)
+    assert picked.actions._tool is not None
+    ctrl.save([dict(module, rows=[row for row in module["rows"] if row["id"] != "m1.w11"])
+               for module in ctrl.modules()])  # no list of the classes of the cloud any more: no object to choose
+    picked.actions.refresh()
+    assert "object" in margin.tools() and not margin.buttons["object"].isEnabled()
+    assert picked.actions._tool is None
+
+
+def test_an_object_read_for_a_duo_out_of_view_is_dropped(picked, monkeypatch):
+    """Both halves out of view: what the click asked for shows nowhere, as before."""
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        out_of_view(picked)
+        picked.ctrl.tab("m2").in_view = lambda: False
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
 
 
 def test_what_else_is_done_while_a_cloud_is_read_has_its_say(picked, monkeypatch):
@@ -2437,6 +2687,17 @@ def test_sam_outlines_the_object_of_the_card_unless_the_colour_is_chosen(picture
     pictured.drawer.clicked.emit(point(6.0, 7.0))
     assert len(pictured.started) == 1 and pictured.found == [("O", 6.0, 7.0, None)]
     assert card_of(pictured)["object_area"] == 4.5 and card_of(pictured)["engine"] == "colour"
+
+
+def test_the_point_clicked_in_an_orthophoto_goes_too_though_the_tool_went_to_the_other_half(pictured):
+    pictured.sam = "SAM 2.1"
+    pictured.actions.act("m1", "object", True)
+    pictured.drawer.clicked.emit(point(4.0, 5.0))
+    pictured.drawer.marked = True
+    out_of_view(pictured)
+    task = pictured.started[-1]
+    task.done(task, True)
+    assert card_of(pictured)["object_at"] == [4.0, 5.0] and not pictured.drawer.marked
 
 
 def test_an_object_sam_outlines_for_a_card_gone_since_goes_nowhere(pictured):

@@ -1,13 +1,12 @@
 ---
 name: raster-objects
 title: Objects on a raster, SAM and FLAIR
-description: SAM objects, similar objects, buildings or pools of an orthophoto
+description: SAM, similar objects, buildings or pools of a photo
 metadata:
   version: 1
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: map_context, cross_filter, segment_objects, similar_objects, detect_objects, select_features
-  risk: change
   trust: builtin
 ---
 

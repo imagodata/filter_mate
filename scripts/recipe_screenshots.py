@@ -138,7 +138,9 @@ def check_combo_items(combo, texts, uncheck_others=False):
 
 
 def set_combo_text(combo, text):
-    i = combo.findText(text, Qt.MatchFlag.MatchContains)
+    i = combo.findData(text)  # a combo that shows a word of the language keeps its key (the ends of a buffer)
+    if i < 0:
+        i = combo.findText(text, Qt.MatchFlag.MatchContains)
     log(f'combo {combo.objectName()} items={[combo.itemText(k) for k in range(combo.count())]} -> {text} idx={i}')
     if i >= 0:
         combo.setCurrentIndex(i)

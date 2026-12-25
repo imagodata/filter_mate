@@ -730,23 +730,17 @@ def s_agent_skill_from_profile_check():
 
 
 def s_agent_setup_offer_check():
-    """The setup: offered once per version (a card of the thread), an entry of both menus; no model in its name."""
+    """The setup: an entry of both menus, no model in its name. No card offers it in the thread any more (2026-12-23:
+    the AGENT section opens on its welcome, which has its link; tests/qgis_headless/check_first_launch.py)."""
     import qgis.utils
     chat = agent_chat()
-    before = len(chat._settings_cards)
-    first = chat.offer_setup_once('smoke-9.9.9')
-    second = chat.offer_setup_once('smoke-9.9.9')
-    cards = len(chat._settings_cards)
-    controller = importlib.import_module(f'{PACKAGE}.ui.controllers.agent_chat_controller')
-    shown = cards >= 1 and controller._tr('Set up FilterMate?') in chat.panel.thread.toPlainText()
     plugin = qgis.utils.plugins[PACKAGE]
     entries = [action.text() for action in plugin.actions]
-    check('setup: offered once per version, in the QGIS menu and the Help of the panel menu',
-          first is True and second is False and bool(shown) and len(chat._settings_cards) == before + 1 and plugin.tr('Set up FilterMate') in entries
+    check('setup: in the QGIS menu and the Help of the panel menu, offered by no card',
+          not hasattr(chat, 'offer_setup_once') and plugin.tr('Set up FilterMate') in entries
           and chat.panel.setup_action is not None and 'agent' not in chat.panel.setup_action.text().lower()
           and chat.panel.setup_action in chat.panel.help_menu.actions(),
-          f"first={first} second={second} entries={entries}")
-    chat.new_conversation()  # the checks of the AGENT section that follow expect its welcome
+          f"entries={entries}")
     return waits(0.2)
 
 
@@ -778,7 +772,7 @@ def s_setup_wizard():
         STATE['wizard_asked'].append([chip.text() for chip in _wizard_card()._chips])
         STATE['wizard_labels'].extend(label for buttons, _other, _field in _wizard_card()._groups
                                       for _button, label in buttons)
-        _answer_card(untick=('FILTERING',) if STATE['wizard_steps'] == 0 else ())
+        _answer_card(untick=('FILTERING',) if STATE['wizard_steps'] == 0 else (), tick=('More settings',))
         STATE['wizard_steps'] += 1
     STATE['wizard_card'] = chat._settings_cards[-1] if chat._settings_cards else None
     return waits(0.2)
@@ -2155,7 +2149,7 @@ def capture_boards(d, chat, folder):
     panel.show_history()
     shot('History')
     panel.show_thread()
-    # The cards of the thread: the questions of ask_user, then the offer to set FilterMate up.
+    # The cards of the thread: the questions of ask_user.
     controller = importlib.import_module(f'{PACKAGE}.ui.controllers.agent_chat_controller')
     parse_questions = importlib.import_module(f'{PACKAGE}.core.agent.questions').parse_questions
     panel.clear_thread()
@@ -2165,16 +2159,6 @@ def capture_boards(d, chat, folder):
                              'close': controller._tr('Close without answering')}, parse_questions(t['questions']))
     panel.show_thread()
     shot('Question')
-    panel.clear_thread()
-    chat._show_setup_offer()
-    panel.show_thread()
-    QApplication.processEvents()
-    bar = panel.thread.verticalScrollBar() if hasattr(panel.thread, 'verticalScrollBar') else None
-    if bar is not None:
-        bar.setValue(bar.minimum())  # from its heading
-    shot('Setup')
-    chat._settings_cards.clear()
-    chat._setup_card = None
     panel.clear_thread()
     settings = importlib.import_module(f'{PACKAGE}.adapters.agent.settings')
     load_settings, target_of = settings.load_settings, settings.target_of
@@ -2248,8 +2232,9 @@ def s_agent_panel():
           and smallest_bottom <= splitter.widget(1).minimumHeight() + 2 and d.toolBox_tabTools.maximumHeight() > 10000,
           f"top {smallest_top} (min {sections.top.minimumSizeHint().height()}), bottom {smallest_bottom} "
           f"(min {splitter.widget(1).minimumHeight()}), total {total}")
-    # The titles of the lower sections come from the .ui and are translated (FILTRAGE, EXPORT in French): compare
-    # with their translation, so that the smoke also passes with --lang fr.
+    # The titles of the lower sections come from the .ui. FILTERING and EXPORTING are names: they are not translated
+    # any more (« FILTRAGE », « EXPORT » were read in the stacked dock, audit of 23/12/2026) and no catalogue has
+    # them, so that their translation is the name itself. CONFIGURATION is a word and may be translated.
     lower_titles = {page: QCoreApplication.translate('FilterMateDockWidgetBase', name) for page, name in
                     ((d.FILTERING, 'FILTERING'), (d.EXPORTING, 'EXPORTING'), (d.CONFIGURATION, 'CONFIGURATION'))}
     check('stacks: the lower one keeps its three sections in order',
@@ -3472,7 +3457,8 @@ def s_section_tabbed_dock():
     lower = ('filtering', 'exporting', 'configuration')
     ours = [d] + [panels.panel(key) for key in panels.detached()]
     check('tabbed dock: the other sections follow, none as a tab of the dock or of a panel of FilterMate',
-          set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set())
+          (set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set())
+           or has_agent and set(panels.groups()) == {lower + ('agent',)})  # a tab where the column is too short
           and not any(mate in ours for one in ours for mate in window.tabifiedDockWidgets(one)),
           f"{panels.groups()} "
           f"{[(one.objectName(), [w.objectName() for w in window.tabifiedDockWidgets(one)]) for one in ours]}")
@@ -3558,8 +3544,13 @@ def s_section_group():
     menu_action(menu, 'action_section_detach_all').trigger()
     QApplication.processEvents()
     lower = ('filtering', 'exporting', 'configuration')
-    if not check('group: taken out, FILTERING, EXPORTING and CONFIGURATION share a panel, AGENT has its own',
-                 panels.groups() == ((('agent',),) if has_agent else ()) + (lower,), str(panels.groups())):
+    shared = panels.panel('filtering').current() if panels.panel('filtering') is not None else None
+    taken_out = agent_in_its_panel(panels)
+    if not check('group: taken out, FILTERING, EXPORTING and CONFIGURATION share a panel, AGENT has its own or is one of '
+                 'their tabs on a short column', set(taken_out) in ([{lower, ('agent',)}, {lower + ('agent',)}]
+                                                                    if has_agent else [{lower}])
+                 and shared == 'filtering' and set(panels.groups()) == {lower} | ({('agent',)} if has_agent else set()),
+                 f'{taken_out} {panels.groups()} {shared}'):
         panels.attach_all()
         return None
     stack = panels.panel('filtering')
@@ -3850,56 +3841,49 @@ def s_tour():
     panel.tour_action.trigger()
     QApplication.processEvents()
     text = panel.thread.toPlainText()
-    told = [words for words in ('a rail that lists its sections', 'EXPLORING holds', 'FILTERING filters',
-                                'EXPORTING writes', 'AGENT does', 'CONFIGURATION lists',
-                                'By default every section is in this panel', 'A panel holds one section or several',
-                                'The buttons act') if words in text]
+    told = [words for words in ('Choose features in EXPLORING', 'take a ready duo', 'its Relations tab',
+                                'EXPORTING writes', 'CONFIGURATION starts with') if words in text]
     links = list(thread_links())
-    check('tour: told in the AGENT thread, which opens: each section, the panels, the buttons, then the links',
-          d._fm_sections.is_open('agent') and len(told) == 9 and links[:1] == ['Take every section out of FilterMate']
-          and 'Set up FilterMate' in links, f"told={len(told)} links={links}")
+    check('tour: told in the AGENT thread, which opens: five steps, each with the button of what it says',
+          d._fm_sections.is_open('agent') and len(told) == 5
+          and links[:4] == ['Open EXPLORING + FILTERING', 'See the ready duos', 'Open EXPORTING', 'Set up FilterMate'],
+          f"told={told} links={links}")  # the panels window has none: the project has no panel to put in it
     check('tour: nothing is kept in the conversation, no model is asked', not chat._transcript
           and chat._engine is None)
     labels = [label for label in panel.thread.findChildren(QLabel) if label.isVisible()]
     check('tour: no paragraph wider than the thread', all(label.width() <= panel.thread.width() for label in labels),
           str(max((label.width() for label in labels), default=0)))
+    bar = panel.thread.verticalScrollBar()
+    check('tour: two views of the thread at most, nine before (audit of 23/12/2026)',
+          bar.maximum() <= bar.pageStep(), f"{bar.maximum()} under a view of {bar.pageStep()}")
     grab('tour')
-    thread_links()['Take every section out of FilterMate'].click()
-    return waits(0.6)
+    thread_links()['Open EXPORTING'].click()
+    return waits(0.4)
 
 
 def s_tour_links_check():
-    """The links of the tour do what was just said: every section out of FilterMate, then all of them back."""
-    d, chat = dock(), agent_chat()
-    panels = d._fm_panels
-    lower = tuple(key for key in present_sections() if key != 'agent')
-    check('tour: its link takes every section out, AGENT in its own panel and the others together, its thread '
-          'still in view', panels.detached() == present_sections() and d._fm_sections.is_open('agent')
-          and on_screen(chat.panel) and lower in panels.groups() and len(panels.groups()) == len(present_sections()) - 2,
-          f"groups={panels.groups()} agent in view={d._fm_sections.is_open('agent')}")
-    grab_window('tour_every_section_apart')
-    chat.show_tour()  # told again: what can be done now is to bring them back
-    QApplication.processEvents()
-    links = list(thread_links())
-    back = 'Merge every section back into FilterMate'
-    WELCOME['links'] = links
-    if back in links:
-        thread_links()[back].click()
-    return waits(0.6)  # AGENT comes back folded: its section opens once Qt has laid the dock out
-
-
-def s_tour_merged_check():
+    """The buttons of the tour open what their step speaks of."""
     d = dock()
-    check('tour: told again with the sections apart, its link merges them back, AGENT open in the dock',
-          'Merge every section back into FilterMate' in WELCOME['links'] and d._fm_panels.detached() == ()
-          and d._fm_sections.is_open('agent') and on_screen(agent_chat().panel),
-          f"links={WELCOME['links']} apart={d._fm_panels.detached()} agent open={d._fm_sections.is_open('agent')}")
+    check('tour: its button opens EXPORTING', d._fm_sections.bottom_key() == 'exporting' and on_screen(d.EXPORTING),
+          str(d._fm_sections.bottom_key()))
+    d._fm_sections.open_top('agent')
+    QApplication.processEvents()
+    thread_links()['Open EXPLORING + FILTERING'].click()
+    return waits(0.4)
+
+
+def s_tour_back_check():
+    d = dock()
+    check('tour: then EXPLORING and FILTERING, and the thread keeps what was told', d._fm_sections.is_open('exploring')
+          and d._fm_sections.bottom_key() == 'filtering' and 'Set up FilterMate' in thread_links(),
+          f"{d._fm_sections.is_open('exploring')} {d._fm_sections.bottom_key()}")
     leave_welcome()
     return settled()
 
 
 def s_setup_layout():
-    """The setup asks where the sections go, with the buttons: in panels of QGIS, the buttons under them."""
+    """The setup asks the layout by name (23/12/2026): Separate panels, the sections in panels of QGIS, each with its
+    own buttons."""
     d, chat = dock(), agent_chat()
     chat.new_conversation()
     WELCOME['position'] = d._action_bar_manager.get_position()
@@ -3908,12 +3892,13 @@ def s_setup_layout():
     while _wizard_card() is not None and len(asked) < 30:  # every card, however many steps the setup has
         card = _wizard_card()
         asked.append([chip.text() for chip in card._chips])
-        if asked[-1] == ['Layout', 'Headers', 'Rows', 'Heights', 'Buttons']:
+        if asked[-1][:1] == ['Layout']:
+            WELCOME['layouts'] = [label for buttons, _other, _field in card._groups for _button, label in buttons]
             QApplication.processEvents()
             agent_chat().panel.thread.ensureWidgetVisible(card)
             QApplication.processEvents()
             grab('setup_layout_step')
-        _answer_card(tick=('In panels of QGIS', 'Under each section'))
+        _answer_card(tick=('Separate panels', 'More settings'))
     WELCOME['asked'] = asked
     card = chat._settings_cards[-1] if chat._settings_cards else None
     WELCOME['card'] = card
@@ -3929,16 +3914,23 @@ def s_setup_layout():
 def s_setup_layout_check():
     d = dock()
     panels, manager = d._fm_panels, d._action_bar_manager
-    check('setup: the layout is a step of its own, the sections asked with the buttons',
-          WELCOME['started'] is True and ['Layout', 'Headers', 'Rows', 'Heights', 'Buttons'] in WELCOME['asked']
+    check('setup: the layout is the third card, by name, and it offers the other questions',
+          WELCOME['started'] is True and WELCOME['asked'][2:3] == [['Layout', 'Next']]
+          and (WELCOME.get('layouts') or [])[:3] == ['Classic', 'Hybrid', 'Separate panels']  # Keep my layout: FM_ACTION_BAR
           and any(chips[:1] == ['Vector tools'] for chips in WELCOME['asked']) and _wizard_card() is None,
-          str(WELCOME['asked']))
-    check('setup: the sections and the buttons on the card of the changes, nothing moved before Apply',
-          len(WELCOME['rows']) == 2 and any('in panels of QGIS' in row for row in WELCOME['rows'])
-          and WELCOME['apart_before_apply'] == (), f"rows={WELCOME['rows']} apart={WELCOME['apart_before_apply']}")
+          f"{WELCOME['asked']} {WELCOME.get('layouts')}")
+    rows = WELCOME['rows']
+    others = [row for row in rows if 'SECTION_HEADERS' not in row]  # the bench starts on the two rails (FM_HEADERS):
+    check('setup: the buttons and the sections on the card of the changes, nothing moved before Apply',  # a layout has one
+          len(others) == 2 and any('in panels of QGIS' in row for row in others)
+          and all('→ "rail"' in row for row in rows if 'SECTION_HEADERS' in row)
+          and WELCOME['apart_before_apply'] == (), f"rows={rows} apart={WELCOME['apart_before_apply']}")
     check('setup: Apply takes every section out of FilterMate and puts the buttons under their section',
           WELCOME['card'] is not None and WELCOME['card'].done and panels.detached() == present_sections()
           and manager.get_position() == 'sections', f"apart={panels.detached()} position={manager.get_position()}")
+    layout = importlib.import_module(f'{PACKAGE}.core.agent.settings_reference').leaf_values(
+        d.CONFIG_DATA, ['APP.DOCKWIDGET.LAYOUT_PRESET']).get('APP.DOCKWIDGET.LAYOUT_PRESET')
+    check('setup: the layout is named Separate panels once its sections are out', layout == 'panels', layout)
     check('setup: AGENT moved with the others, its thread is still in view', d._fm_sections.is_open('agent')
           and on_screen(agent_chat().panel))
     text = agent_chat().panel.thread.toPlainText()
@@ -4184,7 +4176,7 @@ def s_welcome_wire_done():
     return settled()
 
 
-WELCOME_STEPS = [s_tour, s_tour_links_check, s_tour_merged_check, s_setup_layout, s_setup_layout_check, s_setup_layout_back,
+WELCOME_STEPS = [s_tour, s_tour_links_check, s_tour_back_check, s_setup_layout, s_setup_layout_check, s_setup_layout_back,
                  s_welcome_by_state, s_welcome_wire_raster, s_welcome_wire_raster_check, s_welcome_wire_vector_check,
                  s_welcome_wire_selection_check, s_welcome_wire_filter_check, s_welcome_wire_done]
 
@@ -4427,19 +4419,14 @@ def s_audit_tab_behind_check():
     check('audit: AGENT behind the tab of another panel is not counted as open, though Qt calls its page visible',
           AUDIT['behind'] and page.isVisible() and not on_screen(page) and not d._fm_sections.is_open('agent'),
           f"visible={page.isVisible()} on screen={on_screen(page)} open={d._fm_sections.is_open('agent')}")
-    QSettings().remove(chat.SETUP_OFFERED_KEY)
-    AUDIT['offered'] = chat.offer_setup_once('audit-1.0')
-    AUDIT['kept_behind'] = QSettings().value(chat.SETUP_OFFERED_KEY)
     d._fm_panels.raise_panel('agent')  # the user clicks its tab
     return waits(0.6)
 
 
 def s_audit_offer_check():
     chat = agent_chat()
-    kept = QSettings().value(chat.SETUP_OFFERED_KEY)
-    check('audit: an offer of the setup behind a tab is kept as made only once its tab comes forward',
-          AUDIT['offered'] is True and not AUDIT['kept_behind'] and kept == 'audit-1.0',
-          f"offered={AUDIT['offered']} kept behind={AUDIT['kept_behind']!r} kept in front={kept!r}")
+    check('audit: AGENT is in view once its tab comes forward', chat._agent_shown() is True
+          and on_screen(chat.panel), f"shown={chat._agent_shown()} on screen={on_screen(chat.panel)}")
     put_behind_layers('agent')
     chat._show_agent()  # what a question of the agent does
     return waits(0.6)
@@ -4998,6 +4985,18 @@ def s_explo_filter_check():
               f"agent={sections.is_open('agent')} top={sections.top.height()} rail={sections.top_rail.height()}")
     action_button('undo_filter').click()
     return lambda: not layer('dem').source().endswith('.vrt') and tasks_idle()
+
+
+def agent_in_its_panel(panels):
+    """AGENT in a panel of its own: every section out, it is a tab of the panel of FILTERING where the column is too
+    short for three panels (``stack_fits``, the window of the bench). The groups there were, for the check."""
+    groups = panels.groups()
+    if 'agent' in panels.detached() and panels.panel('agent') is panels.panel('filtering'):
+        panels.detach('agent')
+        QApplication.processEvents()
+        panels.raise_panel('filtering')
+        QApplication.processEvents()
+    return groups
 
 
 def s_explo_all():
@@ -7988,7 +7987,7 @@ def s_tools_wizard():
             TOOLS['chips'] = [chip.text() for chip in card._chips]
             _answer_card(untick=('Identify the selected features', 'Value pipette'))
         else:
-            _answer_card()
+            _answer_card(tick=('More settings',))  # the tools are asked behind it
         steps += 1
     TOOLS['card'] = chat._settings_cards[-1] if chat._settings_cards else None
     return waits(0.2)

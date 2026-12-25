@@ -19,17 +19,24 @@ from tests.unit.adapters.test_purge_stale_projects import _DDL, _add_project, _c
 pytestmark = pytest.mark.unit
 
 
+DATABASE = "postgresql://localhost?dbname=sig&schema=public&project="
+
+
 class Project:
-    """What _load_or_create_project reads of a QgsProject, and the variable it writes."""
+    """What _load_or_create_project reads of a QgsProject, and the variable it writes. As QGIS says it (measured in
+    3.28, 3.44 and 4.4), a project stored in a database has an URI and no path."""
 
     def __init__(self, path="", variables=None):
         self.path, self.variables = path, dict(variables or {})
 
-    def absoluteFilePath(self):  # noqa: N802 - the QGIS name
+    def fileName(self):  # noqa: N802 - the QGIS name
         return self.path
 
+    def absoluteFilePath(self):  # noqa: N802 - the QGIS name
+        return self.path if self.path.startswith("/") else ""
+
     def absolutePath(self):  # noqa: N802 - the QGIS name
-        return self.path.rsplit("/", 1)[0] if self.path else ""
+        return self.absoluteFilePath().rsplit("/", 1)[0] if self.absoluteFilePath() else ""
 
     def customVariables(self):  # noqa: N802 - the QGIS name
         return dict(self.variables)
@@ -120,13 +127,13 @@ def _updated_days_ago(db, uuid):
 
 
 def test_a_project_found_again_is_not_stale(db, monkeypatch):
-    """A project stored in a database (no file: found by its variable) kept the _updated_at of its creation and was
-    purged 30 days later, opened every day or not; a saved project is touched too."""
+    """A project stored in a database kept the _updated_at of its creation and was purged 30 days later, opened every
+    day or not; a saved project is touched too."""
     dbm = _load_database_manager()
     _add_project(db.cursor(), "in-a-database", "", "", days_old=60)
     _add_project(db.cursor(), "saved-row", "travel.qgz", "/work", days_old=60)
-    assert bind(dbm, monkeypatch, db, Project(variables={"filterMate_db_project_uuid": "in-a-database"})) == \
-        "in-a-database"
+    stored = Project(DATABASE + "town", {"filterMate_db_project_uuid": "in-a-database"})
+    assert bind(dbm, monkeypatch, db, stored) == "in-a-database"
     assert bind(dbm, monkeypatch, db, Project("/work/travel.qgz")) == "saved-row"
     assert _updated_days_ago(db, "in-a-database") < 0.01 and _updated_days_ago(db, "saved-row") < 0.01
     assert dbm.purge_stale_projects(db.cursor(), max_age_days=30) == 0
@@ -156,3 +163,25 @@ def test_the_id_is_written_only_into_a_project_without_a_file(db, monkeypatch):
     assert "filterMate_db_project_uuid" not in found.variables
     unsaved = Project()
     assert bind(dbm, monkeypatch, db, unsaved) == unsaved.variables["filterMate_db_project_uuid"]
+
+
+def test_a_project_never_seen_has_no_export_line_ticked(db, monkeypatch):
+    """2026-12-24: the lines of EXPORTING are ticked again when a project opens; a new one took those of the project
+    before, its folder with them."""
+    dbm = _load_database_manager()
+    monkeypatch.setattr(dbm, "QgsExpressionContextUtils", Variables)
+    manager = dbm.DatabaseManager.__new__(dbm.DatabaseManager)
+    before = {"EXPORTING": {"HAS_OUTPUT_FOLDER_TO_EXPORT": True, "OUTPUT_FOLDER_TO_EXPORT": "/of/the/other",
+                            "HAS_STYLES_TO_EXPORT": True}, "OPTIONS": {"LAYERS": {}}}
+    config = {"CURRENT_PROJECT": before}
+
+    def opens(path):
+        manager._project, manager._project_uuid = Project(path), None
+        return manager._load_or_create_project(db.cursor(), config["CURRENT_PROJECT"], config)["CURRENT_PROJECT"]
+
+    held = opens("/work/new.qgz")
+    assert held["EXPORTING"]["HAS_OUTPUT_FOLDER_TO_EXPORT"] is held["EXPORTING"]["HAS_STYLES_TO_EXPORT"] is False
+    assert held["EXPORTING"]["OUTPUT_FOLDER_TO_EXPORT"] == "" and held["OPTIONS"] == {"LAYERS": {}}
+    assert before["EXPORTING"]["HAS_STYLES_TO_EXPORT"] is True  # those of the project before stay its own
+    config["CURRENT_PROJECT"] = before
+    assert opens("/work/new.qgz")["EXPORTING"] == held["EXPORTING"]  # and it was stored so

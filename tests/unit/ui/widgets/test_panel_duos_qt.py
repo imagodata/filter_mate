@@ -98,7 +98,11 @@ def test_placement_in_the_panels_window_waits_for_the_panel_to_come_back(three):
     menu, sub, found = placement_menu(ctrl, "m3")
     assert found["window"].isChecked() and found["window"].isEnabled()
     assert [name for name, action in found.items() if not action.isEnabled()] == ["alone", "above", "duo"]
-    assert found["alone"].toolTip() == "Bring back to the dock"
+    # B6 (audit of 23/12/2026): a greyed placement says why in its entry, as a greyed role does
+    assert [found[name].text() for name in ("alone", "above", "duo", "window")] == [
+        "Alone: Bring back to the dock", "Above FILTERING: Bring back to the dock",
+        "Duo: Bring back to the dock", "Dashboard"]
+    assert all(found[name].toolTip() == found[name].text() for name in ("alone", "above", "duo"))
     menu, sub, found = placement_menu(ctrl, "m1")  # the dock cannot let it go: no window for it
     assert found["alone"].isChecked() and not found["window"].isEnabled()
     del dock._fm_panels  # no panels window in this dock
@@ -112,11 +116,13 @@ def test_placement_says_why_a_panel_does_not_go_above_filtering(three, monkeypat
     monkeypatch.setattr(roles, "filters", lambda module: module["id"] == "m3")
     menu, sub, found = placement_menu(ctrl, "m3")
     assert not found["above"].isEnabled()
-    assert found["above"].toolTip() == "Explore: untick the layers of its spatial filter"
+    assert found["above"].text() == found["above"].toolTip() == (
+        "Above FILTERING: untick the layers of its spatial filter")
     ctrl._view.on = False  # a dock without its row of tabs
     menu, sub, found = placement_menu(ctrl, "m1")
     assert not found["above"].isEnabled()
-    assert found["above"].toolTip() == "Explore: FILTERING does not open under a panel in this dock"
+    assert found["above"].text() == found["above"].toolTip() == (
+        "Above FILTERING: FILTERING does not open under a panel in this dock")
     ctrl._feedback = object()  # a pass under way: nothing moves
     try:
         menu, sub, found = placement_menu(ctrl, "m1")
@@ -184,10 +190,11 @@ def test_out_of_the_dock_role_and_placement_wait_for_the_panel_to_come_back(thre
     dock._fm_sections.detached = {"module_m1"}  # in a panel of QGIS: not in the panels window
     menu, sub, found = role_menu(ctrl, "m1")
     assert found["read"].isChecked() and not found["explore"].isEnabled()
-    assert found["explore"].text() == "Explore" and found["explore"].toolTip() == "Bring back to the dock"
+    assert found["explore"].text() == found["explore"].toolTip() == "Explore: Bring back to the dock"
     kept, place_sub, placed = placement_menu(ctrl, "m1")  # both menus kept: their entries go with them
     assert placed["alone"].isChecked() and not any(action.isEnabled() for action in placed.values())
-    assert placed["above"].toolTip() == "Bring back to the dock"
+    assert placed["above"].text() == placed["above"].toolTip() == "Above FILTERING: Bring back to the dock"
+    assert placed["alone"].text() == "Alone"  # where the panel is: checked, it keeps its name
     writes = state.writes
     found["explore"].trigger()
     placed["above"].trigger()

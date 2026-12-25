@@ -15,6 +15,7 @@ This replaces the 164-line dockwidget_widgets_configuration() method.
 """
 
 from qgis.PyQt.QtCore import QObject, QCoreApplication
+from ...infrastructure import combo_keys
 from ...infrastructure.logging import get_app_logger
 
 logger = get_app_logger()
@@ -497,9 +498,13 @@ class ConfigurationManager(QObject):
             "BUFFER_TYPE": {
                 "TYPE": "ComboBox",
                 "WIDGET": d.comboBox_filtering_buffer_type,
+                # The key of the entry, not the word it shows (``combo_keys``). And this signal, not
+                # ``currentIndexChanged``: the row of the buffer and the cards of the duo listen to that one, and the
+                # signal manager takes a signal somebody listens to for one already connected (it would connect nothing).
                 "SIGNALS": [(
                     "currentTextChanged",
-                    lambda state, x='buffer_type': d.layer_property_changed(x, state)
+                    lambda _text, x='buffer_type': d.layer_property_changed(
+                        x, combo_keys.chosen_key(d.comboBox_filtering_buffer_type))
                 )]
             },
             "BUFFER_SEGMENTS": {
@@ -847,8 +852,8 @@ class ConfigurationManager(QObject):
 
         UX 2026-09-14: with a hundred layers the QgsMapLayerComboBox had to be
         scrolled. The combo becomes editable with a "contains", case-insensitive
-        completer; nothing is inserted into the model, and the text goes back
-        to the current layer's name when the edit loses focus.
+        completer; nothing is inserted into the model. The text goes back to the
+        current layer's name when the keyboard leaves it (ui/widgets/name_line.py).
         """
         try:
             from qgis.PyQt.QtCore import Qt
@@ -864,8 +869,22 @@ class ConfigurationManager(QObject):
             completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
             line_edit = combo.lineEdit()
             if line_edit is not None:
-                line_edit.setPlaceholderText(QCoreApplication.translate("FilterMateDockWidget", "Type to find a layer"))
-                line_edit.editingFinished.connect(lambda c=combo: c.setEditText(c.currentText()))
+                def say_hint(*_args, c=combo, edit=line_edit):
+                    """What the empty field says: how to find a layer; in a project without one, what to do first
+                    (2026-12-23: the panel opened greyed on an empty project, without a word)."""
+                    try:
+                        some = any(c.layer(at) is not None for at in range(c.count()))
+                        edit.setPlaceholderText(
+                            QCoreApplication.translate("FilterMateDockWidget", "Type to find a layer") if some
+                            else QCoreApplication.translate("FilterMateDockWidget",
+                                                            "Add a layer to the project to start"))
+                    except RuntimeError:  # the field went away with the dock
+                        pass
+
+                say_hint()
+                model = combo.model()
+                for changed in (model.rowsInserted, model.rowsRemoved, model.modelReset):
+                    changed.connect(say_hint)
             logger.info("comboBox_filtering_current_layer: layer search enabled (editable + completer)")
         except Exception as e:
             logger.warning(f"Layer search not enabled on the current-layer combo box: {e}")
@@ -908,6 +927,11 @@ class ConfigurationManager(QObject):
             # Fallback to VectorLayer only
             d.comboBox_filtering_current_layer.setFilters(QgsMapLayerProxyModel.Filter.VectorLayer)
         self._enable_layer_search(d.comboBox_filtering_current_layer)
+        try:
+            from ..widgets.name_line import read_from_start
+            read_from_start(d.comboBox_filtering_current_layer)
+        except (ImportError, AttributeError, RuntimeError, TypeError) as e:
+            logger.debug(f"The name of the source layer is shown as Qt does: {e}")
         self._stamp_user_layer_picks(d)
 
         # Apply icon to centroids checkbox

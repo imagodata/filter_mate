@@ -186,6 +186,94 @@ def test_the_line_leaves_the_margin_of_actions_free(page):
     assert line.x() == lines.MARGIN and line.width() == page.width() - 2 * lines.MARGIN
 
 
+def _column_page(rows=3):
+    """A page laid out in a column, as a panel is: its widgets one under the other, the last one at its foot."""
+    made = QtWidgets.QWidget()
+    column = QtWidgets.QVBoxLayout(made)
+    column.setContentsMargins(0, 0, 0, 0)
+    held = [QtWidgets.QPushButton(f"Widget {rank}", made) for rank in range(rows)]
+    for widget in held:
+        widget.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding)
+        column.addWidget(widget)
+    made.resize(320, 400)
+    made.show()
+    settle()
+    return made, held
+
+
+def test_the_line_covers_no_widget_of_a_page_laid_out_in_a_column():
+    """« 3 panels added · Undo » covered the last widget of the first panel until it was closed (audit of
+    23/12/2026, B4): the page keeps a room for the line under its last widget, and takes it back afterwards."""
+    made, held = _column_page()
+    try:
+        before = held[-1].geometry()
+        assert before.bottom() >= made.height() - 2  # the last widget reaches the foot of the page
+        line = lines.offer_undo(made, "3 panels added", lambda: "")
+        settle()
+        room = made.findChild(QtWidgets.QWidget, lines.ROOM_NAME)
+        assert room is not None and room.height() == line.height() + lines.MARGIN
+        assert not any(widget.geometry().intersects(line.geometry()) for widget in held)
+        assert held[-1].geometry().bottom() < line.y()
+        assert made.height() - line.geometry().bottom() <= 10  # still at the foot of the page
+        made.resize(180, 400)  # narrower: the line takes two lines, its room follows
+        settle()
+        assert room.height() == line.height() + lines.MARGIN
+        assert not any(widget.geometry().intersects(line.geometry()) for widget in held)
+        line.dismiss()
+        settle()
+        made.resize(320, 400)
+        settle()
+        assert made.findChild(QtWidgets.QWidget, lines.ROOM_NAME) is None
+        assert held[-1].geometry() == before
+    finally:
+        made.close()
+        made.deleteLater()
+        settle()
+
+
+def test_the_room_of_the_line_stands_above_that_of_the_foot_of_the_panel():
+    """The foot of a panel keeps its own room at the end of the column; the line stands over it, so does its room."""
+    made, held = _column_page()
+    try:
+        footer = QtWidgets.QWidget(made)
+        footer.setObjectName(importlib.import_module(PKG + ".ui.widgets.panel_footer").FOOTER_NAME)
+        footer.room = QtWidgets.QWidget(made)
+        footer.room.setFixedHeight(30)
+        made.layout().addWidget(footer.room)
+        settle()
+        footer.setGeometry(footer.room.geometry())
+        footer.show()
+        settle()
+        line = lines.offer_undo(made, "Panel added", lambda: "")
+        settle()
+        footer.setGeometry(footer.room.geometry())  # as PanelFooter.place does once the column moved
+        settle()
+        room = made.findChild(QtWidgets.QWidget, lines.ROOM_NAME)
+        column = made.layout()
+        assert column.indexOf(room) == column.indexOf(footer.room) - 1
+        assert line.geometry().bottom() < footer.y()
+        assert not any(widget.geometry().intersects(line.geometry()) for widget in held)
+    finally:
+        made.close()
+        made.deleteLater()
+        settle()
+
+
+def test_a_second_line_leaves_one_room_only():
+    made, _held = _column_page()
+    try:
+        lines.offer_undo(made, "First.", lambda: "")
+        settle()
+        lines.offer_undo(made, "Second.", lambda: "")
+        wait(50)
+        rooms = [room for room in made.findChildren(QtWidgets.QWidget, lines.ROOM_NAME) if not room.isHidden()]
+        assert len(rooms) == 1 and made.layout().indexOf(rooms[0]) == made.layout().count() - 1
+    finally:
+        made.close()
+        made.deleteLater()
+        settle()
+
+
 # --- the chain --------------------------------------------------------------------------------------------------------
 
 def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):  # noqa: F811 - fixtures

@@ -66,7 +66,8 @@ def test_the_interface_has_the_methods_the_plugin_is_known_to_need():
     for name in ("mainWindow", "mapCanvas", "messageBar", "activeLayer", "setActiveLayer", "layerTreeView",
                  "addDockWidget", "removeDockWidget", "addToolBar", "addPluginToVectorMenu", "removePluginVectorMenu",
                  "removeToolBarIcon", "actionPan", "actionSelectRectangle", "actionSelectPolygon", "actionIdentify",
-                 "openFeatureForm", "projectRead", "newProjectCreated", "newProject", "addProject"):
+                 "openFeatureForm", "projectRead", "newProjectCreated", "newProject", "addProject",
+                 "showOptionsDialog"):
         assert name in members, name
 
 

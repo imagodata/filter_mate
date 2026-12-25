@@ -28,7 +28,9 @@ try:
     from ...filtermate_core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_options import BUFFER_TYPES, PREDICATE_LABELS
+from ...infrastructure import combo_keys
 from ...infrastructure.signal_utils import SignalBlocker
+from ..widgets.end_caps import end_cap_word
 
 if TYPE_CHECKING:
     from filter_mate_dockwidget import FilterMateDockWidget
@@ -145,8 +147,8 @@ class ComboboxPopulationManager:
             if dw._controller_integration else None
         )
         w = dw.widgets["FILTERING"]["BUFFER_TYPE"]["WIDGET"]
-        w.clear()
-        w.addItems(buffer_types or _catalog_labels(BUFFER_TYPES))
+        # A word of the language of the user is shown; the key the filter reads stays in the data of the entry
+        combo_keys.fill(w, buffer_types or BUFFER_TYPES, end_cap_word)
         if not w.currentText():
             w.setCurrentIndex(0)
 

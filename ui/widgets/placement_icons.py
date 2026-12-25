@@ -9,7 +9,7 @@ with its tiles. Drawn with ``QPainter`` in the colours of the dock (``mockup_des
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Callable, Dict
 
 from qgis.PyQt.QtCore import QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
@@ -23,7 +23,7 @@ SIZE = QSize(WIDTH, HEIGHT)
 RATIO = 2.0  # drawn twice as fine: sharp on a screen of high density, scaled down elsewhere
 # The forms of the page « + » (core/modules/ready_duos.py) as the placements they make
 FORMS: Dict[str, str] = {ready_duos.SINGLE: roles.ALONE, ready_duos.ABOVE: roles.ABOVE, ready_duos.DUO: roles.DUO,
-                         ready_duos.APART: APART}
+                         ready_duos.APART: APART, ready_duos.DASHBOARD: roles.WINDOW}
 KEYS = (roles.ALONE, roles.ABOVE, roles.DUO, APART, roles.WINDOW)
 
 
@@ -41,6 +41,12 @@ def pixmap(key: str, dark: bool = False) -> QPixmap:
     """
     if key not in KEYS:
         raise KeyError(key)
+    return thumbnail(lambda painter, colours: _draw(painter, key, colours), dark)
+
+
+def thumbnail(draw: Callable[[QPainter, Dict[str, QColor]], None], dark: bool = False, framed: bool = True) -> QPixmap:
+    """A thumbnail of ``SIZE`` in the colours of the dock, what ``draw`` puts in it; ``framed``: the dock around it.
+    The layouts of the panel are drawn with it too (ui/widgets/layout_icons.py)."""
     colours = _colours(dark)
     picture = QPixmap(int(WIDTH * RATIO), int(HEIGHT * RATIO))
     picture.fill(Qt.GlobalColor.transparent)
@@ -48,18 +54,19 @@ def pixmap(key: str, dark: bool = False) -> QPixmap:
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.scale(RATIO, RATIO)
-        painter.setPen(QPen(colours["edge"], 1.0))
-        painter.setBrush(colours["ground"])
-        painter.drawRoundedRect(QRectF(0.5, 0.5, WIDTH - 1, HEIGHT - 1), 3, 3)
+        if framed:
+            painter.setPen(QPen(colours["edge"], 1.0))
+            painter.setBrush(colours["ground"])
+            painter.drawRoundedRect(QRectF(0.5, 0.5, WIDTH - 1, HEIGHT - 1), 3, 3)
         painter.setPen(Qt.PenStyle.NoPen)
-        _draw(painter, key, colours)
+        draw(painter, colours)
     finally:
         painter.end()
     picture.setDevicePixelRatio(RATIO)
     return picture
 
 
-def _block(painter: QPainter, rect: QRectF, colour: QColor, alpha: int = 255) -> None:
+def block(painter: QPainter, rect: QRectF, colour: QColor, alpha: int = 255) -> None:
     colour = QColor(colour)
     colour.setAlpha(alpha)
     painter.setBrush(colour)
@@ -69,27 +76,27 @@ def _block(painter: QPainter, rect: QRectF, colour: QColor, alpha: int = 255) ->
 def _draw(painter: QPainter, key: str, colours: Dict[str, QColor]) -> None:
     panel, other = colours["panel"], colours["other"]
     if key == roles.ALONE:  # the panel on the whole height
-        _block(painter, QRectF(3, 3, WIDTH - 6, HEIGHT - 6), panel)
+        block(painter, QRectF(3, 3, WIDTH - 6, HEIGHT - 6), panel)
     elif key == roles.ABOVE:  # the panel, FILTERING under it
-        _block(painter, QRectF(3, 3, WIDTH - 6, 8), panel)
-        _block(painter, QRectF(3, 13, WIDTH - 6, HEIGHT - 16), other, 150)
+        block(painter, QRectF(3, 3, WIDTH - 6, 8), panel)
+        block(painter, QRectF(3, 13, WIDTH - 6, HEIGHT - 16), other, 150)
     elif key == roles.DUO:  # two panels that open together
-        _block(painter, QRectF(3, 3, WIDTH - 6, 8), panel)
-        _block(painter, QRectF(3, 13, WIDTH - 6, HEIGHT - 16), panel, 140)
+        block(painter, QRectF(3, 3, WIDTH - 6, 8), panel)
+        block(painter, QRectF(3, 13, WIDTH - 6, HEIGHT - 16), panel, 140)
     elif key == APART:  # two halves, each chosen on its own
-        _block(painter, QRectF(3, 3, WIDTH - 6, 7), panel)
-        _block(painter, QRectF(3, 14, WIDTH - 6, HEIGHT - 17), panel, 140)
+        block(painter, QRectF(3, 3, WIDTH - 6, 7), panel)
+        block(painter, QRectF(3, 14, WIDTH - 6, HEIGHT - 17), panel, 140)
         pen = QPen(colours["edge"], 1.0)
         pen.setStyle(Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.drawLine(3, 12, WIDTH - 3, 12)
         painter.setPen(Qt.PenStyle.NoPen)
     else:  # the panels window: its title, its tiles
-        _block(painter, QRectF(3, 3, WIDTH - 6, 2.5), other, 150)
+        block(painter, QRectF(3, 3, WIDTH - 6, 2.5), other, 150)
         half = (WIDTH - 8) / 2
         for column in range(2):
             for line in range(2):
-                _block(painter, QRectF(3 + column * (half + 2), 7.5 + line * 6, half, 4.5), panel,
+                block(painter, QRectF(3 + column * (half + 2), 7.5 + line * 6, half, 4.5), panel,
                        255 if (column + line) % 2 == 0 else 140)
 
 

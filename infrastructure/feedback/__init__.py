@@ -15,6 +15,8 @@ Usage:
 from qgis.core import Qgis  # noqa: F401
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ..wording import labelled
+
 _tr = QCoreApplication.translate
 
 try:
@@ -137,7 +139,7 @@ def show_backend_info(provider_type: str, layer_count: int = 1,
         if is_fallback:
             message = f"📦 OGR (fallback): {operation_text}..."
         else:
-            message = f"{backend_name}: {operation_text}..."
+            message = labelled(backend_name, f"{operation_text}...")
 
         if iface and should_show_message('backend_info'):
             iface.messageBar().pushInfo("FilterMate", message)
@@ -162,7 +164,7 @@ def show_success_with_backend(provider_type: str, operation: str = 'filter',
         if is_fallback:
             message = f"📦 OGR (fallback): {operation_text}"
         else:
-            message = f"{backend_name}: {operation_text}"
+            message = labelled(backend_name, operation_text)
 
         if iface:
             iface.messageBar().pushSuccess("FilterMate", message)
@@ -222,7 +224,7 @@ def show_error_with_context(error_message: str, provider_type: str = None,
 
         if context_parts:
             prefix = " - ".join(context_parts)
-            message = f"{prefix}: {error_message}"
+            message = labelled(prefix, error_message)
         else:
             message = error_message
 
@@ -237,7 +239,7 @@ def format_backend_summary(provider_counts: dict) -> str:
     parts = []
     for provider_type, count in provider_counts.items():
         backend_name = get_backend_display_name(provider_type)
-        parts.append(f"{backend_name}: {count}")
+        parts.append(labelled(backend_name, count))
     return ", ".join(parts)
 
 

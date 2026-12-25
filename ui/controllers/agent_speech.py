@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Microphone capture -> transcription -> editable draft. It never submits an agent request."""
+"""Microphone capture -> transcription -> editable draft. It never submits an agent request.
+
+Before any choice the microphone takes the first way there is (core/agent/speech.py): the dictation of the system,
+else Whisper on this computer, else FilterMate Cloud; the settings open only for what needs a yes (installing Whisper,
+sending the recording to FilterMate Cloud).
+"""
 import time
 import sys
 from dataclasses import replace
@@ -7,8 +12,9 @@ from dataclasses import replace
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 from qgis.PyQt.QtWidgets import QDialog
 
-from ...adapters.agent.speech_settings import load_speech_settings, speech_key
-from ...core.agent.speech import MAX_SECONDS, system_dictation_hint, transcription_request, validate_settings
+from ...adapters.agent.speech_settings import cloud_signed_in, load_speech_settings
+from ...core.agent.speech import (CLOUD, LOCAL, MAX_SECONDS, SYSTEM, WHISPER, cloud_transcription_request,
+                                  default_service, system_dictation_hint, transcription_request, validate_settings)
 
 
 def _tr(text):
@@ -22,7 +28,6 @@ class AgentSpeechController(QObject):
         self._capture_factory, self._request_factory = capture_factory, request_factory
         self._capture = self._request = None
         self._settings = None
-        self._key = ''
         self._generation = 0
         self._closed = False
         self._started = None
@@ -34,24 +39,25 @@ class AgentSpeechController(QObject):
     def settings(self):
         self.cancel()
         from ..widgets.agent_speech import SpeechSettingsDialog
-        from ...adapters.agent.settings import load_settings
         values = load_speech_settings()
         if not values.configured:
-            values = replace(values, service='whisper' if sys.platform.startswith('linux') else 'system',
-                             base_url='', model='', authcfg='', key_target='',
-                             use_provider_key=False)
-        dialog = SpeechSettingsDialog(values, load_settings(), self.host.panel)
+            values = replace(values, service=self._default_service(), base_url='', model='')
+        dialog = SpeechSettingsDialog(values, self.host.panel)
         try:
             if dialog.exec() == QDialog.DialogCode.Accepted:
-                if dialog.chosen.service == 'system':
+                if dialog.chosen.service == SYSTEM:
                     self._system_dictation()
                 else:
                     self.host.panel.set_status(_tr('Microphone configured. Click the microphone to dictate.'))
                 return True
         finally:
-            dialog.key.clear()
             dialog.deleteLater()
         return False
+
+    @staticmethod
+    def _default_service():
+        from ...adapters.agent.speech_whisper import installed
+        return default_service(sys.platform, installed(), cloud_signed_in())
 
     def _system_dictation(self):
         self.host.panel.input.setFocus()
@@ -68,24 +74,26 @@ class AgentSpeechController(QObject):
             return
         values = load_speech_settings()
         if not values.configured:
-            self.settings()
+            if self._default_service() == SYSTEM:  # the system's dictation needs no yes: it is the first way
+                self._system_dictation()
+            else:
+                self.settings()
             return
-        if values.service == 'system':
+        if values.service == SYSTEM:
             self._system_dictation()
             return
-        if values.service == 'whisper':
+        if values.service == WHISPER:
             from ...adapters.agent.speech_whisper import installed
             if not installed():
                 self.settings()
                 return
         try:
             validate_settings(values)
-            key = speech_key(values)
-            if values.service in ('openai', 'mistral') and not key:
-                raise ValueError('This transcription service needs an API key.')
+            if values.service == CLOUD and not cloud_signed_in():  # said before recording, not after
+                raise ValueError('Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.')
             self._generation += 1
             generation = self._generation
-            self._settings, self._key = values, key
+            self._settings = values
             if self._capture_factory is None:
                 from ...adapters.agent.speech_audio import AudioCapture
                 factory = AudioCapture
@@ -113,8 +121,8 @@ class AgentSpeechController(QObject):
         if seconds >= MAX_SECONDS:
             self.transcribe()
             return
-        label = {'local': _tr('Local service'), 'whisper': _tr('Whisper on this computer'),
-                 'openai': 'OpenAI', 'mistral': 'Mistral'}[self._settings.service]
+        label = {LOCAL: _tr('Local service'), WHISPER: _tr('Whisper on this computer'),
+                 CLOUD: 'FilterMate Cloud'}[self._settings.service]
         self.host.panel.set_speech_state('recording', _tr('Recording… {} · {}').format(
             f'{seconds // 60}:{seconds % 60:02} / {MAX_SECONDS // 60}:{MAX_SECONDS % 60:02}', label))
 
@@ -131,19 +139,27 @@ class AgentSpeechController(QObject):
             if self._closed or generation != self._generation:
                 return
             self.host.panel.set_speech_state('transcribing', _tr('Transcribing…'))
-            if self._settings.service == 'whisper':
+            if self._settings.service == WHISPER:
                 from ...adapters.agent.speech_whisper import WhisperJob
                 self._request = WhisperJob(lambda text, error: self._done(generation, text, error), self,
                                            wav=wav, language=self._settings.language)
                 return
-            request = transcription_request(self._settings, wav, self._key)
-            self._key = ''
+            describe = None
+            if self._settings.service == CLOUD:
+                from ...adapters.agent.speech_settings import cloud_account
+                origin, token = cloud_account()
+                request = cloud_transcription_request(origin, wav, token(), self._settings.language)
+                describe = cloud_refusal
+            else:
+                request = transcription_request(self._settings, wav)
             if self._request_factory is None:
                 from ...adapters.agent.speech_transport import SpeechRequest
                 factory = SpeechRequest
             else:
                 factory = self._request_factory
-            self._request = factory(request, lambda text, error: self._done(generation, text, error), self)
+            done = lambda text, error: self._done(generation, text, error)  # noqa: E731
+            self._request = (factory(request, done, self, describe=describe) if describe is not None
+                             else factory(request, done, self))
         except (ValueError, RuntimeError, ImportError) as exc:
             capture.cancel()
             capture.deleteLater()
@@ -173,7 +189,7 @@ class AgentSpeechController(QObject):
         self._started = None
         capture, request = self._capture, self._request
         self._capture = self._request = None
-        self._settings, self._key = None, ''
+        self._settings = None
         if capture is not None:
             capture.cancel()
             capture.deleteLater()
@@ -185,3 +201,15 @@ class AgentSpeechController(QObject):
     def close(self, *_):
         self._closed = True
         self.cancel(update=False)
+
+
+def cloud_refusal(error):
+    """What FilterMate Cloud's refusal of a dictation says, in the words of the agent's (its account, its plan, its
+    month: ui/controllers/agent_error_texts.py). A service without the route, or without a provider for speech, offers
+    the two other ways."""
+    if error.status == 404 or (error.code or error.message) == 'speech_not_configured':
+        return _tr('FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper '
+                   'on this computer (Microphone settings).')
+    from .agent_error_texts import error_words
+    words = error_words(error, cloud=True)
+    return ' '.join(part for part in (words.title, words.advice) if part)

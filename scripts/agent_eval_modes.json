@@ -228,7 +228,7 @@
  {"id": "ref_toulouse_buildings", "mode": "act",
   "setup": {"enabled_sources": ["ign_wfs", "ign_geocoder", "overpass_fr", "datagouv"]},
   "prompt": "Ajoute les bâtiments de Toulouse.",
-  "expect": [[{"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}}, {"tool": "find_place", "args": {"query": "Toulouse", "platform": "ign_geocoder"}, "call_args": {"query": "Toulouse", "platform": "ign_geocoder"}}, {"tool": "add_osm_features", "args": {"platform": "overpass_fr"}, "call_args": {"tags": [{"key": "building"}], "extent_wkt": "POLYGON((1.35 43.53, 1.52 43.53, 1.52 43.67, 1.35 43.67, 1.35 43.53))", "crs": "EPSG:4326", "geometry": "polygons", "platform": "overpass_fr"}}]],
+  "expect": [[{"tool": "load_skill", "args": {"name": "openstreetmap"}, "call_args": {"name": "openstreetmap"}}, {"tool": "find_place", "args": {"query": "Toulouse", "platform": "ign_geocoder"}, "call_args": {"query": "Toulouse", "platform": "ign_geocoder"}}, {"tool": "add_osm_features", "args": {"platform": "overpass_fr"}, "call_args": {"tags": [{"key": "building"}], "extent_wkt": "POLYGON((1.35 43.53, 1.52 43.53, 1.52 43.67, 1.35 43.67, 1.35 43.53))", "crs": "EPSG:4326", "geometry": "polygons", "platform": "overpass_fr"}}]],
   "permissions": {"ran_alone": [{"tool": "add_osm_features"}]}},
  {"id": "ref_color_communes_by_population", "mode": "act",
   "prompt": "Colore les communes par population.",

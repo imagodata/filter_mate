@@ -31,6 +31,7 @@ class Option:
     label: str
     description: str = ""
     selected: bool = False  # ticked when the card opens (the setup shows the settings as they are)
+    drawing: str = ""  # the drawing beside its label (ui/widgets/layout_icons.py): the setup only, never a model
 
 
 @dataclass(frozen=True)

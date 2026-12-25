@@ -412,7 +412,7 @@ FilterMate stores properties **per layer** in the `PROJECT_LAYERS` dictionary. T
         "buffer_value_expression": "",             # Data-defined expression
         "has_buffer_type": False,
         "buffer_type": "Round",                   # Buffer geometry type
-        "buffer_segments": 5,                     # Circle approximation segments (range: 1-100)
+        "buffer_segments": 8,                     # Circle approximation segments (range: 1-100)
         "use_centroids_source_layer": False,
         "use_centroids_distant_layers": False
     }

@@ -6,13 +6,39 @@
 #
 # Usage:
 #   cd <plugin-root>
-#   bash scripts/prepare_plugin_zip.sh
+#   bash scripts/prepare_plugin_zip.sh [--cloud [--served <agent_texts.json>]]
+#
+# --cloud: the plugin of FilterMate Cloud (decided on 21/12/2026). The texts of the agent (instructions, descriptions
+#   of the tools, skills) are written as references the service puts back (scripts/served_stubs.py, which checks the
+#   copy and stops the build when a request would differ or a text is left in words); the REST API and the MCP
+#   servers, the providers other than FilterMate Cloud and the eval cases of the skills stay in the repository
+#   (OUT_OF_CLOUD of the same script). --served: the agent_texts.json of the
+#   service (filtermate-cloud), which must name every text of this version: export it first
+#   (scripts/export_agent_texts.py --merge), deploy it before this zip is published.
 #
 # Output:
-#   dist/filter_mate_v<VERSION>.zip
+#   dist/filter_mate_v<VERSION>.zip, dist/filter_mate_v<VERSION>-cloud.zip with --cloud
 # =============================================================================
 
 set -euo pipefail
+
+CLOUD=0
+SERVED=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --cloud) CLOUD=1 ;;
+        --served) SERVED="${2:?--served needs the agent_texts.json of the service}"; shift ;;
+        *) echo "Unknown argument: $1 (bash scripts/prepare_plugin_zip.sh [--cloud [--served <agent_texts.json>]])"; exit 2 ;;
+    esac
+    shift
+done
+if [ -n "$SERVED" ] && [ "$CLOUD" -eq 0 ]; then
+    echo "ERROR: --served goes with --cloud"
+    exit 2
+fi
+if [ -n "$SERVED" ]; then
+    SERVED="$(cd "$(dirname "$SERVED")" && pwd)/$(basename "$SERVED")"
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -28,10 +54,18 @@ fi
 DIST_DIR="$PLUGIN_DIR/dist"
 BUILD_DIR="$DIST_DIR/build_tmp"
 ZIP_NAME="${PLUGIN_NAME}_v${VERSION}.zip"
+if [ "$CLOUD" -eq 1 ]; then
+    ZIP_NAME="${PLUGIN_NAME}_v${VERSION}-cloud.zip"
+    # What stays in the repository, out of the plugin of FilterMate Cloud (the REST API and the MCP servers, the other
+    # providers, the eval cases of the skills): scripts/served_stubs.py removes it from the copy (OUT_OF_CLOUD).
+fi
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"
 
 echo "============================================"
 echo "  FilterMate Plugin ZIP Builder v${VERSION}"
+if [ "$CLOUD" -eq 1 ]; then
+    echo "  FilterMate Cloud: the texts of the agent named"
+fi
 echo "============================================"
 echo ""
 
@@ -163,6 +197,20 @@ for path in sys.argv[1:]:
         with open(path, 'w', encoding='utf-8') as f:
             f.write(cleaned)
 " {} +
+
+# After the whitespace: what is checked is what is zipped.
+if [ "$CLOUD" -eq 1 ]; then
+    echo "  Naming the texts of the agent (scripts/served_stubs.py)..."
+    if ! python3 "$SCRIPT_DIR/served_stubs.py" "$BUILD_DIR/$PLUGIN_NAME" ${SERVED:+--served "$SERVED"}; then
+        rm -rf "$BUILD_DIR" "$DIST_DIR/tracked_files.lst"
+        echo "ERROR: the copy is not the plugin of FilterMate Cloud: nothing zipped"
+        exit 1
+    fi
+    if [ -z "$SERVED" ]; then
+        echo "  WARNING: without --served, nothing says the service holds the texts of this version"
+    fi
+    find "$BUILD_DIR/$PLUGIN_NAME" -name '__pycache__' -type d -prune -exec rm -rf {} +
+fi
 
 # --- Step 4: Fix file permissions ---
 echo "[4/7] Setting correct file permissions..."

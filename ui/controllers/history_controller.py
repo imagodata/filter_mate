@@ -36,6 +36,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QHeader
                                  QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from ...core.domain.compare_states import pin_before, together
+from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from ...core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_STEP, KIND_VECTOR, TimelineItem,
                                              PANEL_KEY_PREFIX, back_first, can_go_back, changed_layers,
                                              effects_before, gone_back_over, holding, last_of_panel, states_before,
@@ -395,7 +396,15 @@ class HistoryPanel(QFrame):
             f"QTreeWidget#treeWidget_fm_history {{ background: {palette['fm_list']}; color: {palette['fm_text']};"
             f" border: 1px solid {palette['fm_group_border']}; }}"
             f"QTreeWidget#treeWidget_fm_history::item:selected {{ background: {palette['fm_active']};"
-            f" color: {palette['fm_text']}; }}")
+            f" color: {palette['fm_text']}; }}"
+            # Its buttons as those of the dock, not the grey ones of the platform (A13)
+            f"QFrame#{PANEL_NAME} QPushButton {{ background: {palette['fm_list']}; color: {palette['fm_text']};"
+            f" border: 1px solid {palette['fm_group_border']}; border-radius: 4px; padding: 5px 10px; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:hover, QFrame#{PANEL_NAME} QPushButton:pressed"
+            f" {{ background: {palette['fm_active']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:focus {{ border-color: {palette['fm_accent']}; }}"
+            f"QFrame#{PANEL_NAME} QPushButton:disabled {{ background: transparent;"
+            f" color: {palette['fm_text_disabled']}; }}")
 
 
 def same_revision(old: Optional[tuple], new: tuple) -> bool:
@@ -960,7 +969,7 @@ class HistoryController(QObject):
             if left:
                 text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(left))
             label = label_of(refs[0])
-            self._say(f"{label}: {text}" if label else text)
+            self._say(labelled(label, text) if label else text)
         self._after_change()
         return True
 
@@ -1013,10 +1022,10 @@ class HistoryController(QObject):
         if not restored and not skipped and not taken and not said:
             # Its layers all gone since: nothing changed, the step taken
             text = _agent_tr("Nothing to restore.") if undo else _agent_tr("Nothing to redo.")
-            self._say(f"{label}: {text}" if label else text)
+            self._say(labelled(label, text) if label else text)
             self._after_change()
             return True
-        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels))
+        text = (_tr("Undone: {}") if undo else _tr("Done again: {}")).format(together(labels, labelled))
         if skipped:
             text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(skipped))
         self._say(text, warning=bool(skipped))
@@ -1157,13 +1166,14 @@ class HistoryController(QObject):
             back = (getattr(refs[0], "went_back_before", "") if refs and focus.history_of(undo) == KIND_AGENT
                     and went_back(refs[0]) else None)
             try:
-                label = (together(self._click_words(refs, undo)) if of_panels(refs) or of_unfilter(refs)
+                label = (together(self._click_words(refs, undo), labelled) if of_panels(refs) or of_unfilter(refs)
                          else label_of(refs[0]) if refs else "")
                 button.setToolTip(button_tip(undo, label, focus.history_of(undo),
                                              focus.undo_left if undo else focus.redo_left, focus.source_of(undo),
                                              available=bool(refs), went_back=back,
                                              refused=focus.refused[0 if undo else 1],
-                                             first=focus.first[0 if undo else 1]))
+                                             first=focus.first[0 if undo else 1],
+                                             keys=keys_said(UNDO_KEYS if undo else REDO_KEYS)))
             except RuntimeError:  # the dock is being deleted
                 return
 

@@ -3,11 +3,10 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 14
+  version: 16
   plugin_min: 5.1.5
   audience: chat
-  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
-  risk: change
+  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
 ---
 
@@ -18,6 +17,10 @@ saved with the QGIS project: lists of zones that filter other layers, ranges, va
 FilterMate from a description, never code. It works with AGENT turned off. Use it when the user wants to explore,
 play with values, follow a number or see a distribution. Never use Python to build a window or a panel, and never
 configure EXPLORING or FILTERING for this request.
+
+This skill does not set EXPLORING, FILTERING or EXPORTING (see panels), nor order, group or split a panel that is there
+(see panel-design). The widgets of a raster, a point cloud or a photo, and the table of statistics of one field
+(summary), are in the skill panel-widgets.
 
 When the user asks for a dashboard or panels for their project without saying what they must show ("make me a
 dashboard", "set up my project"), build nothing yet: call propose_panels (never
@@ -67,13 +70,6 @@ a question), or to adjust what the card made; Create is undone like a turn.
      linked layer. It follows the pick and the results of its layer;
    - results: the features left, one line each, a click chooses one. options.fields (3 columns), options.related
      {layer, title} their count in a linked layer, options.sort (title, related or a field), descending, lines;
-   - on a raster of one band: range, values (its classes) and zone_values, the lowest,
-     median and highest value of its pixels (options.above: a value, for the part from it up; options.quantity
-     slope for the slope). The user draws the zone with the Zone button;
-   - on a point cloud: range and values on an attribute (Z, Classification), and cloud_cut, a strip of the cloud
-     seen from the side (options.width in metres, options.at from 0, north, to 1, south);
-   - on a photo: clicked_object (options.engine sam, colour), objects_alike (options.likeness %;
-     options.near 10, 25 or 50 chooses the features of the duo within that many metres);
    - spatial: a list of the features of layer that filters targets (vector layers). display: a field or
      expression for its labels. predicates (default Intersect) and buffer (metres around the chosen features)
      say which target features are kept. centroid_targets, among targets, are tested by their point on
@@ -90,23 +86,14 @@ a question), or to adjust what the card made; Create is undone like a turn.
    moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
 
-## Statistics of one field
-
-A summary is a table of statistics of one field or data_expression, as the Statistical Summary of QGIS, kept
-up to date with the filter, the selection (scope as a chart) or the extent; any field type. Choose it over several
-stats when the user wants to describe a field (spread, median, quartiles, missing values); a stat stays the one
-number kept in view. statistics lists the rows in order: numbers count sum mean median stdev stdev_sample min max
-range minority majority variety q1 q3 iqr missing; text count distinct missing min max min_length max_length
-mean_length minority majority; dates count distinct missing min max range. Without it, a short set for the type.
-
 ## Limits
 
 At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
 asked for more. Counts, charts, lists and cards need a vector layer: a raster and a point cloud take the widgets
-named for them only. Numeric fields for range and for a stat other than count.
+of panel-widgets only. Numeric fields for range and for a stat other than count.
 related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
-set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
-widget (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
+set_module changes a panel, set_widget a widget, in place: never remove one and make it again to change it. Widget ids
+are scoped (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
 dock shows (about six) becomes several with split_module, when the user asks. What you create or change is undone
 with the turn.
 

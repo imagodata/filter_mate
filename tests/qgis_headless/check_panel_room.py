@@ -9,6 +9,8 @@ What it holds (asked on 16/12/2026: the handle follows the panels and the number
 - a widget added moves the handle; a widget filtered, a group folded below, a choice do not;
 - a handle dragged is kept for this pair alone, and given back by a double click;
 - a taller or shorter dock is shared again by what the panels need;
+- a project saved as another keeps the place of its handles, and each of the two files has its own from then on
+  (asked on 25/12/2026);
 - AGENT is always in the dock: its chip beside the panels, its conversation above any of them.
 """
 import faulthandler
@@ -25,7 +27,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication
+from qgis.PyQt.QtWidgets import QApplication, QWidget
 import qgis.utils
 
 faulthandler.enable()
@@ -207,10 +209,32 @@ def main():
     check("a double click on the handle fits them: FILTERING whole, the rest to EXPLORING", fitted[0] > usual[0] + 100
           and sections._pages["filtering"].sizeHint().height() <= seen("filtering"), (usual, fitted))
     shot("01_native_fitted.png")
+
+    def view(key):
+        """The scroll area the tool box puts around a page."""
+        return sections._pages[key].parentWidget().parentWidget()
+
+    def cut(key):
+        """How much of the rows of a page is out of sight on the right, behind a scroll bar or under the edge."""
+        page = sections._pages[key]
+        rows = [row for row in page.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+                if row.isVisible()]
+        return max(row.geometry().right() for row in rows) - page.visibleRegion().boundingRect().right()
+
+    # QGIS 4.4 opened the dock 17 px narrower than the rows of FILTERING: a bar across, that took their height too
+    check("no row of FILTERING is cut on the right", cut("filtering") <= 0,
+          (dock.width(), cut("filtering"), view("filtering").viewport().width()))
+    drag(40)
+    check("nor when it is too short, beside its scroll bar", view("filtering").verticalScrollBar().isVisible()
+          and cut("filtering") <= 0, (splitter.sizes(), dock.width(), view("filtering").viewport().width(), cut("filtering")))
+    shot("01b_native_short.png")
+    twice()
+    check("a double click fits them again", abs(splitter.sizes()[0] - fitted[0]) <= 1, (fitted, splitter.sizes()))
     drag(-60)
     check("dragged, the handle is the user's again", splitter.sizes()[0] == fitted[0] - 60, splitter.sizes())
     click("exporting")
     check("for the other sections too, as before", abs(splitter.sizes()[0] - (fitted[0] - 60)) <= 1, splitter.sizes())
+    check("no row of EXPORTING is cut on the right", cut("exporting") <= 0, (dock.width(), cut("exporting")))
     click("filtering")
 
     # --- a short panel and a long one -------------------------------------------------------------------------------
@@ -228,7 +252,9 @@ def main():
     check("a widget added to the one below leaves the handle there", abs(two[0] - one[0]) <= 1 and not scrolls(a),
           (one, two, told()))
     modules.save_widget(below, widget("values", "Ids", field="id"))
-    modules.save_widget(below, widget("chart", "Stars", field="stars", mode="histogram"))
+    for title, field in (("Stars", "stars"), ("Numbers", "id")):
+        modules.save_widget(below, widget("chart", title, field=field, mode="histogram"))
+    # a list takes one line since the two forms of a panel: four charts to be longer than the dock
     modules.save_widget(below, widget("chart", "Old", field="old", shape="bars"))
     settle(900)
     three = splitter.sizes()
@@ -321,6 +347,140 @@ def main():
     click("filtering")
     check("EXPLORING comes back with FILTERING, AGENT stays in the rail", shown() == ("exploring", "filtering")
           and chip.isVisible(), shown())
+
+    # --- a project saved as another ---------------------------------------------------------------------------------
+    first, copy, quick = (WORK / f"{name}.qgz" for name in ("first", "copy", "quick"))
+
+    def saves(path):
+        require(f"saved as {path.name}", project.write(str(path)), project.error())
+
+    def place():
+        """Where the handle is with the two panels open."""
+        for key in (a, b):
+            if key not in shown():
+                click(key)
+        settle(300)
+        return splitter.sizes()[0] if shown() == (a, b) else shown()
+
+    def opens(path):
+        require(f"{path.name} opens", project.read(str(path)), project.error())
+        require("with its panels", until(lambda: idle() and a in sections._pages and b in sections._pages, 60))
+        settle(1500)
+        return place()
+
+    place()
+    drag(60)
+    of_first = place()
+    check("a handle dragged before the project is saved", of_first != three[0], (three, of_first))
+    saves(first)
+    settle(700)
+    saves(copy)
+    settle(700)
+    check("saved as another, the handle does not move", place() == of_first, (of_first, place()))
+    drag(-110)
+    of_copy = place()
+    settle(700)
+    check("the first file opens with its place", opens(first) == of_first, (of_first, place()))
+    check("the copy with the one dragged in it", of_copy != of_first and opens(copy) == of_copy, (of_copy, place()))
+    shot("06_copy.png")
+    saves(quick)
+    project.clear()  # with no turn of the event loop
+    settle(800)
+    check("closed at once, a copy has the place of the project all the same", opens(quick) == of_copy, (of_copy, place()))
+    opens(first)
+    saves(copy)
+    settle(700)
+    opens(quick)
+    check("written over, a file opens with the place of the project written there", opens(copy) == of_first,
+          (of_first, place()))
+
+    # --- the width of the rows, the sections listed otherwise ---------------------------------------------------------
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)  # as narrow as it goes
+    settle(500)
+    wide, source = dock.width(), dock.comboBox_filtering_current_layer
+    named = places("long")
+    named.setName("Places of the town, with their type, their stars and what is old among them")
+    project.addMapLayer(named)
+    settle(500)
+    source.setLayer(named)
+    settle(800)
+    check("a layer with a long name does not widen the dock", source.currentText().startswith("Places of the town")
+          and dock.width() == wide and cut("filtering") <= 0, (source.currentText(), wide, dock.width(), cut("filtering")))
+    line, name_edit = source._fm_name_line, source.lineEdit()
+
+    def written():
+        """The columns of the first letters of the source layer with ink in them, and their darkest dot."""
+        image = name_edit.grab().toImage()
+        paper = image.pixelColor(image.width() - 1, 0)
+        dots = {(x, y): image.pixelColor(x, y) for x in range(60) for y in range(image.height())}
+        inked = {spot for spot, dot in dots.items() if abs(dot.lightness() - paper.lightness()) > 60}
+        return sorted({x for x, _y in inked}), sorted({y for _x, y in inked}), min(
+            (dot.lightness() for dot in dots.values()), default=0)
+
+    said = line.shown() or ""
+    check("its name reads from its beginning, and says there is more", said.startswith("Places of the")
+          and said.endswith("\u2026") and name_edit.cursorPosition() == 0, (said, name_edit.cursorPosition()))
+    ours = written()
+    name_edit.removeEventFilter(line)
+    of_qt = written()
+    name_edit.installEventFilter(line)
+    check("where Qt writes it, in the colour of the fields", ours[0] and ours[:2] == of_qt[:2]
+          and abs(ours[2] - of_qt[2]) <= 12, (ours, of_qt))
+    sections.room.fit()
+    settle(500)
+    segments, key = dock.mQgsSpinBox_filtering_buffer_segments, dock.pushButton_checkable_filtering_buffer_value
+    key.setChecked(True)
+    settle(500)
+    segments.setValue(segments.maximum())
+    settle(300)
+    edit = segments.lineEdit()
+    said = edit.fontMetrics().boundingRect(edit.text()).width()
+    check("the most segments have their room in the narrowest dock", edit.text() == str(segments.maximum())
+          and said <= edit.contentsRect().width() and dock.width() == wide,
+          (edit.text(), said, edit.contentsRect().width(), segments.width(), dock.width()))
+    shot("07a_long_name.png")
+    sections.set_headers("stacked")
+    settle(800)
+    sections.open_section("filtering")
+    settle(500)
+    window.resizeDocks([dock], [200], Qt.Orientation.Horizontal)
+    settle(500)
+    check("stacked: no row of FILTERING is cut either", cut("filtering") <= 0,
+          (dock.width(), cut("filtering"), dock.minimumWidth()))
+    # closed, a list of layers says how many names it does not show
+    from filter_mate.ui.widgets.check_field import closed_text
+    from qgis.PyQt.QtGui import QHelpEvent
+    from qgis.PyQt.QtWidgets import QStyleOptionComboBox
+    targets, target_key = dock.checkableComboBoxLayer_filtering_layers_to_filter, dock.pushButton_checkable_filtering_layers_to_filter
+    other = places("other")
+    other.setName("Trees of the town planted along its streets since the year 1950")
+    project.addMapLayer(other)
+    settle(800)
+    # the one that comes is taken as the source, and leaves the list
+    source.setLayer(next(each for each in project.mapLayers().values() if each.name() == "places"))
+    target_key.setChecked(True)
+
+    def listed():
+        return [targets.model().item(row).text() for row in range(targets.count())]
+    require("the two layers with a long name are listed", until(lambda: sum(
+        name.startswith(("Trees of", "Places of")) for name in listed()) == 2, 20), listed())
+    settle(500)
+    for row in range(targets.count()):
+        item = targets.model().item(row)
+        if item.text().startswith(("Trees of", "Places of")):
+            item.setCheckState(Qt.CheckState.Checked)  # as a click does: no signal but the one of the model
+    settle(500)
+    option = QStyleOptionComboBox()
+    targets.initStyleOption(option)
+    names, said = targets.checkedItems(), closed_text(targets, option, targets.checkedItems())
+    check("a closed list of layers says there are more names than it shows", len(names) == 2
+          and said.startswith("Places of") and said.endswith("\u2026 +1"), (names, said))
+    spot = QPoint(8, 8)
+    QCoreApplication.sendEvent(targets, QHelpEvent(QEvent.Type.ToolTip, spot, targets.mapToGlobal(spot)))
+    check("its tooltip gives them all", all(name in targets.toolTip() for name in names), targets.toolTip())
+    shot("07_stacked.png")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

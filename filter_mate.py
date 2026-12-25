@@ -35,7 +35,7 @@ import os
 import os.path
 from math import isfinite
 from .filter_mate_app import FilterMateApp
-from .config.config import reload_config, get_config_json_path
+from .config.config import reload_config, get_config_json_path, get_profile_config_json_path
 from .infrastructure.logging import get_logger
 from .infrastructure import feedback_forms
 
@@ -132,6 +132,8 @@ class FilterMate:
         self.current_index = 0
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
+        # A profile that never had FilterMate: told here, before anything writes its configuration (initGui does)
+        self._note_first_install()
 
         # initialize locale
         # Try to load config to check for forced language setting
@@ -296,7 +298,7 @@ class FilterMate:
             parent=self.iface.mainWindow(),
             status_tip=self.tr(u'Open FilterMate panel'))
 
-        # The setup, asked with cards in the AGENT panel (no model): also offered there once per version
+        # The setup, asked with cards in the AGENT panel (no model): its welcome has the link as well
         self._setup_action = self.add_action(
             icon_path,
             text=self.tr(u'Set up FilterMate'),
@@ -305,14 +307,14 @@ class FilterMate:
             add_to_toolbar=False,
             status_tip=self.tr(u'A few choices, then every setting before and after: no AI model needed'))
 
-        # What each section does, the sections as panels of QGIS, the buttons: told in the AGENT panel (no model)
+        # What FilterMate does, in a few steps: told in the AGENT panel (no model)
         self._tour_action = self.add_action(
             icon_path,
             text=self.tr(u'How FilterMate works'),
             callback=self.show_how_it_works,
             parent=self.iface.mainWindow(),
             add_to_toolbar=False,
-            status_tip=self.tr(u'What each section does, the sections as panels of QGIS, where the buttons are'))
+            status_tip=self.tr(u'A few steps, each with a button that opens what it speaks of: no AI model needed'))
 
         # Action to reset configuration and database
         reset_icon_path = os.path.join(self.plugin_dir, 'icons', 'parameters.png')
@@ -355,7 +357,7 @@ class FilterMate:
             ('_setup_action', self.tr(u'Set up FilterMate'),
              self.tr(u'A few choices, then every setting before and after: no AI model needed')),
             ('_tour_action', self.tr(u'How FilterMate works'),
-             self.tr(u'What each section does, the sections as panels of QGIS, where the buttons are')),
+             self.tr(u'A few steps, each with a button that opens what it speaks of: no AI model needed')),
             ('_reset_action', self.tr(u'Reset configuration and database'),
              self.tr(u'Reset the default configuration and delete the SQLite database')),
         )
@@ -487,10 +489,6 @@ class FilterMate:
             # Auto-migrate configuration if needed
             logger.debug("FilterMate.initGui: Starting _auto_migrate_config")
             self._auto_migrate_config()
-
-            # Check and warn about invalid geometry filtering settings
-            logger.debug("FilterMate.initGui: Starting _check_geometry_validation_settings")
-            self._check_geometry_validation_settings()
 
             logger.debug("FilterMate.initGui: Creating actions")
             self._add_menu_actions()
@@ -853,81 +851,19 @@ class FilterMate:
         except Exception as e:
             logger.debug(f"FilterMate: Message filter setup note: {e}")
 
-    def _check_geometry_validation_settings(self):
-        """Check QGIS geometry validation settings and warn user if not disabled.
+    def _note_invalid_features(self):
+        """Once, a note in the message bar when Processing skips the features with an invalid geometry.
 
-        FilterMate works best when QGIS's invalid geometry filtering is disabled
-        (set to "Off"). When enabled, QGIS may filter out features with invalid
-        geometries before FilterMate can process them, leading to missing features
-        in exports and filters.
-
-        This method checks the current setting and offers to disable it if needed,
-        with an explanation of why this is recommended.
+        In the place of the question that stopped the start of QGIS at each session (2026-12-24): it read the
+        validation of the digitizing, which filters and exports never read, and turned it off. Nothing is asked and
+        no setting of QGIS is written (infrastructure/invalid_features_note.py). True when the note was shown.
         """
         try:
-            from qgis.core import QgsSettings
-
-            # Get current geometry validation setting
-            # Values: 0 = Off, 1 = QGIS validation, 2 = GEOS validation
-            settings = QgsSettings()
-            current_value = settings.value("qgis/digitizing/validate_geometries", 0, type=int)
-
-            if current_value != 0:
-                # Setting is not "Off" - need to warn user
-                validation_modes = {
-                    1: "QGIS",
-                    2: "GEOS"
-                }
-                current_mode = validation_modes.get(current_value, str(current_value))
-
-                title = self.tr("Geometry validation setting")
-
-                message = self.tr(
-                    "The QGIS setting 'Invalid features filtering' is currently "
-                    "set to '{mode}'.\n\n"
-                    "FilterMate recommends disabling this setting (value 'Off') "
-                    "for the following reasons:\n\n"
-                    "• Features with invalid geometries could be "
-                    "silently excluded from exports and filters\n"
-                    "• FilterMate handles geometry validation internally "
-                    "with automatic repair options\n"
-                    "• Some legitimate data may have geometries considered "
-                    "as 'invalid' according to strict OGC rules\n\n"
-                    "Do you want to disable this setting now?\n\n"
-                    "• Yes: Disable filtering (recommended for FilterMate)\n"
-                    "• No: Keep current setting"
-                ).format(mode=current_mode)
-
-                reply = QMessageBox.question(
-                    self.iface.mainWindow(),
-                    title,
-                    message,
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.Yes
-                )
-
-                if reply == QMessageBox.StandardButton.Yes:
-                    # Disable geometry validation
-                    settings.setValue("qgis/digitizing/validate_geometries", 0)
-                    logger.info("Geometry validation disabled by user via FilterMate startup check")
-                    self.iface.messageBar().pushSuccess(
-                        "FilterMate",
-                        self.tr("Invalid geometry filtering disabled successfully.")
-                    )
-                else:
-                    # User declined - just log and show info
-                    logger.info(f"User declined to disable geometry validation (current: {current_mode})")
-                    self.iface.messageBar().pushWarning(
-                        "FilterMate",
-                        self.tr("Invalid geometry filtering not modified. "
-                               "Some features may be excluded from exports.")
-                    )
-            else:
-                logger.debug("Geometry validation already disabled (Off) - no action needed")
-
-        except Exception as e:
-            logger.warning(f"Error checking geometry validation settings: {e}")
-            # Don't block plugin initialization if check fails
+            from .infrastructure.invalid_features_note import maybe_note
+            return maybe_note(self.iface)
+        except Exception as e:  # never in the way of the panel
+            logger.debug(f"FilterMate: note on the invalid features not shown: {e}")
+            return False
 
     def _init_extensions(self):
         """Discover and initialize FilterMate extensions (v5.0).
@@ -1993,16 +1929,6 @@ class FilterMate:
         if cb.isChecked():
             settings.setValue('FilterMate/discord_welcome_dismissed', True)
 
-    def _offer_agent_setup(self) -> None:
-        """The first opening of a version: the AGENT panel offers the setup (cards of choices, no model), once."""
-        chat = getattr(getattr(self.app, 'dockwidget', None), '_agent_chat', None) if self.app else None
-        if chat is None:
-            return
-        try:
-            chat.offer_setup_once()
-        except Exception:
-            logger.exception("FilterMate: the setup could not be offered")
-
     def _chat_of_agent(self):
         """The chat of the AGENT section, the panel opened first; None, said in the message bar, when the section
         is turned off: the setup and the tour are told in its thread."""
@@ -2084,6 +2010,46 @@ class FilterMate:
 
     WHATS_NEW_VERSION = 6
 
+    FIRST_OPENING_KEY = 'FilterMate/first_opening_pending'
+
+    def _first_install(self) -> bool:
+        """Whether this profile of QGIS never had FilterMate: no configuration file yet, and neither of the two
+        dialogs shown once ever recorded. To ask in the constructor: the start of the plugin writes config.json.
+        False when it cannot be told (the dialogs are then shown as they always were)."""
+        try:
+            settings = QSettings()
+            if settings.contains('FilterMate/whats_new_seen') or settings.contains(
+                    'FilterMate/discord_welcome_dismissed'):
+                return False
+            # The file of the profile as well: it may name another folder for the configuration (a profile of QGIS 4
+            # that shares the one of QGIS 3), whose own file is not written yet or was removed.
+            return not any(os.path.exists(path) for path in (get_config_json_path(), get_profile_config_json_path()))
+        except Exception:
+            logger.debug("FilterMate: a first install could not be told", exc_info=True)
+            return False
+
+    def _note_first_install(self) -> None:
+        """A first install: nothing is new for someone who arrives (2026-12-23). What changed up to this version
+        is kept as seen, so the dialog of what is new comes with the next update only; and the first opening of
+        the panel is kept as due, whenever it comes (QGIS may be closed before the panel is ever opened)."""
+        try:
+            if self._first_install():
+                settings = QSettings()
+                settings.setValue('FilterMate/whats_new_seen', self.WHATS_NEW_VERSION)
+                settings.setValue(self.FIRST_OPENING_KEY, True)
+        except Exception:
+            logger.debug("FilterMate: a first install could not be noted", exc_info=True)
+
+    def _first_opening(self) -> bool:
+        """True once: the panel opens for the first time since a first install. No dialog stands before it (what is
+        new was kept as seen, the Discord invitation waits for the first opening of a later session of QGIS)."""
+        settings = QSettings()
+        if not settings.value(self.FIRST_OPENING_KEY, False, type=bool):
+            return False
+        settings.remove(self.FIRST_OPENING_KEY)
+        self._setup_asked = False
+        return True
+
     def _show_whats_new(self) -> bool:
         """Present once what changed in how FilterMate is set up and laid out (the setup with no model, the
         sections as panels of QGIS); True when shown. ``_setup_asked`` is set when its button *Set up FilterMate*
@@ -2123,8 +2089,8 @@ class FilterMate:
             "merge it back into FilterMate.</li>"
             "<li><b>Buttons under each section</b>, and FILTERING or EXPORTING turned off when you do not use "
             "them.</li>"
-            "<li><b>AGENT</b> filters, styles and brings in data from a sentence, with your own API key or a "
-            "local Ollama model. <b>How FilterMate works</b>, in its menu, tells each section again.</li>"
+            "<li><b>AGENT</b> filters, styles and brings in data from a sentence, with a FilterMate Cloud "
+            "account. <b>How FilterMate works</b>, in its menu, tells each section again.</li>"
             "</ul>"
         ))
         text.setWordWrap(True)
@@ -2193,16 +2159,20 @@ class FilterMate:
                     self.app.run()
                     if self.app.dockwidget:
                         self.app.dockwidget.closingPlugin.connect(self.onClosePlugin)
-                        # One dialog per opening: the Discord invitation waits for the next one.
-                        if not self._show_whats_new():
+                        # One dialog at the first opening of a session of QGIS, none at the very first one: what
+                        # is new is for an update, and the Discord invitation waits for a later session.
+                        if not self._first_opening() and not self._show_whats_new():
                             self._show_discord_welcome()
+                        # Not a question at the start of QGIS any more: a note in its message bar, once, when
+                        # Processing is set to skip the features with an invalid geometry (2026-12-24)
+                        self._note_invalid_features()
                         self._init_extensions_dockwidget_ui()
                         self.app.dockwidget.install_agent_panel(self)
-                        if not getattr(self, '_setup_asked', False):
-                            self._offer_agent_setup()
-                        elif not getattr(self, '_from_menu', False):  # asked in the dialog of what is new
+                        # The AGENT section opens on its welcome, which has the link of the setup: no card offers
+                        # it in front any more (2026-12-23). Asked in the dialog of what is new, it starts here;
+                        # from an entry of the menu, that entry starts it, once (setup_with_agent).
+                        if getattr(self, '_setup_asked', False) and not getattr(self, '_from_menu', False):
                             self.setup_with_agent()
-                        # from an entry of the menu: that entry starts it, once (setup_with_agent)
                 else:
                     # App already exists, call run() which will show the dockwidget
                     # and refresh layers if needed

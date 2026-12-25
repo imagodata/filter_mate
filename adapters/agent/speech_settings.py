@@ -1,14 +1,39 @@
 # -*- coding: utf-8 -*-
-"""Microphone preferences, independent of the chat provider. Keys stay in QGIS' authentication database."""
+"""Microphone preferences, independent of the chat provider.
+
+No key of its own any more (decided on 23/12/2026): FilterMate Cloud transcribes with the session of the account the
+agent signed in with. A setting of an earlier version that named OpenAI or Mistral is read as no choice, and the key
+it had stored in the authentication database of QGIS is deleted the first time it is read.
+"""
 import json
-from dataclasses import asdict, fields, replace
+import logging
+from dataclasses import asdict, fields
 
 from qgis.core import QgsSettings
 
-from ...core.agent.speech import SpeechSettings, validate_settings
-from .settings import delete_own_key, load_settings, read_key, store_key
+from ...core.agent.speech import REMOVED, SpeechSettings, validate_settings
+from .settings import CLOUD_PRESET, KeyStoreError, delete_own_key, load_settings
 
 KEY = 'filter_mate/agent/speech'
+logger = logging.getLogger('FilterMate')
+
+# Fields of earlier versions, read only to forget what they kept (a key of a transcription service).
+_OLD_KEY_FIELDS = ('authcfg', 'key_target', 'use_provider_key')
+
+
+def _forget_old_key(raw):
+    """Delete the key an earlier version stored for transcription; False when there is one it could not delete."""
+    authcfg = raw.get('authcfg')
+    if not isinstance(authcfg, str) or not authcfg:
+        return True
+    try:
+        if authcfg == load_settings().authcfg:
+            return True  # the key of the chat: never the dictation's to delete
+        delete_own_key(authcfg)
+        return True
+    except KeyStoreError:
+        logger.debug('The old transcription key could not be deleted yet', exc_info=True)
+        return False
 
 
 def load_speech_settings():
@@ -16,9 +41,15 @@ def load_speech_settings():
         raw = json.loads(str(QgsSettings().value(KEY, '{}') or '{}'))
         if not isinstance(raw, dict):
             return SpeechSettings()
+        old = raw.get('service') in REMOVED or any(name in raw for name in _OLD_KEY_FIELDS)
+        if old and _forget_old_key(raw):
+            kept = {} if raw.get('service') in REMOVED else {
+                name: value for name, value in raw.items() if name not in _OLD_KEY_FIELDS}
+            QgsSettings().setValue(KEY, json.dumps(kept, ensure_ascii=False))
+        if raw.get('service') in REMOVED:
+            return SpeechSettings()
         names = {field.name for field in fields(SpeechSettings)}
-        values = {name: value for name, value in raw.items() if name in names
-                  and (isinstance(value, str) if name != 'use_provider_key' else isinstance(value, bool))}
+        values = {name: value for name, value in raw.items() if name in names and isinstance(value, str)}
         result = SpeechSettings(**values)
         validate_settings(result)
         return result
@@ -26,45 +57,30 @@ def load_speech_settings():
         return SpeechSettings()
 
 
-def speech_key(values):
+def save_speech_settings(values):
     validate_settings(values)
-    if values.use_provider_key:
-        current = load_settings()
-        if current.preset != values.service or current.target != values.target or not current.has_key:
-            raise ValueError('The chat provider has no stored key for this transcription address.')
-        return read_key(current.authcfg)
-    if values.authcfg:
-        if values.key_target != values.target:
-            raise ValueError('The stored transcription key belongs to another service address.')
-        return read_key(values.authcfg)
-    return ''
+    QgsSettings().setValue(KEY, json.dumps(asdict(values), ensure_ascii=False))
+    return values
 
 
-def save_speech_settings(values, key='', *, forget_key=False):
-    validate_settings(values)
-    old = load_speech_settings()
-    authcfg = old.authcfg if old.key_target == values.target else ''
-    key_target = old.key_target if authcfg else ''
-    if forget_key:
-        authcfg, key_target = '', ''
-    if values.service in ('openai', 'mistral') and not (values.use_provider_key or key or authcfg):
-        raise ValueError('This transcription service needs an API key.')
-    if values.service in ('system', 'whisper'):
-        if key:
-            raise ValueError('This dictation mode does not use an API key.')
-        authcfg, key_target = '', ''
-    if values.use_provider_key:
-        speech_key(values)  # validate before changing or deleting any saved credential
-    if '\r' in key or '\n' in key:
-        raise ValueError('The API key contains an invalid character.')
-    if key and not values.use_provider_key:
-        authcfg = store_key(key, authcfg)
-        key_target = values.target
-    if values.use_provider_key:
-        authcfg, key_target = '', ''
-    wanted = replace(values, authcfg=authcfg, key_target=key_target)
-    if old.authcfg and old.authcfg != authcfg:
-        # Forgotten, given up for the chat key, or left with its address: nothing refers to it any more (L15).
-        delete_own_key(old.authcfg)
-    QgsSettings().setValue(KEY, json.dumps(asdict(wanted), ensure_ascii=False))
-    return wanted
+def cloud_account():
+    """The address of FilterMate Cloud and a source of fresh access tokens, from the session the agent signed in
+    with.
+
+    Raises:
+        ValueError: The agent is not on FilterMate Cloud, or not signed in: what to do, for the user.
+    """
+    values = load_settings()
+    if values.preset != CLOUD_PRESET or not values.has_key:
+        raise ValueError('Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.')
+    from .cloud_account import access_token_source
+    return values.target, access_token_source(values)
+
+
+def cloud_signed_in():
+    """Whether FilterMate Cloud can transcribe now (the agent signed in to it), without reading any key."""
+    try:
+        values = load_settings()
+        return values.preset == CLOUD_PRESET and values.has_key
+    except Exception:  # the settings unreadable: no Cloud to offer
+        return False

@@ -1,6 +1,6 @@
 ---
 name: filtermate-cartography
-description: "Make the map look right through the MCP server of the FilterMate QGIS plugin: Map styles, labels, CRS, themes, tree. Use when the user asks for it in QGIS with FilterMate."
+description: "Color, label and order the layers through the MCP server of the FilterMate QGIS plugin: Map styles, labels, CRS, themes, tree. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/cartography/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
@@ -8,6 +8,9 @@ description: "Make the map look right through the MCP server of the FilterMate Q
 Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab Integrations: turn it on and copy the configuration for this application. Its tools carry the names below.
 
 # Cartography
+
+This skill does not compose a look from a palette and icons (see styles), nor styles, themes and layouts together (see
+designer).
 
 Styles and layouts change how the project shows, never its data, and are undone with the turn. The view tools
 below only change what the window shows and are not undone.

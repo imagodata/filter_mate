@@ -172,6 +172,8 @@ def _setup_handler_mocks():
         f'{ROOT}.filtermate_core.ports.qgis_port': MagicMock(
             get_qgis_factory=MagicMock(return_value=MagicMock()),
         ),
+        # « layer: reason » as the handlers join them, in English here (``infrastructure.wording``)
+        f'{ROOT}.infrastructure.wording': MagicMock(labelled=lambda label, text: f"{label}: {text}"),
         f'{ROOT}.infrastructure.signal_utils': MagicMock(
             SignalBlocker=MagicMock(
                 return_value=MagicMock(__enter__=MagicMock(), __exit__=MagicMock()),

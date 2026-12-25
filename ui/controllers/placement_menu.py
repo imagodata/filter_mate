@@ -6,8 +6,9 @@ Lot 3 of the proposal of 21/12/2026 (docs/superpowers/specs/2026-12-21-panneaux-
 the page « + » (ui/widgets/placement_icons.py). Named « Placement » because « Layout ▸ » already names the
 presentation of its widgets (Groups · EXPLORING, Rows · FILTERING) in the bar of its session.
 
-The placement the panel has (``roles.placement``) is checked; one that cannot be chosen is greyed, and its tip says
-why (``roles.placements``). Chosen, a placement does what the gesture it stands for does: « Opens with ▸ No other
+The placement the panel has (``roles.placement``) is checked; one that cannot be chosen is greyed, and its entry says
+why (``roles.placements``), as a greyed role does: a tip alone was read by nobody, and a panel of the dashboard showed
+three greyed placements without a word (audit of 23/12/2026, B6). Chosen, a placement does what the gesture it stands for does: « Opens with ▸ No other
 panel », the removed « Open with FILTERING » (``above_filtering``), the dialog of a panel that opens with it, « Open
 in the panels window ».
 """
@@ -38,9 +39,14 @@ def names() -> dict:
             roles.WINDOW: QCoreApplication.translate("SectionPanels", "Dashboard")}
 
 
-def _why(why: str) -> str:
+def _why(why: str, placement: str = "") -> str:
+    """Why the placement named ``placement`` cannot be chosen, with what to do first: the text of its greyed entry."""
     if why == roles.IN_WINDOW:  # what to do first: the entry of the same menu that does it
-        return QCoreApplication.translate("SectionPanels", "Bring back to the dock")
+        return role_menu.back_first(placement)
+    if why == roles.UNTICK:
+        return _tr("Above FILTERING: untick the layers of its spatial filter")
+    if why == roles.NO_ROW:
+        return _tr("Above FILTERING: FILTERING does not open under a panel in this dock")
     return role_menu.reasons().get(why, "")
 
 
@@ -80,7 +86,10 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
     for place, why in roles.placements(modules, module_id, panels._has_filtering(), windowed):
         if apart and place != roles.WINDOW and not why:  # in a panel of QGIS: as in the window, back to the dock first
             why = roles.IN_WINDOW
-        action = submenu.addAction(placement_icons.icon(place, dark), words[place])
+        said = _why(why, words[place]) if why else ""
+        # The placement the panel has keeps its name: checked, it says where the panel is, not what to do
+        action = submenu.addAction(placement_icons.icon(place, dark), words[place] if place == current else
+                                   said or words[place])
         action.setObjectName("action_panel_place_" + place)
         action.setCheckable(True)
         action.setChecked(place == current)
@@ -88,8 +97,8 @@ def fill(panels: Any, menu: Any, module_id: str) -> Optional[Any]:
         # The panels window takes a panel the dock can let go (not its last section), and there is one to go to
         movable = place != roles.WINDOW or windowed or (sections is not None and sections.can_detach(key))
         action.setEnabled(not why and possible and movable)
-        if why:
-            action.setToolTip(_why(why))
+        if said:
+            action.setToolTip(said)
         if action.isEnabled():  # Qt 5 says « triggered » of a greyed entry asked by code: it does nothing then
             action.triggered.connect(
                 lambda _checked=False, place=place: _choose(panels, module_id, place, current))

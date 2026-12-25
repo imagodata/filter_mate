@@ -382,7 +382,9 @@ def check_combo_items(combo, texts, uncheck_others=False):
 
 
 def set_combo_text(combo, text):
-    i = combo.findText(text, Qt.MatchFlag.MatchContains)
+    i = combo.findData(text)  # a combo that shows a word of the language keeps its key (the ends of a buffer)
+    if i < 0:
+        i = combo.findText(text, Qt.MatchFlag.MatchContains)
     if i >= 0:
         combo.setCurrentIndex(i)
 
@@ -788,7 +790,9 @@ def combo_choose(name, text, keep=1200):
 
     def choose():
         combo = getattr(dock(), name)
-        index = combo.findText(text, Qt.MatchFlag.MatchContains)
+        index = combo.findData(text)  # by its key where the combo shows a word of the language
+        if index < 0:
+            index = combo.findText(text, Qt.MatchFlag.MatchContains)
         if index < 0:
             log(f'combo entry not found: {name} -> {text}')
             hide_popup()

@@ -97,6 +97,14 @@ class TestSyncMetadata:
         assert user["flag"]["choices"] == [True, False]
         assert user["flag"]["description"] == "NEW flag"
 
+    def test_the_names_of_the_languages_follow_their_choices(self, config_helpers):
+        """34 choices with the 22 names of before: none was shown, the tree had bare codes (review of 24/12/2026)."""
+        user = {"LANGUAGE": {"value": "fr", "choices": ["auto", "en", "fr"], "available_translations": ["en (English)"]}}
+        ref = json.loads(CONFIG_DEFAULT_PATH.read_text(encoding="utf-8"))["APP"]["DOCKWIDGET"]
+        assert config_helpers._sync_metadata(user, ref) is True
+        assert user["LANGUAGE"]["value"] == "fr"
+        assert len(user["LANGUAGE"]["available_translations"]) == len(user["LANGUAGE"]["choices"]) - 1  # not « auto »
+
     def test_overlays_hidden_and_display_name(self, config_helpers):
         user = {"EXTENSIONS": {"_hidden": False, "_display_name": "Old"}}
         ref = {"EXTENSIONS": {"_hidden": True, "_display_name": "Extensions"}}

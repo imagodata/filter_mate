@@ -6,6 +6,7 @@ Two computers are two SQLite files; the project is a stand-in that keeps its ent
 QGIS 3.44 before: a favorite added on computer A reached computer B one session late, and never when B had favorites
 of its own (tests/qgis_headless/check_favorites_travel.py).
 """
+import contextlib
 import json
 import sqlite3
 
@@ -15,6 +16,7 @@ from core.domain import project_favorites
 from core.domain.favorites_manager import FavoritesManager, FilterFavorite
 from core.services import favorites_service as service_module
 from core.services.favorites_service import FavoritesService
+from tests.unit.adapters.test_purge_stale_projects import _DDL, _load_database_manager
 
 pytestmark = pytest.mark.unit
 
@@ -24,9 +26,19 @@ PROJECT_UUID = "11111111-2222-3333-4444-555555555555"
 class Project:
     """The entries of a QgsProject, and whether writing one made it dirty."""
 
-    def __init__(self, entries=None):
+    def __init__(self, entries=None, file=""):
         self.entries = dict(entries or {})
         self.writes = 0
+        self.file, self.dirty = file, False
+
+    def fileName(self):  # noqa: N802 - the QGIS name
+        return self.file
+
+    def isDirty(self):  # noqa: N802 - the QGIS name
+        return self.dirty
+
+    def setDirty(self, dirty=True):  # noqa: N802 - the QGIS name
+        self.dirty = dirty
 
     def readEntry(self, scope, key, default=""):  # noqa: N802 - the QGIS name
         found = (scope, key) in self.entries
@@ -35,6 +47,7 @@ class Project:
     def writeEntry(self, scope, key, value):  # noqa: N802 - the QGIS name
         self.entries[(scope, key)] = value
         self.writes += 1
+        self.dirty = True
         return True
 
     def favorites(self):
@@ -451,3 +464,190 @@ def test_a_writable_project_still_takes_the_mirror(monkeypatch, tmp_path):
     assert not a.project_read_only
     add(a, "fav_W1")
     assert project.favorites() == ["fav_W1"]
+
+
+class SavedAs:
+    """A computer whose project is saved in a.qgz, then as b.qgz: what QGIS and FilterMateApp do, and what the files
+    hold. The rows of the copy are the ones DatabaseManager.follow_saved_file writes."""
+
+    def __init__(self, tmp_path, name="a", files=None):
+        self.db, self.name, self.tmp_path = str(tmp_path / f"{name}.sqlite"), name, tmp_path
+        with contextlib.closing(sqlite3.connect(self.db)) as conn:
+            conn.executescript(_DDL)
+        self.files = {} if files is None else files
+        self.service = self.project = self.bound = None
+
+    def uuid(self, file):
+        return f"{self.name}:{file}"
+
+    def opens(self, file, dirty=False):
+        self.project, self.bound = Project(self.files.get(file), file), file
+        self.project.dirty = dirty
+        self.service = FavoritesService(FavoritesManager())
+        self.service._project = staticmethod(lambda _project: self.project)
+        self.service.set_saved_elsewhere_callback(lambda: self.project.file != self.bound)
+        self.service.set_database(self.db, self.uuid(file))
+        return self
+
+    def saves(self, file=None, meanwhile=lambda: None):
+        self.project.file, self.project.dirty = file or self.project.file, False
+        self.files[self.project.file] = dict(self.project.entries)
+        self.service._on_project_saved()
+        if self.project.file == self.bound:
+            return
+        ids = self.service.file_favorite_ids()
+        meanwhile()  # a task that runs is waited for
+        with contextlib.closing(sqlite3.connect(self.db)) as conn, conn:
+            _load_database_manager().copy_project_rows(conn.cursor(), self.uuid(self.bound),
+                                                       self.uuid(self.project.file), ids)
+        self.bound = self.project.file
+        self.service.follow_saved_file(self.db, self.uuid(self.bound), ids)
+
+    def bound_again(self):
+        """F5 (force_reload_layers): the project on screen is bound a second time."""
+        self.service.set_database(self.db, self.uuid(self.bound))
+
+    def removes(self, name):
+        self.service.remove_favorite(next(f.id for f in self.service.get_all_favorites() if f.name == name))
+        self.service._mirror_to_project()
+
+    def usage(self):
+        return {favorite.name: favorite.use_count for favorite in self.service.get_all_favorites()}
+
+
+@pytest.fixture
+def saved_as(tmp_path, monkeypatch):
+    """Two favorites in a.qgz, one used, then a third made, then « Save as » b.qgz."""
+    monkeypatch.setattr(service_module, "_file_writable", bool)
+    monkeypatch.setattr(FavoritesService, "project_file_read_only", staticmethod(lambda _project: False))
+    here = SavedAs(tmp_path).opens("/work/a.qgz")
+    here.service.mark_favorite_used(add(here.service, "used"))
+    add(here.service, "kept")
+    here.saves()
+    add(here.service, "made after")
+    here.saves("/work/b.qgz")
+    return here
+
+
+def test_a_project_saved_as_another_keeps_its_favorites_and_their_usage(saved_as):
+    assert saved_as.usage() == {"kept": 0, "made after": 0, "used": 1}
+    assert not saved_as.project.dirty  # just saved, with these favorites in its file
+
+
+def test_what_is_made_in_the_copy_is_the_copys(saved_as):
+    """2026-12-24: the first file stayed bound until the project was opened again, and took them."""
+    add(saved_as.service, "of the copy")
+    assert saved_as.project.dirty and "of the copy" in saved_as.project.favorites()
+    saved_as.saves()
+    saved_as.opens("/work/a.qgz")  # « made after » was made in a.qgz, and never saved there
+    assert names(saved_as.service) == ["kept", "made after", "used"]
+    saved_as.opens("/work/b.qgz")
+    assert names(saved_as.service) == ["kept", "made after", "of the copy", "used"] and not saved_as.project.dirty
+
+
+def test_a_favorite_removed_from_the_copy_stays_in_the_first_file(saved_as):
+    saved_as.removes("kept")
+    saved_as.saves()
+    assert names(saved_as.opens("/work/b.qgz").service) == ["made after", "used"]
+    assert names(saved_as.opens("/work/a.qgz").service) == ["kept", "made after", "used"]
+
+
+def test_the_copy_opened_again_untouched_keeps_the_usage_and_is_not_modified(saved_as):
+    """Its file still holds the ids of the first one: the rows of this computer are matched with them."""
+    for _opening in range(2):
+        saved_as.opens("/work/b.qgz")
+        assert saved_as.usage() == {"kept": 0, "made after": 0, "used": 1} and not saved_as.project.dirty
+
+
+def test_a_project_changed_before_its_favorites_are_read_stays_so(saved_as):
+    """A layer repaired at the opening, for example: only what the favorites did is taken back."""
+    assert saved_as.opens("/work/b.qgz", dirty=True).project.dirty
+
+
+@pytest.mark.parametrize("opened_between", (False, True))
+@pytest.mark.parametrize("bound_again", (False, True))
+def test_a_favorite_removed_from_the_copy_on_another_computer_does_not_come_back(saved_as, tmp_path, opened_between,
+                                                                                 bound_again):
+    """The file has the ids of the first one, this computer its own: read as made here and never saved, it came back.
+    Bound twice, the ids of the file were forgotten."""
+    if opened_between:
+        saved_as.opens("/work/b.qgz")
+    if bound_again:
+        saved_as.bound_again()
+    there = SavedAs(tmp_path, "there", saved_as.files).opens("/work/b.qgz")
+    there.removes("kept")
+    there.saves()
+    assert names(saved_as.opens("/work/b.qgz").service) == ["made after", "used"]
+    assert saved_as.usage() == {"made after": 0, "used": 1}
+
+
+def test_the_usage_stays_when_another_computer_saves_the_copy(saved_as, tmp_path):
+    """The computer that saves a copy writes its own ids into it, and those of this one are other ones."""
+    there = SavedAs(tmp_path, "there", saved_as.files)
+    there.opens("/work/a.qgz")
+    there.opens("/work/b.qgz")  # after a.qgz: under ids of its own
+    for _use in range(2):
+        there.service.mark_favorite_used(next(f.id for f in there.service.get_all_favorites() if f.name == "kept"))
+    add(saved_as.service, "one more")
+    saved_as.saves()
+    there.opens("/work/b.qgz")
+    assert there.usage() == {"kept": 2, "made after": 0, "one more": 0, "used": 0}
+    there.saves()
+    saved_as.opens("/work/b.qgz")
+    assert saved_as.usage() == {"kept": 0, "made after": 0, "one more": 0, "used": 1}
+
+
+def test_a_favorite_made_while_the_copy_waits_to_be_followed_is_not_in_its_file(saved_as):
+    """Closed without a save: said to be in the file, it passed for one removed on another computer."""
+    saved_as.saves("/work/c.qgz", meanwhile=lambda: add(saved_as.service, "meanwhile"))
+    assert "meanwhile" in names(saved_as.service)
+    saved_as.opens("/work/c.qgz")
+    assert names(saved_as.service) == ["kept", "made after", "meanwhile", "used"] and saved_as.project.dirty
+
+
+def test_two_favorites_of_one_id_in_the_file_leave_it_to_save(tmp_path, monkeypatch):
+    """One of them is left out: the next save writes the file without it, and says so."""
+    monkeypatch.setattr(FavoritesService, "project_file_read_only", staticmethod(lambda _project: False))
+    rows = [{"id": "same", "name": name, "expression": "1", "layer_name": "x"} for name in ("one", "two")]
+    here = SavedAs(tmp_path)
+    here.files["/work/a.qgz"] = {(project_favorites.SCOPE, project_favorites.KEY): project_favorites.project_payload(rows)}
+    here.opens("/work/a.qgz")
+    assert names(here.service) == ["one"] and here.project.dirty
+
+
+def test_a_favorite_changed_in_the_copy_on_another_computer_is_changed_here(saved_as, tmp_path):
+    there = SavedAs(tmp_path, "there", saved_as.files).opens("/work/b.qgz")
+    favorite = next(f for f in there.service.get_all_favorites() if f.name == "used")
+    there.service.update_favorite(favorite.id, name="renamed")
+    there.service._mirror_to_project()
+    there.saves()
+    saved_as.opens("/work/b.qgz")
+    assert saved_as.usage() == {"kept": 0, "made after": 0, "renamed": 1}
+
+
+def test_what_was_saved_elsewhere_is_not_what_the_first_file_holds(saved_as):
+    """« made after » is not in a.qgz: said to be, its absence there would have removed it here."""
+    saved_as.opens("/work/a.qgz")
+    held = {f.name: f.id for f in saved_as.service.get_all_favorites()}
+    saved_as.saves("/work/c.qgz")
+    saved_as.opens("/work/a.qgz")
+    assert held["made after"] not in saved_as.service._favorites_manager.known_file_ids()
+    assert names(saved_as.service) == ["kept", "made after", "used"]
+
+
+def test_a_favorite_the_file_of_the_copy_does_not_hold_leaves_it_to_save(tmp_path, monkeypatch):
+    """Made in a read-only file (nothing is written into it), then « Save as »: the copy is not as its file says."""
+    monkeypatch.setattr(FavoritesService, "project_file_read_only", staticmethod(lambda p: p.file == "/work/a.qgz"))
+    here = SavedAs(tmp_path).opens("/work/a.qgz")
+    add(here.service, "not in the file")
+    assert here.project.favorites() is None
+    here.saves("/work/b.qgz")
+    assert names(here.service) == here.project.favorites() == ["not in the file"] and here.project.dirty
+
+
+def test_unloaded_the_app_is_not_asked_any_more(saved_as):
+    asked = []
+    saved_as.service.set_saved_elsewhere_callback(lambda: asked.append(1))
+    saved_as.service.teardown()
+    saved_as.service._on_project_saved()
+    assert asked == []

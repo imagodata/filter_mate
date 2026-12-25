@@ -79,6 +79,7 @@ def words(message: str) -> str:
         ready_duos.COMPARED: _tr("Against the whole"),
         ready_duos.CARD: _tr("Card"),
         ready_duos.LIST: _tr("Results"),
+        ready_duos.COUNT: _tr("{} (count)"),
         ready_duos.MEAN: _tr("{} (average)"),
         ready_duos.PER: _tr("{} per {}"),
         ready_duos.WHY_KEYS: _tr("Keys {}"),
@@ -110,7 +111,10 @@ def forms(above: bool = True) -> List[Tuple[str, str]]:
     made = [(ready_duos.DUO, _tr("Duo: opens and filters together")),
             (ready_duos.APART, _tr("Top and bottom: each chosen on its own")),
             (ready_duos.SINGLE, _tr("Single panel"))]
-    return [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made if above else made
+    if above:  # the page of « + » only: it puts its panels in the panels window, which the card of the agent does not
+        return [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made + [
+            (ready_duos.DASHBOARD, _tr("Dashboard: on the page of the panels window"))]
+    return made
 
 
 def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str = ready_duos.DUO,
@@ -130,6 +134,32 @@ def show_made(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str]
     for key in keys:
         if sections.open_section(key, by_user=by_user):  # False: it waits, AGENT keeps the dock
             panels.section_opened(key)
+
+
+def to_dashboard(panels: Any, new: Sequence[Dict[str, Any]]) -> List[str]:
+    """The panels ``new`` on the page of the panels window, as « Placement ▸ Dashboard » does for a panel that exists
+    (``SectionPanels.to_window``), and the window shown on its Dashboard tab with the first of them open and in view:
+    not in edit mode, as the menu leaves it. A panel the window cannot take stays in the dock.
+
+    Returns:
+        The ids of the panels that stayed in the dock.
+    """
+    sections = getattr(panels._dock, "_fm_panels", None)
+    left = [module["id"] for module in new]
+    moved: List[str] = []
+    if sections is not None:
+        for module in new:
+            try:
+                if sections.to_window(model.section_key(module["id"])):
+                    moved.append(module["id"])
+            except Exception:  # noqa: BLE001 - the panels are made and saved: one that does not move is no failure of Add
+                logger.exception("Ready duos: the panel %s did not go to the panels window", module["id"])
+    if moved:
+        try:  # the window on the Dashboard tab, the first panel of the ones just made open in it
+            sections.raise_panel(model.section_key(moved[0]), by_user=True)
+        except Exception:  # noqa: BLE001
+            logger.exception("Ready duos: the panels window could not be brought forward")
+    return [module_id for module_id in left if module_id not in moved]
 
 
 class ReadyDuos(QObject):
@@ -203,6 +233,9 @@ class ReadyDuos(QObject):
             logger.warning("The duos of the project were not read", exc_info=True)
             self._offers = []
 
+        # « Dashboard » greyed, with its reason, where « Placement ▸ Dashboard » of a panel would be refused
+        self.page.set_unavailable({ready_duos.DASHBOARD: self._dashboard_refusal()})
+
         def told(duos: Sequence[ready_duos.Duo]) -> List[Tuple[str, str, str]]:
             return [(duo.named(words), *duo.said(words)) for duo in duos]
 
@@ -210,6 +243,21 @@ class ReadyDuos(QObject):
         self.page.set_offers([(offer.named(words), offer.reason(words), told(offer.duos),
                                self._link_text(offer, project), told(offer.plain), self._native_text(offer, project))
                               for offer in self._offers])
+
+    def _dashboard_refusal(self) -> str:
+        """Why the panels made now cannot go to the panels window, "" when they can: what « Placement ▸ Dashboard »
+        refuses to a panel (greyed when the project cannot be written, a filter runs, or the window cannot take it).
+        A new panel is in no duo, in no panel of QGIS nor in the window yet, and is not the last one of the dock, so no
+        other refusal of ``roles.placements`` applies to it."""
+        from ...adapters.modules import store
+        if not store.writable():
+            return _tr("This project uses a newer custom panel format.")
+        if self._panels.working():
+            return _tr("Wait for filtering to finish.")
+        sections = getattr(self._panels._dock, "_fm_panels", None)
+        if sections is None or not sections.can_open_window():
+            return _tr("The panels window cannot open here.")
+        return ""
 
     @staticmethod
     def _native_text(offer: ready_duos.Offer, project: Any) -> str:
@@ -361,10 +409,19 @@ class ReadyDuos(QObject):
                 logger.exception("Ready duos: what FILTERING is set to could not be read")
                 unset = [row["layer_id"] for module in above for row in model.widget_rows(module["rows"])
                          if row.get("layer_id")]
+        stayed: List[str] = []
+        shown = list(uppers)
+        if form == ready_duos.DASHBOARD:  # on the page of the panels window, which opens on it instead of the dock
+            stayed = shown = to_dashboard(panels, new)  # those it did not take open in the dock
         try:  # the panels are made and saved: one that does not open is no failure of Add
-            show_made(panels, new, uppers, form, by_user=True)
+            if shown:
+                show_made(panels, new, shown, form, by_user=True)
         except Exception:  # noqa: BLE001
-            logger.exception("Ready duos: the panel %s could not be opened", uppers[0])
+            logger.exception("Ready duos: the panel %s could not be opened", shown[0])
+        for module_id in stayed:
+            tab = panels.tab(module_id)
+            if tab is not None:
+                tab.set_status(_tr("This panel could not be put on the dashboard: it stays in the dock."), error=True)
         if above and uppers[0] == above[0]["id"]:
             try:  # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
                 panels.open_pair(uppers[0], FILTERING, by_user=True)

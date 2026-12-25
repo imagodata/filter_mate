@@ -1,19 +1,23 @@
 # Agent mode: foundations
 
 Status: the steps below are in the code, first published in 5.1.0 (experimental). The chat is on by default
-(`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once), with
-the user's own key or a local Ollama model. For developers of FilterMate; the user guide has a chapter for users
-(https://www.filtermate.cloud/guide.html#agent).
+(`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once).
+The published plugin, the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`), works with a FilterMate
+Cloud account alone (`core/agent/served.py`, `CLOUD_ONLY`). The repository also holds a fuller copy: the user's own
+key for other providers, a local Ollama model, the MCP server of the plugin; `OUT_OF_CLOUD` of
+`scripts/served_stubs.py` leaves them out of that zip, and the sections below on them describe the repository. For
+developers of FilterMate; the user guide has a chapter for users (https://www.filtermate.cloud/guide.html#agent).
 
 ## Goal
 
-An optional paid FilterMate Cloud connection is implemented locally, with browser PKCE sign-in,
+A paid FilterMate Cloud connection, the only one of the published plugin, is implemented locally, with browser PKCE sign-in,
 QGIS authentication storage, server-enforced quotas and Stripe subscriptions. Sales start closed;
 see the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html) and
-[data handling](AI_AND_DATA.md#optional-filtermate-cloud). The server is deployed separately from the QGIS plugin.
+[data handling](AI_AND_DATA.md#what-filtermate-cloud-keeps). The server is deployed separately from the QGIS plugin.
 
 An AGENT section, first in the upper stack of the dock, before EXPLORING: the user writes "buildings above 1200 m in the selected commune" and the agent filters.
-Any provider with the user's own key, or a local Ollama model, and external MCP clients on the same tools.
+In the published plugin, through a FilterMate Cloud account; in the repository, also any provider with the user's own
+key, a local Ollama model, and external MCP clients on the same tools.
 
 | Step | Content | State |
 |---|---|---|
@@ -63,6 +67,9 @@ scripts/agent_eval.py                  evaluation bench (agent_eval_policy.py: t
 ```
 
 ## Providers
+
+The published plugin offers FilterMate Cloud alone (`providers.PRESETS = offered(served.CLOUD_ONLY)`); its other
+presets, their keys, the Test button and the model lists stay in the repository (see the status above).
 
 An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
 shortens the tool index and history, compacts tool-result JSON and defaults to low effort with a 4,096-token output
@@ -553,7 +560,7 @@ handlers accept, and their kind):
 
 ## Widgets
 
-`create_widget` and `remove_widget` make and remove the widgets of the custom panels (2026-12-13: the agent hosts
+`create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
 (`ui/widgets/module_tab.py`):
@@ -572,6 +579,19 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   edited refuses the call.
 - `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
   its layer until its panel filters again (or Unfilter).
+- `set_widget` (2026-12-23) changes a widget in its place, as its form does: a `title` alone renames it (nothing is
+  read again, nothing more said of it); anything else remakes it from all `create_widget` takes, `kind` and `layer`
+  included (a refusal names what is missing), through the saving of its form (`ModulesController.save_widget`). An
+  argument given empty (`""`, `[]`, `{}`) is taken as not given. Its id, place, size, fold and icon stay, and, on the
+  same field, what it chose; what the agent gives wins over what the widget kept (`said`: a mode and the expression
+  of a list together, a likeness, where a cut stands). Its card stays unless `options.card` names another (`""` takes
+  it out of its card), its title shown or not too (shown when it was stored without it, as its form reads it). Its
+  title stays while it shows the same field (as its layer spells it), or none, of the same layer the same way (kind,
+  aggregate, expressions, values among); else it takes the title given, or the one of its kind. A field the widget
+  already read is not asked again whether it is worth a widget (often chosen by the user); another one, or a widget
+  of no field, is refused what `create_widget` refuses. The choice drawn on the map of a panel is no widget to change;
+  a dock that would not save (closed, loading, its objects gone) fails the call. No `module` nor `position`:
+  `set_module` and the layout session move panels and widgets.
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
@@ -1394,9 +1414,11 @@ the conversation. What is offered stays offered, so the next request starts like
 same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
 The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
 ambiguous ones that bring nothing, and the held-out phrases written before the table was tuned on the bench.
+When neither French nor English said anything, `ELSEWHERE` reads the tasks that have a skill in German, Spanish,
+Italian and Portuguese, by the key of the same rules; any other language offers nothing, and the model asks as it did.
 A skill that the words of the request joined and that the model loads again answers short, with the names of the tools
 left to add, and brings no family of tools (`_joined_skills` in the controller, `skill_loader` in the bench). The list that
-load_skill sends is one line of at most 66 characters for each skill (`open-data` apart), the words one skill owns in its line only
+load_skill sends is one line of at most 66 characters for each skill, the words one skill owns in its line only
 (`tests/unit/agent/test_skill_economy.py`). `scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 317 cases of `--families`
 (scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
@@ -1701,8 +1723,12 @@ software on GitHub, and tools in the QGIS plugin repository and QGIS Hub.
 
 Microphone dictation:
 
-- the first microphone click opens a guided choice: **System dictation**, **Whisper on this computer**, an existing
-  local server, or a cloud service. Choosing or saving a mode never starts recording;
+- before any choice, the microphone takes the first way there is (decided on 23/12/2026): **System dictation** on
+  Windows and macOS, else **Whisper on this computer** when it is installed, else **FilterMate Cloud** when the agent
+  is signed in to it. System dictation needs no yes and starts at the first click; Whisper (to install) and
+  FilterMate Cloud (to send the recording) open the guided choice first. Choosing or saving a mode never starts
+  recording. Transcription with a personal key (OpenAI, Mistral) is gone: a setting of an earlier version that named
+  one is read as no choice, and the key it had stored is deleted from the QGIS authentication database;
 - **System dictation** focuses the editable draft and explains the operating system's shortcut: Windows + H on
   Windows, the configured Dictation shortcut or microphone key on macOS, the installed desktop tool on Linux.
   FilterMate does not capture audio or simulate global keystrokes in this mode. System dictation follows the OS's
@@ -1721,27 +1747,25 @@ Microphone dictation:
   Cancel dictation discards the recording or aborts the pending request. A new conversation and plugin shutdown
   cancel it too. The text is inserted at the caret in the existing draft, with input undo preserved. Enter and
   Send cannot submit while dictation is active; the user reviews the text and sends it afterwards;
-- **Settings > Integrations > Set up the microphone…** chooses the input device, transcription service, address, model and
-  language (empty: automatic). **Existing local server** requires an OpenAI-compatible server on localhost
-  (default `http://127.0.0.1:8000/v1`, model `whisper-1`);
+- **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
+  a fresh access token of that session and the language in the query. The service picks its transcription model and
+  counts the recording in the units of the account; its refusals (account, plan, month) are said as the agent says
+  them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  needs an explicit yes in the microphone settings;
+- **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
+  (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost
+  (default `http://127.0.0.1:8000/v1`, model `whisper-1`), with its address and model;
 - in that dialog, **Test microphone** records up to ten seconds and shows the input level without contacting a
-  transcription service. Stop recording, then use **Test transcription** to check the unsaved address, model,
-  language and credentials; the recognized text appears only in the dialog. Cloud tests require consent to the
-  selected destination. Tests do not save settings or send a chat message. The sample stays in RAM for retries
-  and is discarded when another recording starts, the test is cancelled, or the dialog closes;
-- the same microphone and transcription tests work with **Local server**, **OpenAI** and **Mistral**.
-  OpenAI defaults to `gpt-transcribe`; Mistral defaults to `voxtral-mini-transcribe-3`. Models remain editable,
-  including previously saved choices. Mistral uses two-letter language codes; OpenAI's `gpt-transcribe` also
-  accepts three-letter codes and `zh-cn`, `zh-tw`, `zh-hk`. Changing provider clears an entered key and aborts
-  a pending test. Cloud tests can use an entered key, the key stored for that address, or the chat key when
-  explicitly selected for the same provider and address;
-- OpenAI and Mistral are available independently of the chat provider, including when the chat uses Claude or
-  Ollama. Their API key stays in the QGIS authentication database. Reusing the chat key is explicit and requires
-  the same provider and exact address. Selecting a cloud service explicitly enables sending audio to that address;
+  transcription service. Stop recording, then use **Test transcription** to check the unsaved way, address, model
+  and language; the recognized text appears only in the dialog. A FilterMate Cloud test needs the yes to send the
+  recording, and is counted like a dictation. Tests do not save settings or send a chat message. The sample stays
+  in RAM for retries and is discarded when another recording starts, the test is cancelled, or the dialog closes;
 - audio stays in RAM: Qt Multimedia captures PCM, normalized to mono 16-bit/16 kHz WAV, up to 120 seconds. Nothing
   is written in the profile or a temporary audio file, and no audio enters the transcript or request history.
-  Requests carry only audio, model and optional language; no layer data or conversation is included;
-- local requests bypass proxies, and uploads never follow redirects. Cloud requests use QGIS' TLS/proxy settings.
+  Requests carry only audio, model (the local server) and optional language; no layer data or conversation is
+  included;
+- local requests bypass proxies, and uploads never follow redirects. FilterMate Cloud requests use QGIS' TLS/proxy
+  settings.
   Cancellation, a total timeout, bounded responses, missing devices and permissions all return to the editable draft;
 - capture supports Qt5 and Qt6, with lazy Multimedia imports and the Qt6 microphone permission API when available.
   A QGIS build without Multimedia can still use the text chat. Runtime integration checks use deterministic PCM
@@ -1826,7 +1850,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-378 cases in French and English (54 shared, 219 with the skills, 71 of the modes and permissions, 34 of coverage; 378
+384 cases in French and English (54 shared, 225 with the skills, 71 of the modes and permissions, 34 of coverage; 384
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
@@ -1906,6 +1930,10 @@ already filtered or a road selected. Without that, a model that checks its work 
 The first live run gave 31/39 on a project that kept no state: every failure came from the bench.
 
 ## Other applications (MCP server of the plugin)
+
+**In the repository only.** The published plugin is the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`): it leaves out what `OUT_OF_CLOUD` of `scripts/served_stubs.py` lists: the MCP server of the plugin is not in it (`core/agent/mcp_server.py`, `adapters/agent/native_mcp.py`,
+`ui/controllers/agent_mcp_bridge.py`), its Integrations tab holds the microphone alone and the agent cannot turn the
+server on.
 
 Settings, tab **Integrations** (the MCP server; the microphone is there too). Off by default; turning it on asks first
 (other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act; refused, it

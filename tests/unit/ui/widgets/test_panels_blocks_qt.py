@@ -158,7 +158,7 @@ LEFT, NONE = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.MouseButton.NoButton
 
 # --- a duo, one block ---------------------------------------------------------------------------------------------
 
-def test_a_duo_is_one_block_under_one_title_in_the_order_of_the_tabs(blocked):
+def test_a_duo_is_one_block_under_one_title_in_the_order_of_the_tabs(blocked, words):
     window = _fill(blocked)
     assert window.block_names() == ["module_m1", "module_m3", "module_m5"]
     block = window.block_of("module_m2")
@@ -170,7 +170,11 @@ def test_a_duo_is_one_block_under_one_title_in_the_order_of_the_tabs(blocked):
         upper, block.band_slot, lower]
     assert upper.header.isVisible() and upper.title.full() == "Top · what you choose"
     assert lower.title.full() == "Bottom · what filters · Roads" and lower.title.toolTip() == "Roads"
-    assert upper.y() < block.band.mapTo(block, QtCore.QPoint(0, 0)).y() < lower.y()
+    assert block.band.isHidden() and block.band_slot.isHidden()  # nothing to say: its halves one under the other
+    assert upper.geometry().bottom() < lower.y() <= upper.geometry().bottom() + 2
+    blocked.criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
+    _said(window)  # a choice: the band between them
+    assert block.band.isVisible() and upper.y() < block.band.mapTo(block, QtCore.QPoint(0, 0)).y() < lower.y()
     alone = window.block_of("module_m5")
     assert alone.keys() == ["module_m5"] and window.column("module_m5").header.isHidden()
     assert alone.title.full() == "Notes"
@@ -463,16 +467,19 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     criteria = blocked.criteria
     _said(window)
     bands = {key: window.block_of(key).band for key in ("module_m1", "module_m3", "module_m5")}
-    assert all(band.isVisible() and band.state == words.REST for band in bands.values())  # shown at rest here
+    # At rest it says nothing, and is not shown: as that of the dock (23/12/2026; it was always there before)
+    assert all(band.isHidden() and band.state == words.REST for band in bands.values())
+    assert all(window.block_of(key).band_slot.isHidden() and window.block_of(key).by.isHidden() for key in bands)
     assert ("figures", ("module_m1", "module_m2"), True) in criteria.asked  # what the duo keeps, of its panels alone
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w1", text="Type = road")]}
     criteria.kept = {"module_m2": words.Said(words.CHOSEN, (words.Counted("L", "roads", "3", "10"),), waiting=True)}
     _said(window)
-    assert bands["module_m1"].state == words.CHOSEN
+    assert bands["module_m1"].state == words.CHOSEN and bands["module_m1"].isVisible()
+    assert bands["module_m3"].isHidden() and bands["module_m5"].isHidden()  # its block alone
     assert bands["module_m1"].criteria()[0] == ("module_m2", "m2.w1", "Type = road")
     criteria.kept = {"module_m4": words.Said(words.KEPT, (words.Counted("P", "parks", "3", "10"),), filtered=True)}
     _said(window)
-    assert bands["module_m3"].state == words.KEPT and bands["module_m3"].filtered
+    assert bands["module_m3"].state == words.KEPT and bands["module_m3"].filtered and bands["module_m3"].isVisible()
     block = window.block_of("module_m1")
     least = block.minimumSizeHint().width()
     criteria.found = {"module_m2": [types.SimpleNamespace(row_id="m2.w{}".format(index), text="Type = road " * 3)
@@ -485,6 +492,72 @@ def test_the_band_of_each_block_says_its_duo_grey_at_rest_yellow_chosen_blue_fil
     bands["module_m5"].cleared.emit()
     assert ("drop", "module_m2", "m2.w1") in criteria.asked
     assert ("clear", "module_m5", ("module_m5",)) in criteria.asked
+
+
+def test_a_block_other_blocks_filtered_shows_no_band_they_are_named_beside_its_title_the_banner_says_it_once(
+        blocked, words):
+    """23/12/2026: the panels that only read said each, in a band of their own, « 12 of 48 places kept by « Filters,
+    Mixed » »."""
+    window = _fill(blocked)
+    criteria = blocked.criteria
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Roads, Notes", held=True)],
+                        filtered=True, theirs=True)
+    criteria.kept = {"module_m4": theirs, "module_m5": theirs,
+                     "module_m2": words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Notes",
+                                                                         held=True, also=True)], filtered=True)}
+    _said(window)
+    own, read, other = (window.block_of(key) for key in ("module_m1", "module_m3", "module_m5"))
+    assert own.band.isVisible() and own.by.isHidden() and own.kept == ""  # a filter of its own: its band, blue
+    for block in (read, other):
+        assert block.band.isHidden() and block.band_slot.isHidden() and not block.band_shown
+        assert block.by.isVisible() and block.by.full() == "filtered by « Roads, Notes »"
+        assert block.kept == "12 of 48 places kept by « Roads, Notes »"
+        # its tooltip: what the layers keep, then what its « × » does
+        assert block.by.toolTip().split("\n") == [block.kept, "× Remove the filter of the layers of the panels"]
+        assert block.by.accessibleName() == block.by.full()
+        assert block.by.geometry().left() >= block.title.geometry().left()  # beside its title, on its line
+        assert block.by.width() <= max(block.by.LEAST, block.header.width() // 2)  # its title keeps half of it
+    assert window.kept_notes == ["12 of 48 places kept by « Roads, Notes »"]  # once, for the two of them
+    notes = [(note.property("fm_note"), note.text()) for note in window.notes.findChildren(
+        QtWidgets.QLabel, "label_panels_window_note")]
+    assert notes.count(("kept", "12 of 48 places kept by « Roads, Notes »")) == 1
+    read.by.grab()  # drawn without a fault
+    # Its « × » is the « Unfilter » of the band it stands for: the layers of its duo (asked first when it says who)
+    QtTest = importlib.import_module(QtCore.__name__.rsplit(".", 1)[0] + ".QtTest")
+    QtTest.QTest.mouseClick(read.by, QtCore.Qt.MouseButton.LeftButton)
+    assert ("take", ("module_m3", "module_m4"), ("L",), ()) in criteria.asked
+    assert read.by.cursor().shape() == QtCore.Qt.CursorShape.PointingHandCursor
+    window.resize(700, 700)  # narrow: cut with « … », never over its title
+    _flush()
+    assert read.by.width() < read.by.sizeHint().width()  # less than its words: cut
+    assert read.by.shown_text().endswith("…") and read.by.shown_text() != read.by.full()
+    assert read.title.geometry().right() < read.by.geometry().left()  # beside its title, never over it
+    criteria.kept = {}
+    _said(window)  # their filter removed: the title alone again, nothing more in the banner
+    assert all(block.by.isHidden() and block.band.isHidden() for block in (own, read, other))
+    assert window.kept_notes == [] and not [note for note in window.notes.findChildren(
+        QtWidgets.QLabel, "label_panels_window_note") if note.property("fm_note") == "kept"]
+
+
+def test_a_filter_of_the_others_that_names_none_and_a_relation_to_set_keep_the_band(blocked, words):
+    window = _fill(blocked)
+    criteria = blocked.criteria
+    # a point cloud another block filtered: nothing counted, nobody named. Its band says it, with its « Unfilter »
+    criteria.kept = {"module_m5": words.told(words.KEPT, [], filtered=True, theirs=True)}
+    _said(window)
+    alone = window.block_of("module_m5")
+    assert alone.band.isVisible() and alone.by.isHidden() and window.kept_notes == []
+    criteria.kept = {}
+    _said(window)
+    assert alone.band.isHidden()
+    # a spatial filter of the duo that is there: its relation and its distance are set in the band, at rest too
+    row = dict(id="m2.w9", kind="cross", settings=dict(geometric_predicates=["intersects"], buffer_value=0.0))
+    criteria.relation = lambda keys, propose=True: ("module_m2", row) if "module_m2" in keys else None
+    criteria.set_relation = lambda *args: True
+    _said(window)
+    block = window.block_of("module_m1")
+    assert block.band.holds_relation() and block.band.isVisible() and block.band_slot.isVisible()
+    assert window.block_of("module_m3").band.isHidden()
 
 
 def test_the_band_of_a_block_says_and_takes_back_its_own_panels_never_those_of_another_block(blocked, words):
@@ -810,6 +883,7 @@ def test_any_filter_writes_first_what_was_just_set_in_the_band_of_a_block_and_a_
                                  _duos=types.SimpleNamespace(act=lambda module_id, command: events.append(
                                      ("act", module_id, command))))
     fake._tell_window = controller._tell_window.__get__(fake)
+    fake._flush_bands = controller._flush_bands.__get__(fake)
     controller.act(fake, "m3", "filter")  # F5, with the panel of another block open
     assert events == [("written", "module_m2", "m2.w9", None, 40.0, True), ("act", "m3", "filter")]
     events.clear()

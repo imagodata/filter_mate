@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import QDialog, QInputDialog, QLineEdit
 
 from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
+from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from ...adapters.agent.settings import (
     AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
     target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode, cloud_ref,
@@ -45,7 +46,7 @@ from ...core.agent.families import CORE
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_DONE, OUTCOME_FAILED, OUTCOME_STOPPED, ChatEngine, ChatOutcome
 from ...core.agent.connectors import PREFIX as CONNECTOR_PREFIX, ConnectorLoader, connector_entries, shown_title
 from ...core.agent.mcp_client import McpError
-from ...core.agent.mcp_server import EXTERNAL_MARK, one_line
+from ...core.agent.mcp_shared import EXTERNAL_MARK, NO_UNDO_POINT, one_line
 from ...core.agent.basemaps import shown as basemap_shown
 from ...core.agent.elevation import known as elevation_known
 from ...core.agent.osm import SERVERS as OVERPASS_SERVERS
@@ -87,7 +88,6 @@ from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from ...core.agent.providers.effort import effort_levels
 from ...adapters.agent.settings import read_effort, write_effort
 from ...core.agent.providers.base import HttpRequest, encode_json, error_from_response, without_credentials, without_key
-from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
@@ -128,9 +128,9 @@ from ...filtermate_api.accessors import FilterRejected
 from ...filtermate_api.config import _default_export_root
 from ...filtermate_api.accessors.main_thread import QGISBusy
 from ...filtermate_api.accessors.qgis import QGISFilterMateAccessor
-from .agent_mcp_bridge import NO_UNDO_POINT, AgentMcpBridge
 from .agent_charts import AgentCharts, file_stem
 from . import agent_card_texts as card_texts
+from . import agent_skill_names
 from ...adapters.agent import card_facts
 from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
@@ -348,6 +348,32 @@ def _holds_web_service_layers() -> bool:
         return False
 
 
+class _NoMcpServer:
+    """What the chat reads of the MCP server, in the copy that works with FilterMate Cloud only: it never listens."""
+
+    listening = False
+    busy = False
+    error = ""
+
+    def sync(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+    def forget_change(self, *_args, **_kwargs) -> None:
+        pass
+
+
+def _mcp_bridge(controller):
+    """The bridge that lets another application drive QGIS, or, in the Cloud copy, one that never listens."""
+    from ...core.agent.served import CLOUD_ONLY
+    if CLOUD_ONLY:
+        return _NoMcpServer()
+    from .agent_mcp_bridge import AgentMcpBridge  # not in the Cloud zip
+    return AgentMcpBridge(controller, controller)
+
+
 class AgentChatController(QObject):
     """One panel and its conversation. Also the listener of the conversation."""
 
@@ -412,8 +438,6 @@ class AgentChatController(QObject):
         self._memory_proposed = 0
         self._memory_request = 0
         self._memory_generation = 0
-        self._setup_offer = ""  # the version whose setup offer nobody has seen yet
-        self._setup_card = None  # its card, while it waits for an answer
         from .setup_wizard import SetupWizard
         self._wizard = SetupWizard(self)  # the setup asked with cards, no model
         from .welcome_tour import WelcomeTour
@@ -459,6 +483,8 @@ class AgentChatController(QObject):
         self.panel.thread.layer_references = self._linked_layers
         self.panel.mention_source = self._layers_in_tree_order
         self.panel.input.skill_rows = self._skill_command_rows
+        self.panel.input.skill_family = agent_skill_names.family
+        self.panel.input.skill_titled = lambda chosen: not isinstance(chosen, str) or bool(agent_skill_names.title(chosen))
         self.panel.layer_link_clicked.connect(self._on_layer_link)
         self.panel.refresh_examples()  # drawn for an unknown state in the panel: now for the project
         self.panel.activity_proposals = self._map_proposals  # the improvements of the map, in the menu of the mark
@@ -523,7 +549,7 @@ class AgentChatController(QObject):
         self.panel.thread.on_code = self._code_of_answer  # Copy and Save as of a code block of an answer
         self._restore_transcript()
         self._refresh_history()
-        self._mcp = AgentMcpBridge(self, self)
+        self._mcp = _mcp_bridge(self)
         self._journal_later = []
         trailer = add_page(self.panel)  # last: a failure before leaves the accordion untouched
         self._header_label = trailer if hasattr(trailer, "setText") else None
@@ -811,7 +837,6 @@ class AgentChatController(QObject):
             welcome.stop()  # « Try it on this project » was for the project before
         self.panel.hold_examples()  # its active layer is set after it is read: the requests wait for it
         self._restore_transcript()
-        self._offer_setup_again()
         self._wizard.offer_back_again()  # the settings are those of every project: what puts them back stays
         self._refresh_history()
         self._charts.forget()
@@ -965,7 +990,7 @@ class AgentChatController(QObject):
         self.panel.clear_thread()
         self._action_cards = []  # the cards went with the thread
         self._outputs.clear()
-        self._setup_card = self._starter_card = None  # they went with the thread
+        self._starter_card = None  # it went with the thread
         self._wizard.forget()
         if not self._transcript:
             return
@@ -1155,9 +1180,10 @@ class AgentChatController(QObject):
         # Said as Undo and Redo say the other histories (history_tips): the step, the history, how far. The history
         # panel, when set up, says it itself, with its right-click (HistoryController).
         return {"can_undo": can_undo, "can_redo": can_redo,
-                "undo_tip": button_tip(True, last, KIND_AGENT, len(applied), available=can_undo, right_click=False),
+                "undo_tip": button_tip(True, last, KIND_AGENT, len(applied), available=can_undo, right_click=False,
+                                       keys=keys_said(UNDO_KEYS)),
                 "redo_tip": button_tip(False, following, KIND_AGENT, len(undone), available=can_redo,
-                                       right_click=False)}
+                                       right_click=False, keys=keys_said(REDO_KEYS))}
 
     def describe_call(self, call: ToolCallPart) -> str:
         """A step of a turn, in the words of the thread, on one line."""
@@ -1300,7 +1326,6 @@ class AgentChatController(QObject):
         store = getattr(self, '_conversations', None)
         if store is not None:
             self._conversation_project = store.project()
-        self._offer_setup_again()
         self._wizard.offer_back_again()  # a new project has no thread to read: the link stays within reach
         self._refresh_history()
 
@@ -1317,15 +1342,8 @@ class AgentChatController(QObject):
         from ...core.agent.skills import shown
         return bool(self._ask_code(_tr("A skill for the agent"), text, shown(skill)))
 
-    SETUP_OFFERED_KEY = "FilterMate/agent/setup_offered_version"
-
-    @staticmethod
-    def setup_offer_due(offered: str, version: str) -> bool:
-        """The setup is offered once for each version installed: not again for the version it was offered for."""
-        return bool(version) and offered != version
-
     def plugin_version(self) -> str:
-        """The version of metadata.txt of the plugin, "" when it cannot be read."""
+        """The version of metadata.txt of the plugin, "" when it cannot be read (the takes of scripts/ log it)."""
         import configparser
         import os
         folder = getattr(self._plugin, "plugin_dir", "") or os.path.dirname(os.path.dirname(os.path.dirname(
@@ -1336,49 +1354,6 @@ class AgentChatController(QObject):
             return parser.get("general", "version", fallback="").strip()
         except (configparser.Error, OSError):
             return ""
-
-    def offer_setup_once(self, version: str = "") -> bool:
-        """The first time this version opens: a card in the thread offers to set FilterMate up (no model needed).
-
-        Kept as offered once the card was in view (the AGENT section open), whatever the answer: never offered
-        again for this version (the menu entries start it at any time). The section is folded when the plugin
-        opens: until it is opened the card comes back when another project empties the thread. True when offered."""
-        from qgis.core import QgsSettings
-        version = version or self.plugin_version()
-        if self._setup_offer == version or not self.setup_offer_due(
-                str(QgsSettings().value(self.SETUP_OFFERED_KEY, "") or ""), version):
-            return False  # its card already waits in the thread, or it was offered before
-        self._setup_offer = version
-        self._show_setup_offer()
-        if self._agent_apart():
-            # Its panel was just put back where QGIS kept it: until Qt has laid the tabs out, a panel behind
-            # another one still reads as in view. Asked again a moment later, and when its tab comes forward.
-            QTimer.singleShot(250, self._on_panel_shown)
-        elif self._agent_shown():
-            self._keep_setup_offered()
-        return True
-
-    def _show_setup_offer(self) -> None:
-        texts = {"heading": _tr("Set up FilterMate?"),
-                 "note": _tr("A few choices, then the settings shown before and after: no AI model needed, nothing "
-                             "changes until you apply. Later: menu Vector > FilterMate > Set up FilterMate; How "
-                             "FilterMate works is there too."),
-                 "apply": _tr("Start"), "cancel": _tr("Not now"),
-                 "accepted": _tr("Setup started."), "declined": _tr("Not now: the menu starts it when you want.")}
-        lines = [_tr("Sections: FILTERING, EXPORTING, AGENT, only those you use"),
-                 _tr("Your data: rasters, point clouds, PostgreSQL, web services, their size"),
-                 _tr("Look: theme, size of the panel, language"),
-                 _tr("Layout: the sections in this panel or in panels of QGIS, where the buttons go")]
-        card = self.panel.add_settings_card(texts, lines, "", offer=True)
-        card.apply_requested.connect(self.start_setup)  # closed by start_setup, once the setup really starts
-        card.cancel_requested.connect(self._decline_setup)
-        self._setup_card = card
-        self._settings_cards.append(card)
-
-    def _offer_setup_again(self) -> None:
-        """The thread was emptied for another project before anyone saw the offer: its card comes back."""
-        if self._setup_offer:
-            self._show_setup_offer()
 
     def _agent_shown(self) -> bool:
         """Whether the AGENT section is open and on screen: not folded, not in a panel (its own, or the dock)
@@ -1440,12 +1415,13 @@ class AgentChatController(QObject):
             self._speech.cancel()
 
     def _on_panel_shown(self) -> None:
-        """The AGENT section opens, or its panel comes forward: an offer that waited in it is in view. Not when
-        the panel is shown behind another tab (as QGIS restores it): nobody saw the offer yet."""
-        if self._setup_card is not None and self._agent_shown():
-            self._keep_setup_offered()
-        elif self._setup_card is None and not self._setup_offer and self._agent_shown():
-            self.offer_starter_sources_once()  # after the offer of the setup, never beside it
+        """The AGENT section opens, or its panel comes forward: the sources to start with are offered, once. Not
+        when the panel is shown behind another tab (as QGIS restores it): nobody would see the offer.
+
+        The section opens on its welcome, which has the link of the setup: no card offers the setup in front of it
+        any more (2026-12-23; it was offered once for each version installed, since 2026-11-13)."""
+        if self._agent_shown():
+            self.offer_starter_sources_once()
 
     STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
@@ -1456,8 +1432,11 @@ class AgentChatController(QObject):
         network. Nothing is ticked without the click; the offer is not made again, whatever the answer. True when made."""
         from qgis.core import QgsSettings
         values = load_settings()
-        if (not values.ready or values.enabled_sources or self._transcript or self._setup_card is not None
-                or self.chat_busy() or getattr(self, "_starter_card", None) is not None):
+        # Never beside a card of the setup that waits for its answer (a step, or the change to apply), nor while the
+        # setup opens the section to put its first card there: one thing asked at a time.
+        if (not values.ready or values.enabled_sources or self._transcript or self.chat_busy()
+                or self._wizard.asking or getattr(self, "_setup_starting", False)
+                or getattr(self, "_starter_card", None) is not None):
             return False
         if str(QgsSettings().value(self.STARTER_OFFERED_KEY, "") or "") == "1":
             return False
@@ -1494,46 +1473,28 @@ class AgentChatController(QObject):
         if card is None or card.done:
             return
         card.finish(accepted)
-        if not self._transcript:
+        if not self._transcript and not self._wizard.asking:  # a card of the setup under it stays in the thread
             self.panel.clear_thread()
         if said:
             self._say(said)
 
-    def _keep_setup_offered(self) -> None:
-        """The offer was seen or answered, or the setup started: not offered again for this version."""
-        if self._setup_offer:
-            from qgis.core import QgsSettings
-            QgsSettings().setValue(self.SETUP_OFFERED_KEY, self._setup_offer)
-            self._setup_offer = ""
-
-    def _decline_setup(self) -> None:
-        """"Not now" on the offer. Without a provider and with nothing else in the thread, the welcome comes back:
-        it has the button that connects a provider, and the thread would show a closed card above an input that
-        takes nothing."""
-        card, self._setup_card = self._setup_card, None
-        self._keep_setup_offered()
-        if card is None or card.done:
-            return
-        card.finish(False)
-        if not self._transcript and not load_settings().ready:
-            self.panel.clear_thread()
-            self._say(_tr("Not now: the menu starts it when you want."))
-
     def start_setup(self) -> bool:
         """Set FilterMate up: the AGENT section opened, and the cards of the setup in its thread (setup_wizard.py),
-        with or without a model: no request is sent. True when it started; an offer waiting in the thread is closed
-        then, not before."""
-        self._open_agent()  # first: what is said below must be in view
+        with or without a model: no request is sent. True when it started."""
+        self._setup_starting = True  # the section opening offers nothing of its own: the cards of the setup come
+        try:
+            self._open_agent()  # first: what is said below must be in view
+            return self._start_setup()
+        finally:
+            self._setup_starting = False
+
+    def _start_setup(self) -> bool:
         if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then start the setup again."), error=True)
             return False
         if self._mcp.busy:
             self._say(_tr("Another application is changing the project: try again in a moment."))
             return False
-        self._keep_setup_offered()
-        card, self._setup_card = self._setup_card, None
-        if card is not None and not card.done:
-            card.finish(True)
         self._wizard.start()  # cards of choices: no model, nothing sent
         return True
 
@@ -1724,7 +1685,8 @@ class AgentChatController(QObject):
                 row = get_setting(plugin_settings.settings_rows(), str(arguments.get("path") or ""))
             except LookupError as exc:
                 raise ToolFailure(str(exc)) from None
-            label = _tr("Show in the configuration: {}").format(one_line(row["where"], 120))
+            from ..widgets.json_view.labels import where  # as the tree writes it
+            label = _tr("Show in the configuration: {}").format(one_line(where(row["where"]), 120))
             path = row["path"]
             self._links.append(lambda: self._reveal_setting(path))
         elif target == "feedback":
@@ -1984,8 +1946,7 @@ class AgentChatController(QObject):
                                         custom_sources=dialog.chosen_custom_sources(),
                                         authcfg=authcfg,
                                         consent_target=target, key_target=key_target,
-                                        mcp_enabled=dialog.mcp_enabled.isChecked(), mcp_port=dialog.mcp_port.value(),
-                                        mcp_token=dialog.chosen_mcp_token(),
+                                        **dict(zip(("mcp_enabled", "mcp_port", "mcp_token"), dialog.chosen_mcp(values))),
                                         expert_python=dialog.expert_python.isChecked(),
                                         local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
@@ -2446,7 +2407,7 @@ class AgentChatController(QObject):
                                                                                 share_values=values.send_values)
         handlers[REMOVE_WIDGET] = lambda arguments: self._remove_widget_tool(arguments,
                                                                               share_values=values.send_values)
-        for name in ("create_module", "set_module", "remove_module", "split_module"):
+        for name in ("create_module", "set_module", "remove_module", "split_module", "set_widget"):
             handlers[name] = lambda arguments, tool=name: self._module_tool(tool, arguments, values.send_values)
         handlers[SHOW_CHART] = lambda arguments: self._charts.show_chart(arguments, share_values=values.send_values)
         handlers[RUN_CHART_CODE] = lambda arguments: self._charts.run_chart_code(arguments,
@@ -4061,7 +4022,7 @@ class AgentChatController(QObject):
             raise ToolFailure("The conversation is over.")
         for remote in remote_tools:
             self._tools[remote.spec.name] = remote.spec
-            self._connector_labels[remote.spec.name] = f"{source.title}: {remote.spec.title}"
+            self._connector_labels[remote.spec.name] = labelled(source.title, remote.spec.title)
         # Owned by the chat like the others: its Stop ends what they wait for.
         self._engine.offer_tools([remote.spec for remote in remote_tools], self._chat_owned(handlers))
 
@@ -4210,6 +4171,7 @@ class AgentChatController(QObject):
         headers = {name: value for name, value in chat.headers.items()
                    if name.lower() not in ("content-type", "accept", "anthropic-beta")}
         headers["accept"] = "application/json"
+        from ...core.agent.providers.model_list import listing_url, models_from_listing  # not in the Cloud zip
         listing_error, content = AgentChatController._call_provider(
             HttpRequest(listing_url(kind, address), headers), post=False,
             wait_ms=PROVIDER_TEST_OLLAMA_LIST_WAIT_MS if error is not None and kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)
@@ -4309,13 +4271,12 @@ class AgentChatController(QObject):
         self.panel.clear_thread()
         self._action_cards = []
         self._links, self._settings_cards, self._settings_outcomes = [], [], []
-        self._setup_card = self._starter_card = None  # they went with the thread
+        self._starter_card = None  # it went with the thread
         self._wizard.forget()
 
     def new_conversation(self) -> None:
         """Archive this conversation and start an empty one, including for an unsaved project."""
         self._save_transcript()
-        self._keep_setup_offered()  # an empty thread was asked for: the offer does not come back in it
         if self._reset_view() is False:
             return
         self._transcript = []
@@ -4336,7 +4297,9 @@ class AgentChatController(QObject):
         self._mode = posture_to_mode(self._posture)
         write_posture(self._posture)
         engine = self._engine
-        if engine is not None and engine.busy and not self._abandoned and self._posture != self._request_posture:
+        settling = getattr(engine, "settling", False) is True  # its answer is in: the mode is for the next request
+        if (engine is not None and engine.busy and not settling and not self._abandoned
+                and self._posture != self._request_posture):
             self._set_request_posture(self._posture)
             self.panel.set_running_posture(self._request_posture)
             engine.update_context(self._level_part() + " Apply this mode to the rest of the current request. "
@@ -4385,7 +4348,8 @@ class AgentChatController(QObject):
             self.panel.restore_queued(text, posture)
 
     def _skill_command_rows(self):
-        """Use the actual load_skill schema, without building a model or connecting to an external service."""
+        """The skills load_skill offers now, by family, each with its title in the language of the user (its summary is
+        written for the model, in English); without building a model or connecting to an external service."""
         from ...core.agent import skills as skill_registry
         try:
             tools, _handlers, _active = self.tools_and_handlers(load_settings())
@@ -4398,13 +4362,13 @@ class AgentChatController(QObject):
             for name in names:
                 skill = registry.get(name)
                 if skill is not None and skill.trust == 'builtin':
-                    detail = skill.summary
+                    detail = agent_skill_names.title(name) or skill.title
                 elif skill is not None:
                     detail = _tr('Custom skill; review and permissions still apply')
                 else:
                     detail = _tr('External connector; permissions still apply')
                 rows.append((f'/{name} — {one_line(detail, 180)}', name))
-            return sorted(rows, key=lambda row: row[1])
+            return sorted(rows, key=lambda row: agent_skill_names.rank(row[1]))
         except Exception:
             logger.debug('Agent: skill command list unavailable', exc_info=True)
             return []
@@ -4427,6 +4391,12 @@ class AgentChatController(QObject):
             self.panel.set_status(_tr('Skill request queued; it will load before the next request.')
                                   if requested_skill(text) is not None else
                                   _tr("Message queued with the selected mode; the running request keeps its permissions."))
+            return True
+        if getattr(engine, "settling", False) is True:
+            # Its answer is in and the passes of its turn end (``ChatEngine.settling``): this one goes next, as a request
+            self.panel.queue_message(text, chosen, first=queued)
+            if not queued and self.panel.input.text().strip() == text.strip():
+                self.panel.clear_input()
             return True
         if not engine.push(text):
             return False
@@ -4851,7 +4821,8 @@ class AgentChatController(QObject):
             "describe_algorithm": lambda: _tr("Reading the algorithm {}").format(args.get("algorithm_id", "")),
             "run_algorithm": lambda: _tr("Processing: {}").format(args.get("algorithm_id", "")),
             "open_model": lambda: _tr("Opening the Processing model designer"),
-            LOAD_SKILL: lambda: _tr("Skill: {}").format(one_line(str(args.get("name", "")), 60)),
+            LOAD_SKILL: lambda: _tr("Skill: {}").format(
+                one_line(agent_skill_names.title(str(args.get("name", ""))) or str(args.get("name", "")), 60)),
             "set_layer_style": lambda: _tr("Style of {}").format(layer),
             "set_labels": lambda: _tr("Labels of {}").format(layer),
             "list_style_presets": lambda: _tr("Looking for an official style"),
@@ -4894,11 +4865,14 @@ class AgentChatController(QObject):
             CREATE_WIDGET: lambda: _tr("Widget: {}").format(args.get("title") or args.get("field") or layer
                                                             or args.get("layer", "")),
             REMOVE_WIDGET: lambda: _tr("Widget {} removed").format(args.get("widget_id", "")),
-            "create_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": " + args.get("title", ""),
-            "set_module": lambda: QCoreApplication.translate("Modules", "Custom panels") + ": "
-            + (args.get("title") or args.get("module_id", "")),
-            "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
-            + args.get("module_id", ""),
+            "set_widget": lambda: _tr("Widget: {}").format(args.get("title") or args.get("field")
+                                                           or args.get("widget_id", "")),
+            "create_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                                              args.get("title", "")),
+            "set_module": lambda: labelled(QCoreApplication.translate("Modules", "Custom panels"),
+                                           args.get("title") or args.get("module_id", "")),
+            "remove_module": lambda: labelled(QCoreApplication.translate("Modules", "Delete this panel"),
+                                              args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
@@ -5504,7 +5478,7 @@ class AgentChatController(QObject):
     # --- what another application does (AgentMcpBridge) --------------------------
 
     def label_of(self, call: ToolCallPart, client: str) -> str:
-        return one_line(f"{client}: {self._describe(call)}")
+        return one_line(labelled(client, self._describe(call)))
 
     def journal(self, call: ToolCallPart, result: ToolResultPart, client: str) -> None:
         """A line in the thread, without cutting an answer being written."""
@@ -5770,7 +5744,11 @@ class AgentChatController(QObject):
         if not isinstance(data.get("feature_count"), int) or data["feature_count"] < 0:
             return ""
         total = data.get("total_count")
-        return f"{data['feature_count']:,} / {total:,}" if isinstance(total, int) and total >= 0 else f"{data['feature_count']:,}"
+
+        def said(key: str) -> str:  # « ≈ » before what PostgreSQL only estimates (tool_executor._estimates_said)
+            return f"{'≈ ' if data.get(key + '_estimated') is True else ''}{data[key]:,}"
+        return f"{said('feature_count')} / {said('total_count')}" if isinstance(total, int) and total >= 0 \
+            else said("feature_count")
 
     def confirm_many(self, calls, title: str = "") -> bool:
         """One question for several actions of a turn (or of a recipe): all of them, or none."""
@@ -6445,9 +6423,10 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _lines_of(rows, left_out=()):
+        from ..widgets.json_view.labels import where  # as the tree writes it
         effects = {"now": _tr("applied at once"), "next use": _tr("used from the next filter or export"),
                    "after restarting QGIS": _tr("after restarting QGIS")}
-        lines = [f"{one_line(row['where'], 120)}: {json.dumps(row['before'], ensure_ascii=False)} → "
+        lines = [f"{one_line(where(row['where']), 120)}: {json.dumps(row['before'], ensure_ascii=False)} → "
                  f"{json.dumps(row['after'], ensure_ascii=False)} ({effects.get(row['effect'], row['effect'])})"
                  for row in rows if row["before"] != row["after"]]
         return lines + [f"✗ {one_line(reason, 160)}" for reason in left_out]

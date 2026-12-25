@@ -224,7 +224,7 @@ class CombinedQueryOptimizer:
     # v2.9.0: Enhanced pattern for EXISTS with large FID lists and ST_Buffer
     # Matches the full EXISTS clause including buffer parameters
     # Example: EXISTS (SELECT 1 FROM "public"."table" AS __source
-    #          WHERE ST_Intersects("target"."geom", ST_Buffer(__source."geom", 50.0, 'quad_segs=5'))
+    #          WHERE ST_Intersects("target"."geom", ST_Buffer(__source."geom", 50.0, 'quad_segs=8'))
     #          AND (__source."fid" IN (1, 2, 3, ...)))
     EXISTS_BUFFER_FID_PATTERN = re.compile(
         r'EXISTS\s*\(\s*SELECT\s+1\s+FROM\s+"([^"]+)"\s*\.\s*"([^"]+)"\s+AS\s+(\w+)\s+'
@@ -479,7 +479,7 @@ class CombinedQueryOptimizer:
                 SELECT mv.pk FROM "public"."filtermate_mv_xxx" AS mv
                 WHERE EXISTS (
                     SELECT 1 FROM (
-                        SELECT "geom", ST_Buffer("geom", 50, 'quad_segs=5') AS geom_buffered
+                        SELECT "geom", ST_Buffer("geom", 50, 'quad_segs=8') AS geom_buffered
                         FROM "public"."source"
                         WHERE "fid" IN (1, 2, 3, ...)
                     ) AS src
@@ -527,7 +527,7 @@ class CombinedQueryOptimizer:
             target_geom_col = match.group(6)
             source_geom_col = match.group(7)
             buffer_distance = match.group(8).strip()
-            buffer_style = match.group(9) if match.group(9) else 'quad_segs=5'
+            buffer_style = match.group(9) if match.group(9) else 'quad_segs=8'
             fid_column = match.group(10)
             fid_list_str = match.group(11)
 

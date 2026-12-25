@@ -5,6 +5,11 @@ Asked by Simon on 22/12/2026: the panels the agent makes take the icon of their 
 set_module); when it does not, ``panel_icon`` picks one: the words of its title, or when they name no subject, the
 names of the layers and of the fields of its widgets (a layer counting twice a field), then the kind of its widgets.
 
+Two tabs side by side never get the same drawing for want of looking (audit of 23/12/2026, B1): the panels made around
+one layer all had its icon, three pins for « Lieux », « Note » and « Visites », and only the open tab says its name. The
+first one keeps the icon of the subject; the next ones take the one of their first widget (a range, a chart, a record)
+when the subject is ``taken`` by a tab already there (``siblings``).
+
 A word matches a key when it is the key (keys of three letters or less, and those ending with $), with an s or an x or not,
 or starts with it (the other keys: ``parcel`` matches parcelles, parcels). Accents and case are left out, and a name is cut at its separators and
 its capitals (``nb_logements``, ``BatimentsRemarquables``). The keys are mostly French and English, with the most
@@ -14,9 +19,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
-from .icons import WORDS
+from . import model
+from .icons import WORDS, shown_name
 
 # By icon word (icons.WORDS), the start of the words that name its subject; a key ending with $ is a whole word only
 # (« vent » is not « ventes », « bois » not « boisson »). The longest key that starts a word wins: « parking » before
@@ -195,9 +201,25 @@ def best_word(texts: Iterable[Tuple[Any, int]]) -> Optional[str]:
     return min(found, key=lambda icon: (-found[icon], _RANK[icon])) if found else None
 
 
-def panel_icon(panel: Mapping[str, Any], default: Optional[str] = None) -> Optional[str]:
+def siblings(modules: Sequence[Mapping[str, Any]], module_id: str = "", mate: str = "") -> Set[str]:
+    """The icons the tabs beside the one of ``module_id`` show, as the grid draws them.
+
+    A duo is one tab, with the icon of its panel above: the one below shows its icon on no tab, so it is no sibling, and
+    has none itself. ``mate``: the panel ``module_id`` is about to open with, when they are not linked yet."""
+    held = model.duos(modules)
+    below = set(held.values()) | ({mate} if mate else set())
+    if module_id in below:
+        return set()
+    return {shown_name(module["icon"]) for module in modules
+            if module["id"] != module_id and module["id"] not in below and module.get("icon")}
+
+
+def panel_icon(panel: Mapping[str, Any], default: Optional[str] = None, taken: Collection[str] = ()) -> Optional[str]:
     """The file of the icon that suits ``panel`` (``title`` and ``rows``, as core/modules/model.py keeps them), or
-    ``default`` when neither its words nor its widgets say anything."""
+    ``default`` when neither its words nor its widgets say anything.
+
+    ``taken``: the icons of the tabs beside it (``siblings``). The one of its subject when it is among them gives way
+    to the one of its first widget whose icon is free; with none free, the subject keeps it."""
     rows = [row for row in panel.get("rows", ()) if isinstance(row, Mapping)]
     texts: List[Tuple[Any, int]] = []
     for row in rows:
@@ -206,10 +228,13 @@ def panel_icon(panel: Mapping[str, Any], default: Optional[str] = None) -> Optio
                   if isinstance(target, Mapping)]
     # A subject in the title is the one the panel was named for: its widgets choose only for a title that says none
     word = best_word([(panel.get("title"), TITLE)]) or best_word(texts)
+    kinds = [BY_KIND[row.get("kind")] for row in rows if row.get("kind") in BY_KIND]
     if word is None:
-        kinds = [BY_KIND[row.get("kind")] for row in rows if row.get("kind") in BY_KIND]
         word = max(kinds, key=lambda icon: (kinds.count(icon), -kinds.index(icon))) if kinds else None
-    return WORDS.get(word, default) if word is not None else default
+    chosen = WORDS.get(word, default) if word is not None else default
+    if chosen is not None and shown_name(chosen) in taken:
+        chosen = next((WORDS[kind] for kind in kinds if WORDS.get(kind) and WORDS[kind] not in taken), chosen)
+    return chosen
 
 
 def title_icon(title: Any, default: Optional[str] = None) -> Optional[str]:
@@ -220,7 +245,6 @@ def title_icon(title: Any, default: Optional[str] = None) -> Optional[str]:
 
 def word_of(name: Any) -> str:
     """The word the agent calls the icon ``name`` (a file), or "" for an icon it is not offered."""
-    from .icons import shown_name
     shown = shown_name(name) if isinstance(name, str) else ""
     return next((word for word, file in WORDS.items() if file == shown), "")
 

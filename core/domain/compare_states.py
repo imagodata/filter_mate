@@ -18,7 +18,7 @@ the layers of the map now not drawn before, the layers hidden now drawn before, 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass, replace
-from typing import Any, Collection, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 
 # Effects of a turn of the agent (adapters/agent/turn_effects.py) the comparison does not draw again: named instead.
@@ -151,26 +151,60 @@ def map_from_operation(operation: Any) -> BeforeMap:
     return map_with_effects(from_cross_operation(operation), (effects,), str(getattr(operation, "description", "") or ""))
 
 
-def together(labels: Iterable[str]) -> str:
+Joined = Callable[[str, str], str]
+
+
+def _plain(label: str, text: str) -> str:
+    return f"{label}: {text}"
+
+
+def _shape(joined: Joined) -> Optional[Tuple[str, str, str]]:
+    """What ``joined`` writes before a title, between it and its text, and after: None when it writes the text
+    first, or loses one of the two (nothing is read back then)."""
+    try:
+        said = joined("\x00", "\x01")
+    except Exception:  # noqa: BLE001 — a sentence of a catalogue that cannot be filled: the labels stay as they are
+        return None
+    before, title, after = said.partition("\x00")
+    between, text, end = after.partition("\x01")
+    return (before, between, end) if title and text and between else None
+
+
+def together(labels: Iterable[str], joined: Optional[Joined] = None) -> str:
     """The labels of what one click does: the two steps of a duo are "Places: Port" and "Places: cafe", that is
-    "Places: Port, cafe"."""
+    "Places: Port, cafe".
+
+    ``joined``: how a title and what it says were joined (``infrastructure.wording.labelled``: « Places : Port » in
+    French, « Places：Port » in Chinese, a sentence of the catalogue). The labels are read back by it and joined
+    again by it; one written the plain way (": ") is read too.
+    """
+    shape = _shape(joined) if joined is not None else None
+    if shape is None:
+        joined = _plain  # no sentence, or one nothing can be read back from: the plain way
+    shapes = [one for one in dict.fromkeys((shape, ("", ": ", ""))) if one is not None]
     found: Dict[str, List[str]] = {}
     for label in labels:
-        head, colon, rest = (label or "").partition(": ")
-        found.setdefault(head, []).extend([rest] if colon else [])
-    return " · ".join(": ".join([head] + ([", ".join(dict.fromkeys(rest))] if rest else []))
+        head, rest = label or "", None
+        for before, between, end in shapes:
+            inner = head[len(before):len(head) - len(end)] if end else head[len(before):]
+            if head.startswith(before) and head.endswith(end) and between in inner:
+                head, _, rest = inner.partition(between)
+                break
+        found.setdefault(head, []).extend([] if rest is None else [rest])
+    return " · ".join(joined(head, ", ".join(dict.fromkeys(rest))) if rest else head
                       for head, rest in found.items() if head or rest)
 
 
-def map_from_operations(operations: Sequence[Any]) -> BeforeMap:
-    """The map before operations undone together, oldest first (:func:`map_from_operation` for one)."""
+def map_from_operations(operations: Sequence[Any], joined: Optional[Joined] = None) -> BeforeMap:
+    """The map before operations undone together, oldest first (:func:`map_from_operation` for one). ``joined``: how
+    their labels were written (:func:`together`)."""
     if len(operations) == 1:
         return map_from_operation(operations[0])
     return map_with_effects(
         [state for operation in operations for state in from_cross_operation(operation)],
         [(getattr(operation, "effects", None) or (), bool(getattr(operation, "effects_reversed", False)))
          for operation in operations],
-        together(str(getattr(operation, "description", "") or "") for operation in operations))
+        together((str(getattr(operation, "description", "") or "") for operation in operations), joined))
 
 
 Effects = Tuple[Sequence[Tuple[Any, ...]], bool]

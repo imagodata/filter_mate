@@ -20,7 +20,8 @@ from qgis.PyQt.QtWidgets import QMenu
 
 from ...core.modules import model
 from ...core.modules.creation import (
-    MOST_FIELDS, explore_widget, exploration_panel, field_widget, figures_panel, shown_field, unique_title,
+    MOST_FIELDS, explore_widget, exploration_panel, field_widget, figures_panel, readable_first, shown_field,
+    unique_title,
 )
 from ...core.modules.duos import AGENT, FILTERING
 from ...core.modules.ready_duos import MOST_PICKED
@@ -210,7 +211,8 @@ class CreateMenu:
         menu.setToolTipsVisible(True)  # why an entry is off
 
     def _filter_menu(self, menu: QMenu, layer: Any, name: str, refusal: str) -> None:
-        """« Filter “layer” by ▸ » its fields, by their alias, in their order; past ``MOST_FIELDS``, the form."""
+        """« Filter “layer” by ▸ » its fields, by their alias: those one reads in their order, then, under a line, those
+        named like a key (``readable_first``); past ``MOST_FIELDS``, the form."""
         sub = menu.addMenu(_tr("Filter “{}” by").format(name) if name else _tr("Filter by"))
         sub.setObjectName("menu_create_filter_by_list")
         sub.menuAction().setObjectName("menu_create_filter_by")
@@ -220,7 +222,11 @@ class CreateMenu:
         if refusal:
             return
         fields = list(layer.fields())
-        for index, field in enumerate(fields[:MOST_FIELDS]):
+        order, keys_at = readable_first([field.name() for field in fields])
+        for rank, index in enumerate(order[:MOST_FIELDS]):
+            field = fields[index]
+            if rank and rank == keys_at:
+                sub.addSeparator()
             said = layer.attributeDisplayName(index) if callable(getattr(layer, "attributeDisplayName", None)) else ""
             action = sub.addAction((said or field.name()).replace("&", "&&"))
             action.setObjectName("action_create_filter_by_" + field.name())

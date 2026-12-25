@@ -25,7 +25,8 @@ need review and adaptation to this standard before the existing custom-skill loa
 
 `datasets` handles source suggestions and dataset discovery in the chat. It requires only `agent_options` and
 `show_settings_link`, so it remains available with all external sources disabled. `open-data` handles retrieval
-from authorized sources. The source catalogue is local metadata; actual searches still require an enabled source
+from authorized sources: files, services, the cadastre, imagery, elevation and population. `openstreetmap` brings in
+the features of a place by their tags. The source catalogue is local metadata; actual searches still require an enabled source
 and its tools, and adding a result requires an explicit user request.
 
 `processing-diagnostics` inspects the active QGIS Processing registry and known Python plugins. Try
@@ -40,7 +41,8 @@ requests; it keeps the current Respond/Propose/Act mode and tool permissions.
 In the chat, users may explicitly select a skill by typing `/` at the start of a request, for example
 `/brainstorm compare two solutions`. Enter/Tab inserts a suggestion for editing; sending the request loads the
 skill through the normal executor before the first model call. Availability, custom-skill review and connector
-permissions remain enforced. A failed load stops the request. A slash command during an active request is queued.
+permissions remain enforced. A lone `/` lists them by family, each with its title; letters typed after it find a name or a
+word of a title. A failed load stops the request. A slash command during an active request is queued.
 
 ## Infrastructure business skills
 
@@ -74,7 +76,6 @@ metadata:
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: describe_settings, get_setting, change_settings
-  risk: change
   trust: builtin
   requires: run_pyqgis
 ---
@@ -87,18 +88,17 @@ The instructions, in English, for the model.
 | Key | Rule |
 |---|---|
 | `name` | 2 to 40 lower case letters, digits or dashes; the name of the folder |
-| `title` | a few words |
-| `description` | 300 characters at most: when to load it |
+| `title` | a few words, for people: the list after « / » and the Library show it in their language (`ui/controllers/agent_skill_names.py`, to complete with each new skill) |
+| `description` | 300 characters at most (66 for a skill of the plugin): when to load it, for the model |
 | `version` | a whole number, raised at each change of the instructions |
-| `plugin_min` | the first version of FilterMate the skill is written for |
+| `plugin_min` | the first version of FilterMate the skill is written for: a skill from elsewhere written for a later one is left out |
 | `audience` | `chat` (offered by `load_skill`), `mcp` (served as a prompt and exported), or both |
 | `tools` | every tool the instructions name: each must exist for the audience |
-| `risk` | `read` (the skill only reads) or `change` (it leads to changes the levels of autonomy ask) |
 | `trust` | `builtin` for the skills shipped here; a skill from elsewhere is given its trust by where it comes from, never by its own header |
 | `requires` | tools that must be offered for the skill to be offered (`run_pyqgis`: the expert mode) |
 
 The header is read without YAML: `key: value` lines, and indented `key: value` lines under `metadata`; lists are
-comma separated. Any other key is refused.
+comma separated. Any other key is refused, but `risk`, which nothing read: a skill written before 24/12/2026 keeps it.
 
 ## The instructions
 
@@ -170,6 +170,7 @@ not instructions of FilterMate:
   log reaches the model through `diagnose_performance`);
 - spaces at the end of a line are taken away and three empty lines in a row become two, in what the user reads and
   in what the model receives alike; the question wraps every line;
+- one left out is listed first among the skills of the Library, with the reason in the language of the user;
 - 20 of them at most are offered (`MAX_EXTRA`), the profile first; a folder of more than 200 entries (files too) is
   not read;
 - the user reads all of it and allows it before it is loaded the first time: its name, title, description,

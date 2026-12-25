@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QSizePolicy
 
 from .selection_strip import _ElidedLabel
@@ -25,16 +25,20 @@ def words(layers: List[Tuple[str, Any]]) -> str:
     """``[(name, features shown, or None when it has none or they are not known)]``."""
     if not layers:
         return _tr("No layer to export")
-    named = [name if count is None else f"{count:,} ".replace(",", " ") + name for name, count in layers]
+    named = [name if count is None else ("≈\u00a0" if getattr(count, "estimated", False) else "")  # an estimate
+             + f"{count:,} ".replace(",", " ") + name for name, count in layers]
     return _tr("To export: {layers}").format(layers=", ".join(named))
 
 
 class ExportBand(QFrame):
+    emptied = pyqtSignal(bool)  # it says that there is nothing to export, or no longer
+
     def __init__(self, dock: Any, parent: Any) -> None:
         super().__init__(parent)
         self._dock = dock
         self._watched: Dict[str, Any] = {}
         self._followed = False
+        self.empty = False  # « No layer to export »: Export does not call for a click (ui/layout/main_action.py)
         self.setObjectName("frame_export_band")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(max(HEIGHT, self.fontMetrics().height() + 18))
@@ -72,18 +76,22 @@ class ExportBand(QFrame):
 
     def _read(self) -> None:
         try:
-            said = words(self._layers())
+            layers = self._layers()
+            said = words(layers)
         except RuntimeError:  # the dock or a layer went away
             return
         if said != self.label.full_text():
             self.label.set_full_text(said)
+        if self.empty != (not layers):
+            self.empty = not layers
+            self.emptied.emit(self.empty)
 
     def _layers(self) -> List[Tuple[str, Any]]:
         from qgis.core import QgsProject, QgsVectorLayer
 
-        combo, key = getattr(self._dock, LAYERS, None), getattr(self._dock, LAYERS_KEY, None)
-        if combo is None or key is None or not key.isChecked():
-            return []
+        combo = getattr(self._dock, LAYERS, None)
+        if combo is None:
+            return []  # the key of the list is not asked: Export writes the layers ticked, and turns it on again
         layers = [QgsProject.instance().mapLayer(combo._item_layer_id(item) or "") for item in combo._items()
                   if item.checkState() == Qt.CheckState.Checked]
         layers = [layer for layer in layers if layer is not None]

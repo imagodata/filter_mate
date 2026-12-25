@@ -61,6 +61,8 @@ SOURCES = \
     ../infrastructure/database/sql_utils.py \
     ../infrastructure/feedback/__init__.py \
     ../infrastructure/feedback_forms.py \
+    ../infrastructure/invalid_features_note.py \
+    ../infrastructure/wording.py \
     ../processing/algorithms/batch_filter_algorithm.py \
     ../processing/algorithms/common.py \
     ../processing/algorithms/cross_filter_algorithm.py \
@@ -101,6 +103,7 @@ SOURCES = \
     ../ui/widgets/icon_grid.py \
     ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
+    ../ui/widgets/end_caps.py \
     ../ui/controllers/agent_error_texts.py \
     ../ui/controllers/agent_look.py \
     ../ui/controllers/agent_card_texts.py \
@@ -108,6 +111,7 @@ SOURCES = \
     ../ui/controllers/agent_outputs.py \
     ../ui/controllers/agent_edit_commits.py \
     ../ui/controllers/agent_exports.py \
+    ../ui/controllers/agent_skill_names.py \
     ../ui/controllers/agent_speech.py \
     ../ui/controllers/agent_charts.py \
     ../adapters/agent/turn_effects.py \
@@ -117,6 +121,7 @@ SOURCES = \
     ../ui/layout/stack_room.py \
     ../ui/layout/duo_view.py \
     ../ui/layout/native_duo.py \
+    ../ui/layout/native_exporting.py \
     ../ui/layout/native_filtering.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \
@@ -137,7 +142,9 @@ SOURCES = \
     ../ui/widgets/shared_card.py \
     ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \
+    ../ui/widgets/common_settings.py \
     ../ui/widgets/criteria_band.py \
+    ../ui/layout/layout_preset.py \
     ../ui/layout/section_panels.py \
     ../ui/layout/panels_banner.py \
     ../ui/layout/panels_board.py \
@@ -192,18 +199,16 @@ SOURCES = \
     ../ui/controllers/coverage_dock_extras.py \
     ../ui/controllers/stream_copy_actions.py \
     ../ui/controllers/centroid_targets_sync.py \
-    ../ui/dialogs/config_editor_widget.py \
     ../ui/dialogs/export_group_recap_dialog.py \
     ../ui/dialogs/favorites_manager.py \
     ../ui/dialogs/layer_settings_dialog.py \
     ../ui/dialogs/optimization_dialog.py \
-    ../ui/dialogs/postgres_info_dialog.py \
     ../ui/managers/combobox_population_manager.py \
     ../ui/managers/export_dialog_manager.py \
     ../ui/widgets/backend_indicator.py \
     ../ui/widgets/custom_widgets.py \
-    ../ui/widgets/history_widget.py \
     ../ui/widgets/json_view/datatypes.py \
+    ../ui/widgets/json_view/labels.py \
     ../ui/widgets/json_view/model.py \
     ../ui/widgets/json_view/searchable_view.py \
     ../ui/widgets/coverage_panels/histogram_widget.py \

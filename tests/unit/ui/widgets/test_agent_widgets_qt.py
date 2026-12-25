@@ -41,6 +41,7 @@ def _load():
         modules = [importlib.import_module(f"{_PKG}.{name}")
                    for name in ("ui.widgets.row_controls", "ui.widgets.agent_thread", "core.agent.widgets",
                                 "ui.layout.action_bar_manager", "ui.widgets.coverage_panels.histogram_widget")]
+        importlib.import_module(f"{_PKG}.ui.widgets.layout_icons")  # the card of the setup asks for it when it is drawn
     finally:
         for name, previous in saved.items():
             if previous is None:
@@ -238,6 +239,24 @@ class TestRangeHistogram:
         assert model.condition(card.widget, _quote, repr) == "" and histogram.range() == (None, None)
         state = card.flush() and card.applied
         assert model.parse(model.dumps([state]))[0] == state  # kept as dropped once saved and read again
+        holder.deleteLater()
+
+    def test_settled_a_card_writes_what_its_pause_holds_and_leaves_what_is_typed_or_held(self):
+        """What a turn of the agent asks before it photographs the panels: « 15 » of the « 1500 » being typed is no
+        choice yet, nor is a handle still held (review of the rests of #171)."""
+        holder, card = _shown_card(dict(_range(0.0, 100.0), id="w1"), self.BARS)
+        emitted = []
+        card.changed.connect(emitted.append)
+        assert not card.settle() and emitted == []  # nothing waits
+        card.high.setValue(60.0)
+        assert card.settle() and [row["high"] for row in emitted] == [60.0] and not card._timer.isActive()
+        card.low.lineEdit().setText("40")  # typed, Enter not pressed
+        from PyQt5 import QtTest
+        histogram = card.histogram
+        at = QtCore.QPoint(6 + int(0.8 * (histogram.width() - 12)), histogram.height() // 2)
+        QtTest.QTest.mousePress(histogram, Qt.LeftButton, Qt.NoModifier, at)  # not released
+        assert not card.settle() and len(emitted) == 1 and card.low.lineEdit().text() == "40"
+        assert card.flush() and emitted[-1]["low"] == 40.0 and emitted[-1]["high"] != 60.0  # before a Filter, both
         holder.deleteLater()
 
     def test_a_value_typed_without_enter_is_kept_when_a_handle_is_dropped(self):
@@ -456,6 +475,16 @@ class TestQuestionCard:
         assert card.answer_button.isEnabled()
         field.returnPressed.emit()
         assert answered == [[([], "the forest tracks")]]
+
+    def test_a_choice_with_a_drawing_shows_it_beside_its_label(self, thread):
+        """The layouts of the setup (audit of 23/12/2026, A5): drawn, in the colours of the theme."""
+        questions_module = sys.modules[type(_questions()[0]).__module__]
+        layout = questions_module.Question("Layout", "Where?", (
+            questions_module.Option("Classic", "One bar", True, "classic"), questions_module.Option("Keep my layout")))
+        card = thread.add_question_card(_TEXTS, [layout], free_other=False)
+        (classic, _label), (kept, _other_label) = card._groups[0][0]
+        assert not classic.icon().isNull() and classic.iconSize().width() == 28 and kept.icon().isNull()
+        assert classic.heightForWidth(300) >= classic.iconSize().height()
 
     def test_closing_the_card_declines(self, thread):
         card = thread.add_question_card(_TEXTS, _questions()[:1])

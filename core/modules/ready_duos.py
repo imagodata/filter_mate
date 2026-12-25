@@ -62,7 +62,7 @@ SHAPE_NAMES = frozenset(("x", "y", "z", "lon", "lat", "long", "longitude", "lati
 
 # The words, for the translation files: each goes through ``words`` (context « Modules »).
 CHOOSE, FIGURES, COMPARED = "Choose", "In figures", "Against the whole"
-CARD, LIST, MEAN, PER = "Card", "Results", "{} (average)", "{} per {}"
+CARD, LIST, COUNT, MEAN, PER = "Card", "Results", "{} (count)", "{} (average)", "{} per {}"
 WHY_KEYS, WHY_KEY = "Keys {}", "Key {}"
 WHY_GUESSED, WHY_GUESSES = "Guessed link: {}", "Guessed links: {}"
 WHY_NEAR, WHY_ALONE = "No key: by the distance", "No link with another layer"
@@ -77,9 +77,11 @@ SAID = {"pick": "choice", "stat": "figures", "compare": "comparison", "record": 
 # that open and filter together, the same two each chosen on its own, or their widgets in one panel. And the upper
 # panel alone above FILTERING, which filters the layers around in the place of the lower one (asked on 20/12/2026:
 # « filtering doit venir souvent avec des pannels optimisé spé widgets (mode exploring en haut), donc faciliter duo
-# avec filtering en bas »): only for a duo FILTERING can stand for (``native_filter``).
-DUO, APART, SINGLE, ABOVE = "duo", "apart", "single", "above"
-FORMS = (DUO, APART, SINGLE, ABOVE)
+# avec filtering en bas »): only for a duo FILTERING can stand for (``native_filter``). And the dashboard (A8 of
+# 23/12/2026, once the grid of the panels window was there): the panels of ``SINGLE`` put on its page, as
+# « Placement ▸ Dashboard » does for a panel that exists.
+DUO, APART, SINGLE, ABOVE, DASHBOARD = "duo", "apart", "single", "above", "dashboard"
+FORMS = (DUO, APART, SINGLE, ABOVE, DASHBOARD)
 
 Widget = Dict[str, Any]
 Words = Callable[[str], str]
@@ -128,9 +130,9 @@ def native_filter(duo: Duo) -> Optional[Dict[str, Any]]:
 
 def panel_count(duos: Sequence[Duo], form: str) -> int:
     """How many panels Add makes of ``duos`` in the form ``form``, read in the duos alone (the button of the page,
-    22/12/2026): one for each in a single panel, one above FILTERING for a duo it can stand for, two otherwise. A duo
+    22/12/2026): one for each in a single panel (on the dashboard too), one above FILTERING for a duo it can stand for, two otherwise. A duo
     whose layers turn out to hold no widget makes none: what was made is said after (``ReadyDuos.made``)."""
-    if form == SINGLE:
+    if form in (SINGLE, DASHBOARD):
         return len(duos)
     return sum(1 if form == ABOVE and native_filter(duo) is not None else 2 for duo in duos)
 
@@ -190,7 +192,7 @@ def _plainly(widgets: Sequence[Widget]) -> str:
     for widget in widgets:
         title, kind = said(widget["title"]) if isinstance(widget["title"], tuple) else widget["title"], widget["kind"]
         if kind == "stat" and widget.get("aggregate") == "count":
-            counted.append(title)
+            counted.append(widget["title"][1] if widget["title"][:1] == (COUNT,) else title)
         elif kind == "spatial":
             metres, many = f"{widget['settings']['buffer_value']:g}", len(widget["targets"])
             around = (f"the {many} other layer{'s' * (many > 1)} within {metres} m of what is chosen above" if many
@@ -295,7 +297,8 @@ def _pick(layer: _Layer, key: str = "") -> Optional[Widget]:
 
 
 def _count(layer: _Layer) -> Widget:
-    return dict(kind="stat", layer=layer.id, aggregate="count", title=layer.name, card=FIGURES)
+    # Its title says it counts: the panel, its list and its figure all said « Places » (audit of 23/12/2026, B5)
+    return dict(kind="stat", layer=layer.id, aggregate="count", title=(COUNT, layer.name), card=FIGURES)
 
 
 def _choice_of(layer: _Layer, most: int = 2) -> List[Widget]:

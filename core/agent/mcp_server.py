@@ -15,17 +15,16 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
+from .mcp_shared import DEFAULT_PORT, EXTERNAL_MARK, one_line  # noqa: F401 - read by both copies of the plugin
 from .messages import ToolResultPart
 from .tool_catalog import ToolSpec
 
 PATH = "/mcp"
-DEFAULT_PORT = 17823
 MAX_HEAD = 16 * 1024
 MAX_BODY = 4 * 1024 * 1024
 MAX_SESSIONS = 32
 MAX_CLIENT_NAME = 40
 UNKNOWN_CLIENT = "MCP client"
-EXTERNAL_MARK = "[MCP] "  # opens a step of the history made by another application: it cannot be sent again to the chat
 SUPPORTED_VERSIONS = ("2025-06-18", "2025-11-25", "2025-03-26")
 _LOCAL_HOSTS = ("127.0.0.1", "localhost")
 _HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
@@ -165,11 +164,6 @@ def claude_desktop_config(port: int, token: str) -> str:
 
 def claude_code_command(port: int, token: str) -> str:
     return f'claude mcp add --transport http filtermate {server_url(port)} --header "Authorization: Bearer {token}"'
-
-
-def one_line(text: str, limit: int = 400) -> str:
-    """``text`` safe to show: one line, short, nothing that reorders the text around it."""
-    return " ".join("".join(char if char.isprintable() else " " for char in str(text)).split())[:limit]
 
 
 def client_name(info: Any) -> str:

@@ -361,7 +361,8 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     Args:
         form: ``DUO`` (also for a form that is none of them), each pair opens and filters together; ``APART``,
             the same two panels, one above and one below, each chosen on its own; ``SINGLE``, their widgets in one
-            panel, what is chosen first; ``ABOVE``, the upper panel alone, which opens with FILTERING
+            panel, what is chosen first; ``DASHBOARD``, the same single panels, which the caller then puts on the page of
+            the panels window (nothing here knows a window); ``ABOVE``, the upper panel alone, which opens with FILTERING
             (``native_settings`` says what FILTERING is then set to): a duo FILTERING cannot stand for is made a duo.
 
     Raises:
@@ -373,7 +374,7 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
     for duo in duos:
         kept, ids, whole = candidates, [], True
         above = form == ready_duos.ABOVE and ready_duos.native_filter(duo) is not None
-        parts = ((("bottom", (duo.above, duo.below)),) if form == ready_duos.SINGLE
+        parts = ((("bottom", (duo.above, duo.below)),) if form in (ready_duos.SINGLE, ready_duos.DASHBOARD)
                  else (("top", (duo.above,)),) if above
                  else (("bottom", (duo.below,)), ("top", (duo.above,))))
         for place, groups in parts:
@@ -383,9 +384,13 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
             for widgets in groups:
                 kept, made = _filled(kept, module["id"], widgets, words, project)
                 whole = whole and made > 0  # what chooses without what filters, or half a duo, is none
-            # The icon of its subject, as a panel the agent makes (core/modules/icon_choice.py, 22/12/2026)
+            # The icon of its subject, as a panel the agent makes (core/modules/icon_choice.py, 22/12/2026), unless a
+            # tab beside it has it: a pair is one tab, with the icon of its panel above (audit of 23/12/2026, B1)
             filled = next(tab for tab in kept if tab["id"] == module["id"])
-            icon = icon_choice.panel_icon(filled, filled["icon"])
+            paired = len(parts) == 2 and form != ready_duos.APART
+            taken = () if paired and place == "bottom" else icon_choice.siblings(
+                kept, module["id"], ids[0] if paired else "")
+            icon = icon_choice.panel_icon(filled, filled["icon"], taken)
             if icon != filled["icon"]:
                 kept = model.changed_module(kept, module["id"], icon=icon)
             ids.append(module["id"])

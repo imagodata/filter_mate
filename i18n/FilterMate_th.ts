@@ -5110,6 +5110,11 @@ Turn the MCP server on?</source>
         <translation>ถามเอเจนต์…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>เชื่อมต่อกับ FilterMate Cloud เพื่อเริ่มต้น</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>อธิบายสิ่งที่ต้องการวางแผน…</translation>
@@ -7799,6 +7804,11 @@ Turn the MCP server on?</source>
         <translation>ทักษะของโปรไฟล์</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (ถูกข้าม)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>แบบจำลองของโครงการ</translation>
@@ -8502,6 +8512,299 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>อ่านโปรเจกต์นี้และเสนอแดชบอร์ดที่เหมาะสม</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>วิเคราะห์: การประมวลผล ฟิลด์ และการเชื่อม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>สินทรัพย์โครงสร้างพื้นฐานและการบำรุงรักษา</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>หาแผนที่ฐานสำหรับสถานที่นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>ค้นหาและเปรียบเทียบข้อมูลความลึกน้ำ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>สำรวจและปรับแนวทางร่วมกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>คาร์โทแกรมและแผนที่แปลกใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>ลงสี ติดป้าย และจัดลำดับชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>วาดแผนภูมิและอินโฟกราฟิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>ตั้งค่า FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>ค้นหาชุดข้อมูลและแหล่งที่เหมาะสม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>ส่งมอบข้อมูลเป็นไฟล์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>ประสานสไตล์ ธีม และหน้าพิมพ์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>แก้ไขข้อมูลของชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>โครงข่ายจำหน่ายไฟฟ้า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>ค้นหาสกิลด้าน GIS ดาต้าวิซ และที่เกี่ยวข้อง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>ฟอร์มและความสัมพันธ์สำหรับกรอกข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>เตรียมภาพถ่ายดาวเทียมและ NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>หน้าพิมพ์และแอตลาส</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>สร้างแผงกำหนดเองและวิดเจ็ต</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>เตรียมพื้นที่เข้าถึงตามเวลาเดินทาง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>นำเข้าข้อมูล: ไฟล์ บริการ ภาพ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>นำเข้าสิ่งที่ OpenStreetMap ทำแผนที่ไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>จัดเรียงหรือแบ่งแผงกำหนดเองของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>วิดเจ็ตสำหรับภาพ พอยต์คลาวด์ และสถิติ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>ตั้งค่า EXPLORING, FILTERING และ EXPORTING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>ตรวจสอบการประมวลผลของ QGIS และหาส่วนขยาย</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>โมเดลการประมวลผลและตัวออกแบบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>เลือกเส้นโครงแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>เขียน PyQGIS สำหรับโหมดผู้เชี่ยวชาญ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>ใช้หน้าต่าง QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>วัตถุบนราสเตอร์ SAM และ FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>แต่งสไตล์สำเร็จ: จานสี รูปลักษณ์ ไอคอน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>โครงข่ายโทรคมนาคมและไฟเบอร์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>วาดภูมิประเทศ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>โครงข่ายน้ำดื่ม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>ต่อขั้นตอนของคำขอเข้าด้วยกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>ข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>แผนที่และสไตล์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>แผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>การวิเคราะห์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>โครงข่าย</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate และ QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>สกิลของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>ตัวเชื่อมต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>คำสั่งมี {size} อักขระ: ได้ไม่เกิน {limit} โปรดแบ่งเป็นสองส่วน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>ไฟล์ {file} ใหญ่กว่า {limit} KB</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>เขียนไว้สำหรับ FilterMate {version} ขึ้นไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>SKILL.md ใช้ชื่อ “{given}”: โฟลเดอร์กับชื่อต้องตรงกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>สกิลของ FilterMate ใช้ชื่อนี้แล้ว: เปลี่ยนชื่อโฟลเดอร์และชื่อสกิล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>สกิลในโปรไฟล์ QGIS ของคุณใช้ชื่อนี้แล้ว: ของโปรเจกต์จึงถูกข้าม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>ชื่อที่ขึ้นต้นด้วย “connector-” สงวนไว้สำหรับตัวเชื่อมต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>นี่คือลิงก์: สกิลต้องเป็นโฟลเดอร์ของตัวเอง มี SKILL.md ของตัวเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>มีอักขระที่ไม่แสดงบนหน้าจอ ({where})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>มีมากเกินไป: อ่านได้ไม่เกิน {limit}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>อ่านไม่ได้ ({error})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>โฟลเดอร์นี้มีมากกว่า {limit} รายการ: ไม่มีรายการใดถูกอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>ไฟล์ {file} ไม่เป็นไปตามมาตรฐาน: {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>ส่วนหัวไม่เป็นไปตามมาตรฐาน: {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>ข้อผิดพลาดในการยกเลิกการเปลี่ยนแปลง: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>ส่วนขยาย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>เปิดพร้อมโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>ชื่อบนรายการโปรด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>ส่วนติดต่อผู้ใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>ฟีเจอร์และประสิทธิภาพ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>ข้อความที่แสดง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>ด้านของหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>ปุ่มของ EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>ปุ่มที่ขอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>ลักษณะที่ปรากฏ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>สำเนาของชั้นข้อมูลระยะไกล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>สำเนาในเครื่องของบริการเว็บ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>แหล่งข้อมูลของเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>ตัวกรองที่เซิร์ฟเวอร์ประมวลผล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>การตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>ภาษา</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>ขนาดของแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>การจัดวาง</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ Turn the MCP server on?</source>
         <translation>ปลายบัฟเฟอร์</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>ติ๊ก: ตัวกรองเชิงพื้นที่นี้เปิดอยู่ ไม่ติ๊ก: ปิดอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>ระยะทางด้วยนิพจน์</translation>
@@ -11175,11 +11576,6 @@ Turn the MCP server on?</source>
         <translation>กำลังนับฟีเจอร์ที่จะกรอง…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>เลือก {count}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>ตรงกัน {count} รายการ</translation>
@@ -11191,8 +11587,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>เปิดพร้อมกับ “{title}”</translation>
+        <source>Duo with “{title}”</source>
+        <translation>ดูโอกับ “{title}”</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ Turn the MCP server on?</source>
         <translation>แก้ไขเค้าโครงให้เสร็จก่อน จึงจะเชื่อมหรือแยกแผงได้</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>แก้ไขวิดเจ็ตให้เสร็จก่อน จึงจะเปลี่ยนเค้าโครงของแผงได้</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>แก้ไขเค้าโครงให้เสร็จก่อน จึงจะย้ายแท็บได้</translation>
@@ -11543,6 +11944,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said} และกรองโดย “{panel}” ด้วย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>กรองโดย “{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>ปลายทาง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>เลเยอร์ที่จะส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>รูปแบบ</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ Turn the MCP server on?</source>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>ส่วนขยาย {0} ปิดอยู่เนื่องจากไม่มี {1}: {2} แล้วเริ่ม QGIS ใหม่</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>ปิดอยู่: ไม่มี {0}</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMate ทำงานอย่างไร</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>ไม่กี่ขั้นตอน แต่ละขั้นตอนมีปุ่มที่เปิดสิ่งที่ขั้นตอนนั้นพูดถึง ไม่ต้องใช้โมเดล AI</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>แต่ละส่วนทำอะไร ส่วนต่าง ๆ ในรูปแบบแผงของ QGIS ตำแหน่งของปุ่ม</translation>
@@ -13155,6 +13586,11 @@ Please restart QGIS to apply the changes.</source>
         <translation>  เข้าร่วมกับเราบน Discord</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;แถบแสดงรายการส่วนของ FilterMate ส่วนหนึ่งเป็นแผงของ QGIS ได้ และการตั้งค่าไม่ต้องใช้โมเดล AI&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;ตั้งค่า FilterMate&lt;/b&gt; จะถามตัวเลือกไม่กี่ข้อ ได้แก่ ส่วนที่คุณใช้ ข้อมูลของคุณ รูปลักษณ์ และตำแหน่งของส่วนต่าง ๆ กับปุ่มของแต่ละส่วน โดยแสดงทุกการตั้งค่าก่อนและหลัง และไม่ส่งสิ่งใดไปที่ใด&lt;/li&gt;&lt;li&gt;&lt;b&gt;แถบของส่วน&lt;/b&gt; ในแต่ละสแต็กของแผง คลิกชิปเพื่อเปิดส่วนของชิปนั้น ลากชิปเพื่อเรียงลำดับส่วนใหม่&lt;/li&gt;&lt;li&gt;&lt;b&gt;ส่วนในรูปแบบแผง&lt;/b&gt; เมื่อคุณสั่ง (โดยค่าเริ่มต้นทุกส่วนอยู่ในแผง FilterMate) คลิกขวาที่ชิปของ AGENT, FILTERING, EXPORTING หรือ CONFIGURATION เพื่อเปิดในแผงของ QGIS ของตัวเอง คลิกขวาที่ชื่อแผงเพื่อจัดกลุ่มกับแผงอื่นเป็นแท็บ หรือรวมกลับเข้า FilterMate&lt;/li&gt;&lt;li&gt;&lt;b&gt;ปุ่มใต้แต่ละส่วน&lt;/b&gt; และปิด FILTERING หรือ EXPORTING ได้เมื่อคุณไม่ได้ใช้&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; กรอง จัดสไตล์ และนำข้อมูลเข้ามาจากประโยคเดียว ด้วยบัญชี FilterMate Cloud &lt;b&gt;FilterMate ทำงานอย่างไร&lt;/b&gt; ในเมนูของมัน จะบอกแต่ละส่วนอีกครั้ง&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>ไม่ต้องแสดงอีก</translation>
@@ -13262,6 +13698,16 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">ติดตั้งในโปรไฟล์ QGIS ของคุณแล้ว: {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}: {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ฟีเจอร์ที่มีเรขาคณิตไม่ถูกต้องจะไม่อยู่ในสิ่งที่ FilterMate ส่งออก โดยไม่มีการแจ้งเตือน: ตัวเลือก “{option}” ของ Processing</translation>
     </message>
 </context>
 <context>
@@ -14378,6 +14824,11 @@ Drop anyway?</source>
         <translation>พิมพ์เพื่อค้นหาเลเยอร์</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>เพิ่มเลเยอร์ในโปรเจกต์เพื่อเริ่มต้น</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>เลเยอร์ทั้งหมดที่ใช้การเลือกอัตโนมัติ</translation>
@@ -14563,16 +15014,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>การเลือกแบบกำหนดเอง</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>การกรอง</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>การส่งออก</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17281,8 +17722,8 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>เปิดพร้อมกับ</translation>
+        <source>Duo with</source>
+        <translation>ดูโอกับ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17313,6 +17754,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>สำรวจ: FILTERING จะไม่เปิดใต้แผงใน dock นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>เหนือ FILTERING: เอาติ๊กเลเยอร์ของตัวกรองเชิงพื้นที่ออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>เหนือ FILTERING: FILTERING จะไม่เปิดใต้แผงใน dock นี้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17348,6 +17799,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>เหนือ FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>กลม</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>แบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>สี่เหลี่ยม</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22204,6 +22670,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (ค่าเฉลี่ย)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (จำนวน)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} ต่อ {}</translation>
     </message>
@@ -22282,6 +22753,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>รอให้การกรองเสร็จก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>หน้าต่างแผงไม่สามารถเปิดที่นี่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>ไม่สามารถวางแผงนี้บน Dashboard ได้: แผงนี้ยังคงอยู่ในด็อก</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22379,6 +22860,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>แผงเดียว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>Dashboard: ในหน้าของหน้าต่างแผง</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22599,6 +23085,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>พบ {0} รายการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ค้นหาการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ค้นหาการตั้งค่าตามชื่อ คีย์ หรือค่า (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22859,6 +23355,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ลากไปยังแผงอื่น หรือไปยังที่ว่างบนแผนที่เพื่อสร้างแผงของมันเอง</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>ลากไปยังแผงอื่น</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>อีก 1 ฟิลด์</translation>
@@ -22977,6 +23478,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel} ด้านบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel} ใน Dashboard</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24080,6 +24586,56 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ตำแหน่งของแต่ละส่วน</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>ตำแหน่งของแต่ละส่วนและปุ่มของส่วนเหล่านั้น (กรอง ส่งออก...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>คลาสสิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>ค่าเริ่มต้น: มีแผงเดียว และการคลิกแท็บจะเปิดสองส่วน โดยปุ่มอยู่ในแถบเดียวด้านล่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>ไฮบริด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>แผงเดียวกัน แต่แต่ละส่วนมีปุ่มของตัวเองที่ขอบ เหมือนส่วน EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>แยกแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT อยู่ในแผงของตัวเอง ส่วน FILTERING, EXPORTING และ CONFIGURATION อยู่รวมกันในอีกแผงหนึ่ง ข้างแผนที่หรือแบบลอย โดยแต่ละส่วนมีปุ่มของตัวเอง ส่วน EXPLORING ยังอยู่ใน FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT อยู่ในแผงของตัวเอง ส่วน FILTERING, EXPORTING และ CONFIGURATION อยู่รวมกันในอีกแผงหนึ่ง ข้างแผนที่หรือแบบลอย โดยแต่ละส่วนมีปุ่มของตัวเอง ส่วน EXPLORING ยังอยู่ใน FilterMate บนหน้าจอขนาดเล็ก AGENT จะเป็นหนึ่งในแท็บเหล่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>คงการจัดวางของฉัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>การจัดวางของคุณไม่ตรงกับทั้งสามแบบนี้ จึงจะคงไว้ตามเดิม</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>ส่วนหัว</translation>
@@ -24335,6 +24891,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ดูการเปลี่ยนแปลง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>เท่านี้ก็พอสำหรับเริ่มต้น แล้วต่อไปล่ะ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>การตั้งค่าเพิ่มเติม</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>สี ภาษา ปุ่มของ EXPLORING การกรอง การส่งออก</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>ไม่มีอะไรต้องเปลี่ยน: FilterMate ทำงานแบบนี้อยู่แล้ว</translation>
@@ -24368,6 +24939,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>ส่วน AGENT จะหายไปหลังรีสตาร์ต QGIS หากต้องการนำกลับมา: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>การตั้งค่าทั่วไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT จะปรากฏหรือหายไปเมื่อรีสตาร์ต QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>กำหนดเอง</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +26012,11 @@ Folder: {6}</source>
         <translation>AGENT ทำสิ่งเดียวกันจากประโยคเดียว และทำได้มากกว่านั้น (สไตล์ ป้ายชื่อ ข้อมูลที่จะนำเข้า) โดยใช้โมเดลที่คุณเชื่อมต่อ คือคีย์ API ของคุณเอง หรือ Ollama บนคอมพิวเตอร์เครื่องนี้ ทุกคำขอสามารถเลิกทำได้</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT ทำสิ่งเดียวกันจากประโยคเดียว และทำได้มากกว่านั้น (สไตล์ ป้ายชื่อ ข้อมูลที่จะนำเข้า) โดยใช้บัญชี FilterMate Cloud ทุกคำขอสามารถเลิกทำได้</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>CONFIGURATION แสดงรายการการตั้งค่าทั้งหมด “ตั้งค่า FilterMate” จะถามค่าหลัก ๆ ด้วยตัวเลือกไม่กี่ข้อ และแสดงการตั้งค่าแต่ละรายการก่อนและหลัง</translation>
@@ -25454,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>เชื่อมต่อโมเดล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate ในไม่กี่ขั้นตอน: ปุ่มใต้แต่ละขั้นตอนจะเปิดสิ่งที่ขั้นตอนนั้นพูดถึง AGENT ที่คุณกำลังอ่านอยู่นี้ก็ทำให้ได้จากประโยคเดียวเช่นกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>เลือกฟีเจอร์ใน EXPLORING: กรอง จะคงไว้บนแผนที่เฉพาะสิ่งที่ฟีเจอร์เหล่านั้นสัมผัสในชั้นข้อมูลที่ทำเครื่องหมายไว้ใน FILTERING</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>เลือกฟีเจอร์ใน EXPLORING: กรอง จะคงไว้บนแผนที่เฉพาะฟีเจอร์เหล่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>ใช้ “+” สร้างแผงที่มีรายการ แถบเลื่อน และแผนภูมิ หรือใช้ดูโอสำเร็จรูป: สองแผงที่สิ่งที่คุณเลือกในแผงหนึ่งจะกรองอีกแผงหนึ่ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>หน้าต่างแผงแสดงแผงทั้งหมดของคุณในหน้าเดียวพร้อมแผนที่ แท็บความสัมพันธ์จะวาดให้เห็นว่าแผงใดกรองแผงใด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION เริ่มต้นด้วยภาษา ธีม การจัดวาง และส่วนต่าง ๆ ส่วน ตั้งค่า FilterMate จะถามการตั้งค่าอื่นทีละสองสามตัวเลือก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>เปิด {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>ดูดูโอสำเร็จรูป</translation>
     </message>
 </context>
 <context>
@@ -25839,6 +26470,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (นับรวมในหน่วยของคุณ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>ส่งเสียงที่บันทึกไปยัง FilterMate Cloud เพื่อถอดเสียงเป็นข้อความ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud รับการบันทึกเสียง ถอดเสียงเป็นข้อความ และนับรวมในหน่วยของบัญชีของคุณ เช่นเดียวกับที่นับคำขอของเอเจนต์.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>โปรดลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าของเอเจนต์ก่อน.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>เลือกว่าจะส่งเสียงที่บันทึกไปยัง FilterMate Cloud เพื่อถอดเสียงเป็นข้อความหรือไม่.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>ลงชื่อเข้าใช้ FilterMate Cloud ในการตั้งค่าของเอเจนต์ เพื่อให้ถอดเสียงการพิมพ์ด้วยเสียงของคุณ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud ยังไม่รองรับการถอดเสียงการพิมพ์ด้วยเสียง โปรดใช้การพิมพ์ด้วยเสียงของระบบหรือ Whisper บนคอมพิวเตอร์เครื่องนี้ (การตั้งค่าไมโครโฟน).</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>โหมดการพิมพ์ด้วยเสียงนี้ไม่ใช้โมเดลถอดเสียง.</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

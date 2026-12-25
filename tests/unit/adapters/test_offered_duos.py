@@ -20,6 +20,7 @@ pytestmark = pytest.mark.unit
 ready_duos = importlib.import_module(_PKG + ".core.modules.ready_duos")
 adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
 kinds = importlib.import_module(_PKG + ".core.modules.kinds")
+icons = importlib.import_module(_PKG + ".core.modules.icons")
 WidgetError = importlib.import_module(_PKG + ".core.modules.errors").WidgetError
 Link = importlib.import_module(_PKG + ".core.modules.facets").Link
 
@@ -99,6 +100,23 @@ def test_a_panel_above_and_one_below_are_the_same_two_without_the_duo(dock, offe
     assert [(panel["title"], panel["place"]) for panel in panels] == [
         ("Places", "bottom"), ("Places", "top"), ("Visits", "bottom"), ("Visits", "top")]
     assert uppers == [panels[1]["id"], panels[3]["id"]] and model.duos(dock.saved["modules"]) == {}
+
+
+def test_the_panels_around_one_layer_have_each_their_icon_on_the_tabs(dock, made):  # noqa: F811
+    """Three pins for « Lieux », « Note » and « Visites » (audit of 23/12/2026, B1). A pair is one tab, with the icon
+    of its panel above: the one below keeps the icon of the subject, which hides none."""
+    pin, columns = icons.WORDS["pin"], icons.WORDS["chart_columns"]
+    around = ready_duos.Offer(ready_duos.KEYS, ("Lieux",), (ready_duos.WHY_KEY, "id"),
+                              (duo("Lieux", "lieux"), duo("Visites", "lieux")))
+    found = {}
+    for form in (ready_duos.DUO, ready_duos.APART, ready_duos.SINGLE):
+        dock.saved["modules"] = [dict(TAB)]
+        panels, _firsts = tools(dock).create_offered([around], ("lieux",), form=form)
+        found[form] = [(panel["title"], panel["place"], panel["icon"]) for panel in panels]
+    assert found[ready_duos.DUO] == [("Lieux", "bottom", pin), ("Lieux", "top", pin),
+                                     ("Visites", "bottom", pin), ("Visites", "top", columns)]
+    assert found[ready_duos.APART][:2] == [("Lieux", "bottom", pin), ("Lieux", "top", columns)]  # two tabs
+    assert found[ready_duos.SINGLE] == [("Lieux", "bottom", pin), ("Visites", "bottom", columns)]
 
 
 def test_a_single_panel_holds_the_widgets_of_both_what_is_chosen_first(dock, offers, made):  # noqa: F811
@@ -255,3 +273,15 @@ def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_projec
         dict(layer="places", filtering=dict(geometric_predicates=["Intersect"], buffer_value=150.0))]
     apart = adapter.panels([], duos[:1], project=project, form=ready_duos.DUO)[0]
     assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"
+
+
+def test_the_dashboard_form_makes_the_single_panels_and_the_agent_never_offers_it(dock, made):  # noqa: F811
+    """A8 of 23/12/2026: « Dashboard » is made as « Single panel » (the page then moves the panels to the window); the
+    card of the agent has no window to put them in, so a duo is made of it, as of « Above FILTERING »."""
+    offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"), (duo("Places"),))
+    single, firsts = adapter.panels([], [duo("Places")], form=ready_duos.SINGLE, project=MagicMock())
+    board, uppers = adapter.panels([], [duo("Places")], form=ready_duos.DASHBOARD, project=MagicMock())
+    assert [(m["place"], len(m["rows"])) for m in board] == [(m["place"], len(m["rows"])) for m in single]
+    assert len(board) == 1 and len(uppers) == len(firsts) == 1
+    panels, _firsts = tools(dock).create_offered([offer], ("places",), form=ready_duos.DASHBOARD)
+    assert len(panels) == 2, "a duo: two panels"

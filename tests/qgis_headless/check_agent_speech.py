@@ -40,12 +40,11 @@ def until(condition, timeout=5):
 
 
 def main():
-    from filter_mate.core.agent.speech import MAX_RESPONSE_BYTES, SERVICES, SpeechSettings, transcription_request
+    from filter_mate.core.agent.speech import MAX_RESPONSE_BYTES, SpeechSettings, transcription_request
     from filter_mate.adapters.agent import speech_audio, speech_transport
     from filter_mate.ui.controllers import agent_speech as controller
     from filter_mate.ui.widgets.agent_panel import AgentPanel
     from filter_mate.ui.widgets.agent_speech import SpeechSettingsDialog
-    from filter_mate.adapters.agent.settings import AgentSettings
 
     raw = struct.pack('<h', 2000) * 5000
     media = speech_audio._multimedia()
@@ -116,6 +115,14 @@ def main():
             mode = self.mode
             if mode == 'slow':
                 time.sleep(0.3)
+            if mode in ('quota', 'missing'):  # FilterMate Cloud: the account has no units left, or no route yet
+                quota = mode == 'quota'
+                self.send_response(402 if quota else 404)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'error': {'code': 'quota_exhausted'}} if quota
+                                            else {'detail': 'Not Found'}).encode())
+                return
             if mode == 'redirect':
                 self.send_response(307)
                 self.send_header('Location', f'http://127.0.0.1:{self.server.server_port}/leak')
@@ -137,7 +144,7 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f'http://127.0.0.1:{server.server_port}/v1'
-    values = SpeechSettings(base_url=address, accepted_target=address, language='fr')
+    values = SpeechSettings(service='local', base_url=address, accepted_target=address, language='fr')
     panel = AgentPanel()
     panel.set_ready(True)
     panel.show()
@@ -173,7 +180,6 @@ def main():
         panel.input.setTextCursor(cursor)
 
     with patch.object(controller, 'load_speech_settings', return_value=values), \
-            patch.object(controller, 'speech_key', return_value=''), \
             patch('tempfile.NamedTemporaryFile', side_effect=AssertionError('audio must stay in memory')), \
             patch('tempfile.mkstemp', side_effect=AssertionError('audio must stay in memory')):
         draft('Note 🌍')
@@ -239,19 +245,22 @@ def main():
         check('a total timeout releases the audio request', 'too long' in result[0][1])
 
     saved = []
-    def save(settings, key, **kwargs):
-        saved.append((settings, key))
+    def save(settings):
+        saved.append(settings)
         return settings
-    dialog = SpeechSettingsDialog(SpeechSettings(), AgentSettings(), panel, saver=save)
-    dialog.service.setCurrentIndex(dialog.service.findData('openai'))
-    dialog.key.setText('private-key-for-test')
+    cloud_origin = f'http://127.0.0.1:{server.server_port}'
+    dialog = SpeechSettingsDialog(SpeechSettings(), panel, saver=save, signed_in=lambda: True)
+    check('the ways come in the order of the first one there is, and no personal key is asked',
+          [dialog.service.itemData(row) for row in range(dialog.service.count())] == ['system', 'whisper', 'cloud', 'local']
+          and not hasattr(dialog, 'key'))
+    dialog.service.setCurrentIndex(dialog.service.findData('cloud'))
     dialog.accept()
-    check('cloud audio needs an explicit destination choice before settings are saved', not saved)
+    check('FilterMate Cloud needs an explicit yes before settings are saved', not saved)
     dialog.consent.setChecked(True)
     dialog.accept()
-    check('local and cloud transcription are configurable independently of the chat provider',
-          saved[0][0].service == 'openai' and saved[0][1] == 'private-key-for-test' and dialog.key.text() == '')
-    dialog = SpeechSettingsDialog(values, AgentSettings(), panel, saver=save)
+    check('FilterMate Cloud is saved without an address, a model or a key',
+          saved[0].service == 'cloud' and saved[0].configured and not saved[0].base_url and not saved[0].model)
+    dialog = SpeechSettingsDialog(values, panel, saver=save)
     dialog.address.setText('http://remote.example/v1')
     dialog.accept()
     check('a local service cannot silently send audio to a remote host', len(saved) == 1)
@@ -259,7 +268,7 @@ def main():
 
     Handler.mode = 'success'
     before = len(Handler.received)
-    dialog = SpeechSettingsDialog(SpeechSettings(), AgentSettings(), panel, saver=save, capture_factory=Capture)
+    dialog = SpeechSettingsDialog(SpeechSettings(service='local'), panel, saver=save, capture_factory=Capture)
     dialog.device.addItem('Test input', 'test-input')
     dialog.device.setCurrentIndex(dialog.device.findData('test-input'))
     dialog.show()
@@ -313,107 +322,89 @@ def main():
     check('closing settings releases the microphone, recording and delayed permission callbacks',
           active.cancelled and not dialog._test_wav and not dialog._test_timer.isActive())
 
-    dialog = SpeechSettingsDialog(SpeechSettings(), AgentSettings(), panel, saver=save, capture_factory=Capture)
-    dialog.test_microphone.click()
-    dialog.test_microphone.click()
-    dialog.service.setCurrentIndex(dialog.service.findData('openai'))
-    before = len(Handler.received)
-    dialog.test_transcription.click()
-    check('cloud test audio cannot be uploaded without explicit consent',
-          'Choose whether' in dialog.test_status.text() and len(Handler.received) == before)
-    dialog.consent.setChecked(True)
-    dialog.test_transcription.click()
-    check('cloud tests report missing credentials without saving the form or uploading',
-          'API key' in dialog.test_status.text() and len(Handler.received) == before and len(saved) == 1)
-    dialog.reject()
-
-    class TestRequest:
-        def __init__(self, request, callback, parent):
-            self.request, self.callback, self.aborted = request, callback, False
-
-        def abort(self):
-            self.aborted = True
-
     from filter_mate.adapters.agent import speech_settings
-    for service, model, language_field in (('openai', 'gpt-transcribe', 'languages[]'),
-                                           ('mistral', 'voxtral-mini-transcribe-3', 'language')):
-        dialog = SpeechSettingsDialog(SpeechSettings(), AgentSettings(), panel, saver=save,
-                                      capture_factory=Capture, request_factory=TestRequest)
-        dialog.service.setCurrentIndex(dialog.service.findData(service))
-        check(service + ' selects its own transcription address and model',
-              dialog.address.text() == SERVICES[service][0] and dialog.model.text() == model)
-        dialog.language.setText('fr')
-        dialog.key.setText(service + '-test-secret')
+    signed, tokens = [False], []
+
+    def account():
+        if not signed[0]:
+            raise ValueError('Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.')
+
+        def token():  # a fresh one at each sending, as the session of the agent gives it
+            tokens.append(f'cloud-session-{len(tokens)}')
+            return tokens[-1]
+        return cloud_origin, token
+
+    with patch.object(speech_settings, 'cloud_account', side_effect=account):
+        dialog = SpeechSettingsDialog(SpeechSettings(), panel, saver=save, capture_factory=Capture,
+                                      signed_in=lambda: signed[0])
+        dialog.service.setCurrentIndex(dialog.service.findData('cloud'))
+        check('FilterMate Cloud says to sign in first while the agent is not on it',
+              'Sign in to FilterMate Cloud' in dialog.note.text() and dialog.address.isHidden())
         dialog.test_microphone.click()
         dialog.test_microphone.click()
+        before = len(Handler.received)
         dialog.test_transcription.click()
-        check(service + ' microphone tests remain local until cloud consent is given',
-              dialog._test_request is None and 'Choose whether' in dialog.test_status.text())
+        check('cloud test audio cannot be uploaded without explicit consent',
+              'Choose whether' in dialog.test_status.text() and len(Handler.received) == before)
         dialog.consent.setChecked(True)
         dialog.test_transcription.click()
-        pending = dialog._test_request
-        check(service + ' transcription tests use the correct model, language format and unsaved key',
-              pending.request.url == SERVICES[service][0] + '/audio/transcriptions'
-              and pending.request.headers['Authorization'] == 'Bearer ' + service + '-test-secret'
-              and f'name="{language_field}"\r\n\r\nfr'.encode() in pending.request.body
-              and model.encode() in pending.request.body)
-        pending.callback('Texte reconnu par ' + service, '')
-        check(service + ' shows the test transcript without saving or sending a chat request',
-              dialog.test_result.toPlainText() == 'Texte reconnu par ' + service and len(saved) == 1 and not sent)
+        check('a cloud test without a session says to sign in, uploads nothing and saves nothing',
+              'Sign in to FilterMate Cloud' in dialog.test_status.text() and len(Handler.received) == before
+              and len(saved) == 1 and bool(dialog._test_wav))
+        signed[0] = True
+        Handler.mode = 'success'
+        dialog.language.setText('fr')
+        dialog.test_transcription.click()
+        until(lambda: dialog._test_request is None)
+        # A local upload aborted above may still reach the server late: the cloud's is the one with the session.
+        path, headers, body = [entry for entry in Handler.received if entry[1].get('Authorization')][-1]
+        check('a cloud test sends the WAV itself with a fresh session token, the text shown only in the dialog',
+              path == '/v1/audio/transcriptions?language=fr' and headers.get('Authorization') == 'Bearer ' + tokens[-1]
+              and body == wav and dialog.test_result.toPlainText() == 'Ajoute un fond de carte'
+              and len(saved) == 1 and not sent)
+        Handler.mode = 'quota'
+        dialog.test_transcription.click()
+        until(lambda: dialog._test_request is None)
+        said = dialog.test_status.text()
+        check('a refusal for the account is said in words, never as a code', bool(said)
+              and 'quota_exhausted' not in said and 'HTTP' not in said and bool(dialog._test_wav))
+        Handler.mode = 'missing'
+        dialog.test_transcription.click()
+        until(lambda: dialog._test_request is None)
+        check('a service without the route offers the two other ways',
+              'does not transcribe dictation yet' in dialog.test_status.text())
+        Handler.mode = 'slow'
         dialog.test_transcription.click()
         pending = dialog._test_request
-        next_service = 'mistral' if service == 'openai' else 'openai'
-        dialog.service.setCurrentIndex(dialog.service.findData(next_service))
-        check(service + ' credentials and consent are cleared when changing provider during a test',
-              pending.aborted and dialog._test_request is None and not dialog.key.text()
-              and not dialog.consent.isChecked() and not dialog.reuse_key.isChecked()
-              and dialog.test_result.toPlainText() == '' and bool(dialog._test_wav))
         dialog.reject()
+        check('closing settings aborts a pending upload and keeps no recording',
+              pending._over and not dialog._test_wav and dialog.test_result.toPlainText() == '')
 
-        provider = AgentSettings(preset=service, authcfg='chat-auth', key_target=SERVICES[service][0])
-        preferences = SpeechSettings(service=service, accepted_target=SERVICES[service][0])
-        dialog = SpeechSettingsDialog(preferences, provider, panel, saver=save,
-                                      capture_factory=Capture, request_factory=TestRequest)
-        dialog.reuse_key.setChecked(True)
-        dialog.test_microphone.click()
-        dialog.test_microphone.click()
-        with patch.object(speech_settings, 'load_settings', return_value=provider), \
-                patch.object(speech_settings, 'read_key', return_value='chat-secret') as read_key:
-            dialog.test_transcription.click()
-            pending = dialog._test_request
-            check(service + ' can test transcription using the matching chat provider key',
-                  pending.request.headers['Authorization'] == 'Bearer chat-secret'
-                  and read_key.call_args.args == ('chat-auth',) and not dialog.key.isEnabled())
-        dialog.reject()
-
-    secured = SpeechSettings(service='openai', accepted_target='https://api.openai.com/v1',
-                             authcfg='saved-auth', key_target='https://api.openai.com/v1')
-    dialog = SpeechSettingsDialog(secured, AgentSettings(), panel, saver=save,
-                                  capture_factory=Capture, request_factory=TestRequest)
-    dialog.test_microphone.click()
-    dialog.test_microphone.click()
-    with patch.object(speech_settings, 'read_key', return_value='stored-secret') as read_key:
-        dialog.test_transcription.click()
-        pending = dialog._test_request
-        check('transcription tests can use a stored key belonging to the same address',
-              pending.request.headers['Authorization'] == 'Bearer stored-secret'
-              and read_key.call_args.args == ('saved-auth',))
-    dialog.key.setText('unsaved-secret')
-    with patch.object(speech_settings, 'read_key', side_effect=AssertionError('must use the entered key')):
-        dialog.test_transcription.click()
-    pending = dialog._test_request
-    check('an entered test key overrides the stored credential without saving it',
-          pending.request.headers['Authorization'] == 'Bearer unsaved-secret' and len(saved) == 1)
-    dialog.reject()
-    pending.callback('late result', '')
-    check('closing settings aborts a pending upload and ignores a late response',
-          pending.aborted and not dialog._test_wav and dialog.test_result.toPlainText() == '')
+        cloud = SpeechSettings(service='cloud', accepted_target='cloud', language='fr')
+        Handler.mode = 'success'
+        with patch.object(controller, 'load_speech_settings', return_value=cloud), \
+                patch.object(controller, 'cloud_signed_in', return_value=True):
+            draft('')
+            panel.microphone_button.click()
+            panel.microphone_button.click()
+            until(lambda: panel._speech_state == 'idle')
+            mine = [entry for entry in Handler.received if entry[1].get('Authorization') == 'Bearer ' + tokens[-1]]
+            check('the microphone of the draft sends the recording to FilterMate Cloud, the text stays unsent',
+                  panel.input.text() == 'Ajoute un fond de carte' and not sent and len(mine) == 1
+                  and mine[0][0] == '/v1/audio/transcriptions?language=fr' and mine[0][2] == wav)
+        with patch.object(controller, 'load_speech_settings', return_value=cloud), \
+                patch.object(controller, 'cloud_signed_in', return_value=False):
+            before = len(tokens)
+            panel.microphone_button.click()
+            check('without a session the microphone says to sign in before recording anything',
+                  panel._speech_state == 'idle' and voice._capture is None and 'Sign in' in panel.status.text()
+                  and len(tokens) == before)
 
     class MissingMicrophone(Capture):
         def start(self, device):
             raise ValueError('No microphone is available. Check the device in Microphone settings.')
 
-    dialog = SpeechSettingsDialog(values, AgentSettings(), panel, saver=save, capture_factory=MissingMicrophone)
+    dialog = SpeechSettingsDialog(values, panel, saver=save, capture_factory=MissingMicrophone)
     dialog.test_microphone.click()
     check('a missing microphone is reported in the settings dialog without enabling transcription',
           'No microphone' in dialog.test_status.text() and dialog._test_capture is None
@@ -429,10 +420,13 @@ def main():
     voice._fail('No speech was recognized. Try recording again.')
     check('speech errors are translated without being interpreted as rich text',
           'Aucune parole reconnue' in panel.status.text())
-    dialog = SpeechSettingsDialog(values, AgentSettings(), panel, saver=save)
+    dialog = SpeechSettingsDialog(values, panel, saver=save)
     check('microphone test controls are translated in French',
           dialog.test_microphone.text() == 'Tester le microphone' and
           dialog.test_transcription.text() == 'Tester la transcription')
+    check('the way through FilterMate Cloud and its yes are translated in French',
+          dialog.service.itemText(dialog.service.findData('cloud')) == 'FilterMate Cloud (décompté de vos unités)'
+          and dialog.consent.text() == 'Envoyer l’enregistrement à FilterMate Cloud pour la transcription')
     dialog.reject()
     app.removeTranslator(translator)
 

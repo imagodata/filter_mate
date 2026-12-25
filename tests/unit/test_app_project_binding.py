@@ -10,6 +10,8 @@ methods are extracted from filter_mate_app.py with ast, like the other app tests
 """
 import ast
 import logging
+import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -110,7 +112,7 @@ class TestEnsureProjectBound:
 
 def test_unbind_project_resets_the_app_and_the_database_manager():
     app = SimpleNamespace(project_uuid="closed", _database_manager=SimpleNamespace(project_uuid="closed"),
-                          _fresh_reload_pending=True, _binding_failed=True)
+                          dockwidget=None, _fresh_reload_pending=True, _binding_failed=True)
     _method("unbind_project")(app)
     assert app.project_uuid is None and app._database_manager.project_uuid is None
     # a fresh reload this project did not use is not the next project's; the next project is tried again
@@ -126,7 +128,7 @@ def test_a_database_that_cannot_be_opened_is_not_tried_at_each_favorite():
     ensure = _method("ensure_project_bound")
     assert ensure(app) is False and ensure(app) is False
     assert calls == [1]
-    app._database_manager = None
+    app._database_manager = app.dockwidget = None
     _method("unbind_project")(app)  # the next project (QgsProject.cleared)
     ensure(app)
     assert calls == [1, 1]
@@ -193,3 +195,246 @@ def test_the_plugin_unloaded_releases_the_favorites():
     app = MagicMock(_unloading=False, _canvas_frozen_token=None)
     _method("cleanup", HEXAGONAL_AVAILABLE=False, POSTGRESQL_AVAILABLE=False)(app)
     app.favorites_manager.teardown.assert_called_once_with()
+
+
+def test_the_dock_takes_the_export_options_of_the_project_bound():
+    """2026-12-24: it kept those of the project before, and wrote them under the next one."""
+    exporting, dock = {"HAS_STYLES_TO_EXPORT": True}, MagicMock()
+    manager = MagicMock(db_file_path=None, project_uuid="next")
+    manager.initialize_database.side_effect = lambda config_data, **_: (
+        True, dict(config_data, CURRENT_PROJECT={"EXPORTING": exporting}))
+    app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, dockwidget=dock, CONFIG_DATA={"APP": {}})
+    app.PROJECT.absoluteFilePath.return_value = "/work/next.qgz"
+    _method("init_filterMate_db", os=__import__("os"), ENV_VARS={"CONFIG_JSON_PATH": "x"},
+            _get_option_value=lambda value, default: default)(app)
+    dock.take_export_options.assert_called_once_with(exporting)
+    assert dock.take_export_options.call_args[0][0] is exporting
+
+
+def test_a_project_closed_leaves_no_export_line_to_the_next():
+    """The database of the next one may not open: the folder of the project before was ticked in it."""
+    dock = MagicMock()
+    app = SimpleNamespace(project_uuid="before", _database_manager=None, dockwidget=dock)
+    _method("unbind_project")(app)
+    dock.take_export_options.assert_called_once_with(None)
+
+
+def _file(name, folder="/work", on_disk=True):
+    return SimpleNamespace(name=name, identity=(name, folder), file_name=f"{folder}/{name}" if name else "",
+                           on_disk=on_disk)
+
+
+class TestSavedInAnotherFile:
+    """2026-12-24: after « Save as », the app stayed bound to the first file until the project was opened again."""
+
+    A, B, CLOSED = _file("a.qgz"), _file("b.qgz"), _file("", "", False)
+    COPIED = [("database", B, {"of": "dock"}, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"), ("splitter", A, B),
+              ("favorites", "/db", "copy", ["f1"]), ("export",)]
+
+    def _app(self, on_disk=("/work/b.qgz",), followed="copied"):
+        order, later = [], []
+        manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B)
+        manager.project_file = lambda: manager.file
+
+        def follow(saved, config_data, favorite_ids):
+            order.append(("database", saved, config_data, favorite_ids))
+            if followed:
+                manager.bound_file = saved
+            if followed == "copied":
+                manager.project_uuid = "copy"
+            return followed
+
+        manager.follow_saved_file = follow
+        app = SimpleNamespace(
+            _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
+            PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
+            dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
+                                       manage_output_name=lambda: order.append(("export",)),
+                                       _fm_sections=SimpleNamespace(room=SimpleNamespace(
+                                           follow_saved_file=lambda *a: order.append(("splitter", *a))))),
+            favorites_manager=SimpleNamespace(follow_saved_file=lambda *a: order.append(("favorites", *a)),
+                                              file_favorite_ids=lambda: ["f1"]),
+            _layer_settings_question=SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a))))
+        app._task_running = lambda *names: bool(set(names) & set(app.running))
+        path = SimpleNamespace(exists=lambda file: file in on_disk)
+        timer = SimpleNamespace(singleShot=lambda delay, slot: later.append((delay, slot)))
+        for name, namespace in (("_on_project_saved", {}), ("_saved_elsewhere", {}), ("unbind_project", {}),
+                                ("_follow_later", {"weakref": SimpleNamespace(ref=lambda found: lambda: found),
+                                                   "QTimer": timer}),
+                                ("_follow_saved_file", {}), ("_follow_in_database", {}),
+                                ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
+                                ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},
+                                                        "_get_option_value": lambda _value, default: default}),
+                                ("cleanup", {"HEXAGONAL_AVAILABLE": False, "POSTGRESQL_AVAILABLE": False})):
+            method = _method(name, **namespace)
+            setattr(app, name, lambda *a, _method=method, **k: _method(app, *a, **k))
+        app.order, app.later = order, later
+        return app
+
+    def _turn(self, app):
+        """The next turn of the event loop: the delays asked."""
+        slots, app.later[:] = list(app.later), []
+        for _delay, slot in slots:
+            slot()
+        return [delay for delay, _slot in slots]
+
+    def test_the_copy_is_bound_with_its_favorites_and_its_answers(self):
+        app = self._app()
+        app._on_project_saved()
+        assert app.order == []  # a .qgz is not on the disk yet
+        assert self._turn(app) == [0] and app.order == self.COPIED
+        assert app.project_uuid == "copy" and app._saved_file is None and app.later == []
+
+    def test_a_first_save_keeps_the_project_bound(self):
+        app = self._app(followed="named")
+        app._database_manager.bound_file = _file("", "", False)
+        app._on_project_saved()
+        self._turn(app)
+        assert [step[0] for step in app.order] == ["database", "answers", "splitter", "export"]
+        assert app.project_uuid == "first"
+
+    def test_a_database_that_refuses_leaves_the_first_file_bound(self):
+        app = self._app(followed="")
+        app._on_project_saved()
+        self._turn(app)
+        assert [step[0] for step in app.order] == ["database"] and app.project_uuid == "first"
+
+    def test_a_save_in_the_same_file_does_nothing(self):
+        app = self._app()
+        app._database_manager.file = self.A
+        app._on_project_saved()
+        assert app.later == [] and app._saved_file is None
+
+    @pytest.mark.parametrize("on_disk, error", [((), ""), (("/work/b.qgz",), "Unable to save")])
+    def test_a_file_qgis_could_not_write_is_not_followed(self, on_disk, error):
+        """Measured: QGIS says projectSaved before the archive of a .qgz is written, and when it cannot be; the file
+        may be there, the one that was to be written over. Its rows would have gone."""
+        app = self._app(on_disk=on_disk)
+        app._on_project_saved()
+        app.error, app.running = error, ["filter"]  # said at once, whatever runs
+        self._turn(app)
+        assert app.order == [] and app.project_uuid == "first" and app._saved_file is None and app.later == []
+
+    def test_a_project_written_aside_and_named_back_is_not_followed(self):
+        app = self._app()
+        app._on_project_saved()
+        app._database_manager.file = self.A
+        self._turn(app)
+        assert app.order == []
+
+    def test_a_project_stored_in_a_database_is_no_file_to_look_for(self):
+        app = self._app(on_disk=())
+        app._database_manager.file = _file("town", "postgresql:?project=town", False)
+        app._on_project_saved()
+        self._turn(app)
+        assert app.project_uuid == "copy"
+
+    @pytest.mark.parametrize("task", ("filter", "unfilter", "reset", "add_layers", "remove_layers"))
+    def test_a_task_running_is_waited_for(self, task):
+        """It writes the settings of its layers under the id it was started with."""
+        app = self._app()
+        app._on_project_saved()
+        app.running = [task]
+        assert self._turn(app) == [0] and self._turn(app) == [200] and app.order == []
+        app.running = ["export"]
+        self._turn(app)
+        assert app.order == self.COPIED and app.later == []
+
+    def test_saved_twice_while_a_task_runs_only_the_last_file_is_followed(self):
+        app = self._app(on_disk=("/work/b.qgz", "/work/c.qgz"))
+        app.running = ["filter"]
+        app._on_project_saved()
+        self._turn(app)
+        app._database_manager.file = last = _file("c.qgz")
+        app._on_project_saved()
+        app.running = []
+        self._turn(app)
+        assert [step[1] for step in app.order if step[0] == "database"] == [last]
+
+    @pytest.mark.parametrize("running", ([], ["filter"]))
+    def test_closed_at_once_the_database_follows_first(self, running):
+        """« Save as » asked while QGIS closes the project: the next turn of the event loop is too late."""
+        app = self._app()
+        app._on_project_saved()
+        app._database_manager.file, app.running = self.CLOSED, running  # QgsProject.cleared: it has no file any more
+        app.unbind_project()
+        assert app.order == self.COPIED[:3] and app.project_uuid is None
+        self._turn(app)
+        assert len(app.order) == 3
+
+    @pytest.mark.parametrize("file, follows", [(B, True), (A, False)])
+    def test_bound_again_at_once_the_database_follows_first(self, file, follows):
+        """F5 while a task runs: the copy was bound to a new row, empty, and nothing followed it any more."""
+        app = self._app()
+        app.running = ["filter"]
+        app._on_project_saved()
+        manager = app._database_manager
+        manager.file, manager.initialize_database = file, lambda config_data, **_: (False, app.order.append("bound"))
+        app.PROJECT.absoluteFilePath = app.PROJECT.absolutePath = lambda: "/work"
+        app.init_filterMate_db()  # written aside and named back, it is still the first file
+        assert app.order == [*(self.COPIED[:3] if follows else []), "bound"] and app._saved_file is None
+
+    def test_unloaded_at_once_the_database_follows_first(self):
+        app = self._app()
+        app._on_project_saved()
+        app._disconnect_all_signals = app._stop_pending_layer_additions = app._safe_cancel_all_tasks = lambda: None
+        app._get_layer_lifecycle_service, app.PROJECT_LAYERS, app.project_datasources = lambda: None, {}, {}
+        app.favorites_manager.teardown = app._layer_settings_question.teardown = lambda: None
+        app.cleanup()
+        assert app.order == self.COPIED[:3]
+        self._turn(app)
+        assert len(app.order) == 3
+
+    def test_nothing_bound_nothing_followed(self):
+        app = self._app()
+        app.project_uuid = None
+        app._on_project_saved()
+        assert app.later == []
+        app.project_uuid, app._unloading = "first", True
+        app._on_project_saved()
+        assert app.later == []
+
+    def test_an_error_is_logged_not_raised(self):
+        app = self._app()
+        app.favorites_manager.follow_saved_file = MagicMock(side_effect=RuntimeError("locked"))
+        app._layer_settings_question.follow_saved_file = MagicMock(side_effect=RuntimeError("locked"))
+        app._on_project_saved()
+        self._turn(app)
+        app.favorites_manager.follow_saved_file.assert_called_once()
+        assert app.project_uuid == "copy" and ("splitter", self.A, self.B) in app.order  # as the database
+
+    @pytest.mark.parametrize("dock", (None, SimpleNamespace(CONFIG_DATA={}, manage_output_name=lambda: None)))
+    def test_without_a_panel_or_without_its_sections(self, dock):
+        app = self._app()
+        app.dockwidget = dock
+        app._on_project_saved()
+        self._turn(app)
+        assert app.project_uuid == "copy"
+
+    def test_whether_the_project_was_saved_elsewhere(self):
+        app = self._app()
+        assert app._saved_elsewhere() is True
+        app._database_manager.file = self.A
+        assert app._saved_elsewhere() is False
+        app._database_manager.file, app._database_manager.bound_file = self.B, self.CLOSED  # a first save
+        assert app._saved_elsewhere() is False
+        app._database_manager.bound_file = None
+        assert app._saved_elsewhere() is False
+        app._database_manager = None
+        assert app._saved_elsewhere() is False
+
+
+@pytest.mark.parametrize("saved, name", [
+    (_file("town v1.2.qgz"), "export_town v1.2"), (_file("", "", False), "export"),
+    (_file('Plan: a/b "2"', "postgresql://host?project=x", False), "export_Plan_ a_b _2_")])
+def test_the_name_export_offers_is_the_one_of_the_project(saved, name):
+    """2026-12-24: its whole path was in it: « export_/work/town ». A project of a database may have a name no file
+    can have."""
+    dock_file = _APP.with_name("filter_mate_dockwidget.py")
+    method = next(node for node in ast.walk(ast.parse(dock_file.read_text(encoding="utf-8")))
+                  if isinstance(node, ast.FunctionDef) and node.name == "manage_output_name")
+    namespace = {"os": os, "re": re, "project_file": lambda _project: saved}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), str(dock_file), "exec"), namespace)
+    dock = SimpleNamespace(PROJECT=SimpleNamespace(homePath=lambda: "/work"))
+    namespace["manage_output_name"](dock)
+    assert (dock.current_project_path, dock.output_name) == ("/work", name)

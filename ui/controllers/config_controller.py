@@ -203,6 +203,7 @@ class ConfigController(BaseController):
             self._apply_sections_change(items_keys_values_path, changes_summary)
             self._apply_exploring_tools_change(items_keys_values_path, changes_summary)
             self._apply_margin_tools_change(items_keys_values_path, changes_summary)
+            self._apply_layout_preset_change(items_keys_values_path, changes_summary)
 
             if changes_summary:
                 logger.info(f"Applied live: {', '.join(changes_summary)}")
@@ -215,6 +216,23 @@ class ConfigController(BaseController):
 
         except Exception as e:
             logger.error(f"Error applying configuration change: {e}")
+
+    # === The layout by name (APP.DOCKWIDGET.LAYOUT_PRESET) ===
+
+    def _apply_layout_preset_change(self, path, changes_summary: List[str]) -> None:
+        """A layout chosen in the tree, or by the agent, is put in place once this edit is over; after any other
+        change the name follows what there is (a setting of the layout, a section turned on or off:
+        ui/layout/layout_preset.py). The panel naming the layout itself changes nothing more."""
+        from ..layout import layout_preset
+        dock = self.dockwidget
+        if 'LAYOUT_PRESET' in (path or ()):
+            if layout_preset.naming():
+                return
+            name = layout_preset.chosen(getattr(dock, 'CONFIG_DATA', None))
+            layout_preset.put_soon(dock, name)
+            changes_summary.append(f"layout ({name})")
+            return
+        layout_preset.refresh_soon(dock)
 
     # === Sections (FILTERING / EXPORTING) ===
 
@@ -909,6 +927,7 @@ class ConfigController(BaseController):
                 self.dockwidget.config_view.model = self.dockwidget.config_model
 
             self._apply_sections_change(None, [])  # FILTERING / EXPORTING as the configuration put back says
+            self._apply_layout_preset_change(None, [])  # the layout named as the settings put back make it
             return True
 
         except Exception as e:

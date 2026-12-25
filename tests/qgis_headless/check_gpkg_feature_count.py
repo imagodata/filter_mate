@@ -23,7 +23,7 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from osgeo import gdal, ogr, osr  # noqa: E402
-from qgis.core import QgsApplication, QgsProject, QgsVectorLayer  # noqa: E402
+from qgis.core import QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsVectorLayer  # noqa: E402
 
 gdal.UseExceptions()
 RESULTS = []
@@ -140,6 +140,17 @@ def main(work):
     finally:
         if feature_count is not None:
             feature_count.COUNT_BUDGET = budget
+    if getattr(feature_count, "counted_before", None) is not None:
+        # What the band of the panels says of a filtered GeoPackage after a reading past its budget: the count made
+        # for its file as it is, never featureCount() (930 here), nothing read.
+        feature_count._CACHE.clear()
+        before = feature_count.counted_before(commune)
+        count = feature_count.exact_feature_count(commune)
+        check("counted_before: none, then the count made for the file as it is",
+              before is None and count == 7 and feature_count.counted_before(commune) == 7, (before, count))
+        written = os.path.join(work, "no_contents.gpkg")
+        os.utime(written, ns=(os.stat(written).st_atime_ns, os.stat(written).st_mtime_ns + 10 ** 9))
+        check("counted_before once the file is written: none", feature_count.counted_before(commune) is None)
     # One rule: the number told is the number of features QGIS reads, or there is none.
     for subset, strict in (("\"nom\" LIKE 'é%'", True), ("lower(\"nom\") = 'école'", True),
                            ('ST_MinX("geom") > 600500', True), ("fid < 10 LIMIT 3", True),
@@ -293,13 +304,48 @@ def main(work):
         feature_count._CACHE.clear()
         count = exact_feature_count(holes)
         print(f"INFO the table without gpkg_ogr_contents counted: {count} in {time.perf_counter() - started:.2f} s")
-    # A big layer being edited: the count of QGIS holds the edit buffer, the file does not.
+    # A big layer being edited: the count of QGIS holds the edit buffer, the file does not. QGIS says
+    # MAX(fid) - MIN(fid) + 1 with its edits (150 001): the file is counted and the edits added (review of #180).
     holes.startEditing()
     holes.deleteFeature(1)
+    for x in (600001, 600002):
+        added = QgsFeature(holes.fields())
+        added.setGeometry(QgsGeometry.fromWkt(f"POINT ({x} 6200000)"))
+        holes.addFeature(added)
+    told = holes.dataProvider().featureCount()
     shown = introspection.describe_layer(holes.id())["feature_count"]
-    check("a big layer with edits in progress: the number of QGIS, buffer included",
-          holes.isModified() and shown == holes.featureCount() and shown > 0, (shown, holes.featureCount()))
+    print(f"INFO a big layer being edited: QGIS featureCount() {holes.featureCount()}, its provider {told}, told {shown}")
+    expected = 130_001 if getattr(feature_count, "counted_before", None) is not None else holes.featureCount()
+    check("a big layer with edits in progress: its features, its edits included",
+          holes.isModified() and holes.featureCount() - told == 1 and shown == expected, (shown, holes.featureCount()))
     holes.rollBack()
+    # The same under a filter (Q12 of 24/12/2026): QGIS shows what is added, in the filter or not, and what is changed to
+    # fall out of it, until it is saved. Its own count leaves the filter out: the file is counted and the edits added.
+    if getattr(feature_count, "_buffered", None) is not None:
+        population = holes.fields().indexOf("population")
+        check("the filter for the edits is set", holes.setSubsetString('"population" <= 5000'))  # fids 1 to 50, 40 left
+
+        def told_and_shown():
+            return exact_feature_count(holes), sum(1 for _feature in holes.getFeatures())
+        clean = told_and_shown()
+        holes.startEditing()
+        for value in (999_999, 100):
+            added = QgsFeature(holes.fields())
+            added.setAttribute("population", value)
+            added.setGeometry(QgsGeometry.fromWkt("POINT (600001 6200000)"))
+            holes.addFeature(added)
+        after_added = told_and_shown()
+        holes.changeAttributeValue(2, population, 999_999)
+        after_changed = told_and_shown()
+        holes.deleteFeature(3)
+        after_deleted = told_and_shown()
+        print(f"INFO a filtered layer being edited: QGIS featureCount() {holes.featureCount()}, told {after_deleted[0]}")
+        check("a filtered layer being edited: what QGIS shows", (clean, after_added, after_changed, after_deleted)
+              == ((40, 40), (42, 42), (42, 42), (41, 41)), (clean, after_added, after_changed, after_deleted))
+        saved = holes.commitChanges()
+        check("then once saved: what falls out of the filter is gone", saved and told_and_shown() == (39, 39),
+              (saved, told_and_shown()))
+        holes.setSubsetString("")
     # A row of counts missing, or NULL, for the table: QGIS falls back on its fids, so the table is counted.
     for label, statement in (("no row", "DELETE FROM gpkg_ogr_contents WHERE table_name = 'voie'"),
                              ("a NULL row", "UPDATE gpkg_ogr_contents SET feature_count = NULL WHERE table_name = 'voie'")):
@@ -316,6 +362,27 @@ def main(work):
     plain = add(make_gpkg(os.path.join(work, "plain.gpkg"), "route", 110_000), "route")
     check("a table of 110 000 features with gpkg_ogr_contents: 110 000",
           introspection.describe_layer(plain.id())["feature_count"] == 110_000, plain.featureCount())
+
+    # --- a mixed table: QGIS counts a layer of one geometry type by reading it, its subset included
+    if getattr(feature_count, "read_by_qgis", None) is not None:
+        path = os.path.join(work, "mixed.gpkg")
+        dataset = ogr.GetDriverByName("GPKG").CreateDataSource(path)
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(2154)
+        mixed = dataset.CreateLayer("mixte", srs, ogr.wkbUnknown)
+        mixed.CreateField(ogr.FieldDefn("population", ogr.OFTInteger))
+        for fid in range(1, 201):
+            feature = ogr.Feature(mixed.GetLayerDefn())
+            feature.SetField("population", fid)
+            feature.SetGeometry(ogr.CreateGeometryFromWkt(
+                f"POINT ({600000 + fid} 6200000)" if fid % 2 else f"LINESTRING (600000 6200000, {600000 + fid} 6200001)"))
+            mixed.CreateFeature(feature)
+        mixed = dataset = None
+        points = add(f"{path}|layername=mixte|geometrytype=Point", "mixte points")
+        points.setSubsetString('"population" <= 50')
+        count = feature_count.exact_feature_count(points)
+        check("a layer of one geometry type out of a mixed table, filtered: QGIS reads 25, told 25",
+              points.featureCount() == 25 and count == 25, (points.featureCount(), count))
 
     # --- a small GeoPackage written by GDAL: QGIS was right, it stays right
     small = add(make_gpkg(os.path.join(work, "estavar.gpkg"), "bati", 918), "bati")

@@ -56,7 +56,7 @@ class BufferConfig:
     """Configuration for buffer operations."""
 
     buffer_type: int = 0  # 0=Round, 1=Flat, 2=Square
-    buffer_segments: int = 5  # Number of segments for round caps
+    buffer_segments: int = 8  # Number of segments for round caps
     dissolve: bool = True  # Dissolve overlapping buffers
 
     def __post_init__(self):
@@ -121,7 +121,7 @@ def create_memory_layer_for_buffer(layer: QgsVectorLayer) -> QgsVectorLayer:
 def buffer_all_features(
     layer: QgsVectorLayer,
     buffer_dist: float,
-    buffer_segments: int = 5
+    buffer_segments: int = 8
 ) -> Tuple[List[QgsGeometry], int, int, int]:
     """
     Buffer all features from layer.
@@ -135,7 +135,7 @@ def buffer_all_features(
     Args:
         layer: Source layer
         buffer_dist: Buffer distance (can be negative for erosion)
-        buffer_segments: Number of segments for round caps (default: 5)
+        buffer_segments: Number of segments for round caps (default: 8)
 
     Returns:
         tuple: (geometries, valid_count, invalid_count, eroded_count)
@@ -311,7 +311,7 @@ def dissolve_and_add_to_layer(
 def create_buffered_memory_layer(
     layer: QgsVectorLayer,
     buffer_distance: 'QgsProperty | float',
-    buffer_segments: int = 5,
+    buffer_segments: int = 8,
     verify_spatial_index_fn: Optional[callable] = None,
     warning_callback: Optional[callable] = None
 ) -> QgsVectorLayer:
@@ -328,7 +328,7 @@ def create_buffered_memory_layer(
     Args:
         layer: Input layer
         buffer_distance: QgsProperty (expression) or float value
-        buffer_segments: Number of segments for round caps (default: 5)
+        buffer_segments: Number of segments for round caps (default: 8)
         verify_spatial_index_fn: Optional callback to create spatial index
         warning_callback: Optional callback for user warnings (erosion, etc.)
             Signature: warning_callback(message: str)

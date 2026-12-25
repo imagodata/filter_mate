@@ -23,7 +23,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
 from ..public_api.operations import _api_service, busy_reason, layer_kind
 from ..qgis.coverage_layers.snapshots import take_snapshot
-from .turn_effects import EffectsRecorder, apply_effects, takes_away
+from .turn_effects import MODULE_TOOLS, EffectsRecorder, apply_effects, takes_away
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -34,6 +34,44 @@ _FILTERED_KINDS = (LayerKind.VECTOR, LayerKind.RASTER, LayerKind.POINT_CLOUD, La
 _NAMED_EFFECTS = ("added", "removed", "style", "edits", "layout", "layout_item", "layout_state", "join", "form")
 _FILTER_ONLY = frozenset({'apply_filter', 'cross_filter', 'geometry_filter', 'point_cloud_filter',
                           'clear_filters', 'apply_favorite'})
+# The end of a turn waits that long at most for the passes its calls asked of the panels that apply by themselves
+# (``settle``), and looks every SETTLE_EVERY milliseconds whether they are over.
+SETTLE_LIMIT = 60.0
+SETTLE_EVERY = 100
+
+
+def _panels():
+    """The controller of the custom panels of the dock running (``ui/controllers/modules_controller.py``), None."""
+    try:
+        from ..public_api.panel_options import running_dock
+        return getattr(running_dock(), "_fm_modules", None)
+    except Exception:  # noqa: BLE001 - no dock, or one being deleted: no pass waits
+        logger.debug("Agent undo: the custom panels not reached", exc_info=True)
+        return None
+
+
+def _tell_panels(name: str) -> None:
+    """``name`` of the controller of the custom panels called, when a dock has one: ``settle_choices`` before their
+    photo, ``begin_turn`` once a call is begun (the passes it asks wait for ``settle`` or ``commit``)."""
+    told = getattr(_panels(), name, None)
+    if callable(told):
+        try:
+            told()
+        except Exception:  # noqa: BLE001 - its dock deleted meanwhile: the change is made as before
+            logger.debug("Agent undo: the custom panels not told %s", name, exc_info=True)
+
+
+def _release_passes(start: bool = True) -> bool:
+    """The passes the calls of a turn asked (``hold``) start now, or go when not ``start``; whether one starts."""
+    controller = _panels()
+    release = getattr(controller, "release_turn", None)
+    if not callable(release):
+        return False
+    try:
+        return bool(release(start=start))
+    except Exception:  # noqa: BLE001 - its dock deleted meanwhile
+        logger.debug("Agent undo: the passes of the turn not started", exc_info=True)
+        return False
 
 
 def _merged(first: List[str], second: List[str]) -> List[str]:
@@ -67,6 +105,8 @@ class TurnCheckpoint:
         # step of the turn kept (by ``step_of``) its rank in ``steps``, or None for a turn of a single step kept
         # (``steps`` is empty then: the turn is that step).
         self.recorded: Optional[Tuple[int, Dict[int, Optional[int]]]] = None
+        # What looks whether the passes ``settle`` started are over (kept: a QTimer without parent).
+        self._settle_timer = None
 
     @staticmethod
     def _snapshot(layer, kind):
@@ -93,6 +133,11 @@ class TurnCheckpoint:
         """
         before_call = dict(self._before)
         was_open, started_before = self._open, self._started
+        if getattr(call, "name", "") in MODULE_TOOLS:
+            # A choice of the user whose pause is not over is written before the photo of the panels, else the Undo of
+            # the turn took it back with the change of the agent. Before the step under way ends too: written between two
+            # steps it was in neither, and « undo back to here » left the panel, taken for changed by the user.
+            _tell_panels("settle_choices")
         self._close_step()
         if not self._open and self.on_open is not None:
             try:  # what is done when a turn opens never keeps its change from being made
@@ -141,6 +186,7 @@ class TurnCheckpoint:
                 self._step_recorder.before_call(call)
             except Exception:  # noqa: BLE001
                 logger.debug("Agent undo: a step not recorded", exc_info=True)
+        _tell_panels("begin_turn")
 
     def end(self) -> None:
         """Called once the change ``begin`` announced was made: what comes to the project from now until the next
@@ -209,6 +255,42 @@ class TurnCheckpoint:
             return None
         return next((index for index, begun in enumerate(self._calls) if begun is call), None)
 
+    def settle(self, done: Callable[[], None]) -> None:
+        """The turn is over: the passes its calls asked of the panels that apply by themselves (``hold`` of
+        ``ModulesController.ask_moved``) start now, and ``done`` is called once they are over, or after
+        ``SETTLE_LIMIT`` seconds; at once when none waits. The engine commits the turn then (``core/agent/chat_engine.py``):
+        it records their filters and what the panels applied, so its Undo takes them back with the calls that asked
+        them (decision of Simon of 24/12/2026). Started between two calls instead, a pass refused the next one and
+        ended after the record of the turn."""
+        controller = _panels()
+        if not (self._open and _release_passes()):
+            done()
+            return
+        from qgis.PyQt.QtCore import QTimer
+        deadline = time.monotonic() + SETTLE_LIMIT
+        timer = QTimer()
+        timer.setInterval(SETTLE_EVERY)
+
+        def look():
+            try:
+                pending = bool(controller.passes_pending())
+            except Exception:  # noqa: BLE001 - its dock deleted meanwhile
+                pending = False
+            if pending and time.monotonic() < deadline:
+                return
+            timer.stop()
+            timer.deleteLater()  # ``look`` holds it: it would stay for good
+            if self._settle_timer is timer:
+                self._settle_timer = None
+            if pending:
+                logger.info("Agent undo: the passes of the turn still run after %.0f s: recorded without them",
+                            SETTLE_LIMIT)
+            done()
+
+        timer.timeout.connect(look)
+        self._settle_timer = timer
+        timer.start()
+
     def discard(self) -> None:
         """Forget the turn under way without recording it: its project is closing.
 
@@ -223,6 +305,7 @@ class TurnCheckpoint:
         self._step_effects, self._step_recorder = [], None
         self._started, self._step_times, self._calls = 0.0, [], []
         self.recorded = None
+        _release_passes(start=False)  # their project is going: they go with it
         try:
             from .plugin_settings import take_applied
             take_applied()  # what the agent applied in that turn is not an effect of the next one
@@ -230,8 +313,12 @@ class TurnCheckpoint:
             logger.debug("Agent undo: applied settings not forgotten", exc_info=True)
 
     def commit(self) -> Sequence[str]:
-        """Record the turn when it changed something; names of the layers it changed."""
+        """Record the turn when it changed something; names of the layers it changed.
+
+        A pass a call asked that still waits (one not run by the engine, which ``settle`` first: a recipe, a panel
+        proposed, a change of another application) starts now, after the record, as it did before 24/12/2026."""
         self.recorded = None
+        _release_passes()
         if not self._open:
             return ()
         self._open = False

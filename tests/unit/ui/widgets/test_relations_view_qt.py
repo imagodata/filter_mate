@@ -59,6 +59,44 @@ def page(view, pure):
     _flush()
 
 
+def test_a_panel_of_the_panels_window_is_named_by_where_it_is_not_by_a_half_of_the_dock(page, pure, view):
+    # 23/12/2026: a panel placed « Dashboard » read « Places, bottom » on the map of the window it was in
+    drawn = page.map
+    kept = drawn.band_labels["m1"]
+    panels = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")]),
+              dict(id="m2", title="Kinds", place="bottom",
+                   rows=[_row(1, "chart", "P", "type", "m2"), _row(2, "values", "V", "status", "m2")])]
+    facets = importlib.import_module(PKG + ".core.modules.facets")
+    links = [facets.Link("D", "id", "P", "district"), facets.Link("P", "id", "V", "place")]
+
+    def read(windowed):
+        return pure.build(panels, {"m1": "m2"}, NAMES, lambda layers: [
+            link for link in links if link.parent in layers and link.child in layers], windowed=windowed)
+    page.source = lambda: (read(["m2"]), NAMES, FIGURES)
+    page.refresh()
+    _flush()
+    assert {key: label.text() for key, label in drawn.band_labels.items()} == {
+        "m1": "Places, top", "m2": "Kinds, dashboard"}
+    assert drawn.band_labels["m2"].toolTip() == "Kinds, dashboard" and drawn.band_labels["m1"] is kept
+    page.source = lambda: (read([]), NAMES, FIGURES)  # back in the dock: named by its half again
+    page.refresh()
+    _flush()
+    assert drawn.band_labels["m2"].text() == "Kinds, bottom"
+    assert view.band_name(pure.Band("m9", "Sites", pure.TOP, (), True)) == "Sites, dashboard"
+
+
+def test_the_panels_of_the_window_are_read_from_the_dock(view):
+    import types
+    assert view._windowed(None) == [] and view._windowed(object()) == []
+    dock = types.SimpleNamespace(_fm_panels=types.SimpleNamespace(
+        windowed=lambda: ("module_m2", "exploring", "module_m3")))
+    assert view._windowed(dock) == ["m2", "m3"]
+
+    def gone():
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    assert view._windowed(types.SimpleNamespace(_fm_panels=types.SimpleNamespace(windowed=gone))) == []
+
+
 def test_the_page_draws_a_band_for_each_panel_a_card_for_each_layer_and_a_pill_for_each_link(page):
     drawn = page.map
     assert {key: label.text() for key, label in drawn.band_labels.items()} == {

@@ -15,13 +15,18 @@ the SQL count. Python of QGIS without its interface:
 
 Prints one line per check, ``PASS`` or ``FAIL``, then ``RESULT n/m``; exit 1 on a failure.
 """
+import copy
 import importlib.util
 import os
 import sys
+import tempfile
+import time
 
 sys.path.insert(0, "/src")
 
-from qgis.core import QgsApplication, QgsDataSourceUri, QgsProviderRegistry, QgsVectorLayer  # noqa: E402
+from qgis.core import (  # noqa: E402
+    QgsApplication, QgsDataSourceUri, QgsProject, QgsProviderRegistry, QgsVectorLayer,
+)
 
 app = QgsApplication([], False)
 app.initQgis()
@@ -33,6 +38,9 @@ spec.loader.exec_module(counts)
 dsn = os.environ.get("FM_PG", "host=fm_pg port=5432 dbname=postgres user=postgres password=fm")
 connection = QgsProviderRegistry.instance().providerMetadata("postgres").createConnection(dsn, {})
 for statement in (
+    "DROP VIEW IF EXISTS fm_zone_near",
+    "DROP TABLE IF EXISTS fm_zone_gone",
+    "DROP MATERIALIZED VIEW IF EXISTS \"fm zone's \"\"kept\"\"\"",
     "DROP TABLE IF EXISTS fm_zone_pop",
     "DROP TABLE IF EXISTS fm_zone_mro",
     "CREATE TABLE fm_zone_mro (id text PRIMARY KEY, geom geometry(Polygon, 31370))",
@@ -102,6 +110,123 @@ query = QgsVectorLayer(query_uri.uri(False), "Query", "postgres")
 check("a SQL query with estimated metadata is counted by count(*): no estimate",
       query.isValid() and query.featureCount() == rows and counts._estimated_postgres(query)
       and not counts.estimated_count(query), f"{query.isValid()} {query.featureCount()} {query.source()}")
+
+# « ≈ » wherever it is written (23/12/2026): exact_feature_count marks what PostgreSQL estimates, an Estimate, and
+# nothing else (the layers to filter of FILTERING, the list of the layers to export, the message after a filter)
+check("exact_feature_count marks the reltuples of a whole table as an Estimate, and nothing read or counted",
+      isinstance(counts.exact_feature_count(whole), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(estimated), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(exact), counts.Estimate)
+      and not isinstance(counts.exact_feature_count(query), counts.Estimate),
+      f"{type(counts.exact_feature_count(whole)).__name__} {type(counts.exact_feature_count(estimated)).__name__}")
+
+# Left by the reviews of #163 (23/12/2026): a filtered query is counted by count(*) too, exact; a table never analysed
+# says -1 from PostgreSQL 14, and QGIS does not keep it: the same layer asks pg_class again (the panels then wait
+# SHOWN_LIFE seconds before asking again, ui/controllers/panel_criteria.py ``_provider_count``)
+query.setSubsetString(SUBSET)
+check("a filtered SQL query with estimated metadata is counted by count(*): exact, no estimate",
+      query.featureCount() == truth and not counts.estimated_count(query), f"{query.featureCount()} for {truth}")
+for statement in (
+    "DROP TABLE IF EXISTS fm_zone_new",
+    "CREATE TABLE fm_zone_new (id text PRIMARY KEY, geom geometry(Polygon, 31370))",
+    # 20 rows, under the threshold of autovacuum: never analysed by it meanwhile
+    "INSERT INTO fm_zone_new SELECT 'n' || i, ST_MakeEnvelope(i * 20, 0, i * 20 + 10, 10, 31370)"
+    " FROM generate_series(1, 20) i",
+):
+    connection.executeSql(statement)
+version = int(connection.executeSql("SHOW server_version_num")[0][0])
+reltuples = float(connection.executeSql("SELECT reltuples FROM pg_class WHERE oid = 'fm_zone_new'::regclass")[0][0])
+fresh_uri = QgsDataSourceUri(dsn)
+fresh_uri.setDataSource("public", "fm_zone_new", "geom", "", "id")
+fresh_uri.setUseEstimatedMetadata(True)
+fresh = QgsVectorLayer(fresh_uri.uri(False), "New zones", "postgres")
+before = [fresh.featureCount() for _call in range(2)]
+connection.executeSql("ANALYZE fm_zone_new")
+after = fresh.featureCount()
+if version >= 140000:
+    check("a table never analysed says -1 from PostgreSQL 14, and QGIS asks again: 20 once analysed",
+          fresh.isValid() and reltuples == -1 and before == [-1, -1] and after == 20,
+          f"PostgreSQL {version}, reltuples {reltuples}, {before} then {after}")
+else:
+    print(f"INFO PostgreSQL {version}: reltuples {reltuples} for a table never analysed, {before} then {after}",
+          flush=True)
+connection.executeSql("DROP TABLE IF EXISTS fm_zone_new")
+
+# A view (25/12/2026): PostgreSQL keeps no number of rows for it, featureCount() is the guess of the planner without a
+# filter too. No number is said then; a materialized view has its reltuples, and a filtered view is read
+near = "SELECT p.* FROM fm_zone_pop p WHERE EXISTS (SELECT 1 FROM fm_zone_mro m WHERE ST_Intersects(p.geom, m.geom))"
+for statement in (f"CREATE VIEW fm_zone_near AS {near}",
+                  f"CREATE MATERIALIZED VIEW \"fm zone's \"\"kept\"\"\" AS {near}",
+                  "ANALYZE \"fm zone's \"\"kept\"\"\""):
+    connection.executeSql(statement)
+
+
+def related(name, subset=""):
+    uri = QgsDataSourceUri(dsn)
+    uri.setDataSource("public", name, "geom", subset, "id")
+    uri.setUseEstimatedMetadata(True)
+    found = QgsVectorLayer(uri.uri(False), name, "postgres")
+    assert found.isValid(), (name, found.error().summary())
+    return found
+
+
+view, stored = related("fm_zone_near"), related("fm zone's \"kept\"")
+held = int(connection.executeSql("SELECT count(*) FROM fm_zone_near")[0][0])
+start = time.monotonic()
+told = counts.exact_feature_count(view)
+took = time.monotonic() - start
+check("a view without a filter says no number: its featureCount() is the guess of the planner",
+      told is None and counts.may_be_view(view) and view.featureCount() != held,
+      f"{told}, featureCount() {view.featureCount()} for {held}, asked in {took * 1000:.0f} ms")
+told = counts.exact_feature_count(stored)
+kinds = {key[2]: known for key, known in counts._VIEWS.items()}  # what the server said, by the name of the relation
+check("a materialized view keeps its reltuples, an Estimate, whatever its name",
+      told == held and isinstance(told, counts.Estimate) and kinds.get("fm zone's \"kept\"") is False
+      and kinds.get("fm_zone_near") is True, f"{told} for {held}, {kinds}")
+check("a table without a filter is no view", kinds.get("fm_zone_pop") is False, kinds)
+connection.executeSql("CREATE TABLE fm_zone_gone AS SELECT * FROM fm_zone_pop LIMIT 3")
+gone = related("fm_zone_gone")
+connection.executeSql("DROP TABLE fm_zone_gone")
+check("a table dropped since is told so, not taken for a server that does not answer",
+      not counts.may_be_view(gone) and not counts._SILENT, counts._SILENT)
+path = QgsDataSourceUri(dsn)
+path.setDataSource("", "fm_zone_near", "geom", "", "id")
+path.setUseEstimatedMetadata(True)
+unnamed = QgsVectorLayer(path.uri(False), "no schema", "postgres")
+check("a view without its schema is found by the search path", unnamed.isValid() and counts.may_be_view(unnamed)
+      and any(known and not key[1] for key, known in counts._VIEWS.items()), unnamed.source())
+del unnamed
+view.setSubsetString(SUBSET)
+check("a filtered view is read as a table is", counts.exact_feature_count(view) == truth,
+      f"{counts.exact_feature_count(view)} for {truth}, featureCount() {view.featureCount()}")
+del view, stored
+for statement in ("DROP VIEW fm_zone_near", "DROP MATERIALIZED VIEW \"fm zone's \"\"kept\"\"\""):
+    connection.executeSql(statement)
+
+# The figure of a panel (25/12/2026) reads that count through the plugin itself, and wrote it as an exact number
+package = tempfile.mkdtemp(prefix="fm_pg_")
+os.symlink("/src", os.path.join(package, "filter_mate"))
+sys.path.insert(0, package)
+sys.dont_write_bytecode = True
+from filter_mate.adapters.agent import agent_widgets  # noqa: E402
+from filter_mate.ui.widgets.row_controls import number_text  # noqa: E402
+
+QgsProject.instance().addMapLayers([whole, exact], False)
+exact.setSubsetString("")
+
+
+def figure(layer, per=None):
+    widget = {"kind": "stat", "layer_id": layer.id(), "aggregate": "per" if per else "count"}
+    if per:
+        widget["per"] = {"layer_id": per.id()}
+    return number_text(copy.deepcopy(agent_widgets.stat_value(widget)))  # kept between two looks (widgets_driver)
+
+
+said = [figure(whole), figure(exact), figure(whole, exact), figure(exact, exact)]
+check("the figure of a panel says « ≈ » of an estimate, and of a ratio made of one",
+      said == ["≈\u00a0195", "200", "≈\u00a00.975", "1"], said)
+whole.setSubsetString(SUBSET)
+check("the figure of a filtered table is what is read of it", figure(whole) == str(truth), figure(whole))
 
 print(f"RESULT {sum(results)}/{len(results)}", flush=True)
 app.exitQgis()

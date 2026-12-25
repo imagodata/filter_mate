@@ -16,6 +16,8 @@
   EXPORTING and CONFIGURATION go together, as in the dock), else it gets a new panel: below the dock when the dock
   can spare the height, beside it otherwise. Afterwards QGIS puts each panel back where the user left it (it
   knows a panel by its object name, that of its first section).
+* Every section taken out at once (the menu, « Separate panels »), AGENT has its own panel, or is a tab of the panel of
+  FILTERING where the column is too short for three panels one under the other (``stack_fits``).
 * The widgets are those of the dock, moved: everything wired to them keeps working, nothing is kept in step. The
   page of a section keeps its place in the tool box, so the indexes the code relies on do not move.
 * A section in a panel takes its buttons with it (ui/layout/section_bars.py), and they act whatever is open in the
@@ -57,6 +59,7 @@ def scrolls(key: str) -> bool:
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
 TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
+BESIDE_KEY = "FilterMate/panels/agent_beside"  # AGENT stands beside the dock for want of height (_agent_beside)
 DOCK_AREA_KEY = "FilterMate/panels/dock_area"  # the area the dock was given the last time (DOCK_POSITION)
 PANEL_NAME = "FilterMatePanel_{}"  # the object name of a panel: QGIS saves and restores its place under it
 PANEL_MENU_NAME = "mPanelMenu"  # the menu View > Panels of QGIS
@@ -169,6 +172,9 @@ PANEL_MIN_HEIGHT = 180
 EXPLORING_SHARE = 0.45  # of the room the dock had, for EXPLORING placed above it the first time
 PANEL_MAX_SHARE = 0.55  # of the room the dock had: it keeps EXPLORING, which needs the larger part
 TITLE_ROOM = 30  # the title bar of the panel, above its contents
+# What a panel needs, its title included, to show more than its title: the chooser of EXPLORING whole, the rows of
+# FILTERING, a request of AGENT with its answer (``stack_fits``).
+DOCK_ROOM, ROWS_ROOM, AGENT_ROOM = 320, 480, 300
 STARTUP_SETTLE_MS = 1500  # after the panels of the last time are restored, before any pass (SectionPanels.hold)
 PRESS_FORGET_MS = 10000  # a press on a dock whose release never came is forgotten after this
 _UNSEEN = object()  # what a panel showed open before it was ever looked at
@@ -183,6 +189,13 @@ def panel_height(hint: int, room: int, spare: int) -> int:
     if spare < PANEL_MIN_HEIGHT:
         return 0
     return int(max(PANEL_MIN_HEIGHT, min(hint, room * PANEL_MAX_SHARE, spare)))
+
+
+def stack_fits(room: int, needs: Iterable[int]) -> bool:
+    """Whether panels one under the other in a column of ``room`` pixels each get what they need (``needs``). On a
+    screen of 1 000 pixels three of them did not: EXPLORING was left 170, its title and nothing else (audit of
+    23/12/2026, A7); AGENT is then a tab of the panel of FILTERING instead of a third panel."""
+    return room >= sum(needs)
 
 
 PANEL_SIZING_AUTO, PANEL_SIZING_MANUAL = "auto", "manual"  # APP.DOCKWIDGET.PANEL_SIZING
@@ -495,12 +508,40 @@ def _saved() -> Groups:
         return ()
 
 
+def _layout_moved(dock: Any) -> None:
+    """Where the sections are changed: the name of the layout follows (Classic, Hybrid, Separate panels, or
+    custom: ui/layout/layout_preset.py)."""
+    try:
+        from .layout_preset import refresh_soon
+        refresh_soon(dock)
+    except Exception:
+        logger.debug("Layout not named after a move", exc_info=True)
+
+
 def _save(groups: Iterable[Sequence[str]]) -> None:
     try:
         from qgis.PyQt.QtCore import QSettings
         QSettings().setValue(SETTINGS_KEY, format_groups(groups))
     except Exception:  # nosec B110 - a convenience: the sections come back in the dock next time
         pass
+
+
+def _agent_beside(value: Optional[bool] = None) -> bool:
+    """Whether the place of AGENT beside the dock is the one FilterMate gave it for want of height, not one the user
+    chose. QGIS keeps that place and puts AGENT back there each time it leaves the dock, in the next sessions too: so
+    this is kept as well, until AGENT is put elsewhere. ``value``: what it is from now on."""
+    try:
+        from qgis.PyQt.QtCore import QSettings
+        settings = QSettings()
+        if value is None:
+            return bool(settings.value(BESIDE_KEY, False, type=bool))
+        if value:
+            settings.setValue(BESIDE_KEY, True)
+        else:
+            settings.remove(BESIDE_KEY)
+        return value
+    except Exception:  # nosec B110 - AGENT stays where it is
+        return False
 
 
 def _panel_class():
@@ -780,6 +821,7 @@ class SectionPanels:
         """Keep exactly ``groups`` for the next time (the setup puts back what it found, a section turned off
         included). A name alone is a panel of its own."""
         _save(remembered(groups, (), self._present()))
+        _layout_moved(self._dock)
 
     def panel(self, key: str) -> Any:
         """The panel of QGIS that holds the section ``key``, None when it is in the dock or in the panels window."""
@@ -821,6 +863,13 @@ class SectionPanels:
         if key is not None and self.attach(key):
             return key
         return None
+
+    def can_open_window(self) -> bool:
+        """A panel made now can go to the panels window: there is a window, or a main window to put one on, and the
+        dock holds a section that stays when the new one leaves it (the dock is never left empty)."""
+        if self._closing or (self._panels_window is None and self._main_window() is None):
+            return False
+        return bool(self.in_dock())
 
     def can_take(self, key: str, panel: Any) -> bool:
         """``panel`` takes the section ``key``: one that can leave the dock, or one of another panel."""
@@ -1002,7 +1051,8 @@ class SectionPanels:
 
     def detach_all(self) -> List[str]:
         """Every section that can leave the dock, taken out: FILTERING, EXPORTING and CONFIGURATION together, as in
-        the dock, AGENT in its own panel. EXPLORING stays: the dock is then its panel (it leaves by its own menu
+        the dock, AGENT in its own panel, or as one of their tabs where it would be the third of a column too short
+        for three (``_share_when_short``). EXPLORING stays: the dock is then its panel (it leaves by its own menu
         entry, on purpose); with EXPLORING already apart, the last section stays. Those that left.
 
         A section that joins a panel is the one it shows, and a place QGIS kept may be behind another tab. What
@@ -1021,10 +1071,52 @@ class SectionPanels:
                       and current is self._page(key)), "filtering")
         left = [key for key in would_leave(self.in_dock()) if self.open_smart(key)]
         if left:
+            if "agent" in left:  # not the panel the user gave it before
+                self._share_when_short()
             self._open_first(below)
             # after QGIS laid the tabs out
             QTimer.singleShot(0, lambda: self._bring_forward(below, agent_open, dock_front))
         return left
+
+    def stack_short(self) -> bool:
+        """Separate panels chosen again, on a window that is shorter now or whose three panels are of before: AGENT
+        goes with FILTERING where the column has not the height for one more. True when it moved."""
+        return self._share_when_short()
+
+    def _share_when_short(self) -> bool:
+        """AGENT, just taken out, joins the panel of FILTERING, EXPORTING and CONFIGURATION when the column they
+        are in with the dock has not the height for one more (``stack_fits``). It left first: a dock with no height
+        to give it, its other sections still in it, had it placed beside, now or another time (``_agent_beside``);
+        it goes under them when the column has the height now. It keeps the panel the user put elsewhere: on another
+        side, floating, beside. True when it joined."""
+        from qgis.PyQt.QtCore import Qt
+        window, agent = self._main_window(), self._home.get("agent")
+        key = next((name for name in BOTTOM if name in self._home and not self.in_window(name)), None)
+        rows = self._home.get(key) if key is not None else None
+        if window is None or agent is None or rows is None or rows is agent or len(agent.members) > 1:
+            return False
+        try:
+            self._settle_layouts(window)
+            column = [] if rows.isFloating() else self._column(window, rows)
+            beside = (agent not in column and not agent.isFloating() and _agent_beside()
+                      and window.dockWidgetArea(agent) == window.dockWidgetArea(rows))
+            if not column or (agent not in column and not beside):
+                return False
+            needs = {rows: ROWS_ROOM, agent: AGENT_ROOM}  # the others: the dock, EXPLORING in a panel above it
+            ours = [holder for holder in column if holder is self._dock or holder in self._panels]
+            room = sum(holder.height() for holder in ours)
+            wanted = [needs.get(holder, DOCK_ROOM) for holder in ours + ([agent] if beside else [])]
+            if stack_fits(room, wanted):
+                if beside:
+                    window.splitDockWidget(rows, agent, Qt.Orientation.Vertical)
+                    # Not half of the room of FILTERING, whose rows take it back: its need, and half of what is left
+                    window.resizeDocks([rows, agent], [ROWS_ROOM, AGENT_ROOM + max(0, room - sum(wanted)) // 2],
+                                       Qt.Orientation.Vertical)
+                    _agent_beside(False)
+                return False
+        except RuntimeError:  # a panel went away
+            return False
+        return self.move("agent", rows, front=False)
 
     def _open_first(self, below: str) -> Optional[str]:
         """``below`` open in its panel, else FILTERING in its own; the one that was, None when both are in the
@@ -1132,6 +1224,7 @@ class SectionPanels:
                 self.attach(key, remember)
         if remember:
             _save(())
+            _layout_moved(self._dock)
 
     # --- the panels window ------------------------------------------------------------
 
@@ -1228,8 +1321,13 @@ class SectionPanels:
         there, back to the dock."""
         if self.window_holds_all():
             self.all_from_window()
-        elif not self.all_to_window():
-            self._show_window(front=True)  # nothing more could go: what it holds comes in front
+        else:
+            self.show_all_in_window()  # nothing more can go: what it holds comes in front
+
+    def show_all_in_window(self) -> None:
+        """The panels window in front with every panel of widgets in it: never back to the dock (the tour)."""
+        if self.window_holds_all() or not self.all_to_window():
+            self._show_window(front=True)
 
     def retitle_window(self, key: Optional[str] = None) -> None:
         """A panel renamed: its title in the window too."""
@@ -1436,10 +1534,14 @@ class SectionPanels:
                 window.bring_forward()
             return
         from qgis.PyQt.QtCore import QRect, QTimer
-        from ...core.modules.panels_window import on_its_screen, placed
+        from ...core.modules.panels_window import GRID, layout_of, on_its_screen, placed
         areas, current = self._screens()
         memory = self._window_memory
-        rect = placed(memory.get("geometry"), areas, current, len(window.members))
+        # The first time on its page: wide enough for its twelve columns (chosen by Simon on 23/12/2026). Its page
+        # as it will show: in columns while a layout session edits the rows of its panels
+        on_page = getattr(getattr(window, "board", None), "page_chosen", None)
+        rect = placed(memory.get("geometry"), areas, current, len(window.members),
+                      grid=bool(on_page()) if callable(on_page) else layout_of(window.chosen_layout) == GRID)
         # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
         home = on_its_screen(memory.get("geometry"), areas)
         window.show_as(QRect(*rect), home and bool(memory.get("maximized")),
@@ -1723,6 +1825,7 @@ class SectionPanels:
         finally:
             self._restoring = False
             self._arm_soon()  # the start is over once the window has settled
+            _layout_moved(self._dock)  # the configuration may name another layout than the panels of the last time
 
     def _restore(self, restored: List[str]) -> List[str]:
         for group in _saved():
@@ -1863,6 +1966,7 @@ class SectionPanels:
             getattr(panel, signal).connect(lambda *_args, mover=panel: self._moved(mover))
         for signal in ("topLevelChanged", "dockLocationChanged"):  # floated, docked, put in another area
             getattr(panel, signal).connect(lambda *_args, mover=panel: self._on_located(mover))
+            getattr(panel, signal).connect(lambda *_args, mover=panel: self._put_elsewhere(mover))
         panel.opened.connect(self._note_open)  # another of its sections open: by its rail, the agent, a script
         panel.installEventFilter(self._watch)  # dropped with the mouse within its area: no signal says so
         self._watch_float_button(panel)
@@ -2008,6 +2112,7 @@ class SectionPanels:
         from qgis.PyQt.QtCore import QPoint, Qt
         dock = self._dock
         window.addDockWidget(target, panel)
+        beside = False  # beside the dock for want of height, not by choice (``_share_when_short``)
         manual = not self._auto()  # else EXPLORING gets what the next pass (resize_soon) leaves it
         if docked and not window.tabifiedDockWidgets(dock):
             room = dock.height()
@@ -2030,6 +2135,9 @@ class SectionPanels:
                     window.resizeDocks([dock, panel], [room - height, height], Qt.Orientation.Vertical)
             else:
                 window.splitDockWidget(dock, panel, Qt.Orientation.Horizontal)
+                beside = True
+        if "agent" in panel.members:
+            _agent_beside(beside)
         panel.show()
         if not self._tabbed_with_ours(panel, window):
             return
@@ -2640,6 +2748,8 @@ class SectionPanels:
                 moved = [one for one in before if before[one][0] != after.get(one, (None,))[0]]
                 if leaving is not None and leaving[0] in moved:
                     self._keep_leaving(leaving)  # the column it left: its room to the elastic panels
+                if holder in moved and "agent" in getattr(holder, "members", ()):
+                    _agent_beside(False)  # dropped there by the user
                 seeds = moved + [dock for one in moved for dock in before.get(one, (None, ()))[1]]
                 if seeds:
                     self._resize_soon(seeds)
@@ -2650,6 +2760,16 @@ class SectionPanels:
     def _forget_press(self, token: int) -> None:
         if token == self._press_token:
             self._press, self._press_leaving = None, None
+
+    def _put_elsewhere(self, panel: Any) -> None:
+        """``panel`` floats, or is in another area than the dock: AGENT is no longer beside it for want of height."""
+        try:
+            window = self._main_window()
+            if "agent" in panel.members and window is not None and (
+                    panel.isFloating() or window.dockWidgetArea(panel) != window.dockWidgetArea(self._dock)):
+                _agent_beside(False)
+        except RuntimeError:  # the dock or the panel went away
+            pass
 
     def _on_located(self, holder: Any) -> None:
         """``holder`` floated, docked or put in another area: it is sized again with the column it left and the one
@@ -2798,6 +2918,7 @@ class SectionPanels:
         session had left them (M6).
         """
         _save(remembered(self.groups(), _saved(), self._present()))
+        _layout_moved(self._dock)
 
     def _bars(self) -> Any:
         manager = getattr(self._dock, "_action_bar_manager", None)
@@ -3160,6 +3281,11 @@ class SectionPanels:
         """Whether a command of the chip of a custom panel can succeed now (it is shown greyed otherwise)."""
         from ...core.modules import model
         panels = modules.modules()
+        if command == "rename":
+            # What a double click on its tab refuses (``rename_from_tab``): a panel with no page here, or gone
+            tab = getattr(modules, "tab", None)
+            module_id = key[len("module_"):]
+            return (tab is None or tab(module_id) is not None) and any(panel["id"] == module_id for panel in panels)
         if command == "duplicate":
             return len(panels) < model.MAX_MODULES
         if command == "delete" and editor is not None and editor.editing:
@@ -3207,6 +3333,12 @@ class SectionPanels:
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands]
             elif modules is not None:
+                # Renaming a panel was a double click on its tab alone (22/12/2026, « Autour »): not found by whoever
+                # right clicks the tab, so it is in this menu too (23/12/2026), the same form. Not in the session of
+                # the panel itself, whose bar has it.
+                if not (editor is not None and editor.is_editing(key)):
+                    commands.append("rename")
+                    entries.append(("rename", key))
                 # Deleting a panel is one right click away, as moving it (16/12/2026): only in the menu of the bar
                 # of its session, it was not found. Asked to confirm, as from that bar.
                 commands.append("delete")
@@ -3281,7 +3413,7 @@ class SectionPanels:
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
         if section is not None and section.custom and modules is not None:
-            mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+            mates = menu.addMenu(QCoreApplication.translate("Modules", "Duo with"))
             mates.menuAction().setObjectName("action_section_mates")
             modules.fill_mates(mates, key[len("module_"):])
             # The options of a duo, as the mockup lists them: what it opens with, then whether a choice filters at once

@@ -684,6 +684,16 @@ class StandaloneWindow(QMainWindow):
         self.log_dock.show()
         self.log_dock.raise_()
 
+    def show_options(self, page: str = ""):
+        """Asked for the options of QGIS (``iface.showOptionsDialog``: the note of the plugin on the invalid features
+        Processing skips), which this window does not have: said in the log, with the file that keeps its settings,
+        and the log is shown. Nothing is silently ignored."""
+        QgsApplication.messageLog().logMessage(
+            "This application has no options window{0}. Its settings, those of Processing included, are kept in {1}"
+            .format(f" (asked: {page})" if page else "", QSettings().fileName()),
+            "FilterMate", message_level("Info"))
+        self.show_log()
+
     def _toggle_browser(self, shown: bool):
         if self._browser_dock is None:
             if not shown:

@@ -54,8 +54,13 @@ class _Task:
 
 def _running(*descriptions):
     manager = types.SimpleNamespace(activeTasks=lambda: [_Task(text) for text in descriptions])
-    return _compiled("filter_mate_app.py", "FilterMateApp", "_filter_task_running",
-                     QgsApplication=types.SimpleNamespace(taskManager=lambda: manager))
+    any_of = _compiled("filter_mate_app.py", "FilterMateApp", "_task_running",
+                       QgsApplication=types.SimpleNamespace(taskManager=lambda: manager))
+
+    def running(app):
+        app._task_running = lambda *names: any_of(app, *names)
+        return _compiled("filter_mate_app.py", "FilterMateApp", "_filter_task_running")(app)
+    return running
 
 
 @pytest.mark.parametrize("descriptions, running", [

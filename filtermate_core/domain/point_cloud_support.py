@@ -162,7 +162,7 @@ def build_point_cloud_layer_properties(
             "buffer_value_expression": "",
             "has_buffer_type": False,
             "buffer_type": "Round",
-            "buffer_segments": 5,
+            "buffer_segments": 8,
             "has_simplify_tolerance": False,
             "simplify_tolerance": 0.0,
         },

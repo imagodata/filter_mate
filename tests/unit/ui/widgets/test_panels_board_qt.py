@@ -238,7 +238,10 @@ def _assert_placed(boarded):
     margin = _board_module().PAGE_MARGIN
     width = board.page_width()  # as if its scroll bar showed: a bar that comes moves no tile
     columns = grid.columns_for(max(width, board.area.width() - 2 * margin))
-    assert board.shown_columns == columns and board.shown_cells == grid.shown(board._cells, columns)
+    kept = bool(board.window.grid_items)
+    assert board.shown_columns == columns and board.shown_cells == grid.shown(
+        board._cells, columns, grid.by_panel(board._cells, board._owners()) if kept else list(board._cells),
+        None if kept else board._asked)
     for name, cell in board.shown_cells.items():
         left, top, wide, high = grid.rect_of(cell, width, columns)
         assert _widget(boarded, name).geometry() == QtCore.QRect(margin + left, margin + top, wide, high), name
@@ -317,9 +320,14 @@ def test_the_page_is_laid_out_by_the_rules_each_panel_under_its_head(boarded):
     assert board._cells == _automatic(boarded)
     assert all(rows >= grid.least_of(grid.HEAD)[1] for rows in board._head_rows.values())
     assert _assert_placed(boarded) == grid.COLUMNS
-    order = grid.reading(board._cells)
+    order = grid.by_panel(board._cells)
     assert [name for name in order if grid.panel_of(name)] == [grid.head_of(key) for key in KEYS]
-    # Each panel under the one before, its head first; in it what chooses before what shows (the order of the zones)
+    # A list of values, a figure: side by side, each under its head; the panel with more than a row of widgets under
+    # them
+    first, second, third = (board._cells[grid.head_of(key)] for key in KEYS)
+    assert first[1] == second[1] and first[0] + first[2] == second[0] and second[0] + second[2] == grid.COLUMNS
+    assert board._cells["m2.w1"][:2] == (second[0], second[1] + second[3]) and third[:3:2] == (0, grid.COLUMNS)
+    # Panel after panel, its head first; in it what chooses before what shows (the order of the zones)
     for key, rows in (("module_m1", ["m1.w1"]), ("module_m2", ["m2.w1"]), ("module_m3", ["m3.w2", "m3.w1", "m3.w3"])):
         assert order[order.index(grid.head_of(key)) + 1:][:len(rows)] == rows
 
@@ -335,6 +343,19 @@ def test_the_order_and_the_sizes_set_in_zones_are_taken_up_by_the_page(boarded):
     _assert_placed(boarded)
 
 
+def test_the_width_the_window_opens_at_the_first_time_shows_the_twelve_columns_of_its_page(boarded):
+    # core/modules/panels_window.GRID_LEAST: the least it opens at on its page, while the screen has it (23/12/2026)
+    rules = importlib.import_module(PKG + ".core.modules.panels_window")
+    board = boarded.board
+    boarded.window.resize(rules.GRID_LEAST, 700)
+    _flush()
+    assert board.active and board.shown_columns == grid.COLUMNS
+    _assert_placed(boarded)
+    boarded.window.resize(rules.MIN_WIDTH, 700)  # what it opened at before: one column of tiles
+    _flush()
+    assert board.shown_columns == 1
+
+
 def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_order(boarded):
     window, board = boarded.window, boarded.board
     for button in window.action_buttons.values():
@@ -346,12 +367,12 @@ def test_a_narrow_window_shows_the_page_in_six_columns_then_in_one_in_the_same_o
     _flush()
     assert board.active and window.chosen_layout == "grid" and board._cells == cells  # the page of twelve kept
     assert _assert_placed(boarded) == grid.HALF
-    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    assert grid.reading(board.shown_cells) == grid.by_panel(cells)
     window.resize(600, 700)
     _flush()
     assert board.active and window.stack.currentWidget() is board.area  # never the columns again
     assert _assert_placed(boarded) == 1
-    assert grid.reading(board.shown_cells) == grid.reading(cells)
+    assert grid.reading(board.shown_cells) == grid.by_panel(cells)
     assert all(cell[0] == 0 and cell[2] == 1 for cell in board.shown_cells.values())
     window.resize(1300, 700)
     _flush()
@@ -391,6 +412,127 @@ def test_a_page_kept_with_the_project_is_followed_a_tile_gone_left_out_a_new_one
 
 
 # --- lent and given back -------------------------------------------------------------------------------------------
+
+def test_the_figures_of_a_card_are_one_low_tile_each_its_own_while_the_page_is_edited(boarded):
+    """« Places 300 » and « Visits 1 212 » took two wide tiles almost empty (audit of 23/12/2026, D3)."""
+    window, board, tab = boarded.window, boarded.board, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", title, field=""), card=card) for number, title, card in (
+        (1, "Count", "In figures"), (2, "Total", "In figures"), (3, "Visits", "In figures"), (4, "Alone", ""))]
+    tab.set_module(module)
+    _flush()
+    names = ["m2.w1", "m2.w2", "m2.w3"]
+    assert board._groups == [names]
+    cells = board.shown_cells
+    assert [cells[name][2] for name in names] == [3] * 3  # on a page of 1300, two columns would cut them
+    window.resize(1500, 700)
+    _flush()
+    cells = board.shown_cells
+    assert [cells[name][2] for name in names] == [grid.FIGURE_BESIDE] * 3 and cells["m2.w4"][2] == 3
+    assert len({cells[name][1::2] for name in names}) == 1  # on the same rows
+    tiles = [board.tile(name) for name in names]
+    assert [tile.property("fm_joined") for tile in tiles] == ["first", "middle", "last"]
+    assert not board.tile("m2.w4").property("fm_joined")
+    assert [tile.geometry().right() + 1 for tile in tiles[:-1]] == [tile.x() for tile in tiles[1:]]  # no gap
+    assert board.tile("m2.w4").x() - tiles[-1].geometry().right() - 1 == grid.GAP
+    assert [name for name, _tile in board.jump_rows()][1:5] == ["Count", "Total", "Visits", "Alone"]
+    _edit(boarded)
+    assert not any(tile.property("fm_joined") for tile in tiles)
+    _assert_placed(boarded)
+    window.edit_button.click()
+    _flush()
+    assert [tile.property("fm_joined") for tile in tiles] == ["first", "middle", "last"]
+    # One of them moved away by the user: the others stay together
+    window.set_grid(grid.written(grid.moved(board._cells, "m2.w1", 0, 50)), by_user=True)
+    _flush()
+    assert [tile.property("fm_joined") for tile in tiles] == ["", "first", "last"]
+    # A size set in zones is that of the user: its group keeps the widths of its kind
+    window.set_grid({}, by_user=True)
+    window.set_adjustments({"tiles": {"m2.w2": {"span": 2}}})
+    _flush()
+    assert [board._cells[name][2] for name in names] == [3, 6, 3]
+
+
+def test_a_figure_in_a_narrow_tile_is_drawn_smaller_before_it_is_cut(boarded):
+    """Review of the lot: « 1 212 of 9 702 » lost its end in a tile of two columns, a number is no name to cut."""
+    label = importlib.import_module(PKG + ".ui.widgets.row_controls").FigureLabel("1 212 / 9 702")
+    large, small = label._fonts()
+    whole = label._needs(large, small)
+    assert label.sizeHint().width() >= whole and label._fitted(whole)[0] == large
+    for room in (whole - 1, int(whole * 0.8)):
+        number, beside = label._fitted(room)
+        assert label._needs(number, beside) <= room and beside == small
+        assert small.pointSizeF() <= number.pointSizeF() < large.pointSizeF()
+    number, _beside = label._fitted(10)  # no room at all: as small as the text beside it, then cut
+    assert number.pointSizeF() == pytest.approx(small.pointSizeF())
+
+
+def test_a_figure_whose_control_went_before_the_page_followed_its_panel_is_left_out_of_its_group(boarded):
+    """Review of the lot: the sizes asked between ``forget`` and ``sync`` named a tile that went (KeyError)."""
+    board, tab = boarded.board, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", "Count %d" % number, field=""), card="In figures")
+                      for number in (1, 2, 3)]
+    tab.set_module(module)
+    _flush()
+    assert board._groups == [["m2.w1", "m2.w2", "m2.w3"]]
+    lent = board._lent.pop("m2.w2")
+    assert "m2.w2" not in board.sizes() and board.sizes()["m2.w1"][0] == 3
+    board._lent["m2.w2"] = lent
+    board.forget("module_m2")
+    assert board._groups == [] and not any(name.startswith("m2.") for name in board.sizes())
+
+
+def test_a_widget_new_on_a_page_the_user_set_takes_the_rows_it_asks_for(boarded):
+    """Second review of the lot: it took those of the automatic page, where a list ends with its panel."""
+    kinds_of = [("a", [("a.p", "pick"), ("a.v", "values"), ("a.c", "chart")]), ("b", [("b.w", "pick")]),
+                ("c", [("c.w", "pick")])]
+    automatic = grid.arranged(kinds_of, sizes={"a.v": (3, 5), "a.c": (6, 20)})
+    assert automatic["a.v"][3] == 20
+    kept = {name: cell for name, cell in automatic.items() if name != "a.v"}
+    page = boarded.board._kept(kept, automatic, kinds_of, {panel: 2 for panel in "abc"}, set(), {"a.v": 5})
+    assert page["a.v"][3] == 5
+
+
+def test_a_double_click_on_an_edge_gives_the_automatic_width_of_the_page_as_wide_as_it_is_now(boarded):
+    """Second review of the lot: on a page the user set, that of the width the window had before."""
+    board, window, tab = boarded.board, boarded.window, boarded.tabs["m2"]
+    module = dict(tab._module)
+    module["rows"] = [dict(_row("m2", number, "stat", "Count %d" % number, field=""), card="In figures")
+                      for number in (1, 2, 3)]
+    tab.set_module(module)
+    window.resize(1300, 800)
+    _flush()
+    _edit(boarded)
+    window.set_grid(grid.written(grid.sized(board._cells, "m2.w1", 5, 6)), by_user=True)
+    _flush()
+    assert board._auto_cells["m2.w1"][2] == 3 and board._cells["m2.w1"][2] == 5
+    window.resize(1800, 800)
+    _flush()
+    board.automatic_size("m2.w1", 1)
+    assert board._cells["m2.w1"][2] == grid.FIGURE_BESIDE == 2
+
+
+def test_the_map_shown_on_a_page_the_user_set_cuts_no_head(boarded):
+    """Review of the lot: a head that began at the fourth column was left two columns beside the map, away from its
+    widgets. The map then takes the whole width, over a page that stays as it was set."""
+    board = boarded.board
+    kinds_of = [("a", [("a.w", "values")]), ("b", [("b.w", "values"), ("b.v", "values")])]
+    kept = {"head:a": (0, 0, 4, 2), "a.w": (0, 2, 4, 6), "head:b": (4, 0, 8, 2), "b.w": (4, 2, 4, 6),
+            "b.v": (8, 2, 4, 6)}
+    automatic = grid.arranged(kinds_of, True)
+    heads = {"a": 2, "b": 2}
+    page = board._kept(kept, automatic, kinds_of, heads, set(), {})
+    high = grid.size_of(grid.MAP)[1]
+    assert page.pop(grid.MAP) == (0, 0, grid.COLUMNS, high)
+    assert page == {name: (x, y + high, wide, rows) for name, (x, y, wide, rows) in kept.items()}
+    # A head as wide as the page is only narrower beside it: the map at the top right
+    whole = {"head:a": (0, 0, 12, 2), "a.w": (0, 2, 4, 6), "head:b": (0, 8, 12, 2), "b.w": (0, 10, 4, 6),
+             "b.v": (4, 10, 4, 6)}
+    page = board._kept(whole, automatic, kinds_of, heads, set(), {})
+    assert page[grid.MAP] == (6, 0, 6, high) and page["head:a"] == (0, 0, 6, 2) and page["head:b"][2] == 6
+    assert all(page[grid.head_of(panel)][2] >= grid.least_of(grid.HEAD)[0] for panel in heads)
+
 
 def test_the_figure_is_larger_in_its_tile_and_as_it_was_back_in_its_row(boarded):
     value = _view(boarded.tabs["m2"], "m2.w1")[1].value
@@ -516,6 +658,48 @@ def test_under_the_map_of_the_relations_no_panel_is_in_view_and_what_waited_is_r
     assert board.in_view(tab) is None  # in columns: as in the dock, by what shows of the panel
 
 
+def test_a_panel_of_the_window_is_hidden_by_it_under_the_relations_hidden_or_minimized_on_its_page_or_in_columns(
+        boarded):
+    """``ModuleTab.hidden_by_window``: what gives the margin of its duo to the half in the dock
+    (PanelActions.holder)."""
+    window, tab = boarded.window, boarded.tabs["m2"]
+    for layout in ("grid", "columns"):
+        window.set_layout(layout)
+        _flush()
+        assert not tab.hidden_by_window(), layout
+        window.show_tab("relations")
+        _flush()
+        assert tab.hidden_by_window(), layout
+        window.show_tab("dashboard")
+        _flush()
+        assert not tab.hidden_by_window(), layout
+        window.showMinimized()
+        _flush()
+        assert tab.hidden_by_window() or not window.isMinimized(), layout  # a platform with no minimized window
+        assert not (tab.hidden_by_window() and tab.margin_room()), layout  # Qt says a minimized window is visible
+        window.showNormal()
+        window.hide()
+        _flush()
+        assert tab.hidden_by_window(), layout
+        window.show()
+        _flush()
+        assert not tab.hidden_by_window(), layout
+    outside = tab_module.ModuleTab(_module("m9", "Other", [_row("m9", 1, "stat", "Count", field="")]),
+                                   types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        outside.placer = boarded.board  # a panel of the dock that lends it a row: not held by it
+        window.set_layout("grid")
+        _flush()
+        assert boarded.board.in_view(outside) is True  # its row is read on the page, wherever the panel is
+        window.hide()
+        _flush()
+        assert not outside.hidden_by_window()
+        assert boarded.board.active and boarded.board.in_view(tab) is False
+        assert boarded.board.in_view(outside) is None  # as the dock shows it: its figures are read there
+    finally:
+        outside.deleteLater()
+
+
 def test_back_from_the_map_the_columns_show_in_silence_and_read_what_waited(boarded):
     boarded.window.set_layout("columns")
     _flush()
@@ -551,10 +735,23 @@ def test_a_tile_made_while_the_window_shows_is_drawn_by_its_sheet(boarded, monke
 
 # --- the heads of the panels ---------------------------------------------------------------------------------------
 
+def _band_said(boarded, key, criteria=(), figures=None):
+    """The band of the block of ``key`` said as the dock says it (DuoView.say_bands), then the window told."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    boarded.window.block_of(key).band.say(list(criteria), figures if figures is not None else words.Said())
+    boarded.window.bands_told()
+    _flush()
+    return words
+
+
+CHOICE = [("module_m1", "m1.w1", "Type = road", "")]
+
+
 def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_back_in_columns(boarded):
     window, board = boarded.window, boarded.board
     assert window.band_hosts() == {key: window.block_of(key) for key in KEYS}  # each panel alone
     for key in KEYS:
+        _band_said(boarded, key, [(key, "w", "Type = road", "")])  # a choice: its band is there
         head, block, pencil = board.head(key), window.block_of(key), window.column(key).pencil
         assert head.band is block.band and head.isAncestorOf(block.band) and block.band.isVisible()
         assert pencil.objectName() == "pushButton_panels_window_edit" and head.isAncestorOf(pencil)
@@ -563,17 +760,93 @@ def test_each_head_holds_the_band_and_the_pencil_of_its_panel_and_gives_them_bac
     for key in KEYS:
         block = window.block_of(key)
         assert block.band_slot.isAncestorOf(block.band) and block.header.isAncestorOf(window.column(key).pencil)
+        assert block.band.isVisible()
 
 
 def test_a_band_back_from_a_hidden_head_shows_in_its_block(boarded):
     """Qt keeps a widget hidden under its new parent when it is taken from a hidden one."""
     window, board = boarded.window, boarded.board
+    _band_said(boarded, "module_m1", CHOICE)
     board.head("module_m1").hide()
     _flush()
     window.set_layout("columns")
     _flush()
     block = window.block_of("module_m1")
     assert block.band_slot.isAncestorOf(block.band) and not block.band.isHidden() and block.band.isVisible()
+    rest = window.block_of("module_m2")  # one with nothing to say comes back hidden, as it was
+    assert rest.band_slot.isAncestorOf(rest.band) and rest.band.isHidden() and rest.band_slot.isHidden()
+
+
+def test_at_rest_the_head_of_a_panel_is_its_name_on_one_line_its_band_comes_with_its_first_choice(boarded):
+    """23/12/2026: every panel of the page began with a band as wide as it, « No criterion · Nothing chosen:
+    everything is shown ». Hidden at rest, as that of the dock; the page gives its head the rows it needs then."""
+    window, board = boarded.window, boarded.board
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS:
+        head, block = board.head(key), window.block_of(key)
+        assert head.band is block.band and block.band.isHidden() and head.by.isHidden()
+        assert board.shown_cells[grid.head_of(key)][3] == least, key  # its name, its buttons: one line
+    rest = {name: cell for name, cell in board.shown_cells.items()}
+    _band_said(boarded, "module_m1", CHOICE)
+    head = board.head("module_m1")
+    assert head.band.isVisible() and head.isAncestorOf(head.band)
+    name = grid.head_of("module_m1")
+    assert board.shown_cells[name][3] > least  # the rows its band needs
+    assert head.height() >= head.need() and head.band.geometry().bottom() <= head.height()
+    assert all(board.head(key).band.isHidden() for key in KEYS[1:])  # the others stay as they were
+    _assert_placed(boarded)
+    _band_said(boarded, "module_m1")  # taken back: its name alone again, the page as it was
+    assert head.band.isHidden() and board.shown_cells == rest
+
+
+def test_a_panel_other_blocks_filtered_names_them_beside_its_name_and_the_banner_says_once_what_they_keep(boarded):
+    window, board = boarded.window, boarded.board
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    least = grid.least_of(grid.HEAD)[1]
+    for key in KEYS[1:]:
+        _band_said(boarded, key, figures=theirs)
+    _band_said(boarded, KEYS[0], CHOICE, words.told(words.KEPT, [words.Counted(
+        "L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True))
+    board.refresh_banner()
+    for key in KEYS[1:]:
+        head = board.head(key)
+        assert head.band.isHidden() and head.by.isVisible() and head.by.full() == "filtered by « Filters, Mixed »"
+        # its tooltip: what the layers keep, then what its « × » does
+        assert head.by.toolTip().split("\n") == ["12 of 48 places kept by « Filters, Mixed »",
+                                                 "× Remove the filter of the layers of the panels"]
+        assert board.shown_cells[grid.head_of(key)][3] == least  # still one line
+        assert head.title.geometry().right() <= head.by.geometry().left()  # beside its name, not over it
+        assert head.by.width() <= max(head.by.LEAST, head.width() // 2)
+    own = board.head(KEYS[0])
+    assert own.band.isVisible() and own.by.isHidden()  # its own filter: its band, with its « Unfilter »
+    # The « × » of the chip is the « Unfilter » of the band it stands for (review of 24/12/2026: the band out of
+    # sight, a panel others filtered had no way left to remove that filter)
+    asked = []
+    window.unfilter_block = lambda block, layer_id=None: asked.append(block)
+    QtTest = importlib.import_module(BINDING + ".QtTest")
+    QtTest.QTest.mouseClick(board.head(KEYS[1]).by, QtCore.Qt.MouseButton.LeftButton)
+    assert asked == [window.block_of(KEYS[1])]
+    kept = [note.text() for note in _notes(boarded) if note.property("fm_note") == "kept"]
+    assert kept == ["12 of 48 places kept by « Filters, Mixed »"] == window.kept_notes  # once for the two panels
+    window.set_layout("columns")  # in columns: beside the title of its block
+    _flush()
+    block = window.block_of(KEYS[1])
+    assert block.by.isVisible() and block.by.full() == "filtered by « Filters, Mixed »" and block.band_slot.isHidden()
+    window.set_layout("grid")
+    _flush()
+    assert board.head(KEYS[1]).by.isVisible()  # heads made again: said again
+    _edit(boarded)  # while the page is edited the banner says how, nothing else
+    board.refresh_banner()
+    assert [note.property("fm_note") for note in _notes(boarded)] == ["help"]
+    window.edit_button.click()
+    _flush()
+    for key in KEYS:
+        _band_said(boarded, key)
+    board.refresh_banner()
+    assert all(board.head(key).by.isHidden() for key in KEYS) and window.kept_notes == []
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "kept"]
 
 
 def test_the_band_of_a_duo_is_in_the_head_of_its_lower_panel_whatever_order_the_heads_came_in(boarded):
@@ -631,6 +904,49 @@ def _head_wide(boarded, key, columns):
     cells[name] = (x, y, columns, high)
     boarded.window.set_grid(grid.written(cells), by_user=True)
     _flush()
+
+
+def _one_under_the_other(boarded):
+    """The page kept with the head of each panel on a row of its own."""
+    board, cells, row = boarded.board, {}, 0
+    for key, rows in board._panels:
+        for name, x in [(grid.head_of(key), 0)] + [(name, 3 * index) for index, (name, _kind) in enumerate(rows)]:
+            _x, _y, wide, high = board._cells[name]
+            cells[name] = (0, row, grid.COLUMNS, high) if grid.panel_of(name) else (x, row, 3, high)
+            row += high if grid.panel_of(name) else 0
+        row = grid.rows_of(cells)
+    boarded.window.set_grid(grid.written(cells), by_user=True)
+    _flush()
+
+
+def test_filtered_by_takes_no_room_from_the_buttons_of_the_margin_of_a_head(boarded):
+    """Review of 24/12/2026: the chip counted as a button of the head, the buttons of its margin went under its name
+    when it came, and the page grew by a line each time another panel filtered its layers."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin = board.head("module_m1"), tabs["m1"].actions
+    assert head.margin is margin
+    # as narrow as its buttons stay beside its name: a column less and they go under it
+    columns = next(wide for wide in range(2, 13) if (_head_wide(boarded, "module_m1", wide) or True)
+                   and board.head("module_m1").inline.indexOf(margin) >= 0)
+    head = board.head("module_m1")
+    rows, least = board.shown_cells[grid.head_of("module_m1")][3], window.block_of("module_m1").minimumSizeHint()
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+                        filtered=True, theirs=True)
+    _band_said(boarded, "module_m1", figures=theirs)
+    head = board.head("module_m1")
+    assert head.by.full() == "filtered by « Filters, Mixed »" and not head.by.isHidden()
+    assert head.inline.indexOf(margin) >= 0 and head.below.indexOf(margin) < 0  # its buttons stay on its line
+    assert board.shown_cells[grid.head_of("module_m1")][3] == rows  # and the page is as it was
+    assert board.shown_cells[grid.head_of("module_m1")][2] == columns
+    assert head.by.minimumSizeHint().width() == 0  # it asks for none: what its name leaves
+    assert window.block_of("module_m1").minimumSizeHint() == least  # nor does it hold its block wider
+    assert head.by.geometry().right() <= margin.geometry().left()
+    head.by.resize(10, head.by.height())
+    assert not head.by.drawn()  # less than its « … »: nothing drawn, rather than a frame around nothing
+    head.by.grab()
 
 
 def test_the_head_of_the_panel_that_holds_the_margin_shows_its_buttons_in_a_row_and_gives_them_back_in_columns(
@@ -708,6 +1024,98 @@ def test_a_head_too_narrow_for_the_buttons_beside_its_name_takes_them_on_a_line_
     tabs["m1"].set_margin(False)  # hidden: no line of its own
     _flush()
     assert margin.isHidden() and board._cells[name][3] == least
+
+
+def test_a_head_narrower_than_the_row_of_its_buttons_takes_them_on_more_lines_none_cut(boarded):
+    """Three columns of the narrowest page of twelve, a panel with every button (a point cloud has ten): under its
+    name, its buttons on as many lines as its width needs, each a row of the page; back on one line once the head is wide."""
+    window, board, tabs = boarded.window, boarded.board, boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin, name = board.head("module_m1"), tabs["m1"].actions, grid.head_of("module_m1")
+    margin.set_tools(margin.buttons)
+    _flush()
+    window.resize(1125, 700)
+    _flush()
+    _one_under_the_other(boarded)
+    _head_wide(boarded, "module_m1", 3)
+    one_line = margin.line_width()
+    assert board.shown_columns == grid.COLUMNS and board.shown_cells[name][2] == 3
+    assert head.below.indexOf(margin) >= 0 and head.width() - 14 < one_line  # its contents margins: 10 and 4
+    shown = [button for button in margin.buttons.values() if button.isVisible()]
+    assert len(shown) == 11 and margin.height() == 2 * 22 + 2 and margin.width() < one_line
+    assert all(margin.rect().contains(button.geometry()) for button in shown)
+    assert len({(button.x(), button.y()) for button in shown}) == 11 and {button.y() for button in shown} == {0, 24}
+    assert [button.x() for button in shown if button.y() == 0] == [24 * index for index in range(
+        (margin.width() + 2) // 24)]
+    assert shown[-1] is margin.buttons["more"]  # at the end, as on one line
+    assert head.rect().contains(margin.geometry())
+    assert board._cells[name][3] == board._measured()["module_m1"]
+    _assert_placed(boarded)
+    window.resize(1300, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 6)
+    assert margin.size() == QtCore.QSize(one_line, 22)
+    assert [button.x() for button in shown] == [24 * index for index in range(11)] and {
+        button.y() for button in shown} == {0}
+
+
+def test_buttons_changed_on_more_lines_are_laid_out_again_on_one(boarded, monkeypatch):
+    """Review: a layout disabled while the buttons were on more lines dropped the request of a change of them; enabled
+    again on one line, it laid nothing out until the next resize, More left under the line, out of the margin."""
+    window, tabs = boarded.window, boarded.tabs
+    monkeypatch.setattr(grid, "WIDE_FROM", 700)  # twelve columns in a narrow window: a head of three is narrow
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    margin = tabs["m1"].actions
+    every = [name for name in margin.buttons if name != "more"]
+    margin.set_tools(every)
+    window.resize(800, 700)
+    _flush()
+    _one_under_the_other(boarded)
+    _head_wide(boarded, "module_m1", 3)
+    assert margin.height() == 2 * 22 + 2
+    margin.set_tools(every[:-1])  # one less, still on two lines (a layer of the panel changed)
+    _flush()
+    assert margin.height() == 2 * 22 + 2
+    margin.set_tools(every[:3])  # on one line now
+
+    def one_line():
+        shown = [button for button in margin.buttons.values() if button.isVisible()]
+        return margin.height() == 22 and [(button.x(), button.y()) for button in shown] == [
+            (24 * index, 0) for index in range(len(shown))]
+    assert one_line()  # at once, not after the next resize
+    _flush()
+    assert one_line()
+    margin.set_tools(every[:-1])
+    _flush()
+    window.resize(1300, 700)
+    _flush()
+    _head_wide(boarded, "module_m1", 6)
+    assert one_line() and margin.buttons["more"].isVisible()
+
+
+def test_buttons_changed_after_a_measure_at_another_width_stay_within_the_margin(boarded):
+    """Second review: measured at another width (``need`` of a head not placed yet), the margin is on more lines; a
+    change of its buttons resizes it, its head places it again within that resize, and the change went on with the
+    lines of before: buttons out of the margin, for good."""
+    tabs = boarded.tabs
+    _duo(boarded)
+    tabs["m1"].set_margin(True)
+    _flush()
+    head, margin = boarded.board.head("module_m1"), tabs["m1"].actions
+    assert head.inline.indexOf(margin) >= 0 and margin.isVisible()
+    head._fit_margin(100)  # the width of a head never placed
+    margin.set_tools(_margin_module().FEATURES[:-1])  # one button less
+
+    def outside():
+        return [name for name, button in margin.buttons.items()
+                if button.isVisible() and not margin.rect().contains(button.geometry())]
+    assert outside() == []
+    _flush()
+    assert outside() == [] and margin.height() == 22 and head.inline.indexOf(margin) >= 0
 
 
 def _sheet():
@@ -1437,6 +1845,8 @@ def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_
     assert window.edit_button.isVisible() and window.edit_button.text() == "Done"
     assert all(button.isVisible() for button in window.edit_actions.values())
     assert not window.edit_actions["undo"].isEnabled() and not window.edit_actions["redo"].isEnabled()
+    assert [window.edit_actions[step].toolTip() for step in ("undo", "redo")] == ["Undo (Ctrl+Z)", "Redo (Ctrl+Y)"]
+    assert [window.edit_actions[step].accessibleName() for step in ("undo", "redo")] == ["Undo", "Redo"]
     board.refresh_banner()
     assert [note.text() for note in _notes(boarded)] == [
         "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"]
@@ -1445,6 +1855,82 @@ def test_the_page_is_edited_from_the_menu_of_its_banner_and_done_from_it_a_grip_
     assert not board.editing and not board._grips and window.edit_button.isHidden() and window.more_button.isVisible()
     assert all(button.isVisible() for button in window.action_buttons.values())
     assert not board.surface.findChildren(QtWidgets.QWidget, "widget_panels_window_grip")
+
+
+def test_how_the_page_is_edited_is_never_cut_a_line_of_its_own_then_two(boarded):
+    # 23/12/2026: at 1 600 px the banner read « …Alt+Shift+arrows size i… »
+    window, board = boarded.window, boarded.board
+    for button in window.action_buttons.values():
+        button.setText("")  # icons in QGIS
+    window.resize(1600, 700)
+    _edit(boarded)
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    words = note.fontMetrics().horizontalAdvance(note.text())
+    line = note.fontMetrics().height()
+    assert note.property("fm_note") == "help" and note.shown_text() == note.text()
+    assert note.width() >= words and note.height() < 2 * line  # whole, on one line: beside the buttons or under them
+    window.resize(1140, 700)  # the width it opens at: its buttons leave the line less than the words need
+    _flush()
+    assert window.notes_below and note.width() >= words and note.height() < 2 * line
+    assert window.notes.geometry().top() >= window.edit_button.geometry().bottom()  # under the line of the buttons
+    assert window.edit_button.isVisible() and window.edit_button.shown_text() == "Done"
+    high = window.bar.height()
+    window.resize(max(window.minimumSizeHint().width(), 640), 700)  # fewer than twelve columns: it says to widen it
+    _flush()
+    board.refresh_banner()
+    _flush()
+    (note,) = _notes(boarded)
+    assert note.property("fm_note") == "help" and note.text().startswith("Widen the window")
+    assert note.shown_text() == note.text() and note.height() >= note.heightForWidth(note.width())  # never cut
+    assert window.notes.geometry().bottom() <= window.bar.height()
+    window.edit_button.click()  # « Done »: the banner as before
+    _flush()
+    board.refresh_banner()
+    _flush()
+    assert not [note for note in _notes(boarded) if note.property("fm_note") == "help"]
+    assert window.bar.height() <= high
+
+
+def test_the_help_of_the_banner_takes_a_second_line_in_a_width_narrower_than_its_words():
+    """As in the banner: its notes in a widget that never holds the banner wider (its width ignored), on a line of the
+    banner (``PanelsWindow._make_bar``)."""
+    banner = importlib.import_module(PKG + ".ui.layout.panels_banner")
+    holder = QtWidgets.QWidget()
+    lines = QtWidgets.QVBoxLayout(holder)
+    lines.setContentsMargins(0, 0, 0, 0)
+    notes = QtWidgets.QWidget(holder)
+    notes.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+    row = QtWidgets.QHBoxLayout(notes)
+    row.setContentsMargins(0, 0, 0, 0)
+    lines.addWidget(notes)
+    text = "Drag a tile to move it, its edges to size it; Alt+arrows move it, Alt+Shift+arrows size it"
+    note = banner._Note(text, banner._Note.HELP, notes)
+    cut = banner._Note(text, "info", notes)
+    cut.hide()
+    row.addWidget(note)
+    row.addWidget(cut)
+    row.addStretch(1)
+    words, line = note.fontMetrics().horizontalAdvance(text), note.fontMetrics().height()
+    narrow = words // 2 + 20
+    try:
+        assert note.minimumSizeHint().width() >= words and note.sizeHint().width() >= words  # it asks for its line
+        assert cut.minimumSizeHint().width() == 0  # a note as the others gives way down to nothing
+        assert note.heightForWidth(words + 8) < 2 * line <= note.heightForWidth(words // 2)
+        assert holder.minimumSizeHint().width() < narrow  # the banner is never wider for it
+        holder.resize(narrow, holder.heightForWidth(narrow))
+        holder.show()
+        _flush()
+        assert note.width() <= narrow and note.height() > 1.5 * line and note.shown_text() == text  # two lines
+        assert holder.height() >= note.height()
+        note.grab()  # drawn on its lines without a fault
+        holder.resize(words + 40, holder.heightForWidth(words + 40))
+        _flush()
+        assert note.width() >= words and holder.heightForWidth(words + 40) < 2 * line
+    finally:
+        holder.hide()
+        holder.deleteLater()
 
 
 def test_out_of_edit_a_tile_dragged_moves_nothing(boarded):
@@ -1858,6 +2344,68 @@ def test_while_the_page_is_edited_the_buttons_of_a_head_are_greyed_as_its_tiles_
     window.edit_button.click()  # « Done »
     _flush()
     assert margin.isVisible() and margin.isEnabled()
+
+
+def test_an_operation_that_starts_while_the_page_is_edited_keeps_the_buttons_of_its_head_greyed_after_done(
+        paged, monkeypatch):
+    """Busy while the session froze them: Done leaves them greyed until the operation is over, as set_busy would."""
+    board, window, ctrl = paged.board, paged.window, paged.ctrl
+    monkeypatch.setattr(ctrl._margin, "holder", lambda module_id, *_args: module_id if module_id == "m1" else None)
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(
+        id=lambda: "L", isSpatial=lambda: False))
+    ctrl._margin.place()
+    _flush()
+    margin = ctrl.tab("m1").actions
+    assert board.head("module_m1").margin is margin and margin.isEnabled()
+    _edit(paged)
+    ctrl.tab("m1").set_busy(True)
+    window.edit_button.click()  # « Done »
+    _flush()
+    assert margin.isVisible() and not margin.isEnabled()
+    ctrl.tab("m1").set_busy(False)
+    assert margin.isEnabled()
+
+
+def test_the_margin_of_a_head_is_placed_again_as_soon_as_the_page_leaves_the_view_or_comes_back(paged, monkeypatch):
+    """Under the relations, the window hidden or minimized, its head is no room for the margin (``margin_room``): the
+    panels are told at once (PanelActions.place), as they are when the page shows again; not at their next change."""
+    board, window, ctrl = paged.board, paged.window, paged.ctrl
+    tab = ctrl.tab("m1")
+    # The margin stands in m1 while its head shows it (a duo would give it to its half in the dock then)
+    monkeypatch.setattr(ctrl._margin, "holder", lambda module_id, *_args: module_id if (
+        module_id == "m1" and tab.margin_room()) else None)
+    monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(
+        id=lambda: "L", isSpatial=lambda: False))
+    ctrl._margin.place()
+    _flush()
+    margin = tab.actions
+    assert board.head("module_m1").margin is margin and tab.holds_margin() and margin.isVisible()
+    window.show_tab("relations")
+    _flush()
+    assert not tab.holds_margin() and margin.isHidden()
+    window.show_tab("dashboard")
+    _flush()
+    assert tab.holds_margin() and margin.isVisible()
+    window.hide()
+    _flush()
+    assert not tab.holds_margin()
+    window.show()
+    _flush()
+    assert tab.holds_margin() and margin.isVisible()
+
+
+def test_margins_that_cannot_be_placed_are_said_in_the_log_unless_a_panel_is_on_its_way_out(paged, monkeypatch):
+    """Caught in silence, a fault of the placing would show nowhere but as a margin lost."""
+    said, window = [], paged.window
+    window_module = importlib.import_module(PKG + ".ui.layout.panels_window")
+    monkeypatch.setattr(window_module, "logger", types.SimpleNamespace(
+        debug=lambda *args, **kwargs: said.append("debug"), warning=lambda *args, **kwargs: said.append("warning")))
+    for error in (RuntimeError("wrapped C/C++ object has been deleted"), KeyError("m9")):
+        def seen(error=error):
+            raise error
+        monkeypatch.setattr(paged.ctrl, "view_changed", seen)
+        window._seen_now()
+    assert said == ["debug", "warning"]
 
 
 def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_and_the_widgets(paged, monkeypatch):
@@ -2532,7 +3080,7 @@ def test_the_menu_of_a_panel_on_the_relations_renames_it_and_offers_its_duo_and_
     assert sorted(relations.map.band_more) == ["m1", "m2"] and relations.panel_menu("m9") is None
     found = _menu_entries(relations.panel_menu("m1"))
     assert found["action_relations_panel_rename"].text() == "Rename…"
-    assert found["menu_relations_panel_mates"].text() == "Opens with"
+    assert found["menu_relations_panel_mates"].text() == "Duo with"
     assert found["action_relations_panel_add_widget"].text() == "Add widget"
     assert "action_relations_panel_split" not in found  # two widgets: no split is proposed
     # The panels it can open with, as the bar of its session offers them (``fill_mates``): alone now
@@ -3119,6 +3667,32 @@ def test_a_widget_of_the_dock_dropped_on_a_free_place_of_the_map_makes_a_panel_o
     assert made[0]["icon"] != model.DEFAULT_ICON and asked[-1]["subject_icon"]
     assert len(made[0]["rows"]) == 1 and _rows_of(state, "m3") == rows[1:]
     assert relations.map.focus() is not None and relations.map.focus().panel == made[0]["id"]
+
+
+def test_the_tooltip_of_a_widget_promises_a_free_place_only_where_it_makes_a_panel(paged, monkeypatch):
+    """23/12/2026 (point 13): the drop of a widget of a panel of the window on a free place is refused (``can_drop``),
+    so its tooltip no longer says it; that of a widget of a panel of the dock does, and follows the same predicate."""
+    monkeypatch.setattr(type(paged.editor), "_numeric", staticmethod(lambda row: None))
+    relations = _relations(paged, with_dock=True)
+    key = ("m3", _rows_of(paged.state, "m3")[0])
+    assert relations.drops_free(*key) and not relations.drops_free("m1", "m1.w1")
+    assert relations.can_drop(("widget", *key), ("new", "", 0))
+    assert not relations.can_drop(("widget", "m1", "m1.w1"), ("new", "", 0))
+    both = "Drag it to another panel, or to a free place of the map to make a panel of its own."
+    inside = relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert inside.endswith("\nDrag it to another panel.") and "free place" not in inside
+    outside = relations.map.node_buttons[key].toolTip()
+    assert outside.endswith("\n" + both)
+    # Drawn again as it was: the tooltips are kept; a panel that goes to the dock says it at the next drawing
+    relations.refresh()
+    _flush()
+    assert relations.map.node_buttons["m1", "m1.w1"].toolTip() == inside
+    assert relations.map.node_buttons[key].toolTip() == outside
+    monkeypatch.setattr(relations, "in_window", lambda panel, row: panel == "m3")
+    relations.refresh()
+    _flush()
+    assert "free place" in relations.map.node_buttons["m1", "m1.w1"].toolTip()
+    assert "free place" not in relations.map.node_buttons[key].toolTip()
 
 
 def test_a_field_dropped_on_a_panel_or_on_a_free_place_makes_the_widget_it_suits(drawn, monkeypatch):

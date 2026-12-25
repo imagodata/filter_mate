@@ -117,7 +117,7 @@ class IGeometry(ABC):
         """Export as Well-Known Binary."""
 
     @abstractmethod
-    def buffer(self, distance: float, segments: int = 5) -> 'IGeometry':
+    def buffer(self, distance: float, segments: int = 8) -> 'IGeometry':
         """Create buffer around geometry."""
 
     @abstractmethod

@@ -1,17 +1,19 @@
 ---
 name: open-data
-title: Bring data in, take layers out
-description: Load files, OSM, OGC, imagery, terrain, population
+title: Bring data in: files, services, imagery
+description: Load files, web services, imagery, population
 metadata:
-  version: 18
+  version: 19
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: search_datasets, search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, describe_layer, local_copy, agent_options, turn_on_agent_options
-  risk: change
   trust: builtin
 ---
 
 # Bringing data in
+
+For features taken by their tags (roads, shops, hospitals of a place), see the skill openstreetmap: their tags, geometry
+and limits. This skill does not suggest which dataset suits a question: see datasets.
 
 For an existing layer or local copy, use describe_layer to read its source record and coverage. That inspection
 works with the original service disabled. Check activation only when you need to retrieve new data.
@@ -62,29 +64,6 @@ named mcp_..., from the next turn on.
    https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{department}/{code}/cadastre-{code}-parcelles.json.gz
    ({code} is the code_insee of the commune layer of ign_wfs, {department} its start: 31 for 31555, 2A for 2A004, 971 for
    97101): a layer read in the file, no area. The cadastre of ign_wmts or ign_wms is a picture to look at.
-
-## OpenStreetMap
-
-add_osm_features brings in what OpenStreetMap maps in an area, by tags, from a server the user enabled, anywhere in the
-world, when the project holds no such layer. It first asks the server how many features the tags match (out count):
-nothing is downloaded above 50,000, ask a smaller area (a district) or fewer tags, or for a whole city or region the
-layer of ign_wfs, which stays on its service.
-
-- **Tags** are written as OpenStreetMap writes them, and a feature is kept when it carries one of them. Buildings:
-  building. Roads: highway (main ones: highway=motorway, trunk, primary, secondary). Hospitals: amenity=hospital.
-  Schools: amenity=school. Restaurants, cafes: amenity=restaurant, cafe. Shops: shop. Pharmacies: amenity=pharmacy.
-  Parks: leisure=park. Water: natural=water, rivers waterway=river. Forests: landuse=forest,
-  natural=wood. Railways: railway=rail, stations railway=station. Leave the value out for every value of a key.
-- **geometry.** points when the features are counted, measured from or made into a heatmap: a hospital is a
-  point here and an area there, and points makes one layer of them. polygons for buildings and land use, lines
-  for roads and rivers, as_mapped when the user wants them as they are.
-- **The area** is the extent_wkt of find_place with crs EPSG:4326, or the work area: a town or a district.
-- The layers are in longitude and latitude. A filter by distance takes metres whatever the layer; a Processing
-  algorithm measures in the units of the layer, degrees here.
-- A busy server: the tool waits and asks the other servers enabled by itself. If all stay busy, do not call it
-  again in this request: tell the user.
-- OpenStreetMap is mapped by volunteers, complete in some places, sparse in others: a count is what is mapped, not a
-  census. When add_osm_features is not offered, follow the source activation method above for an Overpass server.
 
 ## Satellite imagery
 

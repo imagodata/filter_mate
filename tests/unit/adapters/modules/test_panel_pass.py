@@ -1233,3 +1233,86 @@ def test_a_memory_layer_reads_the_expression_of_qgis_as_it_is(env, translated):
     zones = Source("Z", provider="memory")
     done = _run(env, _panel(env, _expression(env, "regexp_match(\"name\", 'a') = true")), Project(zones))
     assert zones.subset == "regexp_match(\"name\", 'a') = true" and translated["asked"] == []
+
+
+# --- a widget given to another panel (follow-up of #162) --------------------------------------------------------
+
+def _two(env, project, s_rows, t_rows):
+    """S (m1) and T (m2) on L, each filtered with its rows, S first."""
+    s_tab, _report = _again(env, dict(_panel(env), id="m1"), project, *s_rows)
+    t_tab, _report = _again(env, dict(_panel(env), id="m2"), project, *t_rows)
+    return s_tab, t_tab
+
+
+def _passes(env, project, order, s_tab, t_tab, s_rows, t_rows, **more):
+    """The passes a move asks, in ``order`` (« S » and « T »), each with the rows its panel holds after it; the panels
+    of the project as each pass leaves them (what the next one reads the others hold)."""
+    tabs, rows = dict(S=s_tab, T=t_tab), dict(S=s_rows, T=t_rows)
+    for name in order:
+        tabs[name], _report = _again(env, tabs[name], project, *rows[name], **more)
+        project.entries["FilterMate", "modules"] = env.model.dumps([tabs["S"], tabs["T"]])
+    return tabs["S"], tabs["T"]
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_a_widget_given_leaves_its_condition_once_and_the_unfilter_of_either_panel_takes_back_its_own(env, order):
+    """The one it left passes first (``ModulesController.ask_moved``), but not always (two moves crossed in one
+    session): either way the layer holds the condition once, and Unfilter of the panel it went to takes it back, even
+    when it started from the condition the panel it left still held there (a review of #162 read the base alone)."""
+    zones = Layer("L")
+    project = Project(zones)
+    s_tab, t_tab = _two(env, project, [_range(env, 3, 5)], [])
+    moved = zones.subset
+    assert moved
+    s_tab, t_tab = _passes(env, project, order, s_tab, t_tab, [], [_range(env, 3, 5)])
+    assert zones.subset == moved
+    assert not env.runner.unfilter(t_tab, project).error and zones.subset == ""
+
+
+@pytest.mark.parametrize("order", ["ST", "TS"])
+def test_two_widgets_crossed_in_one_session_end_with_each_condition_on_its_panel(env, order):
+    """S gives its range to T and T its list to S in one session: whichever passes first, the layer holds both
+    conditions once, and the Unfilter of either panel leaves the condition of the other."""
+    zones = Layer("L")
+    project = Project(zones)
+    pop, kind = _range(env, 3, 5), _values(env, ["a"])
+    s_tab, t_tab = _two(env, project, [pop], [kind])
+    s_tab, t_tab = _passes(env, project, order, s_tab, t_tab, [kind], [pop])
+    held = zones.subset
+    assert held.count('"pop"') == 2 and held.count('"t"') == 1  # a range is two conditions
+    assert not env.runner.unfilter(t_tab, project).error and zones.subset == '"t" IN (\'a\')'
+    assert not env.runner.unfilter(s_tab, project).error and zones.subset == ""
+
+
+@pytest.mark.parametrize("scenario", ["field", "spatial"])
+def test_a_widget_given_next_to_a_spatial_dash_ends_right_with_the_panel_it_left_first(env, scenario):
+    """S (m1) gives a widget to T (m2), which has or gets a spatial filter from P with « — » on L: S passes first, then
+    T (``ModulesController.ask_moved``), and the layers hold each condition, and Unfilter of T then S leaves none. T
+    first lost the spatial filter given, or the field given after its « — » (two reviews of #162, by these passes).
+
+    Left (follow-up of #162): S that keeps a condition of its own on a layer the « — » of T replaces loses it there,
+    until its next pass; T first or S again after T bring other faults (the second review of #162)."""
+    sources, zones, other = Layer("P"), Layer("L"), Layer("M")
+    project = Project(sources, zones, other)
+    engine = Engine(project)
+    engine.replace = engine.by_settings = True
+    near, pop = _spatial(env, "P", "L"), _range(env, 3, 5)
+    if scenario == "field":  # S gives its only range, written after the « — » of T on L
+        first, before, after = "T", ([pop], [near]), ([], [near, pop])
+    else:  # S gives its spatial filter to T, which has a range on M
+        on_m = _range(env, 1, 2, layer="M")
+        first, before, after = "S", ([near], [on_m]), ([], [on_m, near])
+    tabs = dict(S=dict(_panel(env), id="m1"), T=dict(_panel(env), id="m2"))
+    s_tab, t_tab = _passes(env, project, first + ("T" if first == "S" else "S"), tabs["S"], tabs["T"], *before,
+                           engine=engine)
+    s_tab, t_tab = _passes(env, project, "ST", s_tab, t_tab, *after, engine=engine)
+    held = zones.subset
+    assert '"near"' in held and ('"pop"' in held) == (scenario == "field")
+    assert sources.subset == '"code" IN (3)' and ('"pop"' in other.subset) == (scenario == "spatial")
+    tabs = dict(S=s_tab, T=t_tab)
+    for name in "TS":
+        released = env.runner.unfilter(tabs[name], project)
+        assert not released.error
+        tabs[name] = dict(tabs[name], applied=released.applied)  # as the controller saves it
+        project.entries["FilterMate", "modules"] = env.model.dumps([tabs["S"], tabs["T"]])
+    assert [layer.subset for layer in (sources, zones, other)] == ["", "", ""]

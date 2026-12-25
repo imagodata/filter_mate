@@ -99,6 +99,7 @@ def checkpoint_module(monkeypatch, packages):
     _module(monkeypatch, ".adapters.qgis.coverage_layers.snapshots",
             take_snapshot=lambda layer, kind: filter_state.LayerSnapshot(layer.id(), kind.value, subset=layer.subset))
     _module(monkeypatch, ".adapters.agent.turn_effects", EffectsRecorder=Effects, apply_effects=MagicMock(),
+            MODULE_TOOLS=("set_widget", "create_widget", "set_module"),
             # as adapters/agent/turn_effects.takes_away (the module itself needs QGIS)
             takes_away=lambda effect, undo: effect[0] in ("added", "removed") and (effect[0] == "removed") != undo)
     holder = types.SimpleNamespace(project=None)
@@ -332,6 +333,34 @@ def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     assert module.stat_value({"layer_id": "local", "aggregate": "count"}) == 7.0
 
 
+def test_a_count_widget_keeps_that_postgresql_only_estimates_it(monkeypatch, packages):
+    """A figure of a panel said « 300 000 » for the ``reltuples`` of a table, « ≈ 300 000 » everywhere else (left by
+    the review of #181): the mark was lost with ``float``. A ratio of an estimate is one too."""
+    spec = importlib.util.spec_from_file_location("fm_counts_of_stats", _ROOT / "adapters/qgis/feature_count.py")
+    counts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(counts)
+    _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: True)
+    _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer,
+            Estimate=counts.Estimate, EstimatedRatio=counts.EstimatedRatio)
+    _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False,
+            is_raster_layer=lambda layer: False)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", MagicMock())
+    module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")
+    layers = {"table": counts.Estimate(300_000), "read": 200, "none": counts.Estimate(0), "unknown": None,
+              "empty": 0}
+    monkeypatch.setattr(module, "widget_layer", lambda widget: layers[widget["layer_id"]])
+
+    def figure(layer, per=None):
+        value = module.stat_value({"layer_id": layer, "aggregate": "per" if per else "count", "per": {"layer_id": per}})
+        return value, getattr(value, "estimated", False)
+    assert figure("table") == (300_000, True) and figure("read") == (200, False) and figure("unknown") == (None, False)
+    assert figure("table", "read") == (1500.0, True) and figure("read", "table") == (200 / 300_000, True)
+    assert figure("read", "read") == (1.0, False) and type(module.stat_value(
+        {"layer_id": "read", "aggregate": "per", "per": {"layer_id": "read"}})) is float
+    assert figure("empty", "table") == (0.0, False), "nothing kept, whatever the other holds"
+    assert figure("table", "none") == figure("table", "unknown") == (None, False)
+
+
 def test_back_to_a_step_undoes_the_later_steps_and_their_settings_in_one_operation(monkeypatch, checkpoint_module):
     """What the later steps did beside the filters and the settings they changed go back together, in an operation
     whose effects run the other way: undone, it applies them again."""
@@ -547,3 +576,178 @@ def test_back_to_a_step_a_layer_refuses_never_removes_the_layers_of_the_later_st
     assert calls == [(True, True, True, None), (True, False, None, True), (False, False, None, True)]
     assert project.layers == {"edited": edited, "made": made}
     assert left == ["edited"] and len(service.history.undo_stack(checkpoint_module.HISTORY_KEY)) == depth
+
+
+# --- the passes of the panels a turn asked, at its end (decision of Simon of 24/12/2026) -----------------------------
+
+class Panels:
+    """``ModulesController`` stand-in: the passes the calls asked (``hold``) wait until ``release_turn``."""
+
+    def __init__(self, held=True):
+        self.held, self.released, self.pending, self.opened, self.started = held, 0, True, 0, None
+
+    def begin_turn(self):
+        self.opened += 1
+
+    def release_turn(self, start=True):
+        self.released += 1
+        self.started = start
+        held, self.held = self.held, False
+        return held
+
+    def passes_pending(self):
+        if isinstance(self.pending, Exception):
+            raise self.pending
+        return self.pending
+
+
+class Timer:
+    """QTimer stand-in: the test calls ``tick`` where Qt would time out."""
+    made = []
+
+    def __init__(self):
+        self.slots, self.running, self.interval = [], False, None
+        Timer.made.append(self)
+
+    def setInterval(self, interval):  # noqa: N802 - Qt name
+        self.interval = interval
+
+    @property
+    def timeout(self):
+        return types.SimpleNamespace(connect=self.slots.append)
+
+    def start(self):
+        self.running = True
+
+    def stop(self):
+        self.running = False
+
+    def deleteLater(self):  # noqa: N802 - Qt name
+        self.running = None
+
+    def tick(self):
+        for slot in self.slots:
+            slot()
+
+
+@pytest.fixture
+def settling(monkeypatch, checkpoint_module):
+    panels = Panels()
+    _module(monkeypatch, ".adapters.public_api.panel_options",
+            running_dock=lambda: types.SimpleNamespace(_fm_modules=panels))
+    Timer.made = []
+    monkeypatch.setattr(sys.modules["qgis.PyQt.QtCore"], "QTimer", Timer, raising=False)
+    checkpoint_module._test_holder.project = Project([Layer("roads")])
+    checkpoint = checkpoint_module.TurnCheckpoint()
+    checkpoint.begin(types.SimpleNamespace(name="remove_widget", arguments={}))
+    return checkpoint, panels
+
+
+def test_each_change_of_a_turn_holds_the_passes_it_asks(settling):
+    """Out of a turn (a bench that runs the tools alone) none is held: nothing would let it go."""
+    checkpoint, panels = settling
+    assert panels.opened == 1
+    checkpoint.begin(types.SimpleNamespace(name="set_widget", arguments={}))
+    assert panels.opened == 2
+
+
+def test_a_choice_that_waits_is_written_before_the_panels_are_photographed(monkeypatch, checkpoint_module, settling):
+    """Written after (by its timer, or by set_widget while it runs), the photo did not hold it, and the Undo of the turn
+    took the choice of the user back with the change of the agent (review of #171). Written before the step under way
+    ends too: in neither of two steps, « undo back to here » left the panel, taken for changed by the user."""
+    done = []
+
+    class Photo(Effects):
+        def before_call(self, call, step=0):
+            done.append("photo of the turn" if self._turn else "photo of the step")
+
+        def finish(self):
+            done.append("end of the step")
+            return ()
+
+    monkeypatch.setattr(checkpoint_module, "EffectsRecorder", Photo)
+    settling[1].settle_choices = lambda: done.append("written")
+    checkpoint = checkpoint_module.TurnCheckpoint()
+    for name in checkpoint_module.MODULE_TOOLS:
+        checkpoint.begin(types.SimpleNamespace(name=name, arguments={}))
+        assert done == ["written", *([] if name == checkpoint_module.MODULE_TOOLS[0] else ["end of the step"]),
+                        "photo of the turn", "photo of the step"], name
+        done.clear()
+    checkpoint.begin(types.SimpleNamespace(name="apply_filter", arguments={}))
+    checkpoint.begin()
+    assert "written" not in done  # these change no panel
+
+
+def test_a_choice_that_cannot_be_written_keeps_no_change_from_being_made(settling):
+    checkpoint, panels = settling
+
+    def gone():
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+    panels.settle_choices = gone
+    checkpoint.begin(types.SimpleNamespace(name="set_widget", arguments={}))
+    assert panels.opened == 2  # begun all the same
+
+
+def test_the_end_of_a_turn_starts_its_passes_and_waits_for_them(settling):
+    checkpoint, panels = settling
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert panels.released == 1 and done == []
+    timer, = Timer.made
+    assert timer.running and timer.interval == 100
+    timer.tick()
+    assert done == []  # a pass still runs: the turn is recorded once it is over
+    panels.pending = False
+    timer.tick()
+    assert done == [True] and not timer.running and checkpoint._settle_timer is None
+
+
+def test_a_turn_that_asked_no_pass_ends_at_once(settling):
+    checkpoint, panels = settling
+    panels.held = False
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert done == [True] and Timer.made == []
+
+
+def test_a_turn_not_open_starts_nothing(settling):
+    checkpoint, panels = settling
+    checkpoint.commit()  # the safety net of the commit starts what waited
+    assert panels.released == 1
+    panels.held = True
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    assert done == [True] and panels.released == 1 and Timer.made == []
+
+
+def test_passes_that_never_end_are_not_waited_for_beyond_the_limit(settling, checkpoint_module, monkeypatch):
+    checkpoint, panels = settling
+    now = [1000.0]
+    monkeypatch.setattr(checkpoint_module.time, "monotonic", lambda: now[0])
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    timer, = Timer.made
+    now[0] += checkpoint_module.SETTLE_LIMIT - 1
+    timer.tick()
+    assert done == []
+    now[0] += 2
+    timer.tick()
+    assert done == [True] and not timer.running
+
+
+def test_a_dock_deleted_while_the_passes_run_ends_the_wait(settling):
+    checkpoint, panels = settling
+    done = []
+    checkpoint.settle(lambda: done.append(True))
+    panels.pending = RuntimeError("wrapped C/C++ object has been deleted")
+    Timer.made[0].tick()
+    assert done == [True]
+
+
+@pytest.mark.parametrize("end", ["commit", "discard"])
+def test_what_a_call_asked_never_stays_held(settling, end):
+    """A recipe, a panel proposed or a change of another application commits without ``settle``: their passes start
+    then, after the record, as before. Those of a project that closes never start."""
+    checkpoint, panels = settling
+    getattr(checkpoint, end)()
+    assert panels.released == 1 and panels.held is False and panels.started is (end == "commit")

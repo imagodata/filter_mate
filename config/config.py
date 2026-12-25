@@ -185,6 +185,7 @@ def _set_option_value(options_dict, key, new_value):
 _METADATA_KEYS = frozenset({
     "description",
     "choices",
+    "available_translations",  # the names of the choices of LANGUAGE: as many as there are, or none is shown
     "min",
     "max",
     "applies_to",
@@ -591,10 +592,16 @@ def get_config_json_path():
     path = ENV_VARS.get("CONFIG_JSON_PATH")
     if path:
         return path
-    settings_path = QgsApplication.qgisSettingsDirPath().rstrip(os.sep).rstrip('/')
-    profile_json = os.path.join(os.path.normpath(os.path.join(settings_path, 'FilterMate')), 'config.json')
+    profile_json = get_profile_config_json_path()
     configured = _configured_config_directory(profile_json)
     return os.path.join(configured, 'config.json') if configured else profile_json
+
+
+def get_profile_config_json_path():
+    """config.json in the FilterMate folder of the QGIS profile: the active one, unless it names another folder
+    (get_config_json_path). Nothing is written."""
+    settings_path = QgsApplication.qgisSettingsDirPath().rstrip(os.sep).rstrip('/')
+    return os.path.join(os.path.normpath(os.path.join(settings_path, 'FilterMate')), 'config.json')
 
 
 def _configured_config_directory(config_json_path):

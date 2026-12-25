@@ -88,7 +88,8 @@ def _rows(layer, indexes: List[int]) -> Iterator[Tuple[Any, ...]]:
     from ..qgis.feature_count import features_to_read
     count = features_to_read(layer)
     if isinstance(count, int) and count > MAX_STAT_FEATURES:
-        raise ChartError(f"'{layer.name()}' shows {count} features: filter it below {MAX_STAT_FEATURES} first")
+        about = "≈ " if getattr(count, "estimated", False) is True else ""  # the reltuples of PostgreSQL
+        raise ChartError(f"'{layer.name()}' shows {about}{count} features: filter it below {MAX_STAT_FEATURES} first")
     wanted = sorted({index for index in indexes if index >= 0})
     request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes(wanted) \
         .setLimit(MAX_STAT_FEATURES + 1)

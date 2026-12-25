@@ -393,6 +393,17 @@ def test_export_state_restored(dock, project):
     assert panel_options.export_state(None) is None and panel_options.restore_export_state(None, undo) is False
 
 
+def test_the_box_of_an_option_the_agent_turns_off_says_so(dock, project):
+    """Export writes the lines that are ticked (24/12/2026): the box is what counts, with the option."""
+    before = {"EXPORTING": panel_options.export_state(dock)}
+    box = dock.widgets["EXPORTING"]["HAS_STYLES_TO_EXPORT"]["WIDGET"]
+    panel_options.set_export_options(dock, {"has_styles_to_export": True}, project=project)
+    box.setChecked.assert_called_with(True)
+    undo = _undo_of(before, {"EXPORTING": panel_options.export_state(dock)})
+    assert panel_options.restore_export_state(dock, undo) is True
+    box.setChecked.assert_called_with(False)
+
+
 def test_a_restored_state_is_the_one_kept(dock, project):
     before = panel_options.layer_state(dock, COMMUNES.id())
     panel_options.set_layer_options(dock, [{"layer": "communes", "filtering": {"geometric_predicates": ["Intersect"]}}],

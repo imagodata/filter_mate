@@ -86,7 +86,8 @@ logger = logging.getLogger("FilterMate.agent")
 MAX_SELECTION = MAX_SELECTION_IDS
 Place = Tuple[Tuple[str, ...], int]
 # The tools that change the custom panels of the project: they are kept before the first of them in a turn.
-MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget", "split_module")
+MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget", "set_widget",
+                "split_module")
 # The tools that change how a layer is drawn: its style is kept before their first call in a turn.
 STYLE_TOOLS = ("set_layer_style", "set_labels", "design_style", "apply_style_preset")
 NOTE_TOOLS = ("add_project_note", "remove_project_note")
@@ -287,6 +288,16 @@ _FAVORITE_FIELDS = ("name", "expression", "layer_id", "layer_name", "description
 def _same_favorite(favorite: Any, data: Dict[str, Any]) -> bool:
     """Whether a favorite is still what the turn made: nothing the user could have changed since."""
     return all(getattr(favorite, key, None) == data.get(key) for key in _FAVORITE_FIELDS)
+
+
+def _turn_favorite(service: Any, data: Dict[str, Any]) -> Any:
+    """The favorite the turn made, as the plugin holds it now. Its id is another one once the project was saved as
+    another (2026-12-24, FavoritesService.follow_saved_file): it is then the one of its name that says the same."""
+    found = service.get_favorite(data["id"])
+    if found is None:
+        named = service.get_favorite_by_name(data["name"])
+        found = named if named is not None and _same_favorite(named, data) else None
+    return found
 
 
 def _listed(value: Any) -> Sequence[Any]:
@@ -1397,13 +1408,13 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             elif kind == "favorite":
                 service = _favorites_service()
                 data = effect[2]
-                found = (service.get_favorite(data["id"]) if service is not None else None)
+                found = (_turn_favorite(service, data) if service is not None else None)
                 if service is None or (found is not None) != undo:  # no plugin, or already as wanted
                     pass
                 elif undo and not _same_favorite(found, data):  # renamed or re-written since: the user's
                     left.append(effect[4])
                 elif undo:
-                    (done if service.remove_favorite(data["id"]) else left).append(effect[4])
+                    (done if service.remove_favorite(found.id) else left).append(effect[4])
                 elif service.get_favorite_by_name(data["name"]) is not None:  # another one took its name meanwhile
                     left.append(effect[4])
                 else:

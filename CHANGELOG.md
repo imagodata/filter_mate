@@ -4,6 +4,261 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
+  loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
+  writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
+- A figure of a panel says « ≈ 300 000 » when it shows what PostgreSQL only estimates of a table opened with estimated
+  metadata, as the band, the layers to filter and EXPORTING do; a figure « per » made of such a count too, and the
+  history after Unfilter (« ≈ 300000 features kept »). They wrote it as an exact number.
+- A view of a PostgreSQL database opened with estimated metadata, and without a filter, says no number of features any
+  more: on the map of the relations, in the band of the panels, in a figure that counts it, in the layers to filter, in
+  EXPORTING, and in what the agent reads. PostgreSQL keeps no count for a view, and its planner guesses one that can be
+  a thousand times too small (125 for 168 099). A table and a materialized view keep their « ≈ », and what a filter
+  keeps is counted as before. FilterMate asks the server once per session whether a layer is a view.
+- A long layer name reads from its beginning in the list of the source layer, and ends with « … » when it has no room.
+  The list showed the end of the name (« une, contours relevés en 2024 puis corrigés »), in every layout of the dock.
+  The lists of the layers to filter and to export, with the sections listed by rows of chips or one above the other, cut
+  their names in the middle of a letter: they now say how many they do not show (« Trees of the to… +2 »), and their
+  tooltip gives the names in full, where it said « No layers selected » whatever was checked. The source layer also has
+  its tooltip when FilterMate was opened before the project held a layer.
+- Letters typed in the list of the source layer that chose none leave it with the keyboard: « li » stayed in the field
+  while the source was still the layer before.
+- With the sections listed by two rows of chips or one above the other (the setting « SECTION_HEADERS »), the rows of
+  FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
+  out of sight, and a scroll bar across took height from the section. Under the other versions it happened when the
+  section was too short for its rows. The dock is now as wide as they need, and it can be made narrow
+  again once the section that needed the width is left. The row of tabs, the default, keeps its width.
+- AGENT: a value chosen in a panel, or a distance set in its band, just before the agent changes the panels is kept. It was
+  lost at once when the agent renamed that widget or set « Filter directly », and the undo of the request took it back in
+  the other cases. With « Filter directly », that undo still takes back the filter the value made during the request: the
+  panel then says there are changes to apply.
+- Panels: a click on an object with a tool of the buttons beside the panels is heard to its end when the panel that
+  holds them is folded, or its window hidden, meanwhile. The object of a point cloud read over the network was dropped,
+  and the mark of the click stayed on the map beside the object SAM outlined. What the click came to is said in the
+  panel in view, and a tool in hand is kept when this happens while a filter runs.
+- A panel of the dock that lends a widget to the page of the panels window keeps its figures up to date while that
+  window is hidden.
+- Panels side by side in their window: once it is minimized, the buttons of two panels that work together show in the one
+  left in the dock, as they do when the window is closed. They stayed in the minimized window.
+- « Save as »: the copy goes on with what the project held, its lines of EXPORTING, the settings of its layers, its
+  favorites with their usage, the place of the handle between two panels, and what is set from then on is its own. FilterMate stayed with the first file until the
+  project was opened again: a distance set in the copy went to the first file, which asked about it at its next opening,
+  and the copy opened with no line ticked. The same goes for a project saved for the first time, written over another
+  one, or stored in a database (PostgreSQL, GeoPackage), which was a project never seen until it was saved twice. When
+  QGIS cannot write the file, nothing moves. A copy made before FilterMate was opened in the session still starts with
+  no line ticked.
+- The file Export offers has the name and the folder of the project as it was last saved. The name held the whole path
+  of the project (« export_/work/town »).
+- The band of the panels no longer says « 57 of 120 000 » with the number a large GeoPackage held before its file was
+  written again, once that file, seen without a filter, takes too long to count: it says « 57 ».
+- With « Filter directly », a panel split while its layout is edited, then the panel it made deleted before « Done »:
+  the condition that went with it leaves the layers. It stayed on them, with no panel to take it back.
+- EXPORTING reads as the other sections: three cards, « Layers to export », « Format » and « Destination », where a
+  column of icons and grey boxes stood. Each line has a check box, its name in words and its field beside or under it,
+  the projection and the styles under the format. While there is nothing to export, « Export » is grey and says why. A
+  project that arranged the rows of EXPORTING keeps them, and they come back while the section is edited. The buttons of
+  the history panel are those of the rest of the dock.
+- Export writes the lines of EXPORTING that are ticked, and nothing else. It read the fields before, and ticked by itself
+  the line of each one that held something: the projection and the styles always do. A GeoPackage has its styles when
+  « Styles » is ticked. The format is the exception: nothing is written without one, so the one shown is used, and its
+  line is ticked.
+- A project opened again has its lines of EXPORTING ticked as they were, with its layers, its folder and its projection:
+  they came back unticked, and the settings of the project before were kept under the next one. A project FilterMate never
+  saw starts with none, and shows nothing of the other's folder or projection.
+- CONFIGURATION starts with the settings one looks for: the language, the theme, the layout, and the sections shown,
+  in a group that folds, applied at once (AGENT comes or goes when QGIS restarts, and the group says so). Under it, the
+  first levels of the tree have names (« Buttons of EXPLORING », « Filters run by the servers ») where they showed their
+  key (`EXPLORING tools`); the key stays in the tooltip, and « Search a setting » finds one by its name, its key or its
+  value.
+- *How FilterMate works* is five numbered sentences, each with the button that opens what it speaks of: choose and
+  filter, the panels and their ready duos, the panels window, EXPORTING, the settings. It was one long message per
+  section, with nothing to click.
+- The language list offers the 34 languages FilterMate is translated in: twelve were missing (Arabic, Bulgarian,
+  Catalan, Czech, Greek, Hungarian, Japanese, Korean, Malay, Romanian, Thai, Ukrainian). A language chosen while the list
+  says « As QGIS » is kept, the one QGIS shows included: the choice was lost.
+- The agent joins the right skill to a request written in German, Spanish, Italian or Portuguese: only French and
+  English were read, and the model had to ask for it.
+- The skills of the agent are listed for people. After « / », each comes with its title in the language of the user,
+  under the name of its family (data, map and styles, panels, analysis, networks, FilterMate and QGIS), where the list
+  showed the English line the model reads, in the order of the alphabet. Letters typed after « / » find the start of a
+  name, then a word of a title, whatever its accents (« /réseau »). The Library, the thread and a collection say the same
+  titles. The names (`/modules`, `/open-data`) stay.
+- Two skills more, cut from two that had no room left (9,000 characters at most): `openstreetmap` (the features of a
+  place by their tags) from `open-data`, `panel-widgets` (rasters, point clouds, photos, the statistics of a field)
+  from `modules`. The skills that are easily confused say what they do not do and which one does: panels, modules,
+  panel-design; cartography, styles, designer.
+- A skill of the profile or of the project that is left out is said in the Library, first of the skills, with the
+  reason (too long, a name taken, a character that does not show...): it was a line of the log. One written for a
+  later version of FilterMate (`plugin_min`) is now left out too. The `risk` key, which nothing read, leaves the
+  standard; a skill that has it still loads.
+- The page of the panels window (« Grid ») leaves fewer holes. The figures of a group (« In figures ») are one low tile,
+  side by side, where each took a wide tile almost empty; each is still its own while the page is edited. Panels that
+  follow each other stand side by side while the widgets of all of them make one row. Beside the map, the widgets of a
+  panel stay under its name (« Ouvert » stood alone under the map); those that come lower take the whole width, the
+  map ending with those before. A narrow window reads the page panel by panel. A page set by the user stays as it is.
+  The number of a figure is drawn smaller in a narrow tile rather than cut (« 1 212 of 9… »).
+- A proposed count says it is one: « Lieux (nombre) » and « Visites (nombre) », where « Lieux » was at once the name of
+  the panel, of a list and of a figure.
+- The layouts of the panel are within a click. « Layout ▸ », in the list of the row of tabs, offers Classic, Hybrid and
+  Separate panels, each with a small drawing, the one there is checked: they were a row of the configuration tree or a
+  card of the setup, by name only. The card of the setup shows the same drawings.
+- Separate panels no longer stacks three panels in a column too short for them (EXPLORING was left its title on a
+  screen of 1 000 pixels): AGENT is then a tab of the panel of FILTERING, EXPORTING and CONFIGURATION, and has its own
+  panel where the height allows, or where QGIS keeps it on another side of the map. « Take every section out of
+  FilterMate » does the same.
+- The guided setup asks three cards, the sections, the data and the layout, then shows the changes; « More settings »,
+  on the third, asks the others (colours, language, buttons of EXPLORING, filtering, exporting). They were six in a row.
+- The tabs of panels made around one layer no longer show the same icon (three pins for « Lieux », « Note » and
+  « Visites », when only the open tab says its name). The first keeps the icon of its subject; the next ones, made by
+  « + », the agent, « Split into panels » or a widget dropped on Relations, take the one of their first widget (a
+  range, a chart, a list), if it is free, when a tab beside them already shows the subject. A pair is one tab, with
+  the icon of its panel above. The panels a project has keep theirs: « Icon ▸ » changes it.
+- Words and cuts of the dock. The sections keep their names in every language (« FILTERING », « EXPORTING »: the
+  stacked layout read « FILTRAGE » and « EXPORT » in French). The ends of a buffer are said in the language of the
+  user (« Rond », « Plat », « Carré ») in FILTERING and in the form of a spatial filter, kept by their key. A title
+  and what it says are joined by one sentence of the catalogue, with the colon each language writes (« Places :
+  Défiltrer », no longer « Places: Défiltrer »). The counts of the bands no longer take the gender of a word they do
+  not name, in French (« 36 lieux sur 48 », « 28 entités »). The first list of EXPLORING leaves its line empty while
+  nothing is chosen, « Type a name » in grey, where QGIS wrote « NULL ». A check box or a radio button of a card of
+  the agent, of the page « + » and of the guided setup goes to the next line where it was cut (« Conserver
+  l'historique des filtres dans le p »); the yellow band cuts what it keeps at a word (« 28 … », no longer
+  « 28 co…rnées »), and the name of an edit session gives way to a pencil rather than running under its buttons. The
+  line « 3 panels added · Undo » keeps a room of its own under the page and no longer covers the last widget.
+- The keys are written in the tooltips of what they do: Ctrl+Z and Ctrl+Y on Undo and Redo (the action bar, an edit
+  session, the page of the panels window), Ctrl+Shift+E on the pencils, Ctrl+PgDown and Ctrl+PgUp on the list of the
+  tabs, F5 on the badge of the layer, the way the system writes them. The box before the relation of the band says
+  that it turns the spatial filter on.
+- « Filter “layer” by » lists the fields one reads first, those named like a key (`fid`, `id`, `quartier_id`) last,
+  under a line. « Placement ▸ » writes in a greyed entry why it cannot be chosen, as « Role ▸ » does (« Alone: Bring
+  back to the dock », « Above FILTERING: untick the layers of its spatial filter »), and a role that waits for its
+  panel to come back to the dock says so the same way.
+- A buffer has 8 segments per quarter circle by default, as GEOS, PostGIS and QGIS (5 before: a round buffer kept
+  38 trees of 40 where 8 keep the 40): the spin box of a new layer, the settings of a new panel, and every engine
+  when the switch of the buffer type is off. A layer whose switch is on keeps the segments it saved. Two families
+  of PostgreSQL queries wrote `quad_segs=5` whatever the panel said (the table of a buffer by expression, the chain
+  of EXISTS): they read the segments of the task.
+- The passes the agent asks of the panels that apply by themselves (« Filter directly ») wait for the end of its
+  request: a widget it removes, moves or splits off, a widget it changes in its place, « Filter directly » it turns
+  on. Started between two of its steps, a pass could refuse the next one (« Wait for the filtering operation… »),
+  and one its last step asked could end after the request was recorded, its Undo then leaving the panel and its
+  layers as that pass wrote them. The request now ends once its passes are over (one minute at most, and a request
+  stopped does not wait), its Undo takes them back with what asked them, and a message sent meanwhile goes next. A
+  widget it changes in its place now asks the pass of its panel (it asked none, and the condition of the widget as
+  it was stayed on the layers until the next choice). A pass the user asks still starts at once.
+- A filtered GeoPackage never says the count QGIS gives it, which can leave the filter out (the whole table said as
+  what the filter keeps): when what it shows could not be read in time, the band of the panels and the map of the
+  relations say the count made for its file as it is (by that reading, or by the layers to filter), else no number;
+  being edited, its edits are added to that count (what is added shows until it is saved, in the filter or not, as
+  in QGIS), everywhere it is counted, and it is read again once saved. A GeoPackage table of 100 000 rows or more without
+  `gpkg_ogr_contents` that is being edited says the features of its file plus its edits, everywhere it is counted
+  (the panels, the layers to filter, what the agent reads): no longer `MAX(fid) - MIN(fid) + 1`; none in a transaction.
+  A filtered layer of one geometry type out of a mixed GeoPackage table keeps the count QGIS reads, its filter
+  included, in the layers to filter and in what the agent reads too (it had no number there).
+- The panels window, how it opens and what heads its panels. The first time it opens on its page (« Grid »), it
+  takes 70 % of the screen of QGIS and at least 1 140 px, the width at which the page has its twelve columns (it
+  opened as wide as one column, about 480 px); in « Columns » it still opens a column per panel, and a size kept is
+  kept. Columns, Grid and Map (the three together) and Done are drawn when their word lacks the room, their word
+  and what they do as a tooltip, where they read « … ». While the page is edited, how it is edited is never cut: a line of its own under
+  the buttons, two in a narrow window; « Done » is the one button in the plain accent, « Grid » keeps the look of a
+  state. At rest a panel is headed by its name alone, on one line: the band « No criterion — Nothing chosen:
+  everything is shown » comes with a choice, a relation to set or a count that waits. A panel other panels filter
+  names them in a chip beside its name (« filtered by « Filters » », the whole sentence as its tooltip), and what
+  they keep is said once, in the banner of the window (« 12 places kept out of 48 by « Filters » »), no longer in a
+  band under each of them. The « × » of the chip is the « Unfilter » that band had: it asks first, the filter being
+  of another panel. The chip takes what the name leaves, never the room of the buttons of the head.
+- Relations: a panel placed in the panels window is named « Places, dashboard » on the map (it read « Places,
+  bottom », the half of the dock it would open in). With panels on one side only, the layers stand at the other
+  edge of the map and no longer in the middle of a room left 40 % empty at 1 600 px, shifted by what the keys of
+  their links ask.
+- No question at the start of QGIS any more. « Geometry validation » stopped each session while the validation of
+  the digitizing (`qgis/digitizing/validate_geometries`) was on, and its « Yes » turned it off: a setting neither the
+  filters nor the exports read, named in the question by the label of an option of Processing. Nothing is asked and
+  no setting of QGIS is written: the first time the panel opens while Processing is set to « Skip (ignore) features
+  with invalid geometries », one message of the bar of QGIS says they are left out of what FilterMate exports, with
+  a button that opens the options of Processing; never again after that.
+- A GeoPackage table of 100 000 rows or more whose first count ran out of its budget (a cold disk) is counted once
+  more a minute later, in the panels and in the layers to filter of FILTERING: it stayed without a number, out of the
+  band and the map of the panels, for the whole session. A table a second try cannot count either gets one try only in
+  the next states of its file.
+- With « Filter directly », a widget changed in its place by its form or the settings of its tile asks the pass of
+  its panel, as a widget moved or removed does: at the end of the session, the panel takes back the condition the
+  widget wrote as it was and writes the new one. Before, the old condition stayed on the layers until the next choice.
+  A name changed asks nothing, nor a session discarded for a panel that held what it applied. The agent's
+  `set_widget` asks no pass yet: one would start between two calls of its turn.
+- The first launch, in a profile of QGIS that never had FilterMate: no dialog stands before the panel (« What's new »
+  is for an update and is kept as seen; the Discord invitation waits for the next session of QGIS), and no card « Set up
+  FilterMate? » stands in front of the welcome of AGENT, which has the link of the setup (the menus start it too; the
+  card was offered once for each version installed). An optional extension that waits for a dependency (QFieldCloud,
+  Favorites Sharing) says nothing in the message bar while QGIS starts: its row of CONFIGURATION says « Off: … is
+  missing », with what to install as its tooltip, and the setting `dismiss_missing_deps_warning` is gone. The line of
+  the agent draws its hint under QGIS 3 too (Qt 5 never drew it: the line stayed blank); without an account it looks
+  disabled and reads « Connect to FilterMate Cloud to start ». On a project without a layer the layer chooser reads
+  « Add a layer to the project to start », and the relation and the distance of FILTERING no longer stand alone under
+  its cards before the band of EXPLORING is there.
+- The agent says « ≈ » of what PostgreSQL only estimates: the answers of its tools carry
+  `"feature_count_estimated": true` beside a count that is the `reltuples` of a table opened with estimated metadata
+  (JSON writes the number alone), the summary of the project writes « ≈ 1200 features », the card of the chat
+  « 12 / ≈ 1,200 », and the refusals of a chart or a cartogram « shows ≈ N features ». No description of a tool, no
+  skill and no instruction changes.
+- « ≈ » in front of what PostgreSQL estimates in the layers to filter of FILTERING too (« ≈ 1 200 shown »,
+  « ≈ 1 200 → 12 », « ≈ 1 212 kept »), in the band and the list of the layers to export and in the message after
+  Unfilter or Reset: the
+  count of a table opened with estimated metadata, without a filter (`feature_count.Estimate`). Its outcome is no
+  longer dropped when the choice keeps more than that estimate (statistics older than the rows), and a table never
+  analysed says no number rather than 0. A GeoPackage table of 100 000 rows or more without `gpkg_ogr_contents` is
+  counted in the band of the panels and on the map of the relations, or says no number, as in the layers to filter:
+  no longer `MAX(fid) - MIN(fid) + 1` (but while it is edited); its row in `gpkg_ogr_contents`, when it has one, is
+  read once for the file as it is, not at each count.
+- The counts of a PostgreSQL layer opened with estimated metadata, in the band of the panels and on the map of the
+  relations: a filtered SQL query read too late says what it keeps on the map too, as in the band (its `count(*)` is
+  exact, not a guess of the planner); the `reltuples` noted of a table stays when a filter shows more than it
+  (statistics older than its rows) and after its edits, and « of ≈ N » is still said for the filters that show
+  fewer; a table PostgreSQL cannot estimate (`reltuples` -1 from PostgreSQL 14: never analysed, emptied by TRUNCATE,
+  or partitioned) is no longer asked again twice a second, but every 30 seconds, and says no number while edited.
+- With « Filter directly », a widget that chooses removed from its panel (in the dock or by the agent) and a split
+  made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
+  in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
+  its Undo keeps the pass a move or a split asked of it for the end of the session.
+- Build: `scripts/prepare_plugin_zip.sh --cloud` makes the zip of FilterMate Cloud, whose agent holds references in
+  place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
+  if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server
+  of `filtermate_api` and the eval cases of the skills stay out of it.
+- The plugin of FilterMate Cloud offers its service alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no
+  API key of the user, no MCP server of the plugin. Their code stays in the repository, out of its zip
+  (`OUT_OF_CLOUD` of `scripts/served_stubs.py`), and nothing it keeps imports them. What a fuller copy saved (another
+  provider and its key, the MCP server turned on) stays in the settings for it; the agent can no longer turn the MCP
+  server on there. The zip of every other build is unchanged.
+- The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
+  (`metadata.txt`), the README, « How FilterMate works », « What's new in FilterMate » (34 languages) and
+  `docs/AI_AND_DATA.md` no longer promise a personal API key, a local Ollama model, the MCP server of the plugin or
+  the REST API; `docs/AI_AND_DATA.md` also tells the dictation as it is now (system, Whisper, FilterMate Cloud) and what
+  the service keeps of a recording (nothing). The developer documents say which parts stay in the repository.
+- The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
+  go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
+  Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock
+  go to that half at once, whichever half explores, and come back to the head with the page. An operation that starts
+  while the page is edited keeps them greyed after « Done » until it ends.
+- Dictation takes the first way there is: the dictation of the system (Windows, macOS) at the first click, else
+  Whisper on this computer, else FilterMate Cloud, which has the recording transcribed and counts it in the units of
+  the account, with the session the agent signed in with and an explicit yes to send it. Transcription with a personal
+  OpenAI or Mistral key is gone: a setting that named one is read as no choice, and its key is deleted from the QGIS
+  authentication database. The local OpenAI-compatible server stays as an advanced choice. 8 new strings in the 34
+  catalogues.
+- The agent changes a widget of a custom panel in its place (set_widget), as its form does: a title alone renames it,
+  anything else remakes it from what create_widget takes. Its place, size, card and, on the same field, what it chose
+  stay; it was removed and made again before, at the end of its panel and with nothing chosen.
+- Layouts by name: Classic (every section in the dock, one bar of buttons under them, the default), Hybrid (the same
+  dock, each section with its own buttons in its margin, as EXPLORING) and Separate panels (every section that can
+  leave the dock in a panel of QGIS, each with its own buttons). The setup asks one question instead of five, and the
+  configuration tree has APP.DOCKWIDGET.LAYOUT_PRESET: choosing a layout there, or asking the agent for it, sets the
+  bar, the headers, the rows and the heights and moves the sections. FilterMate names the layout there is after every
+  change: a section taken out by hand, a bar at the top, the headers one above the other make it « custom », and
+  only then does the tree show those settings. Every value stays read; a configuration that falls on a layout takes
+  its name the first time.
+- Words: the menu of a panel that names its other half is « Duo with ▸ » (« Duo avec ▸ »; it was « Opens with ▸ »),
+  and so is the note on the rail. In French, settings are « réglages » everywhere (42 strings said « paramètres »),
+  a card of the agent is an « encart », a buffer a « tampon », a point cloud « nuage de points » at its first mention,
+  the dock of FilterMate the « dock », redo « Rétablir ». The words of the interface are in knowledge/UI_WORDS.md.
 - A PostgreSQL table opened with estimated metadata says « ≈ » before the number its database only estimates: on the
   Relations tab (« 57 of ≈ 300 ») and in the band over the panels (« 57 of ≈ 300 places kept »), what it has without a
   filter, and in the band what a filter shows when it could not be read in time. Nothing more is asked of the
@@ -13,9 +268,18 @@ All notable changes to FilterMate will be documented in this file.
   subscription nor trial, trial credit used up or trials paused, units of the period used up, model not in the plan,
   limit of the service for the month, account suspended); before, it read « check your session » or « a problem on its
   side, send it again ». The code of a refusal is recognized even when the service sends a sentence with it.
-- FilterMate Cloud: a skill loaded a second time in a conversation gets its instructions again rather than « already
-  loaded », so a conversation resumed after the service forgot its first load still has them. The calls FilterMate
-  writes itself (skills loaded ahead, a skill asked by name) take ids far less likely to meet one another.
+- The page « + » (« Add panels ») has a fifth form, « Dashboard », drawn as « Placement ▸ Dashboard ». The panels it makes
+  are the same as « Single panel »'s, one for each duo with its widgets; Add puts them on the page of the panels window
+  and shows the window on its Dashboard tab with the first one open, not in edit mode. « Undo » on the line that follows
+  takes the creation back whole, panels in the window included. The form is greyed, with its reason in its tip, when
+  « Placement ▸ Dashboard » of a panel would be refused (a project from a newer format, a filter running, no window to
+  open); a panel the window could not take stays in the dock and says so. The card of the agent does not offer it.
+- The right click menu of the tab of a custom panel has « Rename… », out of a session too, before « Delete this panel »:
+  the same small form as a double click on the tab, under the pointer, with no session opened for a title. Each of the
+  two panels of a duo has its own in its submenu. On the Relations tab of the panels window, the tooltip of a widget of
+  a panel of the window says only « Drag it to another panel. »: dropped on a free place of the map, it makes no panel
+  (its panel would be made in the dock, out of the session of the page); that of a widget of a panel of the dock still
+  offers the free place.
 - With « Filter directly », a widget that chooses moved to another panel (« Move to ▸ » on the Relations tab, dropped on
   a free place of the map, or given to the other half of a duo) no longer leaves its condition on the layers of the
   panel it left: that panel filters again without it, then the panel it went to filters with it. In a layout session,
@@ -28,6 +292,12 @@ All notable changes to FilterMate will be documented in this file.
   value of the history is bound now, and the six places that open a connection to load Spatialite shut the loading
   of extensions again at once: no filter, favourite or id run on them can load a library, as with the connection
   QGIS itself gives. A layer whose id holds a quote also gets its history emptied, which failed without a word.
+- Housekeeping, nothing a user sees: 24 modules that nothing imported are removed (8,900 lines), with their names in
+  the `__init__.py` of their packages: the filter chain, the base executor and the hexagonal configuration of the
+  backends, three ports, the QGIS filter optimizer and its port, the source feature resolver, the spatial, layer and
+  multi-step tasks, the signal debouncer and migration helper, the flag and state managers, the WKT cache, the
+  complexity estimator, the style filter fixer, the configuration editor widget, the PostgreSQL information dialog,
+  the history widget and two demonstration files of the JSON view. `infrastructure/state`, left empty, goes with them.
 - The drawer of the settings of a widget, beside the page edited, is as wide as the settings need, up to 520 px: those
   of a summary (two columns of statistics) and of a spatial filter (its long boxes) were cut at 360 px. The page keeps
   its columns beside it, its tiles narrower.

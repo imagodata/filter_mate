@@ -127,11 +127,12 @@ class PanelActions(QObject):
         self._keeping = ""  # the panel a zone is being made the choice of (``_keep_drawn``)
         self._quiet = False  # « Keep nearby » selects what it chose itself: no selection by hand (``near``)
         self._near_said: dict = {}  # panel -> what « Keep nearby » said there last (``near``)
+        self._map_said: dict = {}  # panel -> what a click on the map came to, said there last (``_tell``)
         self._cloud_copy: Any = None  # (what it copies, a copy of a cloud under its filter of before the panels)
         self._asked = 0  # the clicks and zones made: one made while a cloud is read takes the place of its object
         self._kind_choice: Optional[dict] = None  # the buttons hidden for each kind of layer, read once
         self._reading = False  # a click is heard: the loop of Qt may turn meanwhile (a remote cloud, a WFS)
-        self._later: Any = None  # (the point clicked meanwhile, with what tool), heard once that one is over
+        self._later: Any = None  # the point clicked meanwhile with the same tool, heard once that one is over
         self._touched: set = set()  # the panels the gesture going on changed (``_change``)
         self._viewport = self._canvas.viewport() if hasattr(self._canvas, "viewport") else None
         if self._viewport is not None:
@@ -156,6 +157,7 @@ class PanelActions(QObject):
         id: what is selected then, with the tool still in hand, is not its choice."""
         if module_id is None or (self._tool is not None and self._tool[0] == module_id):
             self.release()
+        self._map_said = {name: said for name, said in self._map_said.items() if module_id not in (None, name)}
         if module_id in (None, self._followed):
             self._follow_timer.stop()
             self._followed = ""
@@ -211,7 +213,10 @@ class PanelActions(QObject):
 
         The lower half folded, its rows shown elsewhere with no head to hold the margin, or with a column of buttons
         of its own (a spatial filter turned off), the margin stays in view: above, as before the roles (reviews of
-        21/12/2026). On the page of the panels window, the head of each panel has room for it (``margin_room``).
+        21/12/2026). On the page of the panels window, the head of each panel has room for it (``margin_room``) while
+        the page is in view. A half the panels window holds and does not show (the window hidden or minimized, the map
+        of its relations over it) gives the margin of the duo to the half in the dock, whichever half explores
+        (``ModuleTab.hidden_by_window``, PanelsWindow._seen).
 
         Args:
             mates: What ``DuoActions.mates(modules)`` said, for a caller that asks for every panel.
@@ -223,9 +228,12 @@ class PanelActions(QObject):
         if len(names) == 2 and all(name in held for name in names):
             wanted = roles.margin(held[names[0]], held[names[1]])
             upper, lower = panels.tab(names[0]), panels.tab(names[1])
-            if (wanted == names[1] and upper is not None and lower is not None and upper.margin_room()
-                    and not lower.margin_room()):
-                return names[0]
+            if upper is not None and lower is not None:
+                if wanted == names[1] and upper.margin_room() and not lower.margin_room():
+                    return names[0]
+                if (wanted == names[0] and upper.hidden_by_window() and not lower.hidden_by_window()
+                        and lower.margin_room() and lower.has_widgets()):
+                    return names[1]  # the window does not show it: in the half of the dock, with widgets to act for
             return wanted
         return module_id if held.get(module_id, {}).get("place") == "top" else None
 
@@ -309,6 +317,31 @@ class PanelActions(QObject):
         on the map is not for it."""
         tab = self._panels.tab(module_id)
         return tab is not None and tab.in_view()
+
+    def _holds(self, module_id: str, name: str) -> bool:
+        """Whether the tool in hand is the button ``name`` of the duo of ``module_id``: taken in one half, it goes to
+        the other one with the margin (``place``), be it while an object is awaited."""
+        return (self._tool is not None and self._tool[1] == name
+                and self._tool[0] in self._panels._duos.duo(module_id))
+
+    def _tell(self, module_id: str, text: str, error: bool = False) -> None:
+        """What a click, a zone or an object awaited comes to, said in the half of the duo of ``module_id`` in view,
+        that of the margin first: the one it was made from may have left the view since. What was said so before goes
+        from both halves (``_untell``)."""
+        self._untell(module_id)
+        here = min(self._tabs(module_id), default=None, key=lambda tab: (
+            not tab.in_view(), not tab.holds_margin(), tab.module_id() != module_id))
+        if here is not None:
+            here.set_status(text, error)
+            if text:
+                self._map_said[here.module_id()] = here.status()
+
+    def _untell(self, module_id: str) -> None:
+        """What ``_tell`` said last goes from the duo of ``module_id``; not what a panel says of itself since."""
+        for tab in self._tabs(module_id):
+            before = self._map_said.pop(tab.module_id(), None)
+            if before is not None and tab.status() == before:
+                tab.set_status("")
 
     # --- the layers of a duo ------------------------------------------------------------
 
@@ -571,8 +604,9 @@ class PanelActions(QObject):
         margin.say(MORE, _tr("Buttons of this panel"))
         if held:
             name = self._tool[1]
-            if name not in margin.tools() or not margin.buttons[name].isEnabled():
-                # Its layers changed under the tool: a button that is gone, or greyed, could not put it away
+            if name not in margin.tools() or not margin.buttons[name].isEnabled() and not margin.busy():
+                # Its layers changed under the tool: a button that is gone, or greyed, could not put it away (greyed
+                # with the others while an operation runs, it will)
                 self.release()
                 margin.buttons[name].setChecked(False)
 
@@ -670,7 +704,8 @@ class PanelActions(QObject):
     def _use(self, module_id: str, name: str, on: bool) -> None:
         if not on and self._tool is not None and self._tool[:2] != (module_id, name):
             return  # a button left pressed by a panel out of view: the tool in hand is another's
-        self._asked += 1  # a tool put away or taken again: the object of a cloud read meanwhile is not wanted
+        self._asked += 1  # a tool put away or taken again: the object of a cloud read meanwhile is not wanted…
+        self._later = None  # …nor the click that waited for it
         layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.zoned(module_id))
         if on and name in POINTED:
             self._tool = (module_id, name, OWN)
@@ -903,8 +938,8 @@ class PanelActions(QObject):
         most = MAX_CHOSEN if row["kind"] == SPATIAL else MAX_KEYS
         count = layer.selectedFeatureCount() if found is None else len(found[1])
         if count > most:
-            panels.tab(module_id).set_status(
-                _tr("{count} features selected: a choice holds {most} at most.").format(count=count, most=most), True)
+            self._tell(module_id, _tr("{count} features selected: a choice holds {most} at most.").format(
+                count=count, most=most), True)
             return None
         field = row["key"] if row["kind"] == SPATIAL else row["field"]
         keys = self._keys(layer, field) if found is None else self._keys(found[0], field, found[1])
@@ -996,7 +1031,7 @@ class PanelActions(QObject):
         panels, tool = self._panels, self._tool
         self._asked += 1  # whatever it does: the object of a cloud read meanwhile is no longer wanted
         if self._reading:  # clicked while one is heard, the loop of Qt turning (a remote cloud): once it is over
-            self._later = (point, tool[:2] if tool is not None else None)
+            self._later = point
             return
         self._later = None  # one left by a click that failed: this click is the one wanted
         module_id = tool[0] if tool is not None and tool[1] in POINTED else ""
@@ -1006,9 +1041,9 @@ class PanelActions(QObject):
             self.release()
             return
         if panels._feedback is not None:
-            panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+            self._tell(module_id, QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
             return
-        panels.tab(module_id).set_status("")
+        self._tell(module_id, "")
         # Until the click is heard to its end: a click made meanwhile waits for it, so do the passes of the panels
         self._reading = True
         try:
@@ -1021,13 +1056,12 @@ class PanelActions(QObject):
             said = ""
         finally:
             self._reading = False
-        if said and panels.tab(module_id) is not None:
-            panels.tab(module_id).set_status(said, True)
+        if said:
+            self._tell(module_id, said, True)
         self.refresh()
         later, self._later = self._later, None
-        current = self._tool[:2] if self._tool is not None else None
-        if later is not None and later[1] is not None and later[1] == current:  # clicked meanwhile with this tool
-            self._clicked(later[0])
+        if later is not None:  # with the tool still in hand (``release``, ``_use``)
+            self._clicked(later)
 
     def _drop(self, module_id: str, point: Any) -> str:
         """The pipette at ``point``: the first layer of the duo read there sets its widgets. What went wrong, "" else."""
@@ -1137,8 +1171,8 @@ class PanelActions(QObject):
             task.card = None if card is None else (card[0], card[1]["id"])
             self._outlining[module_id] = task
             self._running.append(task)
-            self._panels.tab(module_id).set_status(
-                QCoreApplication.translate("SegmentationController", "Preparing the segmentation of this area…"))
+            self._tell(module_id, QCoreApplication.translate("SegmentationController",
+                                                             "Preparing the segmentation of this area…"))
             return ""
         # The pixels the panels keep of a raster they filter; an orthophoto, they filter none of
         chosen = self._panels._driver.raster_choice(model.section_key(module_id), raster) if card is None else None
@@ -1170,10 +1204,11 @@ class PanelActions(QObject):
 
         def stale() -> bool:
             """A remote cloud is read with the loop of Qt turning: the panel, its project, the tool may have gone
-            since, or another click or zone taken its place."""
+            since, or another click or zone taken its place. Not a tool gone to the other half of the duo: one of
+            them is in view, though the margin may not be placed there yet (PanelsWindow._seen)."""
             return (asked != self._asked or panels._closed or panels._loading or panels._generation != generation
-                    or panels.tab(module_id) is None or self._edited(module_id) or not self._seen(module_id)
-                    or self._tool is None or self._tool[:2] != (module_id, OBJECT))
+                    or panels.tab(module_id) is None or self._edited(module_id)
+                    or not self._holds(module_id, OBJECT) or not any(map(self._seen, panels._duos.duo(module_id))))
         try:  # a click made meanwhile waits for this one to be heard (``_clicked``), so do the passes of the panels
             with CursorLease([panels.tab(module_id), canvas_viewport()]):
                 reader = self._cloud_reader(cloud)
@@ -1325,7 +1360,7 @@ class PanelActions(QObject):
         if drawn is None:
             return _tr("No object under the click in {layers}.").format(layers=raster.name())
         self._keep_drawn(module_id, drawn)  # it says itself what went wrong
-        if self._tool is not None and self._tool[:2] == (module_id, OBJECT):
+        if self._holds(module_id, OBJECT):
             self._unmark()  # its outline is drawn where the point was
         return ""
 
@@ -1353,7 +1388,7 @@ class PanelActions(QObject):
             soon = getattr(panels._driver, "figures_soon", None)
             if callable(soon):
                 soon()  # its picture, drawn in the background
-        if self._tool is not None and self._tool[:2] == (module_id, OBJECT):
+        if self._holds(module_id, OBJECT):
             self._unmark()
         return self._find_alike(module_id, raster, wkt, at)
 
@@ -1406,7 +1441,7 @@ class PanelActions(QObject):
             self._alike_rows(cards, raster.id(), lambda row: row if row.get("searched_from") == reference
                              else similar_objects.cleared(row))
             self.refresh()
-            self._panels.tab(module_id).set_status(_tr("Looking for similar objects in the map…"))
+            self._tell(module_id, _tr("Looking for similar objects in the map…"))
             return ""
         try:
             found = raster_alike.colour_search(raster, reference, at, visible)
@@ -1426,15 +1461,14 @@ class PanelActions(QObject):
         del self._alike[module_id]
         panels = self._panels
         try:
-            tab = panels.tab(module_id)
-            if panels._closed or tab is None:
+            if panels._closed or panels.tab(module_id) is None:
                 return
-            tab.set_status("")
+            self._untell(module_id)
             if panels._loading or self._edited(module_id) or panels._project.mapLayer(task.raster_id) is None:
                 return
             if not result:
                 if not task.isCanceled() and not getattr(task, "stopped", False):
-                    tab.set_status(QCoreApplication.translate(
+                    self._tell(module_id, QCoreApplication.translate(
                         "SegmentationController", "The segmentation of this area failed: {0}").format(
                         getattr(task, "failure", "") or "?"), True)
                 return
@@ -1594,10 +1628,9 @@ class PanelActions(QObject):
         del self._outlining[module_id]
         panels = self._panels
         try:
-            tab = panels.tab(module_id)
-            if panels._closed or tab is None:
+            if panels._closed or panels.tab(module_id) is None:
                 return
-            tab.set_status("")  # "Preparing the segmentation…" goes, whatever comes
+            self._untell(module_id)  # "Preparing the segmentation…" goes, whatever comes
             raster, card = panels._project.mapLayer(task.layer_id), getattr(task, "card", None)
             reading = [layer for owner, row, layer in self.pictures(module_id) if (owner, row["id"]) == card] \
                 if card is not None else self.zoned(module_id)
@@ -1606,18 +1639,18 @@ class PanelActions(QObject):
                 return  # removed while SAM looked at it, or no longer read by the duo, or by its card
             if not result:
                 if not task.isCanceled():
-                    tab.set_status(QCoreApplication.translate(
+                    self._tell(module_id, QCoreApplication.translate(
                         "SegmentationController", "The segmentation of this area failed: {0}").format(
                         task.failure or _tr("No object under the click in {layers}.").format(layers=raster.name())),
                         True)
                 return
             if panels._feedback is not None:
-                tab.set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+                self._tell(module_id, QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
                 return
             said = self._take_card(module_id, card, raster, task.geometry, [task.x, task.y]) if card is not None \
                 else self._take_object(module_id, raster, task.geometry)
             if said:
-                tab.set_status(said, True)
+                self._tell(module_id, said, True)
             self.refresh()
         except Exception:  # noqa: BLE001 - a slot of a task of QGIS: the zone stays as it was, and QGIS goes on
             logger.warning("The object outlined by SAM was not made the zone of a panel", exc_info=True)
@@ -1689,7 +1722,7 @@ class PanelActions(QObject):
             self.release()
             return
         if panels._feedback is not None:
-            panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+            self._tell(module_id, QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
             return
         # A zone drawn after a click: the object SAM looks for is not wanted
         self._stop(self._outlining, self._panels._duos.duo(module_id))
@@ -1707,7 +1740,7 @@ class PanelActions(QObject):
         before = self._begin_gesture() if before is None else before
         self._hand = True  # the features selected below are the choice of the duo, as those of a tool of QGIS
         self._hand_timer.start()
-        panels.tab(module_id).set_status("")
+        self._tell(module_id, "")
         crs, context, beside = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext(), []
         # The features it touches are chosen for this duo, whatever tool is held now (an object SAM outlined in the
         # background): its charts keep their picks, no other duo takes them
@@ -1727,10 +1760,9 @@ class PanelActions(QObject):
                 self._touch(layer, geometry, crs, context)
                 self.choose(module_id, layer)
             if beside:
-                panels.tab(module_id).set_status(
-                    _tr("The zone is beside {layers}.").format(layers=", ".join(beside)), True)
+                self._tell(module_id, _tr("The zone is beside {layers}.").format(layers=", ".join(beside)), True)
         except (model.ModuleError, ValueError) as exc:  # a layer refused it: those written before keep it
-            panels.tab(module_id).set_status(str(exc), True)
+            self._tell(module_id, str(exc), True)
         finally:
             self._keeping = ""
         self._one_step(module_id, before)

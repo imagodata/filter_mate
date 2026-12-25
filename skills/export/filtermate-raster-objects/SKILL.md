@@ -1,6 +1,6 @@
 ---
 name: filtermate-raster-objects
-description: "Objects on a raster, SAM and FLAIR through the MCP server of the FilterMate QGIS plugin: SAM objects, similar objects, buildings or pools of an orthophoto. Use when the user asks for it in QGIS with FilterMate."
+description: "Objects on a raster, SAM and FLAIR through the MCP server of the FilterMate QGIS plugin: SAM, similar objects, buildings or pools of a photo. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/raster-objects/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

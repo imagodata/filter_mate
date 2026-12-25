@@ -25,6 +25,7 @@ from typing import Any, Dict, Optional, Tuple
 from qgis.PyQt.QtCore import QEvent, QObject, QSettings, Qt, QTimer
 from qgis.PyQt.QtWidgets import QApplication
 
+from ...adapters.project_identity import project_file
 from ...core.modules.room import Need, upper_height
 
 ELASTIC = ("exploring", "agent", "configuration")  # the sections that use any height
@@ -43,11 +44,16 @@ WRITE = 400  # ms after the last move of the handle: the settings are written on
 Pair = Tuple[str, str]
 
 
+def _key(place: str) -> str:
+    """What the pairs of a project are kept under (``ProjectFile.place``); "" for one never saved: its pairs go with the
+    session."""
+    return hashlib.sha256(place.encode("utf-8")).hexdigest()[:16] if place else ""
+
+
 def _project_key() -> str:
-    """The project open, as its pairs are kept under; "" for one never saved: its pairs go with the session."""
+    """The key of the project open."""
     from qgis.core import QgsProject
-    path = QgsProject.instance().absoluteFilePath()
-    return hashlib.sha256(str(path).encode("utf-8")).hexdigest()[:16] if path else ""
+    return _key(project_file(QgsProject.instance()).place)
 
 
 def _read() -> Dict[str, Dict[str, float]]:
@@ -62,10 +68,15 @@ def _read() -> Dict[str, Dict[str, float]]:
             for project, pairs in stored.items() if isinstance(pairs, dict)}
 
 
+def _text(stored: Dict[str, Dict[str, float]]) -> str:
+    return json.dumps(dict(list(stored.items())[-MOST_PROJECTS:]))
+
+
 class StackRoom(QObject):
     def __init__(self, sections: Any) -> None:
         super().__init__(sections)
         self._sections, self._splitter = sections, sections._splitter
+        self._bound: Optional[str] = None  # the key of the project open, once read; follow_saved_file moves it
         self._unsaved: Dict[str, float] = {}  # the pairs of a project never saved
         self._stored: Optional[Dict[str, Dict[str, float]]] = None  # the settings, read once
         self._writer = QTimer(self)
@@ -104,18 +115,15 @@ class StackRoom(QObject):
         return self._pairs().get("|".join(pair))
 
     def _pairs(self) -> Dict[str, float]:
-        """The pairs of the project open; those made before it was first saved are its own from then on."""
-        project = _project_key()
-        if not project:
+        """The pairs of the project open. Saved in another file, or for the first time, it is the one of before until
+        ``follow_saved_file``: QGIS gives it the new name before the file is written, and when it cannot be."""
+        if self._bound is None:
+            self._bound = _project_key()
+        if not self._bound:
             return self._unsaved
         if self._stored is None:
             self._stored = _read()
-        pairs = self._stored.setdefault(project, {})
-        if self._unsaved:
-            pairs.update(self._unsaved)
-            self._unsaved = {}
-            self._touch(project)
-        return pairs
+        return self._stored.setdefault(self._bound, {})
 
     def _keep(self, pair: Pair, share: Optional[float]) -> None:
         pairs, name = self._pairs(), "|".join(pair)
@@ -123,7 +131,7 @@ class StackRoom(QObject):
             pairs.pop(name, None)
         else:
             pairs[name] = round(share, 4)
-        self._touch(_project_key())
+        self._touch(self._bound)
 
     def _touch(self, project: str) -> None:
         if project:
@@ -139,20 +147,37 @@ class StackRoom(QObject):
             if pairs:
                 stored[project] = pairs  # last: the project used last
         if touched:
-            QSettings().setValue(KEPT_KEY, json.dumps(dict(list(stored.items())[-MOST_PROJECTS:])))
+            QSettings().setValue(KEPT_KEY, _text(stored))
 
     def project_changed(self) -> None:
         """Another project: its panels may have the ids of those of the last one, never their places."""
         self._write()
-        self._unsaved, self._stored, self._placed = {}, None, None
+        self._bound, self._unsaved, self._stored, self._placed = None, {}, None, None
         self._release()
+
+    def follow_saved_file(self, first: Any, saved: Any) -> None:
+        """The project was saved in another file (FilterMateApp._follow_in_database): the handle stays where it is, and the
+        copy has the places of the project from now on, on its own. Those of a project written over go. 2026-12-25: they
+        stayed with the first file, and the copy opened as the panels place it.
+
+        Args:
+            first: Where the project was saved (``ProjectFile``); its name is empty for one never saved.
+            saved: Where it is saved now.
+        """
+        self._write()
+        source, target, stored = _key(first.place), _key(saved.place), _read()
+        pairs = stored.get(source) if source else self._unsaved
+        if stored.pop(target, None) or pairs:
+            QSettings().setValue(KEPT_KEY, _text({**stored, target: pairs} if pairs else stored))
+        if self._bound == source:  # else another project was read since
+            self._bound, self._stored, self._unsaved = target, None, {}
 
     def forget(self, keys: Any) -> None:
         """The panels ``keys`` were deleted: one made later may take their id, not their place."""
         gone, pairs = set(keys), self._pairs()
         for name in [name for name in pairs if gone & set(name.split("|"))]:
             del pairs[name]
-            self._touch(_project_key())
+            self._touch(self._bound)
 
     def _fits_natives(self) -> bool:
         return self._sections._has_tabs() if self._natives_fit is None else self._natives_fit

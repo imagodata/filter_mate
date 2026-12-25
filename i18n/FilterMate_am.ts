@@ -5110,6 +5110,11 @@ Turn the MCP server on?</source>
         <translation>ወኪሉን ይጠይቁ…</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2639"/>
+        <source>Connect to FilterMate Cloud to start</source>
+        <translation>ለመጀመር ከ FilterMate Cloud ጋር ይገናኙ</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
         <source>Describe what to plan…</source>
         <translation>ምን እንደሚታቀድ ይግለጹ…</translation>
@@ -7799,6 +7804,11 @@ Turn the MCP server on?</source>
         <translation>የመገለጫ ክህሎት</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="413"/>
+        <source>{} (left out)</source>
+        <translation>{} (የተተወ)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>የፕሮጀክት ሞዴል</translation>
@@ -8502,6 +8512,299 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>ይህን ፕሮጀክት አንብብ እና የሚስማሙትን ዳሽቦርዶች አቅርብ</translation>
+    </message>
+</context>
+<context>
+    <name>AgentSkills</name>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="39"/>
+        <source>Analyse with Processing, fields and joins</source>
+        <translation>ትንተና፦ ማቀናበር፣ መስኮች እና ማያያዣዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="40"/>
+        <source>Infrastructure assets and maintenance</source>
+        <translation>የመሠረተ ልማት ንብረቶች እና ጥገና</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="41"/>
+        <source>Find a basemap for this place</source>
+        <translation>ለዚህ ቦታ መነሻ ካርታ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="42"/>
+        <source>Find and compare bathymetry</source>
+        <translation>የውሃ ጥልቀት መረጃ ፈልግና አወዳድር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="43"/>
+        <source>Explore and refine a solution together</source>
+        <translation>መፍትሔን አብሮ መፈተሽና ማሻሻል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="44"/>
+        <source>Cartograms and maps out of the ordinary</source>
+        <translation>ካርቶግራሞች እና ያልተለመዱ ካርታዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="45"/>
+        <source>Color, label and order the layers</source>
+        <translation>ንብርብሮችን ማቅለም፣ መሰየምና ማደራጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="46"/>
+        <source>Draw charts and infographics</source>
+        <translation>ገበታዎችንና ኢንፎግራፊክ መሳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="47"/>
+        <source>Configure FilterMate</source>
+        <translation>FilterMate ማዋቀር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
+        <source>Find datasets and suitable sources</source>
+        <translation>የውሂብ ስብስቦችንና ተስማሚ ምንጮችን ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="49"/>
+        <source>Deliver data as files</source>
+        <translation>ውሂብን እንደ ፋይል ማስረከብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="50"/>
+        <source>Coordinate styles, themes and print layouts</source>
+        <translation>ቅጦችን፣ ገጽታዎችንና የህትመት አቀማመጦችን ማስተባበር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Edit the data of a layer</source>
+        <translation>የንብርብር ውሂብ ማርትዕ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="52"/>
+        <source>Electricity distribution networks</source>
+        <translation>የኤሌክትሪክ ማከፋፈያ መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
+        <source>Find GIS, dataviz and related skills</source>
+        <translation>የGIS፣ የዳታቪዝና ተዛማጅ ክህሎቶችን ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="54"/>
+        <source>Forms and relations for data entry</source>
+        <translation>ለውሂብ ማስገቢያ ቅጾችና ግንኙነቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="55"/>
+        <source>Prepare satellite imagery and NDVI</source>
+        <translation>የሳተላይት ምስልና NDVI ማዘጋጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
+        <source>Print layouts and atlases</source>
+        <translation>የህትመት አቀማመጦችና አትላሶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Create custom panels and their widgets</source>
+        <translation>ብጁ ፓነሎችንና ዊጀቶቻቸውን መፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
+        <source>Prepare travel-time service areas</source>
+        <translation>በጉዞ ጊዜ የሚደረስባቸውን አካባቢዎች ማዘጋጀት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="59"/>
+        <source>Bring data in: files, services, imagery</source>
+        <translation>ውሂብ ማስገባት፦ ፋይሎች፣ አገልግሎቶች፣ ምስሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="60"/>
+        <source>Bring in what OpenStreetMap maps</source>
+        <translation>OpenStreetMap የሚያካትተውን ማስገባት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Arrange or split your custom panels</source>
+        <translation>ብጁ ፓነሎችዎን ማደራጀት ወይም መክፈል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Widgets for images, point clouds and statistics</source>
+        <translation>ለምስሎች፣ ለነጥብ ደመናዎችና ለስታቲስቲክስ ዊጀቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="63"/>
+        <source>Set up EXPLORING, FILTERING and EXPORTING</source>
+        <translation>EXPLORING፣ FILTERING እና EXPORTING ማስተካከል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="64"/>
+        <source>Diagnose QGIS Processing and discover extensions</source>
+        <translation>የQGIS ማቀናበርን መመርመርና ቅጥያዎችን ማግኘት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Processing models and designer</source>
+        <translation>የማቀናበር ሞዴሎችና ንድፍ አውጪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="66"/>
+        <source>Choose the projection of the map</source>
+        <translation>የካርታውን ፕሮጀክሽን መምረጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="67"/>
+        <source>Write PyQGIS for the expert mode</source>
+        <translation>ለባለሙያ ሁነታ PyQGIS መጻፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="68"/>
+        <source>Use the QGIS window</source>
+        <translation>የQGIS መስኮትን መጠቀም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
+        <source>Objects on a raster, SAM and FLAIR</source>
+        <translation>በራስተር ላይ ያሉ ነገሮች፣ SAM እና FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Compose a finished style: palette, look, icons</source>
+        <translation>የተሟላ ቅጥ ማዘጋጀት፦ ቀለማት፣ መልክ፣ አዶዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="71"/>
+        <source>Telecom and fibre networks</source>
+        <translation>የቴሌኮምና የፋይበር መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
+        <source>Draw the relief</source>
+        <translation>የመሬት አቀማመጥን መሳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
+        <source>Drinking water networks</source>
+        <translation>የመጠጥ ውሃ መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="74"/>
+        <source>Chain the steps of a request</source>
+        <translation>የጥያቄን ደረጃዎች ማያያዝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="89"/>
+        <source>Data</source>
+        <translation>ውሂብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="90"/>
+        <source>Map and styles</source>
+        <translation>ካርታና ቅጦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="91"/>
+        <source>Panels</source>
+        <translation>ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="92"/>
+        <source>Analysis</source>
+        <translation>ትንተና</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
+        <source>Networks</source>
+        <translation>መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
+        <source>FilterMate and QGIS</source>
+        <translation>FilterMate እና QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
+        <source>Your skills</source>
+        <translation>የእርስዎ ክህሎቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
+        <source>Connectors</source>
+        <translation>ማገናኛዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="110"/>
+        <source>Its instructions hold {size} characters: {limit} at most. Cut it in two.</source>
+        <translation>መመሪያዎቹ {size} ቁምፊዎች ናቸው፦ ቢበዛ {limit}። ለሁለት ይክፈሉት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="111"/>
+        <source>Its file {file} is over {limit} KB.</source>
+        <translation>ፋይሉ {file} ከ{limit} KB ይበልጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="112"/>
+        <source>It is written for FilterMate {version} or later.</source>
+        <translation>ለFilterMate {version} ወይም ከዚያ በኋላ የተጻፈ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="113"/>
+        <source>Its SKILL.md is named “{given}”: the folder and the name must be the same.</source>
+        <translation>የSKILL.md ስሙ “{given}” ነው፦ አቃፊውና ስሙ አንድ መሆን አለባቸው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="114"/>
+        <source>A skill of FilterMate has that name: rename its folder and its name.</source>
+        <translation>የFilterMate ክህሎት ይህ ስም አለው፦ አቃፊውንና ስሙን ይቀይሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="115"/>
+        <source>A skill of your QGIS profile has that name: the one of the project is left out.</source>
+        <translation>በQGIS መገለጫዎ ያለ ክህሎት ይህ ስም አለው፦ የፕሮጀክቱ ተትቷል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="116"/>
+        <source>Names that start with “connector-” are kept for the connectors.</source>
+        <translation>በ“connector-” የሚጀምሩ ስሞች ለማገናኛዎች የተያዙ ናቸው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="117"/>
+        <source>It is a link: a skill is a folder of its own, with its own SKILL.md.</source>
+        <translation>ይህ አገናኝ ነው፦ ክህሎት የራሱ SKILL.md ያለው የራሱ አቃፊ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="118"/>
+        <source>It holds a character that does not show on screen ({where}).</source>
+        <translation>በማያ ገጹ ላይ የማይታይ ቁምፊ ይዟል ({where})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="119"/>
+        <source>There are too many of them: {limit} at most are read.</source>
+        <translation>በጣም ብዙ ናቸው፦ ቢበዛ {limit} ይነበባሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="120"/>
+        <source>It cannot be read ({error}).</source>
+        <translation>ሊነበብ አይችልም ({error})።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="121"/>
+        <source>This folder holds more than {limit} entries: none is read.</source>
+        <translation>ይህ አቃፊ ከ{limit} በላይ ንጥሎች ይዟል፦ አንዱም አይነበብም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="124"/>
+        <source>Its file {file} does not follow the standard: {why}</source>
+        <translation>ፋይሉ {file} መስፈርቱን አይከተልም፦ {why}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="123"/>
+        <source>Its header does not follow the standard: {}</source>
+        <translation>ራስጌው መስፈርቱን አይከተልም፦ {}</translation>
     </message>
 </context>
 <context>
@@ -9694,6 +9997,99 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
         <source>Error cancelling changes: {0}</source>
         <translation>ለውጦችን ለመሰረዝ ስህተት: {0}</translation>
+    </message>
+</context>
+<context>
+    <name>ConfigLabels</name>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="24"/>
+        <source>Extensions</source>
+        <translation>ቅጥያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="25"/>
+        <source>Open with the project</source>
+        <translation>ከፕሮጀክቱ ጋር ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="26"/>
+        <source>Name on the favorites</source>
+        <translation>በተወዳጆች ላይ ያለ ስም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="13"/>
+        <source>Interface</source>
+        <translation>በይነገጽ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="28"/>
+        <source>Features and performance</source>
+        <translation>ባህሪያት እና አፈጻጸም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="29"/>
+        <source>Messages shown</source>
+        <translation>የሚታዩ መልዕክቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="32"/>
+        <source>Side of the window</source>
+        <translation>የመስኮቱ ጎን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="34"/>
+        <source>Buttons of EXPLORING</source>
+        <translation>የEXPLORING አዝራሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="35"/>
+        <source>Buttons of the margins</source>
+        <translation>የህዳጎች አዝራሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="36"/>
+        <source>Appearance</source>
+        <translation>ገጽታና መልክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="37"/>
+        <source>Copies of remote layers</source>
+        <translation>የርቀት ንብርብሮች ቅጂዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="38"/>
+        <source>Local copies of web services</source>
+        <translation>የድር አገልግሎቶች አካባቢያዊ ቅጂዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="39"/>
+        <source>Sources of the agent</source>
+        <translation>የወኪሉ ምንጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="40"/>
+        <source>Filters run by the servers</source>
+        <translation>በአገልጋዮቹ የሚሠሩ ማጣሪያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="23"/>
+        <source>Settings</source>
+        <translation>ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="30"/>
+        <source>Language</source>
+        <translation>ቋንቋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="31"/>
+        <source>Size of the panel</source>
+        <translation>የፓነሉ መጠን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/labels.py" line="33"/>
+        <source>Layout</source>
+        <translation>አቀማመጥ</translation>
     </message>
 </context>
 <context>
@@ -11060,6 +11456,11 @@ Turn the MCP server on?</source>
         <translation>የቋት ጫፎች</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="408"/>
+        <source>Checked: this spatial filter is on. Unchecked: it is off.</source>
+        <translation>ምልክት የተደረገበት፦ ይህ የቦታ ማጣሪያ በርቷል። ምልክት ያልተደረገበት፦ ጠፍቷል።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_filtering.py" line="309"/>
         <source>Distance by an expression</source>
         <translation>ርቀት በአገላለጽ</translation>
@@ -11175,11 +11576,6 @@ Turn the MCP server on?</source>
         <translation>የሚጣሩትን ገጽታዎች በመቁጠር ላይ…</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/target_counts.py" line="309"/>
-        <source>{count} chosen</source>
-        <translation>{count} ተመርጠዋል</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/target_counts.py" line="384"/>
         <source>{count} matching</source>
         <translation>{count} የሚዛመዱ</translation>
@@ -11191,8 +11587,8 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
-        <source>Opens with “{title}”</source>
-        <translation>ከ«{title}» ጋር ይከፈታል</translation>
+        <source>Duo with “{title}”</source>
+        <translation>ዱኦ ከ«{title}» ጋር</translation>
     </message>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
@@ -11535,6 +11931,11 @@ Turn the MCP server on?</source>
         <translation>ፓነሎቹን ለማገናኘት ወይም ለመለየት የአቀማመጥ አርትዖቱን ይጨርሱ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="139"/>
+        <source>Finish editing the widgets to change the layout of the panel.</source>
+        <translation>የፓነሉን አቀማመጥ ለመቀየር የመግብሮቹን አርትዖት ይጨርሱ።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/duo_view.py" line="802"/>
         <source>Finish editing the layout to move the tabs.</source>
         <translation>ትሮቹን ለማንቀሳቀስ የአቀማመጥ አርትዖቱን ይጨርሱ።</translation>
@@ -11543,6 +11944,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/criteria_band.py" line="78"/>
         <source>{said}, also by « {panel} »</source>
         <translation>{said}፣ እንዲሁም በ«{panel}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="80"/>
+        <source>filtered by « {panel} »</source>
+        <translation>በ« {panel} » ተጣርቷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="25"/>
+        <source>Destination</source>
+        <translation>መድረሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="36"/>
+        <source>Layers to export</source>
+        <translation>የሚላኩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_exporting.py" line="23"/>
+        <source>Format</source>
+        <translation>ቅርጸት</translation>
     </message>
 </context>
 <context>
@@ -11733,6 +12154,11 @@ Turn the MCP server on?</source>
         <location filename="../extensions/registry.py" line="403"/>
         <source>The {0} extension is off because {1} is missing: {2}, then restart QGIS.</source>
         <translation>የ {0} ቅጥያ ጠፍቷል ምክንያቱም {1} የለም፦ {2}፣ ከዚያ QGIS ን እንደገና ያስጀምሩ።</translation>
+    </message>
+    <message>
+        <location filename="../extensions/registry.py" line="410"/>
+        <source>Off: {0} is missing</source>
+        <translation>ጠፍቷል፦ {0} የለም</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +13314,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMate እንዴት እንደሚሰራ</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="317"/>
+        <source>A few steps, each with a button that opens what it speaks of: no AI model needed</source>
+        <translation>ጥቂት ደረጃዎች፣ እያንዳንዳቸው ስለሚናገሩት ነገር የሚከፍት አዝራር ያላቸው፦ የAI ሞዴል አያስፈልግም</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="310"/>
         <source>What each section does, the sections as panels of QGIS, where the buttons are</source>
         <translation>እያንዳንዱ ክፍል የሚሰራው፣ ክፍሎቹ እንደ QGIS ፓነሎች፣ የአዝራሮቹ ቦታ</translation>
@@ -13155,6 +13586,11 @@ Please restart QGIS to apply the changes.</translation>
         <translation>  በDiscord ይቀላቀሉን</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2111"/>
+        <source>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A rail lists the sections of FilterMate, a section can be a panel of QGIS, and the setup needs no AI model.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;Set up FilterMate&lt;/b&gt; asks a few choices: the sections you use, your data, the look, where the sections and their buttons go. It shows every setting before and after, and sends nothing anywhere.&lt;/li&gt;&lt;li&gt;&lt;b&gt;A rail of sections&lt;/b&gt; in each stack of the panel: click a chip to open its section, drag it to put the sections in another order.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Sections as panels&lt;/b&gt;, when you ask for it (by default they all stay in the FilterMate panel): right-click the chip of AGENT, FILTERING, EXPORTING or CONFIGURATION to open it in its own panel of QGIS. Right-click the title of a panel to group it with another one, as tabs, or to merge it back into FilterMate.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Buttons under each section&lt;/b&gt;, and FILTERING or EXPORTING turned off when you do not use them.&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; filters, styles and brings in data from a sentence, with a FilterMate Cloud account. &lt;b&gt;How FilterMate works&lt;/b&gt;, in its menu, tells each section again.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;ረድፍ የFilterMate ክፍሎችን ይዘረዝራል፣ አንድ ክፍል የQGIS ፓነል ሊሆን ይችላል፣ ማዋቀሩም የAI ሞዴል አያስፈልገውም።&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;FilterMateን አዋቅር&lt;/b&gt; ጥቂት ምርጫዎችን ይጠይቃል፦ የሚጠቀሙባቸውን ክፍሎች፣ ውሂብዎን፣ መልኩን፣ እና ክፍሎቹና አዝራሮቻቸው የሚቀመጡበትን። እያንዳንዱን ቅንብር ከለውጡ በፊትና በኋላ ያሳያል፣ ምንም ነገርም ወደ የትም አይልክም።&lt;/li&gt;&lt;li&gt;&lt;b&gt;የክፍሎች ረድፍ&lt;/b&gt; በእያንዳንዱ የፓነሉ ክምር ውስጥ፦ ክፍሉን ለመክፈት ቺፕ ጠቅ ያድርጉ፣ ክፍሎቹን በሌላ ቅደም ተከተል ለማስቀመጥ ቺፑን ይጎትቱ።&lt;/li&gt;&lt;li&gt;&lt;b&gt;ክፍሎች እንደ ፓነሎች&lt;/b&gt;፣ ሲጠይቁ (በነባሪ ሁሉም በFilterMate ፓነል ውስጥ ይቆያሉ)፦ የAGENT፣ FILTERING፣ EXPORTING ወይም CONFIGURATION ቺፕ ላይ በቀኝ ጠቅ ያድርጉ፣ በራሱ የQGIS ፓነል ውስጥ ለመክፈት። የአንድ ፓነል ርዕስ ላይ በቀኝ ጠቅ ያድርጉ፣ ከሌላ ፓነል ጋር እንደ ትሮች ለማቧደን ወይም ወደ FilterMate መልሶ ለማዋሃድ።&lt;/li&gt;&lt;li&gt;&lt;b&gt;ከእያንዳንዱ ክፍል በታች ያሉ አዝራሮች&lt;/b&gt;፣ እና ካልተጠቀሙባቸው FILTERING ወይም EXPORTING ሊጠፉ ይችላሉ።&lt;/li&gt;&lt;li&gt;&lt;b&gt;AGENT&lt;/b&gt; ከአንድ ዓረፍተ ነገር ያጣራል፣ ዘይቤ ይሰጣል እና ውሂብ ያስገባል፣ በ FilterMate Cloud መለያ። &lt;b&gt;FilterMate እንዴት እንደሚሰራ&lt;/b&gt;፣ በምናሌው ውስጥ፣ እያንዳንዱን ክፍል እንደገና ይነግርዎታል።&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
         <location filename="../filter_mate.py" line="1730"/>
         <source>Don&apos;t show this again</source>
         <translation>ይህን እንደገና አታሳይ</translation>
@@ -13262,6 +13698,16 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="422"/>
         <source>Installed in your QGIS profile: {0}</source>
         <translation type="obsolete">በQGIS መገለጫዎ ውስጥ ተጭኗል፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/wording.py" line="32"/>
+        <source>{label}: {text}</source>
+        <translation>{label}፦ {text}</translation>
+    </message>
+    <message>
+        <location filename="../infrastructure/invalid_features_note.py" line="75"/>
+        <source>Features with an invalid geometry are left out of what FilterMate exports, without notice: option « {option} » of Processing.</source>
+        <translation>ልክ ያልሆነ ጂኦሜትሪ ያላቸው ገጽታዎች FilterMate ከሚልከው ውስጥ ያለ ማሳወቂያ ይቀራሉ፦ የ Processing አማራጭ « {option} »።</translation>
     </message>
 </context>
 <context>
@@ -14378,6 +14824,11 @@ Drop anyway?</source>
         <translation>ንብርብር ለማግኘት ይተይቡ</translation>
     </message>
     <message>
+        <location filename="../ui/managers/configuration_manager.py" line="875"/>
+        <source>Add a layer to the project to start</source>
+        <translation>ለመጀመር ወደ ፕሮጀክቱ ንብርብር ያክሉ</translation>
+    </message>
+    <message>
         <location filename="../ui/managers/optimization_manager.py" line="420"/>
         <source>All layers using auto-selection</source>
         <translation>በራስ-ሰር ምርጫ የሚጠቀሙ ሁሉም ንብርብሮች</translation>
@@ -14563,16 +15014,6 @@ Features: {2:,}</source>
         <location filename="../filter_mate_dockwidget_base.ui" line="1109"/>
         <source>CUSTOM SELECTION</source>
         <translation>ብጁ ምርጫ</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="1371"/>
-        <source>FILTERING</source>
-        <translation>ማጣራት</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate_dockwidget_base.ui" line="2644"/>
-        <source>EXPORTING</source>
-        <translation>መላክ</translation>
     </message>
     <message>
         <location filename="../filter_mate_dockwidget_base.ui" line="3476"/>
@@ -17281,8 +17722,8 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="1"/>
-        <source>Opens with</source>
-        <translation>አብሮ የሚከፈተው</translation>
+        <source>Duo with</source>
+        <translation>ዱኦ ከ… ጋር</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="61"/>
@@ -17313,6 +17754,16 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/role_menu.py" line="38"/>
         <source>Explore: FILTERING does not open under a panel in this dock</source>
         <translation>አስስ፦ FILTERING በዚህ መትከያ ውስጥ ከፓነል በታች አይከፈትም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="46"/>
+        <source>Above FILTERING: untick the layers of its spatial filter</source>
+        <translation>ከ FILTERING በላይ፦ የቦታ ማጣሪያውን ንብርብሮች ምልክት ያንሱ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/placement_menu.py" line="48"/>
+        <source>Above FILTERING: FILTERING does not open under a panel in this dock</source>
+        <translation>ከ FILTERING በላይ፦ FILTERING በዚህ መትከያ ውስጥ ከፓነል በታች አይከፈትም</translation>
     </message>
     <message>
         <location filename="../ui/controllers/role_menu.py" line="39"/>
@@ -17348,6 +17799,21 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
         <source>Above FILTERING</source>
         <translation>ከ FILTERING በላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Round</source>
+        <translation>ክብ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Flat</source>
+        <translation>ጠፍጣፋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/end_caps.py" line="19"/>
+        <source>Square</source>
+        <translation>ካሬ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/placement_menu.py" line="36"/>
@@ -22204,6 +22670,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>{} (አማካይ)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="82"/>
+        <source>{} (count)</source>
+        <translation>{} (ብዛት)</translation>
+    </message>
+    <message>
         <source>{} per {}</source>
         <translation>{} ለእያንዳንዱ {}</translation>
     </message>
@@ -22282,6 +22753,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>Wait for filtering to finish.</source>
         <translation>ማጣራቱ እስኪጨርስ ይጠብቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="258"/>
+        <source>The panels window cannot open here.</source>
+        <translation>የፓነሎች መስኮት እዚህ መክፈት አይችልም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="423"/>
+        <source>This panel could not be put on the dashboard: it stays in the dock.</source>
+        <translation>ይህ ፓነል በዳሽቦርዱ ላይ ሊቀመጥ አልቻለም፦ በዶክ ውስጥ ይቆያል።</translation>
     </message>
     <message>
         <source>The panels are being rearranged.</source>
@@ -22379,6 +22860,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/ready_duos.py" line="60"/>
         <source>Single panel</source>
         <translation>ነጠላ ፓነል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="115"/>
+        <source>Dashboard: on the page of the panels window</source>
+        <translation>ዳሽቦርድ፦ በፓነሎች መስኮት ገጽ ላይ</translation>
     </message>
     <message>
         <source>Build one by hand</source>
@@ -22599,6 +23085,16 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/widgets/json_view/searchable_view.py" line="201"/>
         <source>{0} found</source>
         <translation>{0} ተገኝቷል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="110"/>
+        <source>Search a setting</source>
+        <translation>ቅንብር ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/json_view/searchable_view.py" line="111"/>
+        <source>Search a setting by its name, its key or its value (Ctrl+F)</source>
+        <translation>ቅንብርን በስሙ፣ በቁልፉ ወይም በእሴቱ ፈልግ (Ctrl+F)</translation>
     </message>
 </context>
 <context>
@@ -22859,6 +23355,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ወደ ሌላ ፓነል ይጎትቱት፣ ወይም የራሱ ፓነል ለማድረግ ወደ ካርታው ባዶ ቦታ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="308"/>
+        <source>Drag it to another panel.</source>
+        <translation>ወደ ሌላ ፓነል ይጎትቱት።</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/relations_view.py" line="460"/>
         <source>1 other field</source>
         <translation>1 ሌላ መስክ</translation>
@@ -22977,6 +23478,11 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="271"/>
         <source>{panel}, top</source>
         <translation>{panel}፣ ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="117"/>
+        <source>{panel}, dashboard</source>
+        <translation>{panel}፣ ዳሽቦርድ</translation>
     </message>
     <message>
         <location filename="../ui/layout/relations_view.py" line="180"/>
@@ -24080,6 +24586,56 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ክፍሎቹ የሚቀመጡበት</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="56"/>
+        <source>Where the sections and their buttons go (Filter, Export...)</source>
+        <translation>ክፍሎቹ እና አዝራሮቻቸው የሚቀመጡበት (አጣራ፣ ላክ...)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>Classic</source>
+        <translation>ክላሲክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="108"/>
+        <source>The default: one panel, where a click on a tab opens two sections; the buttons in one bar under them.</source>
+        <translation>ነባሪው፦ አንድ ፓነል፣ በትር ላይ ጠቅ ማድረግ ሁለት ክፍሎችን የሚከፍትበት፤ አዝራሮቹ ከክፍሎቹ በታች በአንድ አሞሌ ውስጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>Hybrid</source>
+        <translation>ድቅል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="110"/>
+        <source>The same panel; each section has its own buttons in its margin, as EXPLORING.</source>
+        <translation>ተመሳሳዩ ፓነል፤ እያንዳንዱ ክፍል እንደ EXPLORING የራሱን አዝራሮች በጠርዙ ላይ ያሳያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="112"/>
+        <source>Separate panels</source>
+        <translation>የተለያዩ ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="113"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate.</source>
+        <translation>AGENT በራሱ ፓነል ውስጥ፣ FILTERING፣ EXPORTING እና CONFIGURATION በሌላ ፓነል ውስጥ አንድ ላይ፣ ከካርታው አጠገብ ወይም ተንሳፋፊ፣ እያንዳንዳቸው የራሳቸው አዝራሮች ያላቸው፤ EXPLORING በFilterMate ውስጥ ይቀራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/layout_preset.py" line="53"/>
+        <source>AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in another one, beside the map or floating, each with its own buttons; EXPLORING stays in FilterMate. On a small screen, AGENT is one of their tabs.</source>
+        <translation>AGENT በራሱ ፓነል ውስጥ፣ FILTERING፣ EXPORTING እና CONFIGURATION በሌላ ፓነል ውስጥ አንድ ላይ፣ ከካርታው አጠገብ ወይም ተንሳፋፊ፣ እያንዳንዳቸው የራሳቸው አዝራሮች ያላቸው፤ EXPLORING በFilterMate ውስጥ ይቀራል። በትንሽ ማያ ገጽ ላይ AGENT ከእነሱ ትሮች አንዱ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Keep my layout</source>
+        <translation>አቀማመጤን አቆይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>Yours is none of these three: it stays as it is.</source>
+        <translation>የእርስዎ ከእነዚህ ሦስቱ ውስጥ አንዳቸውም አይደለም፦ እንዳለ ይቀራል።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="40"/>
         <source>Headers</source>
         <translation>ርዕሶች</translation>
@@ -24335,6 +24891,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>ለውጦቹን እይ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="69"/>
+        <source>This is enough to start. And then?</source>
+        <translation>ለመጀመር ይህ በቂ ነው። ከዚያስ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="135"/>
+        <source>More settings</source>
+        <translation>ተጨማሪ ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="136"/>
+        <source>Colours, language, buttons of EXPLORING, filtering, exporting.</source>
+        <translation>ቀለሞች፣ ቋንቋ፣ የEXPLORING አዝራሮች፣ ማጣራት፣ ወደ ውጭ መላክ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/setup_wizard.py" line="209"/>
         <source>Nothing to change: FilterMate already works this way.</source>
         <translation>ምንም የሚቀየር የለም፡ FilterMate አስቀድሞ በዚህ መንገድ ይሠራል።</translation>
@@ -24368,6 +24939,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/controllers/setup_wizard.py" line="251"/>
         <source>The AGENT section goes after restarting QGIS. To bring it back: {}.</source>
         <translation>የAGENT ክፍል QGIS ከተጀመረ በኋላ ይጠፋል። ለመመለስ፡ {}።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="2"/>
+        <source>Common settings</source>
+        <translation>የተለመዱ ቅንብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="110"/>
+        <source>AGENT comes or goes when QGIS restarts.</source>
+        <translation>AGENT የሚመጣው ወይም የሚጠፋው QGIS እንደገና ሲጀመር ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/common_settings.py" line="131"/>
+        <source>Custom</source>
+        <translation>ብጁ</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +26012,11 @@ Folder: {6}</source>
         <translation>AGENT ከአንድ ዓረፍተ ነገር ተመሳሳዩን ያደርጋል፣ ከዚያም በላይ (ዘይቤዎች፣ መሰየሚያዎች፣ የሚገቡ ውሂቦች)፣ ባገናኙት ሞዴል፦ የራስዎ የAPI ቁልፍ ወይም በዚህ ኮምፒውተር ላይ ያለው Ollama። እያንዳንዱ ጥያቄ ሊቀለበስ ይችላል።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="48"/>
+        <source>AGENT does the same from a sentence, and more (styles, labels, data to bring in), with a FilterMate Cloud account. Each request can be undone.</source>
+        <translation>AGENT ከአንድ ዓረፍተ ነገር ተመሳሳዩን ያደርጋል፣ ከዚያም በላይ (ዘይቤዎች፣ መሰየሚያዎች፣ የሚገቡ ውሂቦች)፣ በ FilterMate Cloud መለያ። እያንዳንዱ ጥያቄ ሊቀለበስ ይችላል።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="43"/>
         <source>CONFIGURATION lists every setting. Set up FilterMate asks the main ones with a few choices, and shows each setting before and after.</source>
         <translation>CONFIGURATION ሁሉንም ቅንብሮች ይዘረዝራል። FilterMateን አዋቅር ዋና ዋናዎቹን በጥቂት ምርጫዎች ይጠይቃል፣ እያንዳንዱንም ቅንብር ከለውጡ በፊትና በኋላ ያሳያል።</translation>
@@ -25454,6 +26045,46 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="65"/>
         <source>Connect a model</source>
         <translation>ሞዴል አገናኝ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="31"/>
+        <source>FilterMate in a few steps: the button under each one opens what it speaks of. AGENT, where you read this, does them from a sentence too.</source>
+        <translation>FilterMate በጥቂት ደረጃዎች፦ ከእያንዳንዱ በታች ያለው አዝራር ስለ እሱ የሚናገረውን ይከፍታል። ይህን የሚያነቡበት AGENT ከአረፍተ ነገርም ያከናውናቸዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps on the map what they touch in the layers ticked in FILTERING.</source>
+        <translation>በEXPLORING ውስጥ ባህሪያትን ይምረጡ፦ አጣራ በFILTERING ውስጥ ምልክት በተደረገባቸው ንብርብሮች የሚነኩትን ብቻ በካርታው ላይ ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="33"/>
+        <source>Choose features in EXPLORING: Filter keeps only them on the map.</source>
+        <translation>በEXPLORING ውስጥ ባህሪያትን ይምረጡ፦ አጣራ እነሱን ብቻ በካርታው ላይ ያቆያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>With “+”, make panels of lists, sliders and charts, or take a ready duo: two panels, where what you choose in one filters the other.</source>
+        <translation>በ“+” የዝርዝሮች፣ የተንሸራታቾች እና የገበታዎች ፓነሎችን ይሥሩ፣ ወይም ዝግጁ ዱኦ ይውሰዱ፦ በአንዱ የመረጡት ሌላውን የሚያጣራባቸው ሁለት ፓነሎች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="38"/>
+        <source>The panels window shows all your panels on one page with a map; its Relations tab draws which one filters which.</source>
+        <translation>የፓነሎች መስኮት ሁሉንም ፓነሎችዎን ከካርታ ጋር በአንድ ገጽ ያሳያል፤ የግንኙነቶች ትሩ የትኛው የትኛውን እንደሚያጣራ ይስላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="42"/>
+        <source>CONFIGURATION starts with the language, the theme, the layout and the sections; Set up FilterMate asks the other settings, a few choices at a time.</source>
+        <translation>CONFIGURATION በቋንቋ፣ በገጽታ፣ በአቀማመጥ እና በክፍሎች ይጀምራል፤ FilterMateን አዋቅር ሌሎቹን ቅንብሮች በአንድ ጊዜ ጥቂት ምርጫዎች ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="51"/>
+        <source>Open {}</source>
+        <translation>{} ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="53"/>
+        <source>See the ready duos</source>
+        <translation>ዝግጁ ዱኦዎችን ይመልከቱ</translation>
     </message>
 </context>
 <context>
@@ -25839,6 +26470,46 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     <message>
         <source>System dictation (no installation)</source>
         <translation>System dictation (no installation)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="49"/>
+        <source>FilterMate Cloud (counted in your units)</source>
+        <translation>FilterMate Cloud (በእርስዎ ዩኒቶች ውስጥ ይቆጠራል)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="70"/>
+        <source>Send recorded audio to FilterMate Cloud for transcription</source>
+        <translation>የተቀረጸውን ድምፅ ወደ ጽሑፍ ለመገልበጥ ወደ FilterMate Cloud ይላኩ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="333"/>
+        <source>FilterMate Cloud receives the recording, has it transcribed and counts it in the units of your account, as it counts the requests of the agent.</source>
+        <translation>FilterMate Cloud ቀረጻውን ይቀበላል፣ ወደ ጽሑፍ ያስገለብጠዋል፣ እና የወኪሉን ጥያቄዎች እንደሚቆጥረው ሁሉ በመለያዎ ዩኒቶች ውስጥ ይቆጥረዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="336"/>
+        <source>Sign in to FilterMate Cloud in the agent settings first.</source>
+        <translation>በመጀመሪያ በወኪሉ ቅንብሮች ውስጥ ወደ FilterMate Cloud ይግቡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_speech.py" line="251"/>
+        <source>Choose whether to send recorded audio to FilterMate Cloud for transcription.</source>
+        <translation>የተቀረጸውን ድምፅ ወደ ጽሑፍ ለመገልበጥ ወደ FilterMate Cloud መላክ አለመላኩን ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="75"/>
+        <source>Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.</source>
+        <translation>በድምፅ የጻፉትን ወደ ጽሑፍ ለመገልበጥ በወኪሉ ቅንብሮች ውስጥ ወደ FilterMate Cloud ይግቡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="212"/>
+        <source>FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this computer (Microphone settings).</source>
+        <translation>FilterMate Cloud እስካሁን በድምፅ መጻፍን ወደ ጽሑፍ አይገለብጥም። የስርዓትዎን በድምፅ መጻፍ ወይም በዚህ ኮምፒውተር ላይ Whisper ይጠቀሙ (የማይክሮፎን ቅንብሮች)።</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/speech.py" line="108"/>
+        <source>This dictation mode does not use a transcription model.</source>
+        <translation>ይህ በድምፅ የመጻፍ ሁነታ የመገልበጫ ሞዴል አይጠቀምም።</translation>
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>

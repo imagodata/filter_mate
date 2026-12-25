@@ -71,6 +71,16 @@ bash scripts/prepare_plugin_zip.sh
 
 It reads the version from `metadata.txt` and writes `dist/filter_mate_v<VERSION>.zip` without tests, scripts, website, `.ts` files and development folders. Releases are made by pushing a `v<version>` tag; `.github/workflows/release.yml` checks the tag against `metadata.txt`, tests, builds the zip and publishes. The release job also runs `scripts/publish_qgis.py <zip> --validate-only`, which scans the unpacked zip with Bandit, detect-secrets and flake8 (what plugins.qgis.org blocks a version for, whatever the severity; B404 `import subprocess` is not counted). Run it before tagging; it uses the installed tools, else `uvx`, else `pip --target`. Accept a false positive with `# nosec Bxxx - reason`, `# pragma: allowlist secret` or `# noqa: Exxx`, never by skipping the scan. Describe user-visible changes in `CHANGELOG.md`.
 
+### The zip of FilterMate Cloud
+
+```bash
+python3 scripts/export_agent_texts.py --out ../filtermate-cloud/filtermate_cloud/agent_texts.json \
+    --merge ../filtermate-cloud/filtermate_cloud/agent_texts.json
+bash scripts/prepare_plugin_zip.sh --cloud --served ../filtermate-cloud/filtermate_cloud/agent_texts.json
+```
+
+The plugin of FilterMate Cloud does not ship the texts of its agent: the instructions, the descriptions of the tools and of their arguments, and the instructions of the skills are references the service puts back (`core/agent/served.py`). `--cloud` writes `dist/filter_mate_v<VERSION>-cloud.zip`: `scripts/served_stubs.py` names the texts in the copy and writes `core/agent/served_sizes.json`, then stops the build if a request of the copy to FilterMate Cloud is not, byte for byte, the one this repository sends, or if a file of the copy still holds a text (half of its sentences). That copy offers FilterMate Cloud alone (`served.CLOUD_ONLY`, true when `served_sizes.json` is there): the REST API and the MCP server of `filtermate_api`, the providers other than FilterMate Cloud with their keys and model lists, the MCP server built into the plugin and the eval cases of the skills stay in the repository (`OUT_OF_CLOUD` of `scripts/served_stubs.py`, which removes them and checks that none is left). Code the copy keeps reads those modules only where a fuller copy uses them, inside the function, never at the top of a module: `tests/unit/agent/test_cloud_only.py` and the bench below check it. `--served` checks that the file of texts of the service names every text of this version; that file goes to the repository of the service and is deployed before the zip is published, or the service answers 422 `agent_text_unknown`. `tests/qgis_headless/check_cloud_build.py` (python3 in a QGIS image) loads such a copy and talks to a local service that composes requests by the same rules. `.github/workflows/release.yml` still builds the zip without `--cloud`.
+
 Before tagging a release:
 
 1. One section `## [<version>] - <date>` in `CHANGELOG.md`: the release job copies that section alone into the GitHub release, so a version that gathers numbers never published has them in its own section. Keep `## [Unreleased]` above it.

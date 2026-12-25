@@ -16,12 +16,12 @@ QGIS loads plugin
       → Creates toolbar button + menu entry
       → Reloads config from disk
       → Auto-migrates config if needed
-      → Checks geometry validation settings
       → Installs message log filter
 
   → User clicks toolbar button (or auto-activate)
   → FilterMate.run()
       → Creates FilterMateDockWidget
+      → Once, a note in the message bar when Processing skips the invalid features (no question, no setting written)
       → Connects dockwidget signals to FilterMateApp
       → Adds dock widget to QGIS interface
 

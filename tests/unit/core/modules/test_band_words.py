@@ -118,3 +118,40 @@ def test_the_brief_sentence_says_the_first_layer_without_its_total():
     assert sentence(brief(by)) == "29 shops kept by « Walk »" and brief(by).filtered
     assert sentence(brief(Said())) == ""
     assert sentence(brief(said, verb=False)) == "29 shops" and sentence(brief(by, verb=False)) == "29 shops by « Walk »"
+
+
+# --- what the head of a block of the panels window makes of its band (23/12/2026) -----------------------------------
+
+def test_a_block_with_nothing_to_say_shows_its_title_alone():
+    from core.modules.band_words import QUIET, head
+    assert head(Said()) == QUIET
+    assert head(told("", [Counted("L", "places", "300")])) == QUIET  # counted, kept from nothing
+
+
+def test_a_choice_a_filter_of_its_own_or_a_relation_to_set_show_the_band():
+    from core.modules.band_words import SHOWN, head
+    assert head(Said(), chosen=True) == SHOWN  # a criterion, whatever it selects
+    assert head(Said(), relation=True) == SHOWN  # its relation and its distance are set there, at rest too
+    assert head(told(CHOSEN, [Counted("L", "places", "24", "48")])) == SHOWN
+    assert head(Said(waiting=True)) == SHOWN  # a choice that selects nothing countable (a raster)
+    assert head(told(KEPT, [Counted("L", "places", "57", "300", held=True)], filtered=True)) == SHOWN
+    assert head(told(KEPT, [], filtered=True)) == SHOWN  # a point cloud it filtered: no number, a filter to remove
+    also = told(KEPT, [Counted("L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True)
+    assert head(also) == SHOWN  # filtered by it and by others: its own band, blue
+
+
+def test_the_filter_of_other_blocks_alone_is_named_beside_the_title():
+    from core.modules.band_words import SHOWN, THEIRS, by_words, filtered_by, head
+    theirs = told(KEPT, [Counted("L", "places", "12", "48", by="Filters, Mixed", held=True),
+                         Counted("T", "trees", "7", "90", by="Mixed", held=True), Counted("V", "visits", "5")],
+                  filtered=True, theirs=True)
+    assert head(theirs) == THEIRS and filtered_by(theirs) == "Filters, Mixed"  # each once, in their order
+    assert by_words(theirs) == "filtered by « Filters, Mixed »"
+    assert sentence(theirs) == ("12 of 48 places kept by « Filters, Mixed » · 7 of 90 trees by « Mixed » · 5 visits")
+    assert by_words(theirs, lambda text: "filtré par « {panel} »") == "filtré par « Filters, Mixed »"
+    assert by_words(theirs, lambda text: "filtré par {panels}") == "filtered by « Filters, Mixed »"  # a field lost
+    # a choice made over their filter waits for Filter: its band, to see and to take back the choice
+    assert head(theirs._replace(waiting=True)) == SHOWN and head(theirs, chosen=True) == SHOWN
+    # nobody named (nothing counted: a point cloud, a service): the band says the filter, with its « Unfilter »
+    unnamed = told(KEPT, [], filtered=True, theirs=True)
+    assert unnamed.theirs and filtered_by(unnamed) == "" and head(unnamed) == SHOWN

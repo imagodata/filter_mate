@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Se
 
 from ...core.agent.widgets import CHART
 from ...core.modules import facet_rows, model
+from ...infrastructure.wording import labelled
 from ...core.modules.apply_plan import settings
 from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
 from ...core.modules.criteria import Criterion, criteria, without_choice
@@ -103,9 +104,12 @@ class PanelCriteria:
         self._panels = panels
         # (layer, source): (the filter it had when counted, its features without one)
         self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
-        self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
+        # The filter under which what it shows was not read in time, (filter, its file as it is) for a GeoPackage being edited
+        self._unread: Dict[Tuple[str, str], Any] = {}
         # (layer, source): (the filter, when, what it showed): read in time, not read again for ``SHOWN_LIFE``
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
+        # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
+        self._no_estimate: Dict[Tuple[str, str], float] = {}
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
         self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
@@ -121,7 +125,7 @@ class PanelCriteria:
         """``{section key: its criteria}``, for every panel."""
         from ...adapters.qgis.point_cloud_classes import class_name
         from ..widgets.period_control import said_period
-        return {model.section_key(name): criteria(module, class_name, said_period)
+        return {model.section_key(name): criteria(module, class_name, said_period, labelled)
                 for name, module in self._shown().items()}
 
     def chosen(self, keys: Sequence[str]) -> Dict[Tuple[str, str], Tuple[str, str, bool]]:
@@ -305,6 +309,7 @@ class PanelCriteria:
             self._wholes.clear()
             self._unread.clear()
             self._shown_counts.clear()
+            self._no_estimate.clear()
 
     @staticmethod
     def _own_layers(modules: Sequence[Dict[str, Any]]) -> Set[str]:
@@ -480,16 +485,21 @@ class PanelCriteria:
     def _shows(self, layer: Any, guess: bool = True) -> Tuple[int, bool]:
         """``(the features layer shows, -1 when it is not known; whether that is an estimate of PostgreSQL)``: the
         count of a table opened with estimated metadata, ``reltuples`` without a filter, the guess of the planner for
-        a filter not read (``feature_count.estimated_count``), said « ≈ » (decision of Simon of 23/12/2026).
+        a filter not read (``feature_count.estimated_count``), said « ≈ » (decision of Simon of 23/12/2026). Not that
+        of a view without a filter, the guess of the planner too: no number (``feature_count.may_be_view``).
 
         Twice a second: never by a request to a service. The own count of a filtered GeoPackage may ignore its filter,
         that of a filtered PostgreSQL layer with estimated metadata is the guess of the planner
         (adapters/qgis/feature_count.py): it is read there, within ``SHOWN_BUDGET``. A reading that takes longer is not
         asked again for that filter: the number it ended with is kept for it (not the guess of the planner, #130); one
         that gave none says the count of the provider instead, or with ``guess`` False, nothing for a PostgreSQL layer
-        whose count is the guess of the planner (the map of the relations, ``counted``). What such a layer shows is
-        read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its filter, but while it
-        is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
+        whose count is the guess of the planner (the map of the relations, ``counted``). A filtered GeoPackage never
+        says its own count: after such a reading, what was counted for its file as it is
+        (``feature_count.counted_before``: by that reading, or by the layers to filter), else no number; being edited,
+        its edits are added to it, and it is read again once saved. But a layer of one
+        geometry type out of a mixed table, which QGIS counts by reading (``feature_count.read_by_qgis``). What a PostgreSQL
+        layer shows is read on the server, at each turn without this: it is kept ``SHOWN_LIFE`` seconds for its
+        filter, but while it is edited (its edits change what it shows); a GeoPackage has the cache of its file."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         if not counts_cheaply(layer):
@@ -497,13 +507,16 @@ class PanelCriteria:
         held, key = self._held(layer), self._key(layer)
         if held:
             served = feature_count._estimated_postgres(layer)
+            geopackage = feature_count._is_geopackage(layer) and not feature_count.read_by_qgis(layer)
+            # A GeoPackage saved has another file: read again then, whatever a reading before or during its edits gave
+            asked = (held, feature_count.edited_state(layer)) if geopackage and layer.isModified() else held
             kept = served and not layer.isModified()
             if not kept:  # what it showed before its edits is not said after them, saved or not
                 self._shown_counts.pop(key, None)
             known = self._shown_counts.get(key)
             if known is not None and known[0] == held and _now() - known[1] < SHOWN_LIFE:
                 return known[2], False
-            if self._unread.get(key) != held:
+            if self._unread.get(key) != asked:
                 start = _now()
                 count = feature_count.exact_feature_count(layer, SHOWN_BUDGET)
                 if isinstance(count, int) and not isinstance(count, bool):
@@ -511,16 +524,58 @@ class PanelCriteria:
                     if kept:  # read in time: kept SHOWN_LIFE seconds; late: kept for that filter, not read again
                         self._shown_counts[key] = (held, math.inf if late else start, count)
                     if late:
-                        self._unread[key] = held  # not read again at each turn
+                        self._unread[key] = asked  # not read again at each turn
+                    else:  # a late reading before its edits is not that of its file once they are saved
+                        self._unread.pop(key, None)
                     return count, False
-                self._unread[key] = held
-            if not guess and served:
-                return -1, False
-        count = layer.featureCount()
+                self._unread[key] = asked
+            if not guess and served and feature_count.estimated_count(layer):
+                return -1, False  # a layer of a query counts itself by count(*): said on the map too
+            if geopackage:  # its own count may leave its filter out: what was counted for its file as it is, or none
+                count = feature_count.counted_before(layer)
+                return (-1 if count is None else count), False
+        count = self._provider_count(layer)
         about = count >= 0 and feature_count.estimated_count(layer)
         if about and count == 0:  # reltuples 0: a table never analysed (PostgreSQL 13 and before), not an empty one
             return -1, False  # the planner never guesses 0 rows
         return count, about
+
+    def _provider_count(self, layer: Any) -> int:
+        """``layer.featureCount()``, -1 when it is not known. A table opened with estimated metadata that PostgreSQL
+        cannot estimate (``reltuples`` -1, PostgreSQL 14 and after: never analysed, emptied by TRUNCATE, or partitioned,
+        whose parent autovacuum never analyses; an ``EXPLAIN`` not read) says -1, which QGIS does not keep: it would
+        ask the server again at each turn of the band. It is not asked again for ``SHOWN_LIFE`` seconds under the same
+        filter. Being edited, the layer adds its edits to that -1 (« 2 » for 3 features added), or to the ``reltuples`` 0
+        of a table never analysed (PostgreSQL 13 and before): not known either. A GeoPackage table of ``APPROX_FROM``
+        rows or more without its row in ``gpkg_ogr_contents`` says ``MAX(fid) - MIN(fid) + 1``: it is counted, once for
+        its file as it is, or says no number (as the layers to filter, ``ShownCounts``); being edited, its edits are
+        added to the count of its file (``feature_count._whole_table``). Not a file of ``/vsimem/``, which has no state
+        to keep a count for: it would be counted at each turn. A view of PostgreSQL without a filter says -1, its count a
+        guess, as a table its server did not tell from one (``feature_count.may_be_view``): neither is asked for it."""
+        from ...adapters.qgis import feature_count
+        from ...adapters.qgis.feature_count import estimated_count
+        key = (layer.id(), layer.source() or "")
+        unknown = self._no_estimate.get(key)
+        if unknown is not None and _now() - unknown < SHOWN_LIFE:
+            return -1
+        if feature_count.may_be_view(layer):
+            return -1
+        count = layer.featureCount()
+        if isinstance(count, int) and not (layer.subsetString() or "").strip() \
+                and not (layer.source() or "").startswith("/vsimem/") and feature_count._is_geopackage(layer) \
+                and (count >= feature_count.APPROX_FROM or layer.isModified()):
+            whole = feature_count.exact_feature_count(layer)
+            return -1 if whole is None else whole
+        if isinstance(count, int) and estimated_count(layer):
+            provider = layer.dataProvider() if count >= 0 and layer.isModified() else None
+            told = provider.featureCount() if provider is not None else count
+            if isinstance(told, int) and told < 0:
+                self._no_estimate[key] = _now()
+                return -1
+            if provider is not None and told == 0:  # reltuples 0, never analysed (PostgreSQL 13 and before)
+                return -1  # QGIS keeps the 0, and counts the features added in once they are saved
+        self._no_estimate.pop(key, None)
+        return count
 
     def _of(self, layer: Any, how: str, count: int) -> Optional[Tuple[int, bool]]:
         """``(what count is taken from, whether that is an estimate of PostgreSQL)``: the features the layer shows for
@@ -557,18 +612,22 @@ class PanelCriteria:
 
     def _note_wholes(self, layers: Any) -> None:
         """The features of the layers that hold no filter, for the day they hold one: a table or a layer in memory
-        is not counted again then."""
+        is not counted again then. A number noted before is forgotten once the layer is not counted any more (a large
+        GeoPackage written since, whose new count ran out of its budget): exact, or no number, even when what was
+        written is another table of the file. Not a ``reltuples``, said « ≈ »."""
         from ...adapters.qgis.feature_count import estimated_count
-        from ...adapters.qgis.source_capability_probe import feature_count_or_none
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
         for layer in layers:
             try:
                 if not hasattr(layer, "featureCount") or not hasattr(layer, "subsetString") or is_raster_layer(layer):
                     continue
-                count = feature_count_or_none(layer)
+                count = self._provider_count(layer) if counts_cheaply(layer) else None
                 if count == 0 and estimated_count(layer):  # not known: ``_shows``
                     continue
                 if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
                     self._wholes[self._key(layer)] = ("", count)
+                elif count is not None and not estimated_count(layer):
+                    self._wholes.pop(self._key(layer), None)
             except (AttributeError, RuntimeError, TypeError):
                 logger.debug("The whole of a layer of a panel was not noted", exc_info=True)
 
@@ -576,16 +635,22 @@ class PanelCriteria:
         """The features ``layer`` has without its filter ``held``: those counted while it had none, else those of its
         file read without it, once for the layer, and once more for a filter under which it shows more than was
         counted. None for a layer that holds no filter, for one being edited (its file does not hold the edits), and
-        for one that is no local file (``_copied``)."""
+        for one that is no local file (``_copied``). The ``reltuples`` noted of a table opened with estimated metadata
+        is kept when a filter shows more (statistics older than its rows): none for that filter, and still said for
+        those that show fewer, until it holds none again; its edits do not change it either, saved or not."""
+        from ...adapters.qgis.feature_count import estimated_count
         key = self._key(layer)
         if not held:
             return None
         if layer.isModified():
-            self._wholes.pop(key, None)
+            if not estimated_count(layer):
+                self._wholes.pop(key, None)
             return None
         known = self._wholes.get(key)
         if known is not None and (known[0] == held or known[1] is not None and known[1] >= shown):
             return known[1]
+        if known is not None and not known[0] and estimated_count(layer):
+            return None
         self._wholes[key] = (held, self._copied(layer))
         return self._wholes[key][1]
 

@@ -30,7 +30,7 @@ FilterMate on PostGIS: three cases of the 2026-11-12 PostgreSQL fixes (QGIS GUI 
   readable.
 
 The source is made of 12 m squares (no target point ever lies on an edge), the targets of points on
-grids; each expected count is a SQL count, the buffers with 5 segments per quarter circle.
+grids; each expected count is a SQL count, the buffers with 8 segments per quarter circle.
 
     docker network create fm_pg_net
     docker run -d --name fm_pg --network fm_pg_net -e POSTGRES_PASSWORD=fm postgis/postgis:16-3.4
@@ -168,7 +168,7 @@ def sql(query, fetch=True):
 
 def expected(target, selection, buffered):
     """Target points that intersect a selected square, or its buffer by its radius."""
-    shape = "ST_Buffer(s.geom, s.radius, 'quad_segs=5')" if buffered else 's.geom'
+    shape = "ST_Buffer(s.geom, s.radius, 'quad_segs=8')" if buffered else 's.geom'
     return sql(f"WITH b AS MATERIALIZED (SELECT {shape} AS g FROM public.{SRC} s WHERE {selection}) "
                f"SELECT count(*) FROM public.{target} t WHERE EXISTS "
                f"(SELECT 1 FROM b WHERE ST_Intersects(t.geom, b.g))")[0][0]
@@ -176,7 +176,7 @@ def expected(target, selection, buffered):
 
 def kept(selection, buffered=True):
     """SQL condition on a target point ``t``: it intersects a selected square, or its buffer by its radius."""
-    shape = "ST_Buffer(s.geom, s.radius, 'quad_segs=5')" if buffered else 's.geom'
+    shape = "ST_Buffer(s.geom, s.radius, 'quad_segs=8')" if buffered else 's.geom'
     return f"EXISTS (SELECT 1 FROM public.{SRC} s WHERE ({selection}) AND ST_Intersects(t.geom, {shape}))"
 
 

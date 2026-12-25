@@ -100,7 +100,7 @@ Common issues, their causes, and how to fix them.
 
 **Fixes (try in order):**
 1. **Enable Centroid mode** — Checking the Centroid checkbox for source and/or target layers switches from geometry-to-geometry tests to point-to-geometry tests. Much faster, especially for complex polygons.
-2. **Reduce Buffer Segments** — If using a buffer with round ends, fewer segments = simpler buffer geometry = faster. Try reducing from default to 5–8 segments.
+2. **Reduce Buffer Segments** — If using a buffer with round ends, fewer segments = simpler buffer geometry = faster. The default is 8 per quarter circle (as GEOS and PostGIS); 5 is faster, but a round buffer then misses features that lie near its edge.
 3. **Switch backend** — Click the Backend Indicator and try a different backend. PostgreSQL backend is typically fastest for PostGIS layers.
 4. **Reduce target layer size** — Pre-filter the target layer with an attribute filter before using FilterMate.
 5. **Reduce source feature count** — Don't select all 10,000 features if you only need a few.

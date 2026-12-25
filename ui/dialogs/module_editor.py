@@ -28,6 +28,7 @@ from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import chooser_rows, coverage_rows, store
 from ...adapters.modules.rows import proposed_kind
 from ..widgets.checkable_menu import CheckableMenu
+from ..widgets.end_caps import end_cap_word
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
 from ..widgets.segments import Segments
 from ..widgets.spatial_row import predicate_word
@@ -160,7 +161,7 @@ class ModuleEditor(_Editor):
             beside = QLabel(self._mate["title"], self)
             beside.setObjectName("label_module_mate")
             beside.setTextFormat(Qt.TextFormat.PlainText)
-            self.form.addRow(_tr("Opens with"), beside)
+            self.form.addRow(_tr("Duo with"), beside)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project, exploring=exploring)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -434,7 +435,7 @@ class WidgetEditor(_Editor):
         spatial_form.addRow(_tr("Buffer (m)"), self.buffer)
         self.buffer_type = QComboBox(self.spatial)
         for name in BUFFER_TYPES:
-            self.buffer_type.addItem(_word("ComboboxPopulationManager", name), name)
+            self.buffer_type.addItem(end_cap_word(name), name)  # « Rond », kept by its key (FILTERING's words)
         _select(self.buffer_type, settings["buffer_type"])
         ask(_word("FilterMateDockWidget", "Buffer type"), self.buffer_type)
         self.segments = QSpinBox(self.spatial)

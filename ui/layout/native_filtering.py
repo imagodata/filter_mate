@@ -14,6 +14,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize
 from qgis.PyQt.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ..widgets.criteria_band import fit_relation_row
+from ...infrastructure.wording import labelled
 from ..widgets.row_card import BAND, EDGE, RowCard
 from .mockup_layout import fit_group
 from .widget_rows import GRIP
@@ -219,6 +220,7 @@ class FilterCard(RowCard):
         super().__init__(parent)
         self.setObjectName(name)
         self.setProperty("fm_row_group", True)
+        self._source = title
         self.setTitle(_tr(title))
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         for setter, value in (("setSaveCollapsedState", False), ("setSaveCheckedState", False)):
@@ -244,6 +246,11 @@ class FilterCard(RowCard):
             left = self.x() + (EDGE if self.isRightToLeft() else self.width() - EDGE - GRIP)
             self.heading.setGeometry(left, self.y() + (BAND - GRIP) // 2, GRIP, GRIP)
             self.heading.raise_()
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.LanguageChange and getattr(self, "_source", ""):
+            self.setTitle(_tr(self._source))
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
@@ -370,8 +377,13 @@ class Outcomes(QWidget):
         return [(name._whole, figure.text()) for name, figure in self._lines if not name.isHidden()]
 
 
+ABOUT = "≈\u00a0"  # before what PostgreSQL estimates, never cut from its number (as panel_criteria.ABOUT)
+
+
 def number(value: int) -> str:
-    return f"{int(value):,}".replace(",", "\u202f")
+    """« 12 345 », « ≈ 12 345 » for what PostgreSQL estimates (``feature_count.Estimate``)."""
+    from ...adapters.qgis.feature_count import Estimate
+    return f"{ABOUT if isinstance(value, Estimate) else ''}{int(value):,}".replace(",", "\u202f")
 
 
 def _figure(before: int, after: int) -> str:
@@ -379,7 +391,7 @@ def _figure(before: int, after: int) -> str:
 
 
 def told(lines: Sequence[Tuple[str, int, int]]) -> str:
-    return "\n".join(f"{layer}: {_figure(before, after)}" for layer, before, after in lines)
+    return "\n".join(labelled(layer, _figure(before, after)) for layer, before, after in lines)
 
 
 class FilteringCards(QObject):
@@ -662,10 +674,10 @@ class FilteringCards(QObject):
         if not way or not predicates or not self._of(RELATION_KEY).isChecked() or self._of(BY_EXPRESSION).isActive():
             return None
         buffered, ends_key = self._of(BUFFER_KEY).isChecked(), self._of(ENDS_KEY)
-        own_segments = ends_key is None or ends_key.isChecked()  # 5 without it, as the engines (task_builder.py)
+        own_segments = ends_key is None or ends_key.isChecked()  # 8 without it, as the engines (task_builder.py)
         return Relation(predicates=predicates, distance=float(self._of(DISTANCE).value()) if buffered else 0.0,
                         ends=max(0, self._of(ENDS).currentIndex()),
-                        segments=max(1, self._of(SEGMENTS).value()) if own_segments else 5,
+                        segments=max(1, self._of(SEGMENTS).value()) if own_segments else 8,
                         centroid=self._of(SOURCE_CENTROID).isChecked(), way=way)
 
     def unsaid(self) -> tuple:
@@ -682,7 +694,7 @@ class FilteringCards(QObject):
         return (centroids, by_expression.toProperty().asExpression(),
                 tuple(self._of(RELATION).checkedItems()), self._of(RELATION_KEY).isChecked(),
                 self._of(BUFFER_KEY).isChecked(), self._of(ENDS).currentIndex(),
-                self._of(SEGMENTS).value() if ends_key is None or ends_key.isChecked() else 5,
+                self._of(SEGMENTS).value() if ends_key is None or ends_key.isChecked() else 8,
                 self._of(SOURCE_CENTROID).isChecked())
 
     def choose_way(self, key: str) -> None:

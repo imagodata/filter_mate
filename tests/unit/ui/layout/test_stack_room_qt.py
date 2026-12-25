@@ -167,17 +167,95 @@ def test_another_project_has_its_own_places(room):
     assert made.kept(("module_a", "module_d")) == pytest.approx(400 / made.room(), abs=.001)
 
 
+def file(name):
+    return types.SimpleNamespace(place=name)
+
+
+def kept(made, name):
+    """What the settings keep for the project saved in ``name``: the heights given above in ``dragged``."""
+    pairs = json.loads(made.settings.get(made.module.KEPT_KEY, "{}")).get(made.module._key(name), {})
+    return {pair: round(share * made.room()) for pair, share in pairs.items()}
+
+
+def dragged(made, above, below, height):
+    opened(made, above, below)
+    made.moved([height, made.room() - height])
+
+
+@pytest.fixture
+def saved(room):
+    """A project saved in a.qgz, a handle dragged in it."""
+    made = room()
+    made.project["key"] = made.module._key("a.qgz")
+    dragged(made, "module_a", "module_d", 400)
+    return made
+
+
 def test_the_places_of_a_project_not_saved_yet_are_its_own_once_it_is(room):
     made = room()
     made.project["key"] = ""
-    opened(made, "module_a", "module_d")
-    made.moved([400, made.room() - 400])
+    dragged(made, "module_a", "module_d", 400)
     made._write()
     assert made.module.KEPT_KEY not in made.settings
-    made.project["key"] = "p3"
+    made.project["key"] = made.module._key("a.qgz")  # said by QGIS before the file is written
     assert made.kept(("module_a", "module_d")) is not None
-    made._write()
-    assert "p3" in json.loads(made.settings[made.module.KEPT_KEY])
+    made.follow_saved_file(file(""), file("a.qgz"))
+    assert made.kept(("module_a", "module_d")) is not None and kept(made, "a.qgz") == {"module_a|module_d": 400}
+
+
+def test_a_project_saved_as_another_keeps_its_places_and_each_has_its_own(saved):
+    """2026-12-25: they stayed with the first file, and the copy opened as the panels place it."""
+    placed = saved.sizes()
+    saved.project["key"] = saved.module._key("b.qgz")
+    assert saved.sizes() == placed, "nothing moves while the file is written"
+    saved.follow_saved_file(file("a.qgz"), file("b.qgz"))
+    assert saved.sizes() == placed
+    dragged(saved, "module_a", "module_d", 300)
+    dragged(saved, "module_a", "module_b", 350)
+    saved._write()
+    assert kept(saved, "a.qgz") == {"module_a|module_d": 400}
+    assert kept(saved, "b.qgz") == {"module_a|module_d": 300, "module_a|module_b": 350}
+
+
+def test_a_file_qgis_could_not_write_leaves_the_places_with_the_first(saved):
+    """The project keeps the name of that file, and it is not followed there."""
+    saved.project["key"] = saved.module._key("b.qgz")
+    dragged(saved, "module_a", "module_b", 350)
+    saved._write()
+    assert kept(saved, "a.qgz") == {"module_a|module_d": 400, "module_a|module_b": 350} and kept(saved, "b.qgz") == {}
+
+
+@pytest.mark.parametrize("first", ("a.qgz", ""))
+@pytest.mark.parametrize("places", (True, False))
+def test_the_places_of_a_project_written_over_go(room, first, places):
+    """Its panels have the ids of those of the project written there: m1, m2."""
+    made = room()
+    made.project["key"] = made.module._key("b.qgz")
+    dragged(made, "module_a", "module_b", 350)
+    made.project_changed()
+    made.project["key"] = made.module._key(first)
+    if places:
+        dragged(made, "module_a", "module_d", 400)
+    made.kept(("module_a", "module_d"))
+    made.follow_saved_file(file(first), file("b.qgz"))
+    assert kept(made, "b.qgz") == ({"module_a|module_d": 400} if places else {})
+    assert made.kept(("module_a", "module_b")) is None
+
+
+@pytest.mark.parametrize("read_first", (False, True))
+def test_a_project_closed_at_once_leaves_its_places_to_the_copy_alone(saved, read_first):
+    """Followed when it is closed (FilterMateApp.unbind_project), before or after the panels let it go."""
+    if read_first:
+        saved.project_changed()
+        saved.project["key"] = saved.module._key("c.qgz")
+        assert saved.kept(("module_a", "module_d")) is None
+    saved.follow_saved_file(file("a.qgz"), file("b.qgz"))
+    if not read_first:
+        saved.project_changed()
+        saved.project["key"] = saved.module._key("c.qgz")
+    dragged(saved, "module_a", "module_d", 300)
+    saved._write()
+    assert [kept(saved, name).get("module_a|module_d") for name in ("a.qgz", "b.qgz", "c.qgz")] == [400, 400, 300]
 
 
 def test_settings_that_are_not_ours_are_read_as_none(room):

@@ -383,6 +383,8 @@ class FilterMateApp:
         """Clean up plugin resources on unload or reload. Delegates to LayerLifecycleService."""
         if getattr(self, '_unloading', False):
             return
+        if getattr(self, '_saved_file', None):  # saved under another name, and unloaded at once
+            self._follow_in_database()
         self._unloading = True
         question = getattr(self, '_layer_settings_question', None)
         if question is not None:  # no question after the unload, the project's signals released
@@ -564,6 +566,7 @@ class FilterMateApp:
         self.favorites_manager = FavoritesService()
         # A favorite made while no project is bound (Project > Close) binds the project on screen first
         self.favorites_manager.set_bind_callback(self.ensure_project_bound)
+        self.favorites_manager.set_saved_elsewhere_callback(self._saved_elsewhere)
         logger.info(f"FilterMate: FavoritesService initialized ({self.favorites_manager.count} favorites)")
 
         # The class counts of the Layers panel follow the filters set (adapters/qgis/legend_counts.py)
@@ -615,6 +618,10 @@ class FilterMateApp:
         ) if HEXAGONAL_AVAILABLE and VariablesPersistenceManager else None
         if self._variables_manager:
             logger.debug("FilterMate: VariablesPersistenceManager initialized (v4.0 migration)")
+
+        # « Save as »: where the project was saved and the favorites it had, until it is followed (_follow_saved_file)
+        self._saved_file = None
+        self.PROJECT.projectSaved.connect(self._on_project_saved)
 
         # Session & Flags
         self.project_datasources, self.app_postgresql_temp_schema, self.app_postgresql_temp_schema_setted = {}, 'filter_mate_temp', False
@@ -1186,6 +1193,10 @@ class FilterMateApp:
             except (TypeError, RuntimeError) as e:  # not connected / project deleted
                 logger.debug(f"fileNameChanged slot not disconnected: {e}")
             self._project_filename_slot = None
+        try:
+            self.PROJECT.projectSaved.disconnect(self._on_project_saved)
+        except (AttributeError, TypeError, RuntimeError) as e:  # not connected / project deleted
+            logger.debug(f"projectSaved slot not disconnected: {e}")
 
         # Disconnect dockwidget signals
         if self._dockwidget_signals_connected and self.dockwidget:
@@ -2025,7 +2036,11 @@ class FilterMateApp:
 
     def _filter_task_running(self) -> bool:
         """True while a Filter, Unfilter or Reset task is queued or running (audit of 2026-12-08, H8)."""
-        running = {self.tasks_descriptions.get(name) for name in ('filter', 'unfilter', 'reset')} - {None}
+        return self._task_running('filter', 'unfilter', 'reset')
+
+    def _task_running(self, *names) -> bool:
+        """True while a task of ``tasks_descriptions`` with one of these names is queued or running."""
+        running = {self.tasks_descriptions.get(name) for name in names} - {None}
         try:
             return any(task.description() in running for task in QgsApplication.taskManager().activeTasks())
         except (RuntimeError, AttributeError):
@@ -3238,17 +3253,102 @@ class FilterMateApp:
         """The project is closed (QgsProject.cleared): nothing is written under its id any more (layer settings,
         project settings) until the next project is bound. 2026-11-24: the settings of the next project went under
         the id of the project closed."""
+        if getattr(self, '_saved_file', None):  # saved under another name, and closed at once
+            self._follow_in_database(closed=True)
         self.project_uuid = None
         if self._database_manager:
             self._database_manager.project_uuid = None
         self._binding_failed = False  # the next project is tried again
         # A fresh reload not used by this project (no layer registered) is not the next project's
         self._fresh_reload_pending = False
+        if self.dockwidget is not None:
+            self.dockwidget.take_export_options(None)  # nor are its lines of EXPORTING, if the next cannot be bound
+
+    def _saved_elsewhere(self) -> bool:
+        """Whether the project bound has a file, and the one on screen is saved in another (« Save as »)."""
+        manager = self._database_manager
+        bound = manager.bound_file if manager else None
+        return bool(bound and bound.name and manager.project_file().identity != bound.identity)
+
+    def _on_project_saved(self):
+        """QgsProject.projectSaved: saved in another file than the one bound (« Save as », or a first save), the project is
+        followed there on the next turn of the event loop. Not here: QGIS says it before a .qgz is on the disk, and what
+        writes the project aside names it back right after."""
+        manager = self._database_manager
+        self._saved_file = None
+        if getattr(self, '_unloading', False) or not manager or not self.project_uuid or manager.bound_file is None:
+            return
+        saved = manager.project_file()
+        if saved.identity == manager.bound_file.identity:
+            return
+        self._saved_file = (saved, self.favorites_manager.file_favorite_ids())
+        self._follow_later(0)
+
+    def _follow_later(self, delay_ms):
+        weak_self = weakref.ref(self)
+        QTimer.singleShot(delay_ms, lambda: (s := weak_self()) and s._follow_saved_file())
+
+    def _follow_saved_file(self):
+        """The project was saved in another file than the one bound, a turn of the event loop ago: it is bound to it
+        (_follow_in_database), with the favorites and the name Export offers. After the task that runs: what it writes
+        goes under the id it was started with."""
+        if not getattr(self, '_saved_file', None) or getattr(self, '_unloading', False):
+            return
+        if self._saved_file_written() and self._task_running('filter', 'unfilter', 'reset', 'add_layers', 'remove_layers'):
+            self._follow_later(200)
+            return
+        _saved, favorite_ids = self._saved_file
+        followed = self._follow_in_database()
+        try:
+            if followed == "copied":
+                self.project_uuid = self._database_manager.project_uuid
+                self.favorites_manager.follow_saved_file(self.db_file_path, str(self.project_uuid), favorite_ids)
+            if followed and self.dockwidget is not None:
+                self.dockwidget.manage_output_name()  # the folder and the name Export offers
+        except Exception as e:  # a slot of a timer: never an error dialog
+            logger.warning(f"FilterMate: what the project saved in another file held did not all follow: {e}")
+
+    def _saved_file_written(self, closed=False) -> bool:
+        """Whether QGIS wrote the file it said saved, and the project is still the one of this file (``closed``: it has
+        none any more). QGIS says a .qgz saved before it is on the disk, and when it cannot be."""
+        saved, _favorite_ids = self._saved_file
+        return ((closed or self._database_manager.project_file() == saved)  # else written aside, and named back
+                and not self.PROJECT.error() and (not saved.on_disk or os.path.exists(saved.file_name)))
+
+    def _follow_in_database(self, closed=False) -> str:
+        """Bind FilterMate's database to the file the project was just saved in: a copy keeps the settings of the project,
+        those of its layers, its favorites and its history, and what is set from now on is its own; the first file keeps
+        what it had (DatabaseManager.follow_saved_file, whose answer is returned). At once: the next turn of the event
+        loop is too late for a project closed, bound again, or an extension unloaded.
+
+        Args:
+            closed: The project on screen is another one already (unbind_project).
+        """
+        manager, (saved, favorite_ids) = self._database_manager, self._saved_file
+        written = self._saved_file_written(closed)
+        self._saved_file = None
+        if not written or not self.project_uuid:
+            return ""
+        first = manager.bound_file
+        followed = manager.follow_saved_file(
+            saved, self.dockwidget.CONFIG_DATA if self.dockwidget is not None else self.CONFIG_DATA, favorite_ids)
+        if followed:  # what the settings of QGIS keep for each project
+            question = getattr(self, '_layer_settings_question', None)
+            room = getattr(getattr(self.dockwidget, '_fm_sections', None), 'room', None)
+            for follows, names in ((question, (first.file_name, saved.file_name)), (room, (first, saved))):
+                try:
+                    if follows is not None:
+                        follows.follow_saved_file(*names)
+                except Exception as e:  # the rest follows
+                    logger.warning(f"FilterMate: {type(follows).__name__} did not follow the project saved: {e}")
+        return followed
 
     def init_filterMate_db(self):
         """Initialize FilterMate Spatialite database with required schema. Delegates to DatabaseManager."""
         if self.PROJECT is None:
             return
+        if getattr(self, '_saved_file', None):  # saved under another name, and bound again at once (F5)
+            self._follow_in_database()
 
         self.project_file_name = os.path.basename(self.PROJECT.absoluteFilePath())
         self.project_file_path = self.PROJECT.absolutePath()
@@ -3277,6 +3377,8 @@ class FilterMateApp:
             # Sync db_file_path and project_uuid from DatabaseManager
             self.db_file_path = self._database_manager.db_file_path
             self.project_uuid = self._database_manager.project_uuid
+            if self.dockwidget is not None:
+                self.dockwidget.take_export_options((self.CONFIG_DATA.get("CURRENT_PROJECT") or {}).get("EXPORTING"))
 
             # Configure FavoritesService with SQLite database
             # Note: set_database() already calls _load_favorites() internally, then takes the favorites of the
@@ -3349,7 +3451,7 @@ class FilterMateApp:
         if self._datasource_manager:
             self._datasource_manager.add_project_datasource(layer)
 
-    def save_project_variables(self, name=None):
+    def save_project_variables(self):
         """Save project variables to database. Delegates to DatabaseManager."""
         global ENV_VARS
 
@@ -3362,14 +3464,7 @@ class FilterMateApp:
             logger.warning("DatabaseManager not available, cannot save project variables")
             return
 
-        if name is not None:
-            self.project_file_name = name
-            self.project_file_path = self.PROJECT.absolutePath()
-
-        success = self._database_manager.save_project_variables(
-            config_data=self.CONFIG_DATA,
-            project_name=name
-        )
+        success = self._database_manager.save_project_variables(self.CONFIG_DATA)
 
         if success:
             # Also save to config file - use cleaned data to avoid non-serializable objects

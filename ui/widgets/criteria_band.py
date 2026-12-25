@@ -20,7 +20,8 @@ from qgis.PyQt.QtWidgets import (
     QWidget, QWidgetAction,
 )
 
-from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, brief, each, first, sentence
+from ...core.modules.band_words import (CHOSEN, KEPT, QUIET, REST, SHOWN, THEIRS, Said, aspect, brief, by_words, each, first,
+                                         head, sentence)
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
 SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
@@ -76,6 +77,7 @@ def _words(text: str) -> str:
         "{count} {layer}": _tr("{count} {layer}"),
         "{said} by « {panel} »": _tr("{said} by « {panel} »"),
         "{said}, also by « {panel} »": _tr("{said}, also by « {panel} »"),
+        "filtered by « {panel} »": _tr("filtered by « {panel} »"),
     }.get(text, text)
 
 
@@ -399,8 +401,13 @@ class CriteriaBand(QFrame):
         fit_relation_row(self._predicate, self._distance)
         self._touched = set()
         tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
-        for widget in (self._own, self._use, self._predicate):
+        for widget in (self._own, self._predicate):
             widget.setToolTip(tip or _tr("Relation"))
+        # The box has no word beside it (18/12/2026): its tooltip says what ticking it does, then what the filter
+        # is. Nothing told that it turns the spatial filter on (audit of 23/12/2026, B2)
+        does = _tr("Checked: this spatial filter is on. Unchecked: it is off.")
+        self._use.setToolTip(does + "\n" + tip if tip else does)
+        self._use.setAccessibleDescription(does)
 
     def _relation_changed(self, *_args: Any) -> None:
         """Written when it is on; off or proposed, kept here until it is checked."""
@@ -441,6 +448,21 @@ class CriteriaBand(QFrame):
 
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
+
+    def head(self) -> Tuple[str, str, str]:
+        """What the head of a block of the panels window makes of it (``band_words.head``), as it was last said:
+        ``(SHOWN, "", "")`` while it has something of its own to say or to set; ``(THEIRS, « filtered by … », its
+        sentence)`` when other blocks alone filtered its layers; ``(QUIET, "", "")`` with nothing to say."""
+        chosen, figures = (bool(self._said[0]), self._said[1]) if self._said is not None else (False, None)
+        if not isinstance(figures, Said):
+            return (SHOWN if figures or chosen or self.holds_relation() else QUIET), "", ""  # a plain text: said
+        state = head(figures, chosen, self.holds_relation())
+        return (state, by_words(figures, _words), said_text(figures)) if state == THEIRS else (state, "", "")
+
+    @staticmethod
+    def unfilter_words() -> str:
+        """What its « Unfilter » does, as its tooltip says it: for who stands for it while it is not shown."""
+        return _tr("Remove the filter of the layers of the panels")
 
     def set_unfilter(self, unfilter: Optional[Callable[[], None]],
                      one: Optional[Callable[[str], None]] = None) -> None:
