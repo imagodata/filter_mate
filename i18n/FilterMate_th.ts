@@ -6166,7 +6166,7 @@ Turn the MCP server on?</source>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>กำลังต่ออายุ: หน่วยของเดือนนี้เปิดให้ใช้แล้วบางส่วน ส่วนที่เหลือจะตามมาหลังชำระเงิน</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6282,7 +6282,7 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>โดยประมาณ</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6494,7 +6494,7 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>โควตาหมดแล้วในขณะนี้</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6542,11 +6542,11 @@ Turn the MCP server on?</source>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>คุณใช้โควตาไปแล้วอย่างน้อย 70%</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>คุณใช้โควตาไปแล้วอย่างน้อย 90%</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8537,6 +8537,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>อ่านโปรเจกต์นี้และเสนอแดชบอร์ดที่เหมาะสม</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} หน่วย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} หน่วย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>เหลือ {} จาก {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>คำขอล่าสุด: {}</translation>
     </message>
 </context>
 <context>

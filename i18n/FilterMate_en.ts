@@ -8533,6 +8533,26 @@ Turn the MCP server on?</translation>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Read this project and propose the dashboards that fit it</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} unit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} units</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>{} left of {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Last request: {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentSkills</name>

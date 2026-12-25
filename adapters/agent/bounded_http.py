@@ -308,6 +308,27 @@ def fetch_together(requests: Sequence[Mapping[str, Any]]) -> List[Union[BoundedR
     return outcomes
 
 
+def fetch_later(done: Callable[[Union[BoundedReply, HttpFailure]], object], url: str,
+                headers: Optional[Mapping[str, str]] = None, max_bytes: int = DEFAULT_MAX_BYTES,
+                timeout_ms: int = DEFAULT_TIMEOUT_MS) -> Callable[[], None]:
+    """A GET nobody waits for: ``done`` gets the reply, or the failure, once, from the event loop. Returns what stops
+    it: ``done`` is not called after that."""
+    waits: List[_Wait] = []
+
+    def finish() -> None:
+        if waits:
+            done(waits.pop().close())
+
+    def stop() -> None:
+        if waits:
+            waits.pop().close()
+
+    # Closed out of the signals of its own reply (``_Wait.close``)
+    waits.append(_Wait(lambda: QTimer.singleShot(0, finish), url, headers=headers, max_bytes=max_bytes,
+                       timeout_ms=timeout_ms))
+    return stop
+
+
 def fetch(url: str, body: Optional[bytes] = None, headers: Optional[Mapping[str, str]] = None,
           max_bytes: int = DEFAULT_MAX_BYTES, timeout_ms: int = DEFAULT_TIMEOUT_MS,
           done: Optional[Callable[[bytes], bool]] = None, headers_only: bool = False,

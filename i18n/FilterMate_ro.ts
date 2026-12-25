@@ -6166,7 +6166,7 @@ Activați serverul MCP?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Reînnoire în curs: o parte din unitățile lunii este disponibilă, restul urmează după plată.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6282,7 +6282,7 @@ Activați serverul MCP?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Estimat</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6494,7 +6494,7 @@ Activați serverul MCP?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Cota este epuizată în prezent.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6542,11 +6542,11 @@ Activați serverul MCP?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Ați folosit cel puțin 70% din cotă.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Ați folosit cel puțin 90% din cotă.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8537,6 +8537,26 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Citește acest proiect și propune tablourile de bord potrivite</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} unitate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} unități</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>au rămas {} din {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Ultima cerere: {}</translation>
     </message>
 </context>
 <context>

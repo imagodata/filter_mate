@@ -6166,7 +6166,7 @@ Aktifkan server MCP?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Perpanjangan sedang berlangsung: sebagian unit bulan ini sudah tersedia, sisanya menyusul setelah dibayar.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6282,7 +6282,7 @@ Aktifkan server MCP?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Perkiraan</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6494,7 +6494,7 @@ Aktifkan server MCP?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Kuota saat ini habis.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6542,11 +6542,11 @@ Aktifkan server MCP?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>Anda telah menggunakan setidaknya 70% kuota Anda.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>Anda telah menggunakan setidaknya 90% kuota Anda.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8537,6 +8537,26 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Baca proyek ini dan usulkan dasbor yang cocok untuknya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} unit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} unit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>tersisa {} dari {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Permintaan terakhir: {}</translation>
     </message>
 </context>
 <context>

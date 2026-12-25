@@ -35,6 +35,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, plain_tooltip
+from .agent_units_gauge import UnitsGauge, cost_words
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
 from .bubble_menu import CURSOR, BubbleMenu, bubble
@@ -84,6 +85,7 @@ MORE_ICON_SIZE = 20  # px: the dots of the menu button
 ACTION_ICON_SIZE = 18
 PROGRESS_HEIGHT = 3
 STATUS_MAX_HEIGHT = 48
+GAUGE_WORDS_WIDTH = 480  # narrower, the words of the units left would cut the line beside them in two: the bar alone
 WELCOME_ICON_SIZE = 36
 _WELCOME_PAGE, _THREAD_PAGE, _HISTORY_PAGE, _READER_PAGE = 0, 1, 2, 3
 _TURN_ROLE = Qt.ItemDataRole.UserRole
@@ -393,6 +395,7 @@ class AgentInput(QPlainTextEdit):
     escape_pressed = pyqtSignal()
     returnPressed = pyqtSignal()  # noqa: N815 - the name of the QLineEdit signal it replaces
     push_pressed = pyqtSignal()
+    draft_left = pyqtSignal()  # an earlier request takes the place of the draft
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
     HINT_LINES = 2  # of what a line that takes nothing yet says
@@ -590,6 +593,7 @@ class AgentInput(QPlainTextEdit):
         elif key == Qt.Key.Key_Up and self._position > 0 and self._on_first_line(cursor):
             if self._position == len(self._history):
                 self._draft = self.text()
+                self.draft_left.emit()
             self._position -= 1
             self.setText(self._history[self._position])
         elif key == Qt.Key.Key_Down and self._position < len(self._history) and self._on_last_line(cursor):
@@ -968,6 +972,7 @@ class AgentPanel(QFrame):
         self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.status.setMaximumHeight(STATUS_MAX_HEIGHT)
         self.status.setVisible(False)  # only while it says something: the input sits right under the thread
+        self.units_gauge = UnitsGauge(self)  # the units left of the Cloud account, once it said them
         self.fix_button = QPushButton(_tr("Open the settings"), self)
         self.fix_button.setObjectName("pushButton_agent_fix")
         self.fix_button.setVisible(False)
@@ -1007,6 +1012,8 @@ class AgentPanel(QFrame):
         self.activity_icon.hint_provider = self._look_cost
         actions.addWidget(self.activity_icon)
         actions.addWidget(self.status, 1)
+        actions.addStretch(0)  # the gauge stays at the right while the status says nothing and is hidden
+        actions.addWidget(self.units_gauge)
         actions.addWidget(self.fix_button)
         actions.addWidget(self.undo_button)
         actions.addWidget(self.redo_button)
@@ -1014,6 +1021,10 @@ class AgentPanel(QFrame):
         # A request sent while the agent works waits here, in view, and goes when the request under way ends
         # (2026-11-24: Enter did nothing then, and the text stayed in the line).
         self._queue = []
+        # The identifier of the request the draft opens, once FilterMate Cloud transcribed a dictation for it, and those
+        # of the messages waiting: the dictation and the request it became are one in the usage of the account.
+        self.draft_request = ""
+        self._queued_requests = {}
         self._queue_holds = 0
         self._queue_paused = False
         self.queue_row = QFrame(self)
@@ -1274,6 +1285,8 @@ class AgentPanel(QFrame):
         self._setup_accessibility()
         self._fit_row()
         self.input.textChanged.connect(self._refresh_send_action)
+        self.input.textChanged.connect(self._forget_empty_draft)
+        self.input.draft_left.connect(lambda: setattr(self, "draft_request", ""))  # an earlier request, sent again
         self._refresh_look()
 
     def _setup_accessibility(self) -> None:
@@ -1761,6 +1774,7 @@ class AgentPanel(QFrame):
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
         self._fit_row()
+        self.units_gauge.set_compact(self.width() < GAUGE_WORDS_WIDTH)
         if hasattr(self, "_footer_grid"):
             self._fit_footer()
 
@@ -2072,6 +2086,7 @@ class AgentPanel(QFrame):
         dark = self._dark()
         palette = self._tokens()
         muted = palette["fm_text_muted"]
+        self.units_gauge.set_colors(palette)
         self.destination.setStyleSheet(f"color: {muted};")
         self.input.hint_color = QColor(muted)  # the hint of the empty line, drawn by AgentInput
         self.input.viewport().update()
@@ -2694,12 +2709,15 @@ class AgentPanel(QFrame):
 
     def use_example(self, text: str) -> None:
         self.input.setText(text)
+        self.draft_request = ""  # another text than the one dictated
         self.input.setFocus()
 
     def _write_proposal(self, text: str) -> None:
         """A request of the menu of the mark goes in the line; a draft already there stays, the request after it."""
         draft = self.input.text().rstrip()
+        request = self.draft_request
         self.use_example(f"{draft}\n{text}" if draft else text)
+        self.draft_request = request if draft else ""
 
     def set_mode(self, mode: str) -> None:
         """Show ``mode`` as the one picked, without telling anyone (the controller restores the saved one).
@@ -2897,6 +2915,13 @@ class AgentPanel(QFrame):
         self.status.setVisible(bool(text))
         self.fix_button.setVisible(offer_settings)
 
+    def set_units(self, left, cost=None) -> str:
+        """The units left of the Cloud account (``cloud_usage.Balance``, None hides them) and what the last request cost
+        (``RequestCost``). Returns the words of that cost, "" when it is not known."""
+        words = cost_words(cost, qgis_locale())
+        self.units_gauge.tell(left, words, cost is None or cost.confirmed)
+        return words
+
     @property
     def followup_mode(self) -> str:
         """What Enter does while the agent works: ``push`` guides the running request, ``queue`` waits."""
@@ -3069,6 +3094,7 @@ class AgentPanel(QFrame):
                 self.push_requested.emit(text)
                 return
             self._queue.append((text, self._posture))
+            self._keep_request(text)
             self.input.clear()
             self._refresh_queue_row()
             return
@@ -3096,7 +3122,26 @@ class AgentPanel(QFrame):
             self._queue.insert(0, entry)
         else:
             self._queue.append(entry)
+            if self.input.text().strip() == text.strip():
+                self._keep_request(text)
         self._refresh_queue_row()
+
+    def _keep_request(self, text: str) -> None:
+        """The draft waits in the pile: the request its dictation opened waits with it."""
+        if self.draft_request:
+            self._queued_requests[text], self.draft_request = self.draft_request, ""
+
+    def take_request(self, text: str, queued: bool = False) -> str:
+        """The identifier of the request ``text`` opens, given once: the one its dictation has, "" without one."""
+        if queued:
+            return self._queued_requests.pop(text, "")
+        request, self.draft_request = self.draft_request, ""
+        return request
+
+    def _forget_empty_draft(self) -> None:
+        """What was dictated is gone from the line: what is typed next is another request."""
+        if not self.input.text().strip():
+            self.draft_request = ""
 
     def _refresh_queue_row(self) -> None:
         """The pile waiting, numbered once there are several: the first line of each, in order."""
@@ -3131,7 +3176,9 @@ class AgentPanel(QFrame):
         if queue:
             typed = self.input.text().rstrip()
             back = "\n".join(text for text, _posture in queue)
+            waiting = [self._queued_requests.pop(text, "") for text, _posture in queue]
             self.input.setText(f"{typed}\n{back}" if typed else back)
+            self.draft_request = self.draft_request or next(filter(None, waiting), "")
 
     def _send_queued(self) -> None:
         """The request under way ended: the first one waiting goes, from the line (the controller empties it once
@@ -3196,6 +3243,7 @@ class AgentPanel(QFrame):
         if self._speech_state != 'idle':
             self.microphone_cancel_requested.emit()
         self._queue = []  # a new conversation, another project: what waited for the old one does not go
+        self._queued_requests = {}
         self._queue_paused = False
         self.queue_row.setVisible(False)
         self.thread.clear()
