@@ -798,8 +798,8 @@ class ChartView(QWidget):
         return min(self._at, len(bars) - 1)
 
     def _frame_of(self, index) -> QRectF:
-        """What is framed for the bar the keyboard is on: its row, its column whole (a bar may be empty), its line in
-        the legend of a pie."""
+        """The place of the bar the keyboard is on: its row, its column whole (a bar may be empty), its line in the
+        legend of a pie."""
         if self.mode == CATEGORIES and self.shape == PIE:
             return self._pie_layout()[2][index]
         if self.mode == CATEGORIES and self.shape == BARS:
@@ -810,6 +810,9 @@ class ChartView(QWidget):
         if not (self._framed and self.hasFocus()):
             return
         place = self._frame_of(self._at) if self._at is not None and self.bars else QRectF(self.rect())
+        if self.bars and self.mode == CATEGORIES and self.shape == BARS:
+            label, count = self._bar_columns()
+            place = place.adjusted(label - 5, 0, -count - 2, 0)  # between the name and the count: it covered both ends
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         draw_focus(painter, place, self.palette().text().color())
 

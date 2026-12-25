@@ -400,6 +400,23 @@ def test_the_bar_the_keyboard_is_on_is_framed_and_not_after_a_click(chart):
     assert chart.hasFocus() and chart.picked is None and chart.grab().toImage() == plain
 
 
+def test_the_frame_of_a_bar_covers_neither_its_name_nor_its_count():
+    view = controls.ChartView("categories")
+    view.resize(320, 140)
+    view.set_bars([dict(value="cafe", count=2400), dict(value="bar", count=12)])
+    view.show()
+    view.activateWindow()
+    _flush()
+    view.setFocus(Reason.TabFocusReason)
+    framed = view.grab().toImage()
+    view.clearFocus()
+    plain, (label, count) = view.grab().toImage(), view._bar_columns()
+    row = [(x, y) for x in range(view.width()) for y in range(view.row()) if framed.pixel(x, y) != plain.pixel(x, y)]
+    assert row and min(x for x, _y in row) >= label - 6 and max(x for x, _y in row) < view.width() - count
+    view.close()
+    view.deleteLater()
+
+
 def test_keys_of_the_tile_and_of_the_panel_are_left_to_them(chart):
     for key, modifier in ((Key.Key_Down, Modifier.AltModifier), (Key.Key_Tab, Modifier.NoModifier),
                           (Key.Key_A, Modifier.NoModifier)):
