@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """What is not ready to publish on the site is marked, counted, and kept away from search engines.
 
-stdlib only, no browser needed.
+stdlib and pytest only, no browser needed.
 """
 import importlib.util
 import re
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 WEBSITE = ROOT / "website"
@@ -55,18 +57,20 @@ def test_the_two_pricing_pages_say_the_same_offer():
     assert "€9 <small>per month excl. VAT</small>" in english and "€29 <small>per month excl. VAT</small>" in english
 
 
-def test_the_two_privacy_pages_say_the_same():
-    french, english = _page("confidentialite.fr.html"), _page("privacy.html")
+@pytest.mark.parametrize("french_name, english_name, sections", [
+    ("confidentialite.fr.html", "privacy.html", 11), ("cgv.fr.html", "terms.html", 16)])
+def test_a_legal_page_says_the_same_in_french_and_in_english(french_name, english_name, sections):
+    french, english = _page(french_name), _page(english_name)
     body = lambda source: source[source.index('<div class="container legal">'):source.index("</main>")]
     # The same sections, each with as many paragraphs, blanks and figures: a change to one is due to the other.
     shape = lambda source: [(part.count("<p>"), part.count("<mark data-todo>"), re.findall(r"\d+", part))
-                            for part in body(source).split("<h2>")]
-    assert shape(french) == shape(english) and len(shape(french)) == 12
-    assert 'href="privacy.html" hreflang="en"' in french and 'href="confidentialite.fr.html" hreflang="fr"' in english
+                            for part in body(source).split("<h2>")[1:]]
+    assert shape(french) == shape(english) and len(shape(french)) == sections
+    assert f'href="{english_name}" hreflang="en"' in french and f'href="{french_name}" hreflang="fr"' in english
 
 
 def test_every_local_link_of_the_new_pages_leads_to_a_page():
     for name in ("cloud.html", "cloud.fr.html", "teams.html", "equipes.fr.html", "cgv.fr.html",
-                 "mentions-legales.fr.html", "confidentialite.fr.html", "privacy.html"):
+                 "mentions-legales.fr.html", "confidentialite.fr.html", "privacy.html", "terms.html"):
         for target in re.findall(r'href="([^"#?:]+\.(?:html|png|ico|css))[#?"]', _page(name)):
             assert (WEBSITE / target).exists(), (name, target)
