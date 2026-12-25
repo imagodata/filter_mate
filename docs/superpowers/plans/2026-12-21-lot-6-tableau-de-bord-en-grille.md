@@ -939,6 +939,17 @@ l'archive validée, fusionnées au fur et à mesure.
   table estimée, aucun nombre pour une supposition. « {count} features are too many » dit « > 100 000 » quand le
   compte s'est arrêté à la limite. Onze contrôles de plus au banc `check_pg_estimated_count`. Aucune chaîne nouvelle,
   aucune description d'outil changée.
+- **#211** (ce que les relectures de la #184 avaient laissé) : une session rend aussi les widgets que d'autres
+  panneaux prêtent à ceux qu'elle édite. Annuler, Rétablir et Abandonner remettent leurs réglages, ou le widget
+  retiré, à sa place avec la zone dessinée partie avec lui (`LayoutEditor._lent_back`), et `changed()` les compte
+  (`_session_lent`) : Abandonner demande. Le reste du panneau qui prête est vivant et garde ce qui y change
+  (`_carry_live_changes`), y compris le choix qu'un de ses graphiques applique pendant la session. Ouvrir la session à
+  tous les panneaux (`widen`) ou la suivre dans le panneau qui prête (`_follow_editing`) ne prend plus ces changements
+  pour l'état de départ. La passe due par un panneau dont Abandonner rendrait quelque chose attend la fin de la
+  session (`LayoutEditor.gives_back`, `ModulesController._in_session`) : panneau édité, panneau quitté par une session
+  qui a suivi un widget, ou prêteur d'un widget, même retiré depuis. Elle partait tout de suite, et après Abandonner
+  les couches ne correspondaient plus au panneau. Celles demandées après elle attendent derrière elle. Contrôles
+  ajoutés au banc `check_panel_inline_edit`. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1069,17 +1080,30 @@ Suites encore à faire :
   garde ce que l'outil avait dit alors ; le serveur MCP autonome et l'API REST (**gardé ainsi par Simon le
   24/12/2026**, voir la #163).
 
-- relevés par les relectures de la #184, laissés : un Discard, ou un Done qui rend le panneau tel qu'il était, applique
-  une valeur que le panneau tenait sans l'avoir appliquée avant la session (un choix dont une session ouverte pendant
-  la pause a jeté la passe, une passe annulée), comme après un déplacement depuis la #162 (les empreintes essayées
-  pour l'éviter rendaient des passes muettes) ; de même après une scission puis le formulaire du panneau scindé ; un
-  formulaire suivi dans un autre panneau (`_follow_editing`) peut relâcher sa passe en pleine session, et Discard
-  garde alors sur les couches la condition d'un geste annulé ; pour un filtre spatial, `settings` compte
-  l'`expression` d'étiquette et le `mode` (une passe qui réécrit le même filtre) ; Discard ne défait pas le formulaire
-  d'un widget prêté à un autre panneau (`_restore_snapshot` ne rend que les panneaux édités ; avant la #184 aussi) ;
-  un widget neuf qui porte déjà une condition à sa première sauvegarde ne demande rien (`create_widget` de l'agent
-  non plus) ; `ModulesController.move_row` de A vers B dans une session de B, puis Discard : le widget quitte les deux
-  panneaux (chemin peut-être inatteignable depuis l'interface).
+- relevés par les relectures de la #184, relus un à un le 25/12/2026 (la #211 fait la passe relâchée en pleine
+  session et le widget prêté) et **laissés pour ces raisons** : un Discard, ou un Done qui rend le panneau tel qu'il
+  était, applique une valeur que le panneau tenait sans l'avoir appliquée avant la session (un choix dont une session
+  ouverte pendant la pause a jeté la passe, une passe annulée), de même après une scission puis le formulaire du panneau
+  scindé (**gardé par Simon le 24/12/2026** : une passe en trop plutôt qu'une passe muette) ; pour un filtre spatial,
+  `settings` compte l'`expression` d'étiquette et le `mode`, donc une passe peut réécrire le même filtre, sans effet
+  visible (cette empreinte est rangée dans les projets, `applied_settings` : la changer y ferait passer pour modifiés des
+  panneaux déjà appliqués) ; `ModulesController.move_row` de A vers B dans une session de B : inatteignable (un onglet
+  que l'éditeur de disposition tient refuse le glisser, `ModuleTab.accepts_row`, le rail passe par l'éditeur, et la
+  carte des relations finit d'abord la session). **À trancher par Simon** : un widget neuf qui porte déjà une condition
+  à sa première sauvegarde (un filtre spatial par expression, un widget que l'agent crée avec un choix) ne demande pas
+  de passe dans un panneau qui filtre directement ; il attend le prochain choix.
+- vus en faisant la #211, **laissés** : pendant une session, un choix fait dans un panneau vivant qui doit déjà une
+  passe (quitté par la session, ou prêteur) attend la fin avec elle ; fait dans un prêteur qui n'en doit pas, il est
+  gardé sans être appliqué, comme avant : cliquer Filtrer, ou choisir encore ; un choix fait dans le panneau quitté,
+  qui ne doit rien, écrit tout le panneau, donc aussi une valeur changée pendant la session, qu'Abandonner reprend
+  ensuite ; le panneau qui prête un widget peut filtrer, annuler ou rétablir son filtre par ses boutons pendant la
+  session de celui qui le montre : après Abandonner, la valeur du widget prêté est celle du début, et les couches
+  gardent le filtre demandé jusqu'à la prochaine passe ; retirer un « Objets semblables » prêté efface le choix que
+  « Garder ceux d'à côté » avait fait dans un autre widget du panneau qui prête, et Abandonner ne rend pas ce choix ; un
+  choix sur la carte ou une zone, fait pendant la session dans un panneau vivant dont un widget vient d'être retiré,
+  prend l'identifiant libéré (`new_row_id`), et Abandonner ne rend plus ce widget ; le type et la hauteur d'un widget
+  prêté ne changent toujours pas depuis le panneau qui le montre (`_edited_row`), alors que la session saurait
+  maintenant les rendre.
 
 - relevés par la relecture de la #185, laissés : le total sans filtre d'une couche filtrée (`PanelCriteria._whole`,
   `_wholes`) garde son `None` pour le même filtre, sans nouvel essai ; les tables qui ont échoué au même tour refont

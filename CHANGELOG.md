@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Undo, Redo and Discard of the editing of a panel also put back a widget another panel shows there: its settings
+  changed, or the widget removed, with the zone drawn for it. Undo did nothing and Discard kept the change.
+- A panel that filters directly waits for the end of the editing when one of its widgets is removed from the panel
+  that shows it, and when the editing goes on in another panel after a widget moved there. Its filter started at once,
+  and after Discard the layers no longer matched the panel.
 - « What's new », shown once after an update, tells how FilterMate is used now: the row of tabs, the layouts, the panels
   and their window, the lines of EXPORTING, the first page of CONFIGURATION, and the FilterMate Cloud account of AGENT.
   It still spoke of the rail of 5.1.

@@ -734,10 +734,11 @@ def _new_stat(ctrl, module_id):
 def test_a_widget_removed_elsewhere_leaves_no_place_behind_after_widening(layout_editor, widened):
     editor, ctrl, state, project, dock, entries = layout_editor
     ctrl.create("Other", source_id="m1")
-    assert editor.begin() and editor.move_row("m2.w1", "module_m1", 0) and editor.finish()
+    assert editor.begin() and editor.move_row("m2.w1", "filtering", 0) and editor.finish()
     assert editor.begin_panel("module_m1")
-    assert editor.move_row("m1.w1", "module_m1", 2)
-    ctrl.widget_command(ctrl._generation, ctrl.tab("m2"), "remove", "m2.w1")  # a widget of a panel that is live
+    assert editor.move_row("m1.w1", "module_m1", 1)
+    # A widget of a panel that is live, shown in another one that is live too
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m2"), "remove", "m2.w1")
     assert editor.editing
     if widened:
         assert editor.widen()

@@ -163,6 +163,134 @@ def test_a_lent_row_removed_in_the_session_comes_back_with_undo_and_discard(layo
     assert editor.abandon() and [row["id"] for row in ctrl.modules()[0]["rows"]] == ["m1.w1", "m1.w2"]
 
 
+def _lent_to_filtering(editor, ctrl):
+    """m1 with its second range (m1.w3), its first one (m1.w2) shown in FILTERING, whose session is open; m1 is live."""
+    _with_a_second_range(ctrl)
+    assert editor.begin_panel("module_m1") and editor.move_row("m1.w2", "filtering", 0) and editor.finish()
+    assert editor.begin_panel("filtering")
+    assert editor.host_of("m1.w2") == "filtering" and not editor.is_editing("module_m1")
+
+
+def _ids(ctrl, module_id="m1"):
+    return [row["id"] for module in ctrl.modules() if module["id"] == module_id for row in module["rows"]]
+
+
+def test_a_lent_row_changed_in_the_session_of_the_panel_showing_it_is_put_back(layout_editor):
+    """Left by #184: the session put back the panels it edited only, not the row m1 lends to FILTERING: Undo did
+    nothing, Discard asked nothing and kept it."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    _lent_to_filtering(editor, ctrl)
+    low = _low(ctrl, "m1.w2")
+    _set_low(ctrl, "m1.w2", 7)
+    assert editor.changed() and len(editor.history.undo_stack) == 1
+    editor.undo()
+    assert _low(ctrl, "m1.w2") == low and not editor.changed()
+    editor.redo()
+    assert _low(ctrl, "m1.w2") == 7
+    _set_low(ctrl, "m1.w3", 4)  # shown in m1, live: no change of the session
+    assert editor.abandon() and not editor.editing
+    assert _low(ctrl, "m1.w2") == low and _low(ctrl, "m1.w3") == 4
+
+
+@pytest.mark.parametrize("widened", [False, True])
+def test_a_lent_row_removed_in_the_session_of_the_panel_showing_it_comes_back_in_its_place(layout_editor, widened):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    _lent_to_filtering(editor, ctrl)
+    shown = editor.positions()["filtering"]
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert _ids(ctrl) == ["m1.w1", "m1.w3"] and editor.changed()
+    assert not widened or editor.widen()  # the session opened to every panel: what it did before is still its own
+    editor.undo()
+    assert _ids(ctrl) == ["m1.w1", "m1.w2", "m1.w3"] and editor.positions()["filtering"] == shown
+    editor.redo()
+    assert _ids(ctrl) == ["m1.w1", "m1.w3"]
+    assert editor.abandon()
+    assert _ids(ctrl) == ["m1.w1", "m1.w2", "m1.w3"] and editor.positions()["filtering"] == shown
+
+
+def test_a_lent_row_changed_then_the_session_opened_to_every_panel_is_put_back(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    _lent_to_filtering(editor, ctrl)
+    low = _low(ctrl, "m1.w2")
+    _set_low(ctrl, "m1.w2", 7)
+    _set_low(ctrl, "m1.w3", 4)
+    assert editor.widen() and editor.abandon()
+    assert _low(ctrl, "m1.w2") == low and _low(ctrl, "m1.w3") == 4
+
+
+def test_a_lent_row_changed_then_its_own_panel_joined_the_session_is_put_back(layout_editor):
+    """The session follows a row to m1, which was live: what was set there meanwhile stays, not what the session did to
+    the row m1 lends to the panel edited before."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    _lent_to_filtering(editor, ctrl)
+    low = _low(ctrl, "m1.w2")
+    _set_low(ctrl, "m1.w2", 7)
+    _set_low(ctrl, "m1.w3", 4)
+    assert editor.move_row("filtering.buffer", "module_m1", 0) and editor.is_editing("module_m1")
+    assert editor.abandon()
+    assert _low(ctrl, "m1.w2") == low and _low(ctrl, "m1.w3") == 4
+
+
+@pytest.mark.parametrize("above", [False, True])
+def test_the_zone_drawn_for_a_lent_row_comes_back_with_it(layout_editor, above):
+    """The zone a panel keeps for a raster goes with the last widget of its duo that reads it: no widget shows this row,
+    it went as a change of a live panel, and Discard gave the widget back without its zone (reviews of the follow-ups of
+    #184). ``above``: the zone is kept by the upper half of the duo, as those drawn in one."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    raster = dict(layer_id="R", layer_name="Relief")
+    holder = "m1"
+    if above:
+        holder = ctrl.create("Above", place="top", allow_empty=True)
+        ctrl.set_mate(holder, "m1")
+    modules = ctrl.modules()
+    held = {module["id"]: module["rows"] for module in modules}
+    held["m1"][1:] = [kinds.get("stat").make(dict(raster, id="m1.w2", kind="stat", title="relief", field=""))]
+    held[holder].append(kinds.get("map_zone").make(
+        dict(raster, id=holder + ".w3", kind="map_zone", title="", field=""),
+        wkt="POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))", area=1.0))
+    ctrl.save(modules)
+    start = ctrl.modules()
+    assert holder + ".w3" in _ids(ctrl, holder)
+    assert editor.begin() and editor.move_row("m1.w2", "filtering", 0) and editor.finish()
+    assert editor.begin_panel("filtering")
+    ctrl.widget_command(ctrl._generation, ctrl.tab("m1"), "remove", "m1.w2")
+    assert _ids(ctrl) == ["m1.w1"] and holder + ".w3" not in _ids(ctrl, holder)
+    editor.undo()
+    assert ctrl.modules() == start
+    editor.redo()
+    assert _ids(ctrl) == ["m1.w1"] and holder + ".w3" not in _ids(ctrl, holder)
+    assert editor.abandon() and ctrl.modules() == start
+
+
+def test_two_panels_that_lend_a_row_put_in_another_order_are_no_change_of_the_session(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    ctrl.create("Other", source_id="m1")
+    assert editor.begin() and editor.move_row("m1.w1", "filtering", 0) and editor.move_row("m2.w1", "filtering", 0)
+    assert editor.finish() and editor.begin_panel("filtering")
+    now = editor._snapshot()
+    now["modules"].reverse()
+    assert editor._session_lent(now) == editor._session_lent(editor._baseline) != {}
+
+
+def test_the_choice_a_lent_chart_applied_during_the_session_stays_after_discard(layout_editor):
+    """m1 is live and may filter while FILTERING, which shows its chart, is edited: what the pass wrote is on the layers,
+    no session puts it back (the stamps of the panel already stayed)."""
+    editor, _ctrl, *_rest = layout_editor
+    chart = dict(id="m1.w2", kind="chart", layer_id="L", field="c", mode="categories")
+    before = dict(id="m1", applied={}, applied_settings="0", rows=[chart])
+    pick = dict(field="c", values=["A"])
+    now = dict(before, applied={"L": "c"}, applied_settings="1", rows=[dict(chart, applied_pick=pick, title="A name")])
+    kept = editor._carried(before, before, now, lambda _row: False, True)
+    assert kept["rows"] == [dict(chart, applied_pick=pick)] and kept["applied_settings"] == "1"
+    # The form of the chart gives it another condition, which takes its choice off: that is the session's
+    form = dict(before, rows=[dict(chart, field="d")])
+    held = dict(before, rows=[dict(chart, applied_pick=pick)])
+    assert editor._carried(held, held, form, lambda _row: False, True) == held
+    # Given its condition again by the form, without the choice: no pass ran, the layers hold it still
+    assert editor._carried(held, before, dict(before, title="Named"), lambda _row: False, True) == dict(
+        held, title="Named")
+
+
 def test_a_value_set_in_a_lent_row_shown_in_a_live_panel_is_no_step_of_the_session(layout_editor):
     """Review: m1 is edited, its row lent to FILTERING is live there: a value set in it is not the session's."""
     editor, ctrl, state, project, dock, entries = layout_editor

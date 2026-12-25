@@ -204,12 +204,33 @@ def s_edit_widgets():
     require('inline: following a moved row keeps pending settings in the panel left',
             H['row_of'](pid, 1)['title'] == 'Keep before moving')
     e.finish()
+    place = list(e.positions()['filtering'])  # out of a session: in one, FILTERING also shows the rows of the band
     require('inline: FILTERING opens its own editing session', e.begin_panel('filtering'))
     moved = c._inline.form(ids[3])
     require('inline: the moved row edits in its visible host only',
             moved is not None and moved.parentWidget() is e.rows[ids[3]].holder
             and moved.isEnabled() and c._inline.form(ids[0]) is None)
-    e.finish()
+    # Left by #184: this session put back FILTERING only, not the widget the panel lends it
+    lent = copy.deepcopy(H['row_of'](pid, 3))
+    moved.title.setText('Named in FILTERING')
+    c._inline.flush()
+    require('inline: the settings of a lent row are a change of the session that shows it',
+            H['row_of'](pid, 3)['title'] == 'Named in FILTERING' and e.changed() and e.undo_button.isEnabled())
+    e.undo()
+    require('inline: Undo gives the settings of a lent row back', H['row_of'](pid, 3) == lent and not e.changed(),
+            H['row_of'](pid, 3))
+    e.redo()
+    require('inline: Redo too', H['row_of'](pid, 3)['title'] == 'Named in FILTERING')
+    require('inline: Discard gives the settings of a lent row back', e.abandon() and H['row_of'](pid, 3) == lent,
+            H['row_of'](pid, 3))
+    require('inline: another session of FILTERING opens', e.begin_panel('filtering'))
+    c.widget_command(c._generation, tab, 'remove', ids[3])
+    require('inline: a lent row is removed', ids[3] not in [row['id'] for row in H['stored'](pid)['rows']])
+    require('inline: Discard gives it back, in its place in its panel and in FILTERING',
+            e.abandon() and [row['id'] for row in H['stored'](pid)['rows']] == ids and H['row_of'](pid, 3) == lent
+            and list(e.positions()['filtering']) == place and e.host_of(ids[3]) == 'filtering',
+            ([row['id'] for row in H['stored'](pid)['rows']], place, dict(e.positions()), H['row_of'](pid, 3)))
+    yield H['later'](.3)
 
     c.menu_command(pid, 'layout_groups')
     e.finish()
