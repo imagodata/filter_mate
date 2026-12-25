@@ -432,7 +432,8 @@ class ChatEngine:
         offered = (self._executor.offer_called(calls, self._auto_offer)
                    if self._auto_offer is not None and not self._steering_reason() else {})
         # Typed now for the question of the turn; again by _run_one, for a tool use_tools or load_skill of this turn offers.
-        calls = tuple(self._executor.typed(call) for call in calls)
+        # Their layers are read now too: « add the fresh Parcels, remove Parcels » is about the one there at this moment.
+        calls = tuple(self._executor.pinned(self._executor.typed(call)) for call in calls)
         self._running_tools = True
         answers = []
         try:
@@ -503,7 +504,9 @@ class ChatEngine:
 
     def _run_one(self, call: ToolCallPart, answered: Optional[bool] = None) -> ToolResultPart:
         generation = self._generation
-        call = self._executor.typed(call)  # before anything reads it: what is judged is what runs
+        asked, call = call, self._executor.pinned(self._executor.typed(call))  # before anything reads it: what is judged runs
+        if answered and asked.written and call.written and call.arguments != asked.arguments:
+            answered = None  # a call before this one gave the name to another layer: the yes was not for that one
         verdict = self._executor.verdict(call, self._policy)
         if verdict in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)

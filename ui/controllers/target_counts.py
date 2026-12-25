@@ -369,13 +369,14 @@ class TargetCounts(QObject):
             if shapes:
                 ids = sorted(feature.id() for feature in features)
                 return Choice((group, tuple(ids)), shapes, ids=ids)
-            if group != "multiple_selection":
-                return None  # one feature: nothing is filtered without it
+            # One or Several with nothing chosen: Filter stops (« No valid selection », FilteringOrchestrator), it does
+            # not take the whole layer; the numbers say nothing either.
+            return None
         if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
             return None  # the engines take what is selected in QGIS first
         if self._native.under_panel():
             return None  # what the panel above FILTERING chooses is the source: nothing chosen, nothing to say
-        # no choice: every feature of the source layer
+        # Expression empty, or a field alone: Filter reads every feature of the source layer (skip_source_filter)
         return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
 
     @staticmethod

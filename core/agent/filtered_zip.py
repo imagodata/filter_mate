@@ -24,11 +24,11 @@ def filtered_zip(call_id: str, arguments: Dict[str, Any],
         answer["export_error"] = "The applied filter could not be verified. No ZIP was written."
         return answer
 
-    exported = run(ToolCallPart(f"{call_id}:export", "export_layers", {
-        "layers": [layer_id], "expected_subset": subset, "zip": True,
-        "styles": arguments["styles"], "subfolder": arguments["subfolder"],
-        "package_name": arguments["package_name"],
-    }))
+    export = {"layers": [layer_id], "expected_subset": subset, "zip": True, "styles": arguments["styles"],
+              "subfolder": arguments["subfolder"], "package_name": arguments["package_name"]}
+    # Beside the id, the name: a recipe kept from this delivery finds the layer by it once it was added again.
+    written = {**export, "layers": [applied["layer_name"]]} if applied.get("layer_name") else None
+    exported = run(ToolCallPart(f"{call_id}:export", "export_layers", export, written=written))
     if exported.is_error:
         answer["export_error"] = exported.content
         return answer

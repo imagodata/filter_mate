@@ -636,7 +636,8 @@ class TestHandlers:
     def test_geometry_and_clear(self, api):
         accessor, root = api
         assert run(accessor, root, "geometry_filter", wkt="POINT(0 0)", crs="EPSG:2154", target_layers=["b"])[0] is False
-        assert run(accessor, root, "clear_filters", layers=["a"])[1]["done"] == ["a"]
+        cleared = run(accessor, root, "clear_filters", layers=["a"])[1]
+        assert cleared["done"] == ["a"] and "notes" not in cleared
 
     def test_remote_layers_follow_the_open_data_choice(self, tmp_path):
         accessor = Accessor()
@@ -1613,6 +1614,17 @@ class TestCombinedFilters:
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", subset='"pop" > 10'))
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="\"dept\" = '31'")
         assert not error and answer["replaced_filter"] == '"pop" > 10' and answer["expression"] == "\"dept\" = '31'"
+
+    def test_a_replacement_stays_in_the_work_area_of_a_web_service_layer(self, tmp_path, make_client):
+        """2026-12-25: a cross filter wrote a list of keys over the cut; the next filter was asked of the whole service."""
+        area = "intersects_bbox($geometry, geom_from_wkt('POLYGON((0 0, 10 0, 10 20, 0 20, 0 0))'))"
+        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="WFS", subset='"id" IN (1, 2)'))
+        accessor.work_area_cut = lambda layer: area if layer == "communes" else ""
+        error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="\"dept\" = '31'")
+        assert not error and answer["expression"] == f"(\"dept\" = '31') AND {area}"
+        assert accessor._active["communes"] == answer["expression"] and answer["replaced_filter"] == '"id" IN (1, 2)'
+        response = make_client(accessor).post("/filters/apply", json={"layer_name": "communes", "expression": "\"dept\" = '31'"})
+        assert response.status_code == 200 and response.json()["expression"] == answer["expression"], response.text
 
     def test_rest_combines_and_checks_only_the_new_condition(self, make_client):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", subset='"pop" > 10'))
