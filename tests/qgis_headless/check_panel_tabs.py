@@ -878,9 +878,11 @@ def main():
     from filter_mate.ui.layout.stacked_headers import in_place
     area = in_place(splitter)
     check("headers stacked, fourteen panels: no title is over another", apart(), titles())
+    # A dock at its least width makes room for the scroll bar when the setting changes, not when the page scrolls
     check("the two stacks scroll as one page, the dock keeps its size", area is not splitter
-          and area.verticalScrollBar().maximum() > 0 and (dock.height(), dock.width()) == (high, wide),
-          (area is splitter, (dock.height(), dock.width()), (high, wide)))
+          and area.verticalScrollBar().maximum() > 0 and dock.height() == high
+          and 0 <= dock.width() - wide <= area.verticalScrollBar().sizeHint().width(),
+          (area is splitter, (dock.height(), dock.width()), (high, wide), area.verticalScrollBar().sizeHint().width()))
     shot("19_stacked.png")
     button = max((header for header in sections._bottom_headers() if not header.isHidden()),
                  key=lambda header: header.mapTo(splitter, QPoint(0, 0)).y())  # the last title of the dock
