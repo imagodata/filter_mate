@@ -413,7 +413,7 @@ One tool per REST endpoint. Layers are designated by id or name (list them with 
 | `cross_filter` | `POST /filters/cross` | filters layers of any kind by the selection of a source layer of any kind (selected features, raster pixels, point cloud points) with spatial predicates, buffer, minimum coverage, combine operator |
 | `geometry_filter` | `POST /filters/geometry` | same, by a WKT geometry in a given CRS |
 | `point_cloud_filter` | `POST /filters/point-cloud` | keeps points by class, Z, intensity, return number or expression on several point clouds (one step of the dock's history of those layers) |
-| `clear_filters` | `POST /filters/clear` | back to the original source, no filter (reverts all of the above except undo / redo) |
+| `clear_filters` | `POST /filters/clear` | back to the original source, no filter (reverts all of the above except undo / redo); a web service layer added over a work area keeps the cut of that area (`notes`) |
 | `list_favorites`, `apply_favorite` | `GET /favorites`, `POST /favorites/{id}/apply` | saved filters |
 | `export_layers` | `POST /export` | writes the layers as filtered now below the export root of the QGIS machine |
 | `zoom_to` | `POST /map/zoom` | zooms the map to a layer, its selection, a WKT extent or everything |

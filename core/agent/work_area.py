@@ -16,6 +16,7 @@ the service cut to the area when there are many.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -177,6 +178,40 @@ def describe(kind: str, name: str = "") -> str:
     if kind == PROJECT:
         return f"the extent of the data of the project ({name})" if name else "the extent of the data of the project"
     return "the visible map"
+
+
+# --- the area a layer of a service is cut to, kept with the layer -------------------------------------------------------
+
+CUT_PROPERTY = "filtermate/work_area_cut"  # a custom property of the layer
+# What clear_filters says of a layer whose filters are off and whose cut stays.
+CUT_KEPT = ("still cut to its work area, which is not a filter: the layer does not show the rest of its service "
+            "(local_copy with another area moves it there; the Unfilter button of FilterMate takes the cut off too)")
+# What local_copy says when the area asked took the place of that work area: with a copy, and without one.
+MOVED = ("The work area of the layer moved to this area: back on its service, the layer shows this one and no longer the "
+         "one it had.")
+MOVED_ON_SERVICE = ("The layer was moved to this area all the same: it reads its service, cut to this area, and no longer "
+                    "shows the one it had. A filter it has still applies.")
+
+
+def service_key(*parts: Any) -> str:
+    """A short print of the service a cut was made on, to know it again: never its address, which may hold a key."""
+    return hashlib.sha256("|".join(str(part or "").strip() for part in parts).encode("utf-8")).hexdigest()[:16]
+
+
+def cut_text(cut: str, key: str, off: str = "") -> str:
+    """``off``: the user took the filter off the layer whole and sees all of its service; the print (:func:`service_key`)
+    of that filter, to know it again when an Undo gives it back."""
+    return json.dumps({"cut": cut, "service": key, **({"off": off} if off else {})})
+
+
+def read_cut(text: Any) -> Tuple[str, str, str]:
+    """``(cut, key, off)`` of what :func:`cut_text` wrote; ``("", "", "")`` for anything else."""
+    try:
+        stored = json.loads(text)
+        cut, key, off = stored["cut"], stored["service"], stored.get("off") or ""
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return "", "", ""
+    return (cut, key, off) if all(isinstance(part, str) for part in (cut, key, off)) and cut and key else ("", "", "")
 
 
 def first_available(candidates: Sequence[Tuple[str, Any]]) -> Tuple[str, Any]:

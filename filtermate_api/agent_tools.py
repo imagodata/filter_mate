@@ -26,7 +26,7 @@ from .accessors import (
 from .export_root import (
     ExportRootError, prepare_export_root, resolve_export_folder, resolve_exported_file, valid_subfolder,
 )
-from .filter_combine import combined
+from .filter_combine import combined, work_area
 from .layer_listing import select_layers, short_filter
 from .accessors.main_thread import QGISBusy
 
@@ -79,7 +79,10 @@ def _point_cloud_criteria(values: Optional[Dict[str, Any]]) -> Optional[Dict[str
 def _report(operation: str, result: Any) -> Dict[str, Any]:
     if result.error:
         raise ToolFailure(f"{operation} failed: {result.error}")
-    return asdict(result)
+    answer = asdict(result)
+    if answer.get("notes") == {}:  # said only when there is something to say
+        del answer["notes"]
+    return answer
 
 
 MAX_LISTED_SELECTIONS = 50  # map_context lists at most this many layers with a selection (introspection.py)
@@ -340,7 +343,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             details = None
         previous = details.subset if details is not None else (accessor.get_active_filters() or {}).get(reference, "")
         try:
-            applied, replaced = combined(previous, expression, operator)
+            applied, replaced = combined(previous, expression, operator, work_area(accessor, reference))
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         if details is None:

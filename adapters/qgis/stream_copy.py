@@ -27,10 +27,10 @@ from qgis.core import QgsTask
 
 try:
     from ...filtermate_core.domain import stream_copy as rules
-    from ...filtermate_core.domain.source_capability import extent_subset_in, split_extent_subset
+    from ...filtermate_core.domain.source_capability import extent_expression, extent_subset_in, split_extent_subset
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain import stream_copy as rules
-    from filtermate_core.domain.source_capability import extent_subset_in, split_extent_subset
+    from filtermate_core.domain.source_capability import extent_expression, extent_subset_in, split_extent_subset
 from ..agent import data_store
 
 logger = logging.getLogger(__name__)
@@ -127,6 +127,11 @@ def copy_folder(project=None) -> str:
 
 # Providers whose filter QGIS writes in their source, as filter='...' (read in QGIS 3.44 on a WFS, 2026-11-22).
 _FILTER_IN_SOURCE = ('wfs', 'oapif')
+
+
+def filter_in_source(provider: str) -> bool:
+    """Whether the filter of a layer of ``provider`` is one its web service applies."""
+    return (provider or '').lower() in _FILTER_IN_SOURCE
 
 
 def stream_base(source: str, provider: str) -> str:
@@ -247,6 +252,7 @@ class CopyPlan:
     tiled: bool = False
     area_words: str = ''  # which area the cascade of the work area took, for the answer of the chat
     clipped: bool = False  # the filter of the layer held a cut by extent: the area was reduced to it
+    work_area: str = ''  # the cut of the area asked, when it takes the place of the work area the layer is cut to
     server_filter: bool = False  # the filter of the layer is asked of the server: the copy holds what it keeps only
     wkb_type: Any = None
     fields: Any = None
@@ -316,11 +322,14 @@ def _area_in_layer_crs(layer, extent, extent_crs):
 
 
 def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, project=None,
-              with_folder: bool = True, in_memory: bool = False, server_filter: bool = False) -> CopyPlan:
+              with_folder: bool = True, in_memory: bool = False, server_filter: bool = False,
+              work_area: str = '') -> CopyPlan:
     """What copying ``layer`` over ``extent`` (the visible map by default) would read and write. Main thread.
 
     Nothing is read from the service: the levels of a tile service are those its capabilities gave when the layer
     was opened. ``with_folder`` False: no folder of copies is chosen nor made (an export writes elsewhere).
+    ``work_area``: the cut the agent added the layer under (``work_area_cut.kept_cut``), when the request names an area:
+    an area that goes out of it takes its place, where the extent of a cross filter bounds the copy.
     """
     from qgis.core import QgsRectangle
     plan = CopyPlan(layer.id(), layer.name())
@@ -394,11 +403,21 @@ def plan_copy(layer, extent=None, extent_crs=None, screen_width: int = 0, projec
         plan.subset = layer.subsetString()
         # A cross filter may have cut the service by an extent (intersects_bbox: a filter for the server, no SQL).
         # The copy holds what that extent holds, and takes the filter off: a GeoPackage reads it as no feature.
-        _rest, clip, clean = split_extent_subset(plan.subset)
+        rest, clip, clean = split_extent_subset(plan.subset)
         if not clean:
             plan.refusal = _tr("The filter of this layer mixes a cut by extent with other conditions in a way a "
                                "copy cannot keep: unfilter the layer, then copy it.")
             return plan
+        bounds = split_extent_subset(work_area)[1] if work_area else None
+        # Cut to its work area and to nothing else: that cut alone, or none left in the text (a cross filter in
+        # « Replace » wrote a list of keys over it). The extent of a cross filter bounds the copy.
+        alone = clip is None or (clip == bounds and plan.subset.lower().count('intersects_bbox(') == 1)
+        if bounds is not None and alone and not QgsRectangle(*bounds).contains(area):
+            # One layer holds one area: the one asked now.
+            plan.work_area = extent_expression(area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum()) or ''
+            if plan.work_area:
+                plan.subset = f"({rest}) AND {plan.work_area}" if rest else plan.work_area
+                clip = None
         if clip is not None:
             from qgis.core import QgsRectangle as _Rect
             area = area.intersect(_Rect(*clip))
@@ -1063,6 +1082,24 @@ def prune_copies(project=None) -> int:
     return deleted
 
 
+def for_service(layer, record: rules.LocalCopy, subset: str) -> str:
+    """``subset``, the filter of the copy ``layer`` reads, as the service takes it back.
+
+    The cut by extent the layer had before its copy (its work area, a cross filter) was taken off the copy (it is no SQL):
+    it is the layer's again on its service, which is never read whole for that. A layer that held none comes back as it
+    was; once its filter changed on the copy, to its work area (2026-12-25: a list of keys had taken the place of the
+    cut, and nothing bounds the filter that replaced it)."""
+    if record.kind != rules.KIND_FEATURES or extent_subset_in(subset):
+        return subset
+    cut = extent_subset_in(record.subset)
+    if not cut and (not subset or subset != record.subset):
+        from .work_area_cut import cut_of_service
+        cut = cut_of_service(layer)
+    if not cut:
+        return subset
+    return f"({subset}) AND {cut}" if subset else cut
+
+
 def switch_to_stream(layer, keep_record: bool = False) -> List[str]:
     """``layer`` reads its service again; the file of the copy is left where it is. Returns notes.
 
@@ -1086,11 +1123,7 @@ def switch_to_stream(layer, keep_record: bool = False) -> List[str]:
         dropped = True
     else:
         dropped = False
-    cut = extent_subset_in(record.subset)
-    if cut and not extent_subset_in(subset) and record.kind == rules.KIND_FEATURES and subset is not None:
-        # The cut by extent a cross filter made, taken off the copy (it is no SQL), is the layer's again on its service:
-        # it was cut to that extent before the copy, and a service read whole is what the cut was there to avoid.
-        subset = f"({subset}) AND {cut}" if subset else cut
+    subset = for_service(layer, record, subset)
     if not swap_source(layer, stream_base(record.stream_source, record.stream_provider), record.stream_provider):
         raise RuntimeError(_tr("The service could not be opened: the layer still reads its copy."))
     notes = []
@@ -1141,13 +1174,19 @@ def install(project=None) -> None:
 
     project.writeMapLayer.connect(written)
     project.readProject.connect(_on_read_project)
+    from . import work_area_cut
+    project.layersAdded.connect(work_area_cut.follow_layers)
+    work_area_cut.follow_layers(project.mapLayers().values())
     _HOOKED.append((project, written))
 
 
 def uninstall() -> None:
+    from . import work_area_cut
+    work_area_cut.unfollow_all()
     for project, slot in list(_HOOKED):
         for signal, connected in ((getattr(project, 'writeMapLayer', None), slot),
-                                  (getattr(project, 'readProject', None), _on_read_project)):
+                                  (getattr(project, 'readProject', None), _on_read_project),
+                                  (getattr(project, 'layersAdded', None), work_area_cut.follow_layers)):
             try:
                 signal.disconnect(connected)
             except (TypeError, RuntimeError, AttributeError):
@@ -1183,14 +1222,16 @@ def rewrite_saved_layer(project, layer, element, document) -> None:
         # A filter set on the copy in the language of the copy (json_each, fid, SQLite constructs) never goes on
         # the service in the project file either: the layer would read everything with the filter text still
         # displayed (audit of 2026-11-24). The service is written without it; the record keeps it for the copy.
-        subset = wanted if service_keeps_subset(wanted) else ''
+        subset = for_service(layer, record, wanted if service_keeps_subset(wanted) else '')
         base = stream_base(record.stream_source, record.stream_provider)
         source = stream_source_with(base, record.stream_provider, subset)
         _set_text(element, document, 'datasource', source)
         _set_text(element, document, 'provider', record.stream_provider)
         _set_tree_layer_source(document, layer.id(), source, record.stream_provider)
         opacity = _opacity(layer) if record.kind == rules.KIND_IMAGE else -1.0
-        current = record.replaced(subset=wanted, opacity=opacity if opacity >= 0 else record.opacity)
+        # With the cut its service had (2026-12-25: saving the project lost it, and « back to its service » read it whole).
+        current = record.replaced(subset=for_service(layer, record, wanted),
+                                  opacity=opacity if opacity >= 0 else record.opacity)
         if record_of(layer) is not None:
             layer.setCustomProperty(rules.PROPERTY, current.to_json())  # the record in memory follows the layer
         stored = current.with_path(project.pathResolver().writePath(record.path))
@@ -1254,7 +1295,7 @@ def reattach_project(project=None) -> Tuple[int, List[str]]:
             # the service without it, the copy reads it again from the record (audit of 2026-11-24).
             if record.stream_provider.lower() in _FILTER_IN_SOURCE:
                 subset = layer.subsetString()
-                if not subset and record.subset and not service_keeps_subset(record.subset):
+                if not split_extent_subset(subset)[0] and record.subset and not service_keeps_subset(record.subset):
                     subset = record.subset
             else:
                 subset = record.subset
@@ -1310,7 +1351,7 @@ def recopy_plan(layer, in_memory: bool = False) -> Tuple[CopyPlan, Optional[rule
     if record is None:
         return plan_copy(layer, in_memory=in_memory), None
     if hasattr(layer, 'subsetString'):
-        record = record.replaced(subset=layer.subsetString())
+        record = record.replaced(subset=for_service(layer, record, layer.subsetString()))
     from qgis.core import QgsCoordinateReferenceSystem, QgsRectangle
     # This is a temporary return: cancellation or failure still needs the old
     # file, and a new plan must choose another path even within the same second.

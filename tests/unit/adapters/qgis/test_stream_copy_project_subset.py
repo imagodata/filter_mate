@@ -27,6 +27,7 @@ _PKG = "fm_stream_copy_project_test"
 
 SQLITE_SUBSET = '"tags" IN (SELECT value FROM json_each("tags"))'
 QGIS_SUBSET = '"num" < 1000'
+CUT = "intersects_bbox($geometry, geom_from_wkt('POLYGON((0 0, 100 0, 100 50, 0 50, 0 0))'))"
 SERVICE = "url=http://127.0.0.1:9999/wfs&typename=fm:capped&version=auto"
 
 
@@ -83,10 +84,14 @@ class _QgsProjectType:
 
     writeMapLayer = _Signal()
     readProject = _Signal()
+    layersAdded = _Signal()
 
     @classmethod
     def instance(cls):
         return cls()
+
+    def mapLayers(self):
+        return {}
 
 
 class _Layer:
@@ -176,6 +181,7 @@ def _snapshots_module():
     def swap_source(layer, source, provider, _registry=None):
         layer._source = source
         layer._provider = provider
+        layer._subset = ""  # a new provider has no filter
         state["swaps"].append((source, provider))
         return True
 
@@ -284,6 +290,51 @@ def test_project_keeps_service_readable_filter_on_service_and_record():
         stream_copy.rewrite_saved_layer(_Project([layer]), layer, element, document)
         assert "filter=" in element["tags"]["datasource"]
         assert rules.LocalCopy.from_json(element["props"][rules.PROPERTY]).subset == QGIS_SUBSET
+    finally:
+        _drop(path)
+
+
+@pytest.mark.parametrize("own, service", [("", CUT), (QGIS_SUBSET, f"({QGIS_SUBSET}) AND {CUT}"), (SQLITE_SUBSET, CUT)])
+def test_a_project_saved_on_the_copy_keeps_the_cut_of_its_service(own, service):
+    """2026-12-25: the record lost it with the first save, and « back to its service » read the whole service."""
+    path = _copy_path()
+    try:
+        layer = _Layer(f"{path}|layername=capped", "ogr", own)
+        layer.setCustomProperty(rules.PROPERTY, _record(path, f"({QGIS_SUBSET}) AND {CUT}").to_json())
+        element, document = _element(), {"tree": {}}
+        stream_copy.rewrite_saved_layer(_Project([layer]), layer, element, document)
+        assert service in element["tags"]["datasource"]
+        kept = rules.LocalCopy.from_json(layer.customProperty(rules.PROPERTY)).subset
+        assert kept == (f"({own}) AND {CUT}" if own else CUT)
+        # Read again: the copy takes its own filter, without the cut, whatever its language.
+        again = _Layer(element["tags"]["datasource"], "wfs", service)
+        again.setCustomProperty(rules.PROPERTY, element["props"][rules.PROPERTY])
+        assert stream_copy.reattach_project(_Project([again])) == (1, [])
+        assert stream_copy.split_extent_subset(again.subsetString())[1] is None
+        assert own in again.subsetString() and bool(again.subsetString()) is bool(own)
+        stream_copy.switch_to_stream(again)
+        assert again.subsetString() == service
+    finally:
+        _drop(path)
+
+
+@pytest.mark.parametrize("held, own, service", [
+    ('"id" IN (1, 2)', '"id" IN (1, 2)', '"id" IN (1, 2)'),  # untouched: as it was
+    ('"id" IN (1, 2)', QGIS_SUBSET, f"({QGIS_SUBSET}) AND {CUT}"),
+    ('"id" IN (1, 2)', "", CUT),
+])
+def test_a_filter_changed_on_a_copy_that_held_no_cut_comes_back_to_the_work_area(monkeypatch, held, own, service):
+    """2026-12-25: a list of keys had taken the place of the cut before the copy."""
+    path = _copy_path()
+    cut_module = types.ModuleType(f"{_PKG}.adapters.qgis.work_area_cut")
+    cut_module.cut_of_service = lambda layer: CUT
+    monkeypatch.setitem(sys.modules, cut_module.__name__, cut_module)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis"], "work_area_cut", cut_module, raising=False)
+    try:
+        layer = _Layer(f"{path}|layername=capped", "ogr", own)
+        layer.setCustomProperty(rules.PROPERTY, _record(path, held).to_json())
+        stream_copy.switch_to_stream(layer)
+        assert layer.subsetString() == service
     finally:
         _drop(path)
 

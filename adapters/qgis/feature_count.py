@@ -20,7 +20,7 @@ clock is looked at every ``CLOCK_EVERY`` features, and past the budget there
 is no number rather than the number of the whole table.
 
 A plain filter (a condition, with none of the words below) is read by
-batches where GDAL has them and was compared (``ARROW_FROM``): the same
+batches where GDAL has them and hands them over whole (``ARROW_FROM``): the same
 reading done in GDAL rather than feature after feature from Python, ten times
 as fast, so ten times as many features counted within the budget. A filter
 with LIMIT, ORDER BY, GROUP BY or a query of its own keeps the reading
@@ -86,7 +86,10 @@ _NO_NUMBER = re.compile(r'\b(UNION|INTERSECT|EXCEPT)\b|\bRANDOM(BLOB)?\s*\(', re
 # More than a condition: read feature after feature, as QGIS reads it. Inside a text too ('limit 3'): only slower.
 _NOT_PLAIN = re.compile(r'\b(SELECT|WITH|LIMIT|OFFSET|ORDER|GROUP|HAVING|WINDOW|UNION|INTERSECT|EXCEPT)\b|;|--|/\*',
                         re.IGNORECASE)
-ARROW_FROM = 3100000  # GDAL 3.10: batches and features were compared in 3.10 and 3.12 (QGIS 4.2, 3.44, 4.3)
+# GDAL 3.11.4. Before it, a batch of a filtered GeoPackage can be handed over while a thread of GDAL still fills it: the
+# count is wrong (18 readings of 1 887 with 3.10.3, 25/12/2026) or QGIS crashes (seen once; « fix random crash in
+# GetNextArrowArrayAsynchronous() », GDAL #12934). Batches and features were compared in 3.12 (QGIS 3.44, 4.2, 4.3).
+ARROW_FROM = 3110400
 ARROW_BATCH = 2048  # features of a batch: the clock is looked at after each
 
 
