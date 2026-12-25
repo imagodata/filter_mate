@@ -35,6 +35,7 @@ dsn = os.environ.get("FM_PG", "host=fm_pg port=5432 dbname=postgres user=postgre
 connection = QgsProviderRegistry.instance().providerMetadata("postgres").createConnection(dsn, {})
 for statement in (
     "DROP VIEW IF EXISTS fm_zone_near",
+    "DROP TABLE IF EXISTS fm_zone_gone",
     "DROP MATERIALIZED VIEW IF EXISTS \"fm zone's \"\"kept\"\"\"",
     "DROP TABLE IF EXISTS fm_zone_pop",
     "DROP TABLE IF EXISTS fm_zone_mro",
@@ -184,6 +185,13 @@ gone = related("fm_zone_gone")
 connection.executeSql("DROP TABLE fm_zone_gone")
 check("a table dropped since is told so, not taken for a server that does not answer",
       not counts.may_be_view(gone) and not counts._SILENT, counts._SILENT)
+path = QgsDataSourceUri(dsn)
+path.setDataSource("", "fm_zone_near", "geom", "", "id")
+path.setUseEstimatedMetadata(True)
+unnamed = QgsVectorLayer(path.uri(False), "no schema", "postgres")
+check("a view without its schema is found by the search path", unnamed.isValid() and counts.may_be_view(unnamed)
+      and any(known and not key[1] for key, known in counts._VIEWS.items()), unnamed.source())
+del unnamed
 view.setSubsetString(SUBSET)
 check("a filtered view is read as a table is", counts.exact_feature_count(view) == truth,
       f"{counts.exact_feature_count(view)} for {truth}, featureCount() {view.featureCount()}")

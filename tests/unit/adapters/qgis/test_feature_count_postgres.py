@@ -9,6 +9,7 @@ reading the ids of its features, as QGIS reads them, within the same budget as a
 """
 import importlib.util
 import pathlib
+import re
 import sys
 import types
 
@@ -188,10 +189,11 @@ def test_a_reading_that_fails_has_no_number(counts):
 
 
 class _Server:
-    """The provider connection of QGIS to a server whose ``pg_class`` holds ``kinds``: {quoted name: relkind}."""
+    """The provider connection of QGIS to a server whose ``pg_class`` holds ``kinds``: {(schema, name): relkind}; None as
+    the schema: those of the search path."""
 
     def __init__(self, **kinds):
-        self.kinds, self.asked, self.down = {f'"wyre"."{name}"': kind for name, kind in kinds.items()}, [], False
+        self.kinds, self.asked, self.down = {("wyre", name): kind for name, kind in kinds.items()}, [], False
         self.during = lambda: None  # what runs while it is asked
 
     def createConnection(self, _uri, _configuration):
@@ -203,7 +205,9 @@ class _Server:
 
     def executeSql(self, statement):
         self.asked[-1] = statement
-        kind = self.kinds.get(statement.split("to_regclass('", 1)[1].rsplit("')", 1)[0].replace("''", "'"))
+        name, schema = re.search(r"c\.relname = ('(?:[^']|'')*') AND (?:n\.nspname = ('(?:[^']|'')*')$|"
+                                 r"pg_catalog\.pg_table_is_visible\(c\.oid\)$)", statement).groups()
+        kind = self.kinds.get(tuple(part and part[1:-1].replace("''", "'") for part in (schema, name)))
         return [] if kind is None else [[kind]]
 
 
@@ -277,12 +281,12 @@ def test_the_server_is_asked_once_what_a_relation_is(counts, server):
 
 
 def test_a_relation_is_told_by_its_database_and_its_schema(counts, server):
-    server.kinds.update({'"zone_pop"': "v", '"city"."zones_near"': "r"})
+    server.kinds.update({(None, "zone_pop"): "v", ("city", "zones_near"): "r"})
     assert counts.may_be_view(_of("zones_near"))
     assert not counts.may_be_view(_of("zones_near", schema="city"))
     assert not counts.may_be_view(_of("zone_pop"))
     assert counts.may_be_view(_of("zone_pop", schema="")), "found by the search path of the connection"
-    server.kinds['"wyre"."zones_near"'] = "r"
+    server.kinds["wyre", "zones_near"] = "r"
     assert not counts.may_be_view(_of("zones_near", database="other")), "another database"
     assert counts.may_be_view(_of("zones_near")) and len(server.asked) == 5
 
@@ -315,10 +319,14 @@ def test_the_wait_for_a_server_out_of_reach_is_not_followed_by_another(counts, s
     assert counts.table_seconds() == 30.0, "not taken from the budget of the layers listed after it"
 
 
-def test_the_server_is_not_asked_while_it_is_being_asked(counts, server):
-    """A password window runs the event loop, and the timer of the band with it."""
+def test_the_server_is_not_asked_while_it_is_being_asked(counts, server, clock):
+    """A password window runs the event loop, and the timer of the band with it, for as long as it stands open."""
     seen = []
-    server.during = lambda: seen.append(counts.may_be_view(_of("zone_pop")))
+
+    def window():
+        clock.now += 5 * counts.RETRY_AFTER
+        seen.append(counts.may_be_view(_of("zone_pop")))
+    server.during = window
     assert not counts.may_be_view(_of("zone_pop")) and seen == [True] and len(server.asked) == 1
 
 
@@ -328,9 +336,9 @@ def test_a_relation_that_is_gone_does_not_silence_the_others(counts, server):
 
 
 def test_the_name_of_a_relation_is_quoted(counts, server):
-    server.kinds = {'"wyre"."it\'s ""new"""': "v"}
-    assert counts.may_be_view(_of('it\'s "new"'))
-    assert "to_regclass('\"wyre\".\"it''s \"\"new\"\"\"')" in server.asked[0], server.asked[0]
+    server.kinds = {("l'an", "it's \"new\""): "v"}
+    assert counts.may_be_view(_of("it's \"new\"", schema="l'an"))
+    assert "'it''s \"new\"'" in server.asked[0] and "'l''an'" in server.asked[0], server.asked[0]
 
 
 def test_the_relations_kept_are_bounded(counts, server, monkeypatch):

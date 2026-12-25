@@ -551,7 +551,7 @@ class PanelCriteria:
         its file as it is, or says no number (as the layers to filter, ``ShownCounts``); being edited, its edits are
         added to the count of its file (``feature_count._whole_table``). Not a file of ``/vsimem/``, which has no state
         to keep a count for: it would be counted at each turn. A view of PostgreSQL without a filter says -1, its count a
-        guess (``feature_count.may_be_view``), and is not asked for it."""
+        guess, as a table its server did not tell from one (``feature_count.may_be_view``): neither is asked for it."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.feature_count import estimated_count
         key = (layer.id(), layer.source() or "")

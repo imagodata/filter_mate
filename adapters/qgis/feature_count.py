@@ -33,8 +33,8 @@ feature (a selective filter on a big table goes through it all before the
 first one). A file locked by another connection is not waited for
 (``SQLITE_BUSY_TIMEOUT`` 0 for this thread; GDAL 3.2 has no such setting and
 waits 5 s, as for QGIS): no number. A layer without a
-subset keeps ``featureCount()``, but for a view of PostgreSQL, which has no
-number (``may_be_view``), and for a table of 100 000 features or more
+subset keeps ``featureCount()``, but for a view of PostgreSQL opened with estimated
+metadata, which has no number (``may_be_view``), and for a table of 100 000 features or more
 without ``gpkg_ogr_contents``: that count is ``MAX(fid) - MIN(fid) + 1``, more
 than the features when fids have holes (deleted features), so the table is
 counted (``SELECT COUNT(*)``, read only, within a budget of its own,
@@ -48,6 +48,7 @@ INTERSECT, EXCEPT: what it reads depends on the columns asked) or drawn at
 random (``random()``: another answer at each reading) has no number.
 """
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -95,8 +96,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
     within ``budget`` seconds (``COUNT_BUDGET`` by default), or found in the cache of the counts made on the file as
     it is; its edits are added to that count (``_buffered``). A PostgreSQL layer with estimated metadata and a subset
     is read too (``_estimated_postgres``); without a
-    subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``), and there is none for a view
-    (``may_be_view``). Calling thread; the caller decides
+    subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``), and there is none for a view,
+    nor for a table its server did not tell from one (``may_be_view``). Calling thread; the caller decides
     whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
     try:
@@ -562,7 +563,7 @@ def estimated_count(layer: Any) -> bool:
 
 VIEWS_KEPT = 1000  # relations
 _VIEWS: 'OrderedDict[tuple, bool]' = OrderedDict()  # {(connection, schema, name): whether it is a view}, once told
-_SILENT: Dict[str, float] = {}  # {connection: when it was asked what a relation is, and has not answered}
+_SILENT: Dict[str, float] = {}  # {connection: when it may be asked again: it did not answer, or is being asked}
 
 
 def may_be_view(layer: Any) -> bool:
@@ -590,15 +591,15 @@ def may_be_view(layer: Any) -> bool:
     known = _VIEWS.get(key)
     if known is not None:
         return known
-    started, asked = _clock(), _SILENT.get(connection)
-    if asked is not None and started - asked < RETRY_AFTER:
+    started = _clock()
+    if started < _SILENT.get(connection, -math.inf):
         return True
-    _SILENT[connection] = started
+    _SILENT[connection] = math.inf
     found = _is_view(uri)
     now = _clock()
     _table_seconds += now - started
     if found is None:
-        _SILENT[connection] = now
+        _SILENT[connection] = now + RETRY_AFTER
         return True
     _SILENT.pop(connection, None)
     _VIEWS[key] = found
@@ -610,16 +611,18 @@ def may_be_view(layer: Any) -> bool:
 def _is_view(uri: Any) -> Optional[bool]:
     """Whether the relation of ``uri`` is a view, as its server says (False when it is not there any more); None when
     the server does not answer."""
-    name = '.'.join('"%s"' % part.replace('"', '""') for part in (uri.schema(), uri.table()) if part)
+    schema, name = ("'%s'" % part.replace("'", "''") for part in (uri.schema(), uri.table()))
+    # Not a cast to regclass: a relation that is gone is no error here, and the oldest servers read it
+    where = f"n.nspname = {schema}" if uri.schema() else "pg_catalog.pg_table_is_visible(c.oid)"
     try:
         from qgis.core import QgsProviderRegistry
         connection = QgsProviderRegistry.instance().providerMetadata('postgres').createConnection(uri.uri(False), {})
         rows = connection.executeSql(
-            "SELECT relkind::text FROM pg_catalog.pg_class WHERE oid = to_regclass('%s')"  # nosec B608 - quoted name
-            % name.replace("'", "''"))
+            "SELECT c.relkind::text FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            f"WHERE c.relname = {name} AND {where}")  # nosec B608 - quoted texts
         return bool(rows) and str(rows[0][0]) == 'v'
     except Exception as exc:  # no connection (QgsProviderConnectionException): not known
-        logger.debug("What %s is was not read: %s", name, exc)
+        logger.debug("What the relation %s is was not read: %s", name, exc)
         return None
 
 

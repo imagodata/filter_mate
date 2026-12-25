@@ -1023,7 +1023,10 @@ Suites encore à faire :
   pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du
   moteur (`backend_controller`) et dans « {count} features are too many » de la marge. **Laissés** : une vue recréée en
   table, ou l'inverse, sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question prend une
-  connexion du même pool que le dessin de la carte, et peut l'attendre une fois.
+  connexion du même pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question échoue
+  toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et
+  prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
+  couches suivantes sont comptées au regard d'après.
 - relevés par les relectures de la #181, laissés : un `Estimate` posé seul dans une liste (sans clé) n'est pas marqué ;
   le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
   `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations
