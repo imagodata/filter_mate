@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import time
+import uuid
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -134,6 +135,7 @@ from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
 from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
+from .agent_cloud_cost import CLOUD, CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
@@ -461,6 +463,7 @@ class AgentChatController(QObject):
         self._turn_cards = []  # (card, step of the turn under way): Compare on them once the turn is recorded
         self._action_cards = []  # (card, its line of the transcript): both say when its turn is undone
         self._starter_card = None  # the offer of three sources to start with, while it waits for an answer
+        self._request_id = ""  # of the request of the user under way, or the last one (core/agent/request_kind.py)
         self._look = LookTurn(self)  # "look at the map, then propose": a click on the network mark (agent_look.py)
         self._last_request = ""
         self._request_rules = ()  # the rules of core/agent/preoffer.py the last request called for (_on_send)
@@ -485,6 +488,7 @@ class AgentChatController(QObject):
         self._answer = []
         self._header_label = None
         self.panel = AgentPanel(parent_widget)
+        self._cloud_cost = CloudCost(self.panel)  # the cost of the last request and the units left (agent_cloud_cost.py)
         self._facts_layers = {}  # layer id -> layer whose selection or filter the requests of the welcome follow
         self.panel.facts_provider = self._read_welcome_facts
         # Layer references in answers and action cards reveal that exact layer in the QGIS tree.
@@ -745,6 +749,9 @@ class AgentChatController(QObject):
                                       read_effort(values))
         if hasattr(self.panel, 'cloud_action'):
             self.panel.cloud_action.setVisible(values.preset == 'filtermate_cloud')
+        if not values.ready or values.preset != CLOUD:
+            self._cloud_cost.stop()
+            self.panel.set_units(None)  # another provider, or signed out: the units of an account no longer in use
 
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
@@ -800,7 +807,8 @@ class AgentChatController(QObject):
 
         Each step runs even when one before failed.
         """
-        for step in (self.stop, abort_active, self._mcp.close, self._unfollow_layers, self._unfollow_welcome_facts,
+        for step in (self.stop, self._cloud_cost.close, abort_active, self._mcp.close, self._unfollow_layers,
+                     self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
                      lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
                      lambda: self._data.close(),
@@ -1997,7 +2005,10 @@ class AgentChatController(QObject):
         if values.preset == 'filtermate_cloud' and values.target == origin:
             if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
                 return False
-            return self._reset_view() is not False
+            if self._reset_view() is False:
+                return False
+            self._cloud_cost.stop()
+            self.panel.set_units(None)  # those of the account left
         return True
 
     def apply_agent_options(self, change) -> str:
@@ -4411,6 +4422,8 @@ class AgentChatController(QObject):
             return True
         if not engine.push(text):
             return False
+        if queued:
+            self.panel.take_request(text, True)  # part of the request under way now: its dictation opens none
         self._flush_answer()
         self.panel.add_user(text)
         self._record("user", text)
@@ -4479,7 +4492,11 @@ class AgentChatController(QObject):
         self._memory_request += 1
         self._exploring_offered = False
         self._checkpoint.label = text
-        if not queued and self.panel.input.text().strip() == text.strip():
+        from_line = not queued and self.panel.input.text().strip() == text.strip()
+        # A dictation of FilterMate Cloud opened this request already; a Continue or a Send it again is the same one.
+        opened = self.panel.take_request(text, queued) if queued or from_line else ""
+        self._request_id = (self._request_id if continues else opened) or str(uuid.uuid4())
+        if from_line:
             self.panel.clear_input()
         self.panel.show_thread()
         self.panel.add_user(text)
@@ -4501,7 +4518,7 @@ class AgentChatController(QObject):
         # its request must not add to them (core/agent/preoffer.py).
         joined = self._preoffer(text, self._request_posture, rules) if preoffer else ()
         self._engine.send(text, lambda full: "\n\n".join(part for part in (self._project_context(full), recap) if part),
-                          preload=joined)
+                          preload=joined, request_id=self._request_id)
         self._show_undo_state()  # Undo of the action bar and Ctrl+Z wait for the end of the turn
         if self._engine.summarized > summarized:
             note = _tr("The oldest requests of this conversation are now summed up in a few lines, to keep it short.")
@@ -6482,11 +6499,16 @@ class AgentChatController(QObject):
         generation, abandoned = self._memory_generation, self._abandoned
         if outcome.status != OUTCOME_DONE or self._abandoned:
             self._interface_handoffs = []
+        self._took_line = None  # the words of the status line the cost completes, when the request ends with them
         if self._interface_handoffs:
             with self.panel.hold_queued():
                 self._finish_turn_view(outcome)
         else:
             self._finish_turn_view(outcome)
+        # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
+        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
+        if not abandoned and generation == self._memory_generation and self._on_cloud() and not refused:
+            self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:
             self._set_activity('error' if outcome.status == OUTCOME_FAILED else 'stopping')
 
@@ -6560,6 +6582,8 @@ class AgentChatController(QObject):
                              "them back): {}. Ask the agent to go on when you are ready.").format(kept)
             else:
                 returned = self._give_back_request()
+                if returned:  # sent again with Enter, it is the same one, as with « Send it again »
+                    self.panel.draft_request = self._request_id
                 detail = _tr("The request is back in the line below: fix the settings, then send it again.") if fix \
                     else _tr("The request is back in the line below: send it again when you are ready.")
                 if not returned:
@@ -6618,7 +6642,10 @@ class AgentChatController(QObject):
         if changed_map:
             self._offer_map_suggestions()
         # The cards of the turn say what changed (mockup); under them how long it took, what it weighed in the tooltip.
-        self.panel.set_status(self._usage_words(), tooltip=self._usage_details())
+        # FilterMate Cloud says what it cost a moment later, in units (``read_cost``): the tokens stay in the tooltip.
+        self._took_line = self._took_words() if self._on_cloud() else None
+        self.panel.set_status(self._usage_words() if self._took_line is None else self._took_line,
+                              tooltip=self._usage_details())
         self._run_interface_handoffs()
         if recipe_after is not None and outcome.status == OUTCOME_DONE and not dropped \
                 and recipe_after[0] == self._memory_generation:
@@ -6902,19 +6929,33 @@ class AgentChatController(QObject):
         self._outcomes_sent = []
         self._recap = getattr(self, "_recap_sent", "") or getattr(self, "_recap", "")
 
+    def _on_cloud(self) -> bool:
+        """Whether this conversation is with FilterMate Cloud."""
+        return getattr(self, "_engine_identity", ("", ""))[0] == CLOUD
+
+    def read_cost(self, request_id: str, took=None, tokens: str = "") -> None:
+        """Read what a request cost and the units left, when they are those of FilterMate Cloud (``CloudCost.ended``)."""
+        try:
+            self._cloud_cost.ended(load_settings(), request_id, took, tokens)
+        except Exception:  # what a request cost never spoils its answer
+            logger.debug("Agent: cost of the request not read", exc_info=True)
+
     def _usage_words(self) -> str:
         """The line under the thread when a request ends: how long it took and, when the provider counted, how many tokens
         it weighed (what the user pays for with a service). The detail is the tooltip (``_usage_details``)."""
+        return " \u00b7 ".join(part for part in (self._took_words(), self._tokens_words()) if part)
+
+    def _took_words(self) -> str:
         started = getattr(self, "_request_started", None)
-        parts = []
-        if started is not None:
-            seconds = max(1, round(time.monotonic() - started))
-            parts.append(_tr("Took {}").format(_tr("{} s").format(seconds) if seconds < 60
-                                               else _tr("{} min {} s").format(seconds // 60, seconds % 60)))
+        if started is None:
+            return ""
+        seconds = max(1, round(time.monotonic() - started))
+        return _tr("Took {}").format(_tr("{} s").format(seconds) if seconds < 60
+                                     else _tr("{} min {} s").format(seconds // 60, seconds % 60))
+
+    def _tokens_words(self) -> str:
         spent = self._usage_spent()
-        if spent is not None:
-            parts.append(_tr("{} tokens").format(f"{spent[0] + spent[2]:,}".replace(",", "\u202f")))
-        return " \u00b7 ".join(parts)
+        return "" if spent is None else _tr("{} tokens").format(f"{spent[0] + spent[2]:,}".replace(",", "\u202f"))
 
     def _usage_spent(self):
         if self._engine is None:

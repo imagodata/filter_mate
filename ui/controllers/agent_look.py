@@ -19,11 +19,12 @@ from ...adapters.agent.qt_transport import QtTransport
 from ...adapters.agent.project_notes_store import read_notes
 from ...core.agent import look_turn
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_FAILED, ChatEngine, ChatOutcome
-from ...core.agent.messages import ToolCallPart, ToolResultPart
+from ...core.agent.messages import ERROR_AUTH, ToolCallPart, ToolResultPart
 from ...core.agent.permissions import PermissionPolicy
 from ...core.agent.postures import RESPOND, posture_level
 from ...core.agent.project_summary import project_summary
 from ...core.agent.project_notes import notes_block
+from ...core.agent.request_kind import SUGGESTIONS
 from ...core.agent.session import AgentLimits, AgentSession
 from ...core.agent.tool_catalog import chat_tools
 from ...core.agent.tool_executor import ToolExecutor
@@ -160,7 +161,7 @@ class LookTurn:
         policy = PermissionPolicy(posture_level(RESPOND), protector=host._protection, rules=values.rules)
         policy.set_posture(RESPOND)  # the rules of the Answer mode for this turn: the mode of the user is not touched
         session = AgentSession(provider, specs, look_turn.look_prompt(language, with_image),
-                               AgentLimits(max_model_turns=MAX_LOOK_TURNS, warn_turns_left=1))
+                               AgentLimits(max_model_turns=MAX_LOOK_TURNS, warn_turns_left=1), kind=SUGGESTIONS)
         executor = ToolExecutor(specs, host._chat_owned(wired))
         self._proposed, self._seen_proposals = [], False
         engine = ChatEngine(session, executor, QtTransport(host), self, _NoUndoPoint(),
@@ -219,7 +220,10 @@ class LookTurn:
     def on_finished(self, outcome: ChatOutcome) -> None:
         host = self._host
         generation = self._running_generation
+        request_id = getattr(getattr(self._engine, "session", None), "request_id", "")
         self._end()
+        if generation == host._memory_generation and getattr(outcome.error, "kind", "") != ERROR_AUTH:
+            host.read_cost(request_id)
         if outcome.status == OUTCOME_CANCELLED or generation != host._memory_generation:
             return
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:

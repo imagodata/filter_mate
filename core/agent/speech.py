@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from urllib.parse import quote, urlsplit
 
 from .providers.base import HttpRequest, check_base_url
+from .request_kind import DICTATION
 
 SAMPLE_RATE = 16000
 MAX_SECONDS = 120
@@ -150,10 +151,10 @@ def transcription_request(settings: SpeechSettings, wav: bytes) -> HttpRequest:
 
 
 def cloud_transcription_request(origin: str, wav: bytes, token: str, language: str = '',
-                                request_id: str = '') -> HttpRequest:
+                                request_id: str = '', opens: str = '') -> HttpRequest:
     """The POST to FilterMate Cloud: the WAV as it is, the language in the query, the session of the account. The
     service picks its model and counts the recording in the units of the account; ``request_id`` keeps a transport
-    retry from being counted twice."""
+    retry from being counted twice. ``opens``: the identifier of the request of the user the dictated draft opens."""
     _check_language(language)
     _check_wav(wav)
     if not token or any(c in token for c in '\r\n'):
@@ -166,6 +167,8 @@ def cloud_transcription_request(origin: str, wav: bytes, token: str, language: s
     url = origin + CLOUD_ROUTE + ('?language=' + quote(language) if language else '')
     headers = {'Content-Type': 'audio/wav', 'Accept': 'application/json', 'Authorization': 'Bearer ' + token,
                'X-Request-ID': request_id or str(uuid.uuid4())}
+    if opens:
+        headers.update({'X-Agent-Request': opens, 'X-Agent-Request-Kind': DICTATION})
     return HttpRequest(url, headers, wav)
 
 

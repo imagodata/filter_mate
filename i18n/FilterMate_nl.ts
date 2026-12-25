@@ -1679,6 +1679,16 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>De betaling voor deze periode van uw abonnement is nog niet bevestigd.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>De overige eenheden komen vrij met de betaling, meestal binnen een uur. Verstuur het verzoek dan opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Het gekozen model zit niet in uw abonnement.</translation>
     </message>
@@ -6156,7 +6166,7 @@ De MCP-server inschakelen?</translation>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
         <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
-        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
+        <translation>Verlenging bezig: een deel van de eenheden van de maand is beschikbaar, de rest volgt na de betaling.</translation>
     </message>
     <message>
         <source>Change account</source>
@@ -6272,7 +6282,7 @@ De MCP-server inschakelen?</translation>
     </message>
     <message>
         <source>Estimated</source>
-        <translation>Estimated</translation>
+        <translation>Geschat</translation>
     </message>
     <message>
         <source>Favorite</source>
@@ -6484,7 +6494,7 @@ De MCP-server inschakelen?</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
-        <translation>The quota is currently exhausted.</translation>
+        <translation>Het quotum is momenteel opgebruikt.</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
@@ -6532,11 +6542,11 @@ De MCP-server inschakelen?</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
-        <translation>You have used at least 70% of your quota.</translation>
+        <translation>U hebt minstens 70% van uw quotum gebruikt.</translation>
     </message>
     <message>
         <source>You have used at least 90% of your quota.</source>
-        <translation>You have used at least 90% of your quota.</translation>
+        <translation>U hebt minstens 90% van uw quotum gebruikt.</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
@@ -8527,6 +8537,26 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/agent_welcome_cloud.py" line="197"/>
         <source>Read this project and propose the dashboards that fit it</source>
         <translation>Lees dit project en stel de dashboards voor die erbij passen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} unit</source>
+        <translation>{} eenheid</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="38"/>
+        <source>{} units</source>
+        <translation>{} eenheden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="93"/>
+        <source>{} left of {}</source>
+        <translation>nog {} van {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
+        <source>Last request: {}</source>
+        <translation>Laatste verzoek: {}</translation>
     </message>
 </context>
 <context>

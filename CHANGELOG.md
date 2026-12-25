@@ -12,8 +12,18 @@ All notable changes to FilterMate will be documented in this file.
   took a second layer of that name away: a layer listed twice is one layer now.
 - History of the project: a filter by another layer reads « Filter on Parcels by Relief », in the language of QGIS,
   instead of « cross filter from Relief »; a filter by a drawn area, « Filter on Parcels by an area ».
+- A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
+  the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
+  changed.
+- Starting to edit such a layer, or taking its edits back, no longer stops QGIS a third of a second to count it again.
+- A GeoPackage in memory (`/vsimem/`) says how many features it has in the band of the panels: from 100 000 of them,
+  those deleted could be counted in. Filtered, it is no longer read twice a second.
+- AGENT with FilterMate Cloud: when a request ends, the line under the conversation says what it cost in units, all its
+  calls and its dictation together, and a thin bar beside it shows the units left. The tokens stay in the tooltip. Each
+  request tells the service an identifier and one of twelve kinds (a filter, a style, a layout…), never its words.
 - FilterMate Cloud account: when a subscription renews, the month opens with part of its units for about an hour, until
-  the payment. The account and its usage say so, instead of a small quota that looks almost used up.
+  the payment. The account and its usage say so, instead of a small quota that looks almost used up. A request this part
+  does not cover asks to wait for the payment; it said that the units come back with the next period.
 - « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a
   cold disk for instance: it is asked once more a minute later. The band of the panels and the map of the relations kept
   « 57 » alone for as long as the layer held that filter. This total is read without writing to the file.

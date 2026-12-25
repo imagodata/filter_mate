@@ -240,6 +240,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "wording", wording, raising=False)
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
+    _load(monkeypatch, "ui.controllers.agent_cloud_cost", "ui/controllers/agent_cloud_cost.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
     skill_names = _load(monkeypatch, "ui.controllers.agent_skill_names", "ui/controllers/agent_skill_names.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_skill_names", skill_names, raising=False)
@@ -2321,6 +2322,18 @@ def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_mo
     assert built[0].policy.posture == "respond" and built[0].session._limits.max_model_turns == 6
     assert all(spec.read_only for spec in built[0].session._tools)
     assert controller._engine is main_engine and controller._policy is main_policy
+    assert built[0].session.kind == "suggestions"  # what the account counts it as, whatever it reads
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    controller.read_cost = MagicMock()
+    for error, reads in ((None, 1), (messages.ProviderError("auth", "refused"), 0)):
+        built[0].session.request_id = "look1"
+        look._engine, look._running_generation = built[0], controller._memory_generation
+        controller.read_cost.reset_mock()
+        look.on_finished(types.SimpleNamespace(status="cancelled", error=error))
+        assert controller.read_cost.call_count == reads
+    look._engine = built[0]
+    look.on_finished(types.SimpleNamespace(status="cancelled", error=None))
+    controller.read_cost.assert_called_once_with("look1")
 
 
 def test_the_cards_of_a_turn_undone_say_so_and_are_saved_so(ctrl_module, controller, monkeypatch):
@@ -2395,3 +2408,158 @@ def test_a_new_conversation_stops_the_look_at_the_map(controller):
     controller._look = types.SimpleNamespace(busy=True, cancel=lambda: stopped.append(True))
     controller.new_conversation()
     assert stopped
+
+
+# --- the request of the user a call belongs to, and what it cost (FilterMate Cloud) ----------------------------------
+
+
+class _Costs:
+    def __init__(self):
+        self.ended_with, self.stopped, self.closed = [], 0, 0
+
+    def ended(self, values, request_id, took=None, tokens=""):
+        self.ended_with.append((request_id, took, tokens))
+
+    def stop(self):
+        self.stopped += 1
+
+    def close(self):
+        self.closed += 1
+
+
+def _asked(ctrl_module, controller):
+    """The identifiers of the requests sent, on an engine that takes them all."""
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    sent = []
+    engine.send = lambda text, context, preload=(), request_id="": sent.append(request_id) or True
+    controller.panel.input.text.return_value = ""
+    controller.panel.take_request.side_effect = lambda text, queued=False: ""
+    return sent
+
+
+def test_each_request_has_its_identifier_and_the_one_that_goes_on_keeps_it(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    controller._on_send("first")
+    controller._on_send("Go on with what is left of the request.", continues=True)
+    controller._on_send("second")
+    first, again, second = sent
+    assert first and first == again and second and second != first
+
+
+def test_a_request_dictated_takes_the_identifier_of_its_dictation(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    asked = []
+    controller.panel.take_request.side_effect = lambda text, queued=False: asked.append((text, queued)) or "dictated"
+    controller.panel.input.text.return_value = "Filter the roads"
+    controller._on_send("Filter the roads")
+    controller._on_send("From the pile", queued=True)
+    assert sent == ["dictated"] * 2 and asked == [("Filter the roads", False), ("From the pile", True)]
+    controller._on_send("A suggestion of the agent")  # the draft stays, and so does the request it opened
+    assert len(asked) == 2 and sent[-1] != "dictated"
+
+
+@pytest.mark.parametrize("preset", ["filtermate_cloud", "anthropic"])
+def test_the_cost_is_read_when_the_request_ends_with_filtermate_cloud_only(ctrl_module, controller, preset):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    controller.panel.input.text.return_value = ""
+    controller.panel.take_request.side_effect = lambda text, queued=False: ""
+    controller._on_send("Filter")
+    controller._engine_identity = (preset, "m")
+    controller._usage_spent = lambda: (800, 0, 12)
+    controller._usage_details = lambda: ""
+    transport.starts[-1](_end_turn(ctrl_module))
+    line = controller.panel.set_status.call_args[0][0]
+    if preset == "anthropic":
+        assert not controller._cloud_cost.ended_with and "tokens" in line
+    else:
+        (request_id, took, tokens), = controller._cloud_cost.ended_with
+        assert request_id == controller._request_id and took == line and "tokens" not in line and "tokens" in tokens
+
+
+def test_a_cost_that_cannot_be_read_never_spoils_the_answer(ctrl_module, controller):
+    controller._cloud_cost = MagicMock()
+    controller._cloud_cost.ended.side_effect = RuntimeError("panel gone")
+    controller.read_cost("r1")
+    controller._cloud_cost.ended.assert_called_once()
+
+
+def test_continue_goes_on_with_the_same_request(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    controller._on_send("Colour the towns")
+    controller._building = False
+    controller._offer_to_go_on()
+    _label, go_on = controller.panel.add_link.call_args[0]
+    go_on()
+    assert len(sent) == 2 and sent[0] == sent[1]
+
+
+def test_the_go_of_a_plan_opens_another_request(ctrl_module, controller):
+    sent = _asked(ctrl_module, controller)
+    controller._on_send("Plan the map", "propose")
+    controller._on_send("Go", "act")
+    assert len(set(sent)) == 2
+
+
+@pytest.mark.parametrize("ends", ["failure", "auth", "stop"])
+def test_a_request_that_fails_tells_the_units_left_and_goes_back_to_the_line_with_its_identifier(
+        ctrl_module, controller, ends):
+    engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    controller.panel.input.text.return_value = ""
+    controller.panel.take_request.side_effect = lambda text, queued=False: ""
+    controller.panel.draft_request = ""
+    controller._on_send("Filter")
+    controller._engine_identity = ("filtermate_cloud", "m")
+    if ends == "stop":
+        controller.stop()
+    else:
+        transport.starts[-1](_failure(ctrl_module, "auth" if ends == "auth" else "stream"))
+    # A session refused is not read again: the password of QGIS would be asked twice.
+    assert controller._cloud_cost.ended_with == ([] if ends == "auth" else [(controller._request_id, None, "")])
+    assert controller.panel.draft_request == ("" if ends == "stop" else controller._request_id)
+
+
+def test_the_units_of_an_account_leave_with_it(ctrl_module, controller, monkeypatch):
+    controller._cloud_cost = _Costs()
+    cloud = types.SimpleNamespace(**dict(vars(SETTINGS), preset="filtermate_cloud", target="https://cloud.example"))
+    monkeypatch.setattr(ctrl_module, "load_settings", lambda: cloud)
+    monkeypatch.setattr(controller, "_reset_view", lambda: None)
+    controller.panel.set_units.reset_mock()
+    assert controller._cloud_before_change("https://cloud.example")
+    controller.panel.set_units.assert_called_once_with(None)
+    assert controller._cloud_cost.stopped == 1
+    controller._refresh_ready()  # signed in: the gauge stays until the account says more
+    controller.panel.set_units.assert_called_once()
+    cloud.preset = "anthropic"
+    controller._refresh_ready()
+    assert controller._cloud_cost.stopped == 2 and controller.panel.set_units.call_count == 2
+
+
+def test_nothing_is_read_once_the_plugin_unloads(controller):
+    controller._cloud_cost = _Costs()
+    controller.shutdown()
+    assert controller._cloud_cost.closed == 1
+
+
+def test_a_request_of_a_conversation_left_reads_nothing(ctrl_module, controller):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._cloud_cost = _Costs()
+    controller.panel.input.text.return_value = ""
+    controller._on_send("Filter")
+    controller._engine_identity = ("filtermate_cloud", "m")
+    controller._abandoned = True
+    transport.starts[-1](_end_turn(ctrl_module))
+    assert not controller._cloud_cost.ended_with
+
+
+def test_a_message_pushed_from_the_pile_opens_no_request(ctrl_module, controller):
+    _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("Filter")
+    controller.panel.take_request.reset_mock()
+    assert controller._on_push("dictated meanwhile", queued=True)
+    controller.panel.take_request.assert_called_once_with("dictated meanwhile", True)
+    assert controller._on_push("typed")
+    controller.panel.take_request.assert_called_once()

@@ -478,6 +478,27 @@ def test_what_a_count_kept_while_edited_answers_to(counts, gpkg):
     assert counts.edited_state(_Layer(source, "fid < 8", modified=True)) != before
 
 
+def test_whether_a_filtered_layer_was_read_for_its_file_as_it_is(counts, gpkg, fake_gdal):
+    """``was_read`` and ``file_state``, for who does not read again what edits left as it was (review of #187)."""
+    source = f"{gpkg}|layername=commune"
+    layer, edited = _Layer(source, "fid < 8"), _Layer(source, "fid < 8", 932, modified=True, edits=2)
+    assert not counts.was_read(layer, 0.3) and not fake_gdal.opened
+    assert counts.file_state(layer) == counts.file_state(edited) is not None
+    counts.exact_feature_count(layer, 0.3)
+    assert counts.was_read(layer, 0.3) and counts.was_read(edited, 5.0), "it gave a number, whatever the budget"
+    assert not counts.was_read(_Layer(source, "fid < 9"), 0.3)
+    before = counts.file_state(layer)
+    os.utime(gpkg, ns=(1, 1))
+    assert counts.file_state(layer) != before and not counts.was_read(layer, 0.3)
+    fake_gdal.fails = True
+    assert counts.exact_feature_count(layer, 0.3) is None
+    assert counts.was_read(edited, 0.3) and not counts.was_read(edited, 1.0), "none in that time"
+    for other in (_Layer(source), _Layer(source, "SELECT * FROM commune"),
+                  _Layer("/vsimem/a.gpkg|layername=commune", "fid < 8"),
+                  _Layer("/data/communes.shp", "fid < 8", 7, storage="ESRI Shapefile")):
+        assert counts.file_state(other) is None and not counts.was_read(other, 0.3)
+
+
 def test_a_layer_of_one_geometry_type_out_of_a_mixed_table_is_read_by_qgis(counts, gpkg, fake_gdal):
     """QGIS counts it by reading, its subset included (QgsOgrProvider): its count is right, told everywhere it is
     counted (the layers to filter, what the agent reads), being edited too; not read here (review)."""
