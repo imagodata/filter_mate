@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- « 57 of 280 » says its total again for a filtered layer of a large GeoPackage whose first count ran out of time, on a
+  cold disk for instance: it is asked once more a minute later. The band of the panels and the map of the relations kept
+  « 57 » alone for as long as the layer held that filter. This total is read without writing to the file.
+- Several large tables whose count ran out of time are counted again one after the other in the band of the panels and
+  the map of the relations, not all at once: the window of QGIS could stop for a second, a minute after a project was
+  opened.
 - Undo, Redo and Discard of the editing of a panel also put back a widget another panel shows there: its settings
   changed, or the widget removed, with the zone drawn for it. Undo did nothing and Discard kept the change.
 - A panel that filters directly waits for the end of the editing when one of its widgets is removed from the panel

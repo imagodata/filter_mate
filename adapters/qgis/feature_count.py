@@ -39,8 +39,10 @@ without ``gpkg_ogr_contents``: that count is ``MAX(fid) - MIN(fid) + 1``, more
 than the features when fids have holes (deleted features), so the table is
 counted (``SELECT COUNT(*)``, read only, within a budget of its own,
 ``TABLE_BUDGET``: the statement is interrupted past it) and there is no number past it; a count that failed is
-remembered while the file is as it is, so that a cold table does not freeze the interface at every call, and tried
-once more ``RETRY_AFTER`` seconds later (a disk cold at the first count is warm by then). A table being
+remembered, so that a cold table does not freeze the interface at every call, and tried once more ``RETRY_AFTER``
+seconds later (a disk cold at the first count is warm by then), then for another state of its file only
+(``_Failed.again``). The whole table of a filtered layer, of any size, is counted the same way where its total is said
+(``count_table``). A table being
 edited adds to that count what its edit buffer adds (the count of QGIS holds the buffer, the file not), and has no
 number in a transaction. A subset QGIS may run as a query of its
 own (starting with SELECT or WITH), made of several queries (UNION,
@@ -88,7 +90,7 @@ ARROW_FROM = 3100000  # GDAL 3.10: batches and features were compared in 3.10 an
 ARROW_BATCH = 2048  # features of a batch: the clock is looked at after each
 
 
-def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[int]:
+def exact_feature_count(layer: Any, budget: Optional[float] = None, again: bool = True) -> Optional[int]:
     """The features ``layer`` shows; None when the provider does not know or the count could not be made exact.
 
     ``layer.featureCount()`` for every layer but an OGR GeoPackage one with a subset (but one of one geometry type out
@@ -97,7 +99,8 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
     it is; its edits are added to that count (``_buffered``). A PostgreSQL layer with estimated metadata and a subset
     is read too (``_estimated_postgres``); without a
     subset its count is what PostgreSQL estimates, an ``Estimate`` (``_estimate``), and there is none for a view,
-    nor for a table its server did not tell from one (``may_be_view``). Calling thread; the caller decides
+    nor for a table its server did not tell from one (``may_be_view``). ``again`` False: a whole table whose count
+    failed before is not tried again in this call (``count_table``). Calling thread; the caller decides
     whether a web service may be asked (``source_capability_probe.counts_cheaply``).
     """
     try:
@@ -110,7 +113,7 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None) -> Optional[
                 return None
             count = _known(layer.featureCount())
             if geopackage and count is not None and (count >= APPROX_FROM or layer.isModified()):
-                return _whole_table(layer, count)
+                return _whole_table(layer, count, again)
             if count is not None and estimated_count(layer):
                 return _estimate(layer, count)
             return count
@@ -173,45 +176,62 @@ def read_by_qgis(layer: Any) -> bool:
 
 
 RETRY_AFTER = 60.0  # seconds after which a table whose first count failed is counted once more
-# The tables a second try could not count either, (path, table, index): too big for the budget even on a warm disk,
-# they get no second try in the next states of their file (QGIS writes the file when a filter is set on it)
-_SLOW: 'OrderedDict[tuple, None]' = OrderedDict()
 
 
 class _Failed:
-    """In the cache: this table was tried ``tries`` times in this state of its file and could not be counted, the last
-    time at ``at`` (``_clock``)."""
-    __slots__ = ("at", "tries")
+    """A table whose counts fail: the state of its file at the last try (``_cache_key``), when that try was made and the
+    first one in that state, and how many there were. A table found too long keeps its first try from one state to the
+    next: it stays so until it is counted."""
+    __slots__ = ("key", "first", "at", "tries")
 
-    def __init__(self, at: float, tries: int) -> None:
-        self.at, self.tries = at, tries
+    def __init__(self, key: Optional[tuple], before: 'Optional[_Failed]' = None) -> None:
+        self.key, self.at = key, _clock()
+        self.tries = 1 if before is None else before.tries + 1
+        self.first = before.first if before is not None and (before.key == key or before.too_long()) else self.at
+
+    def too_long(self) -> bool:
+        """Whether it failed again ``RETRY_AFTER`` seconds after a first try: on a warm disk too, then."""
+        return self.at - self.first >= RETRY_AFTER
+
+    def again(self, key: Optional[tuple]) -> bool:
+        """Whether the table is worth another try, its file being in the state ``key``.
+
+        A disk cold at the first try is warm ``RETRY_AFTER`` seconds later. A table that fails then too is too long for
+        the budget: it is tried again for another state of its file only, once for each. A try comes ``RETRY_AFTER``
+        seconds after the last one, but for the first other state of the file, tried at once (QGIS writes the file when
+        a filter is set on one of its layers): a file written all the time is not read all the time."""
+        waited = _clock() - self.at >= RETRY_AFTER
+        if self.key == key:
+            return waited and not self.too_long()
+        return waited or self.tries == 1
+
+
+# {(path, table, index): its counts that failed}, until one gives a number. Apart from the counts, whose 64 places the
+# filters of the layers fill: a failure dropped from there was tried again at once, and a minute later (review of #185)
+_FAILED: 'OrderedDict[tuple, _Failed]' = OrderedDict()
 
 
 _table_seconds = 0.0  # what counting whole tables has taken, for the callers that share one budget between layers
 
 
 def table_seconds() -> float:
-    """Seconds spent so far counting whole tables (``_whole_table``) and asking what is a view (``may_be_view``). A
+    """Seconds spent so far counting whole tables (``count_table``) and asking what is a view (``may_be_view``). A
     caller that lists many layers within one budget adds the difference to its deadline: a table counted for the first
     time must not eat what the filtered layers listed after it are given."""
     return _table_seconds
 
 
-def _whole_table(layer: Any, count: int) -> Optional[int]:
+def _whole_table(layer: Any, count: int, again: bool = True) -> Optional[int]:
     """The features of a GeoPackage table with no subset, ``count`` being what ``featureCount()`` says of it.
 
     From ``APPROX_FROM`` rows QGIS does not count a table without a row for it in ``gpkg_ogr_contents``: it answers
-    ``MAX(fid) - MIN(fid) + 1``, too many when fids have holes. ``count`` is kept when the table has its row of counts
-    (GDAL keeps it right) or when it is not a table this module reads (a layer of one geometry type out of a mixed
+    ``MAX(fid) - MIN(fid) + 1``, too many when fids have holes. ``count`` is kept when that row says ``APPROX_FROM`` or
+    more, which QGIS read there (GDAL keeps it right), or when it is not a table this module reads (a layer of one geometry type out of a mixed
     table, QGIS counts it by reading); else the table is counted, within ``TABLE_BUDGET`` seconds of its own. A layer
     being edited keeps ``count`` when its provider says fewer than ``APPROX_FROM`` (QGIS counted the table itself),
-    else adds its edits to the count of its file (``_edits``: its file does not hold them yet). A count that
-    fails, or is cut by that budget, is remembered for the file as it is (a cold table of a million rows would
-    otherwise freeze the interface for the budget at every call): None until the file changes, but for one more try
-    ``RETRY_AFTER`` seconds after the first (a cold disk had the layer leave the band and the map of the panels for the
-    whole session).
+    else adds its edits to the count of its file (``_edits``: its file does not hold them yet). ``again``:
+    ``count_table``.
     """
-    global _table_seconds
     try:
         edits: Optional[int] = 0
         if layer.isModified():  # the file does not hold the edits yet: QGIS counts them in
@@ -230,44 +250,64 @@ def _whole_table(layer: Any, count: int) -> Optional[int]:
         # sqlite3 opens OS files, not GDAL virtual files. Read these through their GDAL provider instead.
         counted = _read_count(path, table, index, '', TABLE_BUDGET)
         return None if counted is None or edits is None else counted + edits
-    key = _cache_key(path, table, index, '')
-    failed = None
+    counted = count_table((path, table, index), again)
+    if isinstance(counted, _Held):  # under the threshold QGIS did not read it, and says more than it: which is right?
+        return count if counted >= APPROX_FROM else None
+    return None if counted is None or edits is None else counted + edits
+
+
+class _Held(int):
+    """The number of features ``gpkg_ogr_contents`` holds for a table, which was not counted."""
+
+    __slots__ = ()
+
+
+def count_table(where: Tuple[str, str, int], again: bool = True) -> Optional[int]:
+    """The features of the table ``where`` of a GeoPackage (``table_of``), whatever filters and edits its layers hold:
+    counted in its file, read only, within ``TABLE_BUDGET`` seconds, or found for its file as it is.
+
+    A count that fails, or is cut by that budget, is remembered (a cold table of a million rows would otherwise freeze
+    the interface for the budget at every call): None then, but for one more try ``RETRY_AFTER`` seconds later (a cold
+    disk had the layer leave the band and the map of the panels for the whole session), and for another state of its file
+    (``_Failed.again``). ``again`` False: not in this call, for a caller that spaces the tries of several tables.
+    """
+    global _table_seconds
+    key = _cache_key(*where, '')
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
-        found = _CACHE[key]
-        if not isinstance(found, _Failed):
-            if found is _HAS_CONTENTS:
-                return count
-            return None if edits is None else found + edits
-        if found.tries > 1 or _clock() - found.at < RETRY_AFTER:
-            return None
-        failed = found  # once more: the disk was cold, maybe
+        return _CACHE[key]
+    failed = _FAILED.get(where)
+    if failed is not None and not (again and failed.again(key)):
+        return None
     started = _clock()
     try:
-        counted = _count_rows(path, table, index, TABLE_BUDGET)
+        counted = _count_rows(*where, TABLE_BUDGET)
     finally:
         _table_seconds += _clock() - started
     if counted is _NOT_TRIED:
-        if failed is not None:  # the second try is spent all the same: not one at each call from now on
-            _CACHE[key] = _Failed(_clock(), failed.tries + 1)
         return None
-    where = (path, table, index)
     if counted is None:
-        tries = failed.tries + 1 if failed is not None else 2 if where in _SLOW else 1
-        if tries > 1:
-            _SLOW[where] = None
-            _SLOW.move_to_end(where)
-            while len(_SLOW) > CACHE_SIZE:
-                _SLOW.popitem(last=False)
-    else:
-        _SLOW.pop(where, None)
-    if key is not None:  # its row of counts too: the panels ask twice a second, not opening the file each time
-        _CACHE[key] = _Failed(_clock(), tries) if counted is None else counted
+        _FAILED[where] = _Failed(key, failed)
+        _FAILED.move_to_end(where)
+        while len(_FAILED) > CACHE_SIZE:
+            _FAILED.popitem(last=False)
+        return None
+    _FAILED.pop(where, None)
+    if key is not None:  # the number of GDAL too: the panels ask twice a second, not opening the file each time
+        _CACHE[key] = counted
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    if counted is None or counted is _HAS_CONTENTS:
-        return count if counted is _HAS_CONTENTS else None
-    return None if edits is None else counted + edits
+    return counted
+
+
+def table_of(layer: Any) -> Optional[Tuple[str, str, int]]:
+    """``(path, table, index)`` of the table a GeoPackage layer shows, for ``count_table``; None for any other layer, for
+    one of one geometry type out of a mixed table, and for a file of ``/vsimem/``, that sqlite3 does not open."""
+    try:
+        path, table, index = source_parts(layer.source()) if _is_geopackage(layer) else (None, '', 0)
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile
+        return None
+    return None if path is None or path.startswith('/vsimem/') else (path, table, index)
 
 
 def _edits(layer: Any, count: int, told: int) -> Optional[int]:
@@ -306,21 +346,20 @@ def edited_state(layer: Any) -> Any:
 
 # {what was counted, for its file as it is: the longest budget a count that gave nothing had}
 _SPENT: 'OrderedDict[tuple, float]' = OrderedDict()
-_HAS_CONTENTS = object()  # the row of counts of GDAL for this table is there: what QGIS reads from it is right
-_NOT_TRIED = object()  # nothing was read (no time, no name): nothing to remember
+_NOT_TRIED = object()  # no time to read anything: nothing to remember
 
 
 def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
     """``SELECT COUNT(*)`` of a table of the GeoPackage at ``path``, read only, stopped past ``budget`` seconds; None
-    then or on an error, ``_HAS_CONTENTS`` when ``gpkg_ogr_contents`` holds a count for this table, ``_NOT_TRIED``
-    when nothing could be read."""
+    then or on an error, ``_NOT_TRIED`` without a budget. The number ``gpkg_ogr_contents`` holds for this table, a
+    ``_Held``, from ``APPROX_FROM``, as QGIS reads it (GDAL keeps it right), and under it when the count fails."""
     if budget <= 0:
         return _NOT_TRIED
-    deadline = _clock() + budget
+    deadline, held = _clock() + budget, None
     if not table:
         table = _table_name(path, index)
         if not table:
-            return _NOT_TRIED
+            return None
     try:
         # Not waited for when another connection locks the file (timeout 0), as for the reading of a subset.
         with closing(sqlite3.connect(f"file:{pathname2url(path)}?mode=ro", uri=True, timeout=0)) as database:
@@ -330,8 +369,9 @@ def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
             timer.daemon = True
             timer.start()
             try:
-                if _has_count(database, table):
-                    return _HAS_CONTENTS
+                held = _held_count(database, table)
+                if held is not None and held >= APPROX_FROM:
+                    return _Held(held)
                 # A table name cannot be a bound parameter: it is quoted, its own quotes doubled.
                 row = database.execute(
                     'SELECT COUNT(*) FROM "%s"' % table.replace('"', '""')  # nosec B608 - quoted identifier
@@ -339,22 +379,24 @@ def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
             finally:
                 timer.cancel()
                 timer.join()  # before the connection is closed: an interrupt of a closed one raises
-    except (sqlite3.Error, OSError, ValueError):  # interrupted past the budget, locked, no such table, not a
-        return None  # database; a path the OS refuses (pathname2url on Windows)
+    except (sqlite3.Error, OSError, ValueError):
+        # Interrupted past the budget, locked, no such table, not a database; a path the OS refuses (pathname2url on
+        # Windows)
+        return None if held is None else _Held(held)
     return row[0] if row and isinstance(row[0], int) else None
 
 
-def _has_count(database: Any, table: str) -> bool:
-    """Whether ``gpkg_ogr_contents`` holds a number of features for ``table``: only then does QGIS read it from there
-    (no row, or a NULL one, and it falls back on its fids)."""
+def _held_count(database: Any, table: str) -> Optional[int]:
+    """The number of features ``gpkg_ogr_contents`` holds for ``table``; None without a row for it, or with a NULL one:
+    QGIS falls back on its fids then."""
     try:
         row = database.execute("SELECT feature_count FROM gpkg_ogr_contents WHERE table_name = ? COLLATE NOCASE",
                                (table,)).fetchone()
     except sqlite3.OperationalError as exc:
         if 'interrupted' in str(exc):
             raise
-        return False  # no such table: a file not written by GDAL
-    return bool(row) and row[0] is not None
+        return None  # no such table: a file not written by GDAL
+    return _known(row[0]) if row else None
 
 
 def _table_name(path: str, index: int) -> str:
@@ -522,12 +564,13 @@ def _options(source: str) -> dict:
 
 
 def _cache_key(path: str, table: str, index: int, subset: str) -> Optional[tuple]:
-    """The file as it is (time and size of the file and of its write-ahead log) and what is counted in it."""
+    """The file as it is (time and size of the file and of its write-ahead log) and what is counted in it. An empty log
+    says nothing: reading a file left in that mode makes one, and what was just counted was lost."""
     if path.startswith('/vsimem/'):
         return None  # the virtual filesystem supplies no reliable edit timestamp; never reuse a stale count
     try:
-        states = [(stat.st_mtime_ns, stat.st_size) for stat in
-                  (os.stat(name) for name in (path, path + '-wal') if os.path.exists(name))]
+        found = [os.stat(name) for name in (path, path + '-wal') if os.path.exists(name)]
+        states = [(stat.st_mtime_ns, stat.st_size) for index, stat in enumerate(found) if stat.st_size or not index]
     except OSError:
         return None
     return (path, tuple(states), table, index, subset)

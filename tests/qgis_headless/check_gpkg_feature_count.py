@@ -324,6 +324,31 @@ def main(work):
     if getattr(feature_count, "_buffered", None) is not None:
         population = holes.fields().indexOf("population")
         check("the filter for the edits is set", holes.setSubsetString('"population" <= 5000'))  # fids 1 to 50, 40 left
+        if getattr(feature_count, "count_table", None) is not None:
+            # « 40 of 130 000 », the total the band of the panels says of a filtered layer: counted in the file, left as
+            # it is. A second layer opened on it without the filter gave it before (follow-ups of #185)
+            from filter_mate.adapters.backends.source_refusal import unfiltered_copy
+            table = feature_count.table_of(holes)
+
+            def state():
+                return feature_count._cache_key(*table, "")
+            feature_count._CACHE.clear()
+            before = state()
+            started = time.perf_counter()
+            total = feature_count.count_table(table)
+            print(f"INFO the table of a filtered layer counted: {total} in {time.perf_counter() - started:.3f} s")
+            check("the total of a filtered layer: its table, its file left as it is",
+                  total == 130_000 and state() == before, (total, before, state()))
+            copy = unfiltered_copy(holes)
+            opened = state()
+            copied, copy = copy.featureCount() if copy is not None else None, None
+            print(f"INFO a second layer without the filter: featureCount() {copied}, the file another one while it is open: "
+                  f"{opened != before}, once it is closed: {state() != before}")
+            held = big.subsetString()
+            check("the filter of the large table that GDAL counts is set", big.setSubsetString('"population" <= 5000'))
+            check("the total of a filtered layer whose number GDAL holds",
+                  feature_count.count_table(feature_count.table_of(big)) == 120_000)
+            big.setSubsetString(held)
 
         def told_and_shown():
             return exact_feature_count(holes), sum(1 for _feature in holes.getFeatures())

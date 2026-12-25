@@ -950,6 +950,19 @@ l'archive validée, fusionnées au fur et à mesure.
   qui a suivi un widget, ou prêteur d'un widget, même retiré depuis. Elle partait tout de suite, et après Abandonner
   les couches ne correspondaient plus au panneau. Celles demandées après elle attendent derrière elle. Contrôles
   ajoutés au banc `check_panel_inline_edit`. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#PRNUM** (ce que la relecture de la #185 avait laissé) : le total d'une couche GeoPackage filtrée (« 57 sur 280 »)
+  est compté dans son fichier, ouvert en lecture seule (`feature_count.count_table`, `PanelCriteria._total`), et non
+  plus par une seconde couche ouverte dessus, qui en réécrivait l'en-tête et perdait les comptes gardés pour le fichier
+  tel qu'il était. Raté sur un disque froid, il est redemandé une minute plus tard, ou dit dès qu'une autre couche a
+  fait compter la même table ; il restait absent tant que la couche gardait ce filtre. Les tables qui ont échoué
+  ensemble ne refont plus leur essai au même tour du bandeau : compter des tables y prend `TABLE_BUDGET` par seconde
+  au plus, à une table près (`PanelCriteria._may_try`). Un échec a sa place à part (`_FAILED`, une par table, à la
+  place de `_SLOW`) : les comptes des filtres ne l'évincent plus. Une table trop longue même sur un disque chaud n'est
+  relue que si son fichier change, une minute après l'essai d'avant au plus tôt (seul le premier changement après un
+  premier échec la fait relire tout de suite) : un fichier écrit sans cesse par un autre programme la faisait relire à
+  chaque tour. Coupée, une table de moins de 100 000 lignes dit le nombre que GDAL tient dans `gpkg_ogr_contents`.
+  Un journal `-wal` vide ne compte plus comme un autre état du fichier : notre lecture en crée un. Contrôles ajoutés au banc `check_gpkg_feature_count`. Aucune chaîne nouvelle, aucune
+  description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1105,11 +1118,21 @@ Suites encore à faire :
   prêté ne changent toujours pas depuis le panneau qui le montre (`_edited_row`), alors que la session saurait
   maintenant les rendre.
 
-- relevés par la relecture de la #185, laissés : le total sans filtre d'une couche filtrée (`PanelCriteria._whole`,
-  `_wholes`) garde son `None` pour le même filtre, sans nouvel essai ; les tables qui ont échoué au même tour refont
-  leur essai ensemble 60 s plus tard (N × 0,25 s, sans budget partagé dans `_provider_count`) ; un `_Failed` évincé du
-  cache (64 places partagées) repart à un essai ; `_CACHE` et `_table_seconds` ne sont pas protégés pour plusieurs
-  fils (aucun appelant hors du fil principal trouvé) ; `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET`.
+- relevés par la relecture de la #185, relus un à un le 25/12/2026 (la #PRNUM en fait trois) et **laissés pour ces
+  raisons** : `ShownCounts.BUDGET` peut être dépassé d'un `TABLE_BUDGET` (un quart de seconde au plus, une fois par
+  regard, plutôt que laisser la table sans nombre jusqu'au regard suivant ; écrit dans le code) ; `_CACHE`, `_FAILED`
+  et `_table_seconds` ne sont pas protégés pour plusieurs fils (aucun appelant hors du fil principal trouvé) ; les
+  premiers essais de plusieurs tables froides restent faits au même tour (une fois par fichier : les espacer ferait
+  venir les nombres l'un après l'autre à l'ouverture d'un projet).
+- relevés par les relectures de la #PRNUM, laissés : `ShownCounts` ne redemande qu'une fois un nombre manquant, et trop
+  tôt si le bandeau a refait un essai entre-temps ; la couche à filtrer reste alors sans nombre pour cet état (déjà le
+  cas avant) ; après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
+  retirer son filtre (choisi : c'est ce qui borne un fichier écrit sans cesse) ; les seconds essais des couches à filtrer (`ShownCounts`, dans son
+  budget d'une seconde) et de la liste des couches de l'agent ne sont pas espacés ; le total d'une vue de GeoPackage
+  qui appelle une fonction de GDAL (`ST_…`) n'est plus dit quand la couche est rencontrée filtrée (sqlite3 ne connaît
+  pas ces fonctions) ; les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche
+  en écriture (`source_refusal.unfiltered_copy`), ce qui réécrit l'en-tête d'un GeoPackage : à regarder avec les suites
+  de la #187, qui parlent du même effet.
 - relevés par la relecture de la #188, laissés : dans un tour de plusieurs pas, les filtres des passes comptent pour le
   dernier pas : « revenir avant le pas j » défait la passe sur les couches sans rendre le widget qu'un pas d'avant a
   retiré (l'Annuler du tour entier est juste) ; l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose
