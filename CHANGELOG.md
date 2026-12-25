@@ -9,6 +9,14 @@ All notable changes to FilterMate will be documented in this file.
   EXPORTING, and in what the agent reads. PostgreSQL keeps no count for a view, and its planner guesses one that can be
   a thousand times too small (125 for 168 099). A table and a materialized view keep their « ≈ », and what a filter
   keeps is counted as before. FilterMate asks the server once per session whether a layer is a view.
+- A long layer name reads from its beginning in the list of the source layer, and ends with « … » when it has no room.
+  The list showed the end of the name (« une, contours relevés en 2024 puis corrigés »), in every layout of the dock.
+  The lists of the layers to filter and to export, with the sections listed by rows of chips or one above the other, cut
+  their names in the middle of a letter: they now say how many they do not show (« Trees of the to… +2 »), and their
+  tooltip gives the names in full, where it said « No layers selected » whatever was checked. The source layer also has
+  its tooltip when FilterMate was opened before the project held a layer.
+- Letters typed in the list of the source layer that chose none leave it with the keyboard: « li » stayed in the field
+  while the source was still the layer before.
 - With the sections listed by two rows of chips or one above the other (the setting « SECTION_HEADERS »), the rows of
   FILTERING are never cut on the right. Under QGIS 4.4 the dock opened narrower than they are: the end of each row was
   out of sight, and a scroll bar across took height from the section. Under the other versions it happened when the

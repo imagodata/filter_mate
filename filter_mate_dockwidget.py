@@ -8160,23 +8160,22 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """v4.0 Sprint 17: Setup tooltips for widgets with truncated text."""
         widgets = [
             (self.comboBox_filtering_current_layer, 'currentTextChanged', lambda: self._update_combo_tooltip(self.comboBox_filtering_current_layer)),
-            (self.checkableComboBoxLayer_filtering_layers_to_filter, 'checkedItemsChanged', lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_filtering_layers_to_filter)),
-            (self.checkableComboBoxLayer_exporting_layers, 'checkedItemsChanged',
-             lambda: [self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_exporting_layers),
-                      self._update_export_buttons_state()]),
+            (self.checkableComboBoxLayer_exporting_layers, 'checkedItemsChanged', lambda: self._update_export_buttons_state()),
             (self.mFieldExpressionWidget_exploring_single_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_single_selection)),
             (self.mFieldExpressionWidget_exploring_multiple_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_multiple_selection)),
             (self.mFieldExpressionWidget_exploring_custom_selection, 'fieldChanged', lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_custom_selection)),
             (self.mFeaturePickerWidget_exploring_single_selection, 'featureChanged', lambda: self._update_feature_picker_tooltip(self.mFeaturePickerWidget_exploring_single_selection))]
+        for combo in (self.checkableComboBoxLayer_filtering_layers_to_filter, self.checkableComboBoxLayer_exporting_layers):
+            combo.tip = self._checked_layers_tip
         for w, sig, slot in widgets:
-            if w and hasattr(w, sig):
+            if w is not None and hasattr(w, sig):  # an empty list is false: opened on an empty project, it had no tooltip
                 try: getattr(w, sig).connect(slot); slot()
                 except Exception:  # nosec B110 - Signal may already be connected - expected
                     pass
 
     def _update_combo_tooltip(self, combo):
         """v4.0 Sprint 17: Update tooltip for combo widget."""
-        if not combo or not hasattr(combo, 'currentText'): return
+        if combo is None or not hasattr(combo, 'currentText'): return
         try:
             t = combo.currentText()
             if t and len(t) > 30:
@@ -8191,15 +8190,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         except Exception:  # nosec B110 - Tooltip update is cosmetic - non-critical
             pass
 
-    def _update_checkable_combo_tooltip(self, combo):
-        """v4.0 Sprint 17: Update tooltip for checkable combo showing selected items."""
-        if not combo or not hasattr(combo, 'checkedItems'): return
-        try:
-            items = combo.checkedItems()
-            t = "\n".join([i.text() for i in items if hasattr(i, 'text')]) if items else ""
-            combo.setToolTip(QCoreApplication.translate("FilterMate", "Selected layers:\n{0}").format(t) if t else QCoreApplication.translate("FilterMate", "No layers selected"))
-        except Exception:  # nosec B110 - Tooltip update is cosmetic - non-critical
-            pass
+    @staticmethod
+    def _checked_layers_tip(names):
+        """The layers checked in a list, by their whole names: closed, it cuts them."""
+        from .ui.widgets.check_field import tooltip_lines
+        if not names:
+            return QCoreApplication.translate("FilterMate", "No layers selected")
+        return QCoreApplication.translate("FilterMate", "Selected layers:\n{0}").format(tooltip_lines(names))
 
     def _update_export_buttons_state(self):
         """v5.0 P2-2: Delegated to ExportDialogManager."""
@@ -8257,8 +8254,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         tooltip_refreshers = [
             lambda: self._update_combo_tooltip(self.comboBox_filtering_current_layer),
-            lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_filtering_layers_to_filter),
-            lambda: self._update_checkable_combo_tooltip(self.checkableComboBoxLayer_exporting_layers),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_single_selection),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_multiple_selection),
             lambda: self._update_expression_tooltip(self.mFieldExpressionWidget_exploring_custom_selection),

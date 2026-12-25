@@ -37,6 +37,7 @@ from ...adapters.native_filter.choice import key_expression
 from ...core.modules.cross import MAX_CHOSEN, MAX_TARGETS
 from ...core.modules.spatial import CUSTOM, SINGLE, is_display_expression, neighbour, typed_match
 from ..layout.mockup_layout import GAP
+from .check_field import closed_text
 from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, QgsCheckableComboBoxLayer, apply_feature_picker_fetch_limit,
     clear_feature_picker_feature,
@@ -297,7 +298,7 @@ class _TargetList(QgsCheckableComboBoxLayer):
         self.initStyleOption(option)
         option.currentIcon = QIcon()
         if names:
-            option.currentText = ", ".join(names)
+            option.currentText = closed_text(self, option, names)
             painter.setPen(self.palette().color(QPalette.ColorRole.Text))
         else:
             option.currentText = QCoreApplication.translate("FilterMateDockWidget", "Layers to filter")

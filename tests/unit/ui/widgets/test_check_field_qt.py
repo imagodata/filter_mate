@@ -90,6 +90,39 @@ def layers():
     window.deleteLater()
 
 
+def test_the_closed_list_says_there_are_more_names_than_it_shows(layers, monkeypatch):
+    """The rows of the sections listed otherwise: its text was cut in the middle of a letter, without a word."""
+    combo, _field = layers
+    said, write = [], check_field.closed_text
+    monkeypatch.setattr(check_field, "closed_text", lambda *given: said.append(write(*given)) or said[-1])
+    for row in range(3):
+        combo.model().item(row).setCheckState(Qt.CheckState.Checked)
+    combo.resize(130, 28)
+    combo.grab()
+    assert said[-1].startswith("Arbres") and said[-1].endswith(" +2")
+    combo.resize(900, 28)
+    combo.grab()
+    assert said[-1] == "Arbres [EPSG:2154], Lieux [EPSG:2154], Quartiers [EPSG:2154]"
+
+
+def test_its_tooltip_is_written_as_it_opens(layers):
+    """A click on a line emits ``itemChanged`` of the model alone: a tooltip written on a signal told the layers before."""
+    combo, _field = layers
+
+    def told():
+        spot = QtCore.QPoint(5, 5)
+        QtWidgets.QApplication.sendEvent(combo, QtGui.QHelpEvent(QtCore.QEvent.Type.ToolTip, spot, combo.mapToGlobal(spot)))
+        QtWidgets.QToolTip.hideText()
+        return combo.toolTip()
+    combo.setToolTip("before")
+    assert told() == "before"
+    combo.tip = " / ".join
+    combo.model().item(1).setCheckState(Qt.CheckState.Checked)
+    assert told() == "Lieux [EPSG:2154]"
+    combo.model().item(0).setCheckState(Qt.CheckState.Checked)
+    assert told() == "Arbres [EPSG:2154] / Lieux [EPSG:2154]"
+
+
 def click(field, name):
     model = field.list.model()
     row = next(row for row in range(model.rowCount()) if model.index(row, 0).data().startswith(name))
