@@ -147,7 +147,7 @@ def test_the_usage_gives_the_cost_of_a_request_and_what_is_left():
     assert (left.limit, left.left) == (1500, 412) and left.used == pytest.approx(0.72533, abs=1e-4)
     settled, pending = request_cost(USAGE, 'a'), request_cost(USAGE, 'b')
     assert (settled.units, settled.settled, settled.confirmed) == (1.3, True, True)
-    assert (pending.units, pending.settled, pending.confirmed) == (1.4, False, False)
+    assert (pending.units, pending.settled, pending.confirmed) == (0.5, False, False)
     assert request_cost(USAGE, 'c') is None and request_cost(USAGE, '') is None
 
 
@@ -163,7 +163,8 @@ def test_the_part_of_a_month_opened_before_its_payment_is_said_so():
 @pytest.mark.parametrize('usage', [None, [], {}, {'calls': []}, {'requests': None}, {'requests': ['a', {'id': 'a'}]},
                                    {'requests': [{'id': 'a', 'charged_amount': '1', 'reserved_amount': 0}]},
                                    {'limit_micro_usd': True, 'remaining_micro_usd': 1},
-                                   {'limit_micro_usd': -5, 'remaining_micro_usd': 1}, {'limit_micro_usd': 5}])
+                                   {'limit_micro_usd': -5, 'remaining_micro_usd': 1},
+                                   {'limit_micro_usd': 10 ** 400, 'remaining_micro_usd': 1}, {'limit_micro_usd': 5}])
 def test_an_older_service_or_an_odd_answer_says_nothing(usage):
     assert request_cost(usage, 'a') is None and balance(usage) is None
     assert gathers_requests(usage) is (isinstance(usage, dict) and isinstance(usage.get('requests'), list))

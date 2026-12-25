@@ -806,7 +806,7 @@ class AgentChatController(QObject):
 
         Each step runs even when one before failed.
         """
-        for step in (self.stop, self._cloud_cost.stop, abort_active, self._mcp.close, self._unfollow_layers,
+        for step in (self.stop, self._cloud_cost.close, abort_active, self._mcp.close, self._unfollow_layers,
                      self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
                      lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
@@ -2004,7 +2004,10 @@ class AgentChatController(QObject):
         if values.preset == 'filtermate_cloud' and values.target == origin:
             if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
                 return False
-            return self._reset_view() is not False
+            if self._reset_view() is False:
+                return False
+            self._cloud_cost.stop()
+            self.panel.set_units(None)  # those of the account left
         return True
 
     def apply_agent_options(self, change) -> str:
@@ -4415,6 +4418,8 @@ class AgentChatController(QObject):
             return True
         if not engine.push(text):
             return False
+        if queued:
+            self.panel.take_request(text, True)  # part of the request under way now: its dictation opens none
         self._flush_answer()
         self.panel.add_user(text)
         self._record("user", text)
@@ -6475,7 +6480,9 @@ class AgentChatController(QObject):
                 self._finish_turn_view(outcome)
         else:
             self._finish_turn_view(outcome)
-        if not abandoned and generation == self._memory_generation and self._on_cloud():
+        # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
+        refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
+        if not abandoned and generation == self._memory_generation and self._on_cloud() and not refused:
             self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:
             self._set_activity('error' if outcome.status == OUTCOME_FAILED else 'stopping')
@@ -6550,6 +6557,8 @@ class AgentChatController(QObject):
                              "them back): {}. Ask the agent to go on when you are ready.").format(kept)
             else:
                 returned = self._give_back_request()
+                if returned:  # sent again with Enter, it is the same one, as with « Send it again »
+                    self.panel.draft_request = self._request_id
                 detail = _tr("The request is back in the line below: fix the settings, then send it again.") if fix \
                     else _tr("The request is back in the line below: send it again when you are ready.")
                 if not returned:

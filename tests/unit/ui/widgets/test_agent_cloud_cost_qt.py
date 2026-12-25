@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 
-from .test_agent_panel_ux_qt import (_ROOT, QtCore, _ready_panel, isolated_settings, panel_module,  # noqa: F401 - fixtures
+from .test_agent_panel_ux_qt import (_ROOT, QtCore, QtGui, QtWidgets, _ready_panel, isolated_settings, panel_module,  # noqa: F401 - fixtures
                                      panels_deleted, real_qt_icons)
 
 pytestmark = pytest.mark.unit
@@ -91,12 +91,41 @@ def test_a_request_still_counted_is_read_again_then_no_more(panel):
     service.costs.ended(CLOUD, 'r1', 'Took 2 s', '')
     assert service.waits[0][0] == cost.DELAYS[0]
     service.answer(usage(state='pending', charged=0, held=30_000, confirmed=False))
-    assert panel.status.text() == 'Took 2 s · ≈ 3 units'
+    assert panel.status.text() == 'Took 2 s' and panel.units_gauge.isVisibleTo(panel)  # what is held is no cost
     service.answer(usage(charged=8000))
     assert panel.status.text() == 'Took 2 s · 0.80 units' and not service.waits
-    service.costs.ended(CLOUD, 'r1', None)
-    for _delay in cost.DELAYS:
+
+
+@pytest.mark.parametrize('last', [None, 'pending'])
+def test_a_cost_that_never_comes_leaves_the_tokens(panel, last):
+    service = Service(panel)
+    panel.set_status('Took 2 s')
+    service.costs.ended(CLOUD, 'r1', 'Took 2 s', '8 400 tokens')
+    for _delay in cost.DELAYS[:-1]:
         service.answer(usage(state='pending'))
+        assert panel.status.text() == 'Took 2 s'
+    service.answer(last and usage(state=last))
+    assert panel.status.text() == 'Took 2 s · 8 400 tokens' and not service.waits
+
+
+@pytest.mark.parametrize('broken', ['answer', 'ask'])
+def test_an_answer_out_of_reason_or_a_reading_that_fails_never_leaves_the_event(panel, broken):
+    service = Service(panel)
+    panel.set_status('Took 2 s')
+    if broken == 'ask':
+        service.costs._ask = lambda _values, _done: 1 / 0
+    service.costs.ended(CLOUD, 'r1', 'Took 2 s', '8 400 tokens')
+    if broken == 'ask':
+        service.waits.pop(0)[1]()
+    else:
+        service.answer(dict(usage(charged=10 ** 400), limit_micro_usd=10 ** 400))
+    assert panel.status.text() == 'Took 2 s · 8 400 tokens' and not service.waits
+
+
+def test_nothing_is_read_once_closed(panel):
+    service = Service(panel)
+    service.costs.close()
+    service.costs.ended(CLOUD, 'r1', 'Took 2 s')
     assert not service.waits
 
 
@@ -139,21 +168,17 @@ def test_another_provider_reads_nothing(panel):
     assert not service.waits
 
 
-def test_a_number_below_two_is_singular_in_french_only():
-    told = usage_module.RequestCost(1.3, True, True)
+def test_a_number_below_two_is_singular_in_french_only(monkeypatch):
     seen = []
-    translate, gauge._tr = gauge._tr, lambda text: seen.append(text) or text
-    try:
-        for language in ('fr_FR', 'en', 'de'):
-            gauge.cost_words(told, language)
-        gauge.cost_words(usage_module.RequestCost(1, True, True), 'en')
-    finally:
-        gauge._tr = translate
-    assert seen == ['{} unit', '{} units', '{} units', '{} unit']
+    monkeypatch.setattr(gauge, '_tr', lambda text: seen.append(text) or text)
+    for units, language in ((1.3, 'fr_FR'), (1.96, 'fr'), (0, 'fr'), (1.3, 'en'), (1.3, 'de'), (1, 'en'), (0, 'en')):
+        gauge.cost_words(usage_module.RequestCost(units, True, True), language)
+    assert seen == ['{} unit', '{} units', '{} unit', '{} units', '{} units', '{} unit', '{} units']  # 1.96 reads « 2 »
 
 
 def test_a_very_small_cost_is_not_said_free():
     assert gauge.number(0.004) == '< 0.01' and gauge.number(0) == '0' and gauge.number(1234.6) == '1,235'
+    assert [gauge.number(value) for value in (0.8, 0.996, 1.96, 9.96, 10.4)] == ['0.80', '1', '2', '10', '10']
 
 
 def test_the_gauge_warns_and_makes_room_in_a_narrow_dock(panel):
@@ -209,3 +234,51 @@ def test_the_request_of_a_dictation_waits_in_the_pile_with_its_message(panel):
     panel._on_send()
     panel.cancel_queued()  # back in the line, with its request
     assert panel.draft_request == 'd2'
+
+
+def test_another_text_than_the_one_dictated_is_another_request(panel):
+    panel.input.remember('An earlier request')
+    for replace in (lambda: panel.use_example('An example'),
+                    lambda: panel.input.keyPressEvent(QtGui.QKeyEvent(
+                        QtCore.QEvent.Type.KeyPress, QtCore.Qt.Key.Key_Up, QtCore.Qt.KeyboardModifier.NoModifier))):
+        panel.input.setText('dictated')
+        panel.draft_request = 'd1'
+        replace()
+        assert panel.input.text() != 'dictated' and panel.draft_request == ''
+    panel.input.setText('dictated')
+    panel.draft_request = 'd1'
+    panel._write_proposal('and what the menu adds')
+    assert panel.draft_request == 'd1' and panel.input.text().startswith('dictated')
+
+
+def test_a_message_the_controller_puts_in_the_pile_takes_the_request_of_its_own_draft_only(panel):
+    panel.input.setText('dictated')
+    panel.draft_request = 'd1'
+    panel.queue_message('something else', 'act')
+    assert panel.draft_request == 'd1' and not panel._queued_requests
+    panel.queue_message('dictated', 'act')
+    assert panel.draft_request == '' and panel.take_request('dictated', queued=True) == 'd1'
+
+
+def test_a_new_conversation_forgets_the_requests_waiting(panel):
+    panel.set_working(True)
+    panel.input.setText('dictated')
+    panel.draft_request = 'd1'
+    panel.queue_message('dictated', 'act')
+    panel.clear_thread()
+    assert panel.take_request('dictated', queued=True) == ''
+
+
+def test_the_gauge_stays_at_the_right_and_loses_its_words_in_a_narrow_panel(panel):
+    panel.set_units(usage_module.Balance(1500, 1200))
+    panel.show_thread()
+    panel.show()
+    for width, words in ((400, False), (700, True)):
+        panel.resize(width, 400)
+        places = []
+        for status in ('Took 2 s', ''):
+            panel.set_status(status)
+            QtWidgets.QApplication.processEvents()
+            places.append(panel.units_gauge.geometry().right())
+        assert places[0] == places[1] > width - 40, places
+        assert panel.units_gauge.label.isVisibleTo(panel.units_gauge) is words

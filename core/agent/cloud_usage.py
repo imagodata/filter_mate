@@ -30,15 +30,18 @@ class Balance:
 
 @dataclass(frozen=True)
 class RequestCost:
-    """What a request of the user cost, all its calls together."""
+    """What the calls of a request of the user already counted cost together."""
 
     units: float
     settled: bool  # False: a call is still being counted
     confirmed: bool  # False: a part of it is an estimate
 
 
+MOST_MICRO_USD = 10 ** 15  # past this an answer is no amount: a hostile one could not even be made a float
+
+
 def _amount(value: Any) -> Optional[int]:
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MOST_MICRO_USD else None
 
 
 def balance(usage: Any) -> Optional[Balance]:
@@ -64,10 +67,9 @@ def request_cost(usage: Any, request_id: str) -> Optional[RequestCost]:
         return None
     for row in usage["requests"]:
         if isinstance(row, dict) and row.get("id") == request_id:
-            charged, held = _amount(row.get("charged_amount")), _amount(row.get("reserved_amount"))
-            if charged is None or held is None:
+            charged = _amount(row.get("charged_amount"))
+            if charged is None:
                 return None
             settled = row.get("state") == "settled"
-            return RequestCost((charged if settled else charged + held) / MICRO_USD_PER_UNIT, settled,
-                               settled and row.get("usage_confirmed") is True)
+            return RequestCost(charged / MICRO_USD_PER_UNIT, settled, settled and row.get("usage_confirmed") is True)
     return None

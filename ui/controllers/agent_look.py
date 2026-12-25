@@ -19,7 +19,7 @@ from ...adapters.agent.qt_transport import QtTransport
 from ...adapters.agent.project_notes_store import read_notes
 from ...core.agent import look_turn
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_FAILED, ChatEngine, ChatOutcome
-from ...core.agent.messages import ToolCallPart, ToolResultPart
+from ...core.agent.messages import ERROR_AUTH, ToolCallPart, ToolResultPart
 from ...core.agent.permissions import PermissionPolicy
 from ...core.agent.postures import RESPOND, posture_level
 from ...core.agent.project_summary import project_summary
@@ -222,7 +222,7 @@ class LookTurn:
         generation = self._running_generation
         request_id = getattr(getattr(self._engine, "session", None), "request_id", "")
         self._end()
-        if generation == host._memory_generation:
+        if generation == host._memory_generation and getattr(outcome.error, "kind", "") != ERROR_AUTH:
             host.read_cost(request_id)
         if outcome.status == OUTCOME_CANCELLED or generation != host._memory_generation:
             return

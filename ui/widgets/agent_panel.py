@@ -394,6 +394,7 @@ class AgentInput(QPlainTextEdit):
     escape_pressed = pyqtSignal()
     returnPressed = pyqtSignal()  # noqa: N815 - the name of the QLineEdit signal it replaces
     push_pressed = pyqtSignal()
+    draft_left = pyqtSignal()  # an earlier request takes the place of the draft
     alternate_send_pressed = pyqtSignal()
     MAX_LINES = 5
     WIDEST_SKILLS = 480  # the list of the skills, in pixels, in a panel narrower than that
@@ -560,6 +561,7 @@ class AgentInput(QPlainTextEdit):
         elif key == Qt.Key.Key_Up and self._position > 0 and self._on_first_line(cursor):
             if self._position == len(self._history):
                 self._draft = self.text()
+                self.draft_left.emit()
             self._position -= 1
             self.setText(self._history[self._position])
         elif key == Qt.Key.Key_Down and self._position < len(self._history) and self._on_last_line(cursor):
@@ -978,6 +980,7 @@ class AgentPanel(QFrame):
         self.activity_icon.hint_provider = self._look_cost
         actions.addWidget(self.activity_icon)
         actions.addWidget(self.status, 1)
+        actions.addStretch(0)  # the gauge stays at the right while the status says nothing and is hidden
         actions.addWidget(self.units_gauge)
         actions.addWidget(self.fix_button)
         actions.addWidget(self.undo_button)
@@ -1251,6 +1254,7 @@ class AgentPanel(QFrame):
         self._fit_row()
         self.input.textChanged.connect(self._refresh_send_action)
         self.input.textChanged.connect(self._forget_empty_draft)
+        self.input.draft_left.connect(lambda: setattr(self, "draft_request", ""))  # an earlier request, sent again
         self._refresh_look()
 
     def _setup_accessibility(self) -> None:
@@ -2673,12 +2677,15 @@ class AgentPanel(QFrame):
 
     def use_example(self, text: str) -> None:
         self.input.setText(text)
+        self.draft_request = ""  # another text than the one dictated
         self.input.setFocus()
 
     def _write_proposal(self, text: str) -> None:
         """A request of the menu of the mark goes in the line; a draft already there stays, the request after it."""
         draft = self.input.text().rstrip()
+        request = self.draft_request
         self.use_example(f"{draft}\n{text}" if draft else text)
+        self.draft_request = request if draft else ""
 
     def set_mode(self, mode: str) -> None:
         """Show ``mode`` as the one picked, without telling anyone (the controller restores the saved one).
@@ -3083,7 +3090,8 @@ class AgentPanel(QFrame):
             self._queue.insert(0, entry)
         else:
             self._queue.append(entry)
-            self._keep_request(text)
+            if self.input.text().strip() == text.strip():
+                self._keep_request(text)
         self._refresh_queue_row()
 
     def _keep_request(self, text: str) -> None:

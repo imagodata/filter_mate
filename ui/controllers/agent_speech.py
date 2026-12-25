@@ -141,13 +141,13 @@ class AgentSpeechController(QObject):
             if self._closed or generation != self._generation:
                 return
             self.host.panel.set_speech_state('transcribing', _tr('Transcribing…'))
+            self._opens = ''  # only a dictation of FilterMate Cloud opens a request: never the one of a draft sent since
             if self._settings.service == WHISPER:
                 from ...adapters.agent.speech_whisper import WhisperJob
                 self._request = WhisperJob(lambda text, error: self._done(generation, text, error), self,
                                            wav=wav, language=self._settings.language)
                 return
             describe = None
-            self._opens = ''
             if self._settings.service == CLOUD:
                 from ...adapters.agent.speech_settings import cloud_account
                 origin, token = cloud_account()

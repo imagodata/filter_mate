@@ -151,5 +151,13 @@ def test_the_dictations_of_one_draft_open_one_request_of_the_cloud(monkeypatch):
     assert dictate(' of Toulouse') == first == panel.draft_request
     panel.draft_request = ''  # sent
     assert dictate('Another one') != first
+    panel.draft_request = ''  # sent too, then dictated with Whisper: nothing of the Cloud opens this one
+    values = speech.SpeechSettings(service='whisper', accepted_target='whisper:base')
+    whisper = []
+    monkeypatch.setattr(adapter, 'WhisperJob', lambda done, parent, **kwargs: whisper.append(done) or MagicMock())
+    voice._settings, voice._capture = values, SimpleNamespace(stop=lambda: WAV, deleteLater=lambda: None)
+    voice.transcribe()
+    whisper[-1]('On this computer', '')
+    assert panel.draft_request == '' and 'On this computer' in panel.input.toPlainText()
     voice.close()
     panel.close()

@@ -20,21 +20,31 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentPanel", text)
 
 
+def _rounded(value: float) -> float:
+    """Whole from ten on, else with the digits that count. Rounded first: 0.996 is « 1 », not « 1.00 »."""
+    for over, digits in ((1, 2), (10, 1)):
+        if round(value, digits) < over:
+            return round(value, digits)
+    return round(value)
+
+
 def number(value: float) -> str:
-    """Units as the user reads them, in the numbers of QGIS: whole from ten on, else with the digits that count."""
+    """Units as the user reads them, in the numbers of QGIS."""
     locale = QLocale()
     if value <= 0:
         return "0"
     if value < 0.01:
         return "< " + locale.toString(0.01, "f", 2)
-    return locale.toString(float(value), "f", 0 if value >= 10 or value == int(value) else 1 if value >= 1 else 2)
+    shown = _rounded(value)
+    return locale.toString(float(shown), "f", 0 if shown == int(shown) else 1 if shown >= 1 else 2)
 
 
 def cost_words(cost: Optional[RequestCost], language: str) -> str:
     """What a request cost: « 1.3 units », « ≈ 1.3 units » while a part of it is an estimate; "" when unknown."""
     if cost is None:
         return ""
-    single = 0 < cost.units < 2 if language[:2] in ONE_BELOW_TWO else cost.units == 1
+    shown = _rounded(cost.units)
+    single = shown < 2 if language[:2] in ONE_BELOW_TWO else shown == 1
     words = (_tr("{} unit") if single else _tr("{} units")).format(number(cost.units))
     return words if cost.confirmed else "≈ " + words
 
