@@ -1679,6 +1679,16 @@ Its tools will see of your project only what the agent sends them, and what they
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>የዚህ የደንበኝነት ምዝገባዎ ጊዜ ክፍያ ገና አልተረጋገጠም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>ቀሪዎቹ ክፍሎች ክፍያው ሲፈጸም ይከፈታሉ፣ አብዛኛውን ጊዜ በአንድ ሰዓት ውስጥ። ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>የተመረጠው ሞዴል በዕቅድዎ ውስጥ የለም።</translation>
     </message>
