@@ -99,6 +99,7 @@ def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]
     try:
         from qgis.core import QgsVectorLayer
         from ...adapters.public_api.operations import resolve_layer
+        from . import layer_names
     except ImportError:  # no project to read here: the card says less
         logger.debug("Agent card: layers not readable", exc_info=True)
         return memory, unsaved, 0
@@ -109,13 +110,13 @@ def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]
             if layer is None:
                 continue
             if isinstance(layer, QgsVectorLayer) and layer.isEditable() and layer.isModified():
-                if layer.name() not in unsaved:
-                    unsaved.append(layer.name())
+                if (name := layer_names.told_apart(layer)) not in unsaved:
+                    unsaved.append(name)
                 continue
             removed.add(layer.id())
             if layer.providerType() == "memory" and layer.id() not in memory_ids:
                 memory_ids.add(layer.id())
-                memory.append(layer.name())
+                memory.append(layer_names.told_apart(layer))
         except Exception:  # a layer going away under the question: the card says less
             logger.debug("Agent card: layer not read", exc_info=True)
     return memory, unsaved, len(removed)

@@ -116,17 +116,25 @@ class AgentMcpBridge:
             served = with_skill_tool(served, names, audience="mcp")
             handlers = {**handlers, LOAD_SKILL: skill_loader(names, audience="mcp")}
         self._tools = tuple(served) + MCP_ONLY
-        self._executor = ToolExecutor(self._tools, {**handlers, **image_handlers()})
+        self._executor = ToolExecutor(self._tools, {**handlers, **image_handlers()}, pin=self._host.pin_layers)
         if not self._server.serves(values.mcp_port, values.mcp_token):
             self.error = self._server.listen(values.mcp_port, values.mcp_token)
 
     def _respond(self, head: RequestHead, body: bytes) -> HttpResponse:
         return self._protocol.handle(head, body)
 
-    def _journal(self, call: ToolCallPart, result: ToolResultPart, client: str) -> None:
+    def _said(self, call: ToolCallPart, client: str):
+        """The line of a change and the layers it names, read before one of them goes; None: read when it is written."""
+        try:
+            return self._host.said_of(call, client)
+        except Exception:
+            logger.exception("MCP call could not be described")
+            return None
+
+    def _journal(self, call: ToolCallPart, result: ToolResultPart, client: str, said=None) -> None:
         """What the panel does with a call must not change what the client is told."""
         try:
-            self._host.journal(call, result, client)
+            self._host.journal(call, result, client, said)
         except Exception:
             logger.exception("MCP call could not be shown")
 
@@ -187,6 +195,7 @@ class AgentMcpBridge:
             refused = ToolResultPart(call.call_id, protected, is_error=True)
             self._journal(call, refused, client)
             return refused
+        call = self._executor.pinned(call)
         policy = self._policy()
         verdict = self._executor.verdict(call, policy)
         if verdict in (TURNED_OFF, REFUSE):
@@ -202,8 +211,9 @@ class AgentMcpBridge:
             if refusal is not None:
                 self._journal(call, refusal, client)
                 return refusal
+        said = None if tool.read_only else self._said(call, client)
         result = self._executor.execute(call) if tool.read_only else self._change(call, client)
-        self._journal(call, result, client)
+        self._journal(call, result, client, said)
         return result
 
     _change_checkpoint = None  # the undo point of the change being made, None between two

@@ -16,6 +16,14 @@ All notable changes to FilterMate will be documented in this file.
   least 24 px. The statistics take the text colour of FilterMate, readable when its theme is not the one of QGIS.
 - Fields, charts, buttons and arrows of a panel have a name for screen readers, which says the widget they belong to.
   Not checked yet with a screen reader.
+- AGENT: the questions, their layers and the steps of the thread name a layer by its name when the model passed its id,
+  also once the layer is removed or renamed. Two layers of one name are told apart by their group, or by the end of
+  their id.
+- AGENT: a layer to remove, to export, to copy locally or to delete features from is the one its question names, also when
+  another layer has or takes that name before the answer. « Parcels » asked twice in one removal took a second layer of
+  that name away: a layer listed twice is one layer now.
+- History of the project: a filter by another layer reads « Filter on Parcels by Relief », in the language of QGIS,
+  instead of « cross filter from Relief »; a filter by a drawn area, « Filter on Parcels by an area ».
 - AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
   answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
   filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area

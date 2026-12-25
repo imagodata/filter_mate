@@ -79,7 +79,7 @@ def test_offered_in_the_turn_a_tool_adds_a_web_service_layer(chat, monkeypatch):
                                                                     set_status=lambda text: None)
                             if name == "panel" else (lambda *args, **kwargs: {}), raising=False)
     chat_controller._abandoned, chat_controller._layers_before, chat_controller._request_calls = False, (), []
-    call = types.SimpleNamespace(name="add_service_layer", arguments={})
+    call = types.SimpleNamespace(name="add_service_layer", arguments={}, written=None)
     chat_controller.on_tool_end(call, types.SimpleNamespace(is_error=False, content="{}"))
     assert chat.state.offered == ["local_copy"]
 
