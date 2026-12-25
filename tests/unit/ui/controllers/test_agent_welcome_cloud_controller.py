@@ -48,7 +48,7 @@ Controller = chat_controller.AgentChatController
 AgentSettings, ProviderEntry = agent_settings.AgentSettings, agent_options.ProviderEntry
 CLOUD = chat_controller.PRESETS["filtermate_cloud"][1]
 REQUEST = "Read this project and propose the dashboards that fit it"
-CONSENT = "Connect to FilterMate Cloud and agree to send your data to use the agent."
+CONSENT = "Agree to send your data to FilterMate Cloud to use the agent."
 WAIT = "Wait for the end of the request, then try again."
 BEFORE = AgentSettings(preset="anthropic", model="claude-x", authcfg="key1", key_target="https://api.anthropic.com",
                        send_values=False)

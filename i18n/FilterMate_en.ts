@@ -369,8 +369,8 @@ It is where the agent adds or copies data when the request names no place. Click
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Connect to FilterMate Cloud and agree to send your data to use the agent.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Agree to send your data to FilterMate Cloud to use the agent.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

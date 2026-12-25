@@ -659,8 +659,8 @@ Rozimisiz?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Agentdan foydalanish uchun FilterMate Cloud'ga ulaning va ma'lumotlaringiz yuborilishiga rozilik bering.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Agentdan foydalanish uchun ma'lumotlaringiz FilterMate Cloud'ga yuborilishiga rozilik bering.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

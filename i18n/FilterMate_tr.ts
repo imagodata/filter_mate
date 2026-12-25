@@ -659,8 +659,8 @@ Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Aracıyı kullanmak için FilterMate Cloud'a bağlanın ve verilerinizin gönderilmesini kabul edin.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Aracıyı kullanmak için verilerinizin FilterMate Cloud'a gönderilmesini kabul edin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -26059,7 +26059,7 @@ Klasör: {6}</translation>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
         <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
-        <translation>Bu sıradaki liste düğmesi düzeni seçer: her şey FilterMate panelinde ya da bölümler QGIS panellerinde. Haritanın üzerine bırakılan bir sekme kendi panelinde açılır.</translation>
+        <translation>Bu sıradaki liste düğmesi yerleşimi seçer: her şey FilterMate panelinde ya da bölümler QGIS panellerinde. Haritanın üzerine bırakılan bir sekme kendi panelinde açılır.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>

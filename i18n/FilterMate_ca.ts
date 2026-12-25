@@ -659,8 +659,8 @@ Hi esteu d'acord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Connecteu-vos a FilterMate Cloud i accepteu l'enviament de les vostres dades per utilitzar l'agent.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Accepteu l'enviament de les vostres dades a FilterMate Cloud per utilitzar l'agent.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

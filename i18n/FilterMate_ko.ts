@@ -659,8 +659,8 @@ Do you agree?</source>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>에이전트를 사용하려면 FilterMate Cloud에 연결하고 데이터 전송에 동의하세요.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>에이전트를 사용하려면 FilterMate Cloud로의 데이터 전송에 동의하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

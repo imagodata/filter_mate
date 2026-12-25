@@ -659,8 +659,8 @@ Do you agree?</source>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>请连接 FilterMate Cloud 并同意发送数据，以使用智能体。</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>请同意将数据发送到 FilterMate Cloud，以使用智能体。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -26054,12 +26054,12 @@ Folder: {6}</source>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
         <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
-        <translation>FilterMate 面板顶部的一排选项卡用于打开各部分和您的面板。</translation>
+        <translation>FilterMate 面板顶部的一排选项卡用于打开各分区和您的面板。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
         <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
-        <translation>这一排中的列表按钮用于选择布局：全部放在 FilterMate 面板中，或将各部分放在 QGIS 面板中。拖放到地图上的选项卡会在自己的面板中打开。</translation>
+        <translation>这一排中的列表按钮用于选择布局：全部放在 FilterMate 面板中，或将各分区放在 QGIS 面板中。拖放到地图上的选项卡会在自己的面板中打开。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>

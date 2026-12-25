@@ -469,7 +469,7 @@ def test_the_trial_of_the_profile_lets_the_agent_answer_and_is_said_while_unused
         status["trial_units"] = trial
     account = FakeAccount(signed_in=True, words="Signed in", status=status)
     panel, chat, welcome = _wired(account)
-    consent = "Connect to FilterMate Cloud and agree to send your data to use the agent."
+    consent = "Agree to send your data to FilterMate Cloud to use the agent."
     real = chat.send_on_cloud
     chat.send_on_cloud = lambda origin, text, holds=None: (False, consent)  # the consent refused
     panel.try_button.click()
@@ -659,9 +659,9 @@ def test_what_the_welcome_sends_is_what_the_controller_says_of_it():
     account = FakeAccount(signed_in=True, words=SIGNED_IN, status=ACTIVE)
     panel, chat, welcome = _wired(account)
     chat.send_on_cloud = lambda origin, text, **_kwargs: (
-        False, "Connect to FilterMate Cloud and agree to send your data to use the agent.")
+        False, "Agree to send your data to FilterMate Cloud to use the agent.")
     assert welcome.try_it() is False
-    assert panel.account_words.text() == "Connect to FilterMate Cloud and agree to send your data to use the agent."
+    assert panel.account_words.text() == "Agree to send your data to FilterMate Cloud to use the agent."
 
 
 # --- the trial said: never once the service no longer says it --------------------------------------------------------

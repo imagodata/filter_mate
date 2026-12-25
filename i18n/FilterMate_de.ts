@@ -659,8 +659,8 @@ Sind Sie einverstanden?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Verbinden Sie sich mit FilterMate Cloud und stimmen Sie dem Senden Ihrer Daten zu, um den Agenten zu verwenden.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Stimmen Sie dem Senden Ihrer Daten an FilterMate Cloud zu, um den Agenten zu verwenden.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -26054,12 +26054,12 @@ Ordner: {6}</translation>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
         <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
-        <translation>Die Reihe der Reiter oben im FilterMate-Bedienfeld öffnet die Abschnitte und Ihre Bedienfelder.</translation>
+        <translation>Die Reihe der Reiter oben im FilterMate-Bedienfeld öffnet die Bereiche und Ihre Bedienfelder.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
         <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
-        <translation>Die Listenschaltfläche dieser Reihe bestimmt die Anordnung: alles im FilterMate-Bedienfeld oder Abschnitte in Bedienfeldern von QGIS. Ein auf der Karte abgelegter Reiter öffnet sich in einem eigenen Bedienfeld.</translation>
+        <translation>Die Listenschaltfläche dieser Reihe bestimmt die Anordnung: alles im FilterMate-Bedienfeld oder Bereiche in Bedienfeldern von QGIS. Ein auf der Karte abgelegter Reiter öffnet sich in einem eigenen Bedienfeld.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>

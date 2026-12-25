@@ -659,8 +659,8 @@ Quý vị có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Hãy kết nối với FilterMate Cloud và đồng ý gửi dữ liệu của bạn để dùng tác tử.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Hãy đồng ý gửi dữ liệu của bạn đến FilterMate Cloud để dùng tác tử.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>
@@ -26054,12 +26054,12 @@ Thư mục: {6}</translation>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="70"/>
         <source>The row of tabs at the top of the FilterMate panel opens the sections and your panels.</source>
-        <translation>Hàng thẻ ở đầu bảng FilterMate mở các phần và các bảng của bạn.</translation>
+        <translation>Hàng thẻ ở đầu bảng FilterMate mở các mục và các bảng của bạn.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="60"/>
         <source>The list button of that row chooses the layout: everything in the FilterMate panel, or sections in panels of QGIS. A tab dropped on the map opens in a panel of its own.</source>
-        <translation>Nút danh sách của hàng đó dùng để chọn bố cục: tất cả trong bảng FilterMate, hoặc các phần trong bảng của QGIS. Thẻ được thả lên bản đồ sẽ mở trong bảng riêng.</translation>
+        <translation>Nút danh sách của hàng đó dùng để chọn bố cục: tất cả trong bảng FilterMate, hoặc các mục trong bảng của QGIS. Thẻ được thả lên bản đồ sẽ mở trong bảng riêng.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="63"/>

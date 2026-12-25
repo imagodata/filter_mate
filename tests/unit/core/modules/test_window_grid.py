@@ -578,6 +578,16 @@ def test_a_page_does_not_grow_for_a_tile_at_the_left():
     assert grid.rows_of(narrow[1]) - grid.rows_of(narrow[0]) <= grid.LOW
 
 
+def test_beside_the_map_a_tile_goes_under_the_one_at_its_left_when_the_next_head_stays_as_wide():
+    """Second review of 25/12/2026: under the map either way, the next head took the whole width in both cases, and the
+    hole stayed because the two were told apart."""
+    panels = [("p", [("p.f", "stat"), ("p.s", "range")]), ("q", [("q.w", "values")])]
+    sizes = {"p.f": (4, 7), "p.s": (3, 16)}
+    page = grid.arranged(panels, True, sizes=sizes)
+    narrow = grid.flowed(page, 6, list(page), {**{name: size[1] for name, size in sizes.items()}, MAP: 16})
+    assert sound(narrow, 6) and narrow["p.s"][0] == 0 and narrow["head:q"][2] == 6
+
+
 def test_a_tile_beside_another_stays_where_it_costs_more_to_move_it():
     # A list nearly as high as the chart: no hole to speak of
     assert grid.arranged([PLACES], sizes=_places(2, o=9))["p.t"][0] == 3

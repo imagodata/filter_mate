@@ -346,7 +346,7 @@ def main():
               == (before.preset, before.model, before.base_url) and not panel._ready,
               (values.preset, values.target, values.model))
         refused = QCoreApplication.translate(
-            "AgentChat", "Connect to FilterMate Cloud and agree to send your data to use the agent.")
+            "AgentChat", "Agree to send your data to FilterMate Cloud to use the agent.")
         check("the welcome says why", panel.account_words.isVisible()
               and panel.account_words.text().replace("\u200b", "") == refused, panel.account_words.text())
         check("and the trial of the account, unused", panel.offer_label.isVisible()

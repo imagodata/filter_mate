@@ -659,8 +659,8 @@ Czy wyraża Pan/Pani zgodę?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Połącz się z FilterMate Cloud i zgódź się na wysyłanie danych, aby korzystać z agenta.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Zgódź się na wysyłanie danych do FilterMate Cloud, aby korzystać z agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

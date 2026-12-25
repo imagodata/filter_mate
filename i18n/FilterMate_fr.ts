@@ -1986,8 +1986,8 @@ Elles restent dans le tampon d'édition tant que vous n'enregistrez pas les modi
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Connectez-vous à FilterMate Cloud et acceptez l'envoi de vos données pour utiliser l'agent.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Acceptez l'envoi de vos données à FilterMate Cloud pour utiliser l'agent.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>

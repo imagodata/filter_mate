@@ -726,9 +726,9 @@ def flowed(items: Mapping[str, Cell], columns: int, names: Optional[Iterable[str
                 edge = columns
         return stepped
 
-    def ended() -> Tuple[int, bool]:
+    def ended() -> int:
         """What the head of the next panel is as wide as: beside the map or under it."""
-        return edge, edge < columns and max(floor[:edge]) >= floor[edge]
+        return columns if edge == columns or max(floor[:edge]) >= floor[edge] else edge
 
     panels: List[List[str]] = []
     for name in named:

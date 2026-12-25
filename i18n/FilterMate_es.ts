@@ -659,8 +659,8 @@ Por qué: {}
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
-        <source>Connect to FilterMate Cloud and agree to send your data to use the agent.</source>
-        <translation>Conéctese a FilterMate Cloud y acepte el envío de sus datos para usar el agente.</translation>
+        <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
+        <translation>Acepte el envío de sus datos a FilterMate Cloud para usar el agente.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="426"/>

@@ -366,9 +366,10 @@ class _NoMcpServer:
 
 
 def _consent_words(values) -> str:
-    """What is missing before a request can go: with FilterMate Cloud there is no model to choose."""
+    """What is missing before a request can go: with FilterMate Cloud there is no model to choose, and the account may
+    be connected already (one that is not is said by ``_build_engine``)."""
     if values.preset == 'filtermate_cloud':
-        return _tr("Connect to FilterMate Cloud and agree to send your data to use the agent.")
+        return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
     return _tr("Choose a model and agree to send your data to use the agent.")
 
 
