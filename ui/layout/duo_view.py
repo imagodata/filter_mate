@@ -25,7 +25,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QObject, QPoint, QSettings, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtWidgets import QApplication, QSizePolicy, QToolTip, QVBoxLayout, QWidget
 
 from ...core.modules import tabs as rules
@@ -112,6 +112,17 @@ class DuoView(QObject):
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
         self.export_band.emptied.connect(lambda _empty: self._sync_main())
+        self._layers_timer = QTimer(self)  # once for all the layers of a project that opens
+        self._layers_timer.setSingleShot(True)
+        self._layers_timer.setInterval(0)
+        self._layers_timer.timeout.connect(self._sync_main)
+        try:  # Filter has its colour while there is a layer to filter (ui/layout/main_action.py)
+            from qgis.core import QgsProject
+            project = QgsProject.instance()
+            for signal in (project.layersAdded, project.layersRemoved, project.cleared):
+                signal.connect(self._layers_moved)
+        except (ImportError, AttributeError, RuntimeError, TypeError):  # outside QGIS
+            logger.debug("The project does not say when its layers change", exc_info=True)
 
     def set_panels(self, criteria: Any, create_button: Any, link: Any = None, open_at: Any = None) -> None:
         """What the custom panels choose, the button that creates one, hidden with the rail it is in, what makes
@@ -607,6 +618,10 @@ class DuoView(QObject):
         handle = splitter.handle(1) if splitter.count() > 1 else None
         if handle is not None and handle.isEnabled() != both:
             handle.setEnabled(both)
+
+    def _layers_moved(self, *_args: Any) -> None:
+        if self.on:
+            self._layers_timer.start()
 
     def _sync_main(self) -> None:
         manager = getattr(self._sections._dock, "_action_bar_manager", None)

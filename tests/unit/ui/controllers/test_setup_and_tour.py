@@ -630,7 +630,7 @@ def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):
     world.tour.WelcomeTour(chat).show()
     assert any(text.startswith("**3.** The panels window") for kind, text in chat.panel.said if kind == "text")
     assert "Open all panels in the panels window" not in chat.panel.links and "See the ready duos" in chat.panel.links
-    chat.panel.links["Connect a model"]()
+    chat.panel.links["Connect to FilterMate Cloud"]()
     assert chat.opened == ["provider"]
 
 
@@ -728,7 +728,7 @@ def test_the_tour_waits_for_the_end_of_a_request(world, chat):
 def test_a_model_connected_is_not_offered_by_the_tour(world, chat):
     world.ready = True
     world.tour.WelcomeTour(chat).show()
-    assert ("link", "Connect a model") not in chat.panel.said
+    assert ("link", "Connect to FilterMate Cloud") not in chat.panel.said
 
 
 # --- the setup: what is new since 5.1.1 (heights of the panels, the answers kept for a project, the zoom) ------------
@@ -776,3 +776,27 @@ def test_the_zoom_after_a_filter_names_the_layer_it_goes_to(world, chat):
     after = next(question for question in chat.panel.questions[-1] if question.header == "Filtering")
     zoom = next(option for option in after.options if option.label == "Zoom to what is kept")
     assert "source layer" in zoom.description and zoom.selected
+
+
+def test_what_is_new_is_a_list_with_the_sections_in_bold(world):
+    text = world.tour.whats_new()
+    assert text.count("<li ") == 6 and text.count("<b>CONFIGURATION</b>") == 1 and "FilterMate Cloud account" in text
+    assert "<b>EXPORTING</b>" in text and "{" not in text
+
+
+def test_what_is_new_says_nothing_of_agent_when_it_is_turned_off(world):
+    text = world.tour.whats_new(agent=False)
+    assert text.count("<li ") == 5 and "AGENT" not in text and "Cloud" not in text and "Set up" not in text
+    assert "<b>CONFIGURATION</b> starts with the language" in text  # its first page is there without AGENT
+
+
+def test_what_is_new_does_not_tell_of_what_this_dock_does_not_show(world):
+    rails = world.tour.whats_new(tabs=False)
+    assert rails.count("<li ") == 4 and "row" not in rails and "ready duo" not in rails  # nor the « + » of that row
+    assert "EXPORTING" not in world.tour.whats_new(exporting=False)
+
+
+def test_a_translation_of_what_is_new_cannot_write_tags(world, monkeypatch):
+    monkeypatch.setattr(world.tour, "_tr", lambda text: "a <i>b</i> & c")
+    text = world.tour.whats_new()
+    assert "<i>" not in text and "a &lt;i&gt;b&lt;/i&gt; &amp; c" in text

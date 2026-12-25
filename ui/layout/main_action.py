@@ -10,6 +10,7 @@ know which sections are turned off (ui/layout/section_bars.py).
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, List
 
 from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt
@@ -18,6 +19,7 @@ from qgis.PyQt.QtWidgets import QHBoxLayout, QSizePolicy, QSpacerItem
 
 from .section_bars import ACTION_ORDER
 
+logger = logging.getLogger("FilterMate")
 MAIN = "fm_main"  # "on" for the written button, "away" for the one that does not serve
 IDLE = "idle"  # MAIN of the written button with nothing to act on: written still, without its colour
 FILTER, EXPORT = "pushButton_action_filter", "pushButton_action_export"
@@ -31,6 +33,23 @@ ICONS = {FILTER: "filter", EXPORT: "export"}
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def nothing_to_filter() -> bool:
+    """The project has no layer a filter could be for: none at all, or web maps alone. False when it cannot be read."""
+    try:
+        from qgis.core import QgsProject
+        from ...adapters.qgis.point_cloud_capability import is_non_analysis_raster, layer_kind_by_class
+        from ...filtermate_core.domain.layer_kind import LayerKind
+        for layer in QgsProject.instance().mapLayers().values():
+            kind = layer_kind_by_class(layer)
+            if kind in (LayerKind.VECTOR, LayerKind.POINT_CLOUD) or (
+                    kind is LayerKind.RASTER and not is_non_analysis_raster(layer)):
+                return False
+        return True
+    except Exception:  # outside QGIS, or a layer deleted meanwhile: Filter as it always was
+        logger.debug("The layers of the project were not read", exc_info=True)
+        return False
 
 
 def has_main(layout: Any) -> bool:
@@ -89,8 +108,10 @@ class MainAction:
         inside = [button for button in (filtering, export) if button is not None and layout is not None
                   and layout.indexOf(button) >= 0]  # a section in its own panel took its buttons there
         dark = bool(getattr(getattr(dock, "_icon_manager", None), "is_dark_mode", False))
-        # « No layer to export », says the band above: Export does not call for a click in its colour (A13)
-        idle = exporting and bool(getattr(getattr(sections.view, "export_band", None), "empty", False))
+        # « No layer to export », says the band above: Export does not call for a click in its colour (A13). Nor does
+        # Filter in a project without a layer to filter (``DuoView`` asks again when layers come or go)
+        idle = on and (bool(getattr(getattr(sections.view, "export_band", None), "empty", False)) if exporting
+                       else nothing_to_filter())
         state = (on, exporting, idle, tuple(button.objectName() for button in inside), dark) if on else None
         if state == self._state and not again:
             return

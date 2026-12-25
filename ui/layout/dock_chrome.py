@@ -22,7 +22,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 from .section_registry import KeysView, REGISTRY, Section
 
@@ -268,6 +268,7 @@ class SectionHeader(QPushButton):
     def __init__(self, key: str, title: str, parent: QWidget) -> None:
         super().__init__(title, parent)
         self.setObjectName(f"pushButton_section_{key}")
+        self.setProperty("fm_section_header", "true")  # its look (resources/styles/mockup.qss)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -384,10 +385,13 @@ class DockSections(QObject):
         self._shown = {}
         self._source_row, self._source_origins = None, []
         self._bottom_limits = self._bottom_held = None  # of the lower stack with nothing open: its own, its rail's
+        self._stacked_page = 0  # the least height of the section open below, headers stacked (``_least_stacked``)
         self._share = _saved_share()
         self._left = None  # (share, heights of the two stacks) as the user left the handle, until the dock is resized
         from .stack_room import StackRoom
         self.room = StackRoom(self)  # where the handle goes with a custom panel open
+        from .stacked_headers import StackedHeaders
+        self.scrolled = StackedHeaders(self)  # the two stacks as one page that scrolls, with the headers stacked
         self.bottom_rail = make_rail(self._toolbox.parentWidget(),
                                      accepts=lambda key: self._takes_section(key, "bottom"), dark=self._dark,
                                      icons=getattr(dock, "_icon_manager", None))
@@ -663,10 +667,15 @@ class DockSections(QObject):
         self._mode, self._stacked = mode, mode == STACKED
         try:
             self.view.set_on(mode == TABS)
+            if self._stacked:
+                self.scrolled.hold(True)
             self._lay_top()
             self._place_trailer()
             self.bottom_rail.setVisible(mode == RAILS)
             self.refresh_rails()
+            if not self._stacked:  # once the two stacks are back to their leasts: Qt makes the window as high at once
+                self.scrolled.hold(False)
+                self._fit()
             from .mockup_layout import lay_out_rows
             lay_out_rows(self._dock)
             for page in self._pages.values():  # the rows stand at the top of their panel with the row of tabs
@@ -827,6 +836,7 @@ class DockSections(QObject):
             else:
                 self._headers[key].setChecked(True)
             return
+        self.scrolled.ask(key)
         self.open_top(key, by_user=True)
 
     def _told_open(self, key=None) -> None:
@@ -846,6 +856,16 @@ class DockSections(QObject):
         return [button for button in self._toolbox.findChildren(QAbstractButton)
                 if button.objectName() == "qt_toolbox_toolboxbutton" and button.text() != ""]
 
+    def _bottom_header_at(self, index: int) -> Optional[QAbstractButton]:
+        """The header QToolBox gives its page ``index``: what stands above the area that page scrolls in, not the one
+        that has its title (two panels may have the same)."""
+        page, layout = self._toolbox.widget(index), self._toolbox.layout()
+        viewport = page.parentWidget() if page is not None else None
+        area = viewport.parentWidget() if viewport is not None else None
+        at = layout.indexOf(area) if layout is not None and area is not None else -1
+        button = layout.itemAt(at - 1).widget() if at > 0 else None
+        return button if button is not None and button.objectName() == "qt_toolbox_toolboxbutton" else None
+
     def _refresh_headers(self) -> None:
         """Stacked: a header for each section the rails show, the open one of the upper stack checked. Otherwise
         none: the rails list the sections."""
@@ -857,13 +877,13 @@ class DockSections(QObject):
             exploring.setToolTip("" if self._open_in_stack("exploring") else _tr("Show EXPLORING"))
         shown = ({key for key in BOTTOM_KEYS if key not in self.detached and self._shown.get(key, True)}
                  if self._stacked else set())
-        titles = {self._toolbox.itemText(self._toolbox.indexOf(page)): key for key in BOTTOM_KEYS
+        owners = [(self._bottom_header_at(self._toolbox.indexOf(page)), key) for key in BOTTOM_KEYS
                   for page in [self._pages.get(key)]
-                  if page is not None and self._toolbox.indexOf(page) >= 0}
+                  if page is not None and self._toolbox.indexOf(page) >= 0]
         for button in self._toolbox.findChildren(QAbstractButton):
             if button.objectName() != "qt_toolbox_toolboxbutton":
                 continue
-            key = titles.get(button.text())
+            key = next((name for header, name in owners if header is button), None)
             button.setVisible(key in shown)  # never the header of "nothing open"
             if key is None or button in self._watched:
                 continue
@@ -873,12 +893,15 @@ class DockSections(QObject):
             button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             button.customContextMenuRequested.connect(
                 lambda pos, name=key, item=button: self._on_chip_menu(name, item.mapToGlobal(pos)))
+        if self._stacked:
+            self.scrolled.dress()
 
     def _on_bottom_header(self, button: QAbstractButton) -> None:
         """A click on the open header folds the stack. QToolBox has already made the page of the header current
         (its own slot comes first): what was open is the page kept at the press."""
+        self.scrolled.ask(self.bottom_key())  # not at the press: the header would go from under the pointer
         for index in range(self._toolbox.count()):
-            if self._toolbox.itemText(index) == button.text():
+            if self._bottom_header_at(index) is button:
                 if index == self._current_before_press and self._may_fold_bottom():  # not the last one open
                     self._toolbox.setCurrentWidget(self._nothing)
                 elif index == self._current_before_press:
@@ -975,9 +998,6 @@ class DockSections(QObject):
             header.hide()
             self._headers[section.key] = header
             self._wire_top_header(section.key, header)
-            manager = getattr(self._dock, "_icon_manager", None)
-            if section.custom and manager is not None:
-                manager.set_button_icon(header, section.icon)
             if section.custom:
                 self._wrap_top(section.key, page)
             self._lay_top()
@@ -1060,9 +1080,6 @@ class DockSections(QObject):
             header = self._headers.get(key)
             if header is not None:
                 header.setText(updated.title)
-                manager = getattr(self._dock, "_icon_manager", None)
-                if manager is not None:
-                    manager.set_button_icon(header, updated.icon)
             if section.stack == "bottom":
                 self._toolbox.setItemText(self._toolbox.indexOf(page), updated.title)
             for rail in (self.top_rail, self.bottom_rail):
@@ -1092,6 +1109,8 @@ class DockSections(QObject):
         the dock comes back to when AGENT leaves; a click takes the dock."""
         if key not in self._pages or not self.section_shown(key):
             return False
+        if by_user or not self._open_in_stack(key):  # renamed while it is open, it does not move the page
+            self.scrolled.ask(key)
         if by_user and key != "agent" and key not in self.detached and self.agent_has_the_dock():
             from ...core.modules.tabs import ALONE
             if key not in ALONE:  # EXPORTING and CONFIGURATION make AGENT give way by themselves
@@ -1161,6 +1180,7 @@ class DockSections(QObject):
     def bring_in_view(self, key: str) -> None:
         """``key`` open (``open_top``: its panel comes forward when it has one), and the dock in front of the tabs
         it shares with other panels when the section is in it."""
+        self.scrolled.ask(key)
         self.open_top(key)
         if key in self.detached:
             return
@@ -1434,17 +1454,25 @@ class DockSections(QObject):
             # With the row of tabs the stack stays for it, whatever it shows below.
             self.top.setVisible(self._has_tabs()
                                 or any(key not in self.detached for key in self._pages if key in TOP_KEYS))
+            if not self._stacked and self.top.minimumHeight():
+                self.top.setMinimumHeight(0)  # what the headers stacked held it to (``_least_stacked``)
             self.top.setMaximumHeight(QWIDGETSIZE_MAX if top_open else self._headers_height())
             bottom = self._splitter.widget(1) if self._splitter.count() > 1 else None
             if bottom is not None:
                 bottom.setVisible(bool(self.view.keeps_below if self._has_tabs()
                                        else self.bottom_rail.shown_sections()))
                 nothing = self._toolbox.currentWidget() is self._nothing
-                if nothing:
+                if nothing or self._stacked:
                     if self._bottom_limits is None:  # what the dimension managers set: given back when a section opens
                         self._bottom_limits = (bottom.minimumHeight(), bottom.maximumHeight())
+                least = self._least_stacked(bottom) if self._stacked else 0
+                if self._stacked and not nothing:  # the headers and a least of what is open: they never overlap
+                    self._bottom_held = (least, self._bottom_limits[1])
+                    bottom.setMaximumHeight(self._bottom_held[1])
+                    bottom.setMinimumHeight(self._bottom_held[0])
+                elif nothing:
                     height = self._bottom_headers_height(bottom)
-                    self._bottom_held = (min(self._bottom_limits[0], height), height)
+                    self._bottom_held = (height if self._stacked else min(self._bottom_limits[0], height), height)
                     # The minimum first: Qt keeps the larger of the two, and the rail would be spread over it.
                     bottom.setMinimumHeight(self._bottom_held[0])
                     bottom.setMaximumHeight(height)
@@ -1463,8 +1491,39 @@ class DockSections(QObject):
                         self._splitter.setSizes([total - bottom.maximumHeight(), bottom.maximumHeight()])
                     else:
                         self._share_room()  # both open again: the share the handle was left at
+                if self._stacked:
+                    self.scrolled.keep()
+                    self.scrolled.follow(self._top_key(), self.bottom_key())
         except RuntimeError:  # the dock went away
             pass
+
+    def _top_key(self) -> Optional[str]:
+        """The section open in the upper stack, None with none."""
+        return next((key for key in self._pages if key in TOP_KEYS and self._open_in_stack(key)), None)
+
+    def _least_stacked(self, bottom: QWidget) -> int:
+        """Headers stacked: the least height of the upper stack is set, that of the lower one given back: their
+        headers, and a least of the section open in each (``StackedHeaders.pages``)."""
+        above, below = self._top_key(), self.bottom_key()
+        upper = 0 if self.top.isHidden() else self._headers_height() + (STACK_GAP if above else 0)
+        lower = self._bottom_headers_height(bottom)
+        splitter = self._splitter
+        handle = splitter.handle(1)  # as high as Qt counts it, what the style adds around it included
+        around = max(0, splitter.height() - splitter.contentsRect().height()) + (
+            handle.sizeHint().height() if handle is not None else 0)
+        # Never under what its layout asks (above) nor the least of the display profile (below): a height set takes the
+        # place of the one of the layout for the splitter
+        asked = self._top_layout.minimumSize().height()
+
+        def leasts(page_above: int, page_below: int) -> Tuple[int, int]:
+            return (max(upper + page_above, asked) if above else upper,
+                    max(lower + page_below, self._bottom_limits[0]) if below else lower)
+
+        page_above, page_below = self.scrolled.pages(above, below, lambda *pages: sum(leasts(*pages)) + around)
+        self._stacked_page = page_below
+        least_above, least_below = leasts(page_above, page_below)
+        self.top.setMinimumHeight(min(least_above, self.top.maximumHeight()))
+        return least_below
 
     def dimensions_applied(self) -> None:
         """A display profile, or a theme, just gave the dock its dimensions again: the limits kept for the lower
@@ -1493,8 +1552,8 @@ class DockSections(QObject):
     def _hold_toolbox(self, nothing: bool) -> None:
         """With nothing open the tool box takes no room: its headers are gone (the rail above it lists the
         sections), and its minimum, sized for them, would keep an empty band under the rail. With the headers
-        stacked it stays, held to the headers it shows: its own minimum (150 px, more than three headers need)
-        spread them apart and cut the last one.
+        stacked it stays, held to the headers it shows (its own minimum, 150 px, more than three headers need,
+        spread them apart and cut the last one), and to a least of the section open in it.
 
         Under a custom panel, its minimum leaves room for what is above it in the stack: as high as the whole stack
         at its least, it went out of it by the height of the rail, and the end of a short panel was cut."""
@@ -1509,19 +1568,16 @@ class DockSections(QObject):
             return
         self._toolbox.setVisible(True)
         shown = [button for button in self._bottom_headers() if not button.isHidden()]
-        if nothing:
-            if getattr(self, "_toolbox_minimum", None) is None:
-                self._toolbox_minimum = self._toolbox.minimumHeight()
-            layout = self._toolbox.layout()
-            spacing = max(0, layout.spacing()) if layout is not None else 0
-            margins = layout.contentsMargins() if layout is not None else None
-            height = sum(header.maximumHeight() for header in shown) + spacing * len(shown)
-            if margins is not None:
-                height += margins.top() + margins.bottom()
-            self._toolbox_held = min(self._toolbox_minimum, height)
-            self._toolbox.setMinimumHeight(self._toolbox_held)
-        else:
-            self._restore_toolbox_minimum()
+        if getattr(self, "_toolbox_minimum", None) is None:
+            self._toolbox_minimum = self._toolbox.minimumHeight()
+        layout = self._toolbox.layout()
+        spacing = max(0, layout.spacing()) if layout is not None else 0
+        margins = layout.contentsMargins() if layout is not None else None
+        height = sum(header.maximumHeight() for header in shown) + spacing * len(shown)
+        if margins is not None:
+            height += margins.top() + margins.bottom()
+        self._toolbox_held = height if nothing else max(self._toolbox_minimum, height + self._stacked_page)
+        self._toolbox.setMinimumHeight(self._toolbox_held)
 
     def _restore_toolbox_minimum(self) -> None:
         saved = getattr(self, "_toolbox_minimum", None)
@@ -1573,6 +1629,8 @@ class DockSections(QObject):
         """The user dragged the handle: that share is kept, in this session and the next ones."""
         try:
             sizes = self._splitter.sizes()
+            if self.scrolled.scrolls():
+                return  # each stack is at its least: the handle dragged moves nothing, and says no share
             if len(sizes) != 2 or sum(sizes) <= 0 or not self._both_open() or self.room.moved(sizes):
                 return
             self._share = sizes[0] / sum(sizes)
@@ -1628,7 +1686,7 @@ class DockSections(QObject):
             except Exception:
                 SECTION_TAB_HEIGHT = 34
             for button in buttons:
-                button.setMaximumHeight(SECTION_TAB_HEIGHT)  # QToolBox would stretch them over the room left
+                button.setFixedHeight(SECTION_TAB_HEIGHT)  # QToolBox would stretch them over the room left
             spacing = self._toolbox.layout().spacing() if self._toolbox.layout() is not None else 0
             height = len(buttons) * SECTION_TAB_HEIGHT + max(0, spacing) * len(buttons)
             widget = self._toolbox

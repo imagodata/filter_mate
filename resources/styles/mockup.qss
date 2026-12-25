@@ -981,7 +981,9 @@
 #dockWidgetContents QToolBox#toolBox_tabTools::tab:hover {
     border-color: {fm_field_hover};
 }
-/* EXPLORING and AGENT headers: push buttons with the look of the sections above (ui/layout/dock_chrome.py). */
+/* The headers of the upper stack, those of the custom panels included: push buttons with the look of the sections
+   above (ui/layout/dock_chrome.py). */
+#dockWidgetContents QPushButton[fm_section_header="true"],
 #dockWidgetContents QPushButton#pushButton_section_exploring,
 #dockWidgetContents QPushButton#pushButton_section_agent {
     background-color: {fm_section};
@@ -997,11 +999,13 @@
     min-height: 32px;  /* 34 px with the borders, as the QToolBox headers */
     max-height: 32px;
 }
+#dockWidgetContents QPushButton[fm_section_header="true"]:checked,
 #dockWidgetContents QPushButton#pushButton_section_exploring:checked,
 #dockWidgetContents QPushButton#pushButton_section_agent:checked {
     border-color: {fm_section_on};
     background-color: {fm_section};
 }
+#dockWidgetContents QPushButton[fm_section_header="true"]:hover,
 #dockWidgetContents QPushButton#pushButton_section_exploring:hover,
 #dockWidgetContents QPushButton#pushButton_section_agent:hover {
     border-color: {fm_field_hover};
