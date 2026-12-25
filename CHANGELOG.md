@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The count of a large filtered GeoPackage layer is right where GDAL is 3.10 or 3.11 before 3.11.4 (Debian 13 for
+  instance): about one time in a hundred it was wrong, and more rarely QGIS closed on its own. This GDAL makes mistakes
+  when it reads many features at a time; they are read one by one there, which takes longer.
 - A filtered layer of a GeoPackage that is long to count, and whose count still ends, has its number back in the band of
   the panels a minute or more after another layer or another program wrote the file. It was gone until its filter
   changed.
