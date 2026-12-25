@@ -496,6 +496,33 @@ def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(m
     assert shown.of(layers)["big"] == 150_000 and asked == ["big", "far"] * 2  # once only
 
 
+def test_a_table_whose_server_did_not_answer_is_asked_until_it_does(monkeypatch):
+    """PostgreSQL out of reach for longer than a minute: « ≈ 195 » was not said again for the whole session (second
+    review of 25/12/2026). A table that has no number is asked once more only, as a table read on a cold disk."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    now, server, asked = [1000.0], types.SimpleNamespace(silent=True, number=195), []
+    monkeypatch.setattr(targets, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 195)
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: False)
+    monkeypatch.setattr(feature_count, "may_be_view", lambda layer: server.silent)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: asked.append(1) or (
+        None if server.silent else server.number))
+    layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "dbname=wyre", isModified=lambda: False)
+    shown = targets.ShownCounts()
+    for look in range(1, 6):
+        assert [shown.of([layer])["a"] for _twice in range(2)] == [None, None] and len(asked) == look
+        now[0] += feature_count.RETRY_AFTER
+    server.silent = False
+    assert shown.of([layer])["a"] == 195 and len(asked) == 6
+    server.number, layer.source = None, lambda: "dbname=wyre table=new"  # never analysed: it answers, with no number
+    for _look in range(5):
+        assert shown.of([layer])["a"] is None
+        now[0] += feature_count.RETRY_AFTER
+    assert len(asked) == 8
+
+
 def test_a_layer_edited_again_after_a_save_is_counted_again(monkeypatch):
     """Saved then edited again between two looks, with the same count of QGIS: its file keeps other features under its
     filter, so the number of before is not said (review of 24/12/2026)."""

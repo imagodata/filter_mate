@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A view of a PostgreSQL database opened with estimated metadata, and without a filter, says no number of features any
+  more: on the map of the relations, in the band of the panels, in a figure that counts it, in the layers to filter, in
+  EXPORTING, and in what the agent reads. PostgreSQL keeps no count for a view, and its planner guesses one that can be
+  a thousand times too small (125 for 168 099). A table and a materialized view keep their « ≈ », and what a filter
+  keeps is counted as before. FilterMate asks the server once per session whether a layer is a view.
 - A long layer name reads from its beginning in the list of the source layer, and ends with « … » when it has no room.
   The list showed the end of the name (« une, contours relevés en 2024 puis corrigés »), in every layout of the dock.
   The lists of the layers to filter and to export, with the sections listed by rows of chips or one above the other, cut

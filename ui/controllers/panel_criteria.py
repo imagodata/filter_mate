@@ -485,7 +485,8 @@ class PanelCriteria:
     def _shows(self, layer: Any, guess: bool = True) -> Tuple[int, bool]:
         """``(the features layer shows, -1 when it is not known; whether that is an estimate of PostgreSQL)``: the
         count of a table opened with estimated metadata, ``reltuples`` without a filter, the guess of the planner for
-        a filter not read (``feature_count.estimated_count``), said « ≈ » (decision of Simon of 23/12/2026).
+        a filter not read (``feature_count.estimated_count``), said « ≈ » (decision of Simon of 23/12/2026). Not that
+        of a view without a filter, the guess of the planner too: no number (``feature_count.may_be_view``).
 
         Twice a second: never by a request to a service. The own count of a filtered GeoPackage may ignore its filter,
         that of a filtered PostgreSQL layer with estimated metadata is the guess of the planner
@@ -549,12 +550,15 @@ class PanelCriteria:
         rows or more without its row in ``gpkg_ogr_contents`` says ``MAX(fid) - MIN(fid) + 1``: it is counted, once for
         its file as it is, or says no number (as the layers to filter, ``ShownCounts``); being edited, its edits are
         added to the count of its file (``feature_count._whole_table``). Not a file of ``/vsimem/``, which has no state
-        to keep a count for: it would be counted at each turn."""
+        to keep a count for: it would be counted at each turn. A view of PostgreSQL without a filter says -1, its count a
+        guess, as a table its server did not tell from one (``feature_count.may_be_view``): neither is asked for it."""
         from ...adapters.qgis import feature_count
         from ...adapters.qgis.feature_count import estimated_count
         key = (layer.id(), layer.source() or "")
         unknown = self._no_estimate.get(key)
         if unknown is not None and _now() - unknown < SHOWN_LIFE:
+            return -1
+        if feature_count.may_be_view(layer):
             return -1
         count = layer.featureCount()
         if isinstance(count, int) and not (layer.subsetString() or "").strip() \

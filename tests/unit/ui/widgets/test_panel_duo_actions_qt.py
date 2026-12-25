@@ -699,6 +699,23 @@ def test_the_reltuples_noted_of_a_table_is_kept_when_postgresql_says_no_number_a
     assert told.counted([places])[0][2:4] == ("57", "≈\u00a0300")
 
 
+def test_a_view_of_postgresql_says_no_number_without_a_filter(duo, served, told, places, monkeypatch):
+    """The count of a view is the guess of the planner, filtered or not (``feature_count.may_be_view``): neither
+    said, on the map and in the band, nor noted for « of ≈ N ». What its filter keeps, read on the server, is said."""
+    feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    monkeypatch.setattr(feature_count, "may_be_view", lambda layer: not layer.subset)
+    asked = []
+    monkeypatch.setattr(places, "featureCount", lambda: asked.append(1) or 125)
+    assert told.counted([places]) == [] and told._showing(places) == -1 and told._wholes == {}
+    assert asked == [], "no EXPLAIN either"
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 places chosen"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert told.counted([places])[0][2:4] == ("57", "") and _said(told, KEYS) == "57 places kept"
+
+
 def test_a_table_postgresql_never_analysed_says_no_number(served, told, places):
     """``reltuples`` is 0 for a table never analysed (PostgreSQL 13 and before): not « ≈ 0 », the planner never guesses
     0 rows. What its filter keeps, read on the server, is said all the same."""

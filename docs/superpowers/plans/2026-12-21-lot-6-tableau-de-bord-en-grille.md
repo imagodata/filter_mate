@@ -902,6 +902,20 @@ l'archive validée, fusionnées au fur et à mesure.
   `PanelsWindow._seen_now` ne tait plus que la `RuntimeError` d'un panneau qui s'en va ; le reste est un avertissement
   du journal. Aucune chaîne nouvelle. Au passage, `test_panels_blocks_qt.py` était rouge depuis la #203 (son faux
   contrôleur n'avait pas `_flush_bands`) : l'ensemble large ne le jouait pas, tout `tests/unit/ui/widgets` est à jouer.
+- **#207** (ce que les relectures de la #178 avaient laissé) : une vue PostgreSQL en estimatedmetadata et sans filtre
+  ne dit plus de nombre (`feature_count.may_be_view`), sur la carte de Relations, dans le bandeau et son « of ≈ N »,
+  les couches à filtrer, EXPORTING, un chiffre qui compte dans un panneau, et ce que lit l'agent. PostgreSQL ne garde
+  aucun nombre pour une vue : QGIS dit alors le « Plan Rows » d'un `EXPLAIN`, comme pour un filtre. Mesuré sur un
+  PostGIS jetable le 25/12/2026 : 125 pour 168 099 entités (un `EXISTS` spatial), 1 500 pour 100 000 (une fonction sur
+  une colonne), 1 270 pour une table vide jamais analysée ; juste seulement pour une vue qui reprend une table telle
+  quelle. `pg_class` est interrogée une fois par relation et par session, par la connexion de QGIS (comme
+  `server_encoding`), jamais pour une couche invalide ; une connexion qui ne répond pas n'est réessayée que 60 s plus
+  tard, quelles que soient ses couches, et rien n'y a de nombre entre-temps (la supposition dite une fois restait dans
+  le « of ≈ N » et dans les couches à filtrer). Une table et une vue
+  matérialisée gardent leur `reltuples` ; une vue filtrée est lue dans son budget, comme une table. La limite de lecture
+  d'un graphique ou d'un cartogramme garde la supposition, dite « ≈ » (`features_to_read`). Aucune chaîne nouvelle,
+  aucune description d'outil changée. **À confirmer par Simon** (pris par défaut en autopilot) : aucun nombre plutôt
+  que « ≈ N », même pour les vues simples où il était juste ; une petite question de plus au serveur par relation.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -955,14 +969,15 @@ Suites encore à faire :
   manque, aucun n'est faux) ; une fois oublié, chaque filtre différent recompte la table (0,25 s au plus), comme pour
   une couche rencontrée filtrée ; `/vsimem/` note `MAX(fid) - MIN(fid) + 1` ; `_key` ne retire pas un `|subset=` suivi
   de `|geometrytype=` (ordre non vérifié dans QGIS).
-- relevés par les relectures de la #178, laissés : la carte lance maintenant elle aussi le `count(*)` sans budget
-  d'une requête filtrée lue trop tard, une fois par filtre (QGIS le garde), et `_estimated_postgres` lit les ids d'une
-  requête dont `featureCount()` est exact ; jusqu'à 30 s après un `ANALYZE`, un filtre posé entre-temps ne dit pas
-  « of ≈ N » ; le `reltuples` gardé est trop bas quand un filtre a montré plus, et des suppressions enregistrées
-  (300 vers 10) gardent « of ≈ 300 » jusqu'au retrait du filtre ; sur la carte, une vue sans filtre dit le « Plan
-  Rows » de son `EXPLAIN` (« ≈ N »), contre la docstring de `_shows` ; un GeoPackage filtré lu trop tard dit le
-  `featureCount()` de QGIS, qui peut ignorer le filtre (le total de la table dit comme ce que garde le filtre, sans
-  « ≈ ») ; `_no_estimate` n'est vidé qu'au changement de projet.
+- relevés par les relectures de la #178, relus un à un le 25/12/2026 (la #207 en fait un, la #187 un autre, le
+  GeoPackage filtré lu trop tard) et **laissés pour ces raisons** : le `count(*)` sans budget d'une requête filtrée lue
+  trop tard, et la lecture de ses ids alors que son `featureCount()` est exact (0,3 s au plus mesuré, une fois par
+  filtre, QGIS garde le nombre ; toute couche PostgreSQL sans estimatedmetadata est comptée ainsi, et la lecture des ids
+  est bornée par le budget là où `count(*)` ne l'est pas) ; jusqu'à 30 s après un `ANALYZE`, un filtre posé entre-temps
+  ne dit pas « of ≈ N », et le `reltuples` gardé est trop bas quand un filtre a montré plus (**gardés par Simon le
+  24/12/2026**) ; des suppressions enregistrées (300 vers 10) gardent « of ≈ 300 » jusqu'au retrait du filtre (c'est ce
+  que dit PostgreSQL jusqu'à son `ANALYZE`, et le « ≈ » le dit) ; `_no_estimate` n'est vidé qu'au changement de projet
+  (une entrée ne sert plus après 30 s : aucun effet).
 - relevés par les relectures de la #171, laissés pour ces raisons (le choix en attente repris par l'Annuler du tour
   et le panneau qui redevient explorateur sont faits, #203) : un « Objet cliqué » dont l'agent change le moteur
   garde l'objet tracé par l'ancien, comme sur la carte du widget, où le moteur ne vaut que pour le prochain clic
@@ -1002,6 +1017,16 @@ Suites encore à faire :
   est relue avec les siennes, sans être vue (et la coupe d'un nuage prêtée trace sa ligne sur la carte), comme en
   colonnes ; un clic qui attend est encore rejoué quand un outil de QGIS est pris juste avant la fin de la lecture ; un
   objet qui arrive tard efface l'erreur que son panneau disait de lui-même, comme une zone tracée.
+- relevés par la relecture de la #207, **à faire** : une supposition trop basse laisse passer une limite sans autre
+  garde-fou, puis tout est lu sur le fil de l'interface (les classes graduées, `layer_style._read_values_guard` ; une
+  source gardée en mémoire, `operations.py` ; les copies en mémoire de la marge, `panel_actions`), pour une vue comme
+  pour un filtre lu trop tard ; le nombre de QGIS est écrit tel quel, sans « ≈ », dans l'info-bulle du badge du
+  moteur (`backend_controller`) et dans « {count} features are too many » de la marge. **Laissés** : une vue recréée en
+  table, ou l'inverse, sous le même nom, garde sa première réponse jusqu'à la fin de la session ; la question prend une
+  connexion du même pool que le dessin de la carte, et peut l'attendre une fois ; une relation dont la question échoue
+  toujours, sur un serveur qui répond (aucun cas trouvé pour une couche valide), passe la première à chaque essai et
+  prive les autres de leur nombre ; dans les couches à filtrer, l'attente du serveur mange la seconde commune, et les
+  couches suivantes sont comptées au regard d'après.
 - relevés par les relectures de la #181, laissés : un `Estimate` posé seul dans une liste (sans clé) n'est pas marqué ;
   le widget « count » de l'agent (`agent_widgets._cheap_count`, un float) ; `filtered_zip` ; `max` et `min` d'un
   `Estimate` le rendent tel quel (une somme ou une différence rend un entier, sans marque) ; les conversations

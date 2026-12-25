@@ -72,8 +72,9 @@ class ShownCounts:
     def of(self, layers: Iterable[Any]) -> Dict[str, Optional[int]]:
         """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget. A number missing
         for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a table read
-        on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then)."""
-        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count
+        on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then). That of a table of
+        PostgreSQL whose server did not answer is asked until it does (``feature_count.may_be_view``)."""
+        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count, may_be_view
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
         deadline, found = time.monotonic() + self.BUDGET, {}
         for layer in layers:
@@ -89,7 +90,8 @@ class ShownCounts:
                     continue
                 counts = told is not None and told >= 0
                 number = exact_feature_count(layer, left) if counts else None
-                retry = time.monotonic() + RETRY_AFTER if number is None and counts and not again else None
+                more = number is None and counts and (not again or may_be_view(layer))
+                retry = time.monotonic() + RETRY_AFTER if more else None
                 known = self._known[layer.id()] = (state, number, retry)
             found[layer.id()] = known[1]
         return found
