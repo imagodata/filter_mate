@@ -55,8 +55,18 @@ def test_the_two_pricing_pages_say_the_same_offer():
     assert "€9 <small>per month excl. VAT</small>" in english and "€29 <small>per month excl. VAT</small>" in english
 
 
+def test_the_two_privacy_pages_say_the_same():
+    french, english = _page("confidentialite.fr.html"), _page("privacy.html")
+    body = lambda source: source[source.index('<div class="container legal">'):source.index("</main>")]
+    # The same sections, each with as many paragraphs, blanks and figures: a change to one is due to the other.
+    shape = lambda source: [(part.count("<p>"), part.count("<mark data-todo>"), re.findall(r"\d+", part))
+                            for part in body(source).split("<h2>")]
+    assert shape(french) == shape(english) and len(shape(french)) == 12
+    assert 'href="privacy.html" hreflang="en"' in french and 'href="confidentialite.fr.html" hreflang="fr"' in english
+
+
 def test_every_local_link_of_the_new_pages_leads_to_a_page():
     for name in ("cloud.html", "cloud.fr.html", "teams.html", "equipes.fr.html", "cgv.fr.html",
-                 "mentions-legales.fr.html", "confidentialite.fr.html"):
+                 "mentions-legales.fr.html", "confidentialite.fr.html", "privacy.html"):
         for target in re.findall(r'href="([^"#?:]+\.(?:html|png|ico|css))[#?"]', _page(name)):
             assert (WEBSITE / target).exists(), (name, target)

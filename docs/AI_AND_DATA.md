@@ -37,8 +37,8 @@ Anthropic. The consent and attribute-sharing choices apply.
 The cloud API relays conversation content in memory without storing prompts, responses or GIS data in its database.
 It stores technical account/payment identifiers, model names, request dates/states and costs to enforce quotas.
 When the agent loads a skill of FilterMate, it keeps the name of that skill and the identifier of the call under your
-account for 30 days, so that its instructions go only to the agent that asked for them. Skills you write are not
-concerned. Closing the account erases these names with the library.
+account for 30 days, so that its instructions go only to the agent that asked for them. This does not apply
+to skills you write. Closing the account erases these names with the library.
 If you explicitly upload an item to the personal Cloud library, the selected filter or recipe and up to three
 versions are stored under your account. The confirmation shows the content to be sent. The library stores
 filter expressions, descriptions, tags and layer names, or supported recipe steps and their arguments. The
