@@ -277,13 +277,14 @@ def test_the_server_is_asked_once_what_a_relation_is(counts, server):
 
 
 def test_a_relation_is_told_by_its_database_and_its_schema(counts, server):
-    server.kinds.update({'"zones_near"': "r", '"city"."zones_near"': "r"})
+    server.kinds.update({'"zone_pop"': "v", '"city"."zones_near"': "r"})
     assert counts.may_be_view(_of("zones_near"))
     assert not counts.may_be_view(_of("zones_near", schema="city"))
-    assert not counts.may_be_view(_of("zones_near", schema="")), "found by the search path of the connection"
+    assert not counts.may_be_view(_of("zone_pop"))
+    assert counts.may_be_view(_of("zone_pop", schema="")), "found by the search path of the connection"
     server.kinds['"wyre"."zones_near"'] = "r"
     assert not counts.may_be_view(_of("zones_near", database="other")), "another database"
-    assert counts.may_be_view(_of("zones_near")) and len(server.asked) == 4
+    assert counts.may_be_view(_of("zones_near")) and len(server.asked) == 5
 
 
 def test_a_server_that_does_not_answer_leaves_no_guess(counts, server, clock):
