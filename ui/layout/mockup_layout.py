@@ -67,7 +67,6 @@ def _style_file(name: str) -> str:
 
 BUFFER_TYPE_MAX_WIDTH = 110
 SEGMENTS_MAX_WIDTH = 64
-SEGMENTS_LEAST_WIDTH = 50  # two digits and the arrows: the row of the buffer sets the width of FILTERING, 60 in the .ui
 
 
 def _remove_spacer(layout: Any, name_hint: str, index_hint: int) -> bool:
@@ -112,7 +111,6 @@ def merge_buffer_rows(dw: Any) -> bool:
         type_row.removeWidget(widget)
         widget.setMaximumWidth(max_width)
         value_row.addWidget(widget)
-    segments.setMinimumWidth(SEGMENTS_LEAST_WIDTH)
     # The data-defined override button goes last: the row starts with the value, like the others.
     override = getattr(dw, 'mPropertyOverrideButton_filtering_buffer_value_property', None)
     if override is not None and value_row.indexOf(override) >= 0:
