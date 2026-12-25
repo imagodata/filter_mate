@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The count of a large filtered GeoPackage layer is right where GDAL is 3.10 or 3.11 before 3.11.4 (Debian 13 for
+  instance): about one time in a hundred it was wrong, and more rarely QGIS closed on its own. This GDAL makes mistakes
+  when it reads many features at a time; they are read one by one there, which takes longer.
 - AGENT: the questions, their layers and the steps of the thread name a layer by its name when the model passed its id,
   also once the layer is removed or renamed. Two layers of one name are told apart by their group, or by the end of
   their id.
