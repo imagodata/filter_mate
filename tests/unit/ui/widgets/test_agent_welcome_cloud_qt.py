@@ -848,3 +848,28 @@ def test_a_cancellation_is_dated_at_the_end_of_the_time_offered(monkeypatch, fre
         "subscription_status": "trialing" if free_ends_at else "active", "plan": "essential", "remaining_units": 12,
         "cancel_at_period_end": True, "period_ends_at": 1799582400, "free_ends_at": free_ends_at})
     assert words.splitlines()[1].startswith(f"Cancellation scheduled for {day} ")
+
+
+RENEWAL = "Renewal under way: part of the units of the month are open, the rest follow once it is paid."
+
+
+@pytest.mark.parametrize("pending", [True, False, None])
+def test_a_renewal_that_waits_for_its_payment_is_said(monkeypatch, pending):
+    words = _said(monkeypatch, {"subscription_status": "active", "plan": "essential", "remaining_units": 20,
+                                **({} if pending is None else {"renewal_pending": pending})})
+    assert words.splitlines() == ["Subscription: essential · 20.0 units remaining"] + [RENEWAL] * bool(pending)
+
+
+@pytest.mark.parametrize("pending, said", [(True, RENEWAL), (False, "You have used at least 90% of your quota.")])
+def test_the_usage_never_takes_the_part_opened_for_the_quota_of_the_month(monkeypatch, pending, said):
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    page = account_module.CloudAccountWidget(lambda: ORIGIN)
+    monkeypatch.setattr(page, "_account_request", lambda path: {
+        "limit_micro_usd": 200_000, "spent_micro_usd": 190_000, "reserved_micro_usd": 0, "remaining_micro_usd": 10_000,
+        "period_ends_at": 1799582400, "renewal_pending": pending, "calls": []})
+    shown = []
+    monkeypatch.setattr(account_module.QDialog, "exec", lambda dialog: shown.extend(
+        label.text() for label in dialog.findChildren(account_module.QLabel)))
+    page._usage()
+    page.deleteLater()
+    assert [text.splitlines()[-1] for text in shown] == [said]

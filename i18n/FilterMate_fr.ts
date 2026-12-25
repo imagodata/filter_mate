@@ -2100,6 +2100,16 @@ Acceptez-vous ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Le paiement de cette période de votre abonnement n’est pas encore confirmé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Le reste des unités s’ouvre avec le paiement, en général dans l’heure. Renvoyez alors la demande.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Le modèle choisi n’est pas dans votre offre.</translation>
     </message>
@@ -3361,6 +3371,11 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Résiliation prévue le {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renouvellement en cours : une partie des unités du mois est ouverte, le reste suit dès le paiement.</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>

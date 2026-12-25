@@ -1679,6 +1679,16 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Pembayaran bagi tempoh langganan anda ini belum disahkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Baki unit dibuka apabila pembayaran dibuat, biasanya dalam masa sejam. Hantar semula permintaan selepas itu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Model yang dipilih tiada dalam pelan anda.</translation>
     </message>
@@ -6152,6 +6162,11 @@ Hidupkan pelayan MCP?</translation>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>

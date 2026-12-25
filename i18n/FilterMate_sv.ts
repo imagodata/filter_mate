@@ -1679,6 +1679,16 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Betalningen för den här perioden av ditt abonnemang är inte bekräftad ännu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Resten av enheterna öppnas i och med betalningen, vanligtvis inom en timme. Skicka begäran igen då.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Den valda modellen ingår inte i ditt abonnemang.</translation>
     </message>
@@ -6152,6 +6162,11 @@ Slå på MCP-servern?</translation>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>

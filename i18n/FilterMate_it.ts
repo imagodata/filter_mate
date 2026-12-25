@@ -1679,6 +1679,16 @@ I suoi strumenti vedranno del tuo progetto solo ciò che l'agente invia loro, e 
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Il pagamento di questo periodo del tuo abbonamento non è ancora confermato.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Il resto delle unità si apre con il pagamento, di solito entro un'ora. Invia di nuovo la richiesta allora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Il modello scelto non è nel tuo piano.</translation>
     </message>
@@ -6152,6 +6162,11 @@ Attivare il server MCP?</translation>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>

@@ -1679,6 +1679,16 @@ Its tools will see of your project only what the agent sends them, and what they
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Η πληρωμή αυτής της περιόδου της συνδρομής σας δεν έχει επιβεβαιωθεί ακόμη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Οι υπόλοιπες μονάδες ανοίγουν με την πληρωμή, συνήθως μέσα σε μία ώρα. Στείλτε τότε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Το μοντέλο που επιλέξατε δεν περιλαμβάνεται στο πακέτο σας.</translation>
     </message>
@@ -6152,6 +6162,11 @@ Turn the MCP server on?</source>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>

@@ -1679,6 +1679,16 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Plata pentru această perioadă a abonamentului dvs. nu este încă confirmată.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Restul unităților se deschide odată cu plata, de obicei în decurs de o oră. Trimiteți din nou cererea atunci.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Modelul ales nu este inclus în planul dvs.</translation>
     </message>
@@ -6152,6 +6162,11 @@ Activați serverul MCP?</translation>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>

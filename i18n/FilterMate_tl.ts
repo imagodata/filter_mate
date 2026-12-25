@@ -1679,6 +1679,16 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
+        <source>The payment of this period of your subscription is not confirmed yet.</source>
+        <translation>Hindi pa nakukumpirma ang bayad para sa yugtong ito ng iyong subscription.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="159"/>
+        <source>The rest of its units opens with the payment, usually within an hour. Send the request again then.</source>
+        <translation>Mabubuksan ang natitirang mga unit kapag nabayaran na, karaniwan sa loob ng isang oras. Ipadala muli ang kahilingan pagkatapos.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="158"/>
         <source>The model chosen is not in your plan.</source>
         <translation>Wala sa iyong plano ang napiling model.</translation>
     </message>
@@ -6152,6 +6162,11 @@ I-on ang MCP server?</translation>
     <message>
         <source>Cancellation scheduled for {}.</source>
         <translation>Cancellation scheduled for {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="629"/>
+        <source>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</source>
+        <translation>Renewal under way: part of the units of the month are open, the rest follow once it is paid.</translation>
     </message>
     <message>
         <source>Change account</source>
