@@ -228,7 +228,7 @@ class TestSavedInAnotherFile:
     """2026-12-24: after « Save as », the app stayed bound to the first file until the project was opened again."""
 
     A, B, CLOSED = _file("a.qgz"), _file("b.qgz"), _file("", "", False)
-    COPIED = [("database", B, {"of": "dock"}, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
+    COPIED = [("database", B, {"of": "dock"}, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"), ("splitter", A, B),
               ("favorites", "/db", "copy", ["f1"]), ("export",)]
 
     def _app(self, on_disk=("/work/b.qgz",), followed="copied"):
@@ -249,7 +249,9 @@ class TestSavedInAnotherFile:
             _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
             PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
             dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
-                                       manage_output_name=lambda: order.append(("export",))),
+                                       manage_output_name=lambda: order.append(("export",)),
+                                       _fm_sections=SimpleNamespace(room=SimpleNamespace(
+                                           follow_saved_file=lambda *a: order.append(("splitter", *a))))),
             favorites_manager=SimpleNamespace(follow_saved_file=lambda *a: order.append(("favorites", *a)),
                                               file_favorite_ids=lambda: ["f1"]),
             _layer_settings_question=SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a))))
@@ -288,7 +290,8 @@ class TestSavedInAnotherFile:
         app._database_manager.bound_file = _file("", "", False)
         app._on_project_saved()
         self._turn(app)
-        assert [step[0] for step in app.order] == ["database", "answers", "export"] and app.project_uuid == "first"
+        assert [step[0] for step in app.order] == ["database", "answers", "splitter", "export"]
+        assert app.project_uuid == "first"
 
     def test_a_database_that_refuses_leaves_the_first_file_bound(self):
         app = self._app(followed="")
@@ -355,9 +358,9 @@ class TestSavedInAnotherFile:
         app._on_project_saved()
         app._database_manager.file, app.running = self.CLOSED, running  # QgsProject.cleared: it has no file any more
         app.unbind_project()
-        assert app.order == self.COPIED[:2] and app.project_uuid is None
+        assert app.order == self.COPIED[:3] and app.project_uuid is None
         self._turn(app)
-        assert len(app.order) == 2
+        assert len(app.order) == 3
 
     @pytest.mark.parametrize("file, follows", [(B, True), (A, False)])
     def test_bound_again_at_once_the_database_follows_first(self, file, follows):
@@ -369,7 +372,7 @@ class TestSavedInAnotherFile:
         manager.file, manager.initialize_database = file, lambda config_data, **_: (False, app.order.append("bound"))
         app.PROJECT.absoluteFilePath = app.PROJECT.absolutePath = lambda: "/work"
         app.init_filterMate_db()  # written aside and named back, it is still the first file
-        assert app.order == [*(self.COPIED[:2] if follows else []), "bound"] and app._saved_file is None
+        assert app.order == [*(self.COPIED[:3] if follows else []), "bound"] and app._saved_file is None
 
     def test_unloaded_at_once_the_database_follows_first(self):
         app = self._app()
@@ -378,9 +381,9 @@ class TestSavedInAnotherFile:
         app._get_layer_lifecycle_service, app.PROJECT_LAYERS, app.project_datasources = lambda: None, {}, {}
         app.favorites_manager.teardown = app._layer_settings_question.teardown = lambda: None
         app.cleanup()
-        assert app.order == self.COPIED[:2]
+        assert app.order == self.COPIED[:3]
         self._turn(app)
-        assert len(app.order) == 2
+        assert len(app.order) == 3
 
     def test_nothing_bound_nothing_followed(self):
         app = self._app()
@@ -398,7 +401,15 @@ class TestSavedInAnotherFile:
         app._on_project_saved()
         self._turn(app)
         app.favorites_manager.follow_saved_file.assert_called_once()
-        assert app.project_uuid == "copy"  # as the database
+        assert app.project_uuid == "copy" and ("splitter", self.A, self.B) in app.order  # as the database
+
+    @pytest.mark.parametrize("dock", (None, SimpleNamespace(CONFIG_DATA={}, manage_output_name=lambda: None)))
+    def test_without_a_panel_or_without_its_sections(self, dock):
+        app = self._app()
+        app.dockwidget = dock
+        app._on_project_saved()
+        self._turn(app)
+        assert app.project_uuid == "copy"
 
     def test_whether_the_project_was_saved_elsewhere(self):
         app = self._app()

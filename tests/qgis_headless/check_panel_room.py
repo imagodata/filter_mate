@@ -9,6 +9,8 @@ What it holds (asked on 16/12/2026: the handle follows the panels and the number
 - a widget added moves the handle; a widget filtered, a group folded below, a choice do not;
 - a handle dragged is kept for this pair alone, and given back by a double click;
 - a taller or shorter dock is shared again by what the panels need;
+- a project saved as another keeps the place of its handles, and each of the two files has its own from then on
+  (asked on 25/12/2026);
 - AGENT is always in the dock: its chip beside the panels, its conversation above any of them.
 """
 import faulthandler
@@ -321,6 +323,52 @@ def main():
     click("filtering")
     check("EXPLORING comes back with FILTERING, AGENT stays in the rail", shown() == ("exploring", "filtering")
           and chip.isVisible(), shown())
+
+    # --- a project saved as another ---------------------------------------------------------------------------------
+    first, copy, quick = (WORK / f"{name}.qgz" for name in ("first", "copy", "quick"))
+
+    def saves(path):
+        require(f"saved as {path.name}", project.write(str(path)), project.error())
+
+    def place():
+        """Where the handle is with the two panels open."""
+        for key in (a, b):
+            if key not in shown():
+                click(key)
+        settle(300)
+        return splitter.sizes()[0] if shown() == (a, b) else shown()
+
+    def opens(path):
+        require(f"{path.name} opens", project.read(str(path)), project.error())
+        require("with its panels", until(lambda: idle() and a in sections._pages and b in sections._pages, 60))
+        settle(1500)
+        return place()
+
+    place()
+    drag(60)
+    of_first = place()
+    check("a handle dragged before the project is saved", of_first != three[0], (three, of_first))
+    saves(first)
+    settle(700)
+    saves(copy)
+    settle(700)
+    check("saved as another, the handle does not move", place() == of_first, (of_first, place()))
+    drag(-110)
+    of_copy = place()
+    settle(700)
+    check("the first file opens with its place", opens(first) == of_first, (of_first, place()))
+    check("the copy with the one dragged in it", of_copy != of_first and opens(copy) == of_copy, (of_copy, place()))
+    shot("06_copy.png")
+    saves(quick)
+    project.clear()  # with no turn of the event loop
+    settle(800)
+    check("closed at once, a copy has the place of the project all the same", opens(quick) == of_copy, (of_copy, place()))
+    opens(first)
+    saves(copy)
+    settle(700)
+    opens(quick)
+    check("written over, a file opens with the place of the project written there", opens(copy) == of_first,
+          (of_first, place()))
     check("no exception", not ERRORS, ERRORS[:2])
 
 
