@@ -140,7 +140,7 @@ def test_the_zip_of_the_whole_repository_is_never_published(tmp_path):
 
 
 @pytest.mark.parametrize("name", [
-    "filtermate_api/server/app.py", "filtermate_api/run_api.py", "core/agent/providers/openai_chat.py",
+    "filtermate_api/server/app.py", "filtermate_api/run_api.py", "core/agent/mcp_server.py",
     "adapters/agent/native_mcp.py", "skills/charts/evals.json"])
 def test_what_stays_in_the_repository_is_refused(tmp_path, name):
     with pytest.raises(ValueError, match="out of the plugin of FilterMate Cloud: filter_mate/" + name):

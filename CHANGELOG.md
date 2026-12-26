@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT works with a FilterMate Cloud account, and with nothing else: the code of the other AI services (Anthropic,
+  Mistral, OpenAI, a local Ollama model) and of a personal API key is gone. The **Provider** tab of its settings is now
+  **Model**: a model of FilterMate Cloud, and the agreement to send the data. **⋯ > Model** lists these models. A
+  profile that used another service starts on FilterMate Cloud: its model, its address and its key are not used there.
+  The key stays in the authentication database of QGIS, where you can delete it (Settings > Options > Authentication).
+- AGENT: a click on its mark, which makes the agent look at the map and propose what to do next, sends an image of the
+  map too, when « Allow attribute values to be sent » is ticked: a map shows its labels.
+- AGENT: that click renews the session of the account first, as a request of the chat does. Some minutes after the last
+  request it ended on an error about the session.
+- AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
+  plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
+  signed in.
 - The algorithms of FilterMate in Processing (`filtermate:*`, its models included) and the recipes of AGENT run with a
   FilterMate Cloud account, signed in once in the AGENT section; no plan is needed, and it works without a network. Without
   an account, an algorithm of FilterMate started from the toolbox, a model, a script or `qgis_process` stops before it does
@@ -385,9 +397,8 @@ All notable changes to FilterMate will be documented in this file.
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
   its Undo keeps the pass a move or a split asked of it for the end of the session.
-- The agent offers FilterMate Cloud alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no API key of the
-  user, no MCP server of the plugin; the REST API is gone too. What an earlier version saved (another provider and its
-  key, the MCP server turned on) stays in the settings of QGIS and is not read.
+- The plugin has no MCP server and no REST API of its own any more. The MCP server turned on in an earlier version stays
+  in the settings of QGIS and is not read.
 - The instructions of the agent, the descriptions of its tools and those of its skills are held by FilterMate Cloud: the
   plugin names them by references the service puts back.
 - The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
@@ -761,18 +772,15 @@ All notable changes to FilterMate will be documented in this file.
   when it can be used, FilterMate Cloud becomes where the requests go and the agent reads the project and proposes
   its duos, the card of « + », in any language of QGIS (a Send it again too). After the switch, the settings ask for
   the consent before the request, unless the settings in use already hold a consent for this address and this
-  model; a consent is never taken from the list of the providers. The provider of before never joins that list,
-  which holds only the providers agreed to: it is put back as it was when the consent is refused or nothing is sent.
-  The request goes only to FilterMate Cloud: another provider chosen in the settings it opened gets it back in the
-  line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
-  click that no longer holds once the settings and the session are through: another provider set up meanwhile,
+  model. The request goes only to the FilterMate Cloud signed in to: another address given in the settings it opened
+  gets it back in the line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
+  click that no longer holds once the settings and the session are through: another address set up meanwhile,
   another project, the dock closed, the settings open, a request sent another way. A click while the account is
   signed in to or read is the same click; after 30 s in the browser, a click signs in again. A project without a
   valid vector layer with geometries (said before any sign-in), a request under way, the consent refused: the
   welcome says so. An account it cannot use yet says why in the words of the account page, with « See the plans »
   when the offers can be bought, « Cloud account… » for its billing, and « Build a duo by hand » below. Nothing is
-  read from the service before the click. A key of one's own and Ollama stay, behind the link « Other ways to
-  connect… » beside « Set up FilterMate, no account needed »; « Without the agent » closes the welcome: filter,
+  read from the service before the click. Beside it, « Set up FilterMate, no account needed »; « Without the agent » closes the welcome: filter,
   explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
   address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
 - After Filter of FILTERING under a panel of widgets, the charts of that panel on the layer chosen in keep all

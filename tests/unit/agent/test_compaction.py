@@ -6,7 +6,7 @@ import pytest
 
 from core.agent.compaction import SUMMARY_HEADER, compact, is_request
 from core.agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import CAUSE_FAILED, AgentLimits, AgentSession
 from core.agent.tool_catalog import chat_tools
@@ -84,7 +84,7 @@ def test_a_tool_result_is_no_request():
 
 
 def test_the_session_sums_up_before_a_request():
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), chat_tools(), "S",
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), chat_tools(), "S",
                            AgentLimits(max_history_chars=3000))  # lot 3: tight enough that trimming the old
     for message in conversation(10):                                   # results is not enough
         session._messages.append(message)
@@ -163,7 +163,7 @@ def test_images_and_trimmed_results_together():
 
 
 def test_old_results_are_trimmed_first_and_enough_summarizes_nothing():
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), chat_tools()[:1], "S",
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), chat_tools()[:1], "S",
                            AgentLimits(max_history_chars=10_000))
     session._messages = conversation(4, size=3000)  # 12,000 characters of results
     session.add_user_text("encore")
@@ -191,7 +191,7 @@ def test_trimming_keeps_answers_and_does_not_repeat_successful_writes():
 
 def test_a_rewrite_leaves_room_before_the_next_one():
     from core.agent.compaction import _size
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), chat_tools(), "S",
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), chat_tools(), "S",
                            AgentLimits(max_history_chars=20_000))
     session._messages = conversation(8, size=3000)
     session._messages = [Message(message.role, (TextPart(message.text + "a" * 1500),))

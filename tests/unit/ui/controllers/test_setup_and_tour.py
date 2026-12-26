@@ -631,7 +631,7 @@ def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):
     assert any(text.startswith("**3.** The panels window") for kind, text in chat.panel.said if kind == "text")
     assert "Open all panels in the panels window" not in chat.panel.links and "See the ready duos" in chat.panel.links
     chat.panel.links["Connect to FilterMate Cloud"]()
-    assert chat.opened == ["provider"]
+    assert chat.opened == ["connect"]
 
 
 def test_the_panels_window_is_no_arrangement_of_the_setup(world, chat):

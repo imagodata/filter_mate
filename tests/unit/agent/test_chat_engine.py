@@ -8,12 +8,13 @@ import pytest
 
 from core.agent.chat_engine import MAX_RETRY_WAIT, NO_RETRY_ABOVE, PUSH_NOT_RUN, ChatEngine
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, ProviderError,
+    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError,
     StreamFailure, TextDelta, TextPart, ToolCallPart, TurnComplete,
 )
 from core.agent.permissions import PermissionPolicy
 from core.agent.postures import posture_level
 from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
 from core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, chat_tools, skill_tool
@@ -103,7 +104,7 @@ class Checkpoint:
 @pytest.fixture
 def setup():
     tools = [READ, WRITE, EXPORT]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
@@ -115,7 +116,7 @@ def setup():
 def test_named_report_read_uses_permissions_after_loading_the_requested_skill(rule, expected):
     report = next(tool for tool in chat_tools() if tool.name == "processing_history")
     loader = skill_tool({tool.name for tool in chat_tools()})
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [loader], "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [loader], "S")
     read = []
 
     def load(_arguments):
@@ -180,7 +181,7 @@ def test_filtered_zip_uses_each_actions_policy(mode, refuse, rules, expected):
 
     names = {FILTER_AND_EXPORT_ZIP, "apply_filter", "export_layers"}
     tools = tuple(tool for tool in chat_tools() if tool.name in names)
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     executor = ToolExecutor(tools, {"apply_filter": apply, "export_layers": export})
     policy = PermissionPolicy(posture_level(mode), rules=rules,
                               protector=ProtectedLayer() if refuse == "protected" else None)
@@ -209,45 +210,6 @@ def test_filtered_zip_uses_each_actions_policy(mode, refuse, rules, expected):
         assert answer["package"] == "communes_31.zip"
 
 
-@pytest.mark.parametrize("tool, response, model, effort", [
-    (READ, turn(STOP_THINKING_ONLY), "qwen3:8b", ""),
-    (WRITE, turn(STOP_END, TextPart("Layer added.")), "qwen3:8b", ""),
-    (WRITE, turn(STOP_TOOL_USE, call(WRITE.name, "repeat")), "qwen3:8b", ""),
-    (WRITE, turn(STOP_END, TextPart("Layer added.")), "gpt-oss:20b", "low"),
-], ids=["still-silent-after-read", "summary-after-write", "repeat-write-during-summary", "already-at-low-effort"])
-def test_ollama_can_continue_once_after_a_silent_turn(tool, response, model, effort):
-    provider = create_provider(ProviderConfig("ollama", model, base_url="http://localhost:11434", effort=effort))
-    session = AgentSession(provider, [tool], "S")
-    seen = []
-    executor = ToolExecutor([tool], {tool.name: lambda args: seen.append(args) or {"ok": True}})
-    transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
-    engine = ChatEngine(session, executor, transport, listener, checkpoint)
-
-    engine.send("request")
-    transport.emit(turn(STOP_TOOL_USE, call(tool.name)))
-    previous = json.loads(transport.starts[-1][0].body)
-    transport.emit(turn(STOP_THINKING_ONLY))
-    continuation = json.loads(transport.starts[-1][0].body)
-    assert len(transport.starts) == 3 and continuation["think"] == (effort or False)
-    if tool.read_only:
-        assert continuation["messages"] == previous["messages"] and continuation["tools"] == previous["tools"]
-    else:
-        assert "tools" not in continuation
-        assert "using the tool results already returned" in continuation["messages"][0]["content"]
-        assert continuation["messages"][1:] == previous["messages"][1:]
-    transport.emit(response)
-    assert len(transport.starts) == 3 and seen == [{}] and not engine.busy
-    assert json.loads(session.messages[2].parts[0].content) == {"ok": True}
-    if response.stop_reason == STOP_END:
-        assert session.messages[-1].text == "Layer added." and listener.outcomes[-1].status == "done"
-    else:
-        assert listener.outcomes[-1].reason == REASON_NO_ANSWER
-        assert listener.outcomes[-1].kept_steps == int(not tool.read_only)
-    engine.send("next request")
-    next_request = json.loads(transport.starts[-1][0].body)
-    assert next_request.get("think") == (effort or None) and next_request["tools"] == previous["tools"]
-
-
 def test_repeated_tool_failures_get_one_summary_without_tools(setup):
     engine, session, transport, listener, checkpoint, seen = setup
 
@@ -266,6 +228,7 @@ def test_repeated_tool_failures_get_one_summary_without_tools(setup):
     assert len(transport.starts) == 5
     transport.emit(turn(STOP_TOOL_USE, call("write", "ignored")))
     assert seen == ["write", "read", "read", "read"] and checkpoint.begins == 1
+    assert listener.outcomes[-1].reason == REASON_NO_ANSWER
     assert listener.outcomes[-1].kept_steps == 1 and len(transport.starts) == 5
     assert session.messages[-1].parts[0].call_id == "read2"
 
@@ -709,7 +672,7 @@ def test_a_transport_answering_at_once(setup):
 
 def _deferred_engine():
     tools = [READ, WRITE]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     executor = ToolExecutor(tools, {"read": lambda a: 1, "write": lambda a: 1})
     transport, listener, pending = Transport(), Listener(), []
     return ChatEngine(session, executor, transport, listener, Checkpoint(), defer=pending.append), transport, pending, listener
@@ -752,7 +715,7 @@ def test_a_broken_interface_never_leaves_it_stuck(setup, method):
 
 def test_defer_is_used_between_steps():
     tools = [READ]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     executor = ToolExecutor(tools, {"read": lambda a: 1})
     transport, listener = Transport(), Listener()
     pending = []
@@ -768,17 +731,10 @@ def test_defer_is_used_between_steps():
 
 # --- a request that breaks off keeps what it ran ------------------------------------------------------------------
 
-PROVIDERS = {
-    "anthropic": ProviderConfig("anthropic", "m"),
-    "openai": ProviderConfig("openai_compatible", "m", base_url="https://api.example.com/v1"),
-    "ollama": ProviderConfig("ollama", "m", base_url="http://localhost:11434"),
-}
-
-
-def _engine(config=PROVIDERS["anthropic"], delays=None):
+def _engine(provider=None, delays=None):
     """An engine with the three tools; ``delays`` gets ``(seconds, step)`` of each new try instead of running it."""
     tools = [READ, WRITE, EXPORT]
-    session = AgentSession(create_provider(config), tools, "S")
+    session = AgentSession(provider or AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport, listener = Transport(), RetryListener()
@@ -797,44 +753,28 @@ class RetryListener(Listener):
         self.retries.append((seconds, error.kind))
 
 
-def check_wire(kind, body):
-    """The request is one each provider takes: every call answered right after it, no empty message, and roles
-    that alternate for the user (Anthropic: all roles; OpenAI and Ollama: never two messages of the user in a row).
-    Returns the end of the last message of the user."""
-    if kind == "anthropic":
-        messages = body["messages"]
-        roles = [message["role"] for message in messages]
-        assert roles[0] == "user" and all(a != b for a, b in zip(roles, roles[1:]))
-        for position, message in enumerate(messages):
-            assert message["content"]
-            uses = [block["id"] for block in message["content"] if block["type"] == "tool_use"]
-            if uses:
-                following = messages[position + 1]["content"]
-                assert [block.get("tool_use_id") for block in following[:len(uses)]] == uses
-        return messages[-1]["content"][-1]["text"]
-    messages = body["messages"][1:]  # after the system message
+def _cloud():
+    """The provider of the agent, with its own rule of the new tries."""
+    return create_provider(ProviderConfig("claude-haiku-5-5", api_key="personal-access"))
+
+
+def check_wire(body):
+    """The request is one the service takes: every call answered right after it, no empty message, and roles that
+    alternate. Returns the end of the last message of the user."""
+    messages = body["messages"]
     roles = [message["role"] for message in messages]
-    assert roles[0] == "user" and not any(a == b == "user" for a, b in zip(roles, roles[1:]))
+    assert roles[0] == "user" and all(a != b for a, b in zip(roles, roles[1:]))
     for position, message in enumerate(messages):
-        if message["role"] == "tool":
-            before = [m for m in messages[:position] if m["role"] != "tool"][-1]
-            assert before["role"] == "assistant" and before.get("tool_calls")
-        if message["role"] != "assistant":
-            continue
-        calls = message.get("tool_calls") or []
-        assert message["content"] or calls
-        answers = messages[position + 1:position + 1 + len(calls)]
-        assert [answer["role"] for answer in answers] == ["tool"] * len(calls)
-        if kind == "openai":
-            assert [answer["tool_call_id"] for answer in answers] == [c["id"] for c in calls]
-        else:
-            assert [answer["tool_name"] for answer in answers] == [c["function"]["name"] for c in calls]
-    return messages[-1]["content"]
+        assert message["content"]
+        uses = [block["id"] for block in message["content"] if block["type"] == "tool_use"]
+        if uses:
+            following = messages[position + 1]["content"]
+            assert [block.get("tool_use_id") for block in following[:len(uses)]] == uses
+    return messages[-1]["content"][-1]["text"]
 
 
-@pytest.mark.parametrize("kind", sorted(PROVIDERS))
-def test_a_failure_at_the_second_turn_keeps_the_first_and_the_next_request_is_valid(kind):
-    engine, session, transport, listener, seen = _engine(PROVIDERS[kind])
+def test_a_failure_at_the_second_turn_keeps_the_first_and_the_next_request_is_valid():
+    engine, session, transport, listener, seen = _engine(_cloud())
     engine.send("add the parks")
     transport.emit(turn(STOP_TOOL_USE, TextPart("Adding."), call("read", "1"), call("write", "2")))
     transport.emit(StreamFailure(ProviderError("stream", "The response was cut before its end.")))
@@ -844,13 +784,12 @@ def test_a_failure_at_the_second_turn_keeps_the_first_and_the_next_request_is_va
     assert "the request to the model failed" in session.messages[-1].text
     engine.send("go on")
     body = json.loads(transport.starts[-1][0].body)
-    assert check_wire(kind, body).endswith("go on")  # OpenAI and Ollama: in one message with the note
+    assert check_wire(body).endswith("go on")
     assert "broke off here" in json.dumps(body)
 
 
-@pytest.mark.parametrize("kind", sorted(PROVIDERS))
-def test_a_stop_during_a_tool_leaves_a_valid_conversation(kind):
-    engine, session, transport, listener, seen = _engine(PROVIDERS[kind])
+def test_a_stop_during_a_tool_leaves_a_valid_conversation():
+    engine, session, transport, listener, seen = _engine(_cloud())
     def write(arguments):
         seen.append("write")
         engine.cancel()
@@ -861,7 +800,7 @@ def test_a_stop_during_a_tool_leaves_a_valid_conversation(kind):
     transport.emit(turn(STOP_TOOL_USE, call("write", "1"), call("export", "2"), call("read", "3")))
     assert seen == ["write"] and listener.outcomes[0].kept_steps == 1
     engine.send("go on")
-    assert check_wire(kind, json.loads(transport.starts[-1][0].body)).endswith("go on")
+    assert check_wire(json.loads(transport.starts[-1][0].body)).endswith("go on")
 
 
 def test_the_note_replaces_the_turns_left_note():
@@ -878,7 +817,7 @@ def test_the_note_replaces_the_turns_left_note():
 def test_a_stop_before_the_tools_of_a_turn_ran_drops_that_turn_and_keeps_the_ones_before():
     pending = []
     tools = [READ, WRITE]
-    session = AgentSession(create_provider(PROVIDERS["anthropic"]), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     executor = ToolExecutor(tools, {"read": lambda a: 1, "write": lambda a: 1})
     transport, listener = Transport(), Listener()
     engine = ChatEngine(session, executor, transport, listener, Checkpoint(), defer=pending.append)
@@ -960,9 +899,8 @@ def test_a_reading_beside_a_change_is_kept_but_not_counted(setup):
     assert listener.outcomes[0].kept_steps == 1 and len(session.messages) == 3
 
 
-@pytest.mark.parametrize("kind", sorted(PROVIDERS))
-def test_a_bad_request_after_a_change_forgets_the_request_but_counts_the_step(kind):
-    engine, session, transport, listener, seen = _engine(PROVIDERS[kind])
+def test_a_bad_request_after_a_change_forgets_the_request_but_counts_the_step():
+    engine, session, transport, listener, seen = _engine(_cloud())
     engine.send("add the parks")
     transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
     transport.emit(StreamFailure(ProviderError("bad_request", "Too long for the model.", status=400)))
@@ -972,7 +910,7 @@ def test_a_bad_request_after_a_change_forgets_the_request_but_counts_the_step(ki
     assert session.messages == ()  # nothing of it stays: it would be refused again with every later request
     engine.send("go on")
     assert [m.role for m in session.messages] == [ROLE_USER]
-    assert check_wire(kind, json.loads(transport.starts[-1][0].body)) == "go on"
+    assert check_wire(json.loads(transport.starts[-1][0].body)) == "go on"
 
 
 def test_another_failure_after_a_change_keeps_the_request(setup):
@@ -983,17 +921,17 @@ def test_another_failure_after_a_change_keeps_the_request(setup):
     assert listener.outcomes[0].kept_steps == 1 and len(session.messages) == 3
 
 
-@pytest.mark.parametrize("kind", ["openai", "ollama"])
-def test_the_roles_alternate_for_the_user_after_a_request_that_broke_off(kind):
-    engine, session, transport, listener, _ = _engine(PROVIDERS[kind])
+def test_the_roles_alternate_for_the_user_after_a_request_that_broke_off():
+    engine, session, transport, listener, _ = _engine(_cloud())
     engine.send("add the parks")
     transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
     transport.emit(StreamFailure(ProviderError("auth", "bad")))  # the step stays, with the note
     engine.send("go on")
     body = json.loads(transport.starts[-1][0].body)
-    last = check_wire(kind, body)  # also checks that no two messages of the user follow each other
-    assert last.startswith("This request broke off here") and last.endswith("\n\ngo on")
-    assert [m["role"] for m in body["messages"][1:]] == ["user", "assistant", "tool", "user"]
+    assert check_wire(body) == "go on"  # also checks that no two messages of the user follow each other
+    assert [message["role"] for message in body["messages"]] == ["user", "assistant", "user"]
+    result, note, _request = body["messages"][-1]["content"]
+    assert result["type"] == "tool_result" and note["text"].startswith("This request broke off here")
 
 
 # --- a provider busy for a moment is asked again ------------------------------------------------------------------
@@ -1158,14 +1096,12 @@ def test_a_session_that_refuses_a_new_try_gets_none():
 def test_the_paid_service_is_not_asked_again_after_a_failure_it_may_have_charged():
     """The whole path with the real provider of FilterMate Cloud: 502 ends the request; 429 is asked again under
     the same identifier."""
-    cloud = ProviderConfig("filtermate_cloud", "claude-haiku-5-5", api_key="personal-access",
-                           base_url="https://filtermate.cloud")
-    engine, _, transport, listener, _ = _engine(cloud)
+    engine, _, transport, listener, _ = _engine(_cloud())
     engine.send("hello")
     transport.emit(StreamFailure(ProviderError("server", "inference_unavailable", status=502)))
     assert len(transport.starts) == 1 and listener.outcomes[0].status == "failed"
 
-    engine, _, transport, listener, _ = _engine(cloud)
+    engine, _, transport, listener, _ = _engine(_cloud())
     engine.send("hello")
     transport.emit(StreamFailure(ProviderError("rate_limit", "service_busy", status=429)))
     assert len(transport.starts) == 2 and listener.outcomes == []
@@ -1173,7 +1109,7 @@ def test_the_paid_service_is_not_asked_again_after_a_failure_it_may_have_charged
 
 
 def test_a_listener_without_on_retry_is_fine():
-    session = AgentSession(create_provider(PROVIDERS["anthropic"]), [READ], "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [READ], "S")
     transport, listener = Transport(), Listener()
     engine = ChatEngine(session, ToolExecutor([READ], {"read": lambda a: 1}), transport, listener, Checkpoint())
     engine.send("hello")
@@ -1186,7 +1122,7 @@ def test_a_tool_dropped_at_a_compaction_is_held_again():
     """Token diet, lot 1: the executor answers "call use_tools first" for it, and use_tools may add it again."""
     from core.agent.tool_catalog import ToolSpec
     zoom = ToolSpec("zoom", "Zoom.", {"type": "object"})
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [READ], "S", core={READ.name})
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [READ], "S", core={READ.name})
     executor = ToolExecutor([READ], {READ.name: lambda a: {}, "zoom": lambda a: {}})
     executor.hold({"zoom": ["cartography"]})
     released = []
@@ -1247,7 +1183,7 @@ def _held_engine(auto_offer):
     elev = ToolSpec("elev", "Add elevation.", {"type": "object"})
     seen = []
     run_elev = lambda a: seen.append("elev") or {"ok": True}
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [READ], "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [READ], "S")
     executor = ToolExecutor([READ], {READ.name: lambda a: {}, "elev": run_elev})
     executor.hold({"elev": ["terrain"]})
     transport, listener = Transport(), Listener()
@@ -1299,7 +1235,7 @@ def test_each_action_is_allowed_or_refused_on_its_own():
     from core.agent.permissions import PermissionPolicy
 
     tools = [READ, WRITE, EXPORT]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport, listener = Transport(), EachListener()
@@ -1327,7 +1263,7 @@ def test_no_per_action_answer_falls_back_to_the_grouped_question():
     from core.agent.permissions import PermissionPolicy
 
     tools = [READ, WRITE, EXPORT]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport, listener = Transport(), SilentListener()
@@ -1341,7 +1277,7 @@ def test_no_per_action_answer_falls_back_to_the_grouped_question():
 
 def test_a_tool_still_held_after_the_offer_keeps_its_failure():
     """The resolver said yes but offered nothing: one run only, no loop, the failure stays."""
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [READ], "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [READ], "S")
     executor = ToolExecutor([READ], {READ.name: lambda a: {}})
     executor.hold({"elev": ["terrain"]})
     transport, listener = Transport(), Listener()
@@ -1363,7 +1299,7 @@ def _rest_engine(listener, policy):
     remove = ToolSpec("remove_layers", "Remove layers.", {"type": "object", "properties": {}}, destructive=True)
     export = ToolSpec("export_layers", "Export.", {"type": "object", "properties": {}}, destructive=True)
     tools = [basemap, remove, export]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport = Transport()
@@ -1452,7 +1388,7 @@ class SettlingCheckpoint(Checkpoint):
 @pytest.fixture
 def settling():
     tools = [READ, WRITE]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     transport, listener, checkpoint = Transport(), Listener(), SettlingCheckpoint()
     engine = ChatEngine(session, ToolExecutor(tools, {"read": lambda a: 1, "write": lambda a: {"ok": True}}),
                         transport, listener, checkpoint)

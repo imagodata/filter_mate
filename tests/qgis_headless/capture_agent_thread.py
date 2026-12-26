@@ -6,7 +6,7 @@ permissions, a failure, the suggestions that follow a request, a question, the c
 memory, a chart. Each is drawn at the widths, in the themes and in the languages asked, so that a redesign of the
 thread can be seen as a whole and compared with what it replaces. The thread is the real one, driven by the real
 controller where the controller writes the text (the suggestions, the error words, the permission texts); no
-provider is called.
+model is called.
 
 Run inside a qgis/qgis image, on a writable copy of the repository (see check_agent_cards.py):
 
@@ -23,6 +23,7 @@ import sys
 import tempfile
 
 import check_agent_chat as base  # noqa: E402  (sets the QGIS profile before QGIS starts)
+import cloud_fixture  # noqa: E402
 from check_agent_chat import wait  # noqa: E402
 
 from qgis.core import (  # noqa: E402
@@ -83,7 +84,7 @@ def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
                 path = os.path.join(SHOTS, f"accent_{label}_{name}_380_{theme}{TAG}.png")
                 panel.grab().save(path)
                 print("CAP", path, flush=True)
-    # the option, in the Provider tab of the settings (Advanced)
+    # the option, in the Model tab of the settings (Advanced)
     accents.current_color = lambda: "#e3008c"
     for theme in THEMES:
         dark["on"] = theme == "dark"
@@ -100,15 +101,17 @@ def shoot_accents(panel, host, dark, tokens, build_scenes, reset):
 
 def main():
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, target_of
-    from filter_mate.core.agent.messages import ERROR_NETWORK, REASON_REFUSED, ProviderError, ToolCallPart
+    from filter_mate.core.agent.messages import (ERROR_AUTH, ERROR_NETWORK, REASON_REFUSED, REASON_SESSION, ProviderError,
+                                                 ToolCallPart)
     from filter_mate.ui.controllers import agent_chat_controller as controller_module
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_error_texts import error_words
     from filter_mate.ui.styles.mockup_design import tokens
     from filter_mate.ui.widgets import agent_panel
 
-    authcfg = base.check_key_store()
+    base.check_key_store()
     provider = base.Provider()
+    cloud_fixture.open_session(provider.url, base.SECRET)
     from qgis.PyQt.QtGui import QFont
     from qgis.PyQt.QtWidgets import QApplication
     font = QFont(QApplication.font())
@@ -139,9 +142,8 @@ def main():
     host.setCurrentWidget(panel)
     wait(lambda: panel.isVisible(), 2)
     url = provider.url
-    save_settings(AgentSettings(preset="anthropic", model="claude-sonnet-5-5", base_url=url, consent=True,
-                                authcfg=authcfg, consent_target=target_of("anthropic", url),
-                                key_target=target_of("anthropic", url), tool_families=False))
+    save_settings(AgentSettings(model="claude-sonnet-5-5", base_url=url, consent=True, consent_target=target_of(url),
+                                tool_families=False))
     panel.set_mode("act")
     chat._on_posture_changed("act")
     chat._refresh_ready()
@@ -241,7 +243,7 @@ def main():
             import time
             chat._request_started = time.monotonic() - 14
             chat._usage_spent = lambda: (12430, 9800, 310)
-            panel.set_status(chat._usage_words(), tooltip=chat._usage_details())
+            panel.set_status(chat._took_words(), tooltip=chat._usage_details())
         else:
             chat._say("This request: 12,430 tokens read (9,800 from the cache), 310 written")
 
@@ -262,13 +264,13 @@ def main():
         panel.set_working(True)
 
     def scene_error():
-        """A request that failed, then another failure: connection refused, model missing."""
+        """A request that failed, then another failure: connection refused, session ended."""
         panel.add_user(REQUEST)
         steps([], "Read the layers of the project")
         panel.finish_steps(False)
         panel.clear_steps()
         error = ProviderError(ERROR_NETWORK, "Connection refused", reason=REASON_REFUSED)
-        words = error_words(error, ollama=True, model="qwen3:8b", address="http://localhost:11434")
+        words = error_words(error, model="claude-sonnet-5-5", address=url)
         settings = QCoreApplication.translate("AgentPanel", "Open the settings")
         again = QCoreApplication.translate("AgentPanel", "Send it again")
         try:  # the card holds its second action (5.1.4); before, a button under the card
@@ -279,7 +281,8 @@ def main():
             if words.settings_too:
                 panel.add_link(settings, lambda: None)
         panel.add_user("Show me the roads longer than 2 km")
-        panel.show_error("The provider refused the API key: check it in the agent settings.", "", True)
+        expired = QCoreApplication.translate("AgentPanel", "Your Cloud session expired. Sign in again.")
+        panel.show_error(error_words(ProviderError(ERROR_AUTH, expired, reason=REASON_SESSION)).title, "", True)
 
     def scene_question():
         """ask_user: two questions with choices and a free answer."""

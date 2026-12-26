@@ -521,10 +521,10 @@ def test_the_address_kept_with_a_conversation_carries_no_secret():
     """The identity of a session is written in the project and in the archive: no user:password@, no ?api-key=."""
     def context(url):
         return chat_controller.AgentChatController._session_context(
-            SimpleNamespace(base_url=url, preset="custom", authcfg="cfg1", send_values=True))
-    kept = context("https://user:s3cretpass@models.example.org/v1/?api-key=K123456789#frag")
-    assert "s3cretpass" not in kept and "K123456789" not in kept and "models.example.org/v1" in kept
-    assert context("https://models.example.org/v1/") == context("https://models.example.org/v1")
+            SimpleNamespace(target=url, authcfg="cfg1", send_values=True))
+    kept = context("https://user:s3cretpass@cloud.example.org/v1/?api-key=K123456789#frag")
+    assert "s3cretpass" not in kept and "K123456789" not in kept and "cloud.example.org/v1" in kept
+    assert context("https://cloud.example.org/v1/") == context("https://cloud.example.org/v1")
 
 
 def test_the_layout_menu_of_a_chart_shows_an_ampersand_and_goes_once_closed(monkeypatch):

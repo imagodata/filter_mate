@@ -8,7 +8,7 @@ from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_TOOL_USE, Message, OpaquePart, TextPart, ToolCallPart, ToolResultPart,
     TurnComplete, Usage,
 )
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentLimits, AgentSession
 from core.agent.session_io import MAX_STORED_CHARS, SavedSession, dump, parse, resumable
@@ -20,7 +20,7 @@ READ = ToolSpec("read", "Read something here.", {"type": "object", "properties":
 
 
 def make_session():
-    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), [READ], "S", AgentLimits(12))
+    return AgentSession(AnthropicProvider(ProviderConfig("m")), [READ], "S", AgentLimits(12))
 
 
 def user(text):

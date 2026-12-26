@@ -124,8 +124,8 @@ AGENT_OWN = frozenset({"undo_agent_step", "add_project_note", "remove_project_no
 # The settings of FilterMate itself (config.json, a file of this machine, kept beyond the project): always shown to
 # the user before and after, at every level, advisor included. Even display settings and tools marked Allow
 # require confirmation: the user approves the actual change. The settings of the agent are refused by the tool itself.
-# turn_on_agent_options (2026-11-16): ticking a source, a connector or the MCP server, or another provider, widens
-# what the agent reaches: the user says yes each time, as for the settings of FilterMate.
+# turn_on_agent_options (2026-11-16): ticking a source, a connector or the MCP server widens what the agent reaches:
+# the user says yes each time, as for the settings of FilterMate.
 SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_on_agent_options"})
 # Tools whose question holds what the one question for several actions has no room for: the address of a source and
 # what reading it implies, the service a layer comes from, the features deleted, the file written, the settings

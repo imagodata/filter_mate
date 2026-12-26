@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .test_agent_provider_tab import _APP, _dialog, panel_module  # noqa: F401 - keep the Qt application alive
+from .test_agent_model_tab import _APP, _dialog, panel_module  # noqa: F401 - keep the Qt application alive
 
 pytestmark = pytest.mark.unit
 

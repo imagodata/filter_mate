@@ -350,11 +350,6 @@ Do you agree?</source>
 Onaylıyor musunuz?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Başka bir sağlayıcı, {}: istekleriniz ve gereken veriler {} adresine gönderilecek.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>Eklentinin MCP sunucusu: bu bilgisayardaki diğer uygulamalar o zaman araçlarıyla FilterMate ve QGIS'i yönetebilir.</translation>
@@ -373,16 +368,6 @@ Onaylıyor musunuz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Konuşma {} ile devam ediyor; o, öncesinde ne olduğunu bilmiyor.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} için, verilerinizin bu adreste alınmasına verdiğiniz onay yok: bunu aracı ayarlarının Sağlayıcı sekmesinde yeniden verin.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>{} anahtarı eksik: aracı ayarlarının Sağlayıcı sekmesine girin.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Onaylıyor musunuz?</translation>
         <translation type="obsolete">Değiştirildi: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Aracıyı kullanmak için bir model seçin ve verilerinizin gönderilmesini kabul edin.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Aracıyı kullanmak için verilerinizin FilterMate Cloud'a gönderilmesini kabul edin.</translation>
@@ -671,11 +651,6 @@ Onaylıyor musunuz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Önceki konuşma: aracı buradan itibaren sıfırdan başlar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>API anahtarınızı aracı ayarlarına girin.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Onaylıyor musunuz?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Kaynak karolarını sunuyor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Önce API anahtarınızı girin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Yanıt veriyor: listeden bir model seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Sağlayıcı hiçbir model listelemedi: bir modelin adını yazın.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Çalışma bölgesinde: sunucuda orada az özellik varsa katman geçici dosyalara kopyalanır, yoksa hizmette kalır ve bölgeye göre kırpılır. Onaylıyor musunuz?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Aracı, {} veritabanınızın şu tablosunu projeye eklemek istiyor:
 {}
 
-Satırları daha sonra aracının araçları tarafından herhangi bir katmanın satırları gibi okunur ve aracının sağlayıcısına gönderilebilir. Onaylıyor musunuz?</translation>
+Satırları daha sonra aracının araçları tarafından herhangi bir katmanın satırları gibi okunur ve FilterMate Cloud'a gönderilebilir. Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Sunucusu haritayı siz kaydırdıkça çizer: hangi alanlara baktığınızı görür, ancak katmanlarınızdan hiçbir şey görmez. Onaylıyor musunuz?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Aracı şu katmanı projeye eklemek istiyor:
 {}
 
-Uzak bir kaynak QGIS tarafından sunucusundan okunur ve katmanın içeriği aracının sağlayıcısına gönderilebilir. Onaylıyor musunuz?</translation>
+Uzak bir kaynak QGIS tarafından sunucusundan okunur ve katmanın içeriği FilterMate Cloud'a gönderilebilir. Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>Anahtar kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Sağlayıcıya ulaşılamadı: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Sağlayıcı API anahtarını reddetti: aracı ayarlarında kontrol edin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Sağlayıcı bir sorun bildirdi: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud bir sorun bildirdi: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Aracı, etkinleştirdiğiniz kaynakların hiçbirine ait olmayan bir adresten bu katmanı projeye eklemek istiyor:
 {}
 
-QGIS bu katmanı o sunucudan okur ve katmanın içeriği aracının sağlayıcısına gönderilebilir. Onaylıyor musunuz?</translation>
+QGIS bu katmanı o sunucudan okur ve katmanın içeriği FilterMate Cloud'a gönderilebilir. Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Aracı, etkinleştirdiğiniz bir kaynağın sunucusundan bu katmanı projeye eklemek istiyor:
 {}
 
-QGIS bu katmanı o sunucudan okur ve katmanın içeriği aracının sağlayıcısına gönderilebilir. Onaylıyor musunuz?</translation>
+QGIS bu katmanı o sunucudan okur ve katmanın içeriği FilterMate Cloud'a gönderilebilir. Onaylıyor musunuz?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Aracı, bilgisayarınızdaki bu dosyayı projeye eklemek istiyor:
 {}
 
-Aracı bundan sonra içeriğini okuyabilir ve okudukları aracının sağlayıcısına gönderilebilir. Onaylıyor musunuz?</translation>
+Aracı bundan sonra içeriğini okuyabilir ve okudukları FilterMate Cloud'a gönderilebilir. Onaylıyor musunuz?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Onaylıyor musunuz?</translation>
         <translation>İstek aşağıdaki satıra geri konuldu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Modeli indir…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Sağlayıcıya ulaşılamadı.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud'a ulaşılamadı.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Onaylıyor musunuz?</translation>
         <translation>Ayarlardan adresi, ayrıca bu bilgisayarın tarih ve saatini kontrol edin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Sağlayıcıyla güvenli bağlantı kurulamadı.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>FilterMate Cloud'la güvenli bağlantı kurulamadı.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Onaylıyor musunuz?</translation>
         <translation>Ayarlardan adresi ve bağlantınızı kontrol edin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Sağlayıcının adresi bilinmiyor: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>FilterMate Cloud'un adresi bilinmiyor: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Onaylıyor musunuz?</translation>
         <translation>{} bağlantısı reddedildi.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Ollama çalışıyor mu? Başlatın, ardından isteği yeniden gönderin veya ayarlardan adresi kontrol edin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>{} adresinde hiçbir şey yanıt vermiyor.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>{} dk boyunca hiçbir şey dönmedi. Bağlantınızı kontrol edin, ardından isteği yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Sağlayıcı yanıt vermekte çok uzun sürdü.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud yanıt vermekte çok uzun sürdü.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>{} dk boyunca hiçbir şey dönmedi. Bu bilgisayar için fazla büyük bir model yavaştır, özellikle yüklenirken: ayarlardan daha küçük bir model seçin veya isteği yeniden gönderin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Yerel model yanıt vermekte çok uzun sürdü.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>İsteği yeniden gönderin; sorun sürerse ayarlardan başka bir model veya sağlayıcı seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Sağlayıcının yanıtı okunamadı.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>FilterMate Cloud'un yanıtı okunamadı.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>İsteği yeniden gönderin veya ayarlardan başka bir model seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Model boş bir yanıt gönderdi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Onaylıyor musunuz?</translation>
         <translation>Sizin tarafınızda bir sorun yok. Biraz bekleyin, ardından isteği yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>Sağlayıcının kendi tarafında bir sorun var (hata {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud'un kendi tarafında bir sorun var (hata {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama yanıt veremedi (hata {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>İsteği yeniden gönderin veya ayarlardan daha küçük bir model seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama şunu bildiriyor: &quot;{}&quot;. İsteği yeniden gönderin veya ayarlardan daha küçük bir model seçin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Ayarlarda sağlayıcının nihai adresini girin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Sağlayıcı bir yönlendirmeyle yanıt verdi; yönlendirme izlenmiyor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Ayarlardan sağlayıcının adresini kontrol edin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Sağlayıcı bu adreste &quot;bulunamadı&quot; yanıtı verdi.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud bir yönlendirmeyle yanıt verdi; yönlendirme izlenmiyor.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Onaylıyor musunuz?</translation>
         <translation>Ayarlardan başka bir model seçin.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Sağlayıcı {} modelini tanımıyor.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Sağlayıcı sekmesi onu Ollama'ya indirir veya zaten sahip olduğunuz bir modeli seçmenizi sağlar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>{} modeli Ollama'da yüklü değil.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud {} modelini tanımıyor.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Onaylıyor musunuz?</translation>
         <translation>Önceki {} adım kalır ve geri alınabilir.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Sağlayıcıya ulaşılamadı, {} sn içinde yeniden denenecek…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud'a ulaşılamadı, {} sn içinde yeniden denenecek…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Sağlayıcı meşgul, {} sn içinde yeniden denenecek…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud meşgul, {} sn içinde yeniden denenecek…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Not bu bilgisayarda, Aracı ayarlarının Hafıza sekmesinde saklanır. İlgili projelerin istekleriyle birlikte seçtiğiniz sağlayıcıya gönderilir.</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Not bu bilgisayarda, Aracı ayarlarının Hafıza sekmesinde saklanır. İlgili projelerin istekleriyle birlikte FilterMate Cloud'a gönderilir.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <translation>Katalog kullanılamıyor, {} yılı doğrulanmadı</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Yapılandırılan sunucunun ve modelin araç çağrılarını desteklediğini kontrol edin.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>{} için bildirilen tarihler</translation>
     </message>
@@ -3314,18 +3185,6 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Ajanın izinleri değişti. İşlem önerisini yeniden inceleyin.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Yerel model geçerli bir deneme araç çağrısı yapmadan yanıt verdi.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Yerel model deneme araç çağrısını döndürdü.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Sağlayıcı ajanın araç çağrısı isteğini reddetti.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Ayda birkaç ücretsiz istek, FilterMate'in Claude'a (Anthropic) aktarıcısı üzerinden, Anthropic koşullarına göre. Aktarıcı harcananı sayar ve hiçbir konuşmayı saklamaz. Kota tükendiğinde bir sağlayıcı seçin ve kendi API anahtarınızı girin.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>API anahtarı</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Ekle</translation>
@@ -3775,16 +3629,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>Aracı ayarları</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Başka sağlayıcı veya model…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Listeden kaldır</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Yerel modele tüm araçları sun</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Yavaş bir bilgisayar için yalnızca süzme araçları</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>Bir görevin araçlarını, Aracı o görevin talimatlarını yükleyince sun</translation>
@@ -4000,21 +3839,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Daha hafif istekler: süzme ve okuma araçları her zaman sunulur; Processing, stiller, yerleşimler, düzenleme, SAM ve açık veri araçları ise Aracı o görevin becerisini yüklediğinde gelir. Diğer uygulamalar her zaman tüm araçları alır.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama {} adresinde hiçbir model listelemedi: bir modelin adını yazın.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Ollama'da yüklü modeller ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>İşaretlenince yerel model yalnızca projeyi okuyan ve süzen araçları alır: her istekte okunacak metin yaklaşık yarıya iner. qwen3.5:4b ile ölçüldüğünde tüm araçlarla yanıtlar aynı ya da daha iyiydi.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Auto kullanılsın mı?</translation>
         <translation>Varsayılan dışa aktarma klasörü</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Bir isteği yazmak yerine dikte edin: onu yazıya döken hizmet ve anahtarı.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Bir isteği yazmak yerine dikte edin: onu yazıya döken hizmeti seçin.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Bir tıklama aracının haritaya bakmasını ve işlemler önermesini sağlar: modele birkaç istek gönderilir, model görüntü okuyabiliyorsa haritanın görüntüsü de eklenir. Diğer işlemler için sağ tıklayın.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Bir tıklama, çeşitli sonraki adımlar önermek için haritayı ve son konuşmayı inceler: modele birkaç istek ve okuyabiliyorsa harita görüntüsü gönderilir. Adım adım rehberliği seçebilirsiniz. Diğer işlemler için sağ tıklayın.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Bir tıklama, çeşitli sonraki adımlar önermek için haritayı ve son konuşmayı inceler: modele birkaç istek ve öznitelik değerleri gönderilebiliyorsa harita görüntüsü gönderilir. Adım adım rehberliği seçebilirsiniz. Diğer işlemler için sağ tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Geçmişin Tüm projeler sekmesi: ne soruldu, nerede ve ne zaman, bu bilgisayarda saklanır.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Buraya yazdığınız notlar bu bilgisayardaki bir dosyada kalır (agent_memory.json, QGIS profilinin FilterMate klasöründe). İstekle birlikte sağlayıcınıza gönderilir: tüm projelere ait olanlar her zaman, bir katmana ait olanlar ise aynı kaynaktan bir katman açık projede bulunduğunda. Düzeltmek için bir nota çift tıklayın.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Buraya yazdığınız notlar bu bilgisayardaki bir dosyada kalır (agent_memory.json, QGIS profilinin FilterMate klasöründe). İstekle birlikte FilterMate Cloud'a gönderilir: tüm projelere ait olanlar her zaman, bir katmana ait olanlar ise aynı kaynaktan bir katman açık projede bulunduğunda. Düzeltmek için bir nota çift tıklayın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Kayıtlı anahtarı sil</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>Uydu görüntüleri</translation>
@@ -4498,19 +4317,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Durdur (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Kayıtlı: korumak için boş bırakın</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Test et</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Anahtar oluştur</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Ollama'yı ve kurduğu modelleri ara</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>İndir</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Bu modeli Ollama'ya indir</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>İptal</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Önce API anahtarınızı girin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama'da henüz sohbet modeli yok: bir tane indirin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama {} adresinde yanıt vermiyor: kurun, başlatın, sonra Yenile'ye basın.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Ollama'yı edinin</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Bu adres bir web adresi değil.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Bir model indir</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>{} Ollama'ya indirilsin mi? Bir model birkaç GB boyutundadır: biraz sürer ve Ollama'yı çalıştıran bilgisayarın diskinde yer kaplar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>{} indiriliyor…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>{} indiriliyor: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} / {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>İndirme iptal edildi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama {} saniye boyunca hiçbir şey göndermedi: indirme durduruldu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama {} modelini indiremedi: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Ollama'nın yanıtı okunamadı.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} indirildi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>İndirme sonundan önce bitti.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama {} indirmesini reddetti.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>{} indirilemedi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollama'ya {} adresinde ulaşılamadı.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>{} indirilirken Ollama ile bağlantı koptu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Bir yapay zekâ sağlayıcısı gerekir: kendi API anahtarınız veya Ollama ile yerel bir model. Onayınızdan önce hiçbir şey gönderilmez.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Bu sağlayıcıya kısa bir istek gönderin ve modellerini listeleyin</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Test yapılamadı.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Aracı ne yapmalı?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Başka bir sağlayıcı veya adres seçmek bu onayı yeniden ister.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Sağlayıcı bağla</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Başka bir adres seçmek bu onayı yeniden ister.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Bir yapay zekâ sağlayıcısı gerekir: FilterMate ücretsiz kotası, kendi anahtarınız veya yerel bir model. Onayınızdan önce hiçbir şey gönderilmez.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (yerel)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Ajan projenizin katmanlarını okur, filtreleri yazar ve uygular. Her tur geri alınabilir.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Anahtar QGIS kimlik doğrulama veritabanında tutulur, asla bir ayar dosyasında değil. Yalnızca bu adrese gönderilir.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Bu seçenek olmadan ajan alanlarınızın değerlerini okumaz. Filtrelerinize ve sık kullanılanlarınıza zaten yazılmış olanlar yine de gönderilir.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>İşaretlendiğinde haritanın bir görüntüsü de gönderilebilir.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Bir sonraki isteği şimdiden yazabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>İsteğiniz, katman ve alan adlarınız, filtre ifadeleriniz ve ajanın araçlarının sonuçları, bu sağlayıcıya ve onun koşullarına göre. Konuşma, yenisini başlatana kadar her proje için bu bilgisayarda tutulur.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>İsteğiniz, katman ve alan adlarınız, filtre ifadeleriniz ve ajanın araçlarının sonuçları, FilterMate Cloud'a ve onun koşullarına göre. Konuşma, yenisini başlatana kadar her proje için bu bilgisayarda tutulur.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>bu proje · {} tur</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Model bu bilgisayarda çalışır: projeniz ve istekleriniz hiçbir yapay zekâ hizmetine gönderilmez.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8522,16 +8186,6 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2403"/>
         <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
         <translation>FilterMate Cloud hesabınızın planları ve faturalandırması, aracı ayarlarında</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Bağlanmanın diğer yolları…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Kendi API anahtarınız ya da Ollama ile yerel bir model, aracı ayarlarında</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
@@ -26434,10 +26088,6 @@ Klasör: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Mikrofon</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>API anahtarı</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

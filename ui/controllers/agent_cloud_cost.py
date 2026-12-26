@@ -4,7 +4,7 @@
 Decided on 25/12/2026: the user reads the usage by request, where the agent answers. The service settles a request at
 the end of its answer, a moment after the panel has it: the reading waits a little, and is made again while a call is
 still being counted (a request stopped on the way). It never holds the panel, and a reading that fails leaves the line
-as it is with any other provider: how long the request took and its tokens.
+with how long the request took and its tokens.
 """
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from qgis.PyQt.QtCore import QTimer
 from ...core.agent.cloud_usage import balance, request_cost
 
 logger = logging.getLogger("FilterMate.agent")
-CLOUD = "filtermate_cloud"
 # Before each reading of the same request, in milliseconds.
 DELAYS = (400, 2000, 8000)
 
@@ -42,12 +41,12 @@ class CloudCost:
         status line holds for it, completed with the cost, or with ``tokens`` without one; None when the line says
         something else (a stop, a failure): only the units left are told."""
         self.stop()
-        if self._closed or values.preset != CLOUD or not request_id:
+        if self._closed or not request_id:
             return
         self._follow(self._turn, values, request_id, took, tokens, 0)
 
     def stop(self) -> None:
-        """Forget the reading under way: the account changes, or another provider answers."""
+        """Forget the reading under way: the account changes, or another request starts."""
         self._turn += 1
         stop, self._stop = self._stop, None
         if stop is not None:

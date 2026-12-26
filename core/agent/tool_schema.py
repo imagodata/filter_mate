@@ -6,8 +6,7 @@ The plugin checks every call against the whole schema of the catalog and takes i
 (review of lot 2): a length of 100 at most (the 12 characters of a header of ask_user, a name of 60), a number of
 items when there are 20 at most (two to four options) and not merely the size of an enum, the schema of the values
 of a map. Optional alternatives are shown without the null branch when another type is available. A null still
-passes the check of the plugin. Ollama sent this form since
-2026-11 (``providers/ollama_chat.wire_schema``); every provider sends it now.
+passes the check of the plugin.
 """
 from __future__ import annotations
 

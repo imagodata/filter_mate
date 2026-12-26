@@ -39,7 +39,7 @@ def collect():
         from filter_mate.adapters.agent.settings import load_settings
         settings = load_settings()
         report['agent'] = {key: getattr(settings, key, None) for key in (
-            'preset', 'model', 'consent', 'enabled_sources', 'local_filtering_only', 'tool_families')}
+            'model', 'consent', 'enabled_sources', 'tool_families')}
         from filter_mate.adapters.agent.settings import read_posture
         report['agent']['mode'] = read_posture()
     report['checks'] = {'windows': platform.system() == 'Windows', 'qgis4': Qgis.QGIS_VERSION_INT >= 40000,

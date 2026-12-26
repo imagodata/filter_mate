@@ -5,12 +5,12 @@ import json
 
 import pytest
 
+from core.agent import served
 from core.agent.json_schema import validate
 from core.agent.messages import ROLE_USER, Message, TextPart
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
-from core.agent.providers.ollama_chat import OllamaChatProvider as OllamaProvider
-from core.agent.providers.openai_chat import OpenAIChatProvider as OpenAIProvider
+from core.agent.providers.filtermate_cloud import FilterMateCloudProvider
 from core.agent.tool_catalog import ToolSpec, chat_tools
 from core.agent.tool_schema import for_model
 
@@ -44,7 +44,7 @@ def test_bounds_and_titles_go():
 
 
 def test_a_bound_that_guides_stays():
-    """Review of lot 2: Anthropic and OpenAI saw these bounds before, the only place a model learns them."""
+    """Review of lot 2: the model saw these bounds before, the only place it learns them."""
     properties = for_model(SCHEMA)["properties"]
     assert properties["header"] == {"type": "string", "maxLength": 12}  # 100 at most (GUIDING_LENGTH)
     assert properties["options"] == {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 4}
@@ -95,15 +95,12 @@ def test_an_external_schema_goes_through():
         "$defs": {"minLength": {"type": "string", "maxLength": 3}}}
 
 
-@pytest.mark.parametrize("provider, kind", [(AnthropicProvider, "anthropic"), (OpenAIProvider, "openai"),
-                                            (OllamaProvider, "ollama")])
-def test_each_provider_sends_the_light_form(provider, kind):
-    config = ProviderConfig(kind=kind, model="m", base_url="http://localhost:11434" if kind == "ollama"
-                            else ("https://api.openai.com/v1" if kind == "openai" else ""), api_key="k")
+@pytest.mark.parametrize("provider", [AnthropicProvider, FilterMateCloudProvider])
+def test_the_light_form_is_sent(provider):
     tool = ToolSpec(name="t", description="d", input_schema=SCHEMA)
-    body = json.loads(provider(config).build_request("s", [Message(ROLE_USER, (TextPart("hi"),))], [tool]).body)
-    sent = body["tools"][0].get("input_schema") or body["tools"][0]["function"]["parameters"]
-    assert sent == for_model(SCHEMA)
+    request = provider(ProviderConfig("m", api_key="k")).build_request("s", [Message(ROLE_USER, (TextPart("hi"),))], [tool])
+    body = served.expand(request.body.decode("utf-8"), served.local_texts(), in_json=True)  # "Layer id or name" is served
+    assert json.loads(body)["tools"][0]["input_schema"] == for_model(SCHEMA)
 
 
 def test_every_chat_tool_goes_lighter():

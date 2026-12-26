@@ -3,11 +3,11 @@
 #
 #   scripts/guardrails_take.sh <take> [fr|en]
 #
-#   FM_GUARD_PROVIDER  scripted (default: a rehearsal, the model is played, never published) | ollama | anthropic
-#   FM_AGENT_MODEL     the model of ollama or anthropic; FM_AGENT_KEY the key of anthropic (environment only)
+#   FM_GUARD_PROVIDER  scripted (default: a rehearsal, the model is played, never published) | cloud
+#   FM_AGENT_SESSION   for cloud, the session of a FilterMate Cloud account (environment only); FM_AGENT_MODEL its model
 #   FM_WORK            work folder (default ~/dev/fm-video-guardrails): data/, out/<take>/urumea/, profiles/
 #   FM_PLUGIN_SRC      the plugin filmed (default: this checkout); FM_IMAGE the Docker image
-#   FM_DOCKER_ARGS     "--network host" for a local Ollama
+#   FM_DOCKER_ARGS     more arguments of docker run
 # data/zone_inondable_urumea_t100.gpkg must exist: see docs/communication/agent-guardrails/README.md.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -38,7 +38,7 @@ printf '{"plugin_commit": "%s", "plugin_version": "%s", "image": "%s", "provider
 docker run --rm --init ${FM_DOCKER_ARGS:-} --name "fmguard_$TAKE" --user "$(id -u):$(id -g)" -e HOME=/tmp \
     -e XDG_CACHE_HOME=/w/cache -e FILTERMATE_NO_FEEDBACK_INVITE=1 -e QGIS_PLUGINPATH=/w/plugins \
     -e FM_VIDEO_OUT="/w/out/$TAKE" -e FM_CLIP=urumea -e FM_GUARD_LANG="$LNG" \
-    -e FM_GUARD_PROVIDER="${FM_GUARD_PROVIDER:-scripted}" -e FM_AGENT_MODEL -e FM_AGENT_KEY \
+    -e FM_GUARD_PROVIDER="${FM_GUARD_PROVIDER:-scripted}" -e FM_AGENT_MODEL -e FM_AGENT_SESSION -e FM_AGENT_URL \
     -v "$WORK:/w" "$IMAGE" \
     timeout "${FM_TIMEOUT:-1500}" dbus-run-session -- xvfb-run -a -s '-screen 0 1920x1200x24' \
     qgis --nologo --noversioncheck --lang "$LNG" --profiles-path /w/profiles --profile "$PROFILE" \

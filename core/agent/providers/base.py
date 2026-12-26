@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""What a provider adapter is, and what all of them share (SSE, errors, base URL rule)."""
+"""What the adapter of the agent is, and what it is made of (SSE, errors, base URL rule)."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from ..messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, REASON_MODEL,
-    REASON_NOT_FOUND, REASON_TOOL_SUPPORT, Message, ProviderError, StreamEvent,
+    REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
 )
 from ..tool_catalog import ToolSpec
 
@@ -23,7 +23,6 @@ _MAX_ERROR_CHARS = 500
 class ProviderConfig:
     """Which model answers, and how to reach it. ``api_key`` never appears in a repr."""
 
-    kind: str
     model: str
     base_url: str = ""
     api_key: str = field(default="", repr=False)
@@ -82,25 +81,10 @@ def check_base_url(url: str, secret: Any) -> None:
 _CREDENTIALS = re.compile(r"^(?:([A-Za-z][A-Za-z0-9+.-]*:)?//)?[^?#]*@")
 
 
-def native_base(url: str) -> str:
-    """The address of a server, without the ``/v1`` of its OpenAI-compatible endpoint that settings may hold (an Ollama
-    server is one server through either API). Here, not in ollama_chat.py: the settings read it in every copy."""
-    base = url.rstrip("/")
-    return base[:-3] if base.endswith("/v1") else base
-
-
 def without_credentials(url: str) -> str:
     """``url`` as shown to the user (a tooltip, a message): a ``user:password@`` typed in the address is left out."""
     return _CREDENTIALS.sub(lambda match: (match.group(1) or "") + "//" if "//" in match.group(0) else "", url,
                             count=1)
-
-
-MIN_SCRUBBED_KEY = 8  # a shorter key is no secret worth garbling a message for ("e" would eat every letter e)
-
-
-def without_key(text: str, key: str) -> str:
-    """``text`` with the API key ``key`` replaced by an ellipsis, when the key is long enough to be one."""
-    return text.replace(key, "…") if len(key) >= MIN_SCRUBBED_KEY else text
 
 
 def encode_json(body: Dict[str, Any]) -> bytes:
@@ -185,30 +169,21 @@ def _error_code(body: bytes) -> str:
     return code[:_MAX_ERROR_CHARS] if isinstance(code, str) else ""
 
 
-# What a server says of a model that is not there, and nothing else: Ollama ``model "x" not found, try pulling it
-# first``, OpenAI ``The model `x` does not exist``, a gateway ``models/x is not found``. Not an error met while loading
-# a model that is there (``unknown model architecture``, ``model: unexpected EOF``, ``invalid API key for this model``).
-_MISSING_MODEL = re.compile(r"\bmodels?\b[^.\n]{0,80}?\b(not found|does not exist|is not installed|not available)\b"
-                            r"|\bno such model\b|\bunknown model\b(?!\s+(architecture|type|format))|try pulling it",
-                            re.IGNORECASE)
+# What a service says of a model that is not there, and nothing else: ``The model `x` does not exist``, ``models/x is not
+# found``. Not another trouble with a model (``invalid API key for this model``).
+_MISSING_MODEL = re.compile(r"\bmodels?\b[^.\n]{0,80}?\b(not found|does not exist|not available)\b"
+                            r"|\bno such model\b|\bunknown model\b", re.IGNORECASE)
 _MODEL_FIELD = re.compile(r"^\s*model\s*:\s*\S", re.IGNORECASE)
 
 
-def names_missing_model(message: str, answered_404: bool = False) -> bool:
-    """Whether a message of a server says that the model asked for is not there. ``answered_404``: the server
-    answered "not found", where Anthropic names the model alone (``model: claude-x``)."""
-    message = message or ""
-    return bool(_MISSING_MODEL.search(message) or (answered_404 and _MODEL_FIELD.match(message)))
-
-
-def refuses_tool_calls(message: str) -> bool:
-    lowered = message.lower()
-    return ("tools param requires --jinja flag" in lowered
-            or bool(re.search(r"\bmodel\b[^.\n]{0,80}\bdoes not support (?:tool calls|tool calling|tools)\b", lowered)))
+def names_missing_model(message: str) -> bool:
+    """Whether the message of a "not found" says that it is the model that is not there. Anthropic names it alone
+    (``model: claude-x``)."""
+    return bool(_MISSING_MODEL.search(message) or _MODEL_FIELD.match(message))
 
 
 def error_from_response(status: int, body: bytes = b"", headers: Optional[Mapping[str, str]] = None) -> ProviderError:
-    """Classify an HTTP failure, so the panel can offer the right way out (own key, wait, settings)."""
+    """Classify an HTTP failure, so the panel can offer the right way out (the account, wait, the settings)."""
     message = _error_text(body) or f"HTTP {status}"
     lowered = message.lower()
     retry_after = None
@@ -231,8 +206,6 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     else:
         kind = ERROR_NETWORK
     reason = ""
-    if kind in (ERROR_BAD_REQUEST, ERROR_SERVER) and refuses_tool_calls(message):
-        reason = REASON_TOOL_SUPPORT
-    elif status == 404:
-        reason = REASON_MODEL if names_missing_model(message, answered_404=True) else REASON_NOT_FOUND
+    if status == 404:
+        reason = REASON_MODEL if names_missing_model(message) else REASON_NOT_FOUND
     return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason, code=_error_code(body))

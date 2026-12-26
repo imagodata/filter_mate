@@ -4,18 +4,18 @@ Same harness as check_agent_by_hand.py (a disposable --profiles-path, FM_LAYOUT_
 
 What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent, its trial a credit of units):
 
-- with no provider set up, the welcome says what the agent does, has « Try it on this project » first with « With a
-  FilterMate Cloud account. » under it, the other ways in and the setup as links, then « Without the agent » with
-  « Build a duo by hand »; the trial is not promised while the service has not said it offers one;
+- with no account set up, the welcome says what the agent does, has « Try it on this project » first with « With a
+  FilterMate Cloud account. » under it, the setup as a link, then « Without the agent » with « Build a duo by
+  hand »; the trial is not promised while the service has not said it offers one;
 - every text wraps in a dock of 300 px, nothing is cut (screenshots at 300 px and at a usual width);
 - « Try it on this project », against a FilterMate Cloud simulated on 127.0.0.1 (the benches run with --network
   none): the sign-in of the account page (the browser is a stand-in that returns at once), the session in the QGIS
   authentication database; an account without a subscription says so and leads to the plans, nothing is sent and
   where the requests go is not changed; an active one, or one with a trial, has the duos proposed once (the request is
-  recorded here, not sent to a model) and FilterMate Cloud is where the requests go from then on; the consent refused
-  in the settings (the real way of a request, up to the settings they open), the provider of before is back and the
-  welcome says why, the trial of the account beside it; once its request went, the trial is not promised again; a
-  project without a vector layer with geometries is said before anyone signs in;
+  recorded here, not sent to a model); the consent refused in the settings (the real way of a request, up to the
+  settings they open), nothing goes and the welcome says why, the trial of the account beside it; once its request
+  went, the trial is not promised again; a project without a vector layer with geometries is said before anyone signs
+  in;
 - with a model set up, the welcome keeps to its requests; no exception.
 """
 import faulthandler
@@ -218,7 +218,7 @@ def main():
     settle(600)
     chat._refresh_ready()
     settle(200)
-    require("no provider is set up", not panel._ready)
+    require("no account is set up", not panel._ready)
 
     # --- the welcome of the mockup ----------------------------------------------------------------------------------
     check("the title and the text of the mockup", panel.welcome_title.text() == tr(
@@ -231,11 +231,10 @@ def main():
           and panel.cloud_note.text() == tr("With a FilterMate Cloud account."),
           (panel.try_button.text(), panel.cloud_note.text()))
     check("no trial promised: the service has said nothing", not panel.offer_label.isVisible())
-    check("the other ways in and the setup are links under it", panel.configure_button.isVisible()
-          and panel.setup_button.isVisible() and panel.configure_button.text() == tr("Other ways to connect…")
-          and bool(panel.configure_button.toolTip()) and bool(panel.setup_button.toolTip())
-          and panel.try_button.geometry().bottom() < panel.configure_button.mapTo(
-              panel.try_button.parentWidget(), panel.configure_button.rect().topLeft()).y())
+    check("the setup is a link under it, and no other way to connect is offered", panel.setup_button.isVisible()
+          and bool(panel.setup_button.toolTip()) and not hasattr(panel, "configure_button")
+          and panel.try_button.geometry().bottom() < panel.setup_button.mapTo(
+              panel.try_button.parentWidget(), panel.setup_button.rect().topLeft()).y())
     check("« Without the agent » and the duo by hand", panel.hand_title.isVisible() and panel.hand_text.isVisible()
           and panel.hand_button.isVisible() and panel.hand_title.text() == tr("Without the agent")
           and panel.hand_text.text() == tr("Filter, explore, export and build your panels by hand: free, no account.")
@@ -254,7 +253,7 @@ def main():
         window.resizeDocks([dock], [width], Qt.Orientation.Horizontal)  # QGIS keeps the dock to its own minimum
         settle(600)
         room = scroll.viewport().width()
-        buttons = [panel.try_button, panel.configure_button, panel.setup_button, panel.hand_button]
+        buttons = [panel.try_button, panel.setup_button, panel.hand_button]
         labels = [panel.welcome_title, panel.welcome_text, panel.cloud_note, panel.hand_title, panel.hand_text]
         check(f"a dock of {dock.width()} px: nothing wider than the welcome",
               scroll.horizontalScrollBar().maximum() == 0, (room, scroll.horizontalScrollBar().maximum()))
@@ -267,12 +266,12 @@ def main():
     settle(600)
 
     # --- « Try it on this project » against a simulated FilterMate Cloud ------------------------------------------------
-    from filter_mate.adapters.agent.settings import cloud_ref, load_settings
+    from filter_mate.adapters.agent.settings import AgentSettings, cloud_ref, load_settings, save_settings
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Cloud)
     ORIGIN[0] = "http://127.0.0.1:" + str(server.server_port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     sent, opened, dialogs = [], [], []
-    chat.cloud_origin = lambda: ORIGIN[0]  # the address of the simulated service, as a Cloud of one's own would be
+    save_settings(AgentSettings(model="claude-haiku-5-5", base_url=ORIGIN[0]))  # as a Cloud of one's own would be
     real_send = chat._on_send
     record_send = lambda text, *args, **kwargs: sent.append(text) or True  # noqa: E731 - what the model would be asked
     chat._on_send = record_send
@@ -309,9 +308,8 @@ def main():
               (SERVICE["asked"], ERRORS[-1:] if ERRORS else ""))
         until(lambda: panel.plans_button.isVisible(), 10)
         values = load_settings()
-        check("nothing sent: where the requests go is not changed", (values.preset, values.model, values.base_url)
-              == (before.preset, before.model, before.base_url) and not panel._ready,
-              (values.preset, values.target, values.model))
+        check("nothing sent: the settings are not changed", (values.model, values.base_url, values.consent)
+              == (before.model, before.base_url, False) and not panel._ready, (values.target, values.model))
         check("no subscription: the words of the account page", tr(
             "Connected. Choose an offer to activate the hosted agent.") in panel.account_words.text()
             and "bench@example.test" in panel.account_words.text(), panel.account_words.text())
@@ -342,9 +340,8 @@ def main():
         values = load_settings()
         check("the consent refused: the settings were asked once, nothing sent", dialogs == [""] and sent == []
               and not chat.chat_busy(), (dialogs, sent))
-        check("and the provider of before is back", (values.preset, values.model, values.base_url)
-              == (before.preset, before.model, before.base_url) and not panel._ready,
-              (values.preset, values.target, values.model))
+        check("and the settings are as before", (values.model, values.base_url, values.consent)
+              == (before.model, before.base_url, False) and not panel._ready, (values.target, values.model))
         refused = QCoreApplication.translate(
             "AgentChat", "Agree to send your data to FilterMate Cloud to use the agent.")
         check("the welcome says why", panel.account_words.isVisible()
@@ -362,8 +359,8 @@ def main():
         check("an active account: the duos are asked once", sent == [request], sent)
         check("after reading the account once", SERVICE["asked"][asked:] == ["/v1/me"], SERVICE["asked"][asked:])
         values = load_settings()
-        check("sent: FilterMate Cloud is where the requests go", values.preset == "filtermate_cloud"
-              and values.target == ORIGIN[0] and bool(values.model), (values.preset, values.target, values.model))
+        check("sent: FilterMate Cloud is where the requests go", values.target == ORIGIN[0] and bool(values.model),
+              (values.target, values.model))
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
                               "checkout_available": True, "trial_units": 25}
@@ -380,7 +377,7 @@ def main():
     settle(200)
     check("with a model the welcome keeps to its requests", not panel.try_button.isVisible()
           and not panel.cloud_note.isVisible() and not panel.offer_label.isVisible()
-          and not panel.configure_button.isVisible() and not panel.hand_button.isVisible()
+          and not panel.setup_button.isVisible() and not panel.hand_button.isVisible()
           and panel.welcome_title.text() == tr("What should the agent do?"))
     shot("06_welcome_with_a_model.png")
     panel.set_ready(False)

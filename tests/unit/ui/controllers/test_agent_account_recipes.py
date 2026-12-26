@@ -43,7 +43,7 @@ def _said(controller):  # noqa: F811
 def test_a_recipe_waits_for_an_account(controller, account, recipe):  # noqa: F811
     assert controller.run_recipe("r1") is False
     assert recipe == [] and len(_said(controller)) == 1
-    assert _said(controller)[0][1:] == (True, True)  # an error, with the button that opens the settings
+    assert _said(controller)[0][1:] == (True, "cloud")  # an error, with the button that opens the account
     controller.panel.add_user.assert_not_called()  # nothing is written in the conversation
     account.signed_in = True
     assert controller.run_recipe("r1") is True and recipe == [1]
