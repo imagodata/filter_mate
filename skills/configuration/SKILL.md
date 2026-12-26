@@ -3,7 +3,7 @@ name: configuration
 title: Configure FilterMate
 description: Settings, profiles, slow filters
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.0
   tools: describe_settings, get_setting, change_settings, list_layers, map_context, diagnose_performance, show_settings_link, export_settings_profile, apply_settings_profile, ask_user, agent_options, turn_off_agent_options, turn_on_agent_options
   trust: builtin
