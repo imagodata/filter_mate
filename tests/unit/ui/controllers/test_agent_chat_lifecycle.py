@@ -528,6 +528,18 @@ def test_a_message_sent_while_the_passes_of_a_turn_end_goes_next(ctrl_module, co
     assert len(transport.starts) == 1 and controller._last_request == "original request"
 
 
+def test_the_status_says_that_the_panels_filter_while_the_passes_of_a_turn_run(ctrl_module, controller):
+    """It said « Thinking… » under an answer already read (review of #188)."""
+    controller.panel.set_status.reset_mock()
+    controller.on_settling()
+    said, = controller.panel.set_status.call_args.args
+    assert "Filter directly" in said and "Thinking" not in said
+    controller.panel.set_status.reset_mock()
+    controller._abandoned = True  # another conversation is open
+    controller.on_settling()
+    controller.panel.set_status.assert_not_called()
+
+
 def test_a_mode_picked_while_the_passes_of_a_turn_end_is_for_the_next_request(ctrl_module, controller):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""

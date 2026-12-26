@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT with « Filter directly »: going back to before one step of a request no longer gives a layer the filter of a
+  widget an earlier step had removed, with no panel left to take it away. Each filter the panels applied goes with the
+  step that asked it. The history panel goes back, and compares, the same way.
+- AGENT says « Filter directly… » while the panels filter after its answer, instead of « Thinking… ».
 - A project saved under another name before FilterMate is opened in the session keeps the lines of EXPORTING, the
   settings of its layers, its favorites and its history, as when FilterMate is open. The copy started with none of them.
 - A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a

@@ -328,10 +328,14 @@ def _done_since(item: TimelineItem, target: TimelineItem) -> Optional[Tuple[Tupl
     another history done meanwhile (a raster filtered through the API by the turn, a filter of the dock) finds it under
     way. Of a turn under way when ``target`` began, only the steps begun after that count, when the turn says when
     each began; when it does not (a turn of one step, a record of an earlier version), nothing of it counts: what it
-    did before ``target`` was on the map then, and what it did after cannot be told apart.
+    did before ``target`` was on the map then, and what it did after cannot be told apart. The passes a turn waited for
+    ran at its end, whichever step asked them: they add nothing to its steps, which hold them.
     """
     if not item.applied or item.kind == KIND_STEP or item is target or _same_operation(item, target):
         return None
+    if target.kind == KIND_STEP and item.key.startswith(PANEL_KEY_PREFIX) \
+            and _seconds(getattr(target.ref, "started", 0)) <= item.time <= target.time:
+        return None  # a pass of its turn: its steps hold it, at the one that asked it (adapters/agent/turn_passes.py)
     if item.kind == KIND_AGENT and not (target.kind in (KIND_AGENT, KIND_STEP) and item.key == target.key):
         since = target.begun
         if item.time < since:

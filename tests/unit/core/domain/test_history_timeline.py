@@ -455,6 +455,30 @@ def test_a_turn_under_way_whose_steps_began_before_counts_for_nothing():
     assert {state.layer_id for state in map_before(listed, next(i for i in listed if i.label == "Clip R")).states} == {"R"}
 
 
+@pytest.mark.parametrize("times", [(100, 140), ()])
+@pytest.mark.parametrize("when, held", [(195, {}), (205, {"V": "old"}), (99, {})])
+def test_the_passes_a_turn_waited_for_add_nothing_to_its_steps(times, when, held):
+    """The pass S1 asked runs at the end of the turn, in the history of its panel too: going back to before S2, or
+    Compare there, gave the layer the filter of the widget S1 had removed (second review of the follow-ups of #188). A
+    pass over after the turn (stopped meanwhile) still counts."""
+    turn = operation(200, [(snap("V", "old"), snap("V", ""))], "Turn",
+                     steps=[("S1", (snap("V", "old"),)), ("S2", ())])
+    turn.started, turn.step_times = 100, times
+    listed = timeline(cross_items("filtermate_module:m1", [operation(when, [(snap("V", "old"), snap("V", ""))], "Zones")],
+                                  [], name_of), cross_items("agent", [turn], [], name_of, agent=True))
+    by_label = {item.label: item for item in listed}
+    assert {state.layer_id: state.subset for state in states_before(listed, by_label["S2"])} == held
+    assert {state.layer_id: state.subset for state in states_before(listed, by_label["S1"])} == {"V": "old"}
+    assert {state.layer_id: state.subset for state in states_before(listed, by_label["Turn"])} == {"V": "old"}
+
+
+def test_two_steps_of_a_panel_in_the_same_second_keep_their_order():
+    steps = [operation(150, [(snap(layer, "old"), snap(layer, "new"))], layer) for layer in "VW"]
+    listed = timeline(cross_items("filtermate_module:m1", steps, [], name_of))
+    first = next(item for item in listed if item.position == 0)
+    assert {state.layer_id for state in states_before(listed, first)} == {"V", "W"}
+
+
 def test_a_turn_begun_after_the_operation_counts_whole():
     listed = _turn_under_way(started=150)
     clip = next(item for item in listed if item.label == "Clip R")

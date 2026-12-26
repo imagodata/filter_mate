@@ -1482,6 +1482,23 @@ def test_a_turn_is_recorded_once_what_it_owes_is_over(settling):
     assert checkpoint.commits == 1 and len(listener.outcomes) == 1
 
 
+def test_the_listener_that_can_say_it_is_told_the_wait_for_what_a_turn_owes(settling):
+    engine, transport, listener, checkpoint = settling
+    told = []
+
+    class Telling(Listener):
+        def on_settling(self):
+            told.append(engine.settling)
+    engine._listener = Telling()
+    _answered(engine, transport)
+    assert told == [True]
+    checkpoint.settled[0]()
+    checkpoint.settle = lambda done: done()  # nothing owed: over at once, no wait to say
+    engine.send("again")
+    transport.emit(turn(STOP_END, TextPart("done")))
+    assert told == [True] and not engine.busy
+
+
 def test_stop_while_a_turn_settles_records_it_at_once(settling):
     engine, transport, listener, checkpoint = settling
     _answered(engine, transport)
