@@ -92,12 +92,14 @@ def test_the_skill_asks_for_nothing_the_other_skills_or_the_panels_gainsay():
     panel filters (row_look.STEPS_MOVED): « nothing else of it changes » was false."""
     body = SKILLS["panel-review"].body
     for words in ("Not findings: the order of the widgets", "a count that is\n  missing",
-                  "the same choice at the top of two panels", "A widget to move, when the user asks",
+                  "a card of several widgets is one", "A widget to move, when the user asks",
                   "moving one changes what the panel filters next: say it before moving one",
                   "a value clicked there and not filtered yet is dropped"):
         assert words in body, words
+    # ... and skills/panel-design keeps one widget for a field across the panels: the review says nothing of it;
+    # a widget takes a title of 60 characters, a panel of 24
     for words in ("nothing else of it changes", "what chooses first, then the figures", "Two filters of one field",
-                  "Nothing says how many features"):
+                  "Nothing says how many features", "the same choice at the top of two panels", "24\n  characters"):
         assert words not in body, words
 
 
@@ -125,7 +127,7 @@ def test_the_skill_asks_for_nothing_the_other_skills_or_the_panels_gainsay():
     # Review of 26/12/2026: the name of the panel before the noun, « custom », the polite plural, all of them
     "Review my custom panel Sites", "Review a custom panel", "What's wrong with my custom panel?",
     "review my Sites panel", "What's wrong with my Sites panel?", "What do you think of my Sites dashboard?",
-    "review the Sites dashboard", "review all my panels", "Relisez mon panneau Sites", "Relis-moi le panneau Sites",
+    "review all my panels", "review my Sites dashboard", "Relisez mon panneau Sites", "Relis-moi le panneau Sites",
     "Que pensez-vous de mon panneau Sites ?", "Votre avis sur mon panneau Sites", "Relis tous mes panneaux",
     "Qu'est-ce qui cloche dans mon panneau ?",
     "Panel “Sites” (m1): review", "Panneau « Sites » (m1) : critique", "Panel “Sites” (m1): any feedback?",
@@ -144,10 +146,31 @@ def test_a_request_that_judges_a_panel_there_is_reads_it_with_the_skill(text):
     # Review of 26/12/2026: the French questions were offered create_widget and remove_widget
     "Qu'est-ce qui cloche dans mon panneau ?", "Que penses-tu de ce panneau ?",
     "Qu’est-ce qui ne va pas dans mon tableau de bord ?", "Que pensez-vous de mon tableau de bord ?",
+    "Que changerais-tu dans mon panneau Sites ?", "Qu'améliorerais-tu dans mon panneau Sites ?",
+    "Ton avis sur mon panneau Sites ?",
 ])
 def test_a_question_reads_and_is_offered_nothing_that_changes(text):
     found = offer(text)
     assert DESCRIBE_MODULE in found.tools and not CHANGES & set(found.tools), found
+
+
+@pytest.mark.parametrize("text, tool", [
+    ("Qu'est-ce qui est à moins de 500 m des écoles ? Sélectionne-les", "select_features"),
+    ("Qu'est-ce qui est à moins de 500 m des écoles ? Mets-les en rouge", "set_layer_style"),
+    ("Qu'est-ce qui cloche dans mon panneau ? Ajoute une liste des communes", "create_widget"),
+])
+def test_a_question_followed_by_an_order_keeps_the_tool_that_changes(text, tool):
+    """Review of the correction (26/12/2026): the starts added to the questions were read of any request. They count
+    only where the review of a panel speaks, and when the question is the whole request."""
+    assert tool in offer(text).tools, offer(text)
+
+
+def test_the_questions_of_the_other_requests_are_read_as_before():
+    from core.agent import preoffer
+    asked = "Qu'est-ce que je peux envoyer au client ? Filtre les communes de l'Ariège et exporte un zip"
+    assert preoffer.wants_filtered_zip(asked)
+    for text in ("Qu'est-ce que tu peux faire ?", "Que penses-tu d'ajouter les bâtiments OSM de Toulouse ? Vas-y"):
+        assert preoffer._QUESTION.search(preoffer.plain(text)) is None
 
 
 def test_in_the_mode_that_only_answers_it_reads_without_the_skill():
@@ -206,10 +229,27 @@ def test_what_is_wrong_with_something_else_is_not_said_of_the_panel():
     "Inspect and assess panels along the road", "Sélectionne les routes avec un état critique panneau par panneau",
     "Évalue la surface des panneaux", "Review the attribute table and the panel",
     "Widget “X” (m1.w3): what's wrong with this layer?",
+    # Review of the correction: a word before « panel » is the name of a custom panel only after a possessive
+    "Evaluate the photovoltaic panels of the commune", "Assess the wind farm panels", "Review the exploring panel",
+    "Review the FILTERING panel", "What do you think of the agent panel?", "Review the attribute form panel",
+    "Review the solar farm panels", "Assess the electrical panels of each building",
+    "Review these traffic panels and count them", "Evaluate the average panel area",
 ])
 def test_what_only_looks_like_a_review_of_a_panel_reads_none(text):
     found = offer(text)
     assert DESCRIBE_MODULE not in found.tools and "panel-review" not in found.skills, found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Evaluate the photovoltaic panels of the commune", "renewable-energy"), ("Review the exploring panel", "panels"),
+    ("Review the attribute form panel", "forms"),
+])
+def test_a_panel_that_is_none_of_the_user_keeps_the_skill_it_had(text, skill):
+    assert offer(text).skills == (skill,), offer(text)
+
+
+def test_an_article_alone_is_enough_before_the_panel():
+    assert offer("Review the panels").skills == ("panel-review",)
 
 
 # --- on the bench of the eval cases: the real models of the panels, no Qt ------------------------------------------

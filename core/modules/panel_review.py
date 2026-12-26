@@ -4,8 +4,8 @@
 With each request the agent is sent the custom tabs by their ids, kinds and titles (core/agent/request_context.py).
 To say what would make a panel better it needs more: the field of each widget, its settings, and what can be counted
 of the panel. This module counts it. Facts only, each true of any panel it is said of: a layer gone or that does not
-answer, a spatial filter whose layers to filter are gone, a filter turned off, a name shown twice, more widgets open
-than a dock shows, a widget named by its field.
+answer, a spatial filter whose layers to filter are gone or do not answer, a filter turned off, a name shown twice,
+more widgets or cards open than a dock shows, a widget named by its field.
 
 What it does not say (review of 26/12/2026: each was said of panels FilterMate makes itself, or was false):
 - the order of the widgets: skills/modules puts the count first, skills/panel-design what chooses; neither is a fact;
@@ -36,9 +36,10 @@ UNREAD = ("{ids}: a layer of the project bears its id or its name and cannot be 
           "several layers of that name), nothing shows.")
 TARGETS_GONE = "{id}: none of its {count} layers to filter is in the project any more, it filters nothing."
 TARGETS_LESS = "{id}: {lost} of its {count} layers to filter are no longer in the project."
+TARGETS_UNREAD = "{id}: {lost} of its {count} layers to filter are in the project and cannot be read."
 OFF = "{ids}: turned off, filters nothing until the user turns it on."
 SAME_NAME = "{ids}: the same name shown ({name})."
-LONG = "{count} widgets open: a dock shows about {most} without scrolling."
+LONG = "{count} widgets or cards open: a dock shows about {most} without scrolling."
 LONG_SPLIT = " FilterMate has a split to propose for it."
 NO_TITLE = "{ids}: no title, named by the field ({fields})."
 MORE = "{count} more remarks were left out."
@@ -84,8 +85,16 @@ def _untitled(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> str:
 
 
 def _open(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> int:
-    """The widgets of ``rows`` that stand open: one folded where it folds takes a line (``row_look.folds``)."""
-    return sum(1 for row in rows if not (row.get("collapsed") is True and row_look.folds(tab, row)))
+    """The blocks of ``rows`` that stand open. A card of several widgets is one block: its figures stand side by
+    side, and it folds with its first widget (``row_look.folds``). One folded where it folds takes a line.
+
+    Review of the correction (26/12/2026): counted one by one, the four figures of a card folded were four widgets
+    open, and the single panel FilterMate makes of a family of three levels (three choices in one card, two figures
+    in another, a chart, a list) was said too long."""
+    by_id = {row.get("id"): row for row in rows}
+    heads = dict.fromkeys((row_look.card_of(tab, row.get("id")) or (row.get("id"),))[0] for row in rows)
+    return sum(1 for head in heads
+               if not (by_id.get(head, {}).get("collapsed") is True and row_look.folds(tab, by_id.get(head, {}))))
 
 
 def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[str, Any]:
@@ -97,7 +106,8 @@ def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[
 
 
 def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), gone: Collection[str] = (),
-            unread: Collection[str] = (), targets_gone: Optional[Mapping[str, int]] = None) -> List[str]:
+            unread: Collection[str] = (), targets_gone: Optional[Mapping[str, int]] = None,
+            targets_unread: Optional[Mapping[str, int]] = None) -> List[str]:
     """What FilterMate remarks of ``tab``, its widgets in the order they are shown; [] for a panel it finds nothing to
     say of. What shows or filters nothing first, then what reads badly.
 
@@ -106,6 +116,7 @@ def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), g
         gone: The ids of the widgets whose layer is no longer in the project.
         unread: The ids of those whose layer is in the project and cannot be read.
         targets_gone: For a spatial filter, how many of its layers to filter are no longer in the project.
+        targets_unread: ... and how many are there and cannot be read.
     """
     rows = model.widget_rows(tab.get("rows", ()))
     if not rows:
@@ -119,6 +130,9 @@ def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), g
         lost, count = (targets_gone or {}).get(row.get("id"), 0), len(row.get("targets") or ())
         if lost and count:
             out.append((TARGETS_GONE if lost >= count else TARGETS_LESS).format(id=row.get("id"), lost=lost, count=count))
+        unseen = (targets_unread or {}).get(row.get("id"), 0)
+        if unseen and count:
+            out.append(TARGETS_UNREAD.format(id=row.get("id"), lost=unseen, count=count))
     off = [row for row in rows if kinds.switched(row.get("kind")) and row.get("on", True) is False]
     if off:
         out.append(OFF.format(ids=_ids(off)))

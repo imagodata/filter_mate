@@ -740,21 +740,23 @@ class ModuleTools:
         tab = next(tab for tab in read if tab["id"] == module_id)
         mate = next((other for other in read if other["id"] == told[module_id].get("duo")), None)
         states = {store.GONE: set(), store.UNREAD: set()}
-        targets_gone = {}
+        targets = {store.GONE: {}, store.UNREAD: {}}
         for row in model.widget_rows(tab["rows"]):
             try:
                 state = store.layer_state(row)
                 if state:
                     states[state].add(row["id"])
-                lost = sum(1 for target in row.get("targets") or () if store.layer_state(target) == store.GONE)
-                if lost:
-                    targets_gone[row["id"]] = lost
+                for target in row.get("targets") or ():
+                    state = store.layer_state(target)
+                    if state:
+                        targets[state][row["id"]] = targets[state].get(row["id"], 0) + 1
             except Exception:  # noqa: BLE001 - a layer that cannot be asked for is not said gone
                 logger.debug("describe_module: the layer of %s was not read", row.get("id"), exc_info=True)
         answer = {"module": panel_review.with_fields(told[module_id], tab)}
         if mate is not None:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
-        answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD], targets_gone)
+        answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD],
+                                                 targets[store.GONE], targets[store.UNREAD])
         return answer
 
     def run(self, name, arguments, share_values=True):

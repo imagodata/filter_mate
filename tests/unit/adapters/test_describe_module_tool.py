@@ -100,6 +100,10 @@ def test_the_layers_to_filter_of_a_spatial_filter_that_are_gone_are_counted(proj
     assert describe(project)["remarks"] == [review.TARGETS_LESS.format(id="m1.w1", lost=1, count=2)]
     gone.add("roads")
     assert describe(project)["remarks"] == [review.TARGETS_GONE.format(id="m1.w1", count=2)]
+    # Review of the correction: a PostGIS that is down, both layers to filter there and not read, was no remark
+    monkeypatch.setattr(store, "layer_state",
+                        lambda row, project=None: store.UNREAD if row.get("layer_id") in gone else "")
+    assert describe(project)["remarks"] == [review.TARGETS_UNREAD.format(id="m1.w1", lost=2, count=2)]
 
 
 class _Project:

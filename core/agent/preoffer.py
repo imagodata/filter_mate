@@ -145,11 +145,14 @@ _TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS +
 # « relis mon panneau », « what's wrong with my dashboard ». A verb that reads or judges with the panel for its object,
 # not one of design (« revois », « améliore » stay with panel-studio) nor a word that only looks like one (« les sites
 # critiques dans le panneau », « un état critique panneau par panneau », « évalue la surface des panneaux »): the
-# panel follows the verb with its article, which English may part from it by the name of the panel (« my Sites
-# panel », « a custom panel »).
+# panel follows the verb with its article.
 _DET_FR = r"(?:(?:tous |toutes )?(?:le|la|les|mon|ma|mes|ce|cet|cette|ces|notre|nos|votre|vos|un|une)\s+|l')"
-_DET_EN = (r"(?:(?:all (?:of )?)?(?:the|my|our|your|this|that|these|a|an)\s+|all\s+)"
-           r"(?:(?!(?:and|or|then|of|in|on|for|to|with|from|at|by|is|are)\b)[\w-]+\s+){0,2}")
+# Review of the correction (26/12/2026): any word before « panel » made a review of « the exploring panel », « the
+# photovoltaic panels », « the wind farm panels », and took their skill. The name of the panel stands there only after
+# a possessive (« my Sites panel »); after any article, « custom » alone.
+_DET_EN = (r"(?:(?:all (?:of )?)?(?:my|our)\s+(?:(?!(?:and|or|then|of|in|on|for|to|with|from|at|by|is|are|solar|"
+           r"photovoltaic|pv|wind|farm|electrical|traffic|road|sign|roof)\b)[\w-]+\s+){0,2}"
+           r"|(?:(?:all (?:of )?)?(?:the|your|this|that|these|a|an)\s+|all\s+)(?:custom\s+)?)")
 _JUDGE_VERB = (r"(?:reli(?:s|t|sez)|relire|critique[rz]?|audite[rz]?|evalue[rz]?|evaluate|passe[rz]? en revue|review|"
                r"assess)(?:-(?:moi|nous))?")
 # The same asked with a word that already holds the « of »: the article may be in it (« que penses-tu du panneau »)
@@ -224,10 +227,13 @@ _COVERAGE_CHANGED = _WIDGET_REMADE + r"|^(?![\s\S]*" + _WIDGET_MADE + r")[\s\S]*
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
-# 26/12/2026: « Qu'est-ce qui cloche dans mon panneau ? », « Que penses-tu de ce panneau ? » read too
-_QUESTION = re.compile(r"^\W*(?:quel(?:le)?s?|combien(?! d'habitants)|pourquoi|comment|est-ce|qu'est-ce (?:qui|que)|"
-                       r"qu'en pense[sz]|que pense[sz]|what|which|how many(?! (?:people|inhabitants))|how much|why|"
-                       r"is there|are there)\b")
+_QUESTION = re.compile(r"^\W*(?:quel(?:le)?s?|combien(?! d'habitants)|pourquoi|comment|est-ce|what|which|how many(?! (?:people|inhabitants))|how much|why|is there|are there)\b")
+# 26/12/2026: the review of a panel asked as a question reads, and is offered nothing that changes (« Qu'est-ce qui
+# cloche dans mon panneau ? », « Que penses-tu de ce panneau ? »). Only where the review speaks and the question is
+# the whole request: « Qu'est-ce qui est à moins de 500 m des écoles ? Sélectionne-les » is an order, and these
+# starts are not those of ``_QUESTION``, which wants_filtered_zip reads too.
+_REVIEW_QUESTION = re.compile(r"^\W*(?:qu'est-ce qu[ie']|qu'en pense[sz]|que pense[sz]|que changer(?:ais|iez)|"
+                              r"qu'ameliorer(?:ais|iez)|(?:ton|votre) avis)")
 _ASKING = (r"\?\s*$|"
            r"\b(?:ne (?:change|modifie|touche|fais|fait|lance|charge|cree|remplace|supprime|calcule)\w* (?:rien|pas)|sans (?:rien )?(?:modifier|changer|"
            r"toucher|creer|charger|ajouter|telecharger|calculer|executer|lancer)|n'(?:ajoute|active|installe|execute|applique)\w* (?:rien|aucune?|pas)|"
@@ -886,6 +892,9 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
             position = _review_place(clean, position, bool(named))
         if position >= 0:
             spoken.append((position, rule))
+    if (not reading and any(rule.key == "panel_review" for _place, rule in spoken)
+            and _REVIEW_QUESTION.search(clean) is not None and "?" not in clean.rstrip(" \t\n?!.…")):
+        reading = True  # a review asked as a question, and nothing after it
     elsewhere = not spoken  # said in neither French nor English: German, Spanish, Italian, Portuguese
     if elsewhere:
         spoken = _elsewhere(clean)

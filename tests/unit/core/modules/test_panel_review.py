@@ -11,8 +11,10 @@ import pytest
 from core.modules import model, panel_review as review, profile, ready_duos
 from core.modules.map_choice import MAP_CHOICE
 
+from core.modules.facets import Link
+
 from test_profile import fibre
-from test_ready_duos import EVERY, KEYS, LINKS, PLACES, STOPS, TREES
+from test_ready_duos import DISTRICTS, EVERY, KEYS, LINKS, PLACES, STOPS, TREES, VISITS, F, L, few
 
 pytestmark = pytest.mark.unit
 
@@ -72,32 +74,44 @@ def test_the_same_choice_at_the_top_of_two_panels_is_no_remark():
 
 
 def _rows(widgets, module):
-    """The widgets of a ready duo as rows of a panel (their layers under the ids of the profile)."""
+    """The widgets of a ready duo as rows of a panel, with the card they share (their layers under the ids of the
+    profile)."""
     return [dict(id=f"{module}.w{rank}", kind=widget["kind"], field=widget.get("field", ""), on=True,
                  title=ready_duos.said(widget["title"]) if isinstance(widget.get("title"), tuple) else widget.get("title", ""),
-                 layer_id=widget.get("layer", ""), layer_name=widget.get("layer", ""))
+                 layer_id=widget.get("layer", ""), layer_name=widget.get("layer", ""),
+                 **({"card": widget["card"]} if widget.get("card") else {}))
             for rank, widget in enumerate(widgets, 1)]
+
+
+REGIONS = L("r", "Régions", profile.POLYGON, 3, (0, 0, 1, 1), key="id", fields=(
+    F("id", profile.INTEGER, technical=True, **few(1, 2, 3)), F("nom", profile.TEXT, **few("Nord", "Centre", "Sud"))))
+DISTRICTS_OF = L("q", "Quartiers", profile.POLYGON, 8, (0, 0, 1, 1), key="id", fields=DISTRICTS.fields + (
+    F("region_id", profile.INTEGER, minimum=1, maximum=3, **few(1, 2, 3)),))
+THREE_LEVELS = profile.ProjectProfile((REGIONS, DISTRICTS_OF, PLACES, VISITS))
+THREE_LINKS = [Link("r", "id", "q", "region_id"), *LINKS]
 
 
 def test_the_panels_filtermate_proposes_get_no_remark():
     """« A panel that reads well is left as it is »: true first of those FilterMate makes (profile.propose, the duos
-    of « + » and of the card of the agent, in their three forms)."""
+    of « + » and of the card of the agent, in their three forms). Review of the correction: a family of three levels
+    makes a single panel of seven widgets (three choices in one card, two figures in another), which was said too
+    long: a card is one block."""
     modules = []
     for proposal in profile.propose(fibre(), limit=8).proposals:
         modules.append(profile.to_module(proposal, modules))
     assert len(modules) == 3
     assert [review.remarks(tab, modules) for tab in modules] == [[], [], []]
-    seen = 0
+    seen, most = 0, 0
     for project, links in ((EVERY, LINKS), (profile.ProjectProfile((TREES,)), ()),
-                           (profile.ProjectProfile((STOPS, PLACES)), ())):
-        for offer in ready_duos.offers(project, links, keys=KEYS, limit=8):
+                           (profile.ProjectProfile((STOPS, PLACES)), ()), (THREE_LEVELS, THREE_LINKS)):
+        for offer in ready_duos.offers(project, links, keys=dict(KEYS, r="id"), limit=8):
             for duo in offer.duos:
                 above, below = panel(*_rows(duo.above, "m1")), panel(*_rows(duo.below, "m2"), module="m2")
                 single = panel(*_rows(tuple(duo.above) + tuple(duo.below), "m3"), module="m3")
                 for tab in (above, below, single):
                     assert review.remarks(tab, [above, below]) == [], (duo.named(), tab["id"])
-                seen += 1
-    assert seen >= 8
+                seen, most = seen + 1, max(most, len(single["rows"]))
+    assert seen >= 8 and most >= 7, (seen, most)  # the single panel of the family of three levels: seven widgets
 
 
 # --- what is remarked
@@ -116,6 +130,9 @@ def test_a_spatial_filter_whose_layers_to_filter_are_gone_is_said_with_their_num
                 row(3, "spatial", title="Bon", targets=targets))
     assert review.remarks(tab, [tab], targets_gone={"m1.w1": 3, "m1.w2": 1}) == [
         review.TARGETS_GONE.format(id="m1.w1", count=3), review.TARGETS_LESS.format(id="m1.w2", lost=1, count=2)]
+    # ... and those of a source that does not answer are said, not left as if the panel read well
+    assert review.remarks(tab, [tab], targets_unread={"m1.w3": 2}) == [
+        review.TARGETS_UNREAD.format(id="m1.w3", lost=2, count=3)]
 
 
 def test_a_spatial_filter_turned_off_is_said():
@@ -155,9 +172,25 @@ def test_more_widgets_open_than_a_dock_shows_are_counted_and_the_folded_ones_are
     assert review.remarks(six, [six]) == []
     eight = [row(n, "stat", title=f"T{n}") for n in range(1, 9)]
     found, = review.remarks(panel(*eight), [])
-    assert found.startswith("8 widgets open: a dock shows about 6 without scrolling.")
+    assert found.startswith("8 widgets or cards open: a dock shows about 6 without scrolling.")
     folded = panel(*(dict(item, collapsed=True) if rank < 2 else item for rank, item in enumerate(eight)))
     assert review.remarks(folded, []) == []
+
+
+def test_a_card_of_several_widgets_is_one_block_and_folds_with_its_first_one():
+    """Review of the correction (26/12/2026): the four figures of a card folded were counted four widgets open; the
+    agent folded the card as the skill says, read again, and was told the same."""
+    figures = [row(n, "stat", title=f"T{n}", card="In figures") for n in range(1, 5)]
+    lists = [row(n, "values", f"f{n}", f"U{n}") for n in range(5, 12)]
+    assert review.remarks(panel(*figures, *lists[:5]), []) == []  # a card and five lists: six blocks
+    found, = review.remarks(panel(*figures, *lists[:6]), [])
+    assert found.startswith("7 widgets or cards open")
+    folded = [dict(figures[0], collapsed=True), *figures[1:]]
+    assert review.remarks(panel(*folded, *lists[:6]), []) == []  # the card folded takes a line
+    second = [figures[0], dict(figures[1], collapsed=True), *figures[2:]]
+    assert review.remarks(panel(*second, *lists[:6]), [])  # a card folds with its first widget only
+    lines = panel(*folded, *lists[:6], layout="rows")  # in rows no card is formed: each widget stands apart
+    assert review.remarks(lines, [])[0].startswith("9 widgets or cards open")
 
 
 def test_a_split_is_promised_only_where_split_module_makes_one():
@@ -188,7 +221,7 @@ def test_a_reading_keeps_to_a_few_remarks_and_counts_the_rest():
     found = review.remarks(nine, [])
     # off, seven names twice, too long: nine, one more than a reading says. It is said itself, not « 1 more »
     assert len(found) == review.MOST_REMARKS + 1 and "more remarks" not in found[-1]
-    assert found[0] == review.OFF.format(ids="m1.w15") and found[-1].startswith("15 widgets open")
+    assert found[0] == review.OFF.format(ids="m1.w15") and found[-1].startswith("15 widgets or cards open")
     ten = panel(*pairs(8), row(17, "spatial", title="Zone", on=False), layout="rows")
     found = review.remarks(ten, [])
     assert len(found) == review.MOST_REMARKS + 1 and found[-1] == review.MORE.format(count=2)
@@ -206,7 +239,7 @@ def test_a_remark_says_a_fact_and_leaves_what_to_do_to_the_skill():
     """The published plugin holds these words; what to do of a remark is said by skills/panel-review, which
     FilterMate Cloud holds (core/agent/notes.py, 26/12/2026)."""
     for text in (review.LONG, review.LONG_SPLIT, review.SAME_NAME, review.NO_TITLE, review.GONE, review.UNREAD,
-                 review.TARGETS_GONE, review.TARGETS_LESS, review.OFF, review.MORE):
+                 review.TARGETS_GONE, review.TARGETS_LESS, review.TARGETS_UNREAD, review.OFF, review.MORE):
         assert not [word for word in ("split_module", "set_widget", "set_module", "should", "must", "propose a", "fix")
                     if word in text], text
     for gone in ("ORDER", "NO_COUNT", "SAME_FIELD", "SAME_FIELD_ELSEWHERE"):

@@ -32,14 +32,15 @@ EXPLORING, FILTERING or EXPORTING (see panels).
 Answer in the words of the user. Name a widget by its title, its id after it; never by its id alone.
 - One sentence first: what the panel is for, as read.
 - Then three findings at most, the gravest first: what shows or filters nothing (a layer gone or that does not
-  answer, a spatial filter whose layers to filter are gone, a filter turned off), then what reads badly (a name
-  shown twice, more widgets open than a dock shows, a widget named by a field nobody reads as a word).
+  answer, a spatial filter whose layers to filter are gone or do not answer, a filter turned off), then what reads
+  badly (a name shown twice, more widgets or cards open than a dock shows, a widget named by a field nobody reads
+  as a word).
 - A remark is a fact: say it as the user sees it, with what it costs them. Add a finding of your own only when
   what you read supports it: a list of forty values, a chart of a field of one value, a figure nobody can relate
   to a choice.
 - Not findings: the order of the widgets (the count first or the choices first, both read well), a count that is
-  missing (the band of the panel says how many features are kept), the same choice at the top of two panels (two
-  duos may start alike), colours, icons and the words the user chose.
+  missing (once something is chosen, the band of the panel says how many features are kept), colours, icons and
+  the words the user chose.
 - No remark and nothing you would change: say the panel reads well in one line. Propose nothing.
 
 ## 3. One change at a time
@@ -48,15 +49,16 @@ Propose the first change with ask_user: what changes, in one line, with the choi
 to stop there. Make only what was accepted, in its place, then go to the next finding. Never several changes in
 one turn the user did not see one by one. When ask_user is not there, ask in words and wait for the answer.
 
-- More widgets open than a dock shows (about six): fold what is read less often (set_widget, options.folded
-  true; the note of the answer says when a fold does not show), or split the panel when remarks says FilterMate
-  has a split to propose: split_module without parts makes it, with parts when the user says what goes where. A
-  spatial list stays with the filters of its layers.
-- A name shown twice, or a widget named by its field: set_widget with title alone, in the words of the user, 24
-  characters at most. Propose the title, never impose it; a field the user reads as a word ("population") needs
-  none.
-- A layer gone or that does not answer, a spatial filter whose layers are gone, a filter turned off: say it. The
-  user puts the layer back, ticks other layers or turns the filter on; change nothing.
+- More widgets or cards open than a dock shows (about six; a card of several widgets is one): fold what is read
+  less often (set_widget, options.folded true; a card folds with its first widget, and the note of the answer
+  says when a fold does not show), or split the panel when remarks says FilterMate has a split to propose:
+  split_module without parts makes it, with parts when the user says what goes where. A spatial list stays with
+  the filters of its layers.
+- A name shown twice, or a widget named by its field: set_widget with title alone, short, in the words of the
+  user. Propose the title, never impose it; a field the user reads as a word ("population") needs none.
+- A layer gone or that does not answer, a spatial filter whose layers to filter are gone or do not answer, a
+  filter turned off: say it. The user puts the layer back, ticks other layers or turns the filter on; change
+  nothing.
 - A widget to move, when the user asks: set_widget with options.position alone (0 is the top). The widget is
   drawn again: a value clicked there and not filtered yet is dropped. Spatial filters apply in the order shown,
   so moving one changes what the panel filters next: say it before moving one.
