@@ -54,11 +54,12 @@ import math
 import os
 import re
 import sqlite3
+import stat
 import threading
 import time
 from collections import OrderedDict
-from contextlib import closing
-from typing import Any, Dict, Optional, Tuple
+from contextlib import closing, contextmanager
+from typing import Any, Dict, Iterator, Optional, Tuple
 from urllib.request import pathname2url
 
 try:
@@ -479,6 +480,19 @@ def file_state(layer: Any) -> Optional[tuple]:
     return _cache_key(*table) if table is not None else None
 
 
+def shown_state(layer: Any) -> Optional[tuple]:
+    """The file a GeoPackage layer is counted in as it is now, filtered (``file_state``) or a whole table of
+    ``APPROX_FROM`` rows or more (``_whole_table``): a number kept for another state of it may be wrong. None for any
+    other layer, and for a file that is not there."""
+    try:
+        if (layer.subsetString() or '').strip():
+            return file_state(layer)
+        table = table_of(layer) if (_known(layer.featureCount()) or 0) >= APPROX_FROM else None
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile
+        return None
+    return None if table is None else _cache_key(*table, '')
+
+
 def was_read(layer: Any, budget: float) -> bool:
     """Whether a filtered GeoPackage layer was read for its file as it is now, within ``budget`` seconds or more,
     whatever that gave: a number (``counted_before``), or none in that time. Its edits do not matter, the file does not
@@ -739,7 +753,7 @@ def source_parts(source: str) -> Tuple[Optional[str], str, int]:
             virtual = gdal.VSIStatL(parts[0]) is not None
         except ImportError:
             virtual = False
-    if options.get('geometrytype') or not (virtual or os.path.isfile(parts[0])):
+    if options.get('geometrytype') or not (virtual or _file_times(parts[0]) is not None):
         return None, '', 0
     return parts[0], options.get('layername', ''), index
 
@@ -762,12 +776,50 @@ def _cache_key(path: str, table: str, index: int, subset: str) -> Optional[tuple
     says nothing: reading a file left in that mode makes one, and what was just counted was lost."""
     if path.startswith('/vsimem/'):
         return None  # the virtual filesystem supplies no reliable edit timestamp; never reuse a stale count
+    times = _file_times(path)
+    return None if times is None else (path, times, table, index, subset)
+
+
+# ``files``: {path: ``_file_times``} during one look at several layers (``one_look``), for the thread that makes it; none
+# out of it: asked of the system each time
+_look = threading.local()
+
+
+@contextmanager
+def one_look() -> Iterator[None]:
+    """One look at several layers: the state of a file is asked of the system once, not
+    three times for each of its layers. Ten filtered layers of one file on a slow disk took 220 ms of each half second
+    (26/12/2026). A file written during the look is another one at the next look: what was counted meanwhile is kept for
+    the state of before, which does not come back."""
+    before = getattr(_look, 'files', None)
+    _look.files = {} if before is None else before
     try:
-        found = [os.stat(name) for name in (path, path + '-wal') if os.path.exists(name)]
-        states = [(stat.st_mtime_ns, stat.st_size) for index, stat in enumerate(found) if stat.st_size or not index]
-    except OSError:
-        return None
-    return (path, tuple(states), table, index, subset)
+        yield
+    finally:
+        _look.files = before
+
+
+def _file_times(path: str) -> Optional[tuple]:
+    """The time and the size of the file at ``path``, then those of its write-ahead log unless it is empty; None when it
+    is no file, or cannot be asked."""
+    look = getattr(_look, 'files', None)
+    if look is not None and path in look:
+        return look[path]
+    times: Optional[tuple] = None
+    try:
+        found = os.stat(path)
+        if stat.S_ISREG(found.st_mode):
+            times = ((found.st_mtime_ns, found.st_size),)
+            try:
+                log = os.stat(path + '-wal')
+                times += ((log.st_mtime_ns, log.st_size),) if log.st_size else ()
+            except OSError:  # none, most often
+                pass
+    except (OSError, ValueError):  # ValueError: a path no system takes (a null character)
+        times = None
+    if look is not None:
+        look[path] = times
+    return times
 
 
 def _known(count: Any) -> Optional[int]:

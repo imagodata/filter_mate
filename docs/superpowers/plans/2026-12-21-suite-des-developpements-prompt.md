@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #240)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #PRNUM)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -29,11 +29,12 @@ rend aussi les widgets prêtés à ses panneaux), la #218 (le total d'une couche
 est redemandé), la #220 (le compte d'une couche longue à lire revient quand son fichier a été réécrit), la #225
 (un GeoPackage n'est lu par lots qu'à partir de GDAL 3.11.4), la #227 (« revenir avant ce pas » d'un tour de l'agent
 rend aussi ce que les passes ont fait), la #228 (une entité que le filtre cache, supprimée, n'est plus ôtée du
-compte d'un GeoPackage en édition) et la #240 (le nombre manquant d'une grande table à filtrer revient seul).
+compte d'un GeoPackage en édition), la #240 (le nombre manquant d'une grande table à filtrer revient seul) et la #PRNUM (le nombre d'une couche
+à filtrer suit l'écriture de son fichier).
 Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de
-la #220 ont laissé (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190, la #197, la #207 et la #218 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+la #227 ont laissé (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190, la #197, la #207, la #218 et la #220 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -68,7 +69,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 26/12/2026 (`main` du dépôt privé, après la #240)
+## État au 26/12/2026 (`main` du dépôt privé, après la #PRNUM)
 
 Fait et fusionné :
 
@@ -76,7 +77,7 @@ Fait et fusionné :
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
   suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #207, #208, #210, #211, #218,
-  #220, #225, #227, #228, #240).**
+  #220, #225, #227, #228, #240, #PRNUM).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -355,10 +356,12 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     compte pour le pas qui l'a demandée, et le chat dit qu'il les attend (#227) ;
     une entité que le filtre d'un GeoPackage cache, supprimée en édition, n'est plus ôtée de son compte (#228) ;
     le nombre manquant d'une grande table à filtrer revient seul, et une vue qui calcule une colonne avec `ST_…` redit son
-    total (#240).
+    total (#240) ;
+    le nombre d'une couche GeoPackage à filtrer suit l'écriture de son fichier, et un fichier écrit sans cesse ou un disque
+    lent ne retiennent plus QGIS (#PRNUM).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #220 (la suivante), de la #227, de la #228 et de la #240 ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #227 (la suivante), de la #228, de la #240 et de la #PRNUM ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :

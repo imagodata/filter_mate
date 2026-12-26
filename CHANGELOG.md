@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The number of features of a GeoPackage layer to filter is counted again once another layer or another program has
+  written its file, the next time the layers to filter are looked at. It stayed the one of before until the filter of the
+  layer changed. A layer long to read then has its number back in the band of the panels too.
+- A filtered GeoPackage layer whose count failed once, on a cold disk or in a file another program had locked, is counted
+  once more a minute later.
+- QGIS is held less by panels on GeoPackage layers: a file written all the time by another program is no longer read twice
+  a second, and on a slow disk or a network drive the file of several filtered layers is looked at once instead of three
+  times for each of them.
 - A large GeoPackage table among the layers to filter gets its number of features once it could be counted. When its
   first count ran out of time and another program wrote its file meanwhile, it could stay without a number until the
   layer changed. The layers to filter, the panels and the list of layers of AGENT count such tables again one after the

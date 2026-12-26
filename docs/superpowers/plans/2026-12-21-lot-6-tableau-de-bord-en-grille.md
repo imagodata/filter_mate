@@ -1026,6 +1026,28 @@ l'archive validée, fusionnées au fur et à mesure.
   (`FAILED_KEPT`), et qu'une interruption tombée entre deux requêtes se perdait. Seul le temps des nouveaux essais
   compte dans `may_try` : celui des comptes réussis pouvait ne rien laisser à une table en échec. Aucune chaîne nouvelle,
   aucune description d'outil changée.
+- **#PRNUM** (ce que la relecture de la #220 avait laissé) : quatre points.
+  - Le nombre d'une couche GeoPackage à filtrer est recompté quand son fichier a été écrit par une autre couche ou un
+    autre programme (`feature_count.shown_state`, `ShownCounts._written`) ; il restait celui d'avant jusqu'au changement
+    du filtre. Personne n'attend ces relectures : la couche comptée depuis le plus longtemps passe d'abord, aucune n'est
+    commencée après 0,3 s d'un regard, chacune a le temps entier d'un premier compte (1 s), et rien n'est relu ensuite
+    pendant 30 fois le temps pris. D'ici là l'ancien nombre est dit (choisi : le plus souvent c'est une autre table du
+    fichier qui a changé). Le bandeau, pour qui certaines de ces couches sont trop longues à lire, retrouve ainsi leur
+    nombre.
+  - Une lecture du bandeau qui n'a pas donné de nombre (disque froid, fichier verrouillé) est refaite une fois, une
+    minute plus tard, à son tour (`_Late.again`), sauf si le nombre a été compté entre-temps.
+  - Un GeoPackage filtré lu à temps, dans un fichier écrit sans cesse, était relu à chaque tour : jusqu'à 0,3 s de chaque
+    demi-seconde. Son nombre est gardé 30 fois la durée de sa lecture, 9 s au plus, comme celui de PostgreSQL l'est 30 s
+    (choisi) ; pas pendant ses propres éditions, ni après elles : le nombre est oublié quand celui que QGIS compte change
+    ou quand la couche passe sans filtre.
+  - L'état d'un fichier est demandé une fois par regard (`feature_count.one_look`, `_file_times`), et non trois fois par
+    couche : dix couches d'un même fichier sur un disque lent (`/mnt/c`) prenaient 220 ms de chaque demi-seconde, 2,5 ms
+    maintenant.
+  Contrôles ajoutés au banc `check_gpkg_feature_count`. La relecture a trouvé cinq défauts dans le premier code,
+  corrigés avant la fusion, un test pour chacun : un nombre perdu pour de bon après deux essais sur un fichier verrouillé ;
+  une relecture écourtée par celles d'avant, qui effaçait un bon nombre ; l'ancien nombre dit jusqu'à 9 s après les
+  éditions de la couche ; le second essai dépensé pendant une édition, où rien n'est lu ; l'état d'un fichier partagé avec
+  un autre fil. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1230,14 +1252,17 @@ Suites encore à faire :
   #185) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()` (un quart de seconde au plus, comme pour la
   #185) ; un comptage fait pendant `commitChanges` verrait les suppressions deux fois (aucun chemin trouvé : le bandeau
   passe par une minuterie).
-- relevés par la relecture de la #220, laissés : une couche dont seules les couches à filtrer savent finir le compte
-  (0,3 s n'y suffit pas, une seconde si) perd encore son nombre après une écriture d'ailleurs, jusqu'au changement de son
-  filtre : l'état de `ShownCounts` ne contient pas celui du fichier ; une lecture sans nombre (disque froid, fichier
-  verrouillé) n'est pas refaite tant que le fichier ne change pas, alors qu'une table entière a un second essai (piste :
-  le même, une minute plus tard) ; une couche lue en moins de 0,3 s dans un fichier écrit sans cesse est relue à chaque
-  écriture ; une édition commencée et enregistrée entre deux tours attend la minute ; un compte chassé du cache par 64
-  autres entre deux tours n'est pas refait ; l'état du fichier est demandé deux fois par tour au système pour chaque
-  couche GeoPackage filtrée (à revoir si un disque réseau s'en ressent).
+- relevés par la relecture de la #220, relus un à un le 26/12/2026 (la #PRNUM en fait quatre) et **laissés pour ces
+  raisons** : une édition commencée et enregistrée entre deux tours (une demi-seconde, donc un script) attend la minute
+  dans le bandeau quand la couche est longue à lire : rien ne la distingue de l'écriture d'un autre programme ; un compte
+  chassé du cache par 64 autres entre deux tours n'est pas refait pour une telle couche : il faudrait plus de 64 couches
+  filtrées comptées à la fois, et une clé tient tout le texte du filtre, donc un cache plus grand peut peser lourd.
+- relevés par la relecture de la #PRNUM, laissés : aucun regard n'est programmé pour les couches à filtrer (il s'en fait un
+  quand la liste s'ouvre et à chaque changement qu'elle suit), donc avec plusieurs couches longues d'un même fichier
+  certaines gardent l'ancien nombre jusqu'au regard suivant (piste : un minuteur à `ShownCounts._next`, qui n'est pas non
+  plus remis à zéro au changement de projet, 30 s au plus) ; des attributs changés et enregistrés par un script entre deux
+  tours, sans que le compte de QGIS change, laissent l'ancien nombre 9 s au plus dans le bandeau ; une grande table sans
+  filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, pas celui relu.
 - relevés par la relecture de la #228, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
   en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
   entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans
