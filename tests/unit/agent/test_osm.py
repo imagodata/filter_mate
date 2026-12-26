@@ -317,7 +317,7 @@ def test_what_a_model_reads_when_no_server_answered_tells_it_to_stop():
     assert "another" not in said and "try again" not in said
     alone = osm.busy_refusal([("overpass_fr", status_problem(504), 4)], 50.0, alone=True)
     assert "busy (504)" in alone and "Do not call add_osm_features again" in alone
-    # True for another application too (MCP, REST), which names its server itself: only the chat goes to another one.
+    # True for a recipe too, which names its server itself: only the chat goes to another one.
     assert "when another one is enabled in the Sources tab, the chat asks it in its place" in alone
     # What each server was asked is its own: one that failed at once is not said to have been asked four times.
     silent = osm.busy_refusal([("overpass_fr", "did not answer: no route", 1), ("overpass_de", status_problem(503), 4)],

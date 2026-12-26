@@ -6,7 +6,7 @@ import types
 import pytest
 
 from .test_agent_chat_lifecycle import (  # noqa: F401 (fixtures)
-    _PKG, FakeCheckpoint, FakeProject, FakeQgsProject, _load, _module, controller, ctrl_module, dock)
+    _PKG, FakeProject, FakeQgsProject, _module, controller, ctrl_module, dock)
 
 pytestmark = pytest.mark.unit
 

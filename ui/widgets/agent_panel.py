@@ -3486,7 +3486,7 @@ class AgentSettingsDialog(QDialog):
         self.tool_families.setChecked(values.tool_families)
         self.tool_families.setToolTip(_tr(
             "Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line "
-            "list of the others and adds those a request needs. Other applications always get every tool."))
+            "list of the others and adds those a request needs."))
         general_layout.addWidget(self.tool_families)
         self.designer_workspace = QCheckBox(_tr("Advanced Designer workspace"), self)
         self.designer_workspace.setObjectName("checkBox_agent_designer")
@@ -3662,8 +3662,8 @@ class AgentSettingsDialog(QDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
         self._standing_note = QLabel(_tr("What you allowed from a card with \u201cNever ask again\u201d: the agent does it "
-                                         "without asking, in every conversation, in the chat only (recipes and other "
-                                         "applications still ask). Untick one to be asked again."), page)
+                                         "without asking, in every conversation, in the chat only (recipes still ask). "
+                                         "Untick one to be asked again."), page)
         self._standing_note.setObjectName("label_agent_settings_sub")
         self._standing_note.setWordWrap(True)
         for widget in (self._standing_title_label, self.standing_list, self._standing_note):

@@ -275,7 +275,7 @@ def _served_stubs():
 
 
 def check_cloud_only():
-    """What a profile keeps of another provider, and of the MCP server of a fuller copy: neither is used nor erased."""
+    """What a profile keeps of another provider, and of the former MCP server: neither is used, its access token alone is erased."""
     from qgis.core import QgsSettings
     from qgis.PyQt.QtWidgets import QWidget
     from filter_mate.adapters.agent.settings import AgentSettings, load_settings, save_settings, target_of

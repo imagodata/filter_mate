@@ -705,9 +705,12 @@ CHAT_ONLY = (
         # 23/12/2026: what its form changes, in its place (lot 6 of the panels). A title alone renames it; anything
         # else remakes it from all create_widget takes, through the form's own saving.
         name=SET_WIDGET, title="Change a widget",
-        description=("Change a widget of a custom panel in place: title alone renames it; else give kind, layer and "
-                     "settings as create_widget. Its place, size and, on the same field, its choice stay. A filter "
-                     "it set stays until the panel filters again. Returns widget, module."),
+        # 26/12/2026: options of its look alone change how and where it shows, in place too (core/modules/row_look.py).
+        # They are named (review: « options alone restyle » was false of lines, sort, look, and position was said
+        # nowhere); « of a custom panel » and « Returns » left their words to them: 2000 characters at most
+        description=("Change a widget: title alone renames; options show_title, folded, height, card, position "
+                     "alone restyle or move; else give kind, layer, settings as create_widget. Place, size and, on "
+                     "the same field, choice stay, and its filter until the panel filters again."),
         input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
                       "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
@@ -744,6 +747,9 @@ CHAT_ONLY = (
             "icon": {"type": "string", "enum": list(module_icons.WORDS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
+            # 26/12/2026: what the form of a panel sets and the agent could not (core/modules/model.py: _zoom)
+            # The map goes there as it is chosen and after Filter; a duo follows while either panel says so
+            "zoom": {"type": "boolean", "description": "the map follows what its last spatial filter chooses"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
             "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
@@ -1202,9 +1208,9 @@ for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer",
               'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
               'propose_service_area', PROPOSE_PROCESSING_MAP, 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
-              "list_palettes", "list_database_tables", "filter_status", "view_map"):
+              "list_palettes", "list_database_tables", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ
-for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "cross_filter", "geometry_filter",
+for _name in ("preview_filter", "apply_filter", "cross_filter", "geometry_filter",
               "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "set_exploring",
               "set_layer_options", "zoom_to", "select_features", "set_layers_visibility", "undo_agent_step",
               "ask_user"):

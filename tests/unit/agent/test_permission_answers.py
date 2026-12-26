@@ -2,7 +2,7 @@
 """The answers of a card beyond Yes and No (2026-11-30): "the rest of this request", "this conversation", "never ask
 again". By mode, by answer, by class of tool: what each covers, what it never covers (code, the settings of FilterMate,
 the connectors, a protected layer, a tool turned to Never or Always ask), what Propose offers (nothing), what ends
-each one (the next request, a new conversation, another mode), and that nothing of it reaches recipes or the MCP server."""
+each one (the next request, a new conversation, another mode), and that nothing of it reaches recipes."""
 import importlib.util
 import pathlib
 

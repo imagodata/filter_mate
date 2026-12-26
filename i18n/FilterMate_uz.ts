@@ -3751,14 +3751,9 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Faqat so'rovga kerak vositalarni taklif qilish (qolganlarini agent qo'shadi)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Yengilroq so'rovlar: filtrlovchi, o'qiydigan va ko'rsatadigan vositalar doim taklif qilinadi; agent qolganlarini har birini bir qatorda ko'radi va so'rovga kerak bo'lganlarini qo'shadi. Boshqa ilovalar doim barcha vositalarni oladi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Yengilroq so'rovlar: filtrlovchi va o'qiydigan vositalar doim taklif qilinadi; Processing, uslublar, maketlar, tahrirlash, SAM va ochiq ma'lumotlar vositalari esa agent o'sha vazifaning ko'nikmasini yuklaganda keladi. Boshqa ilovalar doim barcha vositalarni oladi.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Yengilroq so'rovlar: filtrlovchi, o'qiydigan va ko'rsatadigan vositalar doim taklif qilinadi; agent qolganlarini har birini bir qatorda ko'radi va so'rovga kerak bo'lganlarini qo'shadi.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Sozlamalarni ochish</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“Boshqa so'ramaslik” tugmali kartadan ruxsat bergan narsalaringiz: agent buni so'ramasdan, barcha suhbatlarda, faqat chatda bajaradi (retseptlar va boshqa ilovalar baribir so'raydi). Yana so'ralishi uchun qatordagi belgini olib tashlang.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“Boshqa so'ramaslik” tugmali kartadan ruxsat bergan narsalaringiz: agent buni so'ramasdan, barcha suhbatlarda, faqat chatda bajaradi (retseptlar baribir so'raydi). Yana so'ralishi uchun qatordagi belgini olib tashlang.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

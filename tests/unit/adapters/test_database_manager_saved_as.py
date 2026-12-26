@@ -307,12 +307,17 @@ class Signal:
 
 @pytest.fixture
 def qgis(computer, monkeypatch):
+    return qgis_of(computer, monkeypatch)
+
+
+def qgis_of(computer, monkeypatch):
     """QGIS with FilterMate not opened yet: what it says of its project, and what FilterMate then opens on. A click of
     the user is a turn of the event loop: ``saves`` ends with one, but for ``turned=False``."""
     project = Project("")
     identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
     disk = project.disk = {}  # how many times each one was written, in a file or a database
-    monkeypatch.setattr(identity, "_stamp", lambda saved: (disk[saved.file_name],) if saved.file_name in disk else ())
+    monkeypatch.setattr(identity, "_stamp", lambda saved: (
+        disk[saved.file_name] * 10 ** 9, 1, 1) if saved.file_name in disk else ())
     beside = project.beside = set()  # the translations beside the projects
     exists = os.path.exists
     monkeypatch.setattr(identity.os.path, "exists", lambda path: path in beside or exists(path))
@@ -322,12 +327,24 @@ def qgis(computer, monkeypatch):
     project.error, project.dirty = lambda: project.said, False
     project.isDirty = lambda: project.dirty
     project.layers = ("roads",)
-    project.mapLayers = lambda: dict.fromkeys(project.layers)
 
-    def turn():
+    def layer(name):
+        found = SimpleNamespace(name=lambda: name, isValid=lambda: name != "lost", wkbType=None)
+        if name == "tiles":
+            del found.wkbType  # vector tiles have none
+        return found
+    project.mapLayers = lambda: {name: layer(name) for name in project.layers}
+
+    project.later = lambda callback, _delay=0: project.turns.append(callback)
+    project.level = 0  # how many boxes are open, each with an event loop of its own
+    monkeypatch.setattr(identity, "loop_level", lambda: project.level)
+
+    def turn(boxes=0):
         waiting, project.turns[:] = list(project.turns), []
+        project.level += boxes
         for callback in waiting:
             callback()
+        project.level -= boxes
 
     def named(path):
         project.path = path
@@ -348,14 +365,17 @@ def qgis(computer, monkeypatch):
         if turned:
             turn()
 
-    def saves(path, written=True, turned=True, meanwhile=False):
+    def saves(path, written=True, turned=True, meanwhile=False, told=True, error="Unable to save"):
         """QGIS says a .qgz, or a project stored in a database, saved before it is, and when it cannot be. ``meanwhile``:
-        something asks the user a question as it says so, or it asks for a password: the event loop turns."""
+        something asks the user a question as it says so, or it asks for a password: the event loop turns. ``told``:
+        whether it says the name changes (QgsProject.write(path) does since 4.0)."""
         at_once, times = path.endswith(".qgs"), disk.get(path, 0) + 1
         if path != project.path:
-            named(path)
+            named(path) if told else setattr(project, "path", path)
         project.said = ""
         if written and at_once:
+            if path in disk:
+                disk[path + "~"] = disk[path]  # its backup, of the time of the file
             disk[path] = times
         if written or not at_once:
             project.dirty = False
@@ -363,7 +383,7 @@ def qgis(computer, monkeypatch):
         if meanwhile:
             turn()
         if not written:
-            project.said = "Unable to save"
+            project.said = error
         elif not at_once:
             disk[path] = times
         if turned:
@@ -382,7 +402,7 @@ def qgis(computer, monkeypatch):
 
     project.reads, project.saves, project.opens, project.named, project.news = reads, saves, opens, named, news
     project.turn = turn
-    project.watch = identity.SavedBeforeOpening(project, project.turns.append)
+    project.watch = identity.SavedBeforeOpening(project, project.later)
     return project
 
 
@@ -435,6 +455,8 @@ def goes_through(qgis, steps):
             qgis.saves(other)
         elif word == "name":
             qgis.named(path)
+        elif word == "changed":  # by someone else
+            qgis.disk[path] += 1
         else:
             qgis.reads(step)
 
@@ -606,6 +628,9 @@ def test_the_same_file_by_another_path_is_no_copy(computer, qgis, known, tmp_pat
 
 # --- What the second review of 26/12/2026 went through -----------------------------------------------------------------
 
+PLACES = ("/work/p.qgz", "/work/p.qgs", DATABASE + "town")
+
+
 def held_by_name(computer, place):
     """What a project has once it is opened with FilterMate: the settings of its layers, its favorites."""
     computer.config = {"CURRENT_PROJECT": {}}
@@ -613,18 +638,23 @@ def held_by_name(computer, place):
     return computer.held(found)[1] + [name for name, _used in computer.favorites(found)]
 
 
-def slot_that_writes_aside(qgis, aside="/tmp/aside.qgz"):
-    """An extension that keeps a copy of the project each time QGIS says it saved, and names it back."""
+def slot_that_writes_aside(qgis, aside="/tmp/aside.qgz", first=False, box="", **how):
+    """An extension that keeps a copy of the project each time QGIS says it saved, and names it back. ``first``: loaded
+    before FilterMate, it is told first. ``box``: it says so in a message box, « before » it names it back or « after »."""
     busy = []
 
     def slot():
         if not busy:
             busy.append(1)
             back = qgis.path
-            qgis.saves(aside, turned=False)
+            qgis.saves(aside, turned=False, **how)
+            if box == "before":
+                qgis.turn(boxes=1)
             qgis.named(back)
+            if box == "after":
+                qgis.turn(boxes=1)
             busy.clear()
-    qgis.projectSaved.connect(slot)
+    qgis.projectSaved.slots.insert(0 if first else len(qgis.projectSaved.slots), slot)
 
 
 @pytest.mark.parametrize("source_known", (True, False))
@@ -905,9 +935,283 @@ def test_a_script_that_writes_many_projects_does_not_freeze_the_opening(computer
     assert names == {"a.qgz", "0.qgz", *(f"{number}.qgz" for number in range(11, 30))}
 
 
+# --- The four limits left on 26/12/2026 ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("place", PLACES)
+@pytest.mark.parametrize("aside", ("/locked/aside.qgz", "/locked/aside.qgs"))
+@pytest.mark.parametrize("first", (True, False))
+@pytest.mark.parametrize("told", (True, False))
+@pytest.mark.parametrize("closed", (True, False))
+@pytest.mark.parametrize("box", ("", "before", "after"))
+@pytest.mark.parametrize("written", (True, False))
+def test_a_file_an_extension_writes_aside_does_not_hide_the_copy(
+        computer, qgis, known, place, aside, first, told, closed, box, written):
+    """QgsProject.error() is that of the file aside once QGIS went on, and wrote the project."""
+    known("/work/a.qgz", "of a")
+    known("/work/c.qgz", "of c")
+    known(place)
+    slot_that_writes_aside(qgis, aside, first, box, written=written, told=told)
+    goes_through(qgis, ("/work/a.qgz", f"save {place}", *(("/work/c.qgz",) if closed else ())))
+    qgis.opens()
+    assert held_by_name(computer, place) == ["of a", "of a"]
+    assert computer.projects() == sorted(["/work/a.qgz", "/work/c.qgz", place if place[0] == "/" else "town"])
+
+
+@pytest.mark.parametrize("place", ("/work/p.qgz", DATABASE + "town"))
+@pytest.mark.parametrize("aside", ("/locked/aside.qgz", "/locked/aside.qgs"))
+@pytest.mark.parametrize("first", (True, False))
+@pytest.mark.parametrize("told", (True, False))
+@pytest.mark.parametrize("error", ("Unable to save", "Unable to save to the storage"))
+@pytest.mark.parametrize("meanwhile", (True, False))
+@pytest.mark.parametrize("box", ("", "before", "after"))
+def test_nor_does_it_make_one_of_a_project_qgis_could_not_save_either(
+        computer, qgis, known, place, aside, first, told, error, meanwhile, box):
+    """Be it said in the same words. What a colleague writes there after is his."""
+    known("/work/a.qgz", "of a")
+    known(place)
+    slot_that_writes_aside(qgis, aside, first, box, written=False, told=told)
+    qgis.reads("/work/a.qgz")
+    qgis.saves(place, written=False, error=error, meanwhile=meanwhile)
+    qgis.disk[place] += 1
+    qgis.reads(place)
+    assert known.stays()
+
+
+def test_a_storage_that_does_not_say_when_it_was_written_with_an_error_aside_is_not_known_to_be(
+        computer, qgis, known, monkeypatch):
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    stamp, place = identity._stamp, "cloud://server/town"
+    monkeypatch.setattr(identity, "_stamp", lambda saved: identity.UNTOLD if saved.file_name == place else stamp(saved))
+    known("/work/a.qgz", "of a")
+    known(place)
+    slot_that_writes_aside(qgis, "/locked/aside.qgz", written=False)
+    goes_through(qgis, ("/work/a.qgz", f"save {place}"))
+    assert known.stays()
+
+
+BACKUPS = (  # what is done with p.qgs, then the project its backup is
+    (("new", "save /work/p.qgs"), "p"),
+    (("new", "save /work/p.qgs", "save /work/p.qgs"), None),
+    (("new", "save /work/p.qgs", "/work/p.qgs", "save /work/p.qgs"), None),
+    (("/work/a.qgz", "save /work/p.qgs"), "p"),
+    (("/work/a.qgz", "save /work/p.qgs", "save /work/p.qgs"), "a"),
+    (("/work/a.qgz", "save /work/p.qgs", "new", "save /work/p.qgs"), "a"),
+    (("new", "save /work/p.qgs", "/work/a.qgz", "save /work/p.qgs"), None),
+    (("new", "save /work/p.qgs", "/work/a.qgz", "save /work/p.qgs", "save /work/p.qgs"), "a"),
+    (("/work/a.qgz", "save /work/p.qgs", "new", "save /work/a.qgz", "save /work/p.qgs"), "a"),  # another one since
+    (("/work/a.qgz", "save /work/p.qgs", "/work/p.qgs~", "save /work/p.qgs", "/work/c.qgz", "save /work/p.qgs"), "p"))
+
+
+@pytest.mark.parametrize("steps, held", BACKUPS)
+@pytest.mark.parametrize("then", (
+    ("name /work/p.qgs", "save /work/p.qgs"), ("save /work/p.qgs",),
+    ("name /work/p.qgs", "save /work/p.qgs", "save /work/d.qgz", "/work/a.qgz"),
+    ("name /work/p.qgs", "save /work/d.qgz"), ("name /work/p.qgs",), ("name /work/p.qgs", "/work/c.qgz"),
+    ("name /work/p.qgs", "refused /work/p.qgs", "/work/c.qgz")))
+def test_the_backup_of_a_file_is_the_project_it_held_before_the_last_save(computer, qgis, known, steps, held, then):
+    """A new project saved twice over p.qgs, its backup had the settings of the p.qgs of before. Looked at and not saved
+    in its place, it takes nothing off the file."""
+    known("/work/a.qgz", "of a")
+    known("/work/c.qgz", "of c")
+    known("/work/p.qgs")
+    goes_through(qgis, steps)
+    qgis.disk["/work/p.qgs"] += 1  # QGIS cannot read it any more
+    goes_through(qgis, ("/work/p.qgs~", *then))
+    if held == "p" or "save /work/p.qgs" not in then:
+        assert known.stays()
+    else:
+        qgis.opens()
+        assert held_by_name(computer, "/work/p.qgs") == (["of a", "of a"] if held else [])
+    if "save /work/d.qgz" in then:
+        assert held_by_name(computer, "/work/d.qgz") == ([f"of {held}"] * 2 if held else [])
+
+
+@pytest.mark.parametrize("named", ((), ("name /work/p.qgs",)))
+@pytest.mark.parametrize("repaired", (("/work/p.qgs~", "save /work/p.qgs"), ("changed /work/p.qgs", "/work/p.qgs",
+                                                                         "save /work/p.qgs")))
+def test_written_over_and_repaired_twice_it_keeps_what_is_kept_of_it(computer, qgis, known, repaired, named):
+    """Review of 26/12/2026: an error at the second backup, then p.qgs had the settings of c."""
+    known("/work/a.qgz", "of a")
+    known("/work/c.qgz", "of c")
+    known("/work/p.qgs")
+    goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs", *repaired))
+    goes_through(qgis, ("/work/c.qgz", "save /work/p.qgs", "/work/p.qgs~", *named, "save /work/p.qgs"))
+    assert known.stays()
+
+
+@pytest.mark.parametrize("before, held", (((), "of a"), (("/work/c.qgz", "save /work/a.qgz"), "of c")))
+def test_a_backup_saved_back_on_its_first_file_is_the_project_it_was_then(
+        computer, qgis, known, monkeypatch, before, held):
+    """A new project was saved there meanwhile."""
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    monkeypatch.setattr(identity, "_same_place", lambda one, other: one.file_name == other.file_name)
+    for name in ("a.qgz", "c.qgz", "p.qgs"):
+        known(f"/work/{name}", f"of {name[0]}")
+    goes_through(qgis, (*before, "/work/a.qgz", "save /work/p.qgs", "new", "save /work/a.qgz", "save /work/p.qgs",
+                        "/work/p.qgs~", "save /work/a.qgz"))
+    qgis.opens()
+    assert held_by_name(computer, "/work/a.qgz") == [held, held] and held_by_name(computer, "/work/p.qgs") == []
+
+
+@pytest.mark.parametrize("before", (
+    ("translated /work/town.qgs /work/p.qgs",), ("/work/p_old.qgz", "save /work/p.qgs"), ("/other/p.qgs", "save /work/p.qgs")))
+@pytest.mark.parametrize("then", ("save /work/p.qgs", "save /work/d.qgz"))
+def test_a_backup_is_what_was_kept_there_not_what_it_came_from(computer, qgis, known, monkeypatch, before, then):
+    """Second review of 26/12/2026: p.qgs written as the translation of another one, from a copy kept aside or by another
+    path is p.qgs all the same. Its backup had the settings of the other file, and its own were gone."""
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    monkeypatch.setattr(identity.SavedBeforeOpening, "_is_itself", lambda _self, now: now.name == "p.qgs" and
+                        "old" not in before[0] and _self._first.name in ("town.qgs", "p.qgs"))
+    for name in ("town.qgs", "c.qgz"):
+        known(f"/work/{name}", f"of {name.partition('.')[0]}")
+    known("/other/p.qgs", "of the other path")
+    known("/work/p.qgs")
+    goes_through(qgis, (*before, "/work/c.qgz", "save /work/p.qgs", "/work/p.qgs~", then))
+    if "p.qgs" in then:
+        assert known.stays()
+    else:
+        qgis.opens()
+        assert held_by_name(computer, "/work/d.qgz") == ["of p", "of p"]
+        assert held_by_name(computer, "/work/p.qgs") == ["of c", "of c"]
+
+
+def test_a_backup_of_another_time_is_the_project_that_was_there_first(computer, qgis, known):
+    """Put there by the user, or by a computer that does not keep the time of a file."""
+    known("/work/p.qgs")
+    goes_through(qgis, ("new", "save /work/p.qgs", "save /work/p.qgs"))
+    qgis.disk["/work/p.qgs~"] = 40
+    goes_through(qgis, ("/work/p.qgs~", "name /work/p.qgs", "save /work/p.qgs"))
+    assert known.stays()
+
+
+def test_what_a_backup_has_of_its_file(tmp_path, computer):
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    place, backup = (identity.ProjectFile(name, str(tmp_path), str(tmp_path / name), True) for name in ("p.qgs", "p.qgs~"))
+    for one in (place, backup):
+        (tmp_path / one.name).write_text("a project")
+    os.utime(place.file_name, ns=(5, 1_700_000_000_987_654_321))
+    os.utime(backup.file_name, (5, 1_700_000_000))  # as QGIS does
+    assert identity._as_backed_up(identity._stamp(place)) == identity._as_backed_up(identity._stamp(backup)) == (
+        1_700_000_000, 9)
+    assert identity._as_backed_up(()) == identity._as_backed_up(identity.UNTOLD) == ()
+
+
+def test_the_loops_that_run_one_in_the_other(computer, monkeypatch):
+    """A project of the command line may be saved, as its translation, before the event loop of QGIS runs."""
+    name = computer.module.__name__.rsplit(".", 1)[0] + ".project_identity"
+    core, identity = SimpleNamespace(), importlib.import_module(name)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", core)
+    for level, found in ((0, 1), (1, 1), (2, 2)):
+        thread = SimpleNamespace(loopLevel=lambda level=level: level)
+        core.QThread = SimpleNamespace(currentThread=lambda thread=thread: thread)
+        assert identity.loop_level() == found
+
+
+def test_nothing_is_waited_for_once_what_was_saved_is_known(qgis, known):
+    known("/work/a.qgz", "of a")
+    qgis.reads("/work/a.qgz")
+    qgis.level = 0
+    qgis.saves("/work/b.qgz", turned=False)
+    qgis.turn(boxes=1)
+    assert len(qgis.turns) == 1  # the box is open: once more a little later
+    qgis.news()  # closed
+    qgis.turn(boxes=1)
+    assert qgis.turns == []
+
+
+def test_whether_a_project_was_written_since_qgis_said_so(tmp_path, computer, monkeypatch):
+    """A .qgz and a project in a database are said saved before they are; a .qgs once it is."""
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    plain, packed = (identity.ProjectFile(name, str(tmp_path), str(tmp_path / name), True) for name in ("p.qgs", "P.QGZ"))
+    assert plain.written_since(plain.stamp) and not packed.written_since(packed.stamp)
+    (tmp_path / "P.QGZ").write_text("a project")
+    before = packed.stamp
+    assert packed.written_since(()) and not packed.written_since(before)
+    (tmp_path / "P.QGZ").write_text("another project")
+    assert packed.written_since(before)
+    (tmp_path / "P.QGZ").unlink()
+    assert not packed.written_since(before)
+    town = identity.ProjectFile("town", "a base", DATABASE + "town")
+    for now, written in (((2,), True), ((1,), False), ((), False), (identity.UNTOLD, False)):
+        monkeypatch.setattr(identity, "_stamp", lambda _saved, now=now: now)
+        assert town.written_since((1,)) is written
+
+
+_FAVORITES_OF_LAYERS = """
+CREATE TABLE fm_favorites (id TEXT PRIMARY KEY, project_uuid TEXT NOT NULL, name TEXT, use_count INTEGER,
+    updated_at TEXT, layer_id TEXT, layer_name TEXT);
+CREATE TABLE fm_favorites_project_files (project_uuid TEXT PRIMARY KEY, file_ids TEXT, updated_at TEXT);
+"""
+
+
+@pytest.mark.parametrize("exported", (["rivers"], ["roads", "rivers"], []))
+@pytest.mark.parametrize("then", ((), ("/work/p.qgz", "save /work/d.qgz"),
+                                  ("/work/p.qgz", "save /work/d.qgz", "/work/p.qgz")))
+@pytest.mark.parametrize("first, layers", (
+    ("/work/b.qgz", ("roads", "trees")), ("/work/b.qgz", ("roads", "trees", "rivers")), ("/work/b.qgz", ("trees",)),
+    ("/work/b.qgz", ("roads",)), ("/work/b.qgz", ("roads", "tiles", "lost")),
+    ("/work/a.qgz", ("roads", "trees")), ("new", ("roads", "trees"))))
+def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(
+        tmp_path, monkeypatch, first, layers, then, exported):
+    """A project FilterMate never saw, saved over one it knows: the same one kept aside, or another made from it. With
+    all of its layers, or no other, it is the same one: before a layer was added, say. FilterMate keeps nothing of
+    vector tiles, nor of a layer QGIS cannot read: they are no other."""
+    computer = Computer(str(tmp_path / "fm.sqlite"), monkeypatch, _FAVORITES_OF_LAYERS)
+    qgis = qgis_of(computer, monkeypatch)
+    computer.opens("/work/a.qgz")
+    place = computer.opens("/work/p.qgz").project_uuid
+    computer.config["CURRENT_PROJECT"] = {"EXPORTING": {
+        "HAS_STYLES_TO_EXPORT": True, "STYLES_TO_EXPORT": "SLD", "LAYERS_TO_EXPORT": exported}, "OPTIONS": {"kept": 1}}
+    computer.manager.save_project_variables(computer.config)
+    for layer in ("roads", "rivers"):
+        computer.sql("INSERT INTO fm_project_layers_properties VALUES (?, datetime(), ?, ?, 'filtering', 'buffer', ?)",
+                     (f"v2-{layer}", place, layer, layer))
+        computer.sql("INSERT INTO fm_subset_history VALUES (?, datetime(), ?, ?, '', 1, ?)", (layer, place, layer, layer))
+    for name, layer, called in (("by its id", "roads", "Roads"), ("by its name", "trees_before", "trees"),
+                                ("of another", "rivers", "Rivers"), ("of no layer", None, None)):
+        computer.sql("INSERT INTO fm_favorites VALUES (?, ?, ?, 1, datetime('now', 'localtime'), ?, ?)",
+                     (name, place, name, layer, called))
+    qgis.disk.update({"/work/a.qgz": 1, "/work/b.qgz": 1, "/work/p.qgz": 1})
+    goes_through(qgis, (first,))
+    qgis.layers = layers
+    goes_through(qgis, ("save /work/p.qgz", *then))
+    qgis.opens()
+
+    def kept(path):
+        found = computer.opens(path).project_uuid
+        options, settings, steps = computer.held(found)
+        assert settings == steps
+        return options, settings, [name for name, _used in computer.favorites(found)], found
+
+    for path in ("/work/p.qgz", *(("/work/d.qgz",) if then else ())):
+        options, settings, favorites, found = kept(path)
+        if first == "/work/b.qgz" and "roads" in layers:
+            whole, exporting = "trees" not in layers or "rivers" in layers, computer.config["CURRENT_PROJECT"]["EXPORTING"]
+            assert sorted(settings) == (["rivers", "roads"] if whole else ["roads"])
+            assert favorites == ["by its id", "by its name", *(["of another"] if whole else []), "of no layer"]
+            assert options is (whole or "roads" in exported) and exporting["STYLES_TO_EXPORT"] == "SLD"
+            assert exporting["LAYERS_TO_EXPORT"] == [one for one in exported if whole or one == "roads"]
+            assert computer.config["CURRENT_PROJECT"]["OPTIONS"] == {"kept": 1}
+            assert (found == place) is (path == "/work/p.qgz")
+        else:  # another one, that has none of its layers, is known, or is new
+            assert (settings, favorites) == ([], []) and found != place
+
+
+def test_a_copy_made_before_the_other_project_was_saved_there_has_all_of_it(computer, qgis, known):
+    """The project on screen is gone through first."""
+    place = known("/work/p.qgz")
+    computer.sql("INSERT INTO fm_project_layers_properties VALUES ('v2-more', datetime(), ?, 'rivers', 'filtering', "
+                 "'buffer', 'of the rivers')", (place,))
+    goes_through(qgis, ("/work/p.qgz", "save /work/d.qgz", "/work/b.qgz"))
+    qgis.layers = ("roads", "trees")
+    qgis.saves("/work/p.qgz")
+    qgis.opens()
+    assert sorted(computer.held(computer.opens("/work/d.qgz").project_uuid)[1]) == ["of p", "of the rivers"]
+    assert computer.held(place)[1] == ["of p"]
+
+
 # --- and the third one -----------------------------------------------------------------------------------------------
 
-PLACES = ("/work/p.qgz", "/work/p.qgs", DATABASE + "town")
 TIMES = 60
 
 
@@ -1130,6 +1434,8 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
     places = {"a": "/work/a.qgz", "p": place, "p_old": "/work/p_old.qgz", "y": "/work/y.qgz", "q": "/work/q.qgz"}
     words = [f"read {name}" for name in places] + ["new", "save", "save"] + [
         f"save {name}" for name in ("a", "p", "p", "q")] + ["refused p", "refused q", "back p", "back a"]
+    if place.endswith(".qgs"):
+        words += ["backup p", "backup p"]
     for _time in range(TIMES):
         steps = [dice.choice(words) for _step in range(dice.randint(3, 6))]
         for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
@@ -1143,8 +1449,8 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
             computer.sets(name, name)
         holds = {"a": "a", "p": "p", "p_old": "p_old", "y": "y"}
         qgis.disk.update(dict.fromkeys((places[name] for name in holds), 1))
-        qgis.watch = type(qgis.watch)(qgis, qgis.turns.append)
-        project = "new"
+        qgis.watch = type(qgis.watch)(qgis, qgis.later)
+        project, backup = "new", None  # the project on screen, and what the backup of p.qgs holds
         for step in steps:
             word, _space, name = step.partition(" ")
             name = name or next((name for name in places if places[name] == qgis.path), "")
@@ -1152,7 +1458,13 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
                 project, qgis.layers = "new", ("new",)
                 qgis.news()
                 qgis.dirty = True
-            elif not name or word == "read" and name not in holds:
+            elif word == "backup" and backup:  # opened by hand
+                project = backup
+                qgis.layers = (project[:1] if project != "new" else project,)
+                qgis.reads(places["p"] + "~")
+                qgis.saves(places["p"])
+                backup, holds["p"] = holds["p"], project
+            elif word == "backup" or not name or word == "read" and name not in holds:
                 continue
             elif word == "read":
                 project = holds[name]
@@ -1164,6 +1476,8 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
             elif word in ("save", "refused"):
                 qgis.saves(places[name], word == "save")
                 if word == "save":
+                    if name == "p":
+                        backup = holds["p"]
                     holds[name] = project
         qgis.opens()
         for name, held in holds.items():
@@ -1175,6 +1489,65 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
                 held = "p"
             expected = {"a": ["a"], "p": ["p"], "p_old": ["p"] if name == "p" else []}.get(held, [])
             assert found == expected, (steps, name, held)
+
+
+@pytest.mark.parametrize("box", ("", "before", "after"))
+@pytest.mark.parametrize("written", (True, False))
+@pytest.mark.parametrize("told_first", (True, False, None))
+def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_first, written, box):
+    """At random too, with an extension that writes aside, backups looked at, files put back."""
+    dice = random.Random(repr((told_first, written, box)))
+    places = {"a": "/work/a.qgz", "c": "/work/c.qgs", "p": "/work/p.qgs", "d": "/work/d.qgs"}
+    if told_first is not None:
+        slot_that_writes_aside(qgis, "/tmp/aside.qgz", told_first, box, written=written)
+    for _time in range(TIMES // 2):
+        for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
+            computer.sql(f"DELETE FROM {table}")
+        qgis.watch.stop()
+        qgis.news()
+        qgis.disk.clear()
+        qgis.said, qgis.layers = "", ("new",)
+        for name in "acp":
+            computer.opens(places[name])
+            computer.sets(name, name)
+        holds, backups, shown, on_screen = {name: name for name in "acp"}, {}, "new", ""
+        qgis.disk.update({places[name]: 1 for name in holds})
+        qgis.watch, steps = type(qgis.watch)(qgis, qgis.later), []
+        for _step in range(dice.randint(3, 9)):
+            word = dice.choice(("read", "read", "save", "save", "save", "again", "refused", "new", "back", "backup",
+                                "backup", "look"))
+            name = on_screen if word == "again" else dice.choice("acpppd")
+            if (word == "read" and name not in holds or word in ("backup", "look") and name not in backups
+                    or word == "again" and not name or word == "back" and name == "d"):
+                continue
+            steps.append((word, name))
+            if word == "new":
+                shown, on_screen, qgis.layers = "new", "", ("new",)
+                qgis.news()
+                qgis.dirty = True
+            elif word == "back":
+                holds[name] = name
+                qgis.disk[places[name]] += 1
+            elif word == "refused":
+                qgis.saves(places[name], False)
+                on_screen = name
+            else:
+                if word in ("read", "backup", "look"):
+                    shown, on_screen = (holds if word == "read" else backups)[name], name
+                    qgis.layers = (shown,)
+                    qgis.reads(places[name] + ("~" if word != "read" else ""))
+                    qgis.named(places[name])
+                if word in ("save", "again", "backup"):
+                    if places[name].endswith(".qgs") and name in holds:
+                        backups[name] = holds[name]
+                    qgis.saves(places[name])
+                    holds[name], on_screen = shown, name
+        qgis.opens()
+        for name, held in holds.items():
+            found = [row[0] for row in computer.sql(
+                "SELECT meta_value FROM fm_project_layers_properties JOIN fm_projects ON fk_project = project_id "
+                "WHERE project_name = ? AND meta_value != ''", (computer.name_of(places[name]),))]
+            assert found == ([held] if held != "new" else []), (steps, name, held)
 
 
 @pytest.mark.parametrize("known_first", (False, True))
@@ -1246,7 +1619,7 @@ def test_a_project_saved_as_qgis_asks_before_it_opens_another(computer, qgis, kn
         assert [saved.name for _first, saved in manager.follow_saved_before(copies)] == [copies[0].saved.name]
         assert computer.held(computer.opens(place).project_uuid)[1] == held
         identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
-        qgis.watch = identity.SavedBeforeOpening(qgis, qgis.turns.append)
+        qgis.watch = identity.SavedBeforeOpening(qgis, qgis.later)
 
 
 @pytest.mark.parametrize("layers, stays", ((("roads", "rivers"), True), (("rivers",), False), ((), False)))
@@ -1364,7 +1737,7 @@ def test_an_extension_unloaded_hears_nothing(qgis):
     qgis.turn()
     assert qgis.watch.stop() == []
     identity = type(qgis.watch).__init__.__globals__
-    watch = qgis.watch = identity["SavedBeforeOpening"](qgis, qgis.turns.append)
+    watch = qgis.watch = identity["SavedBeforeOpening"](qgis, qgis.later)
     qgis.saves("/work/c.qgz", turned=False)
     watch.stop()
     gone, qgis.watch, watch = weakref.ref(watch), None, None
