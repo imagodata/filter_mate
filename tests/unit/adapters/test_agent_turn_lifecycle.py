@@ -219,7 +219,7 @@ def test_a_turn_keeps_when_it_and_its_steps_began(monkeypatch, checkpoint_module
     roads, towns = Layer("roads"), Layer("towns")
     holder.project = Project([roads, towns])
     clock = iter([100.0, 140.0, 160.0, 300.0])
-    monkeypatch.setattr(checkpoint_module.time, "time", lambda: next(clock))
+    monkeypatch.setattr(checkpoint_module, "time", types.SimpleNamespace(time=lambda: next(clock)))  # not logging's
     checkpoint = checkpoint_module.TurnCheckpoint()
     for layer, subset in ((roads, "a"), (None, None), (towns, "b")):  # the second call changes nothing
         checkpoint.begin(types.SimpleNamespace(name="apply_filter", arguments={}))
