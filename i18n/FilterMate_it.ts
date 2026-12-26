@@ -2521,6 +2521,11 @@ Sei d'accordo?</translation>
         <translation>Proposta di pannelli per il progetto</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Visualizzazione del piano dei pannelli</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Lettura del pannello {}</translation>
@@ -3478,6 +3483,26 @@ Se scegli No, questi dati rimangono nella cartella temporanea di QGIS e andranno
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Pannelli proposti per questo progetto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Piano dei pannelli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Costruisci</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>La modalità Rispondi non modifica nulla: scegli un'altra modalità, poi fai di nuovo clic su Costruisci.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Costruisci questi pannelli del piano: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

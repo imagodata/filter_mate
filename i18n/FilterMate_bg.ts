@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>Предлагане на панели за проекта</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Показване на плана на панелите</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Четене на панела {}</translation>
@@ -3478,6 +3483,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Предложени панели за този проект</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>План на панелите</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Изгради</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Режимът „Отговори“ не променя нищо: избери друг режим, след това щракни отново върху „Изгради“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Изгради тези панели от плана: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

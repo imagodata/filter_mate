@@ -2521,6 +2521,11 @@ Bạn có đồng ý không?</translation>
         <translation>Đang đề xuất các bảng cho dự án</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Đang hiển thị kế hoạch các bảng</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Đang đọc bảng {}</translation>
@@ -3478,6 +3483,26 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Các bảng được đề xuất cho dự án này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Kế hoạch các bảng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Xây dựng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Chế độ Trả lời không thay đổi gì: hãy chọn chế độ khác, rồi bấm Xây dựng lần nữa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Hãy dựng các bảng này của kế hoạch: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

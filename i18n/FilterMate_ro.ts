@@ -2521,6 +2521,11 @@ Sunteți de acord?</translation>
         <translation>Se propun panouri pentru proiect</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Se afișează planul panourilor</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Se citește panoul {}</translation>
@@ -3478,6 +3483,26 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Panouri propuse pentru acest proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Planul panourilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Construiește</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Modul Răspunde nu schimbă nimic: alegeți alt mod, apoi faceți din nou clic pe Construiește.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Construiește aceste panouri din plan: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

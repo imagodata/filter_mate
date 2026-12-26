@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>ለፕሮጀክቱ ፓነሎችን በማቅረብ ላይ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>የፓነሎችን ዕቅድ በማሳየት ላይ</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>ፓነል {} በማንበብ ላይ</translation>
@@ -3478,6 +3483,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>ለዚህ ፕሮጀክት የቀረቡ ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>የፓነሎች ዕቅድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>ገንባ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>የ«መልስ» ሁነታ ምንም አይቀይርም: ሌላ ሁነታ ይምረጡ፣ ከዚያ እንደገና «ገንባ»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>እነዚህን የዕቅዱ ፓነሎች ገንባ፦ {}።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

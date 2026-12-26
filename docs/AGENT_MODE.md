@@ -569,9 +569,19 @@ The pre-offer joins it (`panel_review`) to a verb that reads or judges with the 
 asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
 wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`, which
 is joined too to a user who asks to be walked through, to panels that must fit them, and to panels or widgets
-drawn from a reading of the project (26/12/2026). `describe_layer` tells of a vector layer whose values were read
-the fields each widget of a panel is made for, best first (`widget_fields`: name, chart, values, range, period), as
-the + button chooses them: the same reading as `avoid`, kept until the layer changes. In
+drawn from a reading of the project (26/12/2026; each of the four ways has its guards in `core/agent/preoffer.py`:
+`_WALKED`, `_FOR_ME`, `_READ`, `_WHICH`, and the conversation speaks where its words stand, after what is asked
+first and never where a rule says more of the panel: split, raster, review). `describe_layer` tells of a vector
+layer whose values were all read the fields worth a widget, by what they hold, best first (`widget_fields`: `name`,
+`categories` with their count of values, `numbers`, `dates`), as the + button chooses them: one reading for it and
+for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
+data). A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
+fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
+those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
+card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
+nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
+“Sites”, “Bâti”. »), which the agent builds as any order, in the mode chosen (the Answer mode says to choose
+another, a request that runs to wait). In
 English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
 asked as a question, and nothing after it, is offered nothing that changes.
 

@@ -113,7 +113,7 @@ from ...core.agent.tool_catalog import (
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     DESCRIBE_MODULE,
-    PROPOSE_PANELS,
+    PROPOSE_PANELS, SHOW_PLAN,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -1661,6 +1661,10 @@ class AgentChatController(QObject):
         from .agent_panels import propose
         return propose(self, arguments)
 
+    def _show_plan_tool(self, arguments) -> dict:
+        from .agent_panels import plan
+        return plan(self, arguments)
+
     def _propose_processing_extension_tool(self, arguments) -> dict:
         from .agent_processing import propose_extension
         return propose_extension(self, arguments)
@@ -2217,6 +2221,7 @@ class AgentChatController(QObject):
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
         handlers[PROPOSE_PANELS] = self._propose_panels_tool
+        handlers[SHOW_PLAN] = self._show_plan_tool
         handlers[DESCRIBE_MODULE] = lambda arguments: self._describe_module_tool(arguments, values.send_values)
         handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
@@ -4581,6 +4586,7 @@ class AgentChatController(QObject):
                                               args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
+            SHOW_PLAN: lambda: _tr("Showing the plan of the panels"),
             DESCRIBE_MODULE: lambda: _tr("Reading the panel {}").format(self._panel_title(args.get("module_id", ""))),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),

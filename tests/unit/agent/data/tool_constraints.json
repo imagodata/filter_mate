@@ -5814,6 +5814,48 @@
   ],
   "type": "object"
  },
+ "show_plan": {
+  "additionalProperties": false,
+  "properties": {
+   "panels": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "title": {
+       "maxLength": 24,
+       "minLength": 1,
+       "type": "string"
+      },
+      "where": {
+       "maxLength": 80,
+       "type": "string"
+      },
+      "widgets": {
+       "items": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "maxItems": 8,
+       "minItems": 1,
+       "type": "array"
+      }
+     },
+     "required": [
+      "title",
+      "widgets"
+     ],
+     "type": "object"
+    },
+    "maxItems": 4,
+    "minItems": 1,
+    "type": "array"
+   }
+  },
+  "required": [
+   "panels"
+  ],
+  "type": "object"
+ },
  "show_settings_link": {
   "additionalProperties": false,
   "properties": {

@@ -4,6 +4,27 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT shows the plan of a dashboard on a card**: when it works a dashboard out with you, the plan it proposes is
+  no longer lines in the thread only. Each panel is a line to tick with its widgets under it, then « Build » and
+  « Dismiss ». Build sends your order as your next request, with the panels ticked (« Build these panels of the plan:
+  “Sites”, “Bâti”. »): AGENT then builds them in the mode chosen, each change undone with its turn. The card makes
+  nothing itself; in the Answer mode it says to choose another mode, and while a request runs to wait for its end.
+  You can still answer in your own words instead.
+- The conversation that plans a dashboard starts for more of the ways it is asked (« help me build a dashboard »,
+  « a dashboard that meets my needs », « a dashboard with the right widgets », « look at my data and propose a
+  dashboard », « which widget do you recommend for the population? »), and no longer for what only looks like them:
+  a page layout of the dashboard, a panel made wider or cut in two, a refusal (« no custom-made panel »), a panel
+  whose content is said (« a panel Sites: pie of the types, list of the names »), a question on the widgets a panel
+  has. Asked after something else (« add the buildings from OSM, then let's build a dashboard »), it no longer
+  takes the place of what is asked first.
+- What AGENT reads of the fields of a layer to choose widgets is told by what they hold (the name the features are
+  known by, the categories with their number of values, the numbers, the dates), and only of a layer whose values
+  were all read: a web service, a layer too big to read or one the time ran out on is read field by field, where
+  it was taken for a layer with neither a category nor a number; of a filtered layer, AGENT is told the fields are
+  those the filter left. The layer is read once where it was read twice when the time ran out, and again after a
+  field is renamed, after an edit or when its data changes. A name several features share (street names) is still
+  a name to choose by, a surface or a length typed in is a number, an hour alone is no date for a period.
+
 - **AGENT designs a dashboard from your data and for you**: « walk me through a dashboard », « a dashboard fitted to
   my needs », « analyse my project and propose panels », « which widgets fit this layer? » now start the
   conversation that plans before it builds (a brief, a plan, the build, a review) instead of building at once or

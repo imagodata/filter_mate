@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>प्रोजेक्ट के लिए पैनल सुझाए जा रहे हैं</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>पैनलों की योजना दिखाई जा रही है</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>पैनल {} पढ़ा जा रहा है</translation>
@@ -3478,6 +3483,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>इस प्रोजेक्ट के लिए सुझाए गए पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>पैनलों की योजना</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>निर्माण करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>उत्तर दें मोड कुछ नहीं बदलता: कोई दूसरा मोड चुनें, फिर निर्माण करें पर फिर से क्लिक करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>योजना के ये पैनल बनाएँ: {}।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

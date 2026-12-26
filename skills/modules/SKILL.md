@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 20
+  version: 21
   plugin_min: 5.2.0
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
@@ -31,8 +31,8 @@ a question), or to adjust what the card made; Create is undone like a turn.
 
 ## Method
 
-1. Read the layers with describe_layer (widget_fields: the fields each widget is made for, best first: start
-   there), field_values for the values of a field, layer_statistics for the range of a number. Never guess a field
+1. Read the layers with describe_layer (widget_fields, best first: name, categories with their count of values,
+   numbers, dates; none: not read), field_values for the values of a field, layer_statistics for the range of a number. Never guess a field
    or a target layer. A field marked avoid gets no
    widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
@@ -57,11 +57,11 @@ a question), or to adjust what the card made; Create is undone like a turn.
      per the count for each feature of another layer (options.per: that layer); options.look compare sets the
      choice against the whole layer. Figures of the same options.card stand side by side: its text is the
      title the user reads over them ("Key figures"), never a letter;
-   - a chart of the field that matters most: shape bars, columns or pie (six values at most) for the eight most frequent values
-     plus others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
+   - a chart of the field that matters most: shape bars or columns for the eight most frequent values plus others,
+     pie for six values at most, histogram for ten bins of a number. Scope selection follows the QGIS selection, extent the map extent,
      layer the whole filtered layer (stats too). data_expression gives QGIS values instead of a field,
      label_expression the label shown; a histogram keeps numeric class boundaries with labels from another field;
-   - a range on the key numeric field (two bounds over a histogram of that field);
+   - a range on the key number (two bounds over its histogram);
    - values on a field with few values (50 at most).
    - pick: the Choose of EXPLORING, a list where the user switches One, Several, Expression. options.mode
      multiple_selection opens it on Several, custom_selection filters by options.expression. key: the layer's

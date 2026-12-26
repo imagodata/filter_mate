@@ -448,7 +448,7 @@ class TestHandlers:
     def test_describe_layer_names_the_fields_each_widget_is_made_for_only_when_they_are_known(self, tmp_path):
         """``widget_fields`` (26/12/2026): what « + » would take, for the model to take the same; not a key more in
         the answer of a raster or of a layer whose values were not read."""
-        fits = {"name": "nom", "chart": ["type"], "range": ["population"]}
+        fits = {"name": "nom", "categories": {"type": 5}, "numbers": ["population"]}
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", widget_fields=fits))
         error, answer = run(accessor, tmp_path, "describe_layer", layer="communes")
         assert not error and answer["widget_fields"] == fits

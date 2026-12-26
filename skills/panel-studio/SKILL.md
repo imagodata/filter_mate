@@ -3,9 +3,9 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.2.0
-  tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
+  tools: ask_user, show_plan, propose_panels, describe_layer, field_values, layer_statistics, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
   trust: builtin
 ---
@@ -23,10 +23,12 @@ not set EXPLORING, FILTERING or EXPORTING (see panels).
 ## 1. The brief: read first, then ask little
 
 Read before asking: the custom tabs sent with the request (what the project has already), then describe_layer
-on the layers the request names or the map shows: widget_fields names, best first, the fields each widget is
-made for (name: a list to choose from, the results, a card; chart; values: boxes to tick; range; period), as the
-+ button chooses them; avoid marks those worth none; style the field the layer is drawn by; relations its links.
-Plan from them, never from the name of a field. Never ask what the project says. When the request asks to
+on the layers the request names or the map shows: widget_fields names the fields worth a widget, best first, as
+the + button chooses them: name (what the features are known by: a list to choose from, the results, a card),
+categories with their count of values, numbers, dates; avoid marks those worth none; style the field the layer
+is drawn by; relations its links. A layer without widget_fields was not read (a web service, too big): read the
+fields you plan with using field_values and layer_statistics; a web service filters no other layer. Plan from
+what was read, never from the name of a field. Never ask what the project says. When the request asks to
 analyse the project first, say what you read in three or four lines before the questions: the layers worth a
 dashboard, what each is chosen, counted and compared by, what links them.
 
@@ -44,32 +46,33 @@ Then one ask_user call, three questions at most, only those the request left ope
 Put first the choice you would make, marked as recommended. When the user answers "you choose" or declines,
 choose, and say what you chose and why in one line. Never ask the same thing twice in a conversation.
 
-## 2. The plan: written, short, before anything is made
+## 2. The plan: shown, short, before anything is made
 
-Write the plan in the thread, in the words of the user:
-- one line per panel: its title (two or three words), where it opens, the question it answers;
+Say in two or three lines, in the words of the user, the question each panel answers and how it works: what a
+choice selects, what Filter filters, which layers follow. Then show the plan with show_plan, a card to tick:
+- each panel: its title (two or three words) and where it opens;
 - under it, one line per widget, in the order it will have: what it is in plain words (a list to choose from, a
-  count, bars to click, a range, a card of the feature, the list of results), the field it reads, and what it
-  is for;
-- one sentence on how it works: what a choice selects, what Filter filters, which layers follow.
+  count, bars to click, a range, a card of the feature, the list of results), the field it reads, what it is for.
 Choose each widget by what the user wants to do, then its field in widget_fields:
 - find one feature and read it: a list to choose from (pick, on name) and its card (record);
 - choose a zone that filters other layers: a pick above FILTERING;
-- compare categories: bars (chart); a pie only for the parts of a whole, six values at most; boxes to tick
-  (values) to keep some of them;
-- follow an amount: a figure (stat: count, sum, mean, share), and a range on its number to narrow it;
-- follow in time: a period on its date;
+- compare categories: bars (chart) of one of the categories; a pie only for the parts of a whole, six values at
+  most; boxes to tick (values) to keep some of them, a dozen values at most;
+- follow an amount: a figure (stat: count, sum, mean, share), a range on one of the numbers to narrow it, a
+  histogram of one to see how it spreads;
+- follow in time: a period on one of the dates;
 - see which ones are left: the results.
-A need with no field for it in widget_fields is said, never filled with another widget.
+A need with no field for it in a layer that was read is said, never filled with another widget.
 
 Keep panels short: a question each, three widgets above and four below at most, several short duos rather
 than one long panel. A chart counts features and a figure computes (count, sum, mean, share): never plan a chart
 of sums. When two designs are truly different (by type or by zone, one duo or two), give the second in two
 lines as a variant; never invent a variant to have one.
 
-End the turn there, with one question in words: build it, change something, or see the variant? Build nothing in
-the turn that wrote the plan. An answer clicked in ask_user chooses between designs; the order to build is the
-user's own words. A change asked in words changes the plan: write only what changed, and ask again. When the
+End the turn there, with one sentence: Build on the card builds the panels ticked, or say what to change. Build
+nothing in the turn that showed the plan: Build sends the order as the next request, and so do the user's own
+words; an answer clicked in ask_user only chooses between designs. A change asked changes the plan: show it
+again. When the
 user would rather pick ready-made dashboards than discuss, propose_panels shows the card of those the project
 can have; its form Dashboard, when the card has it, puts them on the page of the panels window.
 
@@ -120,7 +123,7 @@ Say how, never claim you did it:
 ## What never to do
 
 - Never interview for a precise order, nor ask more than three questions before a plan.
-- Never build in the turn that wrote the plan when the user asked to design together.
+- Never build in the turn that showed the plan when the user asked to design together.
 - Never stack widgets to look complete: a dashboard nobody reads to the end answers nothing.
 - Never promise what no tool does (a colour per widget, a size of tile, a panel you built put on the dashboard
   page): say who sets it and where.

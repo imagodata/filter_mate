@@ -2521,6 +2521,11 @@ Sind Sie einverstanden?</translation>
         <translation>Bedienfelder für das Projekt werden vorgeschlagen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Plan der Bedienfelder wird angezeigt</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Bedienfeld {} wird gelesen</translation>
@@ -3478,6 +3483,26 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Für dieses Projekt vorgeschlagene Bedienfelder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Plan der Bedienfelder</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Bauen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Der Modus „Antworten“ ändert nichts: Wählen Sie einen anderen Modus und klicken Sie dann erneut auf „Bauen“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Baue diese Bedienfelder des Plans: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
