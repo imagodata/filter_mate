@@ -5239,6 +5239,11 @@ Dùng Auto?</translation>
         <translation>Nỗ lực suy luận</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · gói {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>Nỗ lực suy luận: {}</translation>
@@ -5947,6 +5952,11 @@ Dùng Auto?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>Còn dùng được {} đơn vị trên {} · đã dùng {} · đang giữ {}</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6033,6 +6043,26 @@ Dùng Auto?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Dùng thử: còn {} đơn vị trên {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi bạn chọn một gói.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Khi dùng hết, tác tử sẽ dừng cho đến khi mở đăng ký mới.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Hãy chọn một gói để tiếp tục với tác tử.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6265,10 +6295,6 @@ Dùng Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8249,6 +8275,11 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Yêu cầu gần nhất: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Lần đọc gần nhất: {}</translation>
     </message>
 </context>
 <context>
