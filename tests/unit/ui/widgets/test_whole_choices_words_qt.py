@@ -71,8 +71,8 @@ def lists(real_qt, monkeypatch):  # noqa: F811
                               _exploring_ctrl=MagicMock()),
         _heard={}, _listed={}, _timer=MagicMock(), _changed=MagicMock(), forget_layers=lambda: None,
         hides=lambda _layer: False, _several=lambda: several, _read_one_again=MagicMock(),
-        _read_several_again=MagicMock(), of=MagicMock(), _list=several)
-    for name in ("follow", "_follow_filter", "_take_list"):
+        _read_several_again=MagicMock(), of=MagicMock(), _list=several, _stepped={}, _copies={}, _followed={})
+    for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came", "_layers_leave"):
         setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
     return SimpleNamespace(follower=follower, several=several, layer=layer)
 
@@ -138,6 +138,7 @@ def test_the_list_the_dock_made_again_is_heard_as_the_first_one(lists):
     lists.follower.follow()
     lists.follower.follow()
     other.shown.connect.assert_called_once_with(lists.follower._changed)
+    other.populationFinished.connect.assert_called_once_with(lists.follower._rows_came)
     assert other.reads is lists.follower.of
     lists.follower._read_several_again.assert_not_called()
 
@@ -159,3 +160,28 @@ def test_a_list_that_takes_what_the_filter_hides_is_read_the_other_way(lists):
     lists.follower.follow()
     lists.follower._read_several_again.assert_called_once_with()
     lists.several.follow_filter.assert_not_called()
+
+
+# --- after Undo and Redo: tests/unit/ui/widgets/test_step_lets_ticks_go_qt.py has the list itself ---
+
+def test_a_step_of_a_layer_that_leaves_is_forgotten(lists):
+    lists.layer.subsetString = lambda: "museum"
+    lists.follower.step_taken(lists.layer)
+    assert lists.follower._stepped == {"quarters": "museum"}
+    lists.follower._layers_leave(["trees"])
+    assert lists.follower._stepped
+    lists.follower._layers_leave(["quarters"])
+    assert not lists.follower._stepped
+
+
+def test_a_step_waits_for_the_list_of_its_layer(lists):
+    lists.layer.subsetString = lambda: ""
+    lists.follower.step_taken(lists.layer)
+    lists.several.takenAway.return_value = {"1"}
+    lists.several.layer = Layer()  # the list still shows another one
+    lists.follower.let_go(lists.layer)
+    lists.follower._dock._exploring_ctrl.forget_ticks.assert_not_called()
+    lists.several.layer = lists.layer
+    lists.follower.let_go(lists.layer)
+    lists.follower.let_go(lists.layer)
+    lists.follower._dock._exploring_ctrl.forget_ticks.assert_called_once_with({"1"})
