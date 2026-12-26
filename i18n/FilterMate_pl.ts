@@ -3751,14 +3751,9 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
         <translation>Udostępniaj tylko narzędzia potrzebne żądaniu (agent dodaje pozostałe)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lżejsze żądania: narzędzia filtrujące, odczytujące i wyświetlające są zawsze udostępniane; pozostałe agent widzi po jednej linii na narzędzie i dodaje te, których potrzebuje żądanie. Inne aplikacje zawsze otrzymują wszystkie narzędzia.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lżejsze żądania: narzędzia filtrujące i odczytujące są zawsze udostępniane; narzędzia Processing, stylów, wydruków, edycji, SAM i otwartych danych pojawiają się, gdy agent wczyta umiejętność danego zadania. Inne aplikacje zawsze otrzymują wszystkie narzędzia.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lżejsze żądania: narzędzia filtrujące, odczytujące i wyświetlające są zawsze udostępniane; pozostałe agent widzi po jednej linii na narzędzie i dodaje te, których potrzebuje żądanie.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Jeśli wybierzesz Nie, dane pozostaną w folderze tymczasowym QGIS i zostaną ut
         <translation>Otwórz ustawienia</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>To, na co zezwolono z karty przyciskiem „Nie pytaj ponownie”: agent robi to bez pytania, w każdej rozmowie, tylko w czacie (przepisy i inne aplikacje nadal pytają). Odznacz wiersz, aby znów być pytanym.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>To, na co zezwolono z karty przyciskiem „Nie pytaj ponownie”: agent robi to bez pytania, w każdej rozmowie, tylko w czacie (przepisy nadal pytają). Odznacz wiersz, aby znów być pytanym.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

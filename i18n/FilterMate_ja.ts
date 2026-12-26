@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>リクエストに必要なツールだけを提供（足りないものはエージェントが追加）</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>リクエストを軽くします。フィルタ、読み取り、表示のツールは常に提供されます。その他のツールは、エージェントが1行ずつの一覧で把握し、リクエストに必要なものを追加します。他のアプリケーションには常にすべてのツールが提供されます。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>リクエストを軽くします。フィルタと読み取りのツールは常に提供されます。Processing、スタイル、レイアウト、編集、SAM、オープンデータのツールは、エージェントがそのタスクのスキルを読み込んだときに提供されます。他のアプリケーションには常にすべてのツールが提供されます。</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>リクエストを軽くします。フィルタ、読み取り、表示のツールは常に提供されます。その他のツールは、エージェントが1行ずつの一覧で把握し、リクエストに必要なものを追加します。</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>設定を開く</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>「今後は確認しない」のカードで許可した内容：エージェントは、すべての会話で、確認なしに実行します。チャットのみが対象で、レシピや他のアプリケーションは引き続き確認します。再び確認されるようにするには、行のチェックを外してください。</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>「今後は確認しない」のカードで許可した内容：エージェントは、すべての会話で、確認なしに実行します。チャットのみが対象で、レシピは引き続き確認します。再び確認されるようにするには、行のチェックを外してください。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

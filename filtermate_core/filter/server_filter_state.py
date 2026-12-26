@@ -1,8 +1,8 @@
 """Main-thread application state shared by server jobs and mutation entry points.
 
 No QGIS imports: adapters own the jobs stored here. Workers never mutate the
-registry or touch project layers. Keeping this separate lets GUI and REST
-guards consult it without importing Qt/task classes.
+registry or touch project layers. Keeping this separate lets the guards of the
+interface and of the Python API consult it without importing Qt/task classes.
 """
 
 ACTIVE_SERVER_FILTERS = {}

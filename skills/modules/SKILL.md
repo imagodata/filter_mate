@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 17
+  version: 18
   plugin_min: 5.2.0
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
@@ -26,7 +26,8 @@ dashboard", "set up my project"), build nothing yet: call propose_panels (never
 unasked, nor for a panel the project already has). The user
 sees a card of the dashboards this project can have, those of the + button (pairs of panels: above what
 is chosen, below what filters), ticks the ones they want, chooses their form on it (a duo, a panel above and one
-below, a single panel) and creates them with its Create button. After the card, one sentence that asks which one
+below, a single panel, or Dashboard when the card has it: single panels on the page of the panels window) and
+creates them with its Create button. After the card, one sentence that asks which one
 they want. Build with the tools below only what the user describes (a layer, a field,
 a question), or to adjust what the card made; Create is undone like a turn.
 
