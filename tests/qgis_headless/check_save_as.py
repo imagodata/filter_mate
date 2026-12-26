@@ -31,7 +31,7 @@ from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
 faulthandler.enable()
-faulthandler.dump_traceback_later(45, repeat=True)
+faulthandler.dump_traceback_later(45, repeat=True)  # only of a bench that is stuck: see check()
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
@@ -47,6 +47,8 @@ def save_report():
 
 
 def check(label, condition, detail=""):
+    # Started again: with Python 3.13, reading the stack of a thread that runs may crash (three times on 26/12/2026)
+    faulthandler.dump_traceback_later(45, repeat=True)
     RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
     with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
         stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
