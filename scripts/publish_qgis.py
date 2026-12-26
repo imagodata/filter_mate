@@ -10,6 +10,7 @@ import base64
 import configparser
 import fnmatch
 import importlib.util
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -32,10 +33,14 @@ REQUIRED_METADATA = ('name', 'qgisMinimumVersion', 'description', 'about', 'vers
 PLUGIN_FOLDER = 'filter_mate'
 # Words of the inside: nobody outside has a use for them, and what is published once cannot be taken back.
 PRIVATE_WORDS = re.compile(
-    r'filter_mate-private|filtermate-internal|(?:imagodata|\.\.|~|/opt)/filtermate-cloud|private repositor(?:y|ies)'
+    r'filter_mate-private|filtermate-internal|(?:imagodata|\.\.|~|/opt)/filtermate-cloud'
+    r'|private\s+(?:git\s+)?(?:repositor(?:y|ies)|clone)|(?:dépôt|clone)s?\s+privés?'
+    r'|filtermate_cloud/[\w/]*\.(?:py|json)'
     r'|CLOUD_SERVICE_(?:REPOSITORY|TOKEN)|OSGEO_(?:USERNAME|PASSWORD)|hostinger|/home/simon|Users[\\/]+Simon'
-    r'|<!--/?private-->', re.IGNORECASE)
-PICTURES = ('.png', '.ttf', '.qm', '.model3', '.ico', '.jpg', '.gif')
+    r'|sk_live_\w{6,}|whsec_\w{6,}|sk-ant-[\w-]{12,}|-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----'
+    r'|<!--\s*/?private\s*-->', re.IGNORECASE)
+ADDRESS = re.compile(r'(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.]*\d)')
+PICTURES = ('.png', '.ttf', '.qm', '.ico', '.jpg', '.gif')
 
 
 def _load_qt_enum_scan():
@@ -73,14 +78,23 @@ def check_agent_texts(archive):
         return _load_served_stubs().check(Path(work).resolve() / PLUGIN_FOLDER, None)
 
 
+def _a_server(address):
+    """Whether ``address`` may be the one of a machine of ours: public, and no version number (2.3.9.3)."""
+    try:
+        return ipaddress.ip_address(address).is_global and max(map(int, address.split('.'))) > 30
+    except ValueError:
+        return False
+
+
 def private_words(name, content):
-    """The words of the inside a published file holds, with their line."""
-    text = '' if name.lower().endswith(PICTURES) else content.decode('utf-8', 'replace')
-    if not PRIVATE_WORDS.search(text):
+    """The words of the inside a published file holds, with their line; on two lines too."""
+    if name.lower().endswith(PICTURES):
         return []
-    return [f'{name}:{number} says {found.group(0)}'
-            for number, line in enumerate(text.splitlines(), 1)
-            for found in [PRIVATE_WORDS.search(line)] if found]
+    text = content.decode('utf-8', 'replace')
+    found = [(match.start(), ' '.join(match.group(0).split())) for match in PRIVATE_WORDS.finditer(text)]
+    if not name.lower().endswith('.svg'):  # the numbers of a path are written without a space
+        found += [(match.start(), match.group(0)) for match in ADDRESS.finditer(text) if _a_server(match.group(0))]
+    return [f'{name}:{text.count(chr(10), 0, start) + 1} says {words}' for start, words in sorted(found)]
 
 
 def check_private_words(archive):

@@ -1,5 +1,5 @@
 # FilterMate, the standalone application, in one line (Windows PowerShell):
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/imagodata/filter_mate/v5.1.2/standalone/install.ps1 | iex"
+#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/imagodata/filter_mate/v5.2.0/standalone/install.ps1 | iex"
 # Installs the `filtermate` command with pipx (installed first for this user when missing), then says
 # which QGIS it will run on. No administrator rights once Python 3.9+ and pipx are there; installing those
 # themselves may need them. $env:FILTERMATE_SOURCE changes what is installed.
@@ -9,7 +9,7 @@
 $ErrorActionPreference = "Continue"
 # A release tag, not the moving main: what is installed is fixed (audit of 2026-11-24). The release process
 # moves this default with the tag.
-$source = if ($env:FILTERMATE_SOURCE) { $env:FILTERMATE_SOURCE } else { "https://github.com/imagodata/filter_mate/archive/refs/tags/v5.1.2.zip" }
+$source = if ($env:FILTERMATE_SOURCE) { $env:FILTERMATE_SOURCE } else { "https://github.com/imagodata/filter_mate/archive/refs/tags/v5.2.0.zip" }
 
 function Find-Python($skipStoreAlias) {
     foreach ($candidate in @(@("py", "-3"), @("python"), @("python3"))) {

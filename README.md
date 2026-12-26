@@ -159,7 +159,7 @@ the original source back, and project files are always saved with the original s
 - ⭐ **Favorites**: save a filter with its layers and settings, replay it in a click; favorites and the settings of
   each layer are saved in the project, so they travel with it. Share them with a team through a git
   repository ([docs/favorites_sharing/USER_GUIDE.md](docs/favorites_sharing/USER_GUIDE.md)).
-- ⚙️ **Automation**: ten Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
+- ⚙️ **Automation**: thirteen Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
   other plugins ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
 - 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
   stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
@@ -239,8 +239,9 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 ## 🛠️ Source
 
 [github.com/imagodata/filter_mate](https://github.com/imagodata/filter_mate) holds the source of each published version,
-one commit for each: the files plugins.qgis.org delivers, the sources of the translations, the standalone application and
-the documentation. The instructions of the agent are held by FilterMate Cloud; the source has a reference in their place.
+one commit for each since 5.2.0: the files plugins.qgis.org delivers, the sources of the translations, the standalone application and
+the documentation. The instructions, tools and skills of the agent are described by FilterMate Cloud; the source has a reference in the
+place of those texts, and keeps the short notes the plugin adds to a request.
 
 🐛 Bugs and 💬 ideas: [GitHub issues](https://github.com/imagodata/filter_mate/issues) · 💬 Questions and news: [Discord](https://discord.gg/9DNbuVYQ).
 

@@ -8,8 +8,12 @@ FilterMate and QGIS. The step by step is in the [user guide](https://www.filterm
 It works with a [FilterMate Cloud](https://www.filtermate.cloud/cloud.html) account, signed in from its settings. The
 rest of FilterMate needs no account. What a request sends, to whom and when is in [AI_AND_DATA.md](AI_AND_DATA.md).
 
-The instructions of the agent, the descriptions of its tools and those of its skills are held by the service. The source
-has a reference in their place, `{{fm:…}}`; the service puts the text back before the model reads the request.
+The main instructions of the agent, the descriptions of its tools and the instructions of its skills are held by the
+service. The source has a reference in their place, `{{fm:…}}`; the service puts the text back before the model reads the
+request. The short notes the plugin adds (the state of the project, a limit reached) are in the source.
+
+Up to 5.1.4 the agent worked with a key of your own or a local model, and had an MCP server:
+[the page of that version](https://github.com/imagodata/filter_mate/blob/v5.1.4/docs/AGENT_MODE.md).
 
 ## What it does alone, and what it asks
 
@@ -20,10 +24,10 @@ You choose the mode with the button under the line of the chat:
 | Answer | reading the project | loading a connector | every change: it describes the steps |
 | Propose | reading the project | every change | |
 | Act (default) | what the turn can undo, edits left in the buffer, the sources you enabled | what cannot be undone (exports, removals, deletions), any other address, connectors, code, settings | |
-| Auto | the same, and what cannot be undone | connectors, code, settings and the enabling of a source | |
+| Auto | the same, what cannot be undone, and data from **any address**, enabled or not | connectors, code, settings and the enabling of a source | |
 
 - Auto is chosen by you alone, after a question the first time.
-- The Permissions tab of the settings says *Allow*, *Always ask* or *Never* for each tool, and holds the layers the agent
+- The Permissions tab of the settings says *Always allow*, *Always ask* or *Never* for each tool, and holds the layers the agent
   must never change. *Never* and *Always ask* hold in every mode, Auto included.
 - Every run of a script the agent wrote is asked, in every mode.
 - Undo takes back a whole turn. A file written, features deleted from a source or a script that ran may not come back:

@@ -395,7 +395,6 @@ BACKEND_MAP = {
 **Étape 3** : Créer tests
 
 ```python
-# tests/backends/test_mongodb_backend.py
 class TestMongoDBBackend(unittest.TestCase):
     def test_filter_execution(self):
         backend = MongoDBBackend()

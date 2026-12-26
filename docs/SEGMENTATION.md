@@ -73,8 +73,8 @@ proposal kept or rejected on, the proposals left that look more like the rejecte
 (and the clicked object) are taken away, and the status says how many.
 
 The objects are polygons in the CRS of the raster, stored with the filter like any other raster selection.
-Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer),
-the REST API and the MCP tools of the repository (`segments` in `raster_selection`) accept them too: see `docs/AUTOMATION.md`.
+Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer)<!--private-->,
+the REST API and the MCP tools of the repository (`segments` in `raster_selection`)<!--/private--> accepts them too: see `docs/AUTOMATION.md`.
 *To layer* turns them into a memory layer of the project, numbered, with their area in m²: the layer to give
 Processing, to export or to edit. It is not saved with the project: *Make Permanent* in QGIS keeps it.
 
@@ -201,7 +201,7 @@ The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any al
 
 ## With the agent
 
-The AGENT section, and in the repository the REST API and the MCP servers, reach these objects too (`docs/AUTOMATION.md`):
+The AGENT section<!--private-->, and in the repository the REST API and the MCP servers (`docs/AUTOMATION.md`)<!--/private--> reaches these objects too:
 
 - **Objects drawn in the dock.** `map_context` lists the rasters that have some (`drawn_objects`: count, area, extent),
   and the project summary sent with each request says so. "The buildings under what I drew" becomes a `cross_filter`
@@ -231,7 +231,7 @@ The AGENT section, and in the repository the REST API and the MCP servers, reach
   call, and adds the objects as a layer, one colour a class. It runs in the background: QGIS stays usable, Stop ends it.
 
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
-and says how far it went, and other changes from the API are refused meanwhile. Only the objects that select in the
+and says how far it went<!--private-->, and other changes from the API are refused meanwhile<!--/private-->. Only the objects that select in the
 dock are listed: with the colour engine, the objects SAM drew wait in the panel and are not offered. Undo of the turn
 removes the layer, Redo opens its file again. The agent never installs SAM: it tells the user to do it from the
 PIPETTE group.

@@ -23,9 +23,9 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 | The instructions and the list of tools of the chat (named by references the service puts back) | Every request |
 | A summary of the project: the map extent, the layer tree (names, types, fields, CRS), what changed since the last request | Every request |
 | Project notes you asked the agent to remember | Every request |
-| Notes you keep from one project to the next (the Memory tab of the AGENT settings): those for every project, and those of a layer whose source is in the open project. 3 000 characters at most | With the first request of a conversation, and again when they change. Never when the option is off |
-| Field values: statistics by group, a sample of features, what lies at a point, the values of a field | Only if you allow attribute values in the consent dialog |
-| An image of the map | Only if you allow attribute values (a map shows its labels) |
+| Notes you keep from one project to the next (the *Memory & history* tab of the AGENT settings): those for every project, and those of a layer whose source is in the open project. 3 000 characters at most | With the first request of a conversation, and again when they change. Never when the option is off |
+| Field values: statistics by group, a sample of features, what lies at a point, the values of a field | Only if attribute values are allowed: the consent dialog asks, with the box ticked at first |
+| An image of the map | Only if attribute values are allowed (a map shows its labels) |
 | Values already written in your filters and favorites | Every request: the consent dialog says so |
 | An identifier of your request, the same for all its calls, and its kind: one of twelve (a filter, a style, a layout…), read from the tools the agent used, never from your words | Every request, and a dictation through FilterMate Cloud |
 
@@ -64,7 +64,7 @@ the implementation starts with sales closed.
 
 ## What stays on your computer
 
-- **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the Memory tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
+- **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the *Memory & history* tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
 - **The conversation** of each project is kept in the settings of QGIS until you start a new one.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted

@@ -16,6 +16,9 @@ The REST API and both MCP servers are in this repository only: the published plu
 and the Python API are in it.
 <!--/private-->
 
+FilterMate 5.1.4 was the last version with a REST API and an MCP server:
+[their documentation](https://github.com/imagodata/filter_mate/blob/v5.1.4/docs/AUTOMATION.md#rest-api) is the one of that version.
+
 Shared rules:
 
 - **In place.** Filters change the project layers, like the dock: a subset string for vector and point cloud layers,
@@ -51,6 +54,7 @@ Shared rules:
 | `filtermate:segment_from_features` | SAM draws on a raster one object per point or polygon of a guide layer (runs in the background, changes no layer) | `RASTER`, `FEATURES` | `OUTPUT` (polygons, `sam_score`, `sam_iou`) |
 | `filtermate:detect_classes` | FLAIR finds the buildings, pools, greenhouses... of an orthophoto, without a click (runs in the background, changes no layer; the model file is put in the profile by hand) | `RASTER`, `CLASSES`, `EXTENT`, `MIN_AREA` | `OUTPUT` (polygons, `class`, `class_code`, `area_m2`) |
 | `filtermate:terrain_buildings_trees` | the terrain, the heights, the buildings and the trees of a LiDAR cloud, without a model (runs in the background, changes no layer) | `CLOUD`, `WAY` (0 the classes when the file has them, 1 the classes only, 2 without them), `EXTENT`, `MIN_BUILDING`, `MIN_TREE` | `TERRAIN`, `HEIGHTS` (rasters of 0.5 m), `BUILDINGS`, `TREES` (polygons), `BUILDING_COUNT`, `TREE_COUNT`, `CLASSES_USED` |
+| `filtermate:ndvi` | the vegetation index of a scene, (NIR − red) / (NIR + red), on aligned bands of one acquisition | `RED`, `NIR`, their `_BAND`, `_SCALE` and `_OFFSET`, `EXTENT` | `OUTPUT` (raster) |
 | `filtermate:batch_filter` | one expression on several vector layers (4.8) | `INPUT_LAYERS`, `EXPRESSION` | counts |
 
 Target parameters, shared by the four cross filters: `TARGETS` (any kind), `PREDICATES` (indexes of `Intersect`,
@@ -166,6 +170,7 @@ processing.run("filtermate:cross_filter_from_raster", {
     "SOURCE": ortho, "SEGMENTS": roofs, "TARGETS": [buildings], "PREDICATES": [0], "OPERATOR": 0})
 ```
 
+<!--private-->
 `dock_objects` (in `raster_selection`, REST and MCP): `true` makes the objects the user drew on the source raster in
 the dock the selection, read in QGIS when the call runs, without copying their WKT. `GET /map/context` lists the
 rasters that have some as `drawn_objects` (`layer_id`, `name`, `crs_authid`, `count`, `area_m2`, `extent_wkt`).
@@ -219,6 +224,7 @@ for feature in communes.getFeatures():
 processing.run("filtermate:clear_filters", {"LAYERS": ["batiment", "mnt", "lhd"]})
 communes.removeSelection()
 ```
+<!--/private-->
 
 <!--private-->
 ## REST API

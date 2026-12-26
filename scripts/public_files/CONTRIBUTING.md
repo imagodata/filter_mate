@@ -1,6 +1,6 @@
 # Contributing to FilterMate
 
-This repository holds the source of each published version of FilterMate, one commit for each version: the files of
+This repository holds the source of each published version of FilterMate, one commit for each version since 5.2.0: the files of
 the plugin as plugins.qgis.org delivers them, the sources of the translations, the standalone application and the
 documentation. The work between two versions is done elsewhere, with the tests.
 
@@ -14,7 +14,8 @@ lines of the FilterMate log or of QGIS's Log Messages panel. Remove what is priv
 
 Open an issue before you write code: it says whether the change fits, and what it touches. A pull request is read here,
 then applied to the next version by hand, with your name in the changelog; it is not merged with the button, since each
-version replaces the files of `main`. For a first contribution of code, we ask you to sign a short contributor agreement.
+version replaces the files of `main`. For a first contribution of code, we send you a short contributor agreement in
+the issue.
 
 ## Running it from the source
 
@@ -39,8 +40,8 @@ you expect.
 
 ## Instructions of the agent
 
-The instructions of AGENT, the descriptions of its tools and those of its skills are held by FilterMate Cloud. Their
-places in the source hold a reference, `{{fm:…}}`, which the service replaces. What a request sends, and to whom, is in
+The main instructions of AGENT, the descriptions of its tools and the instructions of its skills are held by FilterMate
+Cloud. Their places in the source hold a reference, `{{fm:…}}`, which the service replaces. What a request sends, and to whom, is in
 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md).
 
 ## License
