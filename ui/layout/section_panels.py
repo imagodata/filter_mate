@@ -764,6 +764,7 @@ class SectionPanels:
         # Where the panels window stood, maximized or full screen, and the width each panel had in it: what it opens
         # with again (kept while it is closed, or before it is first shown).
         self._window_memory: Dict[str, Any] = {}
+        self._window_shown: Tuple[int, ...] = ()  # the width and the height the window was last shown with
         self._window_widths: Dict[str, int] = {}
         self._panel_class = _panel_class()
         owner = self
@@ -1348,7 +1349,7 @@ class SectionPanels:
             self._keep_window_place()
         from ...core.modules.panels_window import column_sizes
         state = {name: value for name, value in self._window_memory.items()
-                 if name in ("geometry", "maximized", "full_screen", "layout", "zones", "grid", "map")}
+                 if name in ("geometry", "sized", "maximized", "full_screen", "layout", "zones", "grid", "map")}
         if window is not None:
             from ...core.modules.window_grid import written
             state["layout"] = window.chosen_layout
@@ -1391,7 +1392,9 @@ class SectionPanels:
         window = self._panels_window
         if window is None or not window.placed:  # what the user did with the window since is not a step: it stays
             from ...core.modules.panels_window import layout_of
-            for name in ("geometry", "maximized", "full_screen"):
+            if "geometry" in state:
+                self._window_memory.pop("sized", None)  # said of the size that goes
+            for name in ("geometry", "sized", "maximized", "full_screen"):
                 if name in state:
                     self._window_memory[name] = state[name]
             if "layout" in state:
@@ -1541,11 +1544,15 @@ class SectionPanels:
         # as it will show: in columns while a layout session edits the rows of its panels
         on_page = getattr(getattr(window, "board", None), "page_chosen", None)
         rect = placed(memory.get("geometry"), areas, current, len(window.members),
-                      grid=bool(on_page()) if callable(on_page) else layout_of(window.chosen_layout) == GRID)
+                      grid=bool(on_page()) if callable(on_page) else layout_of(window.chosen_layout) == GRID,
+                      sized=bool(memory.get("sized")))
         # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
         home = on_its_screen(memory.get("geometry"), areas)
+        self._window_shown = ()  # not known while it opens
         window.show_as(QRect(*rect), home and bool(memory.get("maximized")),
                        home and bool(memory.get("full_screen")))
+        shown = window.normal_geometry()  # no smaller than its contents let it
+        self._window_shown = (shown.width(), shown.height())
         if front:
             window.bring_forward()
         self._fit_columns()
@@ -1576,7 +1583,8 @@ class SectionPanels:
             pass
 
     def _keep_window_place(self) -> None:
-        """Where the window stands, maximized or full screen: what it opens with again."""
+        """Where the window stands, maximized or full screen: what it opens with again. Of another size than it was
+        shown with, the user gave it that size (``placed`` widens one nobody sized)."""
         window = self._panels_window
         try:
             if window is None or not getattr(window, "placed", False):
@@ -1584,6 +1592,8 @@ class SectionPanels:
             rect = window.normal_geometry()
             self._window_memory.update(geometry=[rect.x(), rect.y(), rect.width(), rect.height()],
                                        maximized=window.maximized(), full_screen=window.full_screen())
+            if self._window_shown and (rect.width(), rect.height()) != self._window_shown:
+                self._window_memory["sized"] = True
         except RuntimeError:
             pass
 

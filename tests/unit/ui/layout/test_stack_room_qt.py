@@ -324,10 +324,14 @@ def test_a_session_opened_on_a_panel_just_opened_leaves_the_handle(room):
 def test_the_places_of_a_project_go_to_the_file_it_was_saved_in_before_the_dock_is_there(saved):
     """Saved under another name before FilterMate was opened (FilterMateApp._follow_saved_before)."""
     saved._write()
-    saved.module.copy_places(file("a.qgz"), file("b.qgz"))
+    saved.module.copy_places([(file("a.qgz"), file("b.qgz"))])
     assert kept(saved, "b.qgz") == kept(saved, "a.qgz") == {"module_a|module_d": 400}
-    saved.module.copy_places(file("c.qgz"), file("b.qgz"))  # nothing to give: those of the file written over go
+    saved.module.copy_places([(file("c.qgz"), file("b.qgz"))])  # nothing to give: those of the file written over go
     assert kept(saved, "b.qgz") == {} and kept(saved, "a.qgz") == {"module_a|module_d": 400}
+    saved.module.copy_places([(file("a.qgz"), file("b.qgz")), (file("c.qgz"), file("a.qgz")),  # a.qgz written over
+                              (file("a.qgz"), file("d.qgz")), (types.SimpleNamespace(place=""), file("c.qgz"))])
+    assert [kept(saved, name) for name in ("a.qgz", "b.qgz", "c.qgz", "d.qgz")] == [
+        {}, {"module_a|module_d": 400}, {}, {"module_a|module_d": 400}]
 
 
 def test_a_handle_that_is_off_offers_no_drag(room):

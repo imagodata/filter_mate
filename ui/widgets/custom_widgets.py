@@ -766,6 +766,7 @@ class ListWidgetWrapper(QListWidget):
         self.display_expression = ''
         self.field_flag = False
         self.subset_string = None  # the filter of the layer when its rows were read; None until they are
+        self.taken_away = set()  # the identifiers of the ticked rows that went as it was read with this filter
         self.features_list = []
         self.filter_expression_features_id_list = []
         self.visible_features_list = []
@@ -1157,6 +1158,20 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         items = [listed.item(index) for index in range(listed.count())]
         hidden = {str(item.data(3)) for item in items if item.data(4) == "False"}
         return sum(str(row[1]) not in hidden for row in rows)
+
+    def takenAway(self):
+        """The identifiers of the ticked rows that went as the list was read with the filter the layer has now, since
+        the last Undo or Redo; None while it is still to be read with it."""
+        listed = self.list_widgets.get(self.layer.id()) if is_layer_valid(self.layer) else None
+        if listed is None or listed.getSubsetString() != (self.layer.subsetString() or ''):
+            return None
+        return set(listed.taken_away)
+
+    def awaitsRows(self) -> bool:
+        """Rows were asked for that have not come yet: read in a task, or once the map is drawn."""
+        return (getattr(self, '_deferred_populate_armed', False)
+                or any(getattr(getattr(self, name, None), 'task', None) is not None
+                       for name in ('_population_query', '_lookup_query')))
 
     def currentVisibleFeatures(self):
         """The features the text typed above the list lets through; False when it holds none back, and when the rows
@@ -1724,12 +1739,17 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             self._populate_features_sync(expression, preserve_checked=True, search_text=to_search)
 
     def _apply_population(self, list_widget, features_data, truncated, scanned, search_text, server_sorted,
-                          fetch_limit, checked_fid_set, saved_checked_fids, signature, _t0, force_full, kept=()):
+                          fetch_limit, checked_fid_set, saved_checked_fids, signature, _t0, force_full, kept=(),
+                          asked=None):
         """Render a completed list read on the GUI thread. ``kept``: the ticked rows that stay, though the filter of the
-        layer hides them (``_rows_to_keep``)."""
+        layer hides them (``_rows_to_keep``). ``asked``: the ticked rows looked for, when not all of them were."""
         list_widget.setTruncated(truncated)
         list_widget.setSearchText(search_text)
-        list_widget.setSubsetString(self.layer.subsetString() or '')
+        subset = self.layer.subsetString() or ''
+        away = {str(fid) for fid in (saved_checked_fids if asked is None else asked)}
+        if list_widget.getSubsetString() == subset:
+            away |= list_widget.taken_away  # by an earlier read with this filter
+        list_widget.setSubsetString(subset)
         self._followed = None
         if truncated and server_sorted:
             logger.info(f"_populate_features_sync: List limited to the first {fetch_limit} features (feature_picker_limit)")
@@ -1764,6 +1784,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             kept = [row for row in kept if str(row[1]) not in read and row[1] in checked_fid_set]
             features_data = sorted(features_data + kept, key=lambda row: row[0] or "",
                                    reverse=self._sort_order == 'DESC')
+
+        list_widget.taken_away = away - {str(row[1]) for row in features_data}
 
         # Populate list widget
         kept_ids = {fid for _display, fid in kept}
@@ -2078,7 +2100,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                                       and row[1] in current_checked], key=lambda row: row[0] or '', reverse=reverse)
             list_widget.clear()
             self._apply_population(list_widget, rows, truncated, scanned, search_text, False,
-                                   limit, current_checked, wanted, signature, started, force_full, kept)
+                                   limit, current_checked, wanted, signature, started, force_full, kept,
+                                   asked if truncated or search_text else None)
             present = {str(row[1]) for row in [*rows, *kept]}
             missing = [fid for fid in wanted if str(fid) not in present]
             to_search = self._to_search(list_widget)
