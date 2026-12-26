@@ -327,8 +327,10 @@ def test_the_field_says_what_filter_starts_from_again(steps):  # noqa: F811
 @pytest.mark.parametrize("provider", ["WFS", "postgres", "spatialite", "memory"])
 def test_it_is_not_said_where_filter_does_not_start_from_them(steps, provider):  # noqa: F811
     """A web service is asked for the rows ticked alone; elsewhere the features are read through the filter."""
-    at = steps(Places(provider=provider), [1, 2], "multiple_selection")
+    layer = Places(provider=provider)
+    at = steps(layer, [1, 2], "multiple_selection")
     at.filtered("museum")
+    layer.getFeatures = None  # nor is it asked
     assert at.kept() == [1, 2] and said(at) == NOTHING
 
 
@@ -366,8 +368,9 @@ def test_the_layer_is_asked_once_for_a_choice_and_a_filter(steps, monkeypatch): 
     asked, read = [], Places.getFeatures
     monkeypatch.setattr(Places, "getFeatures", lambda read_one, request: asked.append(read_one.subset) or read(
         read_one, request))
-    for _turn in range(3):
+    for turn in range(3):
         assert said(at) == HIDDEN
+        layer.selected = (103 + turn,)  # what is selected on the map meanwhile is not the choice
     assert asked == ["museum", ""] and at.several.read == [""]  # does it show one, then how many there are
     at.dock._last_multiple_selection_fids = [2]
     assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "Concorde"])
@@ -434,6 +437,7 @@ def test_without_a_choice_nothing_is_opened(steps):  # noqa: F811
     at.follower._copy = None
     assert said(at) == NOTHING
     click(at.several, "Louvre")
+    at.dock._last_multiple_selection_fids = [4]
     assert said(at) == ("Louvre", ["Louvre"])
 
 
