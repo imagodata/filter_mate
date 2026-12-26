@@ -1349,6 +1349,30 @@ class AgentChatController(QObject):
         self.panel.show_thread()
         self.panel.insert_draft_text(coordinates)
 
+    def ask_about(self, words: str) -> bool:
+        """« Ask the agent about … » of the menu of a panel or of a widget (ModulesController.ask_agent): AGENT in
+        view, the thread shown, and what names it written in the request. Not sent: the user says what they want
+        after it, and a request costs them something.
+
+        Returns:
+            False when nothing was written: the request cannot be typed in now (no account yet: AGENT is shown, and
+            says what to do first).
+        """
+        self._show_agent()
+        self.panel.show_thread()
+        field = self.panel.input
+        if not field.isEnabled():
+            return False
+        if words.strip() not in field.text():  # asked twice about the same one: named once
+            self.panel.insert_draft_text(words)
+        # Asked from the panels window, a window of its own: the keyboard goes where the request is written
+        window = self.panel.window()
+        if window is not None and not window.isActiveWindow():
+            window.raise_()
+            window.activateWindow()
+        field.setFocus()
+        return True
+
     def _show_agent_soon(self) -> None:
         """The same once Qt has laid the panels out: a section that just moved still reads as where it was."""
         QTimer.singleShot(150, self._show_agent)

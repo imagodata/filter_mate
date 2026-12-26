@@ -265,7 +265,7 @@ def stub(build: Path) -> Dict[str, Any]:
         if stubbed is not None:
             path.write_text(stubbed, encoding="utf-8")
             report["skills"].append(path.parent.name)
-    sizes = {key: len(text) for key, text in sorted(served.local_texts().items())}
+    sizes = {key: served.weight(key, text) for key, text in sorted(served.local_texts().items())}
     (build / SIZES).write_text(json.dumps(sizes, indent=0, sort_keys=True) + "\n", encoding="utf-8")
     report["sizes"] = len(sizes)
     del package
@@ -316,7 +316,8 @@ def probe(root: Path) -> Dict[str, Any]:
     return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "bodies": bodies,
             "texts": served.local_texts() if not served.STUBBED else {},
             "instructions": sorted([*served._system_texts(), *served._note_texts()]), "skills": sorted(served._skill_texts()),
-            "descriptions": sorted(set(words)), "sizes": served.sizes()}
+            "descriptions": sorted(set(words)), "sizes": served.sizes(),
+            "weights": {key: served.weight(key, text) for key, text in served.local_texts().items()}}
 
 
 def _probe(root: Path) -> Dict[str, Any]:
@@ -380,8 +381,8 @@ def check(build: Path, served_file: Optional[Path]) -> List[str]:
         problems.append(f"{len(copy['descriptions'])} descriptions left in words, the first: "
                         + "; ".join(repr(text[:80]) for text in copy["descriptions"][:5]))
     texts = source["texts"]
-    if set(copy["sizes"]) != set(texts) or any(copy["sizes"][key] != len(text) for key, text in texts.items()):
-        problems.append("served_sizes.json does not say the length of each text")
+    if copy["sizes"] != source["weights"]:
+        problems.append("served_sizes.json does not say how long each text is where the model reads it")
     left = _left_in_words(build, texts)
     if left:
         problems += [f"{path} holds words of {', '.join(keys[:4])}{' and others' if len(keys) > 4 else ''}"

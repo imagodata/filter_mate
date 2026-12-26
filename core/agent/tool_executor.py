@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from . import served
 from .families import SKILL_NOTE
 from .json_schema import coerced, validate
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
@@ -30,7 +31,8 @@ HELD = '{} is not offered yet: call use_tools with "{}" first'
 NOT_LOADED = ("{} is a tool of an external connector that is not loaded in this conversation: call load_skill with "
               "its connector-… entry first (its list says which), then call it again.")
 # Invalid arguments of a tool offered since the last request (by the call itself, use_tools or load_skill of the same
-# turn): the model guessed them, it had never been sent the schema (2026-11-30: sample_features with "limit": "5").
+# turn): the model guessed them, it had never been sent the schema (2026-11-30: sample_features with "limit": "5"). The
+# names, types and values only: the next request describes the tool, and the descriptions are references by then.
 UNSEEN_SCHEMA = " ({} was not described to you before this call; its input schema: {})"
 
 
@@ -347,7 +349,7 @@ class ToolExecutor:
         if problems:
             text = "Invalid arguments: " + "; ".join(problems)
             if call.name in self._unseen:  # once a request: a second call of the turn has the first answer to read
-                unseen = UNSEEN_SCHEMA.format(call.name, _dumps(tool.input_schema))
+                unseen = UNSEEN_SCHEMA.format(call.name, _dumps(served.undescribed(tool.input_schema)))
                 if len(text) + len(unseen) <= MAX_RESULT_CHARS:
                     text += unseen
                     self._unseen.discard(call.name)

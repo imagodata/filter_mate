@@ -12,7 +12,7 @@ from typing import Optional, Tuple
 from ..haiku_optimization import DEFAULT_EFFORT
 
 LEVELS = ('low', 'medium', 'high', 'xhigh', 'max')
-_MODELS = {'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'}  # filtermate_cloud/plans.py of the service
+_MODELS = {'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'}  # those the plans of FilterMate Cloud sell
 # The reasoning is counted in the output of an answer. From ``high`` on it can use up a small limit alone, and the
 # answer comes cut or empty, and counted: these levels are for a limit of at least so many tokens (the examples of
 # Anthropic at ``high`` hold 16,000; it asks to start at 64,000 for the two above).

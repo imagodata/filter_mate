@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
 <title>Points beneath the selected roofs — schematic</title>
 <defs><pattern id="empty" width="16" height="16" patternUnits="userSpaceOnUse">
-<rect x="0" y="0" width="16" height="16" fill="#e7e9e1" />
-<rect x="0" y="0" width="8" height="8" fill="#cfd3c8" />
-<rect x="8" y="8" width="8" height="8" fill="#cfd3c8" />
+<rect x="0" y="0" width="16" height="16" fill="#f5f4f1" />
+<rect x="0" y="0" width="8" height="8" fill="#d9d6cf" />
+<rect x="8" y="8" width="8" height="8" fill="#d9d6cf" />
 </pattern>
 <clipPath id="map"><rect width="528" height="320"/></clipPath></defs>
-<rect x="0" y="0" width="1280" height="640" fill="#16232b" />
+<rect x="0" y="0" width="1280" height="640" fill="#2e2d2c" />
 <g transform="translate(48 80)" clip-path="url(#map)">
 <path d="M0 270 528 40" stroke="#cfd3c8" stroke-width="38"/>
 <rect x="65" y="50" width="115" height="68" fill="#d64545" stroke="#ffd83d" stroke-width="4"/>
@@ -165,5 +165,5 @@
 <circle cx="425.0" cy="246.0" r="3" fill="#d64545"/>
 <rect x="286" y="166" width="144" height="85" fill="none" stroke="#ffd83d" stroke-width="2"/>
 </g>
-<path d="M605 240h68m-18-18 18 18-18 18" fill="none" stroke="#ffd83d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M605 240h68m-18-18 18 18-18 18" fill="none" stroke="#82cde3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

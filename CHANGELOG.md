@@ -4,6 +4,24 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT makes the card Choose by default: asked for a choice that filters other layers (« a choice of the commune,
+  one or several »), it puts the list to choose from of EXPLORING (One · Several · Expression) in a panel above
+  FILTERING, and FILTERING below lists the layers to filter. It made a list of checks that carried its own layers,
+  whose panel left FILTERING. It says that the layers to filter can stand under the choice instead, and makes that
+  when you ask. Asked for a choice « like EXPLORING », it no longer sets EXPLORING in its place.
+- The application of its own (without QGIS) keeps your FilterMate Cloud account from its first launch: until now
+  nothing could be kept there before the authentication database had a master password, and signing in failed. It
+  no longer opens the authentication database another QGIS names in its environment.
+- **Ask the agent about “…”**: the menu of a custom panel (a right click on its tab, under « Edit panel layout… »), a
+  right click on one of its widgets in the dock, and the « ⋯ » of its tile on the page of the panels window open AGENT
+  with the panel or the widget named in the request: its title, and the id AGENT knows it by (« Widget “Usages”
+  (m1.w3): »). The request is written, not sent: type what you want after it (« make it a pie », « move it to the
+  top »), or ask a question about it. What is named this way is changed in its place, never made again. The widgets
+  that share a card (« In figures », « Choose ») have the entry too, each for itself. Asked from the panels window,
+  the window of AGENT comes to the front with the keyboard; asked twice, it is named once. The entry is not there in a
+  dock without AGENT, nor while a layout is edited (AGENT changes no panel during a session), and nothing is written
+  in a request that cannot be typed yet (no account). Until now a right click on a widget, out of a session, did
+  nothing.
 - A custom panel you make while AGENT is working stays when you undo its turn: it was deleted without a word, with its
   widgets. So does what you change then in another panel. One that both of you changed stays as you have it, and AGENT
   says so.

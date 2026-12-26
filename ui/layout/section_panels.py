@@ -3397,6 +3397,10 @@ class SectionPanels:
                 action = menu.addAction(_tr("Edit panel layout…"))
                 action.setObjectName("action_section_edit_layout")
                 action.triggered.connect(lambda _checked=False: editor.begin_panel(key))
+                if custom:  # the two ways to change a panel, one under the other: by hand, or asked
+                    _add_ask_agent(menu, key, modules)
+            menu.addSeparator()
+        elif custom and _add_ask_agent(menu, key, modules) is not None:
             menu.addSeparator()
         if editor is not None and key == "exploring":
             from ..controllers.exploring_tool_choice import menu_title
@@ -3481,6 +3485,20 @@ def install_section_panels(dock: Any) -> Optional[SectionPanels]:
     except Exception:
         logger.exception("The sections cannot be shown in their own panels")
         return None
+
+
+def _add_ask_agent(menu: Any, key: str, modules: Any) -> Any:
+    """« Ask the agent about “…” » in the menu of a custom panel (26/12/2026): AGENT opens with the panel named in the
+    request, its title for the user and its id for the agent, and the user types what they want. None, and no entry,
+    in a dock without AGENT or while a layout is edited (ModulesController.asks_agent)."""
+    label = getattr(modules, "ask_label", None)
+    text = label(key[len("module_"):]) if callable(label) else ""
+    if not isinstance(text, str) or not text:
+        return None
+    action = menu.addAction(text)
+    action.setObjectName("action_section_ask_agent")
+    action.triggered.connect(lambda _checked=False: modules.ask_agent(key[len("module_"):]))
+    return action
 
 
 def _add_jumps(panels: Any, menu: Any, key: str) -> None:
