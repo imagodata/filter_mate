@@ -101,6 +101,13 @@ class Desk:
             found = file.stat()
             os.utime(file, (found.st_atime, found.st_mtime - seconds))
 
+    def left_behind(self):
+        """What is kept of a project that is no more: nothing."""
+        return [row for table, column in (("fm_favorites", "project_uuid"), ("fm_subset_history", "fk_project"),
+                                          ("fm_project_layers_properties", "fk_project"))
+                for row in self.computer.sql(
+                    f"SELECT * FROM {table} WHERE {column} NOT IN (SELECT project_id FROM fm_projects)")]
+
     def names(self):
         return [name for name in (one.rsplit("/", 1)[-1] for one in self.computer.projects()) if name]
 
@@ -135,7 +142,7 @@ def test_a_backup_put_back_by_hand_leaves_the_file_what_filtermate_keeps_of_it(t
     assert town.saves("town.qgs") == "copied"
     assert town.now() == KEPT and town.favorites() == [("Near the river", 3)]
     town.new("x")
-    assert town.reads("town.qgs") == KEPT and town.names() == ["town.qgs", "town.qgs~"]
+    assert town.reads("town.qgs") == KEPT and town.names() == ["town.qgs", "town.qgs~"] and town.left_behind() == []
 
 
 def test_what_is_set_in_the_backup_goes_with_it(town):
@@ -163,7 +170,7 @@ def test_what_it_was_given_is_its_own_until_qgis_writes_another_one(town):
     town.saves("town.qgs")
     town.later()
     assert town.reads("town.qgs~") == KEPT and town.followed
-    assert town.names() == ["town.qgs", "town.qgs~"]
+    assert town.names() == ["town.qgs", "town.qgs~"] and town.left_behind() == []
 
 
 def test_bound_again_it_keeps_what_it_has(town):
@@ -265,6 +272,7 @@ def test_written_over_twice_the_backup_is_the_one_between(town):
 @pytest.mark.parametrize("name", ("town.qgz", "new.qgs"))
 def test_with_no_backup_what_is_kept_of_a_project_written_over_goes(desk, name):
     """QGIS keeps none of a .qgz; and a file that was not there has none, though FilterMate knew one of its name."""
+    (desk.folder / "town.qgz~").write_text("kept aside by the user")
     known_id = desk.reads(name, ("roads",)) and desk.manager.project_uuid
     desk.sets("kept")
     desk.computer.favorite("f1", "Near the river")
@@ -273,6 +281,16 @@ def test_with_no_backup_what_is_kept_of_a_project_written_over_goes(desk, name):
     desk.saves(name)
     assert desk.manager.backed_up is None and desk.names() == [name]
     assert desk.computer.favorites(known_id) == []
+
+
+def test_a_file_filtermate_never_saw_written_over_takes_nothing_of_its_backup(desk):
+    desk.reads("town.qgs~", ("roads",))
+    desk.sets("in the backup")
+    desk.reads("town.qgs", ("lakes",))
+    desk.computer.sql("DELETE FROM fm_projects WHERE project_id = ?", (desk.manager.project_uuid,))
+    desk.new("rivers")
+    desk.saves("town.qgs")
+    assert desk.manager.backed_up is None and desk.names() == ["town.qgs", "town.qgs~"]
 
 
 def test_nothing_is_said_to_be_in_a_backup_by_the_next_save(town):
@@ -344,7 +362,8 @@ def test_written_over_a_database_that_refuses_leaves_all_as_it_was(town):
 def test_a_database_not_made_yet_is_left(town, tmp_path):
     town.reads("town.qgs~")
     town.manager._project_uuid, town.manager._db_file_path = None, str(tmp_path / "none.sqlite")
-    assert town.manager.follow_backup() == [] and not (tmp_path / "none.sqlite").exists()
+    town.manager.get_connection = lambda: pytest.fail("it would make one")
+    assert town.manager.follow_backup() == []
     town.manager._db_file_path, town.manager.get_connection = town.computer.path, lambda: None
     assert town.manager.follow_backup() == []
 
@@ -385,6 +404,24 @@ def test_a_backup_known_and_copied_too_is_left(computer, qgis, known):  # noqa: 
     goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs~", "save /work/p.qgs"))
     qgis.opens()
     assert held_by_name(computer, "/work/p.qgs~") == held_by_name(computer, "/work/p.qgs") == ["of a", "of a"]
+
+
+def test_a_backup_written_then_read_leaves_its_file_what_is_kept_of_it(computer, qgis, known):  # noqa: F811
+    """Saved as p.qgs~ by the user, it is a file as any other: p.qgs is not concerned."""
+    known("/work/a.qgz", "of a")
+    known("/work/p.qgs")
+    goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs~", "/work/p.qgs~", "save /work/d.qgz"))
+    qgis.opens()
+    assert [held_by_name(computer, f"/work/{name}") for name in ("p.qgs~", "d.qgz", "p.qgs")] == [
+        ["of a", "of a"], ["of a", "of a"], ["of p", "of p"]]
+
+
+def test_written_over_unknown_its_backup_is_not_said_to_have_anything(computer, qgis, known):  # noqa: F811
+    known("/work/a.qgz", "of a")
+    qgis.disk["/work/p.qgs"] = 1
+    goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs"))
+    copies, computer.manager._bound_file = qgis.watch.stop(), None
+    assert [saved.name for _first, saved in computer.manager.follow_saved_before(copies)] == ["p.qgs"]
 
 
 @pytest.mark.parametrize("own", (False, True))
@@ -441,6 +478,7 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
             if word == "set":
                 said[shown], since[shown] = f"{desk.layers[0]} {step}", step
                 desk.sets(said[shown])
+                desk.computer.favorite(f"{time} {step}", said[shown])
             elif word == "read":
                 shown = name
                 assert desk.reads(name)[0] == said[name], (steps, name)
@@ -460,3 +498,4 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
                 assert desk.now()[0] == value, (steps, target)
         for name in files:
             assert desk.reads(name)[0] == said[name], (steps, name)
+        assert desk.left_behind() == [], steps
