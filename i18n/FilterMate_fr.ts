@@ -3430,14 +3430,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Le service a renvoyé une réponse illisible.</translation>
     </message>
     <message>
-        <source>Your session is being refreshed. Try again in a moment.</source>
-        <translation>Votre session est en cours de renouvellement. Réessayez dans un instant.</translation>
-    </message>
-    <message>
-        <source>Sign-in timed out. Connect again.</source>
-        <translation>Le délai de connexion a expiré. Reconnectez-vous.</translation>
-    </message>
-    <message>
         <source>The identity service did not answer.</source>
         <translation>Le service de connexion n’a pas répondu.</translation>
     </message>
@@ -3492,6 +3484,56 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Terminez la connexion dans votre navigateur, puis revenez dans QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="195"/>
+        <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
+        <translation>Le délai de connexion a expiré. Si vous avez créé votre compte entre-temps, il existe peut-être déjà : connectez-vous avec ce compte.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="615"/>
+        <source>You are signed in to FilterMate Cloud</source>
+        <translation>Vous êtes connecté à FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="249"/>
+        <source>You are not signed in to FilterMate Cloud</source>
+        <translation>Vous n’êtes pas connecté à FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="636"/>
+        <source>Return to QGIS to finish signing in</source>
+        <translation>Revenez dans QGIS pour terminer la connexion</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="637"/>
+        <source>QGIS asks for the master password of its authentication database, where your session is kept.</source>
+        <translation>QGIS demande le mot de passe principal de sa base d’authentification, où votre session est conservée.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="230"/>
+        <source>Sign-in cancelled</source>
+        <translation>Connexion annulée</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="354"/>
+        <source>QGIS is not waiting for this page</source>
+        <translation>QGIS n’attend pas cette page</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="262"/>
+        <source>You can close this page and return to QGIS.</source>
+        <translation>Vous pouvez fermer cette page et revenir dans QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="350"/>
+        <source>The sign-in was not completed in the browser. Connect again.</source>
+        <translation>La connexion n’a pas été terminée dans le navigateur. Connectez-vous de nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="678"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud est injoignable. Vérifiez votre connexion, puis réessayez.</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
