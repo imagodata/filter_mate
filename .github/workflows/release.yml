@@ -16,7 +16,7 @@ on:
         default: false
         type: boolean
       dry_run:
-        description: 'Dry-run : construit le ZIP sans publier sur plugins.qgis.org'
+        description: 'Dry-run : construit et vérifie le ZIP, sans GitHub Release ni envoi sur plugins.qgis.org'
         required: false
         default: false
         type: boolean
@@ -71,28 +71,65 @@ jobs:
         run: |
           VERSION=$(grep "^version=" metadata.txt | cut -d= -f2 | tr -d '[:space:]')
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "ZIP_NAME=filter_mate_v${VERSION}.zip" >> $GITHUB_OUTPUT
+          echo "ZIP_NAME=filter_mate_v${VERSION}-cloud.zip" >> $GITHUB_OUTPUT
           echo "Version détectée : $VERSION"
 
-      # ── Vérifier la cohérence tag / metadata ───────────────────────────────
-      - name: Vérifier la cohérence tag / metadata.txt
-        if: github.event_name == 'push'
+      # ── Vérifier la cohérence tag / metadata / CHANGELOG ────────────────────
+      # Un lancement à la main construit la branche choisie : son tag doit être celui de la version qu'elle porte.
+      - name: Vérifier la cohérence tag / metadata.txt / CHANGELOG.md
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}   # ex: v4.6.2
+          VERSION: ${{ steps.meta.outputs.VERSION }}                                 # ex: 4.6.2
         run: |
-          TAG="${GITHUB_REF_NAME}"          # ex: v4.6.2
-          META_VERSION="${{ steps.meta.outputs.VERSION }}"   # ex: 4.6.2
-          EXPECTED_TAG="v${META_VERSION}"
-          if [ "$TAG" != "$EXPECTED_TAG" ]; then
-            echo "❌ Le tag '$TAG' ne correspond pas à la version '$META_VERSION' dans metadata.txt"
-            echo "   Attendu : $EXPECTED_TAG"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "❌ Le tag '$TAG' ne correspond pas à la version '$VERSION' dans metadata.txt (attendu : v$VERSION)"
             exit 1
           fi
-          echo "✅ Tag '$TAG' cohérent avec metadata.txt ($META_VERSION)"
+          if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
+            echo "❌ CHANGELOG.md n'a pas de section « ## [$VERSION] » : la version y est encore « Unreleased »"
+            exit 1
+          fi
+          echo "✅ Tag '$TAG' cohérent avec metadata.txt et CHANGELOG.md"
+
+      # ── Textes de l'agent ────────────────────────────────────────────────────
+      # Seul le plugin de FilterMate Cloud est publié : ses textes restent au service, qui en tient le fichier dans son
+      # propre dépôt (son nom est un secret : une variable se lirait dans le journal). Tout ce qu'il faut pour aller au bout
+      # est vérifié d'abord : rien ne doit être public quand un accès manque.
+      - name: Vérifier les accès
+        env:
+          SERVICE_REPOSITORY: ${{ secrets.CLOUD_SERVICE_REPOSITORY }}
+          SERVICE_TOKEN: ${{ secrets.CLOUD_SERVICE_TOKEN }}
+          UPLOAD_USER: ${{ secrets.OSGEO_USERNAME }}
+          UPLOAD_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$SERVICE_REPOSITORY" ] || [ -z "$SERVICE_TOKEN" ]; then
+            echo "❌ Secret CLOUD_SERVICE_REPOSITORY ou CLOUD_SERVICE_TOKEN absent : rien n'est publié (voir CONTRIBUTING.md)"
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && { [ -z "$UPLOAD_USER" ] || [ -z "$UPLOAD_PASSWORD" ]; }; then
+            echo "❌ Secret OSGEO_USERNAME ou OSGEO_PASSWORD absent : rien n'est publié"
+            exit 1
+          fi
+
+      - name: Récupérer les textes du service
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.CLOUD_SERVICE_REPOSITORY }}
+          token: ${{ secrets.CLOUD_SERVICE_TOKEN }}
+          path: service
+          sparse-checkout: filtermate_cloud/agent_texts.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Vérifier que le service en ligne tient ces textes
+        run: python3 scripts/check_service_texts.py --served service/filtermate_cloud/agent_texts.json
 
       # ── Build ZIP ────────────────────────────────────────────────────────────
       - name: Construire le ZIP du plugin
         run: |
           sudo apt-get install -y --quiet zip rsync
-          bash scripts/prepare_plugin_zip.sh
+          bash scripts/prepare_plugin_zip.sh --cloud --served service/filtermate_cloud/agent_texts.json
 
       - name: Vérifier le ZIP
         run: |
@@ -109,29 +146,48 @@ jobs:
           path: dist/${{ steps.meta.outputs.ZIP_NAME }}
           retention-days: 7
 
-      # ── Extraire les notes de changelog ─────────────────────────────────────
-      - name: Extraire les notes de release depuis CHANGELOG.md
+      # ── Notes de version ────────────────────────────────────────────────────
+      # docs/releases/<version>.md quand il existe : GitHub refuse un texte de plus de 125 000 caractères, ce que la
+      # section du CHANGELOG peut dépasser. Sinon, cette section.
+      - name: Lire les notes de version
         id: changelog
         run: |
           VERSION="${{ steps.meta.outputs.VERSION }}"
-          # Cherche la section ## [VERSION] jusqu'à la prochaine section ##
-          NOTES=$(awk -v version="$VERSION" '
-            /^## / { if (found) exit; if (index($0, "[" version "]")) found=1; next }
-            found { print }
-          ' CHANGELOG.md)
+          if [ -s "docs/releases/${VERSION}.md" ]; then
+            NOTES=$(cat "docs/releases/${VERSION}.md")
+          else
+            # Cherche la section ## [VERSION] jusqu'à la prochaine section ##
+            NOTES=$(awk -v version="$VERSION" '
+              /^## / { if (found) exit; if (index($0, "[" version "]")) found=1; next }
+              found { print }
+            ' CHANGELOG.md)
+          fi
           if [ -z "$NOTES" ]; then
             NOTES="Release v${VERSION} — voir CHANGELOG.md pour les détails."
           fi
-          # Échapper pour GitHub output (délimiteur EOF)
+          # Une ligne des notes ne doit pas pouvoir fermer la valeur
+          END="notes-$(openssl rand -hex 16)"
           {
-            echo "NOTES<<EOF"
+            echo "NOTES<<$END"
             echo "$NOTES"
-            echo "EOF"
+            echo "$END"
           } >> $GITHUB_OUTPUT
+
+      # ── Publier sur plugins.qgis.org ─────────────────────────────────────────
+      # Avant la GitHub Release : un envoi refusé ne doit pas laisser une version annoncée que QGIS n'a pas.
+      - name: Publier sur plugins.qgis.org
+        if: ${{ !inputs.dry_run }}
+        env:
+          OSGEO_USERNAME: ${{ secrets.OSGEO_USERNAME }}
+          OSGEO_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
+        run: |
+          ZIP_PATH="dist/${{ steps.meta.outputs.ZIP_NAME }}"
+          python3 scripts/publish_qgis.py "$ZIP_PATH"
 
       # ── Créer la GitHub Release ──────────────────────────────────────────────
       - name: Créer la GitHub Release
         id: gh_release
+        if: ${{ !inputs.dry_run }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
@@ -149,26 +205,21 @@ jobs:
           prerelease: ${{ contains(steps.meta.outputs.VERSION, 'rc') || contains(steps.meta.outputs.VERSION, 'alpha') || contains(steps.meta.outputs.VERSION, 'beta') }}
           generate_release_notes: false
 
-      # ── Publier sur plugins.qgis.org ─────────────────────────────────────────
-      - name: Publier sur plugins.qgis.org
-        if: ${{ !inputs.dry_run }}
-        env:
-          OSGEO_USERNAME: ${{ secrets.OSGEO_USERNAME }}
-          OSGEO_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
-        run: |
-          ZIP_PATH="dist/${{ steps.meta.outputs.ZIP_NAME }}"
-          python3 scripts/publish_qgis.py "$ZIP_PATH"
-
       - name: Résumé de la release
         run: |
-          echo "### ✅ FilterMate v${{ steps.meta.outputs.VERSION }} publiée" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "### FilterMate v${{ steps.meta.outputs.VERSION }} : essai, rien de publié" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ✅ FilterMate v${{ steps.meta.outputs.VERSION }} publiée" >> $GITHUB_STEP_SUMMARY
+          fi
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Cible | Statut |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| GitHub Release | ✅ Créée |" >> $GITHUB_STEP_SUMMARY
           if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "| GitHub Release | ⏭️ Skippé (dry-run) |" >> $GITHUB_STEP_SUMMARY
             echo "| plugins.qgis.org | ⏭️ Skippé (dry-run) |" >> $GITHUB_STEP_SUMMARY
           else
+            echo "| GitHub Release | ✅ Créée |" >> $GITHUB_STEP_SUMMARY
             echo "| plugins.qgis.org | ✅ Envoyée (approbation QGIS distincte) |" >> $GITHUB_STEP_SUMMARY
           fi
           echo "" >> $GITHUB_STEP_SUMMARY
