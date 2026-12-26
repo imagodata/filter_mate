@@ -73,7 +73,7 @@ def _share(name):
 def colour(theme, name):
     """A token as (r, g, b), or one of the colours fm.css derives from the tokens."""
     tokens = THEMES[theme]
-    if name == "site-on-disc-muted":
+    if name in ("site-on-disc-muted", "site-disc-line"):
         return mix(_rgb(tokens["fm-on-disc"]), _share(name), _rgb(tokens["fm-disc"]))
     if name == "veil-on-white-footage":  # the worst a video can put behind the text of the hero
         return mix(_rgb(tokens["fm-disc"]), _share("site-disc-veil"), (255, 255, 255))
@@ -96,13 +96,20 @@ PAIRS = [
     ("fm-ink", "fm-wait-soft", 4.5),  # the text of a warning and of the draft banner
     ("fm-wait", "fm-wait-soft", 4.5),  # what is left to write on a draft page
     ("fm-done", "fm-done-soft", 4.5),  # a milestone reached
-    ("fm-info", "fm-info-soft", 3.0),  # the rule of a note (a mark, no text)
+    ("fm-info", "fm-info-soft", 4.5),  # the first words of a note
+    ("fm-road", "fm-info-soft", 4.5),  # a link in a note, in a warning
+    ("fm-road", "fm-wait-soft", 4.5),
+    ("fm-muted", "fm-road-soft", 4.5),  # secondary text in a tip, a note, a warning
+    ("fm-muted", "fm-info-soft", 4.5),
+    ("fm-muted", "fm-wait-soft", 4.5),
     ("fm-paper", "fm-ink", 4.5),  # numbers and labels on a plate of ink
     ("fm-on-action", "fm-action", 4.5),  # the one full button
     ("fm-on-action", "fm-action-hover", 4.5),
     ("fm-on-disc", "fm-disc", 4.5),  # the bar, the footer, the dark bands, code
     ("site-on-disc-muted", "fm-disc", 4.5),  # their secondary text
     ("fm-road-vivid", "fm-disc", 4.5),  # their links
+    ("fm-on-disc", "site-disc-line", 4.5),  # the language in use, in the menu of the bar
+    ("fm-disc", "fm-on-disc", 4.5),  # the same without color-mix, and the light plate of a form
     ("fm-pin-vivid", "fm-disc", 3.0),  # the mark under the current link of the bar
     ("fm-on-disc", "veil-on-white-footage", 4.5),  # the hero over its video
     ("fm-on-disc", "plate-on-white-footage", 4.5),  # a credit or a label over footage
@@ -118,6 +125,23 @@ PAIRS = [
 def test_contrast_of_what_the_site_uses(theme, fg, bg, minimum):
     value = ratio(colour(theme, fg), colour(theme, bg))
     assert value >= minimum, f"{theme}: {fg} on {bg} is {value:.2f}, under {minimum}"
+
+
+@pytest.mark.unit
+def test_a_block_of_ink_keeps_a_visible_focus_ring():
+    """A zone of ink changes the cyan of links and focus to the vivid one, which does not show on paper. A zone
+    that takes the focus itself draws its ring outside, on the page: it must say where the ring goes."""
+    zone = re.search(r"\n([^{}]+)\{[^}]*--site-link: var\(--fm-road-vivid\)", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S))
+    blocks = {selector.strip() for selector in zone.group(1).split(",")}
+    assert {".nav", ".site-footer", ".example-media", ".back-to-top", "pre"} <= blocks
+    # the three a keyboard can reach as a whole
+    assert ".example-media:focus-visible { outline-color: var(--fm-road); }" in CSS
+    assert ".back-to-top:focus-visible, pre:focus-visible { outline-offset: -4px; }" in CSS
+    # and a card does not cut the ring of its picture
+    card = re.search(r"\.example-card\s*\{([^}]*)\}", CSS).group(1)
+    assert "overflow" not in card
+    # light theme: the vivid cyan on paper is what the rules above avoid
+    assert ratio(colour("light", "fm-road-vivid"), colour("light", "fm-paper")) < 3.0
 
 
 @pytest.mark.unit
@@ -161,6 +185,9 @@ def test_tally_embeds_always_framed_light():
     assert 'setAttribute(\'data-tally-theme\', \'light\')' in FM_FORMS_JS
     frame = re.search(r"\.cloud-form\[data-tally-theme=\"light\"\]\s*\{([^}]*)\}", CSS)
     assert frame and "background: var(--site-light)" in frame.group(1) and "color-scheme: light" in frame.group(1)
+    # on that plate the roles are the ink of the disc, whatever the theme of the site
+    for role in ("--site-text", "--site-muted", "--site-link"):
+        assert role + ": var(--fm-disc);" in frame.group(1)
     # the light surface is a brand value, the same in both themes
     assert SITE["site-light"] == "var(--fm-on-disc)" and "fm-on-disc" not in DARK_SWITCH
     assert ratio(colour("light", "fm-disc"), colour("light", "fm-on-disc")) >= 4.5

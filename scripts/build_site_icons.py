@@ -24,12 +24,16 @@ SOURCE = SITE / 'assets/filtermate-icon.svg'
 
 
 def find_chromium():
-    for name in ('chrome-headless-shell', 'chromium', 'chromium-browser', 'google-chrome', 'msedge'):
-        if shutil.which(name):
-            return shutil.which(name)
-    cached = sorted(Path.home().glob('.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell'))
+    """A headless shell first (it takes a window of 16 px), then a full browser of the PATH."""
+    if shutil.which('chrome-headless-shell'):
+        return shutil.which('chrome-headless-shell')
+    cached = sorted(Path.home().glob('.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell'),
+                    key=lambda path: int(path.parts[-3].rsplit('-', 1)[-1]))
     if cached:
         return str(cached[-1])
+    for name in ('chromium', 'chromium-browser', 'google-chrome', 'msedge'):
+        if shutil.which(name):
+            return shutil.which(name)
     raise SystemExit('No Chromium found: pass --chromium <path>')
 
 
@@ -40,14 +44,17 @@ def render(chromium, size, folder):
                     f'<img src="{SOURCE.as_uri()}" width="{size}" height="{size}" style="display:block"></body></html>',
                     encoding='utf-8')
     shot = folder / f'icon-{size}.png'
-    subprocess.run([chromium, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-                    '--force-device-scale-factor=1', '--default-background-color=00000000',
-                    f'--user-data-dir={folder / "profile"}', f'--window-size={size},{size}',
-                    f'--screenshot={shot}', page.as_uri()],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    done = subprocess.run([chromium, '--headless', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+                           '--force-device-scale-factor=1', '--default-background-color=00000000',
+                           f'--user-data-dir={folder / "profile"}', f'--window-size={size},{size}',
+                           f'--screenshot={shot}', page.as_uri()],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=120)
+    if done.returncode or not shot.is_file():
+        # a browser that cannot read the temporary folder (a snap, a sandbox) says so here
+        raise SystemExit(f'{chromium} wrote no capture at {size} px:\n{done.stderr[-2000:]}')
     image = Image.open(shot).convert('RGBA')
     if image.size != (size, size):
-        raise SystemExit(f'Expected {size} px, got {image.size}')
+        raise SystemExit(f'Expected {size} px, got {image.size}: this browser does not take so small a window')
     return image
 
 

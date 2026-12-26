@@ -113,6 +113,8 @@
         --site-disc-veil: var(--fm-disc);
         --site-disc-plate: var(--fm-disc);
     }
+    /* The rule is then as light as the text: the language in use turns the other way round. */
+    .nav .language-menu a:hover, .nav .language-menu a[aria-current] { background: var(--fm-on-disc); color: var(--fm-disc); }
 }
 
 /* On the disc: the bar, the footer, and every block laid on the ink of the icon, in both themes. */
@@ -145,6 +147,10 @@ img { height: auto; }
 a { color: var(--site-link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: var(--fm-focus); outline-color: var(--site-link); outline-offset: 2px; border-radius: 2px; }
+/* A block of ink that takes the focus draws its ring on the page around it, where the cyan of the disc would not
+   show. A picture button takes the cyan of the page; a round button and a block of code draw the ring inside. */
+.example-media:focus-visible { outline-color: var(--fm-road); }
+.back-to-top:focus-visible, pre:focus-visible { outline-offset: -4px; }
 .skip {
     position: absolute; left: 8px; top: -60px; z-index: 300;
     background: var(--fm-on-disc); color: var(--fm-disc); padding: 8px 14px; font-weight: 600;
@@ -675,7 +681,7 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
 .examples, .layout, .directions { background: var(--fm-card); border-block: 1px solid var(--site-line); }
 .example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .example-card {
-    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    display: flex; flex-direction: column; min-width: 0;
     background: var(--fm-paper); border: 1px solid var(--site-line); border-radius: var(--fm-radius);
     transition: border-color .18s;
 }
@@ -684,6 +690,7 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
     position: relative; width: 100%; margin: 0; padding: 0; overflow: hidden;
     aspect-ratio: 16 / 9; border: 0; cursor: pointer;
 }
+.example-card .example-media { border-radius: calc(var(--fm-radius) - 1px) calc(var(--fm-radius) - 1px) 0 0; }
 .example-media img { width: 100%; height: 100%; object-fit: cover; transition: opacity .2s ease; }
 .example-media:hover img { opacity: .9; }
 .media-play {
@@ -950,7 +957,8 @@ a.card:hover h4, .story-card:hover h4 { text-decoration: underline; }
    overridable by URL), so the box is always light — in both site modes the
    answers read as dark text on a light plate. */
 .cloud .cloud-form[data-tally-theme="light"] {
-    background: var(--site-light); color-scheme: light;
+    --site-text: var(--fm-disc); --site-muted: var(--fm-disc); --site-link: var(--fm-disc);
+    color: var(--site-text); background: var(--site-light); color-scheme: light;
     border: 1px solid var(--site-line); border-radius: var(--fm-radius); padding: 12px 14px;
 }
 .cloud .cloud-fallback { color: var(--site-muted); margin: 12px 0 0; overflow-wrap: anywhere; }

@@ -8,6 +8,7 @@ sheets, shows the icon in the same bar and ends with the same footer. stdlib and
 import hashlib
 import re
 import struct
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -19,6 +20,8 @@ ASSETS = WEBSITE / "assets"
 TOKENS = (ASSETS / "fm-tokens.css").read_text(encoding="utf-8")
 CSS = (ASSETS / "fm.css").read_text(encoding="utf-8")
 PAGES = sorted(WEBSITE.glob("*.html"))
+# The values of the first block of the tokens: the light theme, and the brand values that no theme changes.
+LIGHT_TOKENS = dict(re.findall(r"--(fm-[\w-]+):\s*(#[0-9a-f]{6})", re.search(r"\n:root\s*\{([^}]*)\}", TOKENS).group(1)))
 
 # The sheet without its comments and without the declarations of the font files.
 RULES = re.sub(r"@font-face\s*\{[^}]*\}", "", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S))
@@ -49,6 +52,11 @@ def test_the_sheet_of_the_site_names_no_family():
     assert len(shorthands) > 40
     for value in shorthands:
         assert value.strip() == "inherit" or value.strip().endswith(faces), value
+    # what the sheet adds is derived from the tokens: a family or a colour written there would hide from the above
+    own = re.findall(r"(--site-[\w-]+)\s*:\s*([^;]+);", RULES)
+    assert len(own) > 20
+    for name, value in own:
+        assert "var(--fm-" in value or "var(--site-" in value, (name, value)
     # the two families the font files declare are those of the tokens
     assert set(re.findall(r"font-family: '([^']+)'", CSS)) == {"Barlow", "Barlow Condensed"}
     assert "'Barlow Condensed'" in TOKENS and "'Barlow'" in TOKENS
@@ -141,6 +149,18 @@ def test_every_page_ends_with_the_same_footer():
     assert grids == {("index.html", "guide.html", "stories.html", "roadmap.html", "cloud.html",
                       "https://github.com/imagodata/filter_mate", "https://github.com/imagodata/filter_mate/issues",
                       "https://discord.gg/9DNbuVYQ", "feedback.html?ref=site-footer")}
+    # each language leads to its own pages: French to French, a translated home to itself and to the English pages
+    for page in PAGES:
+        grid = re.search(r'<div class="footer-inner footer-grid">(.*?)</div>\n    <div class="footer-inner footer-note">',
+                         page.read_text(encoding="utf-8"), re.S).group(1)
+        local = [target for target in re.findall(r'href="([^"]+)"', grid) if not target.startswith("https://")]
+        if page.name.endswith(".fr.html"):
+            assert local == ["index.fr.html", "guide.fr.html", "stories.fr.html", "roadmap.fr.html", "cloud.fr.html",
+                             "feedback.fr.html?ref=site-footer"], page.name
+        else:
+            home = page.name if page.name.startswith("index.") else "index.html"
+            assert local == [home, "guide.html", "stories.html", "roadmap.html", "cloud.html",
+                             "feedback.html?ref=site-footer"], page.name
 
 
 @pytest.mark.unit
@@ -156,7 +176,7 @@ def test_the_icon_is_a_small_hand_written_vector():
     assert not re.search(r"href|style=|xmlns:|<metadata|<defs", source)
     ids = {element.get("id") for element in root.iter() if element.get("id")}
     assert {"disc", "roads", "pin", "pin-eye"} <= ids
-    tokens = dict(re.findall(r"--(fm-[\w-]+):\s*(#[0-9a-f]{6})", TOKENS))
+    tokens = LIGHT_TOKENS
     fills = {element.get("id"): element.get("fill") for element in root.iter() if element.get("id")}
     assert fills["disc"] == tokens["fm-disc"]
     assert fills["roads-fill"] == tokens["fm-road-vivid"]
@@ -170,6 +190,37 @@ def _png_size(path):
     return struct.unpack(">II", data[16:24])
 
 
+def _png_pixel(path, x, y):
+    """One pixel of an 8-bit, non-interlaced RGB or RGBA PNG, read with the standard library."""
+    data = path.read_bytes()
+    width, height, depth, kind, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+    assert depth == 8 and kind in (2, 6) and interlace == 0, path.name
+    step = 4 if kind == 6 else 3
+    packed, at = b"", 8
+    while at < len(data):
+        length, name = struct.unpack(">I4s", data[at:at + 8])
+        if name == b"IDAT":
+            packed += data[at + 8:at + 8 + length]
+        at += 12 + length
+    raw, stride, before, row = zlib.decompress(packed), width * step, bytes(width * step), b""
+    for line in range(y + 1):
+        kind_of_filter, row = raw[line * (stride + 1)], bytearray(raw[line * (stride + 1) + 1:(line + 1) * (stride + 1)])
+        for i in range(stride):
+            left = row[i - step] if i >= step else 0
+            up, corner = before[i], (before[i - step] if i >= step else 0)
+            if kind_of_filter == 1:
+                row[i] = (row[i] + left) & 255
+            elif kind_of_filter == 2:
+                row[i] = (row[i] + up) & 255
+            elif kind_of_filter == 3:
+                row[i] = (row[i] + (left + up) // 2) & 255
+            elif kind_of_filter == 4:
+                nearest = min((left, up, corner), key=lambda v: abs(left + up - corner - v))
+                row[i] = (row[i] + nearest) & 255
+        before = bytes(row)
+    return tuple(row[x * step:(x + 1) * step])
+
+
 @pytest.mark.unit
 def test_the_icon_files_of_the_site_keep_their_paths_and_sizes():
     """Written by scripts/build_site_icons.py from the vector icon; other pages and the service link them."""
@@ -181,8 +232,17 @@ def test_the_icon_files_of_the_site_keep_their_paths_and_sizes():
     assert (reserved, kind) == (0, 1)
     sizes = {data[6 + 16 * i] or 256 for i in range(count)}
     assert sizes == {16, 32, 48}
-    # the icon of the plugin itself is not one of them
+    # they are renders of the vector icon: the eye of the pin is filled with white, the corners are empty
+    # (the files they replace had the transparent eye of icon.png)
+    for name, size in (("favicon.png", 192), ("logo.png", 400)):
+        eye = _png_pixel(WEBSITE / name, size // 2, round(size * 82 / 200))
+        assert eye[3] == 255 and min(eye[:3]) >= 250, (name, eye)
+        assert _png_pixel(WEBSITE / name, 1, 1)[3] == 0, name
+        disc = _png_pixel(WEBSITE / name, size // 8, size // 2)
+        assert disc == (0x2e, 0x2d, 0x2c, 255), (name, disc)
+    # the icon of the plugin itself is not one of them, and keeps its transparent eye
     assert _png_size(ROOT / "icon.png") == (200, 200)
+    assert _png_pixel(ROOT / "icon.png", 100, 82)[3] == 0
 
 
 @pytest.mark.unit
@@ -196,6 +256,28 @@ def test_the_share_images_read_the_tokens_and_the_fonts_of_the_site():
         assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", style), name
         assert not re.search(r"""(?:href|src|url\()\s*=?\s*['"]?(?:https?:)?//""", source), name
     fonts = (folder / "fonts.css").read_text(encoding="utf-8")
+    # the faces are those of the site, word for word but for the path
+    for face in re.findall(r"@font-face \{.*?\n\}", fonts, re.S):
+        assert face.replace("url('../../website/assets/fonts/", "url('fonts/") in CSS
     named = set(re.findall(r"url\('\.\./\.\./website/assets/fonts/([^']+)'\)", fonts))
     assert len(named) == 10 and all((ASSETS / "fonts" / name).is_file() for name in named)
     assert "//" not in re.sub(r"/\*.*?\*/", "", fonts, flags=re.S).replace("../", "")
+
+
+@pytest.mark.unit
+def test_the_diagrams_copy_the_values_of_the_tokens():
+    """An SVG shown as an image cannot read the tokens: scripts/build_combination_diagrams.py copies them."""
+    script = (ROOT / "scripts" / "build_combination_diagrams.py").read_text(encoding="utf-8")
+    copied = dict(re.findall(r"^([A-Z_]+) = '(#[0-9a-f]{6})'", script, re.M))
+    tokens = LIGHT_TOKENS
+    assert copied["PAPER"] == tokens["fm-paper"] and copied["INK"] == tokens["fm-disc"]
+    assert copied["ON_INK"] == tokens["fm-on-disc"] and copied["ROAD"] == tokens["fm-road-vivid"]
+    assert copied["LINE"] == tokens["fm-line"]
+    share = int(re.search(r"--site-on-disc-muted: color-mix\(in srgb, var\(--fm-on-disc\) (\d+)%", CSS).group(1))
+    light, dark = (tuple(int(tokens[name][i:i + 2], 16) for i in (1, 3, 5)) for name in ("fm-on-disc", "fm-disc"))
+    quiet = "#" + "".join(format(round(a * share / 100 + b * (100 - share) / 100), "02x") for a, b in zip(light, dark))
+    assert copied["QUIET"] == quiet
+    # the files in the site are those the script builds: the old night blue and its paper are gone
+    for diagram in sorted((WEBSITE / "img" / "combinations").glob("*.svg")):
+        source = diagram.read_text(encoding="utf-8")
+        assert copied["INK"] in source and "#16232b" not in source and "#f3f4ef" not in source, diagram.name
