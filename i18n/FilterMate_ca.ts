@@ -1179,6 +1179,11 @@ L'executem?</translation>
         <translation>Tanca sense respondre</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (recomanat)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Valen per a tots els projectes; desfer el torn els torna com abans.</translation>

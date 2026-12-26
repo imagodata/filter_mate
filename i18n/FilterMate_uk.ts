@@ -1179,6 +1179,11 @@ Run it?</source>
         <translation>Закрити без відповіді</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (рекомендовано)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Вони діють для всіх проєктів; скасування ходу повертає їх назад.</translation>

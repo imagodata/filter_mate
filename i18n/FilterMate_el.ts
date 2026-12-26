@@ -1179,6 +1179,11 @@ Run it?</source>
         <translation>Κλείσιμο χωρίς απάντηση</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (προτείνεται)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Ισχύουν για όλα τα έργα· η αναίρεση του γύρου τις επαναφέρει.</translation>

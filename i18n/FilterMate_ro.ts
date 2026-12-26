@@ -1179,6 +1179,11 @@ Pentru ce: {}
         <translation>Închide fără a răspunde</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (recomandat)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Rămân valabile pentru toate proiectele; anularea rundei le readuce la valorile anterioare.</translation>

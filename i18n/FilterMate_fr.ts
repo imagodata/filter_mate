@@ -1688,6 +1688,11 @@ L'exécuter ?</translation>
         <translation>Fermer sans répondre</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (recommandé)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Ils valent pour tous les projets ; annuler le tour les remet comme avant.</translation>

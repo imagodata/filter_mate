@@ -650,7 +650,7 @@
           "type": "string"
          },
          "label": {
-          "maxLength": 60,
+          "maxLength": 74,
           "minLength": 1,
           "type": "string"
          }

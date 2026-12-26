@@ -845,7 +845,7 @@ class QuestionCard(QFrame):
             group.setExclusive(not question.multi_select)
             buttons = []
             for option in question.options:
-                shown = option.label.replace("&", "&&")  # a lone & would make a shortcut and vanish ("R&D")
+                shown = option.shown(texts.get("recommended", "")).replace("&", "&&")  # a lone & would vanish ("R&D")
                 # Its text goes to the next line: at 327 px a setting of the setup was cut flat (audit of 23/12/2026)
                 button = WrappedCheckBox(shown, self) if question.multi_select else WrappedRadioButton(shown, self)
                 button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -933,7 +933,10 @@ class QuestionCard(QFrame):
             return
         self._done = True
         if with_answers:
-            self._summary = [labelled(question.header, ", ".join([*selected, *([other] if other else [])]))
+            mark = self._texts.get("recommended", "")
+            self._summary = [labelled(question.header, ", ".join([
+                *(option.shown(mark) for option in question.options if option.label in selected),
+                *([other] if other else [])]))
                              for question, (selected, other) in zip(self._questions, self.selections())]
             self.result.setText("\n".join(self._summary))
         else:

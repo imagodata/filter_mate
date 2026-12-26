@@ -1179,6 +1179,11 @@ Ishga tushirilsinmi?</translation>
         <translation>Javob bermasdan yopish</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (tavsiya etiladi)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Ular barcha loyihalar uchun amal qiladi; navbatni bekor qilish ularni avvalgi holiga qaytaradi.</translation>

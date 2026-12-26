@@ -1179,6 +1179,11 @@ Chạy không?</translation>
         <translation>Đóng mà không trả lời</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (khuyên dùng)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Chúng áp dụng cho mọi dự án; hoàn tác lượt này sẽ khôi phục chúng.</translation>

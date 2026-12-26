@@ -1179,6 +1179,11 @@ Kør den?</translation>
         <translation>Luk uden at svare</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (anbefalet)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>De gælder for alle projekter; fortrydes runden, sættes de tilbage.</translation>
