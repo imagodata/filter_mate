@@ -2,11 +2,13 @@
 """
 scripts/publish_qgis.py validates the release archive (the 'Verify the ZIP' step of release.yml).
 
-Checks: forbidden file types, size ceilings, mandatory metadata.txt keys (and the icon file),
+Checks: the plugin of FilterMate Cloud and no other, forbidden file types, size ceilings, mandatory metadata.txt keys (and the icon file),
 Python 3.8 grammar and unscoped Qt enums in the Python files of the archive.
 """
 import configparser
+import io
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -39,8 +41,10 @@ def _build(tmp_path, extra=None, metadata=METADATA, init="def classFactory(iface
         "filter_mate/__init__.py": init,
         "filter_mate/filter_mate.py": "x = 1\n",
         "filter_mate/icon.png": b"png",
+        "filter_mate/core/agent/served_sizes.json": "{}",  # the plugin of FilterMate Cloud
     }
     files.update(extra or {})
+    files = {name: content for name, content in files.items() if content is not None}
     with zipfile.ZipFile(path, "w") as archive:
         for name, content in files.items():
             archive.writestr(name, content)
@@ -48,6 +52,12 @@ def _build(tmp_path, extra=None, metadata=METADATA, init="def classFactory(iface
 
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _paths_as_they_were(monkeypatch):
+    """The scripts put themselves, and the package of the agent, first in sys.path: not for the tests that follow."""
+    monkeypatch.setattr(sys, "path", list(sys.path))
 
 
 def test_a_clean_archive_is_accepted(tmp_path):
@@ -120,6 +130,142 @@ def test_flake8_findings_are_problems():
     output = "filter_mate/a.py:3:5: E731 do not assign a lambda expression, use a def\n\n"
     assert publish_qgis.flake8_problems(output) == ["flake8 filter_mate/a.py:3:5: E731 do not assign a lambda expression, use a def"]
     assert publish_qgis.flake8_problems("") == []
+
+
+def test_the_zip_of_the_whole_repository_is_never_published(tmp_path):
+    """Its agent has its texts in words: published once, they cannot be taken back."""
+    path = _build(tmp_path, {"filter_mate/core/agent/served_sizes.json": None})
+    with pytest.raises(ValueError, match="not the plugin of FilterMate Cloud"):
+        publish_qgis.validate(path)
+
+
+@pytest.mark.parametrize("name", [
+    "filtermate_api/server/app.py", "filtermate_api/run_api.py", "core/agent/providers/openai_chat.py",
+    "adapters/agent/native_mcp.py", "skills/charts/evals.json"])
+def test_what_stays_in_the_repository_is_refused(tmp_path, name):
+    with pytest.raises(ValueError, match="out of the plugin of FilterMate Cloud: filter_mate/" + name):
+        publish_qgis.validate(_build(tmp_path, {"filter_mate/" + name: "{}"}))
+
+
+def test_a_name_that_only_looks_like_it_is_accepted(tmp_path):
+    extra = {"filter_mate/filtermate_api/server_name.py": "x = 1\n", "filter_mate/skills/charts/SKILL.md": "x"}
+    assert publish_qgis.validate(_build(tmp_path, extra)) == "5.0.2"
+
+
+def test_the_release_builds_the_plugin_of_filtermate_cloud_and_no_other():
+    root = SCRIPTS.parent
+    workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    builds = [line.strip() for line in workflow.splitlines() if "prepare_plugin_zip.sh" in line]
+    assert builds == ["bash scripts/prepare_plugin_zip.sh --cloud --served service/filtermate_cloud/agent_texts.json"]
+    assert "ZIP_NAME=filter_mate_v${VERSION}-cloud.zip" in workflow
+    # Everything that can refuse comes before anything public, and the GitHub release after the upload QGIS accepted.
+    order = [workflow.index(step) for step in (
+        "CHANGELOG.md n'a pas de section", "OSGEO_USERNAME ou OSGEO_PASSWORD absent", "check_service_texts.py", builds[0],
+        "--validate-only", "publish_qgis.py \"$ZIP_PATH\"\n\n", "action-gh-release")]
+    assert order == sorted(order)
+    # A dry run publishes nothing, and no step that fails is passed over.
+    assert workflow.count("if: ${{ !inputs.dry_run }}") == 2
+    assert "continue-on-error" not in workflow and "|| true" not in workflow
+
+
+@pytest.fixture(scope="module")
+def cloud_copy(tmp_path_factory):
+    """The plugin of FilterMate Cloud, as far as its agent goes, made by the build itself."""
+    root, copy = SCRIPTS.parent, tmp_path_factory.mktemp("cloud") / "filter_mate"
+    for folder in ("core", "filtermate_core", "skills"):  # what core/agent imports
+        shutil.copytree(root / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__", "export"))
+    shutil.copy(root / "metadata.txt", copy)
+    command = [sys.executable, "-B", str(SCRIPTS / "served_stubs.py"), str(copy)]
+    done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return copy
+
+
+def _zip_of(copy, path, changed=None):
+    with zipfile.ZipFile(path, "w") as archive:
+        for file in sorted(copy.rglob("*")):
+            name = file.relative_to(copy).as_posix()
+            if file.is_file():
+                archive.writestr("filter_mate/" + name, (changed or {}).get(name) or file.read_bytes())
+    return path
+
+
+def test_a_text_of_the_agent_in_words_in_the_zip_is_found(cloud_copy, tmp_path):
+    """The names of the files are those of the plugin of FilterMate Cloud: only what they hold tells the two apart."""
+    with zipfile.ZipFile(_zip_of(cloud_copy, tmp_path / "good.zip")) as archive:
+        assert publish_qgis.check_agent_texts(archive) == []
+    skill = "skills/cartography/SKILL.md"
+    in_words = {skill: (SCRIPTS.parent / skill).read_bytes()}
+    with zipfile.ZipFile(_zip_of(cloud_copy, tmp_path / "bad.zip", in_words)) as archive:
+        assert publish_qgis.check_cloud_copy(archive) == []
+        assert any("in words" in problem or "holds words of" in problem
+                   for problem in publish_qgis.check_agent_texts(archive))
+
+
+def test_the_texts_are_looked_for_in_a_zip_that_has_its_shape(tmp_path, monkeypatch):
+    monkeypatch.setattr(publish_qgis, "check_agent_texts", lambda archive: ["skills or texts left in words"])
+    with pytest.raises(ValueError, match="left in words"):
+        publish_qgis.validate(_build(tmp_path), agent=True)
+    monkeypatch.setattr(publish_qgis, "check_agent_texts", lambda archive: pytest.fail("ran the agent of a wrong archive"))
+    with pytest.raises(ValueError, match="not the plugin of FilterMate Cloud"):
+        publish_qgis.validate(_build(tmp_path, {"filter_mate/core/agent/served_sizes.json": None}), agent=True)
+
+
+def test_an_upload_always_looks_for_the_texts(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(publish_qgis, "validate", lambda path, **options: asked.append(options) or "5.0.2")
+    monkeypatch.setattr(sys, "argv", ["publish_qgis.py", str(_build(tmp_path)), "--validate-only", "--skip-security-scan"])
+    publish_qgis.main()
+    assert asked == [{"security": False, "agent": True}]
+
+
+def test_the_version_has_notes_a_github_release_takes():
+    root = SCRIPTS.parent
+    parser = configparser.ConfigParser()
+    parser.read(root / "metadata.txt", encoding="utf-8")
+    version = parser["general"]["version"]
+    notes = (root / "docs" / "releases" / f"{version}.md").read_text(encoding="utf-8")
+    assert version in notes and len(notes) < 125_000
+    assert parser["general"]["changelog"].startswith(version + ":")
+
+
+@pytest.mark.parametrize("served, running, ready", [("a1", "a1", True), ("a1", "b2", False), ("a1", "", False), ("", "", False)])
+def test_the_service_holds_the_texts_of_the_plugin(tmp_path, monkeypatch, capsys, served, running, ready):
+    import check_service_texts
+
+    texts = tmp_path / "agent_texts.json"
+    texts.write_text(json.dumps({"version": served, "texts": {}}), encoding="utf-8")
+    monkeypatch.setattr(check_service_texts, "in_service", lambda url: running)
+    assert check_service_texts.main(["--served", str(texts)]) == (0 if ready else 1)
+    assert ("NOT READY" in capsys.readouterr().out) is not ready
+
+
+def test_the_service_is_asked_over_https_for_the_version_of_its_texts(monkeypatch):
+    import check_service_texts
+
+    asked = []
+
+    def answer(url, timeout):
+        asked.append(url)
+        return io.BytesIO(json.dumps({"agent_texts": "a1", "version": "other"}).encode())
+    monkeypatch.setattr(check_service_texts.urllib.request, "urlopen", answer)
+    assert check_service_texts.in_service("https://service.example") == "a1"
+    assert asked == ["https://service.example/.well-known/filtermate-agent"]
+    with pytest.raises(ValueError, match="https"):
+        check_service_texts.in_service("http://service.example")
+    assert len(asked) == 1
+
+
+def test_a_service_that_does_not_answer_is_not_a_yes(tmp_path, monkeypatch):
+    import check_service_texts
+
+    def away(url):
+        raise OSError("no network")
+    texts = tmp_path / "agent_texts.json"
+    texts.write_text(json.dumps({"version": "a1"}), encoding="utf-8")
+    monkeypatch.setattr(check_service_texts, "in_service", away)
+    assert check_service_texts.main(["--served", str(texts)]) == 1
+    assert check_service_texts.service_url().startswith("https://")
 
 
 def test_the_metadata_of_the_plugin_can_be_read():
