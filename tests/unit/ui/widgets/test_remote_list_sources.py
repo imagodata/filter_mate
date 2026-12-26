@@ -114,8 +114,10 @@ def widget(monkeypatch):
             _row_attributes=lambda expression, identifier: ['id', 'name'], _population_loading=MagicMock(),
             _search_expression=MagicMock(), _display_expression_sql=MagicMock(),
             _apply_population=MagicMock(), _recover_remote_rows=MagicMock(), select_all=MagicMock(),
+            _rows_to_keep=lambda list_widget: [], _to_search=lambda list_widget: '',
             _read_layer=lambda: layer, _hidden_rows=lambda list_widget, rows: set(),
             _defer_populate_while_canvas_draws=lambda *args: False, _orders_server_side=lambda: True)
+        state._say_refused = MethodType(_method('_say_refused'), state)
         state._populate = MethodType(_method('_populate_features_async'), state)
         return SimpleNamespace(state=state, submit=async_query.submit_query, warning=feedback.show_warning,
                                rows=rows_widget)

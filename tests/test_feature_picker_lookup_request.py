@@ -23,6 +23,8 @@ def widget_builtins(capability=None):
     def importing(name, globals=None, locals=None, fromlist=(), level=0):
         if name.endswith('source_capability_probe'):
             return capability
+        if name.endswith('whole_layer'):  # adapters/qgis: the request of the features of some ids the layer shows
+            return SimpleNamespace(among=_among)
         return builtins.__import__(name, globals, locals, fromlist, level)
 
     return dict(vars(builtins), __import__=importing)
@@ -34,7 +36,7 @@ class FakeRequest:
     def __init__(self):
         self.flags = None
         self.expression = None
-        self.fids = None
+        self.fids = self.shown = None
         self.limit = None
 
     def setFlags(self, flags):
@@ -48,6 +50,12 @@ class FakeRequest:
 
     def setLimit(self, limit):
         self.limit = limit
+
+
+def _among(ids):
+    request = FakeRequest()
+    request.shown = list(ids)
+    return request
 
 
 class FakeExpression:
@@ -143,7 +151,7 @@ def test_identifier_that_is_no_field_keys_rows_by_feature_id(helpers):
     """2026-10-17: a layer without a unique key field is registered with the pseudo key 'fid'.
 
     A Shapefile or a web layer has no field of that name: the rows are keyed by
-    feature id (setFilterFids) instead of an expression on a missing field.
+    feature id instead of an expression on a missing field.
     """
     fields = SimpleNamespace(indexOf=lambda name: 0 if name == 'code' else -1)
     picker = SimpleNamespace(layer=SimpleNamespace(rows=[object()], fields=lambda: fields))
@@ -155,7 +163,7 @@ def test_identifier_that_is_no_field_keys_rows_by_feature_id(helpers):
     picker._identifier_field_of_layer = lambda name: helpers['_identifier_field_of_layer'](picker, name)
     assert helpers['_is_feature_in_layer'](picker, 'fid', 7) is True
     request = helpers['_iterated'][-1]
-    assert request.expression is None and request.fids == [7]
+    assert request.expression is None and request.shown == [7]  # by its id, among what the filter shows
 
 
 @pytest.mark.unit
@@ -192,7 +200,8 @@ def test_rows_beyond_the_list_are_fetched_by_feature_id_without_a_key_field():
                  'safe_iterate_features': iterate, 'logger': MagicMock()}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec'), namespace)
     namespace['QgsCheckableComboBoxFeaturesListPickerWidget'] = SimpleNamespace(_to_number=namespace['_to_number'])
-    picker = SimpleNamespace(layer=SimpleNamespace(fields=lambda: SimpleNamespace(indexOf=lambda name: -1)))
+    picker = SimpleNamespace(layer=SimpleNamespace(fields=lambda: SimpleNamespace(indexOf=lambda name: -1)),
+                             _read_layer=lambda: None)
     for name in ('_identifier_field_of_layer', '_fetch_rows_by_identifier'):
         setattr(picker, name, namespace[name].__get__(picker))
     picker._build_identifier_lookup_request = namespace['_build_identifier_lookup_request']

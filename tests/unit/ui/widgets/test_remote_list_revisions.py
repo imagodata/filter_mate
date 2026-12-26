@@ -25,7 +25,8 @@ def test_clearing_a_pending_search_schedules_the_unsearched_generation():
     rows.getDisplayExpression.return_value = 'name'
     rows.count.return_value = 0
     widget = SimpleNamespace(layer=layer, list_widgets={'layer': rows}, _requested_search='Paris',
-                             _populate_features_sync=MagicMock(), filteringCheckedItemList=MagicMock())
+                             _populate_features_sync=MagicMock(), filteringCheckedItemList=MagicMock(),
+                             _hide_by_text=MagicMock())
     MethodType(method('filter_items'), widget)('')
     widget._populate_features_sync.assert_called_once_with('name', preserve_checked=True, search_text=None)
 

@@ -14,6 +14,11 @@ All notable changes to FilterMate will be documented in this file.
   times for each of them.
 - A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
   undone then redone, or its edits are saved. The guess of the planner was said until another filter.
+- EXPLORING, « Several »: the list offers every feature again after Unfilter. It went on offering only what the filter
+  before had left. It also follows a filter set or taken off by a panel, by AGENT or in QGIS itself; a feature ticked
+  that such a filter hides stays ticked, in the colour of the hidden ones, and the text typed above the list stays. The
+  list of « One » keeps nothing of the filter before either. The first text typed above « Several » is no longer erased,
+  and an expression chosen in « Shown by » changes its rows, as a field does.
 - A large GeoPackage table among the layers to filter gets its number of features once it could be counted. When its
   first count ran out of time and another program wrote its file meanwhile, it could stay without a number until the
   layer changed. The layers to filter, the panels and the list of layers of AGENT count such tables again one after the
