@@ -215,10 +215,11 @@ def test_the_undo_of_the_turn_takes_the_split_back(project, monkeypatch):
     before = copy.deepcopy(project.saved["modules"])
     split(project)
     after = copy.deepcopy(project.saved["modules"])
-    done, left = turn_effects.apply_effects([_effect(before, after)], undo=True)
+    effects = [_effect(before, after)]
+    done, left = turn_effects.apply_effects(effects, undo=True)
     assert len(done) == 1 and left == []
     assert project.saved["modules"] == before
-    done, left = turn_effects.apply_effects([_effect(before, after)], undo=False)
+    done, left = turn_effects.apply_effects(effects, undo=False)
     assert len(done) == 1 and left == [] and project.saved["modules"] == after
 
 

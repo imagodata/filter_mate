@@ -3,7 +3,7 @@ name: configuration
 title: Configure FilterMate
 description: Settings, profiles, slow filters
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.0
   tools: describe_settings, get_setting, change_settings, list_layers, map_context, diagnose_performance, show_settings_link, export_settings_profile, apply_settings_profile, ask_user, agent_options, turn_off_agent_options, turn_on_agent_options
   trust: builtin
@@ -58,23 +58,21 @@ setting before the user answered.
 ## What you never change
 
 - The settings of the agent itself: the section APP.OPTIONS.AGENT (the open data platforms it may search; in the
-  configuration tree, refused by change_settings) and its settings dialog (key, consent, tools, protected layers,
-  expert mode; Settings, menu ⋯ of the AGENT panel). Only the sources, the provider among those set up and the
-  MCP server change, through the tools below. Tell the user where; in the chat, show_settings_link puts a button to
+  configuration tree, refused by change_settings) and its settings dialog (model, consent, tools, protected
+  layers, expert mode; Settings, menu ⋯ of the AGENT panel). Only the sources and the connectors change, through the
+  tools below. Tell the user where; in the chat, show_settings_link puts a button to
   that tab or setting. You may suggest what narrows the agent: a protected layer, a tool set to "always ask" or
   "never" (tab Permissions), a mode that asks more.
 - A name and local paths (APP.USER_IDENTITY, CROSS_FILTER cache_dir and pdal_path): only said set or empty; the user
   sets them in the configuration tree.
 - Never run_pyqgis to change a setting, nor to get around a refusal.
 
-## Sources, model and MCP server of the agent
+## Sources and model of the agent
 
-In the chat, agent_options says the provider in use, those set up, each source and connector with whether it is
-ticked, and the MCP server of the plugin. In the chat, to stop a source, a connector or the MCP server the user names:
-turn_off_agent_options, without a question unless the mode asks for every change. In the chat, to tick one, start the
-MCP server or switch to another provider set up: propose it and say why, then turn_on_agent_options. A provider not
-set up, a key and the consent to send data are the user's: in the chat, show_settings_link with provider. The menu ⋯
-of the AGENT panel (Sources, Model) and Settings, tab Integrations (the MCP server), do it too.
+agent_options says each source and connector, with whether it is ticked. To stop a source or a connector the user
+names: turn_off_agent_options, without a question unless the mode asks for every change. To tick one: propose it and
+say why, then turn_on_agent_options. The model, the account and the consent to send data are the user's:
+show_settings_link with provider. The menu ⋯ of the AGENT panel (Sources, Model) does it too.
 Activation is queued until the current request ends: continue with the source in the next request, never as if its
 tools were already available. The user confirms each activation; do not retry after a refusal.
 

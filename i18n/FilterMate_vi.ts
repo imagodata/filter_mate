@@ -3751,14 +3751,9 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Chỉ cung cấp các công cụ mà yêu cầu cần (tác tử bổ sung phần còn lại)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Yêu cầu nhẹ hơn: các công cụ lọc, đọc và hiển thị luôn được cung cấp; tác tử thấy các công cụ còn lại trong một dòng cho mỗi công cụ và bổ sung những công cụ mà yêu cầu cần. Các ứng dụng khác luôn nhận được mọi công cụ.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Yêu cầu nhẹ hơn: các công cụ lọc và đọc luôn được cung cấp; các công cụ Processing, kiểu, bố cục, chỉnh sửa, SAM và dữ liệu mở sẽ có khi tác tử tải kỹ năng của tác vụ đó. Các ứng dụng khác luôn nhận được mọi công cụ.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Yêu cầu nhẹ hơn: các công cụ lọc, đọc và hiển thị luôn được cung cấp; tác tử thấy các công cụ còn lại trong một dòng cho mỗi công cụ và bổ sung những công cụ mà yêu cầu cần.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Mở cài đặt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức và các ứng dụng khác vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""The five tabs of the agent settings (5.1.4), on real Qt widgets (PyQt5, offscreen): Provider, Sources with its search,
-Permissions with the exceptions by tool folded, Memory & history, Integrations; the two questions (MCP server).
+"""The six tabs of the agent settings, on real Qt widgets (PyQt5, offscreen): Model, Cloud account, Sources with its
+search, Permissions with the exceptions by tool folded, Memory & history, Integrations.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at PyQt5 for the import only (the root conftest mocks Qt
 for the other tests), and ``qgis.core`` mocked: no request leaves, the tester is a fake. Skipped without PyQt5.

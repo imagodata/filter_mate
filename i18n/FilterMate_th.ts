@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>เสนอเฉพาะเครื่องมือที่คำขอต้องใช้ (เอเจนต์จะเพิ่มส่วนที่เหลือเอง)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>คำขอที่เบาลง: เครื่องมือกรอง อ่าน และแสดงจะถูกเสนอเสมอ ส่วนเครื่องมืออื่นเอเจนต์จะเห็นเป็นรายการบรรทัดเดียวต่อรายการ และเพิ่มเฉพาะที่คำขอต้องใช้ แอปพลิเคชันอื่นจะได้รับเครื่องมือทั้งหมดเสมอ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>คำขอที่เบาลง: เครื่องมือกรองและอ่านจะถูกเสนอเสมอ ส่วนเครื่องมือของ Processing, สไตล์, เลย์เอาต์, การแก้ไข, SAM และข้อมูลเปิดจะมาเมื่อเอเจนต์โหลดทักษะของงานนั้น แอปพลิเคชันอื่นจะได้รับเครื่องมือทั้งหมดเสมอ</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>คำขอที่เบาลง: เครื่องมือกรอง อ่าน และแสดงจะถูกเสนอเสมอ ส่วนเครื่องมืออื่นเอเจนต์จะเห็นเป็นรายการบรรทัดเดียวต่อรายการ และเพิ่มเฉพาะที่คำขอต้องใช้</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>เปิดการตั้งค่า</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>สิ่งที่คุณอนุญาตจากการ์ดด้วย “ไม่ต้องถามอีก”: เอเจนต์จะทำโดยไม่ถาม ในทุกการสนทนา เฉพาะในแชตเท่านั้น (สูตรและแอปพลิเคชันอื่นยังคงถาม) ยกเลิกเครื่องหมายที่แถวเพื่อให้ถามอีกครั้ง</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>สิ่งที่คุณอนุญาตจากการ์ดด้วย “ไม่ต้องถามอีก”: เอเจนต์จะทำโดยไม่ถาม ในทุกการสนทนา เฉพาะในแชตเท่านั้น (สูตรยังคงถาม) ยกเลิกเครื่องหมายที่แถวเพื่อให้ถามอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>仅提供请求所需的工具（其余由智能体补充）</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>减轻请求：筛选、读取和显示工具始终提供；智能体以每个一行的列表查看其余工具，并补充请求所需的工具。其他应用程序始终获得全部工具。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>减轻请求：筛选和读取工具始终提供；Processing、样式、布局、编辑、SAM 和开放数据的工具会在智能体加载相应任务的技能时提供。其他应用程序始终获得全部工具。</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>减轻请求：筛选、读取和显示工具始终提供；智能体以每个一行的列表查看其余工具，并补充请求所需的工具。</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>打开设置</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>您通过带有“不再询问”的卡片所允许的内容：智能体会直接执行而不询问，适用于所有对话，仅限聊天（配方和其他应用程序仍会询问）。取消勾选某一行即可再次被询问。</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>您通过带有“不再询问”的卡片所允许的内容：智能体会直接执行而不询问，适用于所有对话，仅限聊天（配方仍会询问）。取消勾选某一行即可再次被询问。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

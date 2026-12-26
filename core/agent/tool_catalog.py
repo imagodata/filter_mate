@@ -705,9 +705,12 @@ CHAT_ONLY = (
         # 23/12/2026: what its form changes, in its place (lot 6 of the panels). A title alone renames it; anything
         # else remakes it from all create_widget takes, through the form's own saving.
         name=SET_WIDGET, title="Change a widget",
-        description=("Change a widget of a custom panel in place: title alone renames it; else give kind, layer and "
-                     "settings as create_widget. Its place, size and, on the same field, its choice stay. A filter "
-                     "it set stays until the panel filters again. Returns widget, module."),
+        # 26/12/2026: options of its look alone change how and where it shows, in place too (core/modules/row_look.py).
+        # They are named (review: « options alone restyle » was false of lines, sort, look, and position was said
+        # nowhere); « of a custom panel » and « Returns » left their words to them: 2000 characters at most
+        description=("Change a widget: title alone renames; options show_title, folded, height, card, position "
+                     "alone restyle or move; else give kind, layer, settings as create_widget. Place, size and, on "
+                     "the same field, choice stay, and its filter until the panel filters again."),
         input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
                       "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
@@ -744,6 +747,9 @@ CHAT_ONLY = (
             "icon": {"type": "string", "enum": list(module_icons.WORDS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
+            # 26/12/2026: what the form of a panel sets and the agent could not (core/modules/model.py: _zoom)
+            # The map goes there as it is chosen and after Filter; a duo follows while either panel says so
+            "zoom": {"type": "boolean", "description": "the map follows what its last spatial filter chooses"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
             "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
@@ -931,10 +937,9 @@ CHAT_ONLY = (
     ToolSpec(
         name=SHOW_SETTINGS_LINK, title="Show the user where a setting is",
         description=("Put a button in the thread that takes the user to a setting they change themselves: a tab of "
-                     "the settings of the agent (provider: provider, model, key; sources: open data and connectors; "
+                     "the settings of the agent (provider: the model and the agreement to send data; sources: open data and connectors; "
                      "permissions: protected layers, expert mode, always ask, always allow or never by tool; "
-                     "memory: the notes kept from one project to the next; integrations: the MCP server, the "
-                     "microphone), or a "
+                     "memory: the notes kept from one project to the next; integrations: the microphone), or a "
                      "setting of FilterMate in the configuration "
                      "tree (target setting, with its path). Use it with your answer when the user should change "
                      "something you may not (the settings of the agent, APP.OPTIONS.AGENT, a name or a path), or "
@@ -986,31 +991,25 @@ CHAT_ONLY = (
     ToolSpec(
         AGENT_OPTIONS,
         "Read sources, including disabled ones: id, title, group, kind, origin, description, on. Bundled descriptions "
-        "explain coverage and use. Reads no source; enables nothing. Also returns provider, providers, mcp_server.",
+        "explain coverage and use. Reads no source; enables nothing.",
         {"type": "object", "properties": {}, "additionalProperties": False},
         title="Read the options of the agent", read_only=True, chat_only=True),
     ToolSpec(
         TURN_OFF_OPTIONS,
-        "Untick sources or MCP connectors (their ids from agent_options) or stop the MCP server of the plugin, when "
-        "the user asks. Applies after this request: the next one runs without their tools. Returns turned_off and "
-        "already.",
+        "Untick sources or MCP connectors (their ids from agent_options), when the user asks. Applies after this "
+        "request: the next one runs without their tools. Returns turned_off and already.",
         {"type": "object", "properties": {
-            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100},
-            "mcp_server": {"type": "boolean", "enum": [False], "description": "false stops the MCP server"}},
-         "additionalProperties": False},
+            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
+         "required": ["sources"], "additionalProperties": False},
         title="Turn options of the agent off", chat_only=True),
     ToolSpec(
         TURN_ON_OPTIONS,
-        "Tick sources or MCP connectors (their ids from agent_options), start the MCP server of the plugin, or switch "
-        "to another provider the user set up (its label from agent_options). Propose a suitable disabled source when "
-        "the task needs it. The user is asked first; respect a refusal. It applies "
-        "after this request (another provider: in a new conversation). Never a key nor the consent to send data: "
-        "those are the user's, in the agent settings. Returns turned_on, already, provider and mcp_server.",
+        "Tick sources or MCP connectors (their ids from agent_options). Propose a suitable disabled source when the "
+        "task needs it. The user is asked first; respect a refusal. It applies after this request. Never the consent "
+        "to send data: it is the user's, in the agent settings. Returns turned_on and already.",
         {"type": "object", "properties": {
-            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100},
-            "mcp_server": {"type": "boolean", "enum": [True], "description": "true starts the MCP server"},
-            "provider": {"type": "string", "maxLength": 300, "description": "A label of providers, from agent_options"}},
-         "additionalProperties": False},
+            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
+         "required": ["sources"], "additionalProperties": False},
         # destructive: confirmed by the user like a change of this machine (a setting kept beyond the project)
         title="Turn options of the agent on", destructive=True, chat_only=True),
 )
@@ -1036,7 +1035,7 @@ SETTINGS_TOOLS = (
                      "of the setting: theme, timeout, cache, language...) or section: the settings found. It reads, "
                      "it changes nothing. Use it when the user asks what a setting does, how FilterMate is set up, or "
                      "how to make it faster or look otherwise; never guess a setting. The settings of the agent "
-                     "(provider, key, autonomy, tools) are not here: they are in its own settings dialog. Returns "
+                     "(model, autonomy, tools) are not here: they are in its own settings dialog. Returns "
                      "sections, or settings (path, value, description, default when changed, choices, min, max) and "
                      "matched."),
         input_schema={"type": "object", "properties": {
@@ -1209,9 +1208,9 @@ for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer",
               'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
               'propose_service_area', PROPOSE_PROCESSING_MAP, 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
-              "list_palettes", "list_database_tables", "filter_status", "view_map"):
+              "list_palettes", "list_database_tables", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ
-for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "cross_filter", "geometry_filter",
+for _name in ("preview_filter", "apply_filter", "cross_filter", "geometry_filter",
               "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "set_exploring",
               "set_layer_options", "zoom_to", "select_features", "set_layers_visibility", "undo_agent_step",
               "ask_user"):

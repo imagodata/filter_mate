@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The one catalog of the filter options: predicates, combine operators, buffer types.
 
-Every list of the plugin reads it: the FILTERING tab, the custom panels, the public API, REST, MCP, the agent and
+Every list of the plugin reads it: the FILTERING tab, the custom panels, the Python API, the agent and
 both engines (native SQL and cross). A predicate is known by its label (the key of the API and of saved
 favorites), by a lower-case alias, by its SQL name or by its index among the listed labels; the indexes 0 to 7
 are those of the Processing enum and never move, BBOX comes after them.

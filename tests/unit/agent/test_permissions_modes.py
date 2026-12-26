@@ -164,8 +164,8 @@ def test_every_network_tool_of_the_plugin_is_in_the_table():
 
 @pytest.mark.parametrize("label", ["a: osm", "a: basemap", "a: file on the host of a source", "a: database"])
 def test_without_the_sources_of_the_chat_a_source_is_an_address_like_any_other(label):
-    """A recipe and another application are given no sources (None): what reaches outside is asked, in Act; in Auto
-    too when the mode is not given (another application runs at the level, never in the mode)."""
+    """A recipe is given no sources (None): what reaches outside is asked, in Act; in Auto too when the mode is not
+    given (a recipe runs at the level, never in the mode)."""
     name, arguments = CALLS[label]
     assert policy_for(ACT, sources=None).verdict(spec(name), arguments) == ASK
     other_application = PermissionPolicy(posture_level(AUTO))  # a level without the mode nor the sources
@@ -280,7 +280,7 @@ def test_another_mode_asks_again_what_was_allowed():
 
 
 def test_auto_runs_the_network_only_in_the_auto_mode_itself():
-    """The level alone is not Auto (another application), nor is the mode at another level."""
+    """The level alone is not Auto (a recipe), nor is the mode at another level."""
     name, arguments = CALLS["b: https file"]
     policy = PermissionPolicy(posture_level(ACT))
     policy.set_posture(AUTO)

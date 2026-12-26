@@ -3751,14 +3751,9 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Nabízet jen nástroje, které požadavek potřebuje (agent přidá ostatní)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lehčí požadavky: nástroje, které filtrují, čtou a zobrazují, se nabízejí vždy; ostatní agent vidí vždy jedním řádkem na nástroj a přidá ty, které požadavek potřebuje. Ostatní aplikace dostávají vždy všechny nástroje.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lehčí požadavky: nástroje, které filtrují a čtou, se nabízejí vždy; nástroje pro Processing, styly, tiskové sestavy, editaci, SAM a otevřená data přicházejí, když agent načte dovednost dané úlohy. Ostatní aplikace dostávají vždy všechny nástroje.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lehčí požadavky: nástroje, které filtrují, čtou a zobrazují, se nabízejí vždy; ostatní agent vidí vždy jedním řádkem na nástroj a přidá ty, které požadavek potřebuje.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Otevřít nastavení</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Co jste povolili z karty s „Už se neptat“: agent to udělá bez ptaní, v každé konverzaci, jen v chatu (recepty a jiné aplikace se stále ptají). Odškrtněte řádek, aby se vás agent zeptal znovu.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Co jste povolili z karty s „Už se neptat“: agent to udělá bez ptaní, v každé konverzaci, jen v chatu (recepty se stále ptají). Odškrtněte řádek, aby se vás agent zeptal znovu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
