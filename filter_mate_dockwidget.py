@@ -4249,18 +4249,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         # to prevent feedback loop that clears the list
         if not self._syncing_from_qgis:
             self.exploring_link_widgets()
-            # FIX 2026-01-19: Only call exploring_features_changed if NOT from a selection event
-            # The call to currentSelectedFeatures() + exploring_features_changed() was causing
-            # the list to be cleared because it triggered _configure_multiple_selection_groupbox again
-            # Check if we're in a nested call by looking at stack or use a flag
-            if not getattr(self, '_configuring_groupbox', False):
-                self._configuring_groupbox = True
-                try:
-                    features = self.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"].currentSelectedFeatures()
-                    if features:
-                        self.exploring_features_changed(features, True)
-                finally:
-                    self._configuring_groupbox = False
+            # 2026-12-26: the rows ticked are the choice again, as the feature of « One » when its group opens. They
+            # were announced under _configuring_groupbox, which drops what is announced: the map kept that feature.
+            # Not when the group opens for features just selected (handle_exploring_features_result), nor during a
+            # change of layer, which announces them itself (_restore_feature_selection_state). As a click announces
+            # them, in the order of the list: a web service asked again in another order would be read twice.
+            if not getattr(self, '_configuring_groupbox', False) and not self._updating_current_layer:
+                several = self.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+                # As kept while some of its rows are on their way: one selected on the map beyond a list of a service
+                ticked = several.currentSelectedFeatures() if several.awaitsRows() else several.checkedItems()
+                if ticked:
+                    self.exploring_features_changed(ticked, True)
 
         self._update_exploring_buttons_state()
         # FIX 2026-01-15: Force visual refresh of multiple selection widget
