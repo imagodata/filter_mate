@@ -17246,6 +17246,21 @@ Assicurarsi che la tabella PostgreSQL abbia un PRIMARY KEY definito.</translatio
         <translation>Dividi in pannelli…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1862"/>
+        <source>Ask the agent about “{}”…</source>
+        <translation>Chiedi all'agente riguardo a «{}»…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Widget “{title}” ({id}): </source>
+        <translation>Widget «{title}» ({id}): </translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Panel “{title}” ({id}): </source>
+        <translation>Pannello «{title}» ({id}): </translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Split “{title}” into {count} panels?</source>
         <translation>Dividere «{title}» in {count} pannelli?</translation>

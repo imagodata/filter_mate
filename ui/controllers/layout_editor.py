@@ -2959,6 +2959,35 @@ class LayoutEditor(QObject):
                                tr("{title} · button and widgets").format(title=row.title))
         self._refresh_handles()
 
+    def _ask_menu(self, watched, event):
+        """Out of a session, a right click on a widget of a custom panel (its name, its card, its button; the Menu key
+        on it) offers to ask the agent about it (26/12/2026): no menu stood there. False, and the click is Qt's, for a
+        row of FilterMate, in a dock without AGENT, or for a widget that is gone."""
+        row = self.rows.get(watched.property("fm_layout_row"))
+        modules = getattr(self.dock, "_fm_modules", None)
+        if row is None or not row.owner.startswith("module_") or modules is None:
+            return False
+        label = getattr(modules, "ask_label", None)
+        text = label(row.owner[7:], row.key) if callable(label) else ""
+        if not isinstance(text, str) or not text:
+            return False
+        menu = QMenu(self.dock)
+        menu.setObjectName("menu_module_widget_ask")
+        action = menu.addAction(text)
+        action.setObjectName("action_module_widget_ask_agent")
+        action.triggered.connect(lambda _checked=False, owner=row.owner[7:], key=row.key:
+                                 modules.ask_agent(owner, key))
+        menu.aboutToHide.connect(menu.deleteLater)
+        # Asked from the keyboard (Menu key, Shift+F10), the event has no pointer position worth using.
+        by_key = event.reason() == QContextMenuEvent.Reason.Keyboard
+        try:
+            from ..widgets.bubble_menu import CURSOR, bubble
+            bubble(menu, watched if by_key else CURSOR)
+        except Exception:  # noqa: BLE001 - the look of the menu is not what it is for
+            logger.debug("The menu of a widget was not dressed", exc_info=True)
+        menu.popup(watched.mapToGlobal(watched.rect().center()) if by_key else event.globalPos())
+        return True
+
     def row_menu(self, row_id, position):
         """Secondary commands stay available without repeating buttons on every row."""
         host = self.host_of(row_id)
@@ -3677,7 +3706,7 @@ class LayoutEditor(QObject):
         if kind in (QEvent.Type.DragLeave, QEvent.Type.Hide) and host is not None:
             self._clear_drag_mark()
         if not self.editing:
-            return False
+            return kind == QEvent.Type.ContextMenu and self._ask_menu(watched, event)
         row_id = watched.property("fm_layout_row")
         if row_id not in self.rows:
             return False

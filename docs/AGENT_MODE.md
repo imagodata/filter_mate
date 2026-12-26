@@ -515,6 +515,12 @@ handlers accept, and their kind):
 
 ## Widgets
 
+A panel or a widget is named to the agent from its own menu (26/12/2026): « Ask the agent about “…” », in the menu of
+a custom panel, on a right click on one of its widgets and in the « ⋯ » of its tile, writes its title and its id in
+the request (« Widget “Usages” (m1.w3): », `core/modules/agent_ask.py`, `ModulesController.ask_agent`), not sent. The
+pre-offer reads the id (`widget_named`, `panel_named`): `set_widget`, or `set_module`, comes before what the words
+alone would offer to make.
+
 `create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it

@@ -251,6 +251,17 @@ def controller(ctrl_module, dock):
     return ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
 
 
+def test_asked_about_a_panel_the_chat_shows_agent_and_writes_the_request_without_sending_it(ctrl_module):
+    """26/12/2026, « Ask the agent about … » of the menu of a panel or of a widget (ModulesController.ask_agent)."""
+    calls = []
+    chat = types.SimpleNamespace(
+        _show_agent=lambda: calls.append("agent in view"),
+        panel=types.SimpleNamespace(show_thread=lambda: calls.append("thread"), insert_draft_text=calls.append,
+                                    send=lambda: calls.append("sent")))
+    ctrl_module.AgentChatController.ask_about(chat, "Panel “Zones” (m1): ")
+    assert calls == ["agent in view", "thread", "Panel “Zones” (m1): "]
+
+
 def test_the_cloud_library_gets_the_favourites_of_the_application(ctrl_module):
     """They live on ``plugin.app``: read on the plugin, the library never had them (audit of 2026-12-06)."""
     service = object()

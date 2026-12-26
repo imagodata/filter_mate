@@ -425,6 +425,38 @@ def test_a_precise_order_of_panels_is_not_a_conversation(text, skill):
     assert decide(text).skills == (skill,), decide(text)
 
 
+@pytest.mark.parametrize("text, tools", [
+    # 26/12/2026: what « Ask the agent about … » writes in the request, then what the user typed after it
+    ("Widget “Usages” (m1.w3): make it a pie", ("set_widget", "remove_widget")),
+    ("Widget « Usages » (m1.w3) : trie par nombre décroissant", ("set_widget", "remove_widget")),
+    ("Widget “Surface totale” (m12.w7): show the mean instead", ("set_widget", "remove_widget")),
+    ("Le widget m3.w12 ne montre rien, corrige-le", ("set_widget", "remove_widget")),  # typed by hand
+    ("Panneau « Sites » (m1) : ajoute un compteur des sites", ("set_module", "create_widget", "set_widget")),
+    ("Panneau « Sites » (m1) : mets les chiffres en haut", ("set_module", "create_widget", "set_widget")),
+    ("Panel “Sites” (m1): add a count of the sites", ("set_module", "create_widget", "set_widget")),
+    ("Panel „Sites“ (m1): füge einen Zähler hinzu", ("set_module", "create_widget", "set_widget")),  # any language
+    ("पैनल “Sites” (m1): साइटों की गिनती जोड़ें", ("set_module", "create_widget", "set_widget")),
+    ("แผง “Sites” (m1): เพิ่ม ตัวนับ ของ ไซต์", ("set_module", "create_widget", "set_widget")),
+    ("面板“Sites”(m1)：添加 一个 站点 计数", ("set_module", "create_widget", "set_widget")),
+    ("Plošča »Sites« (m1): dodaj števec mest", ("set_module", "create_widget", "set_widget")),
+    ("Dans le panneau « Sites » (m4), ajoute un compteur", ("set_module", "create_widget", "set_widget")),
+])
+def test_a_widget_or_a_panel_named_from_its_menu_is_changed_in_its_place(text, tools):
+    """The id says it is there already: what changes it comes before what the words alone would offer to make."""
+    found = decide(text)
+    assert found.tools[:len(tools)] == tools and found.skills == ("modules",), found
+
+
+@pytest.mark.parametrize("text", [
+    "Calcule la surface (m2) des parcelles de la commune",
+    'Calcule la surface "bâtie" (m2) par commune et ajoute-la à la table',
+    "Add a field “area” (m2) to the parcels",
+    "Sélectionne les parcelles de plus de 500 m2.w",
+])
+def test_a_unit_in_brackets_names_no_panel(text):
+    assert not {"set_module", "set_widget"} & set(decide(text).tools), decide(text)
+
+
 @pytest.mark.parametrize("text", [
     "Help me with the exploring panel", "Improve the labels of the map, then open the layer panel",
     "Aide-moi à concevoir des panneaux publicitaires pour la mairie", "Aide-moi à poser des panneaux sur les toits",

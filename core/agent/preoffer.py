@@ -293,6 +293,15 @@ RULES: Tuple[Rule, ...] = (
     # from the start of the request, so that it comes before the rules of the panels below: only when the request says
     # the work is done together, or asks what is there to be made better, not for a precise order (« Crée un panneau
     # Zones avec une liste »).
+    # 26/12/2026: « Ask the agent about … » of the menu of a widget or of a panel writes its name and its id in the
+    # request (« Widget “Usages” (m1.w3): », « Panel “Sites” (m1): »: core/modules/agent_ask.py). What is named this
+    # way is there already: it is changed in its place, in any language, before the words offer to make one. Read from
+    # the start of the request, to come first. A panel is its id in brackets after its title in quotation marks, at
+    # the start of the request as the menu writes it, or after the word panel: « la surface "bâtie" (m2) » is a unit.
+    _r("widget_named", r"^[\s\S]*?\bm[1-9]\d{0,3}\.w[1-9]\d{0,3}\b", "set_widget remove_widget", skill="modules",
+       needs="layer"),
+    _r("panel_named", r"^(?:\W*[^\s\"'“”„«»‹›「『()]{1,30}|[\s\S]*?\b(?:panneau|panel))\s?[\"'“”„«»‹›「『] ?[^\n()]{1,70}?"
+       r"[\"'“”„«»‹›」』] ?\(m[1-9]\d{0,3}\)", "set_module create_widget set_widget", skill="modules", needs="layer"),
     _r("panel_studio", r"^[\s\S]*?" + _TOGETHER, "", skill="panel-studio", needs="vector", not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
