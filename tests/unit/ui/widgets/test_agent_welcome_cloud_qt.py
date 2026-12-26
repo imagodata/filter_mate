@@ -882,6 +882,8 @@ def test_signed_in_the_welcome_says_so_while_the_account_is_read():
     account.during_read = lambda: seen.append((panel.account_words.text(), panel.plans_button.isHidden(), welcome.busy))
     account.finish_sign_in(ACTIVE, SIGNED_IN)
     assert seen == [("You are signed in to FilterMate Cloud", True, True)] and not welcome.busy
+    _settle()
+    assert chat.sent == [REQUEST]
 
 
 def test_without_a_layer_a_sign_in_under_way_can_still_be_cancelled():
