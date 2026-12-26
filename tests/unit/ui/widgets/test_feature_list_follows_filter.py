@@ -89,6 +89,9 @@ class Layer:
     def subsetString(self):  # noqa: N802 - QGIS name
         return self.subset
 
+    def isEditable(self):  # noqa: N802 - QGIS name
+        return False
+
     def fields(self):
         return SimpleNamespace(indexOf=lambda name: {"id": 0, "name": 1}.get(name, -1),
                                field=lambda _name: SimpleNamespace(isNumeric=lambda: True))

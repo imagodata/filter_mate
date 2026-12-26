@@ -109,6 +109,9 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several »: once « Exclude » has hidden what was ticked in a file (GeoPackage, Shapefile…), its field and
+  the band say « 2 hidden by the filter », and the tooltip names them. They said « Nothing chosen », while the next
+  Filter starts from them again.
 - EXPLORING, « Exclude »: the features it hid, ticked in « Several », are ticked again once they are shown again, by Undo,
   Unfilter or the Query Builder of QGIS. They came back unticked, while Filter, Zoom and Identify still went to them.
   When a filter shows some of them alone, the others stay ticked, greyed. Going from « Exclude » to « Add » and back
@@ -161,6 +164,11 @@ All notable changes to FilterMate will be documented in this file.
 - A project saved under another name, FilterMate open, is followed when another extension keeps a copy of it at the same
   time, or opens a message box then. FilterMate could stay on the first file until the next save: what was set meanwhile
   went there.
+- The backup QGIS keeps beside a `.qgs` (`town.qgs~`), opened by hand, starts with what FilterMate keeps of its file: the
+  settings of the layers, the history, the favorites, the lines of EXPORTING. It was a project never seen, and once
+  saved as `town.qgs`, to put it back, all that was kept of the file was lost. What you set in the backup stays with it
+  until QGIS writes another one. What is kept of a project written over by mistake goes to that backup, which holds it,
+  and comes back with it: it was erased at once.
 - A project FilterMate never saw, saved before it is opened over one it shares some layers with, keeps what FilterMate
   knew of these layers: their settings, their history, their favorites, and the lines ticked in EXPORTING when one of
   them was to be exported. It had all of it, what is of the layers it does not have included. When the layers of the one

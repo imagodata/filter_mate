@@ -170,7 +170,12 @@ class StackRoom(QObject):
         self._bound, self._unsaved, self._stored, self._placed = None, {}, None, None
         self._release()
 
-    def follow_saved_file(self, first: Any, saved: Any) -> None:
+    def read_again(self) -> None:
+        """The places kept changed (``copy_places``), those of the project open may have."""
+        self._write()
+        self._stored = None
+
+    def follow_saved_file(self, first: Any, saved: Any, backup: Any = None) -> None:
         """The project was saved in another file (FilterMateApp._follow_in_database): the handle stays where it is, and the
         copy has the places of the project from now on, on its own. Those of a project written over go. 2026-12-25: they
         stayed with the first file, and the copy opened as the panels place it.
@@ -178,10 +183,11 @@ class StackRoom(QObject):
         Args:
             first: Where the project was saved (``ProjectFile``); its name is empty for one never saved.
             saved: Where it is saved now.
+            backup: The file that holds the project written over, if any (``DatabaseManager.backed_up``).
         """
         self._write()
         source, target = _key(first.place), _key(saved.place)
-        copy_places([(first, saved)], self._unsaved)
+        copy_places([(saved, backup), (first, saved)] if backup else [(first, saved)], self._unsaved)
         if self._bound == source:  # else another project was read since
             self._bound, self._stored, self._unsaved = target, None, {}
 

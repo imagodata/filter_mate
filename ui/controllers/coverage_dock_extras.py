@@ -1111,8 +1111,11 @@ class CoverageDockExtras(QObject):
             return None
         groupbox = getattr(dw, 'current_exploring_groupbox', '') or ''
         count, has_expression = self._vector_selection_count(layer_id, groupbox)
+        native, hidden = self._native(), ''
+        if native is not None and groupbox == 'multiple_selection' and not count:
+            hidden = native.choice.said_hidden()  # Filter starts from them again
         return (self.tr("Selection → source geometry"),
-                vector_strip_value(groupbox, count, has_expression, self._translator),
+                hidden or vector_strip_value(groupbox, count, has_expression, self._translator),
                 self.tr("Source geometry: the features selected in EXPLORING"))
 
     def _vector_selection_count(self, layer_id: str, groupbox: str) -> Tuple[Optional[int], bool]:

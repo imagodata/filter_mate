@@ -195,7 +195,7 @@ def _create(chat, card, chosen, generation):
             ready_duos.SINGLE: "each a single panel",
             ready_duos.DASHBOARD: "each a single panel, on the Dashboard page of the panels window"}[form]
     if form == ready_duos.DASHBOARD and stayed:
-        said += f" (not {', '.join(stayed)}: the window could not take them, they stay in the dock)"
+        said += f" (but {', '.join(stayed)}, which the window could not take: they stay in the dock)"
     chat._settings_outcomes.append(f"panels created by the user from the card, {said}: " + ", ".join(
         f"{module['id']} ({module['title']}, {module['place']})" for module in made))
     chat._save_transcript()
