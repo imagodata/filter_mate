@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.2.0
   tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -12,9 +12,10 @@ metadata:
 
 # Design panels and dashboards with the user
 
-Use it when the user wants to work panels or a dashboard out with you: "help me design", "let's think about my
-panels", "what would you put in it", "improve my dashboard". It is a conversation in four steps: a brief, a plan,
-the build, a review. A precise order ("add a pie of the types to Sites") needs none of it, and a dashboard asked
+Use it when the user wants to work panels or a dashboard out with you: "help me design", "walk me through",
+"what would you put in it", "improve my dashboard"; when it must fit them ("for my needs"); or when it comes from
+a reading of the project ("analyse my data and propose", "which widgets fit this layer"). It is a conversation in
+four steps: a brief, a plan, the build, a review. A precise order ("add a pie of the types to Sites") needs none of it, and a dashboard asked
 with no more words is answered with the card of propose_panels: both as modules says. While this skill leads,
 its brief replaces the rule of modules not to ask the form: the user asked to decide together. This skill does
 not set EXPLORING, FILTERING or EXPORTING (see panels).
@@ -22,8 +23,16 @@ not set EXPLORING, FILTERING or EXPORTING (see panels).
 ## 1. The brief: read first, then ask little
 
 Read before asking: the custom tabs sent with the request (what the project has already), then describe_layer
-on the layers the request names or the map shows, for the fields worth a widget, the field each layer is drawn
-by and the links between layers. Never ask what the project says.
+on the layers the request names or the map shows: widget_fields names, best first, the fields each widget is
+made for (name: a list to choose from, the results, a card; chart; values: boxes to tick; range; period), as the
++ button chooses them; avoid marks those worth none; style the field the layer is drawn by; relations its links.
+Plan from them, never from the name of a field. Never ask what the project says. When the request asks to
+analyse the project first, say what you read in three or four lines before the questions: the layers worth a
+dashboard, what each is chosen, counted and compared by, what links them.
+
+What the user says of themselves or of who will read it sets the weight: for someone who reads (an elected
+official, a client), plain titles, figures first, three widgets a panel; for someone who works the data, more
+lists, ranges and results.
 
 Then one ask_user call, three questions at most, only those the request left open:
 - the question the dashboard answers, as two or three concrete choices drawn from the layers ("Follow the works
@@ -43,6 +52,16 @@ Write the plan in the thread, in the words of the user:
   count, bars to click, a range, a card of the feature, the list of results), the field it reads, and what it
   is for;
 - one sentence on how it works: what a choice selects, what Filter filters, which layers follow.
+Choose each widget by what the user wants to do, then its field in widget_fields:
+- find one feature and read it: a list to choose from (pick, on name) and its card (record);
+- choose a zone that filters other layers: a pick above FILTERING;
+- compare categories: bars (chart); a pie only for the parts of a whole, six values at most; boxes to tick
+  (values) to keep some of them;
+- follow an amount: a figure (stat: count, sum, mean, share), and a range on its number to narrow it;
+- follow in time: a period on its date;
+- see which ones are left: the results.
+A need with no field for it in widget_fields is said, never filled with another widget.
+
 Keep panels short: a question each, three widgets above and four below at most, several short duos rather
 than one long panel. A chart counts features and a figure computes (count, sum, mean, share): never plan a chart
 of sums. When two designs are truly different (by type or by zone, one duo or two), give the second in two

@@ -214,3 +214,20 @@ def test_a_layer_too_big_to_read_has_its_technical_fields_told_by_their_names(re
     assert project_profile.layer_flaws(layer, project=MagicMock()) == {"fid": profile.TECHNICAL,
                                                                        "osm_id": profile.TECHNICAL}
     assert layer.read == []  # commune_id may link the layer to the communes: nothing read says it is an identifier
+
+
+# --- the fields each widget is made for (``layer_fits``, 26/12/2026) ----------------------------------------------
+
+
+def test_the_fields_each_widget_is_made_for_are_read_with_its_flaws_in_one_reading(read_here):
+    """describe_layer tells both (``avoid``, ``widget_fields``): the layer is read once for the two."""
+    duos = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
+    layer = Layer(["name", "kind", "state", "country"],
+                  [(f"Fort {n}", ("fort", "tower", "gate", "wall")[n % 4], "open" if n % 2 else "closed", "France")
+                   for n in range(40)])
+    assert duos.layer_fits(layer, project=object()) == dict(name="name", chart=["kind", "state"],
+                                                            values=["kind", "state"])
+    read = list(layer.read)
+    assert project_profile.layer_flaws(layer, project=object()) == {"country": profile.CONSTANT}
+    assert layer.read == read  # the reading kept: nothing read again
+    assert duos.layer_fits(object()) == {}  # what is no vector layer
