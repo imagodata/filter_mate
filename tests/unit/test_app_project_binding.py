@@ -431,7 +431,11 @@ class TestSavedBeforeFilterMateIsOpened:
 
     A, B = _file("a.qgz"), _file("b.qgz")
 
-    def _app(self, monkeypatch, on_screen=B, on_disk=("/work/b.qgz",), copied=True, error=""):
+    @staticmethod
+    def _copy(first, saved, since, settled=False):
+        return SimpleNamespace(first=first, saved=saved, since=since, settled=settled)
+
+    def _app(self, monkeypatch, on_screen=B, on_disk=("/work/b.qgz",), copied=True, error="", settled=False):
         order = []
         package = ModuleType("fm_saved_before_test")
         package.__path__ = []
@@ -447,7 +451,8 @@ class TestSavedBeforeFilterMateIsOpened:
             ("database", *a)) or copied)
         question = SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a)))
         app = SimpleNamespace(
-            _database_manager=manager, saved_before=(self.A, self.B, 7.5), _saved_file=None, order=order,
+            _database_manager=manager, saved_before=[self._copy(self.A, self.B, 7.5, settled)], _saved_file=None,
+            order=order,
             PROJECT=SimpleNamespace(error=lambda: error), _layer_settings_question_service=lambda: question,
             favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
         path = SimpleNamespace(exists=lambda file: file in on_disk)
@@ -475,6 +480,31 @@ class TestSavedBeforeFilterMateIsOpened:
         _method("init_filterMate_db", os=os, ENV_VARS={"CONFIG_JSON_PATH": "x"},
                 _get_option_value=lambda _value, default: default)(app)
         assert order == ["followed", "bound"]
+
+    def test_the_copies_that_are_not_on_screen_follow_too_in_their_order(self, monkeypatch):
+        """2026-12-26: only that of the project on screen did."""
+        app, c = self._app(monkeypatch), _file("c.qgz")
+        app.saved_before = [self._copy(self.A, c, 3.0, True), *app.saved_before]
+        app.follow()
+        assert app.order == [
+            ("database", self.A, c, 3.0, ()),  # the favorites its file holds are not known: another one is on screen
+            ("answers", "/work/a.qgz", "/work/c.qgz"), ("splitter", self.A, c),
+            ("database", self.A, self.B, 7.5, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
+            ("splitter", self.A, self.B)]
+
+    def test_one_that_fails_does_not_stop_the_next(self, monkeypatch):
+        app, c = self._app(monkeypatch), _file("c.qgz")
+        app.saved_before = [self._copy(self.A, c, 3.0, True), *app.saved_before]
+        kept, manager = app._database_manager.follow_saved_before, app._database_manager
+        manager.follow_saved_before = lambda first, saved, *a: kept(first, saved, *a) if saved != c else 1 / 0
+        app.follow()
+        assert [step[0] for step in app.order] == ["database", "answers", "splitter"]
+
+    def test_a_copy_known_written_follows_whatever_was_said_since(self, monkeypatch):
+        """Saved again on a full disk: the file still holds the copy."""
+        app = self._app(monkeypatch, error="disk full", settled=True)
+        app.follow()
+        assert len(app.order) == 3
 
     def test_a_first_file_never_opened_with_filtermate_gives_nothing(self, monkeypatch):
         app = self._app(monkeypatch, copied=False)

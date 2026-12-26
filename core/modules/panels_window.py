@@ -87,15 +87,15 @@ def _first_width(area: Rect) -> int:
 def _never_sized(width: int, height: int, area: Optional[Rect]) -> bool:
     """The size the window was opened with before 24/12/2026, one column a panel even on its page: nobody chose it, and
     a project kept it for good, its page one column of tiles (25/12/2026). ``area``: the screen it was opened on; None
-    when it is gone, whose height cannot be read any more."""
+    when it is gone, whose height cannot be read any more. Only of a window not said ``sized``: a user may choose it."""
     return (area is None or height == int(area[3] * HEIGHT_SHARE)) and (
         width == MIN_WIDTH or width % COLUMN_WIDTH == 0)
 
 
 def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1,
-           grid: bool = False) -> Rect:
+           grid: bool = False, sized: bool = False) -> Rect:
     """Where the window opens, whole on one screen. ``areas``: the room each screen gives windows; ``current``: the
-    screen of QGIS; ``grid``: it shows its page, not its columns.
+    screen of QGIS; ``grid``: it shows its page, not its columns; ``sized``: the user gave it its size, kept as it is.
 
     * Where it was, on the screen that holds its middle: brought in, and made smaller, so that it is whole there. On
       its page, of the size it was first given before (``_never_sized``): as wide as it opens now, where it stands.
@@ -113,14 +113,14 @@ def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: in
         left, top, width, height = (int(value) for value in geometry[:4])
         home = next((area for area in areas if _holds(area, left + width // 2, top + height // 2)), None)
         if home is not None:
-            if grid and _never_sized(width, height, home) and width < _first_width(home):
+            if grid and not sized and _never_sized(width, height, home) and width < _first_width(home):
                 left, width = left - (_first_width(home) - width) // 2, _first_width(home)
             width, height = min(width, home[2]), min(height, home[3])
             left = max(home[0], min(left, home[0] + home[2] - width))
             top = max(home[1], min(top, home[1] + home[3] - height))
             return left, top, width, height
         area = fallback
-        if grid and _never_sized(width, height, None):
+        if grid and not sized and _never_sized(width, height, None):
             width = max(width, _first_width(area))
         width, height = min(width, area[2]), min(height, area[3])
     else:

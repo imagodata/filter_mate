@@ -548,6 +548,40 @@ def main():
     check("opened again, a choice still filters and the count follows", until(lambda: done(), 20) and (
         tick(filters, "Types", ("bar",), True) or until(lambda: left(count(counter)) == "36", 30)), count(counter))
 
+    # On its page, as wide as two columns: the window was opened so before 24/12/2026, and the user may want it so.
+    room = QGuiApplication.primaryScreen().availableGeometry()
+    column = [room.x() + 60, room.y() + 40, 760, int(room.height() * 0.8)]
+    layout = json.loads(project.readEntry("FilterMate", "ui_layout")[0])
+    layout["window"].update(geometry=column, layout="grid")
+    layout["window"].pop("sized", None)  # as before 26/12/2026: nothing says who gave it that size
+    old, sized_path = QgsProject(), str(WORK / "panels-window-sized.qgz")
+    old.read(project_path)
+    old.writeEntry("FilterMate", "ui_layout", json.dumps(layout))
+    require("a project saved with the window as it opened before", old.write(sized_path))
+
+    def opens_sized():
+        project.clear()
+        settle(1200)
+        require("it opens", project.read(sized_path))
+        until(lambda: window() is not None and window().isVisible(), 20)
+        settle(1200)
+        return window().geometry()
+
+    wide = opens_sized()
+    check("a size nobody is known to have chosen: it opens as wide as a new one", wide.width() >= 1100, wide)
+    window().resize(column[2], column[3])
+    settle(600)
+    require("sized by the user, the project is saved", project.write())
+    narrow = opens_sized()
+    check("it opens as the user sized it, be it the width of two columns", (narrow.width(), narrow.height())
+          == (column[2], column[3]), (narrow, column))
+    shot("02_sized_by_the_user.png")
+    project.clear()
+    settle(1200)
+    require("the project opens again after that one", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible(), 20)
+    settle(1200)
+
     # Saved on another set of screens: the screen it stood on is gone.
     layout = json.loads(project.readEntry("FilterMate", "ui_layout")[0])
     layout["window"]["geometry"] = [5200, 2400, 1100, 650]
@@ -561,7 +595,6 @@ def main():
     require("that project opens", project.read(away_path))
     until(lambda: window() is not None and window().isVisible(), 20)
     settle(1200)
-    room = QGuiApplication.primaryScreen().availableGeometry()
     check("the window opens whole on the screen of QGIS", window() is not None and window().isVisible()
           and room.contains(window().geometry()) and window().width() == 1100,
           (window().geometry() if window() else None, room))

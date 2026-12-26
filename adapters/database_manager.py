@@ -535,14 +535,17 @@ class DatabaseManager:
     def follow_saved_before(self, first: ProjectFile, saved: ProjectFile, since: float = 0, favorite_ids=()) -> bool:
         """« Save as » made before FilterMate was opened (SavedBeforeOpening): ``saved`` has the row it would have had
         with FilterMate open, a copy of that of ``first`` as it was kept (``follow_saved_file``). Before the project is
-        bound: ``initialize_database`` finds that row.
+        bound: ``initialize_database`` finds that row. When ``first`` was never opened with FilterMate, or never saved
+        before, the row of a project written over goes all the same: 2026-12-26, the project that took its place opened
+        with its settings.
 
         Args:
             since: When it was saved there: what FilterMate kept of ``saved`` later is of the copy itself, opened in
                 another window of QGIS, and stays.
 
         Returns:
-            bool: False when nothing was copied: ``first`` was never opened with FilterMate, or a project is bound.
+            bool: Whether what is kept of ``saved`` is that of ``first`` now, nothing when nothing is. False when it is
+            left as it was: opened since, a project bound, a database not made yet.
         """
         if self._bound_file is not None or not os.path.exists(self._db_file_path):
             return False
@@ -551,10 +554,11 @@ class DatabaseManager:
             if conn is None:
                 return False
             try:
+                # Never saved before, it has no name, as every other project never saved: none of their rows is its own
                 row = conn.execute("SELECT project_id, project_settings FROM fm_projects WHERE project_name = ? "
-                                   "AND project_path = ? LIMIT 1", first.identity).fetchone()
+                                   "AND project_path = ? LIMIT 1", first.identity).fetchone() if first.name else None
                 later = "datetime(_updated_at) > datetime(?, 'unixepoch')"
-                if row and conn.execute(
+                if conn.execute(
                         "SELECT 1 FROM fm_projects WHERE project_name = ? AND project_path = ? AND ("  # nosec B608
                         f"{later} OR project_id IN (SELECT fk_project FROM fm_project_layers_properties WHERE {later}))",
                         (*saved.identity, int(since), int(since))).fetchone():
@@ -572,12 +576,31 @@ class DatabaseManager:
             logger.debug(f"The project saved before FilterMate was opened is not followed: {e}")
             return False
         if row is None:
-            return False
+            return self._forget_written_over(saved)
         bound, self._project_uuid, self._bound_file = self._project_uuid, row[0], first
         try:
             return self.follow_saved_file(saved, {"CURRENT_PROJECT": settings}, favorite_ids) == "copied"
         finally:
             self._project_uuid, self._bound_file = bound, None
+
+    def _forget_written_over(self, saved: ProjectFile) -> bool:
+        """What is kept of the project the file ``saved`` held goes: one never seen was written over it."""
+        conn = self.get_connection()
+        if conn is None:
+            return False
+        try:
+            with conn:
+                cur = conn.cursor()
+                cur.execute("BEGIN IMMEDIATE")  # all or nothing, as in follow_saved_file
+                cur.execute("SELECT project_id FROM fm_projects WHERE project_name = ? AND project_path = ?",
+                            saved.identity)
+                delete_projects(cur, [row[0] for row in cur.fetchall()], with_favorites=True)
+            return True
+        except Exception as e:
+            logger.error(f"The project written over keeps its row: {e}")
+            return False
+        finally:
+            conn.close()
 
     def _keep_uuid_in_project(self) -> None:
         """Write the id into the project when it was never saved, the only case where it is read back
