@@ -42,7 +42,7 @@ CLOUD = agent_settings.target_of("")
 # --- one way to apply a change, at once (a click) or once the request ends (the agent) ---------------------------
 
 
-from core.agent.agent_options import PROVIDER, Change  # noqa: E402
+from core.agent.agent_options import Change  # noqa: E402
 
 
 @pytest.fixture
@@ -162,14 +162,6 @@ def test_turn_off_queues_without_changing(host, monkeypatch):
     assert host.store["values"].enabled_sources == ("datagouv",)
 
 
-def test_the_agent_cannot_turn_on_another_provider(host, monkeypatch):
-    _tools_host(host, monkeypatch)
-    with pytest.raises(chat_controller.ToolFailure, match="FilterMate Cloud only"):
-        Controller._turn_on_options_tool(host, {"provider": "ollama · qwen3:8b"})
-    answer = Controller._turn_on_options_tool(host, {"provider": PROVIDER})
-    assert answer["already"] == [PROVIDER] and host._pending_options == []
-
-
 def test_a_call_with_nothing_or_an_unknown_source_fails(host, monkeypatch):
     ToolFailure = chat_controller.ToolFailure  # the class of the package loaded here
     _tools_host(host, monkeypatch)
@@ -183,7 +175,7 @@ def test_a_call_with_nothing_or_an_unknown_source_fails(host, monkeypatch):
 def test_the_options_read(host, monkeypatch):
     _tools_host(host, monkeypatch)
     view = Controller._agent_options_tool(host, {})
-    assert view["provider"] == PROVIDER and view["providers"] == [PROVIDER]
+    assert list(view) == ["sources"]
     row = next(source for source in view['sources'] if source['id'] == 'datagouv')
     assert row['title'] == 'data.gouv.fr' and row['group'] == 'open_data' and row['on'] is True
     assert row['origin'] == 'official' and 'France' in row['description']

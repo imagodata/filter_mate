@@ -55,12 +55,13 @@ def test_a_dock_that_refuses_says_it_left(dock, option):  # noqa: F811
 def test_after_the_panels_whichever_way(dock, option, undo):  # noqa: F811
     """The option writes the panels too (each one's ``auto``): the effect of the panels compares them first."""
     before = model.parse(model.dumps(dock.saved["modules"]))[0]
-    after = model.parse(model.dumps([dict(before[0], auto=True)]))[0]
+    after = model.parse(model.dumps([dict(before[0], auto=True, title="New")]))[0]
     assert before != after
-    dock.saved["modules"] = [dict(tab) for tab in (after if undo else before)]
-    option["on"] = undo
+    dock.saved["modules"] = [dict(tab) for tab in after]
     effects = [("modules", "", model.dumps(before), model.dumps(after)), DIRECT]
-    done, left = turn_effects.apply_effects(effects, undo=undo)
+    for way in (True, False)[:1 if undo else 2]:
+        option["order"].clear()
+        done, left = turn_effects.apply_effects(effects, undo=way)
     assert left == [] and option["order"] == ["panels", "direct"] and option["on"] is not undo
 
 

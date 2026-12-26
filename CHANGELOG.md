@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A custom panel you make while AGENT is working stays when you undo its turn: it was deleted without a word, with its
+  widgets. So does what you change then in another panel. One that both of you changed stays as you have it, and AGENT
+  says so.
+- Undo of a turn in which AGENT split a panel no longer leaves a widget in two panels when you had changed one of them.
 - The card of the panels AGENT proposes has a fourth form, « Dashboard », where the panels window can open: Create makes
   one panel for each pair, as « Single panel » does, and puts them on the page of the panels window, which comes to the
   front with the first of them open. A panel the window cannot take stays in the dock, opens there and says so. Undoing

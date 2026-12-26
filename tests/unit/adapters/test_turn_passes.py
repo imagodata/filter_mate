@@ -334,12 +334,13 @@ def test_a_row_a_later_step_wrote_is_not_brought_to_the_steps_before(passes, rem
 
 def test_a_pass_that_wrote_but_a_row_counts_too(passes, removed):
     """And a step whose recorder saw nothing but the passes of another one says nothing of the panels."""
-    one, two = (_panel(passes, "m1", dict(_row("m1.w1"), title=title), applied={"L": 4}) for title in "ab")
+    one = _panel(passes, "m1", _row("m1.w1"), applied={"L": 4})
+    two = _panel(passes, "m1", _row("m1.w1", low=6), applied={"L": 4}, of=one)
     texts = [_text(passes, panel) for panel in (one, two)]
     given = [("on", {}), ("move", {})], [(("direct", "", False, True),), (_modules(*texts),)]
     steps, effects = passes.in_their_steps(*given, *texts, {}, {})
-    titles = [_read(passes, text)["m1"]["rows"][0]["title"] for text in effects[0][1][2:]]
-    assert effects[1] == () and titles == ["a", "b"]
+    lows = [_read(passes, text)["m1"]["rows"][0]["low"] for text in effects[0][1][2:]]
+    assert effects[1] == () and lows == [4, 6]
     assert steps[0][1] is not given[0][0][1], "what is given is not changed"
 
 
@@ -528,3 +529,118 @@ def test_a_turn_discarded_forgets_where_its_passes_began(turn, passes):
     assert turn.checkpoint._passes_from is not None
     turn.checkpoint.discard()
     assert turn.checkpoint._passes_from is None
+
+
+def _held(passes, *panels):
+    """Each as the project holds it, once written and read again."""
+    return [passes.model_.parse(_text(passes, panel))[0][0] for panel in panels]
+
+
+def test_what_the_user_makes_while_a_zoom_runs_goes_with_the_step_before(turn, passes):
+    """No step wrote the panels then: the one before leaves theirs to the user, and the zoom is no step of the turn."""
+    one, two, other, mine = _held(passes, *(
+        _on_roads(passes, _row("m1.w1", "roads"), title=title) for title in ("A", "A2", "A3")), _panel(passes, "m2"))
+    turn.store.panels = [one]
+    _call(turn, "set_module")
+    turn.store.panels = [two]
+    _call(turn, "zoom_to")
+    turn.store.panels = [two, mine]
+    _call(turn, "set_module")
+    turn.store.panels = [other, mine]
+    turn.checkpoint.commit()
+    operation = turn.history.peek_undo(turn.key)
+    (first,), (second,) = operation.step_effects
+    assert [label for label, _states in operation.steps] == ["set_module", "set_module"]
+    assert first == _modules(_text(passes, one), _text(passes, two))
+    assert second == _modules(_text(passes, two, mine), _text(passes, other, mine))
+
+
+def test_the_passes_a_zoom_saw_run_go_to_their_step_and_the_user_keeps_theirs(turn, passes):
+    """The last step wrote no panel: the first one goes on until the passes, not with the panel made while they ran."""
+    full = _on_roads(passes, _row("m1.w1", "roads"), applied={"roads": 4})
+    full, left, over, mine = _held(passes, full, _on_roads(passes, applied={"roads": 4}, of=full), _on_roads(passes),
+                                   _panel(passes, "m2"))
+    turn.store.panels, turn.layer.subset = [full], "n >= 4"
+    _call(turn, "set_widget")
+    turn.store.panels = [left]
+    _call(turn, "set_module")
+    turn.store.panels = [dict(left, title="New")]
+    _call(turn, "zoom_to")
+    ended = []
+    turn.checkpoint.settle(lambda: ended.append(True))
+    turn.store.panels, turn.layer.subset = [dict(over, title="New"), mine], ""
+    turn.panels.pending = False
+    Timer.made[-1].tick()
+    turn.checkpoint.commit()
+    (first,), (second,) = turn.history.peek_undo(turn.key).step_effects
+    assert ended and first == _modules(_text(passes, full), _text(passes, over))
+    assert second == _modules(_text(passes, over), _text(passes, dict(over, title="New")))
+
+
+def test_what_the_user_made_goes_with_the_step_before_when_the_last_one_is_left_with_nothing(passes, removed):
+    """The last step saw the pass of another one run and the user rename a panel; it wrote nothing itself."""
+    other, mine = (_panel(passes, "m2", title=title) for title in "BC")
+    before, noted = _text(passes, removed.full, other), _text(passes, removed.left, other)
+    after = _text(passes, removed.over, other)
+    _steps, effects = passes.in_their_steps(
+        [("remove", {"L": removed.was}), ("write", {"L": removed.was})],
+        [(_modules(before, noted),), (_modules(noted, after),)],
+        noted, _text(passes, removed.over, mine), {"L": removed.was}, {"L": removed.now})
+    assert effects == [(_modules(before, after),), ()]
+
+
+def test_a_pass_the_user_asked_stays_with_the_zoom_that_saw_it(turn, passes):
+    """The step before goes on until the passes start, not until they are over."""
+    full = _on_roads(passes, _row("m1.w1", "roads"), applied={"roads": 4})
+    full, over = _held(passes, full, _on_roads(passes, _row("m1.w1", "roads"), of=full))
+    turn.store.panels, turn.layer.subset = [full], "n >= 4"
+    _call(turn, "set_module")
+    turn.store.panels = [dict(full, title="New")]
+    _call(turn, "zoom_to")
+    (first,), (second,) = _over(turn, dict(over, title="New"), "").step_effects
+    assert first == _modules(_text(passes, full), _text(passes, dict(full, title="New")))
+    assert second == _modules(first[3], _text(passes, dict(over, title="New")))
+
+
+def test_filter_directly_asks_a_pass_and_the_panel_changed_while_it_runs_is_the_users(passes, removed):
+    """No step wrote a panel: the effect of the pass is added to the one that turned it on."""
+    mine = dict(removed.over, title="Mine")
+    noted, after = _text(passes, removed.left), _text(passes, mine)
+    steps, effects = passes.in_their_steps(
+        [("direct", {"L": removed.was}), ("zoom", {"L": removed.was})], [(("direct", "", False, True),), ()],
+        noted, after, {"L": removed.was}, {"L": removed.now})
+    assert steps[1][1]["L"] is removed.now and effects[1] == ()
+    assert _read(passes, effects[0][1][3])["m1"] == _read(passes, _text(passes, removed.over))["m1"], "not its title"
+
+
+def test_what_the_user_makes_of_a_panel_while_its_pass_runs_is_of_no_step(passes, removed):
+    """The pass wrote a row too, and the user gave it a title: only what the pass applied goes with its step."""
+    other = _row("m1.w2")
+    before, left = (_panel(passes, "m1", *rows, applied={"L": 4}, of=removed.full) for rows in (
+        (_row("m1.w1"), other), (other,)))
+    texts = [_text(passes, panel) for panel in (before, left, _panel(passes, "m1", dict(other, title="Mine", low=6)))]
+    steps, effects = passes.in_their_steps(
+        [("remove", {"L": removed.was}), ("zoom", {"L": removed.was})], [(_modules(*texts[:2]),), ()],
+        texts[1], texts[2], {"L": removed.was}, {"L": removed.now})
+    panel = _read(passes, effects[0][0][3])["m1"]
+    assert steps[1][1]["L"] is removed.now and panel["applied"] == {} and effects[1] == ()
+    assert panel["rows"] == _read(passes, texts[1])["m1"]["rows"]
+
+
+@pytest.mark.parametrize("mode", ["one", "several"])
+def test_a_choice_made_while_the_passes_run_keeps_the_pass_with_its_step(passes, removed, mode):
+    """« Several » is written with a key of its own, that the panels read again have not: taken for changed by the user,
+    the panel left its pass to the last step."""
+    kinds = importlib.import_module(f"{_PKG}.core.modules.kinds")
+    mode = "" if mode == "one" else "multiple_selection"
+    pick = dict(kinds.get("pick").make(dict(_row("m1.w2"), kind="pick"), key="id", mode=mode, chosen=[1]))
+    full, left = (_panel(passes, "m1", pick, *rows, applied={"L": 4}, of=removed.full) for rows in (
+        removed.full["rows"], ()))
+    over = _panel(passes, "m1", dict(pick, chosen=[1, 2] if mode else [2]))
+    texts = [_text(passes, panel) for panel in (full, left, over)]
+    named = _text(passes, dict(left, title="New"))
+    steps, effects = passes.in_their_steps(
+        [("remove", {"L": removed.was}), ("rename", {"L": removed.was})],
+        [(_modules(*texts[:2]),), (_modules(texts[1], _text(passes, dict(over, title="New"))),)],
+        named, _text(passes, dict(over, title="New")), {"L": removed.was}, {"L": removed.now})
+    assert steps[1][1]["L"] is removed.now and _read(passes, effects[0][0][3])["m1"]["applied"] == {}

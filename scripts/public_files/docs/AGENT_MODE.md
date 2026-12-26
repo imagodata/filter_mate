@@ -11,7 +11,8 @@ and the panels you set up by hand need none. What a request sends, to whom and w
 
 The main instructions of the agent, the descriptions of its tools and the instructions of its skills are held by the
 service. The source has a reference in their place, `{{fm:…}}`; the service puts the text back before the model reads the
-request. The short notes the plugin adds (the state of the project, a limit reached) are in the source.
+request. The state of the project, the sources you ticked and how to call them, the mode of the request, the limits
+reached and what a tool answers are written by the plugin, in the source.
 
 Up to 5.1.4 the agent worked with a key of your own or a local model, and had an MCP server:
 [the page of that version](https://github.com/imagodata/filter_mate/blob/v5.1.4/docs/AGENT_MODE.md).

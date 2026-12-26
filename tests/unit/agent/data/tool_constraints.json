@@ -5991,12 +5991,6 @@
  "turn_off_agent_options": {
   "additionalProperties": false,
   "properties": {
-   "mcp_server": {
-    "enum": [
-     false
-    ],
-    "type": "boolean"
-   },
    "sources": {
     "items": {
      "maxLength": 200,
@@ -6006,21 +6000,14 @@
     "type": "array"
    }
   },
+  "required": [
+   "sources"
+  ],
   "type": "object"
  },
  "turn_on_agent_options": {
   "additionalProperties": false,
   "properties": {
-   "mcp_server": {
-    "enum": [
-     true
-    ],
-    "type": "boolean"
-   },
-   "provider": {
-    "maxLength": 300,
-    "type": "string"
-   },
    "sources": {
     "items": {
      "maxLength": 200,
@@ -6030,6 +6017,9 @@
     "type": "array"
    }
   },
+  "required": [
+   "sources"
+  ],
   "type": "object"
  },
  "undo_agent_step": {
