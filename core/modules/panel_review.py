@@ -2,53 +2,45 @@
 """What FilterMate remarks of a custom panel as it stands (26/12/2026): beside what describe_module reads of it.
 
 With each request the agent is sent the custom tabs by their ids, kinds and titles (core/agent/request_context.py).
-To say what would make a panel better it needs more: the field of each widget, its settings, and what whoever
-designs panels sees at a glance. This module sees the latter. Facts of the panel, counted and compared, never an
-opinion on its subject: too many widgets for a dock, what chooses under what it changes, two widgets that filter
-one field, a name twice, a widget named by its field, a layer gone, a filter turned off, nothing that counts.
+To say what would make a panel better it needs more: the field of each widget, its settings, and what can be counted
+of the panel. This module counts it. Facts only, each true of any panel it is said of: a layer gone or that does not
+answer, a spatial filter whose layers to filter are gone, a filter turned off, a name shown twice, more widgets open
+than a dock shows, a widget named by its field.
+
+What it does not say (review of 26/12/2026: each was said of panels FilterMate makes itself, or was false):
+- the order of the widgets: skills/modules puts the count first, skills/panel-design what chooses; neither is a fact;
+- « nothing counts »: the band of a panel says how many features are kept, and a raster has none;
+- two filters of one field: no panel can hold two (rows.create_row), and two panels above FILTERING that start with
+  the same choice are two duos, not a mistake.
 
 Each remark names the widgets it is about by their ids: the agent proposes one change for each, one at a time
 (skills/panel-review). The words are for the model, in English, as the notes of the other tools of the panels.
 
-Pure: the layers that are gone are told by the caller (adapters/agent/modules_tools.py).
+Pure: the layers that are gone or do not answer are told by the caller (adapters/agent/modules_tools.py).
 """
 from __future__ import annotations
 
-from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence
 
-from . import choosers, kinds, model, split
-from . import widget_types as builtin
+from . import kinds, model, row_look, split
 
-DOCK_SHOWS = 6  # the widgets a dock shows without scrolling (skills/panel-design); one more and a split is proposed
+DOCK_SHOWS = split.PANEL_SIZE  # the widgets a dock shows without scrolling
 MOST_REMARKS = 8  # what one reading says: a review is a few changes, one at a time
 MOST_NAMED = 4  # the widgets one remark names; the others are counted
 
-# What a widget is for, in the order a panel reads from the top (skills/panel-design, « One panel, one question »)
-CHOOSES, COUNTS, DRAWS = 0, 1, 2
-_PART = {builtin.RANGE: CHOOSES, builtin.VALUES: CHOOSES, choosers.PICK: CHOOSES, choosers.PERIOD: CHOOSES,
-         "spatial": CHOOSES, "cross": CHOOSES, "stat": COUNTS, builtin.SUMMARY: COUNTS,
-         builtin.CHART: DRAWS, choosers.RECORD: DRAWS, choosers.RESULTS: DRAWS}
-_WORDS = {CHOOSES: "chooses", COUNTS: "a figure", DRAWS: "a chart or a list of features"}
-# The widgets that filter the one field they are made on: two of them on one field narrow the layer twice
-_ONE_FIELD = (builtin.RANGE, builtin.VALUES, choosers.PICK, choosers.PERIOD)
-# What says how many features the choices leave: a figure, the list of results, a chart (it counts by value)
-_COUNTED = ("stat", builtin.SUMMARY, choosers.RESULTS, builtin.CHART)
-
-# What is remarked is a fact of the panel, with what it does to who reads it. What to do of it is said by the skill
-# (skills/panel-review), which FilterMate Cloud holds.
+# What is remarked is a fact of the panel. What to do of it is said by the skill (skills/panel-review), which
+# FilterMate Cloud holds.
 EMPTY = "The panel has no widget yet."
-LONG = "{count} widgets: a dock shows about {most} without scrolling."
-LONG_SPLIT = " FilterMate has a split to propose for it."
-ORDER = ("{low} ({low_part}) stands under {high} ({high_part}){more}: a panel reads from the top, what chooses, then "
-         "the figures, then the charts and the lists.")
-SAME_FIELD = "{ids}: filters of the same field ({field} of {layer}). Each narrows the layer."
-SAME_FIELD_ELSEWHERE = ("{id}: filters the field {field} of {layer}, as {other} of the panel {panel} does. Both narrow "
-                        "the layer.")
-SAME_NAME = "{ids}: the same title ({name})."
-NO_TITLE = "{ids}: no title, named by the field ({fields})."
 GONE = "{ids}: the layer is no longer in the project, nothing shows."
+UNREAD = ("{ids}: a layer of the project bears its id or its name and cannot be read (a source that does not answer, "
+          "several layers of that name), nothing shows.")
+TARGETS_GONE = "{id}: none of its {count} layers to filter is in the project any more, it filters nothing."
+TARGETS_LESS = "{id}: {lost} of its {count} layers to filter are no longer in the project."
 OFF = "{ids}: turned off, filters nothing until the user turns it on."
-NO_COUNT = "Nothing here says how many features the choices leave."
+SAME_NAME = "{ids}: the same name shown ({name})."
+LONG = "{count} widgets open: a dock shows about {most} without scrolling."
+LONG_SPLIT = " FilterMate has a split to propose for it."
+NO_TITLE = "{ids}: no title, named by the field ({fields})."
 MORE = "{count} more remarks were left out."
 
 
@@ -58,81 +50,42 @@ def _ids(rows: Sequence[Mapping[str, Any]]) -> str:
     return ", ".join(names[:MOST_NAMED]) + (f" and {len(names) - MOST_NAMED} more" if len(names) > MOST_NAMED else "")
 
 
-def _layer(row: Mapping[str, Any]) -> Tuple[str, str]:
-    return str(row.get("layer_id") or ""), str(row.get("layer_name") or "")
+def _shows_name(tab: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
+    """Whether ``row`` shows a name where it stands in ``tab``: always where ``show_title`` shows nothing (a count,
+    statistics, a card of a panel laid out in groups), else as ``show_title`` says (``row_look.names``)."""
+    return not row_look.names(tab, row) or row.get("show_title", True) is not False
 
 
-def _field_key(row: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
-    """The field ``row`` filters, with its layer (by id, else by name); None for a widget that filters no one field."""
-    field = str(row.get("field") or "").strip()
-    layer_id, layer_name = _layer(row)
-    if row.get("kind") not in _ONE_FIELD or not field or not (layer_id or layer_name):
-        return None
-    return layer_id or layer_name, field
-
-
-def _order(rows: Sequence[Mapping[str, Any]]) -> str:
-    """The first widget that stands under one that reads after it, and how many others do."""
-    found, count, highest = None, 0, None
-    for row in rows:
-        part = _PART.get(row.get("kind"))
-        if part is None:
-            continue
-        if highest is not None and part < highest[0]:
-            count += 1
-            found = found or (row, part, highest[1], highest[0])
-        elif highest is None or part > highest[0]:
-            highest = (part, row)
-    if found is None:
+def _name(tab: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """The name ``row`` shows: its title, else its field for the kinds named by it; "" when it shows none."""
+    if not _shows_name(tab, row):
         return ""
-    low, low_part, high, high_part = found
-    return ORDER.format(low=low.get("id"), low_part=_WORDS[low_part], high=high.get("id"),
-                        high_part=_WORDS[high_part], more=f", and {count - 1} more do" if count > 1 else "")
+    title = " ".join(str(row.get("title") or "").split())
+    return title or (str(row.get("field") or "").strip() if kinds.named_when_new(row.get("kind")) else "")
 
 
-def _same_field(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]],
-                modules: Sequence[Mapping[str, Any]]) -> List[str]:
-    """Two widgets that filter one field: in the panel, then with another panel (said once for a widget)."""
-    out, here = [], {}
-    for row in rows:
-        key = _field_key(row)
-        if key is not None:
-            here.setdefault(key, []).append(row)
-    for (_layer_key, field), group in here.items():
-        if len(group) > 1:
-            out.append(SAME_FIELD.format(ids=_ids(group), field=field, layer=_layer(group[0])[1] or _layer(group[0])[0]))
-    for other in modules:
-        if other.get("id") == tab.get("id"):
-            continue
-        for theirs in model.widget_rows(other.get("rows", ())):
-            key = _field_key(theirs)
-            mine = here.get(key) if key is not None else None
-            if mine and len(mine) == 1:  # two in this panel were said already
-                out.append(SAME_FIELD_ELSEWHERE.format(
-                    id=mine[0].get("id"), field=key[1], layer=_layer(mine[0])[1] or key[0], other=theirs.get("id"),
-                    panel=f"{other.get('title') or other.get('id')} ({other.get('id')})"))
-                here[key] = []  # once for this widget, whatever the number of panels
-    return out
-
-
-def _same_name(rows: Sequence[Mapping[str, Any]]) -> List[str]:
+def _same_name(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> List[str]:
     groups: Dict[str, List[Mapping[str, Any]]] = {}
     for row in rows:
-        title = " ".join(str(row.get("title") or "").split())
-        if title:
-            groups.setdefault(title.casefold(), []).append(row)
-    return [SAME_NAME.format(ids=_ids(group), name=" ".join(str(group[0].get("title")).split()))
-            for group in groups.values() if len(group) > 1]
+        name = _name(tab, row)
+        if name:
+            groups.setdefault(name.casefold(), []).append(row)
+    return [SAME_NAME.format(ids=_ids(group), name=_name(tab, group[0])) for group in groups.values() if len(group) > 1]
 
 
-def _untitled(rows: Sequence[Mapping[str, Any]]) -> str:
+def _untitled(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> str:
     """The widgets that show their name and are named by their field, for want of a title."""
-    found = [row for row in rows if kinds.named_when_new(row.get("kind")) and row.get("show_title", True) is not False
+    found = [row for row in rows if kinds.named_when_new(row.get("kind")) and _shows_name(tab, row)
              and not str(row.get("title") or "").strip() and str(row.get("field") or "").strip()]
     if not found:
         return ""
     fields = list(dict.fromkeys(str(row.get("field")).strip() for row in found))
     return NO_TITLE.format(ids=_ids(found), fields=", ".join(fields[:MOST_NAMED]) + ("…" if len(fields) > MOST_NAMED else ""))
+
+
+def _open(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> int:
+    """The widgets of ``rows`` that stand open: one folded where it folds takes a line (``row_look.folds``)."""
+    return sum(1 for row in rows if not (row.get("collapsed") is True and row_look.folds(tab, row)))
 
 
 def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[str, Any]:
@@ -144,38 +97,40 @@ def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[
 
 
 def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), gone: Collection[str] = (),
-            mate: Optional[Mapping[str, Any]] = None) -> List[str]:
+            unread: Collection[str] = (), targets_gone: Optional[Mapping[str, int]] = None) -> List[str]:
     """What FilterMate remarks of ``tab``, its widgets in the order they are shown; [] for a panel it finds nothing to
-    say of. The gravest first: what shows nothing, what misleads, then what reads badly.
+    say of. What shows or filters nothing first, then what reads badly.
 
     Args:
-        modules: The custom panels of the project, for what this one shares with the others.
+        modules: The custom panels of the project: a split is proposed only where one more panel has room.
         gone: The ids of the widgets whose layer is no longer in the project.
-        mate: The panel it opens with, in a duo: what one half counts, the other need not.
+        unread: The ids of those whose layer is in the project and cannot be read.
+        targets_gone: For a spatial filter, how many of its layers to filter are no longer in the project.
     """
     rows = model.widget_rows(tab.get("rows", ()))
     if not rows:
         return [EMPTY]
     out: List[str] = []
-    lost = [row for row in rows if row.get("id") in gone]
-    if lost:
-        out.append(GONE.format(ids=_ids(lost)))
-    out.extend(_same_field(tab, rows, modules))
+    for words, ids in ((GONE, gone), (UNREAD, unread)):
+        found = [row for row in rows if row.get("id") in ids]
+        if found:
+            out.append(words.format(ids=_ids(found)))
+    for row in rows:
+        lost, count = (targets_gone or {}).get(row.get("id"), 0), len(row.get("targets") or ())
+        if lost and count:
+            out.append((TARGETS_GONE if lost >= count else TARGETS_LESS).format(id=row.get("id"), lost=lost, count=count))
     off = [row for row in rows if kinds.switched(row.get("kind")) and row.get("on", True) is False]
     if off:
         out.append(OFF.format(ids=_ids(off)))
-    out.extend(_same_name(rows))
-    if len(rows) > DOCK_SHOWS:
-        out.append(LONG.format(count=len(rows), most=DOCK_SHOWS) + (LONG_SPLIT if len(rows) >= split.SPLIT_FROM else ""))
-    order = _order(rows)
-    if order:
-        out.append(order)
-    both = rows + (model.widget_rows(mate.get("rows", ())) if mate else [])
-    if any(kinds.filters(row.get("kind")) for row in both) and not any(row.get("kind") in _COUNTED for row in both):
-        out.append(NO_COUNT)
-    untitled = _untitled(rows)
+    out.extend(_same_name(tab, rows))
+    opened = _open(tab, rows)
+    if opened > DOCK_SHOWS:
+        room = model.MAX_MODULES - len(modules) if modules else model.MAX_MODULES - 1
+        out.append(LONG.format(count=opened, most=DOCK_SHOWS)
+                   + (LONG_SPLIT if split.proposal(tab, room=room) is not None else ""))
+    untitled = _untitled(tab, rows)
     if untitled:
         out.append(untitled)
-    if len(out) > MOST_REMARKS:
+    if len(out) > MOST_REMARKS + 1:  # one more is said itself: « 1 more » would take its line
         out = out[:MOST_REMARKS] + [MORE.format(count=len(out) - MOST_REMARKS)]
     return out

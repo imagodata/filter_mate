@@ -6,11 +6,12 @@ All notable changes to FilterMate will be documented in this file.
 
 - **AGENT reviews a custom panel**: « review my panel Sites », « what's wrong with my dashboard? », or « Ask the
   agent about … » then « what do you think? ». It reads the panel as it stands (its widgets in the order shown, the
-  field and the settings of each, the panel it opens with), says in a few lines what it found (a layer gone, a filter
-  turned off, two widgets that filter one field, a title twice, what chooses under what it changes, more widgets
-  than a dock shows, nothing that counts what the choices leave), then proposes one change at a time, made in its
-  place once you accept it. A panel that reads well is left as it is. « Review a custom panel » is in the list of the
-  skills (`/panel-review`); reading a panel changes nothing and works in every mode.
+  field and the settings of each, the panel it opens with), says in a few lines what it found (a layer gone or that
+  does not answer, a spatial filter whose layers to filter are gone, a filter turned off, a name shown twice, more
+  widgets open than a dock shows, a widget named by its field), then proposes one change at a time, made in its
+  place once you accept it. A panel that reads well is left as it is, and so is the order of its widgets, unless
+  you ask. « Review a custom panel » is in the list of the skills (`/panel-review`); reading a panel changes nothing
+  and works in every mode.
 - AGENT no longer loses a turn when it names the panel of `set_module`, `remove_module` or `split_module` as it
   names the one of `create_widget` (`module`): removing six panels at once was refused six times, then made again.
 - AGENT makes the card Choose by default: asked for a choice that filters other layers (« a choice of the commune,

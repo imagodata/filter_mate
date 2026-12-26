@@ -5,6 +5,7 @@ A light tool that only reads: it runs in the four modes, comes with the skill pa
 meanwhile, and no recipe keeps it. A request that asks what is wrong with a panel there is offers it and joins the
 skill; one that designs, or that only looks like one, does not.
 """
+import importlib
 import importlib.util
 import json
 import sys
@@ -51,7 +52,8 @@ def test_it_only_reads_belongs_to_the_chat_and_weighs_little():
 
 @pytest.mark.parametrize("arguments, valid", [
     ({"module_id": "m1"}, True), ({"module_id": "Sites"}, True), ({}, False), ({"module_id": ""}, False),
-    ({"module_id": "x" * 21}, False), ({"module_id": "m1", "fix": True}, False),
+    ({"module_id": "x" * 24}, True),  # a title, as the request names it, has up to 24 characters
+    ({"module_id": "x" * 25}, False), ({"module_id": "m1", "fix": True}, False),
 ])
 def test_its_arguments(arguments, valid):
     assert (validate(arguments, TOOLS[DESCRIBE_MODULE].input_schema) == []) is valid
@@ -72,15 +74,31 @@ def test_it_comes_with_the_skill_that_reviews_a_panel_and_no_recipe_keeps_it():
     assert set(skill.tools) == {"describe_module", "describe_layer", "set_widget", "set_module", "remove_widget",
                                 "create_widget", "split_module", "ask_user"}
     assert all(name in TOOLS for name in skill.tools)
+    assert skill.requires == ("describe_module",)  # without the tool the skill would tell to call what is not there
 
 
 def test_the_skill_reads_first_says_little_and_changes_one_thing_at_a_time():
     body = SKILLS["panel-review"].body
-    for words in ("describe_module on that panel, once", "three findings at most", "ask_user", "one thing at a time",
-                  "options.position", "split_module without parts", "remove_widget on the other only once",
-                  "Never remove a widget and make it again", "no finding of taste", "Propose nothing"):
+    for words in ("describe_module on that panel, once", "three findings at most", "ask_user", "One change at a time",
+                  "split_module without parts", "remove_widget only for a widget the user said they do not use",
+                  "Never remove a widget and make it again", "Propose nothing"):
         assert words in body, words
-    assert len(body) < 4200, len(body)
+    assert len(body) < 4400, len(body)
+
+
+def test_the_skill_asks_for_nothing_the_other_skills_or_the_panels_gainsay():
+    """Review of 26/12/2026. skills/modules puts the count first, skills/panel-design what chooses: an order is no
+    finding. The band of a panel counts. A widget moved is drawn again, and a spatial filter moved changes what the
+    panel filters (row_look.STEPS_MOVED): « nothing else of it changes » was false."""
+    body = SKILLS["panel-review"].body
+    for words in ("Not findings: the order of the widgets", "a count that is\n  missing",
+                  "the same choice at the top of two panels", "A widget to move, when the user asks",
+                  "moving one changes what the panel filters next: say it before moving one",
+                  "a value clicked there and not filtered yet is dropped"):
+        assert words in body, words
+    for words in ("nothing else of it changes", "what chooses first, then the figures", "Two filters of one field",
+                  "Nothing says how many features"):
+        assert words not in body, words
 
 
 @pytest.mark.parametrize("text", [
@@ -104,6 +122,17 @@ def test_the_skill_reads_first_says_little_and_changes_one_thing_at_a_time():
     "Panneau « Sites » (m1) : relis-le",
     "Panel “Sites” (m1): what's wrong?",
     "Widget « Usages » (m1.w3) : que penses-tu de ce widget ?",
+    # Review of 26/12/2026: the name of the panel before the noun, « custom », the polite plural, all of them
+    "Review my custom panel Sites", "Review a custom panel", "What's wrong with my custom panel?",
+    "review my Sites panel", "What's wrong with my Sites panel?", "What do you think of my Sites dashboard?",
+    "review the Sites dashboard", "review all my panels", "Relisez mon panneau Sites", "Relis-moi le panneau Sites",
+    "Que pensez-vous de mon panneau Sites ?", "Votre avis sur mon panneau Sites", "Relis tous mes panneaux",
+    "Qu'est-ce qui cloche dans mon panneau ?",
+    "Panel “Sites” (m1): review", "Panneau « Sites » (m1) : critique", "Panel “Sites” (m1): any feedback?",
+    "Widget “Usages” (m1.w3): what's wrong with it?", "Panel “Sites” (m1): what do you think?",
+    # The review comes first in the request: read before the rest
+    "Relis mon panneau Sites et colore les communes par population",
+    "Passe en revue le panneau Sites et découpe-le en deux panneaux",
 ])
 def test_a_request_that_judges_a_panel_there_is_reads_it_with_the_skill(text):
     found = offer(text)
@@ -112,6 +141,9 @@ def test_a_request_that_judges_a_panel_there_is_reads_it_with_the_skill(text):
 
 @pytest.mark.parametrize("text", [
     "What's wrong with my dashboard?", "Panel “Sites” (m1): what's wrong?", "What do you think of the panel Zones?",
+    # Review of 26/12/2026: the French questions were offered create_widget and remove_widget
+    "Qu'est-ce qui cloche dans mon panneau ?", "Que penses-tu de ce panneau ?",
+    "Qu’est-ce qui ne va pas dans mon tableau de bord ?", "Que pensez-vous de mon tableau de bord ?",
 ])
 def test_a_question_reads_and_is_offered_nothing_that_changes(text):
     found = offer(text)
@@ -131,16 +163,49 @@ def test_in_the_mode_that_only_answers_it_reads_without_the_skill():
     ("Mets le niveau critique dans le panneau Sites", "modules"),
     ("Widget « Surface » (m1.w3) : évalue la moyenne plutôt que la somme", "modules"),
     ("Widget « Sites » (m1.w3) : montre seulement les sites critiques", "modules"),
+    # Review of 26/12/2026: after the name its menu wrote, an order that holds a word that judges is still an order
+    ("Widget « X » (m1.w3) : relis la table des parcelles et corrige les codes", "modules"),
+    ("Widget « X » (m1.w3) : ce qui ne va pas c'est le titre, renomme-le Usages", "modules"),
+    ("Widget « X » (m1.w3) : passe en revue les valeurs et enlève les doublons", "modules"),
+    ("Panneau « Sites » (m1) : ajoute un camembert des types puis relis les titres", "modules"),
+    ("Widget “Usages” (m1.w3): change its field to nature and review this", "editing"),
 ])
 def test_a_request_that_designs_or_makes_is_not_a_review(text, skill):
     found = offer(text)
     assert DESCRIBE_MODULE not in found.tools and found.skills == (skill,), found
 
 
+@pytest.mark.parametrize("text, skill", [
+    ("Ajoute les bâtiments de Toulouse depuis OSM puis relis mon panneau Sites", "openstreetmap"),
+    ("Crée une mise en page A3 et relis mon panneau Sites", "layouts"),
+    ("Crée un panneau Zones avec une liste, puis relis-le", "modules"),
+    ("Ajoute un widget à mon panneau Sites et relis-le", "modules"),
+    ("Améliore mon tableau de bord puis relis-le", "panel-studio"),
+    ("Panneau « Sites » (m1) : crée un panneau Zones à côté, ton avis m'intéresse", "modules"),
+])
+def test_a_review_asked_after_something_else_leaves_it_its_skill(text, skill):
+    """Review of 26/12/2026: the rule spoke from the start of any request, and one skill is joined: the request that
+    makes a panel lost the skill that makes it (« It makes no panel », says panel-review). The panel is still read."""
+    found = offer(text, Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act"))
+    assert found.skills == (skill,) and DESCRIBE_MODULE in found.tools, found
+
+
+def test_what_is_wrong_with_something_else_is_not_said_of_the_panel():
+    found = offer("Mon panneau Sites compte les logements, ce qui ne va pas avec la couche communes c'est son style, "
+                  "change la couleur")
+    assert found.skills == ("cartography",) and DESCRIBE_MODULE not in found.tools, found
+
+
 @pytest.mark.parametrize("text", [
     "Évalue la surface des panneaux solaires de la commune", "Review the layer panel",
     "Évalue le nombre de panneaux nécessaires", "Que penses-tu de créer un panneau pour les sites ?",
     "Relis la table des parcelles et corrige les codes", "What's wrong with the layer roads?",
+    # Review of 26/12/2026: the panels of the world, and a word that judges without the panel for its object
+    "Évalue les panneaux électoraux de la commune", "Évalue les panneaux d'information",
+    "Passe en revue les panneaux d'entrée de ville", "Review the panels of the wind farm",
+    "Inspect and assess panels along the road", "Sélectionne les routes avec un état critique panneau par panneau",
+    "Évalue la surface des panneaux", "Review the attribute table and the panel",
+    "Widget “X” (m1.w3): what's wrong with this layer?",
 ])
 def test_what_only_looks_like_a_review_of_a_panel_reads_none(text):
     found = offer(text)
@@ -177,8 +242,9 @@ def test_the_bench_reads_a_panel_as_the_tool_does(bench):
     answer = project.handlers()["describe_module"]({"module_id": "Sites"})
     assert [(row["id"], row.get("field", "")) for row in answer["module"]["rows"]] == [
         ("m1.w1", "dept"), ("m1.w2", "dept"), ("m1.w3", "population"), ("m1.w4", "")]
-    remark, = answer["remarks"]
-    assert remark.startswith("m1.w2 (chooses) stands under m1.w1 (a chart or a list of features), and 2 more do")
+    review = importlib.import_module("core.modules.panel_review")
+    assert answer["remarks"] == [review.SAME_NAME.format(ids="m1.w1, m1.w2", name="Department"),
+                                 review.NO_TITLE.format(ids="m1.w3", fields="population")]
     with pytest.raises(bench.ToolFailure, match="No unambiguous custom panel"):
         project.handlers()["describe_module"]({"module_id": "Zones"})
     assert [row["id"] for row in project.custom_panels.modules[0]["rows"]] == ["m1.w1", "m1.w2", "m1.w3", "m1.w4"]

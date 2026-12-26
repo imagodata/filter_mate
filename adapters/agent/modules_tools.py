@@ -725,29 +725,36 @@ class ModuleTools:
     def describe(self, arguments, share_values=True):
         """describe_module (26/12/2026): a custom panel as it stands, and what FilterMate remarks of it
         (core/modules/panel_review.py): its widgets in the order they are shown, each with its field and its settings,
-        the panel it opens with. Nothing is written: read during a layout session too, and in a project of a newer
-        format.
+        the panel it opens with. Nothing is written: read during a layout session too.
 
         Raises:
-            ToolFailure: No panel of that id or title.
+            ToolFailure: No panel of that id or title; a project of a newer format, whose panels this version does
+                not read (told as the tools that write tell it, not as a project without a panel).
         """
         modules = store.read_modules()
+        if not modules and not store.writable():
+            raise ToolFailure(NEWER_FORMAT)
         module_id = self._panel(modules, arguments.get("module_id", arguments.get("module", "")))
         read = as_read(self.dock, modules)
         told = {tab["id"]: tab for tab in summary(read, share_values, self._direct())}
         tab = next(tab for tab in read if tab["id"] == module_id)
         mate = next((other for other in read if other["id"] == told[module_id].get("duo")), None)
-        gone = set()
+        states = {store.GONE: set(), store.UNREAD: set()}
+        targets_gone = {}
         for row in model.widget_rows(tab["rows"]):
             try:
-                if store.layer_of(row) is None:
-                    gone.add(row["id"])
+                state = store.layer_state(row)
+                if state:
+                    states[state].add(row["id"])
+                lost = sum(1 for target in row.get("targets") or () if store.layer_state(target) == store.GONE)
+                if lost:
+                    targets_gone[row["id"]] = lost
             except Exception:  # noqa: BLE001 - a layer that cannot be asked for is not said gone
                 logger.debug("describe_module: the layer of %s was not read", row.get("id"), exc_info=True)
         answer = {"module": panel_review.with_fields(told[module_id], tab)}
         if mate is not None:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
-        answer["remarks"] = panel_review.remarks(tab, read, gone, mate)
+        answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD], targets_gone)
         return answer
 
     def run(self, name, arguments, share_values=True):

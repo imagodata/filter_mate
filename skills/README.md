@@ -106,11 +106,13 @@ tableau de bord », « let's design a dashboard », « améliore mon tableau de 
 the panel holds.
 
 `panel-review` judges a panel there is: `describe_module` reads it as it stands (its widgets in the order shown, the
-field and the settings of each, the panel it opens with, and what FilterMate counted and compared in it), the agent
-says three findings at most, the gravest first, then proposes one change at a time with `ask_user` and makes it in
-place once accepted. It is joined to a request whose verb reads or judges with the panel for its object (« relis mon
-panneau Sites », « what's wrong with my dashboard? », « qu'en penses-tu ? » after « Ask the agent about … »), not to
-a verb of design (« améliore », « revois »: `panel-studio`).
+field and the settings of each, the panel it opens with, and what FilterMate counted in it), the agent says three
+findings at most, the gravest first, then proposes one change at a time with `ask_user` and makes it in place once
+accepted. The order of the widgets is no finding (`modules` puts the count first, `panel-design` what chooses). It
+is joined to a request whose verb reads or judges with the panel for its object (« relis mon panneau Sites »,
+« what's wrong with my Sites panel? », « qu'en penses-tu ? » after « Ask the agent about … »), not to a verb of
+design (« améliore », « revois »: `panel-studio`), and a request that asks for something else first keeps the skill
+of that.
 
 ## SKILL.md
 

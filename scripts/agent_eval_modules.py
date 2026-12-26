@@ -128,7 +128,7 @@ class SimulatedPanels:
         answer = {"module": panel_review.with_fields(told[panel["id"]], panel)}
         if mate is not None:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
-        answer["remarks"] = panel_review.remarks(panel, self.modules, (), mate)
+        answer["remarks"] = panel_review.remarks(panel, self.modules)
         return answer
 
     def _unseen(self, module_id, row_id, look):

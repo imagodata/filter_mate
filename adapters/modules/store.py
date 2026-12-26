@@ -133,3 +133,23 @@ def layer_of(row_or_target: Dict[str, Any], project=None):
         return None
     matches = project.mapLayersByName(name)
     return matches[0] if len(matches) == 1 and _takes(kind, matches[0], row_or_target) else None
+
+
+GONE, UNREAD = "gone", "unread"
+
+
+def layer_state(row_or_target: Dict[str, Any], project=None) -> str:
+    """How the layer of a row (or of a target of a spatial filter) stands: "" when it is read (``layer_of``) or when
+    the row names none, ``UNREAD`` when a layer of the project bears its id or its name and is not the one read (a
+    source that does not answer, a name several layers bear), ``GONE`` when none does (26/12/2026: a PostGIS that
+    is down was told as a layer taken out of the project)."""
+    if not isinstance(row_or_target, dict):
+        return ""
+    layer_id, name = row_or_target.get("layer_id"), row_or_target.get("layer_name")
+    layer_id = layer_id if isinstance(layer_id, str) else ""
+    name = name if isinstance(name, str) else ""
+    if not (layer_id or name) or layer_of(row_or_target, project) is not None:
+        return ""
+    project = _project(project)
+    there = (layer_id and project.mapLayer(layer_id) is not None) or (name and project.mapLayersByName(name))
+    return UNREAD if there else GONE

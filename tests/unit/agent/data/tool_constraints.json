@@ -1634,7 +1634,7 @@
   "additionalProperties": false,
   "properties": {
    "module_id": {
-    "maxLength": 20,
+    "maxLength": 24,
     "minLength": 1,
     "type": "string"
    }

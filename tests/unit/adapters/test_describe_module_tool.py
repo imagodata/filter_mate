@@ -32,7 +32,7 @@ def panel(rows=ROWS, **extra):
 @pytest.fixture
 def project(dock, monkeypatch):  # noqa: F811 - the fixture
     dock.saved["modules"] = model.with_module([], panel())
-    monkeypatch.setattr(store, "layer_of", lambda row, project=None: object())
+    monkeypatch.setattr(store, "layer_state", lambda row, project=None: "")
     return dock
 
 
@@ -45,12 +45,8 @@ def test_a_panel_is_read_with_the_field_of_each_widget_and_what_is_remarked(proj
     assert list(answer) == ["module", "remarks"]
     assert [(row["id"], row["kind"], row.get("field", "")) for row in answer["module"]["rows"]] == [
         ("m1.w1", "stat", ""), ("m1.w2", "chart", "usage"), ("m1.w3", "values", "usage"), ("m1.w4", "values", "usage")]
-    review = modules_tools.panel_review
-    assert answer["remarks"] == [
-        review.SAME_FIELD.format(ids="m1.w3, m1.w4", field="usage", layer="Sites"),
-        review.ORDER.format(low="m1.w3", low_part="chooses", high="m1.w2", high_part="a chart or a list of features",
-                            more=", and 1 more do"),
-        review.NO_TITLE.format(ids="m1.w4", fields="usage")]
+    # The count first, the chart, the lists: the order skills/modules gives is no remark (review of 26/12/2026)
+    assert answer["remarks"] == [modules_tools.panel_review.NO_TITLE.format(ids="m1.w4", fields="usage")]
 
 
 def test_it_is_named_by_its_title_too_and_an_unknown_one_is_refused(project):
@@ -67,27 +63,84 @@ def test_nothing_is_written_and_it_reads_during_a_layout_session(project):
     project._fm_modules.save.assert_not_called()
 
 
-def test_the_widgets_whose_layer_is_gone_are_said_first(project, monkeypatch):
-    monkeypatch.setattr(store, "layer_of", lambda row, project=None: None if row["id"] == "m1.w2" else object())
-    assert describe(project)["remarks"][0] == modules_tools.panel_review.GONE.format(ids="m1.w2")
+def test_a_project_of_a_newer_format_is_said_so_not_a_project_without_a_panel(project, monkeypatch):
+    """Review of 26/12/2026: its panels are not read (model.parse), and « make one with create_module » would have
+    had the model make a panel the project cannot keep. Told as the tools that write tell it."""
+    project.saved["modules"] = []
+    with pytest.raises(ToolFailure, match="no custom panel yet"):
+        describe(project)
+    monkeypatch.setattr(store, "writable", lambda project=None: False)
+    with pytest.raises(ToolFailure) as refused:
+        describe(project)
+    assert str(refused.value) == modules_tools.NEWER_FORMAT
+
+
+def test_a_layer_gone_and_one_that_does_not_answer_are_told_apart_and_come_first(project, monkeypatch):
+    states = {"m1.w2": store.GONE, "m1.w3": store.UNREAD}
+    monkeypatch.setattr(store, "layer_state", lambda row, project=None: states.get(row.get("id"), ""))
+    review = modules_tools.panel_review
+    assert describe(project)["remarks"][:2] == [review.GONE.format(ids="m1.w2"), review.UNREAD.format(ids="m1.w3")]
 
 
 def test_a_layer_that_cannot_be_asked_for_is_not_said_gone(project, monkeypatch):
     def broken(row, project=None):
         raise RuntimeError("no project")
-    monkeypatch.setattr(store, "layer_of", broken)
-    assert not [text for text in describe(project)["remarks"] if "no longer in the project" in text]
+    monkeypatch.setattr(store, "layer_state", broken)
+    assert not [text for text in describe(project)["remarks"] if "project" in text]
 
 
-def test_the_panel_it_opens_with_is_read_too_and_counts_for_it(project):
-    """A duo: what one half counts, the other need not (panel_review.remarks, ``mate``)."""
+def test_the_layers_to_filter_of_a_spatial_filter_that_are_gone_are_counted(project, monkeypatch):
+    spatial = modules_tools.kinds.get("spatial").make(
+        dict(SITES, id="m1.w1", kind="spatial", title="Zones", field=""), key="id",
+        targets=[dict(layer_id=name, layer_name=name) for name in ("roads", "shops")])
+    project.saved["modules"] = model.with_module([], panel([spatial]))
+    gone = {"shops"}
+    monkeypatch.setattr(store, "layer_state", lambda row, project=None: store.GONE if row.get("layer_id") in gone else "")
+    review = modules_tools.panel_review
+    assert describe(project)["remarks"] == [review.TARGETS_LESS.format(id="m1.w1", lost=1, count=2)]
+    gone.add("roads")
+    assert describe(project)["remarks"] == [review.TARGETS_GONE.format(id="m1.w1", count=2)]
+
+
+class _Project:
+    """The layers a project holds, by id and by name."""
+
+    def __init__(self, **layers):
+        self.layers = layers  # id -> name
+
+    def mapLayer(self, layer_id):  # noqa: N802 - the name QGIS gives it
+        return object() if layer_id in self.layers else None
+
+    def mapLayersByName(self, name):  # noqa: N802
+        return [object() for held in self.layers.values() if held == name]
+
+
+@pytest.mark.parametrize("row, read, layers, state", [
+    (dict(layer_id="a1", layer_name="Sites"), True, dict(a1="Sites"), ""),
+    (dict(layer_id="a1", layer_name="Sites"), False, dict(a1="Sites"), "unread"),  # there by its id, not read: invalid
+    (dict(layer_id="a1", layer_name="Sites"), False, dict(b2="Sites", c3="Sites"), "unread"),  # a name two layers bear
+    (dict(layer_id="a1", layer_name="Sites"), False, dict(b2="Zones"), "gone"),
+    (dict(layer_id="a1", layer_name="Sites"), False, {}, "gone"),
+    (dict(layer_id="", layer_name=""), False, {}, ""),  # a widget that names no layer (a kind of a newer version)
+    (dict(id="m1.w9", kind="later"), False, {}, ""),
+    ("not a row", False, {}, ""),
+], ids=["read", "invalid", "two of that name", "another layer", "empty project", "no layer", "no key", "no row"])
+def test_the_state_of_a_layer_tells_gone_from_there_and_not_read(monkeypatch, row, read, layers, state):
+    """Review of 26/12/2026: a PostGIS that is down was told as a layer taken out of the project (``layer_of`` is None
+    for both), and the user was told to put back a layer that was there."""
+    monkeypatch.setattr(store, "layer_of", lambda row, project=None: object() if read else None)
+    assert store.layer_state(row, _Project(**layers)) == state
+    assert (store.GONE, store.UNREAD) == ("gone", "unread")
+
+
+def test_the_panel_it_opens_with_is_read_too(project):
     above = panel([dict(SITES, id="m1.w1", kind="values", title="Usages", field="usage", values=["a"], chosen=["a"])])
     below = panel([dict(SITES, id="m2.w1", kind="stat", title="Sites", field="", aggregate="count")], id="m2",
                   title="Figures", place="bottom")
     modules = model.with_module(model.with_module([], above), below)
     project.saved["modules"] = modules
     alone = describe(project)
-    assert "mate" not in alone and alone["remarks"] == [modules_tools.panel_review.NO_COUNT]
+    assert "mate" not in alone and alone["remarks"] == []  # the band of the panel counts: a list alone is no remark
     project.saved["modules"] = model.with_duo(modules, "m1", "m2")
     answer = describe(project)
     assert list(answer) == ["module", "mate", "remarks"]

@@ -49,7 +49,9 @@ def test_no_skill_sends_to_another_for_its_common_task():
     domain trace, a relief map, a model of a chain the user said yes to)."""
     # panel-studio: a conversation that ends in a build; the kinds of widgets and their options stay in modules, which
     # it would repeat (8,000 characters), and its build comes turns after its brief
-    allowed = {"open-data", "basemaps", "workflows", "asset-maintenance", "find-skills", "cartography", "panel-studio"}
+    # panel-review: a widget the user asks to add at the end of a review, the rare case; it reads and retouches
+    allowed = {"open-data", "basemaps", "workflows", "asset-maintenance", "find-skills", "cartography", "panel-studio",
+               "panel-review"}
     chain = re.compile(r"\b[Ll]oad (?:the )?(?:skill )?(?:[a-z-]+ skill|skill [a-z-]+|styles|layouts|charts|brainstorm|cartography)\b")
     for name, skill in CHAT.items():
         if name not in allowed:

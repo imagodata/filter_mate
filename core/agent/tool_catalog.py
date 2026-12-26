@@ -785,7 +785,8 @@ CHAT_ONLY = (
                      "order shown, each with its field and its settings, the panel it opens with (mate), and what "
                      "FilterMate remarks of it (remarks). Changes nothing."),
         input_schema={"type": "object", "properties": {
-            "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            # its id, or its title as the user says it: 24 characters, as a title has (the others say an id, 20)
+            "module_id": {"type": "string", "minLength": 1, "maxLength": module_model.MAX_TITLE}},
             "required": ["module_id"], "additionalProperties": False},
         read_only=True, chat_only=True),
     ToolSpec(
