@@ -517,6 +517,27 @@ def test_so_has_one_saved_with_filtermate_not_opened(town, deleted, times, layer
         assert town.reads("town.qgs~")[0] == "in the backup"
 
 
+def test_so_has_one_a_layer_of_which_was_replaced(desk):
+    desk.puts("town.qgs", ("roads",))
+    desk.reads("town.qgs~", ("roads", "lakes"))
+    desk.sets("in the backup")
+    desk.later()
+    desk.alone("town.qgs~", ("roads", "rivers"))
+    assert desk.reads("town.qgs~")[0] == "in the backup"
+
+
+@pytest.mark.parametrize("saved", ((("roads",),), (("roads", "rivers"), ("roads",))))  # once, or twice in a second
+def test_saved_so_then_written_again_by_qgis_it_is_the_project_of_its_file(town, saved):
+    town.reads("town.qgs~")
+    town.sets("in the backup")
+    town.later()
+    town.alone("town.qgs~", ("roads",))
+    town.later()
+    for layers in saved:
+        town.alone("town.qgs", layers)
+    assert town.reads("town.qgs~") == KEPT
+
+
 def test_a_backup_of_the_backup_of_long_ago_says_nothing_of_who_wrote_it(town):
     """town.qgs~~ is there since the user saved town.qgs~; QGIS wrote town.qgs~ since, and town.qgs is no more."""
     town.reads("town.qgs~")
@@ -599,6 +620,24 @@ def test_a_backup_that_cannot_be_noted_as_it_is_saved_is_saved_all_the_same(town
     town.computer.sql("DROP TRIGGER refuses")
     town.manager.know_backup()
     assert len(noted) == 1 and town.computer.sql("SELECT * FROM fm_backups") != noted
+
+
+def test_a_file_with_no_layer_to_know_gives_its_backup_what_it_has(desk):
+    """Images alone: FilterMate keeps nothing of them, but the favorites and the lines of EXPORTING."""
+    desk.reads("town.qgs", ())
+    desk.computer.favorite("f1", "Near the river")
+    desk.later()
+    desk.saves("town.qgs")
+    assert desk.reads("town.qgs~") == NOTHING and desk.favorites() == [("Near the river", 0)]
+
+
+def test_a_backup_that_is_no_more_is_given_nothing(town):
+    town.reads("town.qgs~")
+    for name in ("town.qgs", "town.qgs~"):
+        (town.folder / name).unlink()
+    town.new("rivers")
+    town.saves("town.qgs")
+    assert town.manager.backed_up is None
 
 
 def test_what_an_older_filtermate_kept_of_a_backup_stays_when_nothing_is_of_its_file(desk):
