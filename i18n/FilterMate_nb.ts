@@ -11666,6 +11666,16 @@ Slå på MCP-serveren?</translation>
         <translation>Ingenting valgt</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Ett skjult av filteret</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} skjult av filteret</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Hele {layer}</translation>

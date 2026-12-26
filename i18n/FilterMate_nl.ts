@@ -11666,6 +11666,16 @@ De MCP-server inschakelen?</translation>
         <translation>Niets gekozen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Eén verborgen door het filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} verborgen door het filter</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Heel {layer}</translation>

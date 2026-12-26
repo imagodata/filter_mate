@@ -30,6 +30,14 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
+def said_hidden(count: int) -> str:
+    """Nothing is ticked, and something is still chosen: what « Exclude » hid, that the next Filter starts from."""
+    from ..controllers.target_counts import number
+    if count == 1:
+        return _tr("One hidden by the filter")
+    return _tr("{count} hidden by the filter").format(count=number(count))
+
+
 def shown_names(names: Sequence[str], width: int, measure: Callable[[str], int], each: int = 0) -> Tuple[int, str]:
     """``(how many names, the text)``: as many as ``width`` holds, then how many are left (« Arbres, Lieux +2 »). The
     first one is always there: the caller cuts it when it is too long by itself. ``each``: px a name takes besides."""
@@ -187,6 +195,7 @@ class CheckField(QComboBox):
         self._names: Sequence[str] = ()
         self._lines: Sequence[str] = ()
         self._in_use = True
+        self._nothing = ""
         self._dots: Sequence[Optional[str]] = ()
         self._content: Any = None
         self._focus: Any = None
@@ -244,16 +253,16 @@ class CheckField(QComboBox):
         return list(self._names)
 
     def set_names(self, names: Sequence[str], lines: Sequence[str] = (), in_use: bool = True,
-                  dots: Sequence[Optional[str]] = ()) -> None:
+                  dots: Sequence[Optional[str]] = (), nothing: str = "") -> None:
         """``lines``: each of them with more words, for the tooltip. ``in_use`` False: drawn pale, they do not count.
-        ``dots``: the colour of each on the map."""
+        ``dots``: the colour of each on the map. ``nothing``: said without a name, in place of « Nothing chosen »."""
         names, lines, dots = tuple(names), tuple(lines) or tuple(names), tuple(dots)
-        if (names, lines, in_use, dots) == (self._names, self._lines, self._in_use, self._dots):
+        if (names, lines, in_use, dots, nothing) == (self._names, self._lines, self._in_use, self._dots, self._nothing):
             return
-        self._names, self._lines, self._in_use = names, lines, in_use
+        self._names, self._lines, self._in_use, self._nothing = names, lines, in_use, nothing
         self._dots = dots if len(dots) == len(names) and any(dots) else ()
         self.setToolTip(tooltip_lines(lines))
-        self.setAccessibleDescription(", ".join(names[:TOOLTIP_LINES]))
+        self.setAccessibleDescription(", ".join((names or lines)[:TOOLTIP_LINES]))
         self.update()
 
     def text(self, width: Optional[int] = None) -> str:
@@ -261,7 +270,8 @@ class CheckField(QComboBox):
         if width is None:
             width = self._text_rect().width()
         if not self._names:
-            return _tr("Nothing chosen")
+            said = self.fontMetrics().elidedText(self._nothing, Qt.TextElideMode.ElideRight, width)
+            return said or _tr("Nothing chosen")
         return fitted_names(self._names, width, self.fontMetrics(), DOT + DOT_GAP if self._dots else 0)
 
     def _option(self) -> QStyleOptionComboBox:

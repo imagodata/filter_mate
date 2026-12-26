@@ -11666,6 +11666,16 @@ MCP サーバーをオンにしますか?</translation>
         <translation>何も選ばれていません</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>フィルタで 1 個が非表示</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>フィルタで {count} 個が非表示</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>{layer} 全体</translation>

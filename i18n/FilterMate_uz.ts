@@ -11666,6 +11666,16 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Hech narsa tanlanmagan</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Bittasi filtr bilan yashirilgan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} tasi filtr bilan yashirilgan</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Butun {layer}</translation>

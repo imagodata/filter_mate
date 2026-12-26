@@ -269,6 +269,7 @@ class ChoiceCard(CardTitles):
             picker.setProperty("fm_measured", True)
             picker.populationFinished.connect(self._fit_open_list)
             picker.populationFinished.connect(self._rows_came)
+            picker.updatingCheckedItemList.connect(lambda *_: self._later.start())  # « None » while no row is ticked
         for part in picker.list_widgets.values():
             if part.spacing() != (2 if self.on else 0):
                 part.setSpacing(2 if self.on else 0)
@@ -293,9 +294,18 @@ class ChoiceCard(CardTitles):
         if not self.on or self.several is None or picker is None:
             return
         try:
-            self.several.set_names([str(row[0]) for row in picker.checkedItems()])
+            names, hidden = [str(row[0]) for row in picker.checkedItems()], self.hidden()
+            lines = [hidden, *(name for name, _fid in picker.hiddenRows() if name)] if hidden else []
+            self.several.set_names(names, lines, nothing=hidden)
         except RuntimeError:  # the list was made again
             return
+
+    def hidden(self) -> str:
+        """« 2 hidden by the filter »: what is still chosen while no row is ticked (``hiddenRows``); else ""."""
+        from ..widgets.check_field import said_hidden
+        picker = getattr(self._dock, SEVERAL, None)
+        count = len(picker.hiddenRows()) if picker is not None else 0
+        return said_hidden(count) if count else ""
 
     def _mend(self, key: str, group: Any) -> None:
         """QGIS hides and shows what a group holds only while the group itself is shown: one unfolded out of sight came
@@ -966,7 +976,10 @@ class NativeDuo(QObject):
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
             return said, both(said_count(count) if count and count > 1 and not labelled else "")
         if group in ("single_selection", "multiple_selection"):
-            return _tr("Nothing chosen"), ""  # Filter stops: it does not take the whole layer
+            # What « Exclude » hid, as the field says it: Filter starts from it again. Else Filter stops: it does not
+            # take the whole layer
+            hidden = self.choice.hidden() if group == "multiple_selection" else ""
+            return hidden or _tr("Nothing chosen"), ""
         if has_expression:
             return has_expression, both(said_count(count) if count is not None else "")
         return self.whole(layer), kept

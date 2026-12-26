@@ -48,6 +48,8 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several »: once « Exclude » has hidden what was ticked, its field and the band say « 2 hidden by the
+  filter », and the tooltip names them. They said « Nothing chosen », while the next Filter starts from them again.
 - EXPLORING, « Exclude »: the features it hid, ticked in « Several », are ticked again once they are shown again, by Undo,
   Unfilter or the Query Builder of QGIS. They came back unticked, while Filter, Zoom and Identify still went to them.
   When a filter shows some of them alone, the others stay ticked, greyed. Going from « Exclude » to « Add » and back

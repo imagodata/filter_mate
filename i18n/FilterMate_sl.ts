@@ -11666,6 +11666,16 @@ Vklopiti strežnik MCP?</translation>
         <translation>Nič ni izbrano</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>En skrit s filtrom</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>Skrito s filtrom: {count}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Ves sloj {layer}</translation>

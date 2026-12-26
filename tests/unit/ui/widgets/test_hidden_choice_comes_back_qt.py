@@ -275,3 +275,86 @@ def test_a_custom_expression_linked_to_the_list_gives_them_back_too(steps):  # n
         listed.setFilterExpression(expression)
         at.several.setDisplayExpression("name", preserve_checked=True)
         assert ticked(at.several) == left and still_the_choice(at, 1, 2)
+
+
+# --- said while it is hidden (26/12/2026) ---
+
+def hidden(at):
+    return [name for name, _fid in at.several.hiddenRows()], at.several.items_le.placeholderText()
+
+
+SAID = (TWO, "2 hidden by the filter")
+NOTHING = ([], "")
+
+
+@pytest.mark.parametrize("provider", ["ogr", "WFS"])
+def test_the_list_knows_what_the_filter_hides(steps, provider):  # noqa: F811
+    at = steps(Places(provider=provider), [1, 2], "multiple_selection")
+    assert hidden(at) == NOTHING
+    for subset in ("museum", "museum", "4-5"):  # read again with the same filter, then with another one
+        at.filtered(subset)
+        assert hidden(at) == SAID
+    at.filtered("", step=True)
+    assert hidden(at)[0] == []
+    at.filtered("museum", step=True)
+    assert hidden(at) == SAID
+
+
+@pytest.mark.parametrize("gesture", [lambda several: click(several, "Louvre"),
+                                     lambda several: several.deselect_all("De-select All")])
+def test_another_choice_leaves_nothing_hidden(steps, gesture):  # noqa: F811
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    gesture(at.several)
+    assert hidden(at)[0] == [] and (ticked(at.several) or hidden(at) == NOTHING)
+
+
+@pytest.mark.parametrize("provider, subset, names", [
+    ("ogr", "3-5", TWO), ("ogr", "", []), ("WFS", "3-5", []), ("WFS", "", [])])
+def test_a_closed_list_says_it_as_long_as_it_is_known(steps, provider, subset, names):  # noqa: F811
+    """A web service is not asked whether another filter hides them too, until the list is opened."""
+    layer = Places(provider=provider)
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.several.hide()
+    layer.subset = subset
+    at.follower.follow()
+    at.read()
+    assert hidden(at)[0] == names
+
+
+def test_what_is_taken_on_the_map_and_shown_is_not_hidden(steps):  # noqa: F811
+    """Its rows are there, unticked; with one of the two hidden, that one is said, without a name: it had no row."""
+    layer = Places()
+    at = steps(layer, [], "multiple_selection")
+    at.several.list_widgets["places"].setSelectedFeaturesList([["3", 3, True], ["4", 4, True]])
+    assert at.several.hiddenRows() == []
+    at.several.list_widgets["places"].read_with = ("museum", "", False)
+    layer.subset = "museum"
+    at.several.list_widgets["places"].filter_hides = True
+    assert at.several.hiddenRows() == []
+    at.several.list_widgets["places"].setSelectedFeaturesList([["3", 3, True], ["9", 9, True]])
+    assert at.several.hiddenRows() == [("", 9)]
+
+
+def test_what_an_expression_of_the_link_leaves_out_is_not_said_of_the_filter(steps):  # noqa: F811
+    layer = Places()
+    layer.subset = "museum"
+    at = steps(layer, [4], "multiple_selection")
+    at.several.list_widgets["places"].setFilterExpression("orsay")
+    at.several.setDisplayExpression("name", preserve_checked=True)
+    assert not ticked(at.several) and chosen(at.several) == [4] and hidden(at) == NOTHING
+
+
+def test_a_row_a_panel_hides_is_ticked_still_then_hidden_with_the_others(steps):  # noqa: F811
+    """Read twice with the filter of the panel, the row kept is not one that went."""
+    layer = Places()
+    at = steps(layer, [1, 4], "multiple_selection")
+    layer.subset = "museum"
+    at.follower.follow()
+    assert greyed(at.several) == ["Bastille"] and hidden(at)[0] == []
+    at.several._last_populate = (None, 0.0)
+    at.several.setDisplayExpression("name", preserve_checked=True)
+    assert at.several.list_widgets["places"].filter_hides is True
+    at.filtered("2-3")
+    assert hidden(at) == (["Bastille", "Louvre"], "2 hidden by the filter")

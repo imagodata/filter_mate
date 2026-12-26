@@ -184,22 +184,63 @@ class Card(types.SimpleNamespace):
 
 class Picker(QtWidgets.QWidget):
     populationFinished = QtCore.pyqtSignal()  # noqa: N815 - Qt name
+    updatingCheckedItemList = QtCore.pyqtSignal(list, bool)  # noqa: N815 - Qt name
 
-    def __init__(self):
+    def __init__(self, checked=(), hidden=()):
         super().__init__()
         self.items_le, self.list_widgets = QtWidgets.QLineEdit(self), {}
+        self.checked, self.hidden = checked, hidden
+
+    def checkedItems(self):  # noqa: N802 - its name in the dock
+        return [[name, name] for name in self.checked]
+
+    def hiddenRows(self):  # noqa: N802 - its name in the dock
+        return [(name, name) for name in self.hidden]
 
 
 def test_the_field_of_exploring_names_the_rows_that_come_ticked():
     """What « Exclude » hid is ticked again as it comes back: no row changes, and it still said « Nothing chosen »."""
     said, picker = [], Picker()
     card = Card(on=True, _fit_open_list=lambda: None, _say_several=lambda: said.append("field"),
-                listed=types.SimpleNamespace(emit=lambda: said.append("band")))
+                listed=types.SimpleNamespace(emit=lambda: said.append("band")),
+                _later=types.SimpleNamespace(start=lambda: said.append("soon")))
     card._rows_came = types.MethodType(native_duo.ChoiceCard._rows_came, card)
     for _turn in range(2):  # placed again: told once
         native_duo.ChoiceCard._shape_list(card, picker)
     picker.populationFinished.emit()
     assert said == ["field", "band"]
+    picker.updatingCheckedItemList.emit([], True)  # « None » while no row is ticked: no row changes either
+    assert said == ["field", "band", "soon"]
+
+
+@pytest.mark.parametrize("checked, hidden, text, lines", [
+    ((), (), "Nothing chosen", []),
+    ((), ("Bastille",), "One hidden by the filter", ["One hidden by the filter", "Bastille"]),
+    ((), ("Bastille", ""), "2 hidden by the filter", ["2 hidden by the filter", "Bastille"]),  # one that had no row
+    (("Louvre",), (), "Louvre", ["Louvre"])])
+def test_the_field_and_the_band_say_what_the_filter_hides(checked, hidden, text, lines):
+    """« Nothing chosen » after « Exclude », while Filter started from what it had hidden (chosen by the user on
+    26/12/2026)."""
+    field = check_field.CheckField(None, "comboBox_test", "Several")
+    field.resize(400, 30)
+    card = Card(on=True, several=field, _dock=types.SimpleNamespace(**{native_duo.SEVERAL: Picker(checked, hidden)}))
+    card.hidden = types.MethodType(native_duo.ChoiceCard.hidden, card)
+    native_duo.ChoiceCard._say_several(card)
+    assert field.text() == text and field.toolTip().splitlines() == lines and field.names() == list(checked)
+    assert field.accessibleDescription() == ", ".join(lines)
+    duo, band = types.SimpleNamespace(counts=None, choice=card), native_duo.NativeDuo.band
+    said = {group: band(duo, group, list(checked), len(checked), "", "Places")[0]
+            for group in ("multiple_selection", "single_selection")}
+    assert said == {"multiple_selection": text, "single_selection": ", ".join(checked) or "Nothing chosen"}
+
+
+def test_the_field_forgets_what_was_hidden_and_cuts_what_is_too_long():
+    field = check_field.CheckField(None, "comboBox_test", "Several")
+    field.resize(400, 30)
+    field.set_names([], ["2 hidden by the filter"], nothing="2 hidden by the filter")
+    assert field.text(40).endswith("…") and field.text(40) != field.text() == "2 hidden by the filter"
+    field.set_names([])
+    assert field.text() == "Nothing chosen" and field.toolTip() == ""
 
 
 def test_the_coordinate_system_is_said_when_it_tells_layers_apart(layers):

@@ -596,16 +596,32 @@ def steps(dock, places, many):
         check(label, ticked() == two == used() and not greyed() and choice.several.text() == ", ".join(two) and named,
               (ticked(), used(), greyed(), choice.several.text(), said()))
 
+    def said_hidden(label):
+        """The field and the band say what is still chosen: « Nothing chosen » before 26/12/2026."""
+        words = "2 hidden by the filter"
+
+        def band():
+            return dock._fm_native.extras()._strip.caption()
+        settle(300)
+        until(lambda: band() == words, 5)
+        check(label, not ticked() and used() == two and choice.several.text() == band() == words,
+              (ticked(), used(), choice.several.text(), band()))
+        check(label + ", by their names in the tooltip", choice.several.toolTip().splitlines() == [words, *two],
+              choice.several.toolTip())
+
     ticked_again("shown again by Undo, the two are ticked again")
     one_offers("« One » offers these two", two)
     act("redo_filter")
     check("excluded again by Redo: not shown, still what the next Filter starts from",
           not ticked() and offered() == left and used() == two, (ticked(), offered(), used()))
+    said_hidden("the field and the band say the two are hidden")
     act("undo_filter")
     ticked_again("undone again: ticked again")
     act("filter")
     follows("filtered again: the others", left)
+    said_hidden("filtered again: said too")
     leave_and_return()
+    said_hidden("that layer left and opened again: still said")
     act("undo_filter")
     ticked_again("undone after another layer")
     leave_and_return()
@@ -633,6 +649,10 @@ def steps(dock, places, many):
     tick(*two)
     act("filter")
     press(choice.several.popup.buttons[1])  # « None »
+    settle(300)
+    check("« None »: nothing is hidden any more", choice.several.text() == "Nothing chosen" and not used()
+          and until(lambda: dock._fm_native.extras()._strip.caption() == "Nothing chosen", 5),
+          (choice.several.text(), used(), dock._fm_native.extras()._strip.caption()))
     act("undo_filter")
     check("« None » meanwhile: nothing is ticked, nor used", not ticked() and not used(), (ticked(), used()))
     cards.choose_way("replace")
