@@ -255,13 +255,15 @@ def saved_before_opening(first, before, of_first, quarters):
     found = watch.stop()
     check("saved at the question QGIS asks before it opens another one, it is known", [
         (copy.first.name, copy.saved.name, copy.sure) for copy in found] == [("", "at the question.qgz", True)], found)
-    shutil.copy(first, f"{WORK / 'broken.qgz'}~")
-    (WORK / "broken.qgz").write_text("not a project any more", encoding="utf-8")
+    broken = WORK / "broken.qgs"
+    require("a .qgs", project.write(str(broken)), project.error())
+    shutil.copy(broken, f"{broken}~")
+    broken.write_text("not a project any more", encoding="utf-8")
     project.read(str(first))
     watch = SavedBeforeOpening(project)
-    require("the file is not read", not project.read(str(WORK / "broken.qgz")))
-    require("its backup is", project.read(f"{WORK / 'broken.qgz'}~"), project.error())  # as QgisApp::addProject
-    project.setFileName(str(WORK / "broken.qgz"))
+    require("the file is not read", not project.read(str(broken)))
+    require("its backup is", project.read(f"{broken}~"), project.error())  # as QgisApp::addProject
+    project.setFileName(str(broken))
     settle(300)
     require("and is saved in its place", project.write(), project.error())
     settle(300)
