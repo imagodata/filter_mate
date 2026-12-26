@@ -196,6 +196,7 @@ def test_agent_builds(project):
     project.addMapLayer(assets)
     kept = store.read_modules()
     store.write_modules([])
+    store._RETIRED.clear()  # as in a QGIS just started: a new panel takes no id of the panels put aside
     dock = types.SimpleNamespace(_fm_modules=types.SimpleNamespace(save=store.write_modules))
     tools = ModuleTools(dock, types.SimpleNamespace(name_of=lambda key: None))
 

@@ -171,6 +171,25 @@ def test_two_stores_do_not_touch_each_other(store):
     assert project.entries == {("FilterMateAgent", "widgets"): "[]", ("Other", "data"): "kept"}
 
 
+def test_the_id_of_a_panel_gone_is_kept_from_the_next_ones(store):
+    project = FakeProject()
+    assert store.retired() == frozenset()
+    modules = [dict(model.make_module([], "A")), dict(model.make_module([{"id": "m1"}], "B"))]
+    assert store.write_modules(modules, project) and store.retired() == frozenset()
+    assert store.write_modules(modules[::-1], project) and store.retired() == frozenset()  # an order, nothing gone
+    assert store.write_modules(modules[1:], project) and store.retired() == {"m1"}
+    assert model.make_module(modules[1:], "C", retired=store.retired())["id"] == "m3"
+    assert store.write_modules([], project) and store.retired() == {"m1", "m2"}  # the entry removed whole
+    assert store.write_modules(modules, project) and store.retired() == {"m1", "m2"}  # back by an Undo, for how long?
+
+
+def test_what_is_not_written_makes_no_id_gone(store):
+    modules = [dict(model.make_module([], "A"))]
+    newer = json.dumps({"version": model.VERSION + 1, "modules": modules})
+    project = FakeProject({(store.SCOPE, store.KEY): newer})
+    assert store.write_modules([], project) is False and store.retired() == frozenset()
+
+
 def test_equivalent_json_does_not_dirty_the_project_and_unknown_rows_are_kept(store):
     unknown = {"id": "m1.w1", "kind": "future", "new": {"flags": [1, 2]}}
     modules = [dict(model.make_module([], "Zones"), rows=[unknown])]

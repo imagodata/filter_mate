@@ -9799,6 +9799,7 @@ def s_modules_manual():
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
     project.clear()
+    store._RETIRED.clear()  # as in a QGIS just started: a new panel takes no id of the panels deleted before
     source = QgsVectorLayer(M['zones'] + '|layername=zones', 'Chambres', 'ogr')
     project.addMapLayer(source)
     d = dock()
@@ -9902,8 +9903,9 @@ def s_modules_manual():
     controller.delete('m1')
     created = controller.create('Nouveau besoin', widget=dict(kind='stat', layer=source.id(), aggregate='count'))
     runner = importlib.import_module(f'{PACKAGE}.adapters.modules.runner')
-    check('manual tabs: reusing a deleted tab ID starts with no undo history', created == 'm1'
-          and not runner.can_undo(created) and not runner.can_redo(created))
+    check('manual tabs: a new tab takes no ID of a deleted one, and starts with no undo history',
+          created not in [module['id'] for module in saved] and not runner.can_undo(created)
+          and not runner.can_redo(created), (created, [module['id'] for module in saved]))
     editor = controller.edit_module()
     editor.title.setText('Old project')
     project.clear()

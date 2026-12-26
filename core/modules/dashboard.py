@@ -6,7 +6,7 @@ applies each choice by itself (``auto``), and holds on their layers what they ap
 reads as applied and its next pass takes their conditions out before it writes its own (no condition twice).
 """
 import json
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from . import model
 from .apply_plan import settings
@@ -28,8 +28,8 @@ def converted_already(modules: Sequence[Mapping[str, Any]], widgets: Sequence[Ma
 
 
 def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[str, Any]], title: str,
-                    applied: Mapping[str, Mapping[str, Any]], read: Sequence[Mapping[str, Any]] = ()
-                    ) -> Optional[Dict[str, Any]]:
+                    applied: Mapping[str, Mapping[str, Any]], read: Sequence[Mapping[str, Any]] = (),
+                    retired: Iterable[str] = ()) -> Optional[Dict[str, Any]]:
     """The panel the widgets of a dashboard become; None when ``modules`` hold it already.
 
     Args:
@@ -41,6 +41,7 @@ def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[st
             ``conditions``, ``base``): the panel holds it from now on.
         read: The widgets as the project kept them, before what their layers say changed them (``stamp``);
             ``widgets`` when not given.
+        retired: The ids no new panel takes (``model.make_module``).
 
     Returns:
         The panel, last of the project, applying by itself, its criteria those applied (nothing left to apply), marked
@@ -52,7 +53,7 @@ def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[st
     read = read or widgets
     if converted_already(modules, read):  # before the limit: a full project may hold it already
         return None
-    module = model.make_module(modules, title, auto=True)
+    module = model.make_module(modules, title, auto=True, retired=retired)
     rows: List[Dict[str, Any]] = []
     for widget in widgets:
         row = model._copy(widget)

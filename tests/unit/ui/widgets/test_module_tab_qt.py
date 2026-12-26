@@ -983,8 +983,11 @@ def host(monkeypatch):
                         lambda on, project=None: state.taken and (setattr(state, "direct", bool(on)) or True))
     monkeypatch.setattr(controller_module.store, "layer_of", lambda row, project=None: types.SimpleNamespace(id=lambda: "L"))
 
+    monkeypatch.setattr(controller_module.store, "_RETIRED", set())
+
     def save(data):
         state.writes += 1
+        controller_module.store.retire(state.data, data)
         state.data = json.loads(json.dumps(data))
         return True
     monkeypatch.setattr(controller_module.store, "write_modules", save)
@@ -1000,6 +1003,12 @@ def host(monkeypatch):
     yield controller, state, project, dock, driver
     controller.teardown()
     dock.deleteLater()
+
+
+def free_ids():
+    """The next panels made take the ids of those deleted, as once QGIS is started again (``store.retired``): what a
+    panel leaves behind must not go to another one, whatever gave it the id."""
+    controller_module.store._RETIRED.clear()
 
 
 def test_controller_loads_and_updates_only_changed_tabs(host):

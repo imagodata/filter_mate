@@ -60,6 +60,11 @@ def ids(module):
 
 # --- the split FilterMate proposes ----------------------------------------------------------------------------------
 
+def test_the_panels_of_a_split_take_no_id_of_a_panel_gone(project, monkeypatch):
+    monkeypatch.setattr(modules_tools.store, "_RETIRED", {"m2"})
+    assert split(project)["created"] == ["m3"]
+
+
 def test_a_panel_of_many_widgets_is_split_as_filtermate_proposes(project):
     answer = split(project)
     source, made = project.saved["modules"]

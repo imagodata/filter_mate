@@ -814,7 +814,7 @@ class LayoutEditor(QObject):
         if self.closed or self.editing or self._project_changing:
             return
         # What the project keeps of a section this FilterMate does not have goes last, as in ``capture``. So does a
-        # panel gone: the next one made takes its id, and took its place
+        # panel gone: one made under its id, once QGIS was started again, took its place
         rails = {zone: line + [key for key in self._state["rails"][zone]
                                if key not in line and REGISTRY.get(key) is None] for zone, line in order.items()}
         if order == self.tab_order() and rails == self._state["rails"]:
@@ -943,17 +943,19 @@ class LayoutEditor(QObject):
             # that resulting membership along with the updated module/rails.
             state["panels"] = [list(group) for group in panels.groups()]
             self._capture_window(state, panels)  # a panel deleted there left it
-        removed = {"module_" + module["id"] for module in self._last_modules} - {
+        # What is kept of a panel goes with it. A panel made takes nothing of one that had its id: an Undo of the agent
+        # reads the project again, and leaves there the places of what it removes, which its Redo finds
+        changed = {"module_" + module["id"] for module in self._last_modules} ^ {
             "module_" + module["id"] for module in self._modules_data()}
-        if removed:
+        if changed:
             for names in state["rows"].values():
-                names[:] = [name for name in names if "module_" + name.split(".", 1)[0] not in removed]
-            for key in removed:
+                names[:] = [name for name in names if "module_" + name.split(".", 1)[0] not in changed]
+            for key in changed:
                 state["rows"].pop(key, None)
         # A widget that was removed leaves its place: the next one created takes the same identifier, and
-        # would appear where the old one had been moved (another tab, the middle of a panel).
+        # would appear where the old one had been moved (another tab, the middle of a panel). One made finds none.
         gone = ({row["id"] for module in self._last_modules for row in module.get("rows", ())}
-                - {row["id"] for module in self._modules_data() for row in module.get("rows", ())})
+                ^ {row["id"] for module in self._modules_data() for row in module.get("rows", ())})
         if gone:
             for names in state["rows"].values():
                 names[:] = [name for name in names if name not in gone]

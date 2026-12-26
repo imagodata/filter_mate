@@ -14,7 +14,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from .test_turn_tabs_qt import (  # noqa: F401 - dock, host, layout_editor and real_qt are fixtures
-    PKG, REMOVE, RENAME, _back, _label, _listed, dock, host, layout_editor, model, real_qt, turn_effects)
+    PKG, REMOVE, RENAME, _back, _label, _listed, controller_module, dock, host, layout_editor, model, real_qt,
+    turn_effects)
 
 pytestmark = pytest.mark.unit
 
@@ -129,16 +130,43 @@ def test_a_panel_of_the_turn_the_user_removes_is_no_part_of_it_any_more(dock):
     assert _back(effects, undo=False) == (_label(), []) and _listed(dock) == "A B2 C"
 
 
+def test_a_panel_the_turn_removed_comes_back_beside_the_one_the_user_made(dock):
+    effects = dock.step(REMOVE, lambda: _made(dock), RENAME)
+    assert dock.ctrl.modules()[-1]["id"] == "m4"
+    assert _back(effects) == (_label(), []) and _listed(dock) == "A B C U"
+    assert _back(effects, undo=False) == (_label(), []) and _listed(dock) == "B2 C U"
+
+
+def test_a_panel_the_user_makes_after_an_undo_leaves_the_redo_its_own(dock):
+    """N gone with the Undo, the next panel took its id: the Redo could not bring N back."""
+    effects = dock.step(MAKE)
+    assert _back(effects) == (_label(), []) and _made(dock) == "m5"
+    assert _back(effects, undo=False) == (_label(), []) and sorted(_listed(dock).split()) == ["A", "B", "C", "N", "U"]
+
+
+def test_a_panel_the_user_makes_after_removing_one_of_the_turn_is_not_named(dock):
+    effects = dock.step(MAKE, RENAME_C)
+    dock.remove("m4")
+    assert _made(dock) == "m5" and _back(effects) == (_label(), []) and _listed(dock) == "A B C U"
+
+
+def test_a_copy_takes_no_id_of_a_panel_gone(dock):
+    dock.remove("m3")
+    assert dock.ctrl.create("Copy", source_id="m1") == "m4"
+
+
 def test_a_panel_the_user_makes_under_the_id_the_turn_freed_is_named(dock):
     """The one the turn removed cannot come back beside it."""
-    effects = dock.step(REMOVE, lambda: _made(dock), RENAME)
-    assert dock.ctrl.modules()[-1]["id"] == "m1"
-    assert _back(effects) == (_label(), ["U"]) and _listed(dock) == "B C U"
+    effects = dock.step(REMOVE)
+    dock.free()
+    assert _made(dock) == "m1"
+    assert _back(effects) == ([], ["U"]) and _listed(dock) == "B C U"
 
 
 def test_a_panel_the_user_removes_then_another_one_under_its_id(dock):
     def both():
         dock.remove("m2")
+        dock.free()
         assert _made(dock) == "m2"
     effects = dock.step(RENAME_C, both)
     assert _back(effects) == (_label(), []) and _listed(dock) == "A C U"
@@ -379,8 +407,94 @@ def test_a_link_with_a_panel_the_user_removed_does_not_come_back(dock):
         model.with_duo(dock.ctrl.modules(), "m2"))
     effects = dock.step(("set_module", {}), lambda: dock.remove("m4"), RENAME_C)
     assert _back(effects) == (_label(), [])
+    dock.free()
     dock.ctrl.create("V", place="top", allow_empty=True)
     assert dock.ctrl.modules()[-1]["id"] == "m4" and model.duos(dock.ctrl.modules()) == {}
+
+
+def test_a_dashboard_made_a_panel_by_an_undo_stays_with_its_redo(dock, monkeypatch):
+    """The panels are read again by an Undo: a dashboard of 5.1 whose layer was found since becomes a panel then. The
+    Redo took it for one the turn had removed, and its old entry was gone."""
+    first = dock.step(REMOVE)
+    second = dock.step(RENAME)
+    waiting = ["Dash"]
+
+    def convert():
+        if waiting:
+            dock.state.data.append(model.make_module(dock.state.data, waiting.pop(), retired=controller_module.store.retired()))
+    monkeypatch.setattr(dock.ctrl, "_convert_dashboard", convert)
+    assert _back(second) == (_label(), []) and _listed(dock) == "B C Dash"
+    assert _back(second, undo=False) == (_label(), []) and _listed(dock) == "B2 C Dash"
+    assert _back(second) == (_label(), []) and _listed(dock) == "B C Dash"
+    assert _back(first) == (_label(), []) and set(_listed(dock).split()) == {"A", "B", "C", "Dash"}
+
+
+@pytest.mark.parametrize("since, named", [("f e B A C U", True), ("f e A B C U", False)])
+def test_a_dashboard_made_a_panel_by_an_undo_is_not_said_as_tabs_put_back(dock, monkeypatch, since, named):
+    """Its tab alone made the order of the tabs another one: the Undo said it had put them back, and it had not."""
+    effects = dock.step(("set_module", {"module_id": "m3", "position": 0}))
+    assert dock.shown() == "f e C A B"
+    _made(dock)
+    dock.drag(*since.split())
+    waiting = ["Dash"]
+
+    def convert():
+        if waiting:
+            dock.state.data.append(model.make_module(dock.state.data, waiting.pop(), retired=controller_module.store.retired()))
+    monkeypatch.setattr(dock.ctrl, "_convert_dashboard", convert)
+    assert _back(effects) == ([], _label() if named else [])
+    assert "Dash" in dock.shown() and dock.shown().replace("Dash ", "") == since
+
+
+def test_an_undo_the_project_did_not_take_can_be_asked_again(dock, monkeypatch):
+    effects = dock.step(MAKE)
+    with monkeypatch.context() as refused:
+        refused.setattr(controller_module.store, "write_modules", lambda *_args: False)
+        assert _back(effects)[0] == [] and _listed(dock) == "A B C N"
+    assert _back(effects) == (_label(), []) and _listed(dock) == "A B C"
+
+
+def test_a_panel_made_takes_no_place_of_one_that_an_undo_removed(dock):
+    """An Undo leaves in the project where the widgets of the panels it removes were, for its Redo: the next panel made
+    under that id, once QGIS was started again, had its first widget in FILTERING."""
+    effects = dock.step(SPLIT)
+    assert dock.editor.begin() and dock.editor.move_row("m4.w1", "filtering", 0) and dock.editor.finish()
+    _back(effects)
+    assert dock.editor.host_of("m4.w1") is None
+    _back(effects, undo=False)
+    assert dock.editor.host_of("m4.w1") == "filtering"  # where the user had it
+    _back(effects)
+    dock.free()
+    assert dock.ctrl.create("Again", source_id="m1", allow_empty=True) == "m4"
+    assert dock.editor.host_of("m4.w1") == "module_m4"
+
+
+@pytest.mark.parametrize("into", ["filtering", "module_m3"])
+def test_a_widget_made_takes_no_place_of_one_that_an_undo_removed(dock, into):
+    """The next widget of a panel takes the first number free: the one the user added there, once the turn that had
+    added another was undone, was shown where they had put that other one."""
+    _ranged(dock)
+    row = dict(dock.ctrl.modules()[1]["rows"][0], id="m2.w2", field="other")
+    run = dock.tools.run
+    dock.tools.run = lambda name, arguments: run(name, arguments) if arguments else dock.ctrl.save(
+        model.with_row(dock.ctrl.modules(), "m2", row))
+    effects = dock.step(("set_module", {}))
+    assert dock.editor.begin() and dock.editor.move_row("m2.w2", into, 0) and dock.editor.finish()
+    assert _back(effects) == (_label(), []) and dock.editor.host_of("m2.w2") is None
+    assert _back(effects, undo=False) == (_label(), []) and dock.editor.host_of("m2.w2") == into
+    _back(effects)
+    dock.ctrl.save(model.with_row(dock.ctrl.modules(), "m2", dict(row, field="mine")))
+    assert dock.editor.host_of("m2.w2") == "module_m2"
+
+
+def test_a_panel_made_takes_no_widget_lent_to_one_that_an_undo_removed(dock):
+    effects = dock.step(SPLIT)
+    assert dock.editor.begin() and dock.editor.move_row("m1.w1", "module_m4", 0) and dock.editor.finish()
+    _back(effects)
+    assert dock.editor.host_of("m1.w1") == "module_m1"
+    dock.free()
+    assert dock.ctrl.create("Again", source_id="m1", allow_empty=True) == "m4"
+    assert dock.editor.host_of("m1.w1") == "module_m1"
 
 
 @pytest.mark.parametrize("during", [True, False])
@@ -402,11 +516,12 @@ def test_a_panel_the_user_removed_is_named(dock, during):
     assert _back(effects) == (_label(), ["B2"]) and _listed(dock) == "A C"
 
 
-def test_a_panel_removed_leaves_its_id_to_the_one_the_turn_had_removed(dock):
+@pytest.mark.parametrize("name", ["m1", "m4"])
+def test_a_panel_removed_leaves_its_id_to_the_one_the_turn_had_removed(dock, name):
     """N took the id of A, and is renamed by a later call: A comes back all the same once N is gone."""
-    effects = dock.step(REMOVE, _renames(dock, "m3", "C3"), MAKE, _renames(dock, "m2", "B3"),
-                        ("set_module", {"module_id": "m1", "title": "N2"}))
-    dock.remove("m1")
+    effects = dock.step(REMOVE, _renames(dock, "m3", "C3"), *([dock.free] if name == "m1" else []), MAKE,
+                        _renames(dock, "m2", "B3"), ("set_module", {"module_id": name, "title": "N2"}))
+    dock.remove(name)
     assert _back(effects) == (_label(), ["N2"]) and _listed(dock) == "A B3 C3"
 
 
@@ -555,6 +670,7 @@ def test_a_link_of_the_user_with_a_panel_of_the_turn_goes_with_it(dock):
     effects = dock.step(("create_module", {"title": "T", "place": "top"}), lambda: dock.ctrl.save(
         model.with_duo(dock.ctrl.modules(), "m2", "m4")), RENAME_C)
     assert _back(effects) == (_label(), []) and _listed(dock) == "A B C"
+    dock.free()
     dock.ctrl.create("V", place="top", allow_empty=True)
     assert dock.ctrl.modules()[-1]["id"] == "m4" and model.duos(dock.ctrl.modules()) == {}
 

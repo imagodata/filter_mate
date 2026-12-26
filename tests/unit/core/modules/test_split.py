@@ -207,6 +207,14 @@ def test_a_split_moves_the_rows_with_their_choices_to_panels_placed_after_their_
     assert added["applied"] == {} and split.proposal(kept) is None
 
 
+def test_the_panels_of_a_split_take_no_id_of_a_panel_gone():
+    source = panel(*numbered("values", "stat", "chart"))
+    found = split.chosen(source, [{"title": "Charts", "widgets": ["m1.w3"]}, {"title": "Counts", "widgets": ["m1.w2"]}])
+    result, created = split.made([source], "m1", found, retired=("m2", "m4"))
+    assert created == ("m3", "m5")
+    assert [[row["id"] for row in module["rows"]] for module in result] == [["m1.w1"], ["m3.w1"], ["m5.w1"]]
+
+
 def test_a_split_is_refused_whole_when_the_project_cannot_take_its_panels():
     rows = [make(number, "chart", field=f"f{number}") for number in range(1, 10)]
     modules = model.with_module([], panel(*rows))

@@ -145,6 +145,13 @@ def test_a_project_of_5_1_opens_with_an_equivalent_panel_and_the_same_filter(con
     assert pass_state.starting_point(subset, entry) == (USER, (), False)
 
 
+def test_its_panel_takes_no_id_of_a_panel_gone(conversion):
+    """Made as an Undo of the agent reads the panels again: another Undo may bring that panel back."""
+    project = project_of_5_1(modules=[dict(model.make_module([], "A")), dict(model.make_module([{"id": "m1"}], "B"))])
+    assert conversion.store.write_modules(panels(project)[:1], project)
+    assert conversion.convert(project) is not None and [panel["id"] for panel in panels(project)] == ["m1", "m3"]
+
+
 def test_converted_twice_it_duplicates_nothing(conversion):
     project = project_of_5_1()
     assert conversion.convert(project) is not None

@@ -14,7 +14,7 @@ from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
 class SimulatedPanels:
     def __init__(self, project, setup):
         self.project = project
-        self.modules = []
+        self.modules, self.retired = [], set()
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
 
@@ -133,7 +133,7 @@ class SimulatedPanels:
             above = not beside and not args.get("place")
             below = {duos.FILTERING: "bottom", **{panel["id"]: panel["place"] for panel in self.modules}}.get(beside)
             place = "top" if above else args.get("place") or ("top" if below == "bottom" else "bottom")
-            panel = model.make_module(self.modules, **dict({"auto": True}, **given, place=place))
+            panel = model.make_module(self.modules, **dict({"auto": True}, **given, place=place), retired=self.retired)
             self.modules = model.with_module(self.modules, panel)
             if above or beside:
                 self.modules = model.with_duo(self.modules, panel["id"], beside or duos.FILTERING)
@@ -152,6 +152,7 @@ class SimulatedPanels:
             if panel.get("applied"):
                 raise ToolFailure("Removing an applied panel needs the QGIS bench; no filter was changed.")
             self.modules = model.without_module(self.modules, panel["id"])
+            self.retired.add(panel["id"])  # taken by no new panel, as adapters/modules/store.py
             return {"modules": self.summary()}
         elif name == "create_widget":
             reference = args.get("module", args.get("module_id", ""))
@@ -159,7 +160,7 @@ class SimulatedPanels:
             # by itself, as adapters/agent/modules_tools.py makes it.
             modules = self.modules
             panel = self._panel(reference) if reference else model.make_module(
-                modules, self.project._layer(args["layer"])[0], "top", auto=True)
+                modules, self.project._layer(args["layer"])[0], "top", auto=True, retired=self.retired)
             if not reference:
                 modules = model.with_duo(model.with_module(modules, panel), panel["id"], duos.FILTERING)
             row = self._row(args, panel)
@@ -220,7 +221,7 @@ class SimulatedPanels:
                 if found is None:
                     raise ToolFailure(f"The custom panel {panel['title']} ({module_id}) holds {len(panel['rows'])} "
                                       f"widgets: FilterMate proposes no split. Nothing was changed.")
-            self.modules, created = split.made(self.modules, module_id, found)
+            self.modules, created = split.made(self.modules, module_id, found, retired=self.retired)
         else:
             raise ToolFailure("Unknown custom panel tool.")
         summaries = self.summary()

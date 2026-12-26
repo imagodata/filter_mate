@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    BINDING, PKG, QtCore, QtWidgets, View, host, layout_editor, model, real_qt,
+    BINDING, PKG, QtCore, QtWidgets, View, free_ids, host, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -763,6 +763,8 @@ def test_a_panel_deleted_elsewhere_leaves_no_place_behind_after_widening(layout_
     if widened:
         assert editor.widen()
     editor.abandon()
+    assert not any("m2.w1" in names for names in editor._state["rows"].values())
+    free_ids()
     ctrl.create("Again", source_id="m1")
     assert editor.host_of("m2.w1") == "module_m2"
 

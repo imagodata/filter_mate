@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from .test_module_tab_qt import PKG, QtWidgets, model  # noqa: F401
+from .test_module_tab_qt import PKG, QtWidgets, free_ids, model  # noqa: F401
 from .test_module_tab_qt import host, layout_editor, real_qt  # noqa: F401 - fixtures
 from .test_panel_duos_qt import three  # noqa: F401 - fixture
 
@@ -331,6 +331,7 @@ def test_undo_is_refused_once_a_panel_of_the_duo_is_gone(three):  # noqa: F811 -
     ctrl.link("module_m3", "module_m2")
     line = lines.shown_line(ctrl.tab("m3"))
     ctrl.delete("m1")
+    free_ids()
     ctrl.create("Made since", source_id="m2")
     assert "m1" in {module["id"] for module in state.data}
     line.button.click()

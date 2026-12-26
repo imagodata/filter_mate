@@ -279,13 +279,13 @@ class ModuleTools:
         """
         refused = "" if self._has_filtering() else NO_FILTERING
         if not refused:
-            tab = model.make_module(modules, title, "top", icon, layout)
+            tab = model.make_module(modules, title, "top", icon, layout, retired=store.retired())
             tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
             try:
                 return model.with_duo(model.with_module(modules, tab), tab["id"], duos.FILTERING), tab, ""
             except (model.ModuleError, ValueError) as exc:
                 refused = str(exc).rstrip(".")
-        tab = model.make_module(modules, title, "bottom", icon, layout)
+        tab = model.make_module(modules, title, "bottom", icon, layout, retired=store.retired())
         tab["applied_settings"] = settings(tab)
         return model.with_module(modules, tab), tab, refused
 
@@ -404,7 +404,7 @@ class ModuleTools:
         made = []
         try:
             for proposal in proposals:
-                module = profile.to_module(proposal, modules)
+                module = profile.to_module(proposal, modules, store.retired())
                 # Nothing applied yet, as a panel made in the dock (ModulesController.create) or row by row here.
                 module["applied_settings"] = settings(dict(module, rows=[]))
                 modules = model.with_module(modules, module)
@@ -661,7 +661,7 @@ class ModuleTools:
                     usual = "top" if place_of == "bottom" else "bottom"
                     tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
                                             arguments.get("icon", model.DEFAULT_ICON),
-                                            arguments.get("layout", model.DEFAULT_LAYOUT))
+                                            arguments.get("layout", model.DEFAULT_LAYOUT), retired=store.retired())
                     tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
                     modules = model.with_module(modules, tab)
                     module_id = tab["id"]
@@ -723,7 +723,7 @@ class ModuleTools:
             elif name == "split_module":
                 modules = as_shown(self.dock, modules)
                 found = self._split(modules, module_id, arguments.get("parts"))
-                modules, created = split.made(modules, module_id, found, self.words)
+                modules, created = split.made(modules, module_id, found, self.words, store.retired())
                 # Nothing applied yet by the panels it adds, as a panel made in the dock (ModulesController.split)
                 modules = [dict(tab, applied_settings=settings(dict(tab, rows=[]))) if tab["id"] in created else tab
                            for tab in modules]

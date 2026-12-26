@@ -1105,6 +1105,31 @@ l'archive validée, fusionnées au fur et à mesure.
   - Les passes de fin de tour sont placées dans les pas panneau par panneau (`turn_passes`) : ce que l'utilisateur
     construit pendant qu'elles tournent n'est d'aucun pas.
   Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#PRNUM** (la perte relevée par la #246) : un panneau neuf ne prend plus l'identifiant d'un panneau parti.
+  - Il prenait le premier libre, donc celui du panneau que l'agent venait de supprimer : l'Annuler du tour gardait le
+    neuf, le nommait, et l'autre ne revenait pas. Même perte quand l'agent supprimait un panneau puis en créait un que
+    l'utilisateur changeait.
+  - Le magasin (`adapters/modules/store.py`) retient les identifiants des panneaux que chaque écriture retire (`retire`,
+    `retired`), jusqu'à ce que QGIS s'arrête ou que l'extension soit rechargée. Tout ce qui crée un panneau les passe à
+    `model.make_module(…, retired=…)` : « + », la copie, la scission, les duos prêts, les outils de l'agent, sa carte,
+    et le tableau de bord de la 5.1 repris en panneau. Un test lit les appels de `adapters/`, `core/` et `ui/` et refuse
+    celui qui les oublie (`test_retired_ids_guard.py`) ; un appel détourné (`functools.partial`,
+    un autre nom, `retired=()`) lui échapperait.
+  - Écartés : un compteur rangé dans le projet (il en changerait le format), et lire l'historique de l'agent depuis la
+    création d'un panneau (elle n'a pas à le connaître).
+  - Trouvé par la relecture, corrigé ici : un tableau de bord de la 5.1 dont la couche est retrouvée après l'ouverture
+    devient un panneau à l'Annuler suivant, qui relit les panneaux ; le Rétablir de la #246 prenait ce panneau pour un
+    de ceux du tour et le supprimait, avec son ancienne entrée déjà partie (`turn_effects._panels_back`).
+  - De même, l'onglet de ce panneau suffisait à faire dire à l'Annuler qu'il avait remis les onglets, alors qu'il
+    laissait ceux de l'utilisateur.
+  - Corrigé aussi, plus ancien : l'Annuler laisse dans le projet la place des widgets qu'il retire, pour que le Rétablir
+    la retrouve. Le widget ou le panneau que l'utilisateur ajoutait ensuite prenait le même identifiant, et s'affichait
+    là où il avait mis celui de l'agent (dans FILTERING, dans un autre panneau). Il s'affiche maintenant dans son
+    panneau (`LayoutEditor.modules_changed`).
+  - Ce qui change à l'usage : les numéros (`m4`, `m5`), que seul l'agent lit, ont des trous. Les places laissées par un
+    Annuler restent dans la disposition du projet jusqu'à ce que leur numéro serve de nouveau : celle du panneau et de
+    ses widgets, et seulement si l'utilisateur en a déplacé un entre-temps.
+  Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1278,12 +1303,13 @@ Suites encore à faire :
   (`source_refusal.unfiltered_copy`) : mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change
   pas le fichier, et ces lectures ont besoin des entités, pas d'un nombre ; le nombre manquant d'une couche **filtrée**
   n'est toujours redemandé qu'une fois (chaque essai peut prendre une seconde de l'interface).
-- relevés par la relecture de la #240, laissés : la liste des couches de l'agent et celle de l'API ne refont qu'un quart de
-  seconde de nouveaux essais par appel, les autres tables en échec y restent sans nombre jusqu'à l'appel suivant
-  (choisi : elles n'en avaient pas avant, et `describe_layer` compte la sienne) ; dans une transaction, la table est lue
-  alors que le nombre n'est pas dit (il faut savoir si GDAL le tient) ; une grande couche dont le fichier a disparu
-  garde le compte de QGIS, `MAX(fid) - MIN(fid) + 1` ; une vue dont la colonne calculée est lue quand même (GROUP BY ;
-  LIMIT et UNION ALL avant SQLite 3.42) n'a pas de nombre.
+- relevés par la relecture de la #240, relus un à un le 26/12/2026 et **laissés pour ces raisons** : la liste des
+  couches de l'agent et celle de l'API ne refont qu'un quart de seconde de nouveaux essais par appel, les autres tables
+  en échec y restent sans nombre jusqu'à l'appel suivant (choisi : elles n'en avaient pas avant, et `describe_layer`
+  compte la sienne) ; dans une transaction, la table est lue alors que le nombre n'est pas dit (il faut savoir si GDAL
+  le tient, et c'est fait une fois par état du fichier) ; une grande couche dont le fichier a disparu garde le compte de
+  QGIS, `MAX(fid) - MIN(fid) + 1` (rien ne peut plus être lu pour dire mieux) ; une vue dont la colonne calculée est lue
+  quand même (GROUP BY ; LIMIT et UNION ALL avant SQLite 3.42) n'a pas de nombre (« exact ou rien »).
 - relevés par la relecture de la #188, relus un à un le 25/12/2026 (la #227 en fait deux) et **laissés pour ces
   raisons** : l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose après la demande passe avant la
   passe (c'est la voie 1 choisie par Simon ; le lui signaler dans le résultat de l'outil est à confirmer) ; un Stop, ou la
@@ -1309,21 +1335,23 @@ Suites encore à faire :
   dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la rangée place selon celle
   du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et `window` de la disposition ne
   sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en dernier.
-- relevés par la #246, laissés : un panneau neuf prend le premier identifiant libre, donc celui d'un panneau que le tour
-  vient de supprimer (ou qu'il supprime après). Si c'est l'utilisateur qui le crée, ou s'il change celui que l'agent a créé
-  ainsi, l'Annuler garde le sien et le nomme, et **l'autre ne revient pas**. Il faudrait qu'un panneau neuf ne prenne jamais
-  un identifiant que l'historique de l'agent peut rendre (`model.make_module`, appelé par la création, la copie, les duos
-  prêts et la scission). Pour la même raison, un panneau créé par l'utilisateur sous l'identifiant de celui du tour qu'il
-  vient de supprimer est nommé pour rien. Est nommé pour rien aussi un panneau où l'utilisateur a fait un choix puis changé
-  le titre sans que l'agent y touche (rien ne dit qui a fait un choix). Une couche revenue sous un autre identifiant est
-  réécrite par le premier clic (`ModuleTab.choices`) : son panneau passe pour changé par l'utilisateur, et il est nommé.
-  Un choix fait dans un panneau pendant une étape qui n'en écrit aucun (un zoom) n'est d'aucune étape : « revenir avant »
-  laisse ce panneau et le nomme, là où l'Annuler du tour le reprend. Une suite met un widget en double, comme avant : le
-  tour supprime un panneau, « revenir avant l'étape » le rend, l'utilisateur le fusionne dans un autre, annule le retour
-  puis le tour (la mémoire est par opération, celle du tour ne sait rien de la fusion). Deux suites très rares, lues par la
-  relecture : un « revenir avant l'étape » dont l'Annuler est refusé, puis un nouveau tour qui le sort de l'historique : le
-  panneau de cette étape ne revient plus par l'Annuler puis le Rétablir du premier tour ; et un « revenir avant l'étape »
-  qui n'a changé que l'ordre des panneaux n'est pas rangé dans l'historique, le demander de nouveau ne fait alors rien.
+- relevés par la #246 (la #PRNUM fait le premier, l'identifiant repris), laissés : est nommé pour rien un panneau où
+  l'utilisateur a fait un choix puis changé le titre sans que l'agent y touche (rien ne dit qui a fait un choix). Une
+  couche revenue sous un autre identifiant est réécrite par le premier clic (`ModuleTab.choices`) : son panneau passe
+  pour changé par l'utilisateur, et il est nommé. Un choix fait dans un panneau pendant une étape qui n'en écrit aucun
+  (un zoom) n'est d'aucune étape : « revenir avant » laisse ce panneau et le nomme, là où l'Annuler du tour le reprend.
+  Une suite met un widget en double, comme avant : le tour supprime un panneau, « revenir avant l'étape » le rend,
+  l'utilisateur le fusionne dans un autre, annule le retour puis le tour (la mémoire est par opération, celle du tour ne
+  sait rien de la fusion). Deux suites très rares, lues par la relecture : un « revenir avant l'étape » dont l'Annuler
+  est refusé, puis un nouveau tour qui le sort de l'historique : le panneau de cette étape ne revient plus par l'Annuler
+  puis le Rétablir du premier tour ; et un « revenir avant l'étape » qui n'a changé que l'ordre des panneaux n'est pas
+  rangé dans l'historique, le demander de nouveau ne fait alors rien.
+- relevés par la relecture de la #PRNUM, laissés : dans un projet qui a déjà ses 100 panneaux, un tour qui en supprime
+  un et change un autre, puis un panneau créé par l'utilisateur : l'Annuler ne rend rien, faute de place, et le dit (il
+  défaisait au moins le changement) ; la place de la poignée du dock d'un panneau que l'Annuler retire reste dans les
+  réglages de QGIS (`stack_room`) ; un tableau de bord de la 5.1 converti à l'ouverture d'un projet peut encore prendre
+  une place laissée sous son identifiant (il faut un projet de la 5.1, sa couche retrouvée plus tard et cette place) ;
+  un script qui efface l'entrée des panneaux du projet n'est pas vu par le magasin.
 - relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #220 en fait quatre) et **laissés pour ces
   raisons** : un filtre `SELECT` / `WITH`, `UNION` ou `random()` ne dit pas de nombre dans le bandeau (comme dans les
   couches à filtrer : le compter comme QGIS le lit n'est pas sûr) ; un GeoPackage non local (`/vsizip/`, `/vsicurl/`)
@@ -1337,18 +1365,24 @@ Suites encore à faire :
   dans le bandeau quand la couche est longue à lire : rien ne la distingue de l'écriture d'un autre programme ; un compte
   chassé du cache par 64 autres entre deux tours n'est pas refait pour une telle couche : il faudrait plus de 64 couches
   filtrées comptées à la fois, et une clé tient tout le texte du filtre, donc un cache plus grand peut peser lourd.
-- relevés par la relecture de la #241, laissés : aucun regard n'est programmé pour les couches à filtrer (il s'en fait un
-  quand la liste s'ouvre et à chaque changement qu'elle suit), donc avec plusieurs couches longues d'un même fichier
-  certaines gardent l'ancien nombre jusqu'au regard suivant (piste : un minuteur à `ShownCounts._next`, qui n'est pas non
-  plus remis à zéro au changement de projet, 30 s au plus) ; des attributs changés et enregistrés par un script entre deux
-  tours, sans que le compte de QGIS change, laissent l'ancien nombre 9 s au plus dans le bandeau ; une grande table sans
-  filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, pas celui relu ; un regard peut durer
-  1,3 s, une relecture commencée à 0,29 s ayant sa seconde entière (voulu : écourtée, elle perdait un bon nombre).
-- relevés par la relecture de la #228, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
-  en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
-  entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans
-  `/vsimem/`, dont l'état ne se lit pas, ce cas attend que QGIS dise un autre nombre ; chaque suppression vue rouvre le
-  fichier une fois (quelques millisecondes sur un disque local, à revoir si un disque réseau s'en ressent).
+- relevés par la relecture de la #241, relus un à un le 26/12/2026 et **laissés pour ces raisons** : aucun regard n'est
+  programmé pour les couches à filtrer, il s'en fait un quand la liste s'ouvre et à chaque changement qu'elle suit ;
+  avec plusieurs couches longues d'un même fichier, certaines gardent donc l'ancien nombre jusqu'au regard suivant (un
+  minuteur relirait des fichiers que personne ne regarde, et la première couche attend un regard elle aussi) ;
+  `ShownCounts._next` n'est pas remis à zéro au changement de projet, sans effet : une couche nouvelle est comptée sans
+  l'attendre ; des attributs changés et enregistrés par un script entre deux tours, sans que le compte de QGIS change,
+  laissent l'ancien nombre 9 s au plus dans le bandeau (rien ne les distingue d'une écriture d'un autre programme) ; une
+  grande table sans filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, comme sa liste
+  des couches, pas celui relu ; un regard peut durer 1,3 s, une relecture commencée à 0,29 s ayant sa seconde entière
+  (voulu : écourtée, elle perdait un bon nombre).
+- relevés par la relecture de la #228, relus un à un le 26/12/2026 et **laissés pour ces raisons** : les couches que
+  QGIS compte lui-même (une géométrie d'une table qui en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore
+  une entité cachée supprimée, comme QGIS (il faut un script ou une autre extension : poser un filtre vide la sélection)
+  ; une table entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux
+  fois (deux couches de cette table, toutes deux en édition, la même entité supprimée dans chacune) ; dans `/vsimem/`,
+  dont l'état ne se lit pas, ce cas attend que QGIS dise un autre nombre (un fichier en mémoire, fait par un script) ;
+  chaque suppression vue rouvre le fichier une fois (quelques millisecondes sur un disque local, à revoir si un disque
+  réseau s'en ressent).
 
 ## Hors de ce lot
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, FrozenSet, List, Sequence, Set
 
 from qgis.core import QgsProject, QgsVectorLayer
 
@@ -37,12 +37,28 @@ def writable(project=None) -> bool:
     return _read(_project(project))[1] <= model.VERSION
 
 
+_RETIRED: Set[str] = set()
+
+
+def retired() -> FrozenSet[str]:
+    """The ids of the panels that left a project since QGIS started: a new panel takes none of them, for an Undo of the
+    agent brings its panels back under their ids (``adapters/agent/turn_effects.py``). Those of a project closed since
+    only make the numbers longer."""
+    return frozenset(_RETIRED)
+
+
+def retire(before: Sequence[Dict[str, Any]], after: Sequence[Dict[str, Any]]) -> None:
+    """The panels ``before`` that ``after`` has not left the project."""
+    _RETIRED.update({module["id"] for module in before} - {module["id"] for module in after})
+
+
 def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
     """Return whether the entry changed; recheck its version on every write, including removal."""
     project = _project(project)
     current, version = _read(project)
     if version > model.VERSION or list(modules) == current:
         return False
+    retire(current, modules)
     with own_write():
         if modules:
             return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))

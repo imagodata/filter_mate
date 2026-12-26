@@ -24,7 +24,7 @@ that shows them translates them (``titled``).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from . import icon_choice, kinds, model
 from .apply_plan import _ordered
@@ -246,13 +246,14 @@ def chosen(module: Mapping[str, Any], parts: Any) -> Split:
     return Split(CHOSEN, (Part(kept),) + tuple(found))
 
 
-def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words: Callable[[str], str] = str
-         ) -> Tuple[List[Dict[str, Any]], Tuple[str, ...]]:
+def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words: Callable[[str], str] = str,
+         retired: Iterable[str] = ()) -> Tuple[List[Dict[str, Any]], Tuple[str, ...]]:
     """The panels of the project once ``split`` is made, and the ids of the panels it adds.
 
     Each part after the first becomes a panel right after its source, with its place, its layout and its options, and
     the icon that suits it beside the others (``icon_choice``); its rows move with their choices and get the ids of
     their new panel (``model.moved_row``). What the source applied stays its own until each panel is filtered again.
+    ``retired``: the ids no new panel takes (``model.make_module``).
 
     Raises:
         ModuleError: The project cannot take that many panels, or a row is gone.
@@ -264,7 +265,7 @@ def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words:
         source = result[model._index(result, module_id)]
         panel = model.make_module(result, titled(part, words) or source["title"], source["place"], source["icon"],
                                   model.layout_of(source), bool(source.get("auto", False)),
-                                  bool(source.get("zoom", False)))
+                                  bool(source.get("zoom", False)), retired)
         result = model.with_module(result, panel)
         for position, row_id in enumerate(part.rows):
             result = model.moved_row(result, row_id, panel["id"], position)

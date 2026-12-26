@@ -82,6 +82,16 @@ def test_module_tools_work_again_once_the_session_is_over(dock):
     dock._fm_modules.save.assert_called_once()
 
 
+@pytest.mark.parametrize("arguments", [{"title": "N", "place": "bottom"}, {"title": "N", "place": "top"},
+                                       {"title": "N"}, {"title": "N", "duo_with": "m1"}])
+@pytest.mark.parametrize("filtering", [True, False])
+def test_a_panel_of_the_agent_takes_no_id_of_a_panel_gone(dock, monkeypatch, arguments, filtering):
+    monkeypatch.setattr(store, "_RETIRED", {"m2", "m3"})
+    monkeypatch.setattr(modules_tools.ModuleTools, "_has_filtering", lambda self: filtering)
+    modules_tools.ModuleTools(dock, MagicMock()).run("create_module", arguments)
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m4"]
+
+
 def _modules_effect(before, after):
     return ("modules", "", model.dumps(before), model.dumps(after))
 

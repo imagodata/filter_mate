@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    PKG, ROOT, controller_module, host, layout_editor, model, real_qt)
+    PKG, ROOT, controller_module, free_ids, host, layout_editor, model, real_qt)
 
 pytestmark = pytest.mark.unit
 
@@ -41,7 +41,8 @@ modules_tools, turn_effects, panel_options, project_control = _load()
 
 @pytest.fixture
 def dock(layout_editor, monkeypatch):  # noqa: F811
-    """FILTERING, EXPORTING and the panels A (m1), B (m2) and C (m3) below; ``step`` plays calls of the agent."""
+    """FILTERING, EXPORTING and the panels A (m1), B (m2) and C (m3) below; ``step`` plays calls of the agent; ``free``
+    gives the ids of the panels gone to the next ones, as once QGIS is started again."""
     editor, ctrl, state, project, widget, entries = layout_editor
     store = controller_module.store
     monkeypatch.setattr(store, "read_modules", lambda project=None, read=store.read_modules: read())
@@ -81,7 +82,7 @@ def dock(layout_editor, monkeypatch):  # noqa: F811
     drag("f", "e", "A", "B", "C")
     return types.SimpleNamespace(editor=editor, ctrl=ctrl, state=state, step=step, shown=shown, drag=drag, tools=tools,
                                  remove=lambda name: ctrl.save(model.without_module(ctrl.modules(), name)),
-                                 top=widget._fm_sections.top_rail)
+                                 top=widget._fm_sections.top_rail, free=free_ids)
 
 
 def _listed(dock):
@@ -148,9 +149,27 @@ def test_a_panel_the_user_dragged_back_since_leaves_nothing_to_say(dock):
     assert _back(effects) == ([], []) and dock.shown() == "f e A B C"
 
 
-def test_a_panel_of_the_user_that_took_the_freed_id_keeps_its_place(dock):
-    """A new panel takes the smallest id that is free: the one of the panel the turn removed."""
+def test_a_panel_of_the_user_does_not_take_the_id_of_the_one_removed(dock):
+    """That one could not come back: a new panel took the smallest id that was free."""
     effects = dock.step(REMOVE)
+    assert dock.ctrl.create("U", allow_empty=True) == "m4" and dock.shown() == "f e B C U"
+    assert _back(effects) == (_label(), []) and dock.shown() == "f e A B C U" and _listed(dock) == "A B C U"
+    assert _back(effects, undo=False) == (_label(), []) and dock.shown() == "f e B C U"
+
+
+def test_a_copy_or_a_split_of_the_user_takes_no_id_of_a_panel_gone(dock):
+    rows = dock.ctrl.modules()[0]["rows"]
+    for number in (1, 2):
+        dock.ctrl.save(model.with_row(dock.ctrl.modules(), "m2", dict(rows[0], id=f"m2.w{number}", field=f"f{number}")))
+    dock.step(REMOVE)
+    assert dock.ctrl.create("Copy", source_id="m2") == "m4"
+    dock.remove("m3")
+    assert dock.ctrl.split("m2", parts=[{"title": "Part", "widgets": ["m2.w1"]}]) == ("m5",)
+
+
+def test_a_panel_of_the_user_under_the_id_of_the_one_removed_keeps_its_place(dock):
+    effects = dock.step(REMOVE)
+    dock.free()
     assert dock.ctrl.create("U", allow_empty=True) == "m1" and dock.shown() == "f e B C U"
     done, left = _back(effects)
     assert left == ["U"] and dock.shown() == "f e B C U" and _listed(dock) == "B C U"
@@ -316,12 +335,19 @@ def test_a_move_of_the_user_in_the_other_rail_changes_nothing_to_what_is_said(do
     assert _back(effects) == ([], []) and dock.shown(dock.top) == "e T U"
 
 
-def test_a_panel_the_turn_made_under_a_freed_id_and_the_user_changed_stays_in_place(dock):
-    effects = dock.step(REMOVE, ("create_module", {"title": "N", "place": "bottom"}))
-    assert dock.shown() == "f e B C N" and dock.ctrl.modules()[-1]["id"] == "m1"
-    dock.ctrl.rename("m1", "N2")
+@pytest.mark.parametrize("call", [
+    ("create_module", {"title": "N", "place": "bottom"}), ("create_module", {"title": "N"}),
+    ("split_module", {"module_id": "m2", "parts": [{"title": "N", "widgets": ["m2.w1"]}]})])
+def test_what_the_turn_removed_comes_back_beside_what_it_made_and_the_user_changed(dock, call):
+    """The panel it made took the id of the one it had removed, and one of the two was lost."""
+    rows = dock.ctrl.modules()[0]["rows"]
+    for number in (1, 2):
+        dock.ctrl.save(model.with_row(dock.ctrl.modules(), "m2", dict(rows[0], id=f"m2.w{number}", field=f"f{number}")))
+    effects = dock.step(REMOVE, call)
+    assert next(tab["title"] for tab in dock.ctrl.modules() if tab["id"] == "m4") == "N"
+    dock.ctrl.rename("m4", "N2")
     _done, left = _back(effects)
-    assert left == ["N2"] and dock.shown() == "f e B C N2" and _listed(dock) == "B C N2"
+    assert "N2" in left and {"A", "B", "C", "N2"} == set(_listed(dock).split())
 
 
 def test_an_order_of_the_user_that_a_step_had_too_stays(dock):
@@ -379,11 +405,12 @@ def test_whatever_the_steps_undo_and_redo_give_both_orders_back(dock, seed):
 
 
 def test_the_next_panel_of_the_user_does_not_take_the_place_of_one_undone(dock):
-    """It takes its id, which the layout of the dock kept with its place."""
+    """It took its id, which the layout of the dock kept with its place."""
     effects = dock.step(("create_module", {"title": "N", "place": "bottom"}), ("set_module", {"module_id": "m4",
                                                                                                "position": 0}))
     assert dock.shown() == "f e N A B C"
     _back(effects)
+    dock.free()
     assert dock.ctrl.create("U", allow_empty=True) == "m4" and dock.shown() == "f e A B C U"
 
 
@@ -426,6 +453,7 @@ def test_two_turns_that_say_the_same_do_not_share_what_was_found(dock):
     _back(first)
     dock.drag("f", "e", "B", "C", "A")
     _back(first, undo=False)
+    dock.free()
     assert dock.ctrl.create("D", allow_empty=True) == "m1"  # the user makes another panel, first of them
     dock.drag("f", "e", "D", "B", "C")
     second = dock.step(REMOVE)

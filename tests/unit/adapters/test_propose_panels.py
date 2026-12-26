@@ -67,6 +67,11 @@ def test_create_makes_the_panels_ticked_at_once(dock, proposals):  # noqa: F811
     assert dock.saved["modules"][1]["rows"][0]["kind"] == "spatial"
 
 
+def test_the_panels_ticked_take_no_id_of_a_panel_gone(dock, proposals, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(modules_tools.store, "_RETIRED", {"m2", "m4"})
+    assert [module["id"] for module in tools(dock).create_proposed(proposals[:2], LAYERS)] == ["m3", "m5"]
+
+
 def test_a_card_clicked_again_makes_nothing_twice(dock, proposals):  # noqa: F811
     tools(dock).create_proposed(proposals[:1], LAYERS)
     with pytest.raises(ToolFailure) as refused:
@@ -108,10 +113,10 @@ def test_create_is_refused_while_the_layout_is_edited_or_in_a_newer_format(dock,
 def test_a_panel_the_model_refuses_leaves_the_others_unmade(dock, proposals, monkeypatch):  # noqa: F811
     real = modules_tools.profile.to_module
 
-    def to_module(proposal, modules=()):
+    def to_module(proposal, *others):
         if proposal is proposals[1]:
             raise model.ModuleError("Invalid values row m3.w1.")
-        return real(proposal, modules)
+        return real(proposal, *others)
 
     monkeypatch.setattr(modules_tools.profile, "to_module", to_module)
     with pytest.raises(ToolFailure, match="Invalid values row"):
