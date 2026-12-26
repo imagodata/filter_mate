@@ -34,6 +34,20 @@ class ProjectFile(NamedTuple):
         return f"{self.folder.rstrip('/')}/{self.name}" if self.on_disk else self.folder
 
     @property
+    def backup(self) -> Optional["ProjectFile"]:
+        """The file QGIS keeps beside a .qgs, with what it held before the last save. None: it keeps none of this one."""
+        if not self.on_disk or not self.name.lower().endswith(".qgs"):
+            return None
+        return self._replace(name=f"{self.name}~", file_name=f"{self.file_name}~")
+
+    @property
+    def backup_of(self) -> Optional["ProjectFile"]:
+        """The file this one is the ``backup`` of."""
+        if not self.on_disk or not self.name.lower().endswith(".qgs~"):
+            return None
+        return self._replace(name=self.name[:-1], file_name=self.file_name[:-1])
+
+    @property
     def stamp(self) -> Tuple[Any, ...]:
         return _stamp(self)
 
@@ -62,6 +76,21 @@ def project_file(project: Any) -> ProjectFile:
     return ProjectFile(name or place.rsplit("/", 1)[-1] or place, mask_uri_secrets(uri), uri)
 
 
+class Layers(NamedTuple):
+    """The layers of a project (named as in SavedCopy)."""
+
+    layers: FrozenSet[str]  # their ids
+    vectors: FrozenSet[str]  # of the vector ones QGIS reads: FilterMate keeps settings of them all
+    names: FrozenSet[str]
+
+
+def layers_of(project: Any) -> Layers:
+    layers = project.mapLayers()
+    return Layers(frozenset(layers),
+                  frozenset(one for one, layer in layers.items() if hasattr(layer, "wkbType") and layer.isValid()),
+                  frozenset(layer.name() for layer in layers.values()))
+
+
 UNTOLD = ("?",)  # _stamp of a project whose storage does not say when it was written
 
 
@@ -85,6 +114,16 @@ def _stamp(saved: ProjectFile) -> Tuple[Any, ...]:
 def _as_backed_up(stamp: Tuple[Any, ...]) -> Tuple[Any, ...]:
     """What the backup of a file has of its ``_stamp``: QGIS gives it the time of the file, to the second."""
     return (stamp[0] // 10 ** 9, stamp[1]) if len(stamp) == 3 else ()
+
+
+def backup_from_before(place: ProjectFile, copies: List["SavedCopy"]) -> Optional[ProjectFile]:
+    """The backup of a file these copies were written over, when it holds what was there before them all: written once.
+    None when it may not: another program wrote the file too."""
+    there, backup = [copy for copy in copies if copy.saved.identity == place.identity], place.backup
+    stamp = _as_backed_up(backup.stamp) if backup is not None else ()
+    if not stamp or any(copy.first is None or stamp in copy.wrote for copy in there):
+        return None
+    return backup
 
 
 def _in_database(uri: str) -> Tuple[Any, ...]:
@@ -249,9 +288,7 @@ class SavedBeforeOpening:
             copy = SavedCopy(self._first, now, time.time(), self._like is None and self._is_itself(now),
                              self._former, self._like)
             self._copies.append(copy)
-        layers = self._project.mapLayers()
-        copy.layers, copy.names = frozenset(layers), frozenset(layer.name() for layer in layers.values())
-        copy.vectors = frozenset(one for one, layer in layers.items() if hasattr(layer, "wkbType") and layer.isValid())
+        copy.layers, copy.vectors, copy.names = layers_of(self._project)
         copy.before, copy.waits, copy.told = _stamp(now), True, self._project.error()
         if now.said_once_written:
             copy.after, copy.before = copy.before, UNTOLD

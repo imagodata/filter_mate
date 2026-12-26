@@ -334,6 +334,29 @@ def test_the_places_of_a_project_go_to_the_file_it_was_saved_in_before_the_dock_
         {}, {"module_a|module_d": 400}, {}, {"module_a|module_d": 400}]
 
 
+def test_the_places_of_a_project_written_over_go_to_its_backup(saved):
+    """And each has those of the other when it is the backup that is put back."""
+    saved.module.copy_places([(file("a.qgz"), file("b.qgs"))])
+    dragged(saved, "module_a", "module_d", 300)
+    saved.follow_saved_file(file("a.qgz"), file("b.qgs"), file("b.qgs~"))
+    assert [kept(saved, name).get("module_a|module_d") for name in ("a.qgz", "b.qgs", "b.qgs~")] == [300, 300, 400]
+    saved.project_changed()
+    saved.project["key"] = saved.module._key("b.qgs~")
+    assert saved.kept(("module_a", "module_d")) is not None
+    saved.follow_saved_file(file("b.qgs~"), file("b.qgs"), file("b.qgs~"))
+    assert [kept(saved, name).get("module_a|module_d") for name in ("b.qgs", "b.qgs~")] == [400, 300]
+
+
+def test_places_copied_while_the_dock_is_there_are_read_again(saved):
+    saved._write()
+    saved.project_changed()
+    saved.project["key"] = saved.module._key("b.qgs~")
+    assert saved.kept(("module_a", "module_d")) is None
+    saved.module.copy_places([(file("a.qgz"), file("b.qgs~"))])
+    saved.read_again()
+    assert saved.kept(("module_a", "module_d")) is not None
+
+
 def test_a_handle_that_is_off_offers_no_drag(room):
     made = room()
     opened(made, "module_a", "module_d")

@@ -158,10 +158,11 @@ class LayerSettingsQuestion:
             kept = dict(self.remembered(key), **decisions)
             self._qgs_settings().setValue(self._answer_key(key), answer_text(kept))
 
-    def follow_saved_file(self, first: str, saved: str) -> None:
+    def follow_saved_file(self, first: str, saved: str, backup: str = "") -> None:
         """The project of the file ``first`` was saved in ``saved`` (``project_key`` of both): the copy holds the same
-        settings on both sides, so the answers given for the first are its own; those of a project written over go."""
-        self.follow_saved_files([(first, saved)])
+        settings on both sides, so the answers given for the first are its own; those of a project written over go with
+        it, to ``backup``, the file that holds it now, if any."""
+        self.follow_saved_files([(saved, backup), (first, saved)] if backup else [(first, saved)])
 
     def follow_saved_files(self, pairs: List[Tuple[str, str]]) -> None:
         """The same of several files at once: the first one of a pair may be written over in the next."""

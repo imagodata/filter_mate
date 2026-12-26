@@ -3365,7 +3365,9 @@ class FilterMateApp:
         if followed:  # what the settings of QGIS keep for each project
             question = getattr(self, '_layer_settings_question', None)
             room = getattr(getattr(self.dockwidget, '_fm_sections', None), 'room', None)
-            for follows, names in ((question, (first.file_name, saved.file_name)), (room, (first, saved))):
+            backup = manager.backed_up  # holds the project written over
+            for follows, names in ((question, (first.file_name, saved.file_name, backup.file_name if backup else "")),
+                                   (room, (first, saved, backup))):
                 try:
                     if follows is not None:
                         follows.follow_saved_file(*names)
@@ -3378,10 +3380,20 @@ class FilterMateApp:
         keeps of its first file, or with nothing when it keeps nothing of it, as when it is open (_follow_in_database).
         Once, before the project is bound."""
         copies, self.saved_before = getattr(self, 'saved_before', None), None
-        if not copies or not self._database_manager:
-            return
+        if copies and self._database_manager:
+            self._start_with_what_is_kept(lambda ids: self._database_manager.follow_saved_before(copies, ids))
+
+    def _follow_backup(self):
+        """The backup of a file (X.qgs~) opened by hand starts with what FilterMate keeps of the file, so that saved in
+        its place it still has it. Before the project is bound."""
+        if self._database_manager:
+            self._start_with_what_is_kept(self._database_manager.follow_backup)
+
+    def _start_with_what_is_kept(self, follow):
+        """``follow`` (DatabaseManager), given the ids of the favorites the project on screen carries, says which files
+        now have what was kept of another one: what the settings of QGIS keep for each project follows."""
         try:
-            followed = self._database_manager.follow_saved_before(copies, self.favorites_manager.file_favorite_ids())
+            followed = follow(self.favorites_manager.file_favorite_ids())
             if not followed:
                 return
             question = self._layer_settings_question_service()
@@ -3389,8 +3401,11 @@ class FilterMateApp:
                 question.follow_saved_files([(first.file_name, saved.file_name) for first, saved in followed])
             from .ui.layout.stack_room import copy_places
             copy_places(followed)
+            room = getattr(getattr(self.dockwidget, '_fm_sections', None), 'room', None)
+            if room is not None:
+                room.read_again()
         except Exception as e:  # the project opens all the same
-            logger.warning(f"FilterMate: a project saved before it was opened did not follow: {e}")
+            logger.warning(f"FilterMate: what is kept of the file of a project did not follow: {e}")
 
     def init_filterMate_db(self):
         """Initialize FilterMate Spatialite database with required schema. Delegates to DatabaseManager."""
@@ -3399,6 +3414,7 @@ class FilterMateApp:
         if getattr(self, '_saved_file', None):  # saved under another name, and bound again at once (F5)
             self._follow_in_database()
         self._follow_saved_before()
+        self._follow_backup()
 
         self.project_file_name = os.path.basename(self.PROJECT.absoluteFilePath())
         self.project_file_path = self.PROJECT.absolutePath()

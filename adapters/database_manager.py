@@ -14,7 +14,7 @@ import os
 import json
 import uuid
 import logging
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from qgis.PyQt.QtCore import QCoreApplication
 
@@ -27,7 +27,7 @@ from qgis.core import (
     QgsProject
 )
 
-from .project_identity import ProjectFile, SavedCopy, project_file
+from .project_identity import Layers, ProjectFile, SavedCopy, backup_from_before, layers_of, project_file
 from ..core.domain.export_lines import none_ticked
 from ..core.domain.project_favorites import own_id
 from ..infrastructure.utils.task_utils import sqlite_connect
@@ -128,7 +128,7 @@ def purge_stale_projects(cursor, keep_project_uuid: Optional[str] = None,
     return len(stale_ids)
 
 
-Kept = Tuple[ProjectFile, list, Optional[SavedCopy]]  # DatabaseManager.follow_saved_before
+Kept = Tuple[ProjectFile, list, Union[Layers, SavedCopy, None]]  # DatabaseManager.follow_saved_before
 MOST_COPIES = 20  # followed at the opening of FilterMate: a script may have written a project per town
 
 
@@ -168,6 +168,45 @@ def _rows_of(cursor, identity) -> list:
         return []
     return cursor.execute("SELECT project_id, project_settings FROM fm_projects WHERE project_name = ? "
                           "AND project_path = ?", identity).fetchall()
+
+
+def _leave_to_backup(cursor, project_ids, backup: ProjectFile) -> None:
+    """The file of the projects ``project_ids`` was written over: its backup holds them now, no more what it did."""
+    delete_projects(cursor, [row[0] for row in _rows_of(cursor, backup.identity)], with_favorites=True)
+    cursor.executemany("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
+                       "WHERE project_id = ?", [(*backup.identity, one) for one in project_ids])
+
+
+def _set_since(cursor, project_ids, since: int) -> bool:
+    """Whether something of these projects was set, or one of them opened, after ``since`` (seconds, UTC)."""
+    marks = ",".join("?" * len(project_ids))
+    utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
+    tables = [("fm_projects", "project_id", "_updated_at", utc), ("fm_subset_history", "fk_project", "_updated_at", utc),
+              ("fm_project_layers_properties", "fk_project", "_updated_at", utc)]
+    if "updated_at" in {row[1] for row in cursor.execute("PRAGMA table_info(fm_favorites)")}:  # not in an older database
+        tables.append(("fm_favorites", "project_uuid", "updated_at", local))  # the clock of FavoritesManager
+    return any(cursor.execute(
+        f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {than} LIMIT 1",  # nosec B608 - fixed names, placeholders only
+        (*project_ids, since)).fetchone() for table, column, when, than in tables)
+
+
+def _in_common(cursor, project_ids, layers, vectors) -> str:
+    """What the projects kept under ``project_ids`` have in common with one that has these ``layers`` (ids; ``vectors``:
+    of the vector ones). A layer is the same by its id.
+
+    - "all": the layers of the one are all in the other, or none is known. The same project, before or after a layer
+      was added.
+    - "some": another project, made from the same one.
+    - "none".
+    """
+    marks = ",".join("?" * len(project_ids))
+    known = {row[0] for row in cursor.execute(
+        f"SELECT DISTINCT layer_id FROM fm_project_layers_properties WHERE fk_project IN ({marks})", list(project_ids))}  # nosec B608 - placeholders only
+    if known <= layers:
+        return "all"
+    if not known & layers:
+        return "none"
+    return "all" if vectors <= known else "some"
 
 
 def copy_project_rows(cursor, source: str, target: str, favorite_ids=()) -> None:
@@ -270,6 +309,7 @@ class DatabaseManager:
         )
         self._project_uuid: Optional[str] = None
         self._bound_file: Optional[ProjectFile] = None
+        self.backed_up: Optional[ProjectFile] = None  # follow_saved_file
 
     @property
     def db_file_path(self) -> str:
@@ -535,7 +575,9 @@ class DatabaseManager:
           2026-12-24: that row stayed bound until the project was opened again; what was set meanwhile went to the first
           file or nowhere, and the copy opened as a project never seen.
 
-        A row the file had before (a project of that name, written over) goes: its project is no more.
+        A row the file had before is that of a project written over. QGIS keeps it in the backup of the file: the row is
+        that of the backup from now on, in place of the one it had (``follow_backup``). With no backup it goes.
+        2026-12-26: it always did, and a file written over by mistake, then put back, had lost its settings.
 
         Args:
             saved: ``project_file()`` when QGIS saved the project.
@@ -544,12 +586,14 @@ class DatabaseManager:
 
         Returns:
             str: "named" (the same row), "copied" (another one: ``project_uuid`` changed), "" when nothing was done.
+            ``backed_up`` then says which file holds the project written over.
         """
-        first = self._bound_file
+        first, self.backed_up = self._bound_file, None
         if not self._project_uuid or first is None or not saved.name or saved.identity == first.identity:
             return ""
         bound = str(self._project_uuid)
         copied = str(uuid.uuid4()) if first.name else ""
+        backup, backed_up = saved.backup, None
         conn = self.get_connection()
         if conn is None:
             return ""
@@ -560,7 +604,7 @@ class DatabaseManager:
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
                 cur.execute("SELECT project_id FROM fm_projects WHERE project_name = ? AND project_path = ? "
                             "AND project_id != ?", (*saved.identity, bound))
-                delete_projects(cur, [row[0] for row in cur.fetchall()], with_favorites=True)
+                written_over = [row[0] for row in cur.fetchall()]
                 if copied:
                     cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
                                 (copied, *saved.identity, settings))
@@ -568,12 +612,17 @@ class DatabaseManager:
                 else:
                     cur.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ?, "
                                 "project_settings = ? WHERE project_id = ?", (*saved.identity, settings, bound))
+                if written_over and backup is not None and backup.stamp:
+                    _leave_to_backup(cur, written_over, backup)  # the row of the project on screen may go: copied above
+                    backed_up = backup
+                else:
+                    delete_projects(cur, written_over, with_favorites=True)
         except Exception as e:
             logger.error(f"The project saved in another file keeps the row of the first one: {e}")
             return ""
         finally:
             conn.close()
-        self._bound_file = saved
+        self._bound_file, self.backed_up = saved, backed_up
         if not copied:
             return "named"
         self._project_uuid = copied
@@ -591,22 +640,25 @@ class DatabaseManager:
             favorite_ids: The ids of the favorites the file of the project on screen holds.
 
         Returns:
-            ``(first, saved)`` for each file that has now what was kept of ``first``, or nothing when nothing was. The
-            others are left as they were, but for what is of layers their project does not have (``_kept_there``).
+            ``(first, saved)`` for each file that has now what was kept of ``first``, or nothing when nothing was, the
+            backup of a file written over among them (``follow_saved_file``). The others are left as they were, but for
+            what is of layers their project does not have (``_kept_there``).
         """
         if self._bound_file is not None or not copies or not os.path.exists(self._db_file_path):
             return []
         conn, on_screen = self.get_connection(), self.project_file().identity
         if conn is None:
             return []
-        followed, written_over, own = [], [], []
+        followed, written_over, own, backed_up = [], [], [], []
         try:
             with conn:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
                 # Under what name, the rows, and the copy whose layers alone it is of (None: all of it)
-                rows = {place.identity: (place, _rows_of(cur, place.identity), None) for copy in copies
-                        for place in (copy.first, copy.saved) if place is not None}
+                rows = {copy.saved.identity: (copy.saved, _rows_of(cur, copy.saved.identity), None) for copy in copies}
+                for copy in copies:
+                    if copy.first is not None and copy.first.identity not in rows:
+                        rows[copy.first.identity] = self._kept_of(cur, copy.first, copy)
                 held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
                 made = {}  # and of the one each copy wrote there
                 for copy in copies:
@@ -631,18 +683,87 @@ class DatabaseManager:
                             cur, bound, favorite_ids if place == on_screen else ()))
                         if part is not None:
                             keep_only(cur, copied, part.layers, part.names)
-                    written_over += [row[0] for row in rows[place][1]]
+                    over, backup = [row[0] for row in rows[place][1]], backup_from_before(copy.saved, copies)
+                    if over and backup is not None and backup.identity not in rows:
+                        backed_up.append((over, backup))
+                        followed.append((copy.saved, backup))
+                    else:
+                        written_over += over
                     followed.append((first, copy.saved))
                 for source, part in own:  # once copied from
                     for bound, _settings in source:
                         keep_only(cur, bound, part.layers, part.names)
                 delete_projects(cur, written_over, with_favorites=True)
+                for over, backup in backed_up:
+                    _leave_to_backup(cur, over, backup)
         except Exception as e:  # a database not made yet, or of another time: projects never seen, as before
             logger.warning(f"The projects saved before FilterMate was opened are not followed: {e}")
             return []
         finally:
             conn.close()
         return followed
+
+    def follow_backup(self, favorite_ids=()) -> List[Tuple[ProjectFile, ProjectFile]]:
+        """The backup QGIS keeps beside a .qgs (X.qgs~) is opened by hand: it starts with what is kept of its file, as
+        it has it when QGIS opens it in place of a file it cannot read. Before the project is bound, as
+        ``follow_saved_before``. 2026-12-26: it was a project never seen; saved as X.qgs, to put it back, it took the place
+        of the settings FilterMate kept of X.
+
+        Args:
+            favorite_ids: The ids of the favorites the backup holds.
+
+        Returns:
+            ``[(file, backup)]``, empty when the backup is left as it was.
+        """
+        saved = self.project_file()
+        if saved.backup_of is None or not os.path.exists(self._db_file_path):
+            return []
+        if self._project_uuid and self._bound_file is not None and self._bound_file.identity == saved.identity:
+            return []  # bound again (F5)
+        conn = self.get_connection()
+        if conn is None:
+            return []
+        try:
+            with conn:
+                cur = conn.cursor()
+                cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
+                first, kept, part = self._kept_of(cur, saved, layers_of(self._project))
+                if first is saved:
+                    return []
+                own, (source, settings), copied = _rows_of(cur, saved.identity), kept[0], str(uuid.uuid4())
+                cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
+                            (copied, *saved.identity, settings))
+                copy_project_rows(cur, source, copied, favorite_ids)
+                if part is not None:
+                    keep_only(cur, copied, part.layers, part.names)
+                delete_projects(cur, [row[0] for row in own], with_favorites=True)
+        except Exception as e:  # a database not made yet, or of another time: a project never seen, as before
+            logger.warning(f"The backup of a project starts with nothing of it: {e}")
+            return []
+        finally:
+            conn.close()
+        return [(first, saved)]
+
+    @staticmethod
+    def _kept_of(cur, place: ProjectFile, held: Union[Layers, SavedCopy]) -> Kept:
+        """What is kept of the project of a file, which has the layers ``held``: under its name; or, for the backup of a
+        file (X.qgs~), what is kept of the file, but
+
+        - what it was given since it is that backup stays: QGIS writes another one each time it saves the file;
+        - when the file holds another project now, only what is of the layers of the backup is taken, and none when the
+          backup has something of its own.
+        """
+        own, file = (place, _rows_of(cur, place.identity), None), place.backup_of
+        kept = _rows_of(cur, file.identity) if file is not None else []
+        if not kept:
+            return own
+        shared = _in_common(cur, [row[0] for row in kept], held.layers, held.vectors)
+        if shared == "none":
+            return own
+        written = file.stamp[0] // 10 ** 9 if file.stamp else 0  # to the second, as the clock of the database
+        if own[1] and (shared == "some" or _set_since(cur, [row[0] for row in own[1]], written - 1)):
+            return own
+        return file, kept, held if shared == "some" else None
 
     @staticmethod
     def _kept_there(cur, copy: SavedCopy, own: Kept, source: Kept) -> Kept:
@@ -661,26 +782,13 @@ class DatabaseManager:
         if copy.itself or copy.first is None:
             return own
         ids = [row[0] for row in written_over]
-        marks = ",".join("?" * len(ids))
-        utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
-        tables = [("fm_projects", "project_id", "_updated_at", utc), ("fm_subset_history", "fk_project", "_updated_at", utc),
-                  ("fm_project_layers_properties", "fk_project", "_updated_at", utc)]
-        if "updated_at" in {row[1] for row in cur.execute("PRAGMA table_info(fm_favorites)")}:  # not in an older database
-            tables.append(("fm_favorites", "project_uuid", "updated_at", local))  # the clock of FavoritesManager
-        for table, column, when, since in tables:
-            if cur.execute(f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {since} LIMIT 1",  # nosec B608 - fixed names, placeholders only
-                           (*ids, int(copy.since))).fetchone():
-                return own
+        if _set_since(cur, ids, int(copy.since)):
+            return own
         first, known, _part = source
         if known or not first.name:
             return source
-        layers = {row[0] for row in cur.execute(
-            f"SELECT DISTINCT layer_id FROM fm_project_layers_properties WHERE fk_project IN ({marks})", ids)}  # nosec B608 - placeholders only
-        if layers <= copy.layers:  # or none is known: nothing says it is another one
-            return own
-        if not layers & copy.layers:
-            return source
-        return own if copy.vectors <= layers else (*own[:2], copy)
+        shared = _in_common(cur, ids, copy.layers, copy.vectors)
+        return own if shared == "all" else source if shared == "none" else (*own[:2], copy)
 
     @staticmethod
     def _ids_in_file(cur, project_id: str, favorite_ids) -> Set[str]:
