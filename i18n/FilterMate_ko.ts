@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>프로젝트용 패널 제안 중</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>패널 {} 읽는 중</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>레시피 저장됨: {}</translation>
@@ -8352,6 +8357,11 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>사용자 패널 정리 또는 나누기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>사용자 패널 검토</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

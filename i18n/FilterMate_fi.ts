@@ -2521,6 +2521,11 @@ Hyväksytkö?</translation>
         <translation>Ehdotetaan paneeleja projektille</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>Luetaan paneelia {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Resepti tallennettu: {}</translation>
@@ -8352,6 +8357,11 @@ Käytetäänkö Autoa?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Järjestä tai jaa omat paneelisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Arvioi oma paneeli</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

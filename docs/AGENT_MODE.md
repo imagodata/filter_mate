@@ -553,6 +553,21 @@ that this list can stand under the choice itself instead (a `spatial`, whose pan
 that only when asked, or when the user says what each list filters (`skills/modules`, `skills/panel-studio`,
 `tests/unit/agent/test_choice_by_default.py`).
 
+A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
+during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it
+opens with (`mate`), and `remarks`, what `core/modules/panel_review.py` counted: a layer gone, one that is in the
+project and cannot be read (`store.layer_state`), a spatial filter whose layers to filter are gone or cannot be
+read, a filter turned off, a name shown twice, more widgets or cards open than a dock shows (a card of several
+widgets is one; with the split `split_module` would make, when there is one), a widget named by its field; nine
+at most, then counted. A remark is a fact, true of any panel it is said of: the order
+of the widgets and a count that is missing are none (the panels FilterMate proposes get no remark). Its words are held by the published plugin; what to do of it is said by the skill `panel-review`,
+which FilterMate Cloud serves: read once, three findings at most, one change at a time with `ask_user`, in place.
+The pre-offer joins it (`panel_review`) to a verb that reads or judges with the panel for its object, where it is
+asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
+wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`. In
+English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
+asked as a question, and nothing after it, is offered nothing that changes.
+
 `create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
@@ -1863,7 +1878,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-419 cases in French and English (54 shared, 260 with the skills, 71 of the modes and permissions, 34 of coverage; 419
+422 cases in French and English (54 shared, 263 with the skills, 71 of the modes and permissions, 34 of coverage; 422
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

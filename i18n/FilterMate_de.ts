@@ -2521,6 +2521,11 @@ Sind Sie einverstanden?</translation>
         <translation>Bedienfelder für das Projekt werden vorgeschlagen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>Bedienfeld {} wird gelesen</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Rezept gespeichert: {}</translation>
@@ -8352,6 +8357,11 @@ Auto verwenden?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Eigene Panels ordnen oder teilen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Ein eigenes Panel prüfen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

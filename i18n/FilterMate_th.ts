@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>กำลังเสนอแผงสำหรับโปรเจกต์</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>กำลังอ่านแผง {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>บันทึกสูตรแล้ว: {}</translation>
@@ -8352,6 +8357,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>จัดเรียงหรือแบ่งแผงกำหนดเองของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>ตรวจทานแผงกำหนดเอง</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

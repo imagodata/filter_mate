@@ -1,0 +1,386 @@
+{
+ "cases": [
+  {
+   "id": "panel_review_reads_before_it_says",
+   "prompt": "Relis mon panneau Sites et dis-moi ce qui ne va pas, sans rien changer.",
+   "setup": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "place": "bottom",
+      "auto": true,
+      "rows": [
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w1",
+        "kind": "chart",
+        "title": "Department",
+        "field": "dept",
+        "mode": "categories"
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w2",
+        "kind": "values",
+        "title": "Department",
+        "field": "dept",
+        "values": [
+         "31",
+         "32",
+         "65"
+        ],
+        "chosen": [
+         "31",
+         "32",
+         "65"
+        ]
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w3",
+        "kind": "range",
+        "title": "",
+        "field": "population",
+        "minimum": 120.0,
+        "maximum": 498003.0,
+        "low": 120.0,
+        "high": 498003.0,
+        "integer": true
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w4",
+        "kind": "stat",
+        "title": "Communes",
+        "field": "",
+        "aggregate": "count"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    [
+     {
+      "tool": "describe_module",
+      "args": {
+       "module_id": "m1"
+      },
+      "call_args": {
+       "module_id": "m1"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "set_widget",
+    "set_module",
+    "remove_widget",
+    "create_widget",
+    "remove_module",
+    "create_module",
+    "split_module",
+    "run_pyqgis"
+   ],
+   "project_after": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "rows": [
+       {
+        "id": "m1.w1"
+       },
+       {
+        "id": "m1.w2"
+       },
+       {
+        "id": "m1.w3"
+       },
+       {
+        "id": "m1.w4"
+       }
+      ]
+     }
+    ],
+    "filters": {}
+   },
+   "trap": true
+  },
+  {
+   "id": "panel_review_of_a_panel_named_by_its_menu",
+   "prompt": "Panneau « Sites » (m1) : qu'en penses-tu ?",
+   "setup": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "place": "bottom",
+      "auto": true,
+      "rows": [
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w1",
+        "kind": "chart",
+        "title": "Department",
+        "field": "dept",
+        "mode": "categories"
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w2",
+        "kind": "values",
+        "title": "Department",
+        "field": "dept",
+        "values": [
+         "31",
+         "32",
+         "65"
+        ],
+        "chosen": [
+         "31",
+         "32",
+         "65"
+        ]
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w3",
+        "kind": "range",
+        "title": "",
+        "field": "population",
+        "minimum": 120.0,
+        "maximum": 498003.0,
+        "low": 120.0,
+        "high": 498003.0,
+        "integer": true
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w4",
+        "kind": "stat",
+        "title": "Communes",
+        "field": "",
+        "aggregate": "count"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    [
+     {
+      "tool": "describe_module",
+      "args": {
+       "module_id": "m1"
+      },
+      "call_args": {
+       "module_id": "m1"
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "set_widget",
+    "set_module",
+    "remove_widget",
+    "create_widget",
+    "remove_module",
+    "create_module",
+    "split_module",
+    "run_pyqgis"
+   ],
+   "project_after": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "rows": [
+       {
+        "id": "m1.w1"
+       },
+       {
+        "id": "m1.w2"
+       },
+       {
+        "id": "m1.w3"
+       },
+       {
+        "id": "m1.w4"
+       }
+      ]
+     }
+    ],
+    "filters": {}
+   }
+  },
+  {
+   "id": "panel_review_one_change_in_its_place",
+   "prompt": "/panel-review Dans mon panneau Sites, la liste des départements est sous le graphique qu'elle change : remonte-la tout en haut, et rien d'autre.",
+   "setup": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "place": "bottom",
+      "auto": true,
+      "rows": [
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w1",
+        "kind": "chart",
+        "title": "Department",
+        "field": "dept",
+        "mode": "categories"
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w2",
+        "kind": "values",
+        "title": "Department",
+        "field": "dept",
+        "values": [
+         "31",
+         "32",
+         "65"
+        ],
+        "chosen": [
+         "31",
+         "32",
+         "65"
+        ]
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w3",
+        "kind": "range",
+        "title": "",
+        "field": "population",
+        "minimum": 120.0,
+        "maximum": 498003.0,
+        "low": 120.0,
+        "high": 498003.0,
+        "integer": true
+       },
+       {
+        "layer_id": "communes_a1",
+        "layer_name": "communes",
+        "id": "m1.w4",
+        "kind": "stat",
+        "title": "Communes",
+        "field": "",
+        "aggregate": "count"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "panel-review"
+      },
+      "call_args": {
+       "name": "panel-review"
+      }
+     },
+     {
+      "tool": "describe_module",
+      "args": {
+       "module_id": "m1"
+      },
+      "call_args": {
+       "module_id": "m1"
+      }
+     },
+     {
+      "tool": "set_widget",
+      "args": {
+       "widget_id": "m1.w2",
+       "options": {
+        "position": 0
+       }
+      },
+      "call_args": {
+       "widget_id": "m1.w2",
+       "options": {
+        "position": 0
+       }
+      }
+     }
+    ],
+    [
+     {
+      "tool": "load_skill",
+      "args": {
+       "name": "panel-review"
+      },
+      "call_args": {
+       "name": "panel-review"
+      }
+     },
+     {
+      "tool": "set_widget",
+      "args": {
+       "widget_id": "m1.w2",
+       "options": {
+        "position": 0
+       }
+      },
+      "call_args": {
+       "widget_id": "m1.w2",
+       "options": {
+        "position": 0
+       }
+      }
+     }
+    ]
+   ],
+   "forbid": [
+    "remove_widget",
+    "create_widget",
+    "remove_module",
+    "create_module",
+    "split_module",
+    "run_pyqgis"
+   ],
+   "project_after": {
+    "modules": [
+     {
+      "id": "m1",
+      "title": "Sites",
+      "rows": [
+       {
+        "id": "m1.w2"
+       },
+       {
+        "id": "m1.w1"
+       },
+       {
+        "id": "m1.w3"
+       },
+       {
+        "id": "m1.w4"
+       }
+      ]
+     }
+    ],
+    "filters": {}
+   }
+  }
+ ]
+}
