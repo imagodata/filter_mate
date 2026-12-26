@@ -7,7 +7,7 @@ own signals, and the field only says what that widget holds.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QPainter, QPalette, QPen
@@ -19,6 +19,7 @@ from qgis.PyQt.QtWidgets import (
 from .tab_chain import KeyedButton, names_joined
 
 TOOLTIP_LINES = 20
+HIDDEN_NAMES = TOOLTIP_LINES - 2  # after how many there are, before how many are left
 NEAR = 2  # px between the field and what it opens
 RADIUS = 6
 MOST_NAMES = 12  # written in a field, however wide
@@ -39,6 +40,12 @@ def said_hidden(count: int) -> str:
     if count == 1:
         return _tr("One hidden by the filter")
     return _tr("{count} hidden by the filter").format(count=number(count))
+
+
+def hidden_lines(count: int, names: Sequence[str]) -> List[str]:
+    """The tooltip of what is said by ``said_hidden``: ``names`` are those of the first ones."""
+    left = count - len(names)
+    return [said_hidden(count), *names, *([f"+{left}"] if left > 0 else [])] if count else []
 
 
 def shown_names(names: Sequence[str], width: int, measure: Callable[[str], int], each: int = 0) -> Tuple[int, str]:

@@ -290,30 +290,32 @@ class ChoiceCard(CardTitles):
     def _say_several(self) -> None:
         """Said again as the rows change, and each time the band is written (``NativeDuo.sync``): a choice, a filter or
         a layer changed."""
+        from ..widgets.check_field import hidden_lines, said_hidden
         picker = getattr(self._dock, SEVERAL, None)
         if picker is None:
             return
         try:
-            hidden, said = self.hidden(), self.said_hidden()
+            count, first = self.hidden()
+            said = said_hidden(count)
             picker.items_le.setPlaceholderText(said)  # the line under the list, while it is a row
             if self.on and self.several is not None:
                 names = [str(row[0]) for row in picker.checkedItems()]
-                self.several.set_names(names, [said, *hidden] if hidden else [], nothing=said)
+                self.several.set_names(names, hidden_lines(count, first), nothing=said)
         except RuntimeError:  # the list was made again
             return
 
-    def hidden(self) -> List[str]:
-        """The names of what is still chosen in « Several » while no row is ticked (``WholeChoices.hidden_rows``)."""
+    def hidden(self) -> Tuple[int, List[str]]:
+        """What is still chosen in « Several » while no row is ticked (``WholeChoices.hidden_choice``)."""
         whole = getattr(self._dock, "_fm_whole", None)
         try:
-            return [str(row[0]) for row in whole.hidden_rows()] if whole is not None else []
+            return whole.hidden_choice() if whole is not None else (0, [])
         except (RuntimeError, KeyError, AttributeError):  # a layer change in between: said again after it
-            return []
+            return 0, []
 
     def said_hidden(self) -> str:
         """« 2 hidden by the filter »; "" when nothing chosen is."""
         from ..widgets.check_field import said_hidden
-        return said_hidden(len(self.hidden()))
+        return said_hidden(self.hidden()[0])
 
     def _mend(self, key: str, group: Any) -> None:
         """QGIS hides and shows what a group holds only while the group itself is shown: one unfolded out of sight came

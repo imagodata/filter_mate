@@ -342,7 +342,7 @@ def test_the_layer_answers_whatever_the_list_was_read_with(steps):  # noqa: F811
     del at.several.read[:]
     layer.subset = "3-5"
     at.follower.follow()
-    assert said(at) == HIDDEN and at.several.read == [""]  # the two rows, for their names
+    assert said(at) == HIDDEN and at.several.read == [""]  # their names, where Filter reads them
     for subset in ("2-5", ""):
         layer.subset = subset
         assert said(at) == NOTHING
@@ -357,21 +357,35 @@ def test_a_service_read_as_a_file_is_not_asked(steps, monkeypatch):  # noqa: F81
     assert said(at) == NOTHING
 
 
-def test_the_layer_is_asked_once_for_a_choice_and_a_filter(steps):  # noqa: F811
+def test_the_layer_is_asked_once_for_a_choice_and_a_filter(steps, monkeypatch):  # noqa: F811
     """The band is written again for anything."""
     layer = Places()
     at = steps(layer, [1, 2], "multiple_selection")
     at.filtered("museum")
     del at.several.read[:]
-    asked, read = [], layer.getFeatures
-    layer.getFeatures = lambda request: asked.append(layer.subset) or read(request)
+    asked, read = [], Places.getFeatures
+    monkeypatch.setattr(Places, "getFeatures", lambda read_one, request: asked.append(read_one.subset) or read(
+        read_one, request))
     for _turn in range(3):
         assert said(at) == HIDDEN
-    assert asked == ["museum"] and at.several.read == [""]
+    assert asked == ["museum", ""] and at.several.read == [""]  # does it show one, then how many there are
     at.dock._last_multiple_selection_fids = [2]
     assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "Concorde"])
     layer.subset = "2-5"
-    assert said(at) == NOTHING and asked == ["museum", "museum", "2-5"]
+    assert said(at) == NOTHING and asked == ["museum", ""] * 2 + ["2-5"]
+
+
+def test_a_large_choice_is_counted_and_its_first_names_read(steps):  # noqa: F811
+    """The names of thousands were read one packet after the other, for a tooltip of twenty lines."""
+    at = steps(Places(TREES), [], "multiple_selection")
+    at.dock._last_multiple_selection_fids = list(range(1, 51))
+    at.filtered("51-60")
+    looked = []
+    rows_of = at.several.rowsOf
+    at.several.rowsOf = lambda keys, read: looked.append(len(keys)) or rows_of(keys, read)
+    text, lines = said(at)
+    assert text == lines[0] == "50 hidden by the filter" and lines[1:] == [row[1] for row in TREES[:18]] + ["+32"]
+    assert looked == [18]
 
 
 @pytest.mark.parametrize("kept, of", [(None, None), ([1, 2], "trees")])

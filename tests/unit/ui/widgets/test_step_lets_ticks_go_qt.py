@@ -43,7 +43,7 @@ def steps(linked, monkeypatch):  # noqa: F811
                             _timer=MagicMock(), _changed=lambda *_args: due.append(1), of=lambda read: read,
                             hides=lambda _layer: False, forget_layers=lambda: None)
         for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came",
-                     "_shows_choice_again", "without_filter", "hidden_rows"):
+                     "_shows_choice_again", "without_filter", "hidden_choice"):
             setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
         follower._take_list()
         dock._fm_whole = follower

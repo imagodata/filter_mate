@@ -55,7 +55,7 @@ class WholeChoices(QObject):
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
         self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
-        self._beyond: Any = None  # (what was asked, the rows found): ``hidden_rows``
+        self._beyond: Any = None  # (what was asked, the answer): ``hidden_choice``
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
         self._timer = QTimer(self)
@@ -122,8 +122,8 @@ class WholeChoices(QObject):
             return None
         return self._copy(layer)
 
-    def hidden_rows(self) -> List[tuple]:
-        """``[(what its row would say, identifier)]`` of what Filter starts from again while no row of « Several » is
+    def hidden_choice(self) -> Tuple[int, List[str]]:
+        """``(how many, the names of the first ones)`` of what Filter starts from again while no row of « Several » is
         ticked and the filter of the layer hides all of it: the field said « Nothing chosen » (26/12/2026).
 
         The layer answers, once for a choice and a filter, not the list: its rows may be cut at a limit, searched, or
@@ -131,19 +131,23 @@ class WholeChoices(QObject):
         where it does not start from them."""
         from ...adapters.native_filter.choice import keys_let_through
         from ...adapters.qgis.source_capability_probe import counts_cheaply
+        from ..widgets.check_field import HIDDEN_NAMES
         dock, several = self._dock, self._several()
         layer, kept = dock.current_layer, dock._last_multiple_selection_fids
         if (not kept or dock._last_multiple_selection_layer_id != layer.id() or several.layer is not layer
-                or not counts_cheaply(layer) or several.getCheckedFeatureIds()):
-            return []
+                or not counts_cheaply(layer)):
+            return 0, []
         beyond = self.without_filter(layer)
-        if beyond is None:
-            return []
+        if beyond is None or several.getCheckedFeatureIds():
+            return 0, []
         asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(),
                  [str(key) for key in kept])
         if self._beyond is None or self._beyond[0] != asked:
-            shown = keys_let_through(layer, dock.PROJECT_LAYERS[layer.id()]["infos"], kept, at_most=1)[1]
-            self._beyond = (asked, [] if shown else several.rowsOf(kept, beyond))
+            infos, count, names = dock.PROJECT_LAYERS[layer.id()]["infos"], 0, []
+            if not keys_let_through(layer, infos, kept, at_most=1)[1]:
+                count = keys_let_through(beyond, infos, kept, at_most=len(kept))[1]
+                names = [str(row[0]) for row in several.rowsOf(kept[:HIDDEN_NAMES], beyond)]
+            self._beyond = (asked, (count, names))
         return self._beyond[1]
 
     def _copy(self, layer: Any) -> Any:
@@ -171,8 +175,13 @@ class WholeChoices(QObject):
             return
         self._copies.pop(layer_id, None)
         self._beyond = None
+        native = getattr(self._dock, "_fm_native", None)
+        extras = native.extras() if native is not None else None
+        if extras is not None:
+            extras.schedule_strip()  # what the filter hides of the choice is said again
 
     def _layers_leave(self, layer_ids: Any) -> None:
+        self._beyond = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             for layer_id in layer_ids:
                 kept.pop(layer_id, None)

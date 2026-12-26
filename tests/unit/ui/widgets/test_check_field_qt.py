@@ -219,7 +219,7 @@ def test_the_field_and_the_band_say_what_the_filter_hides(checked, hidden, text,
     26/12/2026)."""
     field = check_field.CheckField(None, "comboBox_test", "Several")
     field.resize(400, 30)
-    whole = types.SimpleNamespace(hidden_rows=lambda: [(name, name) for name in hidden])
+    whole = types.SimpleNamespace(hidden_choice=lambda: (len(hidden), list(hidden)))
     card = Card(on=True, several=field,
                 _dock=types.SimpleNamespace(_fm_whole=whole, **{native_duo.SEVERAL: Picker(checked)}))
     for name in ("hidden", "said_hidden"):
@@ -231,6 +231,23 @@ def test_the_field_and_the_band_say_what_the_filter_hides(checked, hidden, text,
     said = {group: band(duo, group, list(checked), len(checked), "", "Places")[0]
             for group in ("multiple_selection", "single_selection")}
     assert said == {"multiple_selection": text, "single_selection": ", ".join(checked) or "Nothing chosen"}
+
+
+def test_the_tooltip_says_how_many_more_the_filter_hides():
+    names = ["Tree %02d" % number for number in range(1, 1 + check_field.HIDDEN_NAMES)]
+    lines = check_field.hidden_lines(50, names)
+    assert lines == ["50 hidden by the filter", *names, "+32"] == check_field.tooltip_lines(lines).splitlines()
+    assert check_field.hidden_lines(18, names)[-1] == "Tree 18" and check_field.hidden_lines(0, []) == []
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_field_is_said_again_each_time_the_card_is_placed(on):
+    """The band places it again as it is written: a filter or a layer changed, and no row did."""
+    said, picker = [], Picker()
+    card = Card(on=on, several=types.SimpleNamespace(holds=lambda _picker: on), _shape_list=lambda _picker: None,
+                _dock=types.SimpleNamespace(**{native_duo.SEVERAL: picker}), _say_several=lambda: said.append(True))
+    native_duo.ChoiceCard._place_list(card)
+    assert said == [True]
 
 
 def test_the_field_forgets_what_was_hidden_and_cuts_what_is_too_long():
