@@ -11228,6 +11228,16 @@ Use Auto?</source>
         <translation>Τίποτα επιλεγμένο</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Μία κρυμμένη από το φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>Κρυμμένες από το φίλτρο: {count}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Όλο το {layer}</translation>

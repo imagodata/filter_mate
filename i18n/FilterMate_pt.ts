@@ -11228,6 +11228,16 @@ Usar o Auto?</translation>
         <translation>Nada escolhido</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Uma escondida pelo filtro</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} escondidas pelo filtro</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Toda a camada {layer}</translation>

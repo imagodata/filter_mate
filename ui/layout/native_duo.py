@@ -220,8 +220,7 @@ class ChoiceCard(CardTitles):
                 home.insertWidget(0, picker, 1)
                 picker.show()
         self._shape_list(picker)
-        if self.several is not None:
-            self._say_several()
+        self._say_several()
 
     def _make_field(self) -> None:
         from ..widgets.check_field import CheckField
@@ -289,13 +288,34 @@ class ChoiceCard(CardTitles):
         self.listed.emit()
 
     def _say_several(self) -> None:
+        """Said again as the rows change, and each time the band is written (``NativeDuo.sync``): a choice, a filter or
+        a layer changed."""
+        from ..widgets.check_field import hidden_lines, said_hidden
         picker = getattr(self._dock, SEVERAL, None)
-        if not self.on or self.several is None or picker is None:
+        if picker is None:
             return
         try:
-            self.several.set_names([str(row[0]) for row in picker.checkedItems()])
+            count, first = self.hidden()
+            said = said_hidden(count)
+            picker.items_le.setPlaceholderText(said)  # the line under the list, while it is a row
+            if self.on and self.several is not None:
+                names = [str(row[0]) for row in picker.checkedItems()]
+                self.several.set_names(names, hidden_lines(count, first), nothing=said)
         except RuntimeError:  # the list was made again
             return
+
+    def hidden(self) -> Tuple[int, List[str]]:
+        """What is still chosen in « Several » while no row is ticked (``WholeChoices.hidden_choice``)."""
+        whole = getattr(self._dock, "_fm_whole", None)
+        try:
+            return whole.hidden_choice() if whole is not None else (0, [])
+        except (RuntimeError, KeyError, AttributeError):  # a layer change in between: said again after it
+            return 0, []
+
+    def said_hidden(self) -> str:
+        """« 2 hidden by the filter »; "" when nothing chosen is."""
+        from ..widgets.check_field import said_hidden
+        return said_hidden(self.hidden()[0])
 
     def _mend(self, key: str, group: Any) -> None:
         """QGIS hides and shows what a group holds only while the group itself is shown: one unfolded out of sight came
@@ -966,7 +986,10 @@ class NativeDuo(QObject):
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
             return said, both(said_count(count) if count and count > 1 and not labelled else "")
         if group in ("single_selection", "multiple_selection"):
-            return _tr("Nothing chosen"), ""  # Filter stops: it does not take the whole layer
+            # What « Exclude » hid, as the field says it: Filter starts from it again. Else Filter stops: it does not
+            # take the whole layer
+            hidden = self.choice.said_hidden() if group == "multiple_selection" else ""
+            return hidden or _tr("Nothing chosen"), ""
         if has_expression:
             return has_expression, both(said_count(count) if count is not None else "")
         return self.whole(layer), kept
