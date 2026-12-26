@@ -1105,7 +1105,7 @@ l'archive validée, fusionnées au fur et à mesure.
   - Les passes de fin de tour sont placées dans les pas panneau par panneau (`turn_passes`) : ce que l'utilisateur
     construit pendant qu'elles tournent n'est d'aucun pas.
   Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (la perte relevée par la #246) : un panneau neuf ne prend plus l'identifiant d'un panneau parti.
+- **#250** (la perte relevée par la #246) : un panneau neuf ne prend plus l'identifiant d'un panneau parti.
   - Il prenait le premier libre, donc celui du panneau que l'agent venait de supprimer : l'Annuler du tour gardait le
     neuf, le nommait, et l'autre ne revenait pas. Même perte quand l'agent supprimait un panneau puis en créait un que
     l'utilisateur changeait.
@@ -1335,7 +1335,7 @@ Suites encore à faire :
   dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la rangée place selon celle
   du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et `window` de la disposition ne
   sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en dernier.
-- relevés par la #246 (la #PRNUM fait le premier, l'identifiant repris), laissés : est nommé pour rien un panneau où
+- relevés par la #246 (la #250 fait le premier, l'identifiant repris), laissés : est nommé pour rien un panneau où
   l'utilisateur a fait un choix puis changé le titre sans que l'agent y touche (rien ne dit qui a fait un choix). Une
   couche revenue sous un autre identifiant est réécrite par le premier clic (`ModuleTab.choices`) : son panneau passe
   pour changé par l'utilisateur, et il est nommé. Un choix fait dans un panneau pendant une étape qui n'en écrit aucun
@@ -1346,7 +1346,7 @@ Suites encore à faire :
   est refusé, puis un nouveau tour qui le sort de l'historique : le panneau de cette étape ne revient plus par l'Annuler
   puis le Rétablir du premier tour ; et un « revenir avant l'étape » qui n'a changé que l'ordre des panneaux n'est pas
   rangé dans l'historique, le demander de nouveau ne fait alors rien.
-- relevés par la relecture de la #PRNUM, laissés : dans un projet qui a déjà ses 100 panneaux, un tour qui en supprime
+- relevés par la relecture de la #250, laissés : dans un projet qui a déjà ses 100 panneaux, un tour qui en supprime
   un et change un autre, puis un panneau créé par l'utilisateur : l'Annuler ne rend rien, faute de place, et le dit (il
   défaisait au moins le changement) ; la place de la poignée du dock d'un panneau que l'Annuler retire reste dans les
   réglages de QGIS (`stack_room`) ; un tableau de bord de la 5.1 converti à l'ouverture d'un projet peut encore prendre

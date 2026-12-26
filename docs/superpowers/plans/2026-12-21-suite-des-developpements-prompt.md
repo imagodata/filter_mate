@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #PRNUM)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #250)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -31,7 +31,7 @@ est redemandé), la #220 (le compte d'une couche longue à lire revient quand so
 rend aussi ce que les passes ont fait), la #228 (une entité que le filtre cache, supprimée, n'est plus ôtée du
 compte d'un GeoPackage en édition), la #240 (le nombre manquant d'une grande table à filtrer revient seul), la #241 (le nombre d'une couche
 à filtrer suit l'écriture de son fichier), la #243 (l'Annuler d'un tour de l'agent rend les onglets dans leur ordre),
-la #246 (il garde les panneaux que l'utilisateur a faits pendant ce tour) et la #PRNUM (un panneau neuf ne prend plus
+la #246 (il garde les panneaux que l'utilisateur a faits pendant ce tour) et la #250 (un panneau neuf ne prend plus
 l'identifiant d'un panneau parti, que cet Annuler peut rendre).
 Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
@@ -72,7 +72,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 26/12/2026 (`main` du dépôt privé, après la #PRNUM)
+## État au 26/12/2026 (`main` du dépôt privé, après la #250)
 
 Fait et fusionné :
 
@@ -80,7 +80,7 @@ Fait et fusionné :
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
   suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #207, #208, #210, #211, #218,
-  #220, #225, #227, #228, #240, #241, #243, #246, #PRNUM).**
+  #220, #225, #227, #228, #240, #241, #243, #246, #250).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -364,7 +364,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     lent ne retiennent plus QGIS (#241) ;
     l'Annuler et le Rétablir d'un tour de l'agent rendent les onglets des panneaux dans leur ordre, et l'agent sait en
     déplacer un (#243) ; il garde les panneaux que l'utilisateur a faits pendant ce tour (#246), et rend celui que l'agent
-    a supprimé même si un autre a été créé depuis (#PRNUM).
+    a supprimé même si un autre a été créé depuis (#250).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
   MSSQL, sans serveur) ; tout le reste y est laissé, ou attend une réponse de Simon ; rien n'y est « la suivante ».
