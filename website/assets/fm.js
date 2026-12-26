@@ -74,7 +74,6 @@
     }
 
     // ---------------------------------------------------------------- navigation
-    const nav = document.querySelector('.nav');
     const toggle = document.querySelector('.nav-toggle');
     const links = document.getElementById('navLinks');
     if (toggle && links) {
@@ -100,11 +99,6 @@
                 toggle.focus();
             }
         });
-    }
-    if (nav && nav.classList.contains('on-video')) {
-        const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
     }
     // the language switch keeps the current section
     document.querySelectorAll('[data-lang-link]').forEach((a) => {
