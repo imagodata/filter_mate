@@ -30,15 +30,17 @@
     <link rel="alternate" hreflang="x-default" href="https://www.filtermate.cloud/">
     <script src="assets/fm-language.js"></script>
     <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
     <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
     <link rel="stylesheet" href="assets/fm.css">
 </head>
 <body class="home">
 <a class="skip" href="#main">Vai al contenuto</a>
 
-<nav class="nav on-video" aria-label="Navigazione principale">
-    <a href="index.it.html" class="nav-brand" aria-current="page"><img src="logo.png" alt="" width="32" height="32">FilterMate</a>
+<nav class="nav" aria-label="Navigazione principale">
+    <a href="index.it.html" class="nav-brand" aria-current="page"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Apri menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
@@ -255,9 +257,23 @@
 </section>
 </main>
 
-<footer class="home-footer">
-    <div class="home-container footer-grid"><div><a href="index.it.html" class="nav-brand"><img src="logo.png" alt="" width="32" height="32">FilterMate</a><p>Filtri spaziali per QGIS, di imagodata.</p></div><ul><li><a href="guide.html" hreflang="en">Guida utente <small lang="en">(EN)</small></a></li><li><a href="stories.html" hreflang="en">Casi d’uso <small lang="en">(EN)</small></a></li><li><a href="roadmap.html" hreflang="en">Sviluppi futuri <small lang="en">(EN)</small></a></li></ul><ul><li><a href="https://github.com/imagodata/filter_mate">Codice sorgente</a></li><li><a href="https://github.com/imagodata/filter_mate/issues">Segnala un problema</a></li><li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li><li><a href="feedback.html?ref=site-footer" hreflang="en">La tua opinione <small lang="en">(EN)</small></a></li></ul></div>
-    <div class="home-container footer-note">FilterMate 5.1 · Dati cartografici di video e schermate: BD TOPO® © IGN, Licence Ouverte 2.0.</div>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.it.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Filtri spaziali per QGIS, di imagodata.</p></div>
+        <ul>
+            <li><a href="guide.html" hreflang="en">Guida utente <small lang="en">(EN)</small></a></li>
+            <li><a href="stories.html" hreflang="en">Casi d’uso <small lang="en">(EN)</small></a></li>
+            <li><a href="roadmap.html" hreflang="en">Sviluppi futuri <small lang="en">(EN)</small></a></li>
+            <li><a href="cloud.html" hreflang="en">Cloud <small lang="en">(EN)</small></a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Codice sorgente</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Segnala un problema</a></li>
+            <li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li>
+            <li><a href="feedback.html?ref=site-footer" hreflang="en">La tua opinione <small lang="en">(EN)</small></a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">FilterMate 5.1 · Dati cartografici di video e schermate: BD TOPO® © IGN, Licence Ouverte 2.0.</div>
 </footer>
 
 <dialog class="lightbox" id="lightbox" aria-label="Video"><video controls playsinline muted></video><form method="dialog"><button>Chiudi</button></form></dialog>

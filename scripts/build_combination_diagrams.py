@@ -9,8 +9,15 @@ from pathlib import Path
 
 
 OUT = Path(__file__).resolve().parents[1] / 'website/img/combinations'
-PAPER = '#f3f4ef'
-INK = '#16232b'
+# The frame of a diagram wears the identity of FilterMate. An SVG shown as an image cannot read
+# website/assets/fm-tokens.css, so its values are copied here: change them there first.
+PAPER = '#f5f4f1'      # --fm-paper
+INK = '#2e2d2c'        # --fm-disc
+ON_INK = '#f1efeb'     # --fm-on-disc
+QUIET = '#bab9b6'      # secondary text on the disc: --fm-on-disc at 72 % over --fm-disc, as on the site
+ROAD = '#82cde3'       # --fm-road-vivid: the arrow and the rule
+LINE = '#d9d6cf'       # --fm-line
+# What the maps draw keeps the colours of a map: vegetation, roofs, and the yellow of a QGIS selection.
 GREEN = '#589632'
 YELLOW = '#ffd83d'
 RED = '#d64545'
@@ -54,7 +61,7 @@ def dot(x, y, color, radius=3):
     return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{radius}" fill="{color}"/>'
 
 
-def label(x, y, text, size=22, color=PAPER, extra=''):
+def label(x, y, text, size=22, color=ON_INK, extra=''):
     return (f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" '
             f'{extra}>{escape(text)}</text>')
 
@@ -70,8 +77,8 @@ def write_diagram(name, title, source, target, left, right, rule, legend, langua
         kicker, footer = ENGLISH[kicker], ENGLISH[footer]
     definitions = [
         '<defs><pattern id="empty" width="16" height="16" patternUnits="userSpaceOnUse">',
-        rect(0, 0, 16, 16, '#e7e9e1'), rect(0, 0, 8, 8, '#cfd3c8'),
-        rect(8, 8, 8, 8, '#cfd3c8'), '</pattern>',
+        rect(0, 0, 16, 16, PAPER), rect(0, 0, 8, 8, LINE),
+        rect(8, 8, 8, 8, LINE), '</pattern>',
         '<clipPath id="map"><rect width="528" height="320"/></clipPath></defs>',
     ]
     parts = [
@@ -82,17 +89,17 @@ def write_diagram(name, title, source, target, left, right, rule, legend, langua
         *definitions,
         '<g font-family="Barlow, Segoe UI, sans-serif">',
         rect(0, 0, 1280, 720, INK),
-        label(48, 48, kicker, 18, '#a9b6bd', 'letter-spacing="2"'),
-        label(48, 100, title, 32, PAPER, 'font-weight="600"'),
+        label(48, 48, kicker, 18, QUIET, 'letter-spacing="2"'),
+        label(48, 100, title, 32, ON_INK, 'font-weight="600"'),
         label(48, 153, source, 21), label(704, 153, target, 21),
         rect(48, 176, 528, 320, PAPER), rect(704, 176, 528, 320, 'url(#empty)'),
         '<g transform="translate(48 176)" clip-path="url(#map)">', *left, '</g>',
         '<g transform="translate(704 176)" clip-path="url(#map)">', *right, '</g>',
         '<path d="M605 336h68m-18-18 18 18-18 18" fill="none" '
-        f'stroke="{YELLOW}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
-        label(48, 548, rule, 24, YELLOW, 'font-weight="600"'),
-        label(48, 588, legend, 20, '#a9b6bd'),
-        label(48, 664, footer, 18, PAPER, 'letter-spacing="2"'),
+        f'stroke="{ROAD}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+        label(48, 548, rule, 24, ROAD, 'font-weight="600"'),
+        label(48, 588, legend, 20, QUIET),
+        label(48, 664, footer, 18, ON_INK, 'letter-spacing="2"'),
         '</g></svg>\n',
     ]
     (OUT / f'{name}.svg').write_text('\n'.join(parts), encoding='utf-8')
@@ -105,7 +112,7 @@ def write_diagram(name, title, source, target, left, right, rule, legend, langua
         '<g transform="translate(48 80)" clip-path="url(#map)">', *left, '</g>',
         '<g transform="translate(704 80)" clip-path="url(#map)">', *right, '</g>',
         '<path d="M605 240h68m-18-18 18 18-18 18" fill="none" '
-        f'stroke="{YELLOW}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+        f'stroke="{ROAD}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
         '</svg>\n',
     ]
     (OUT / f'{name}-cover.svg').write_text('\n'.join(cover), encoding='utf-8')
