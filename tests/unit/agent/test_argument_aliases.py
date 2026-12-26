@@ -101,7 +101,7 @@ class TestSourceOfApplyFilter:
 class TestLayerIsLayerName:
     def test_only_the_two_tools_that_say_layer_name(self):
         assert {name: ARGUMENT_ALIASES[name] for name in FILTERS} == {name: {"layer": "layer_name"} for name in FILTERS}
-        assert set(ARGUMENT_ALIASES) == set(FILTERS) | {"create_widget"}
+        assert set(ARGUMENT_ALIASES) == set(FILTERS) | {"create_widget"} | set(TestModuleIsModuleId.TOOLS)
         for name in FILTERS:  # the documented name is the only one a schema says: nothing more is sent
             properties = for_model(chat_tool(name).input_schema)["properties"]
             assert "layer_name" in properties and "layer" not in properties
@@ -258,6 +258,55 @@ class TestModuleIdIsModule:
         given = dict(self.GIVEN, module="m2")
         assert alias_conflicts("create_widget", given) == [
             "$.module_id: the same argument as module, with another value: give module only"]
+
+
+class TestModuleIsModuleId:
+    """The other way round (26/12/2026): create_widget says ``module``, the tools of a panel say ``module_id``. In a
+    conversation of Simon, after create_widget(module=...), six remove_module(module="m1") ... (module="m6") of one
+    turn were each answered "$.module_id: required", and made again the turn after."""
+
+    TOOLS = ("set_module", "remove_module", "split_module")
+
+    def test_every_tool_that_says_module_id_takes_module(self):
+        says = {tool.name for tool in chat_tools() if "module_id" in tool.input_schema.get("properties", {})}
+        assert says == set(self.TOOLS)
+        assert {name: ARGUMENT_ALIASES[name] for name in self.TOOLS} == {name: {"module": "module_id"} for name in self.TOOLS}
+
+    @pytest.mark.parametrize("name", TOOLS)
+    def test_module_is_read_as_module_id(self, name):
+        schema = chat_tool(name).input_schema
+        assert "$.module_id: required" in validate({"module": "m1"}, schema)  # what cost a turn
+        renamed = documented_arguments(name, {"module": "m1"})
+        assert renamed == {"module_id": "m1"} and validate(renamed, schema) == []
+
+    @pytest.mark.parametrize("name", TOOLS)
+    def test_the_schema_still_says_one_name(self, name):
+        properties = for_model(chat_tool(name).input_schema)["properties"]
+        assert "module_id" in properties and "module" not in properties
+
+    def test_the_other_arguments_keep_their_place_and_their_values(self):
+        given = {"module": "m2", "title": "Zones", "place": "top"}
+        assert list(documented_arguments("set_module", given).items()) == [
+            ("module_id", "m2"), ("title", "Zones"), ("place", "top")]
+        same = {"module_id": "m2", "module": "m2", "title": "Zones"}
+        assert documented_arguments("set_module", same) == {"module_id": "m2", "title": "Zones"}
+
+    def test_two_panels_in_one_call_are_refused(self):
+        given = {"module": "m1", "module_id": "m2"}
+        assert alias_conflicts("remove_module", given) == [
+            "$.module: the same argument as module_id, with another value: give module_id only"]
+        assert documented_arguments("remove_module", given) is given  # answered its mistake, run on neither panel
+
+    def test_six_panels_removed_in_one_turn_run_at_once(self):
+        """The turn of the conversation: the calls are handed under the documented name, and each runs."""
+        from core.agent.session import _documented
+        seen = []
+        tool = chat_tool("remove_module")
+        runner = ToolExecutor([tool], {"remove_module": lambda arguments: seen.append(arguments) or {"removed": True}})
+        for rank in range(1, 7):
+            handed = _documented(ToolCallPart(f"c{rank}", "remove_module", {"module": f"m{rank}"}))
+            assert not runner.execute(handed).is_error
+        assert seen == [{"module_id": f"m{rank}"} for rank in range(1, 7)]
 
 
 class TestCrossIsSpatial:
