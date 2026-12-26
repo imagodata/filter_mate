@@ -349,7 +349,7 @@ def main():
     noise = QgsRasterLayer(path, "noise")
     QgsProject.instance().addMapLayer(noise)
     settings()
-    provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1600}, f"toolu_{rank}"))
+    provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1568}, f"toolu_{rank}"))
                      for rank in range(5)], (200, {}, text_turn("Tout est vu.")))
     check("five large images: the agent goes to its end", ask(seconds=90) and "Tout est vu." in panel.thread.toPlainText(),
           [str(request["body"]["messages"][-1])[:300] for request in provider.requests])
