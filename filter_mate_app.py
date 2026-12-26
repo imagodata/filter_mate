@@ -3324,7 +3324,7 @@ class FilterMateApp:
         if self._saved_file_written() and self._task_running('filter', 'unfilter', 'reset', 'add_layers', 'remove_layers'):
             self._follow_later(200, level)
             return
-        _saved, favorite_ids, _stamp = self._saved_file
+        favorite_ids = self._saved_file[1]
         followed = self._follow_in_database()
         try:
             if followed == "copied":
@@ -3354,7 +3354,7 @@ class FilterMateApp:
         Args:
             closed: The project on screen is another one already (unbind_project).
         """
-        manager, (saved, favorite_ids, _stamp) = self._database_manager, self._saved_file
+        manager, (saved, favorite_ids) = self._database_manager, self._saved_file[:2]
         written = self._saved_file_written(closed)
         self._saved_file, self._saved_since = None, {}
         if not written or not self.project_uuid:
