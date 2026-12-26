@@ -9160,6 +9160,21 @@ Bật máy chủ MCP?</translation>
         <translation>Nhấp hoặc kéo: chọn trên bản đồ · Esc: xóa</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Mũi tên: đi từ thanh này sang thanh khác · Phím cách: chọn · Ctrl+phím cách: thêm hoặc bỏ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Mũi tên: đi từ thanh này sang thanh khác · Phím cách: chọn · Shift+mũi tên: chọn một khoảng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>đã chọn</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Vùng chọn quá lớn để hiển thị.</translation>

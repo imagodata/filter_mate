@@ -17,6 +17,7 @@ from ...core.modules.similar_objects import (
 from .raster_controls import area_words
 from .row_controls import RowControl, _tr
 from .segments import Segments
+from .tab_chain import names_joined
 
 COLUMNS, SHOWN_AT_MOST = 4, 12  # the grid of the mockup: three lines of four
 
@@ -85,6 +86,7 @@ class SimilarObjectsControl(RowControl):
         super().__init__(widget, parent)
         self._prints: List[str] = []  # the object of each tile, by its print
         self._pictures: Dict[str, QImage] = {}
+        self._name = ""  # the title of the widget, for a screen reader (``name_fields``)
         column = self._column()
         column.setSpacing(8)
         line = QHBoxLayout()
@@ -135,6 +137,17 @@ class SimilarObjectsControl(RowControl):
         column.addWidget(self.near)
         self._selection_note(column)
         self._draw()
+
+    def name_fields(self, name: str) -> None:
+        self.likeness.setAccessibleName(names_joined(_tr("Least likeness"), name))
+        self.near.name_fields(name)
+        self._name = name
+        self._name_tiles()
+
+    def _name_tiles(self) -> None:
+        for tile in self.tiles:
+            tile.setAccessibleName(names_joined(tile.toolTip(), self._name))
+        self.near_box.setAccessibleName(names_joined(self.near_box.text(), self._name))
 
     def set_near_layers(self, names: List[str]) -> None:
         """The layers of features of the duo: « Keep nearby » chooses there."""
@@ -213,7 +226,6 @@ class SimilarObjectsControl(RowControl):
             if item.get("score") is not None:
                 words += ", " + _tr("{0} % alike").format(round(100 * item["score"]))
             tile.setToolTip(words.rstrip(", "))
-            tile.setAccessibleName(tile.toolTip())
             tile.set_image(self._pictures.get(self._prints[at]))
             tile.show()
         taken = sum(1 for _index, item in listed if not rejected(row, item))
@@ -230,6 +242,7 @@ class SimilarObjectsControl(RowControl):
             _tr("The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them").format(
                 layers) if layers else
             _tr("A widget of a layer of features in this duo: those near the objects kept are chosen there"))
+        self._name_tiles()
         self.near.setVisible(bool(near))
         if near:
             self.near.set_current(str(near))

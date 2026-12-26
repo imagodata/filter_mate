@@ -12,9 +12,11 @@ from typing import Any, Callable, Optional, Sequence, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QPainter, QPalette, QPen
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLineEdit, QPushButton, QSizePolicy, QStyle, QStyleOptionComboBox, QStylePainter,
+    QComboBox, QFrame, QHBoxLayout, QLineEdit, QSizePolicy, QStyle, QStyleOptionComboBox, QStylePainter,
     QVBoxLayout, QWidget,
 )
+
+from .tab_chain import KeyedButton, names_joined
 
 TOOLTIP_LINES = 20
 NEAR = 2  # px between the field and what it opens
@@ -99,7 +101,7 @@ class _Popup(QFrame):
         self.buttons = []
         for text, on in ((QCoreApplication.translate("AgentWidgets", "All"), True),
                          (QCoreApplication.translate("AgentWidgets", "None"), False)):
-            button = QPushButton(text, self.foot)
+            button = KeyedButton(text, self.foot)
             button.setObjectName("pushButton_agent_widget_tick")  # the small button of the widgets (mockup.qss)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setAutoDefault(False)
@@ -157,9 +159,12 @@ class _Popup(QFrame):
         super().keyPressEvent(event)
 
     def event(self, event: Any) -> bool:
-        if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
-            self.place()  # a layer came or went: as high as its list
-        return super().event(event)
+        try:
+            if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
+                self.place()  # a layer came or went: as high as its list
+            return super().event(event)
+        except RuntimeError:  # freed by Python with an event still to come: raised here, it ends QGIS under PyQt5
+            return False
 
     def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().hideEvent(event)
@@ -228,6 +233,12 @@ class CheckField(QComboBox):
         super().hidePopup()
 
     # --- what it says -------------------------------------------------------------------------
+
+    def name_fields(self, name: str) -> None:
+        """What a screen reader calls it, and the buttons of what it opens."""
+        self.setAccessibleName(name)
+        for button in self.popup.buttons:
+            button.setAccessibleName(names_joined(button.text(), name))
 
     def names(self) -> list:
         return list(self._names)

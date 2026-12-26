@@ -26,6 +26,8 @@ from .link_undo import offer as offer_link_undo
 from ..widgets.module_tab import ModuleTab
 from ..widgets.row_controls import APPLY_DELAY_MS
 from ..widgets.section_rail import RAIL_HEIGHT
+from ..widgets.tab_chain import opener
+from ..widgets.wheel_guard import forget_use
 
 logger = logging.getLogger("FilterMate.Modules")
 # A panel that applies by itself (``auto``) and finds FilterMate busy asks again after this pause (ms).
@@ -126,7 +128,9 @@ class ModulesController(QObject):
         # The panels whose pass follows that of the other panel of their duo, asked with it (``_followers``): run even
         # when their own choice did not change
         self._following = set()
-        self._focus = None  # the field typed in when an automatic pass started: it has the focus back after it
+        self._focus = None  # the field the keyboard was in when an operation started: it has the focus back after it
+        self._focus_from = (False, None)  # that operation: by itself or not, and the panel the bar served then
+        self._giving_back = False  # it has it back now: nobody opens its section, the bar stays with the one it serves
         self._drawing = False  # the tabs draw saved descriptions (``_sync``): what their rows say meanwhile is no choice
         self._auto_timer = QTimer(self)
         self._auto_timer.setSingleShot(True)
@@ -494,14 +498,15 @@ class ModulesController(QObject):
     @staticmethod
     def _holds(tab, widget):
         """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the page of the panels
-        window (ui/layout/panels_board.py), which is no longer in its page."""
+        window (ui/layout/panels_board.py), which is no longer in its page; or in the list one of its fields opened."""
+        widget = opener(widget)
         if widget is tab or tab.isAncestorOf(widget):
             return True
         owner = getattr(getattr(tab, "placer", None), "owner_of", None)
         return callable(owner) and owner(widget) is tab
 
     def _focus_changed(self, _before, widget):
-        if self._closed or self._loading or widget is None:
+        if self._closed or self._loading or self._giving_back or widget is None:
             return
         for module_id, tab in list(self._tabs.items()):
             # A control lent to the zones of the panels window does not count: the section of the dock, whose bar
@@ -2720,11 +2725,11 @@ class ModulesController(QObject):
 
     def _set_busy(self, auto=False):
         focus = QApplication.focusWidget()
-        # The field typed in loses the focus with its disabled panel: given back when the pass it started is over. In
-        # the zones of the panels window, after any operation: the next Ctrl+Z or Ctrl+Y is for the same panel.
+        # The field the keyboard is in loses it with its disabled panel: given back when the operation is over, a pass
+        # it started or a Ctrl+Z typed in it. The next Ctrl+Z or Ctrl+Y is for the same panel, Tab goes on from there.
         self._focus = focus if focus is not None and any(
-            self._holds(page, focus) and (auto or not page.isAncestorOf(focus)) for page in self._tabs.values()
-        ) else None
+            self._holds(page, focus) for page in self._tabs.values()) else None
+        self._focus_from = (auto, self.active_id())
         self.update_actions()
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
@@ -2737,9 +2742,9 @@ class ModulesController(QObject):
         now = QApplication.focusWidget()
         if now is None:
             return True
-        tabs = self._tabs.values()
-        lent = any(self._holds(tab, focus) and not tab.isAncestorOf(focus) for tab in tabs)
-        return lent and now.window() is focus.window() and not any(self._holds(tab, now) for tab in tabs)
+        tabs, field = self._tabs.values(), opener(focus)
+        lent = any(self._holds(tab, field) and not tab.isAncestorOf(field) for tab in tabs)
+        return lent and now.window() is field.window() and not any(self._holds(tab, now) for tab in tabs)
 
     def _hold_beside(self, module_id):
         """A filter empties the selection of its layers, and the charts that made it forget their choice: those of the
@@ -2796,10 +2801,21 @@ class ModulesController(QObject):
             page.set_busy(False)
         if focus is not None:
             try:
-                if self._focus_lost(focus) and focus.isVisible() and focus.isEnabled():
+                auto, served = self._focus_from
+                # Another section opened meanwhile keeps the bar, and the keys go to it: in the field, they would act
+                # there, and a click in it could not open its panel again, since it has the focus already.
+                lost = self._focus_lost(focus) and self.active_id() == served
+                if not focus.isVisible():
+                    focus = opener(focus)  # the list of a field closes with it
+                if lost and focus.isVisible() and focus.isEnabled():
+                    self._giving_back = True
                     focus.setFocus()
+                    if not auto:  # else it goes on, a notch of the wheel after the other
+                        forget_use(focus)
             except RuntimeError:  # drawn again meanwhile
                 pass
+            finally:
+                self._giving_back = False
         if canceled:
             # Not those the agent asked, which wait for the end of its turn: the condition of a widget it removed
             # would stay on the layers without a word

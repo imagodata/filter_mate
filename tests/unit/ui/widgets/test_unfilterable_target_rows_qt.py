@@ -77,6 +77,7 @@ def targets():
     combo.addItem(QtGui.QIcon(), "dem [EPSG:31370]", {"layer_id": "dem", "layer_geometry_type": "GeometryType.Raster"})
     combo.add_unfilterable_item(QtGui.QIcon(), "OpenStreetMap [EPSG:3857]", "osm")
     yield combo
+    combo._populated_timer.stop()  # run by the events of a later test, its signal of a stand-in ended the program
     combo.deleteLater()
 
 

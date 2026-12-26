@@ -9160,6 +9160,21 @@ MCP सर्वर चालू करें?</translation>
         <translation>क्लिक करें या खींचें: मानचित्र पर चुनें · Esc: साफ़ करें</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>तीर: एक पट्टी से दूसरी पर जाएँ · स्पेस: चुनें · Ctrl+स्पेस: जोड़ें या हटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>तीर: एक पट्टी से दूसरी पर जाएँ · स्पेस: चुनें · Shift+तीर: सीमा चुनें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>चुना गया</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>चयन प्रदर्शित करने के लिए बहुत बड़ा है।</translation>

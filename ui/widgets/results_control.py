@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import QPushButton, QSizePolicy, QWidget
 from ...core.modules.choosers import MOST_LINES, RELATED, TITLE
 from .record_control import ViewSegments, Words, label_of, told
 from .row_controls import RowControl, _tr, number_text
+from .tab_chain import names_joined
 
 LINE, GAP, EDGE = 24, 12, 4  # px: a line, between two columns, beside the words of a line
 HEADING = 14  # letters of the heading of the linked features
@@ -168,6 +169,7 @@ class ResultsControl(RowControl):
     def __init__(self, widget: Dict[str, Any], parent: Optional[QWidget] = None) -> None:
         super().__init__(widget, parent)
         self.results: Any = None
+        self._name = ""  # the title of the widget, for a screen reader (``name_fields``)
         column = self._column()
         self.views = ViewSegments(self)
         column.addWidget(self.views)
@@ -208,10 +210,17 @@ class ResultsControl(RowControl):
         self.table.setVisible(bool(lines))
         others = results.count - len(lines) if results is not None else 0
         self.more.setText(_tr("and {} more").format(number_text(others)))
+        self.more.setAccessibleName(names_joined(self.more.text(), self._name))
         self.more.setVisible(others > 0)
         self.more.setEnabled(row["lines"] < MOST_LINES)
         self.note.setText(note or ("" if lines else _tr("No feature is left.")))
         self.note.setVisible(bool(self.note.text()))
+
+    def name_fields(self, name: str) -> None:
+        self._name = name
+        self.views.name_fields(name)
+        self.table.setAccessibleName(name)
+        self.more.setAccessibleName(names_joined(self.more.text(), name))
 
     def set_turns(self, turns: bool) -> None:
         self.views.setVisible(turns)

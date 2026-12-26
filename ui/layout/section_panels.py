@@ -2955,6 +2955,7 @@ class SectionPanels:
         under it); False when the keyboard is elsewhere. Ctrl+Z, Ctrl+Y and Ctrl+Shift+E there act on that panel,
         or on none: never on the panel open in the dock."""
         from qgis.PyQt.QtWidgets import QApplication
+        from ..widgets.tab_chain import opener
         window, focus = self._panels_window, QApplication.focusWidget()
         try:
             on_map = window is not None and window.tab() == "relations"
@@ -2962,6 +2963,7 @@ class SectionPanels:
                 return False
             if focus is None:  # the control lost it with the operation under way: for no other panel meanwhile
                 return None if QApplication.activeWindow() is window else False
+            focus = opener(focus)
             if not (focus is window or window.isAncestorOf(focus)):
                 return False
             if on_map:  # over the map of the relations, which changes nothing: no panel takes these keys

@@ -9160,6 +9160,21 @@ I-on ang MCP server?</translation>
         <translation>I-click o i-drag: pumili sa mapa · Esc: burahin</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Mga arrow: lumipat sa bawat bar · Space: pumili · Ctrl+Space: magdagdag o mag-alis</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Mga arrow: lumipat sa bawat bar · Space: pumili · Shift+mga arrow: pumili ng saklaw</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>napili</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Masyadong malaki ang pinili upang maipakita.</translation>

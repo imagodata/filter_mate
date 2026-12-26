@@ -9,6 +9,7 @@ import pytest
 from . import test_module_tab_qt as support
 from . import test_spatial_row_qt as spatial_support
 from .test_module_tab_qt import _APP, PKG, QtCore, QtGui, QtWidgets, model
+from .test_panels_accessibility_qt import _framed
 from .test_spatial_row_qt import FakeFeature, FakeLayer, NullFeature, QTest, collected, make_row, settle
 
 # The fixtures of the panels and of the spatial row (pytest finds them in this module's names).
@@ -199,6 +200,20 @@ def test_previous_and_next_go_through_the_list_as_it_is_shown_and_stop_at_its_en
         control.step(1)
     settle()
     assert control.widget["chosen"] == [12] and not control.next.isEnabled() and control.previous.isEnabled()
+
+
+def test_the_arrows_are_framed_while_the_keyboard_is_on_them(listed):
+    control = single(listed, [2])
+    control.show()
+    control.activateWindow()
+    settle()
+    for button in (control.previous, control.next):
+        control.control.edit.setFocus()
+        assert not _framed(button)
+        button.setFocus(QtCore.Qt.FocusReason.TabFocusReason)
+        assert _framed(button)
+        QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)
+        assert not _framed(button)
 
 
 def test_steps_close_together_are_said_once_the_last_one_after_the_pause(listed):
