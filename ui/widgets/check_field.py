@@ -7,7 +7,7 @@ own signals, and the field only says what that widget holds.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QPainter, QPalette, QPen
@@ -19,6 +19,7 @@ from qgis.PyQt.QtWidgets import (
 from .tab_chain import KeyedButton, names_joined
 
 TOOLTIP_LINES = 20
+HIDDEN_NAMES = TOOLTIP_LINES - 2  # after how many there are, before how many are left
 NEAR = 2  # px between the field and what it opens
 RADIUS = 6
 MOST_NAMES = 12  # written in a field, however wide
@@ -28,6 +29,23 @@ OPENS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Down,
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def said_hidden(count: int) -> str:
+    """Nothing is ticked, and something is still chosen: what « Exclude » hid, that the next Filter starts from. ""
+    for nothing hidden."""
+    if not count:
+        return ""
+    from ..controllers.target_counts import number
+    if count == 1:
+        return _tr("One hidden by the filter")
+    return _tr("{count} hidden by the filter").format(count=number(count))
+
+
+def hidden_lines(count: int, names: Sequence[str]) -> List[str]:
+    """The tooltip of what is said by ``said_hidden``: ``names`` are those of the first ones."""
+    left = count - len(names)
+    return [said_hidden(count), *names, *([f"+{left}"] if left > 0 else [])] if count else []
 
 
 def shown_names(names: Sequence[str], width: int, measure: Callable[[str], int], each: int = 0) -> Tuple[int, str]:
@@ -187,6 +205,7 @@ class CheckField(QComboBox):
         self._names: Sequence[str] = ()
         self._lines: Sequence[str] = ()
         self._in_use = True
+        self._nothing = ""
         self._dots: Sequence[Optional[str]] = ()
         self._content: Any = None
         self._focus: Any = None
@@ -244,16 +263,16 @@ class CheckField(QComboBox):
         return list(self._names)
 
     def set_names(self, names: Sequence[str], lines: Sequence[str] = (), in_use: bool = True,
-                  dots: Sequence[Optional[str]] = ()) -> None:
+                  dots: Sequence[Optional[str]] = (), nothing: str = "") -> None:
         """``lines``: each of them with more words, for the tooltip. ``in_use`` False: drawn pale, they do not count.
-        ``dots``: the colour of each on the map."""
+        ``dots``: the colour of each on the map. ``nothing``: said without a name, in place of « Nothing chosen »."""
         names, lines, dots = tuple(names), tuple(lines) or tuple(names), tuple(dots)
-        if (names, lines, in_use, dots) == (self._names, self._lines, self._in_use, self._dots):
+        if (names, lines, in_use, dots, nothing) == (self._names, self._lines, self._in_use, self._dots, self._nothing):
             return
-        self._names, self._lines, self._in_use = names, lines, in_use
+        self._names, self._lines, self._in_use, self._nothing = names, lines, in_use, nothing
         self._dots = dots if len(dots) == len(names) and any(dots) else ()
         self.setToolTip(tooltip_lines(lines))
-        self.setAccessibleDescription(", ".join(names[:TOOLTIP_LINES]))
+        self.setAccessibleDescription(", ".join((names or lines)[:TOOLTIP_LINES]))
         self.update()
 
     def text(self, width: Optional[int] = None) -> str:
@@ -261,7 +280,8 @@ class CheckField(QComboBox):
         if width is None:
             width = self._text_rect().width()
         if not self._names:
-            return _tr("Nothing chosen")
+            said = self.fontMetrics().elidedText(self._nothing, Qt.TextElideMode.ElideRight, width)
+            return said or _tr("Nothing chosen")
         return fitted_names(self._names, width, self.fontMetrics(), DOT + DOT_GAP if self._dots else 0)
 
     def _option(self) -> QStyleOptionComboBox:

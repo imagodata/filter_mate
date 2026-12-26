@@ -11186,6 +11186,16 @@ Použít Auto?</translation>
         <translation>Nic není vybráno</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Jeden skrytý filtrem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>Skryto filtrem: {count}</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>Celá vrstva {layer}</translation>

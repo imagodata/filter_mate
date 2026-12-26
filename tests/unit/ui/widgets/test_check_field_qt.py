@@ -184,10 +184,14 @@ class Card(types.SimpleNamespace):
 
 class Picker(QtWidgets.QWidget):
     populationFinished = QtCore.pyqtSignal()  # noqa: N815 - Qt name
+    updatingCheckedItemList = QtCore.pyqtSignal(list, bool)  # noqa: N815 - Qt name
 
-    def __init__(self):
+    def __init__(self, checked=()):
         super().__init__()
-        self.items_le, self.list_widgets = QtWidgets.QLineEdit(self), {}
+        self.items_le, self.list_widgets, self.checked = QtWidgets.QLineEdit(self), {}, checked
+
+    def checkedItems(self):  # noqa: N802 - its name in the dock
+        return [[name, name] for name in self.checked]
 
 
 def test_the_field_of_exploring_names_the_rows_that_come_ticked():
@@ -200,6 +204,59 @@ def test_the_field_of_exploring_names_the_rows_that_come_ticked():
         native_duo.ChoiceCard._shape_list(card, picker)
     picker.populationFinished.emit()
     assert said == ["field", "band"]
+    # The dock takes a signal somebody else hears for one it is connected to (``changeSignalState``): it let go of this
+    # one at a change of layer, and no row ticked after was the choice any more.
+    assert picker.receivers(picker.updatingCheckedItemList) == 0
+
+
+@pytest.mark.parametrize("checked, hidden, text, lines", [
+    ((), (), "Nothing chosen", []),
+    ((), ("Bastille",), "One hidden by the filter", ["One hidden by the filter", "Bastille"]),
+    ((), ("Bastille", "Louvre"), "2 hidden by the filter", ["2 hidden by the filter", "Bastille", "Louvre"]),
+    (("Louvre",), (), "Louvre", ["Louvre"])])
+def test_the_field_and_the_band_say_what_the_filter_hides(checked, hidden, text, lines):
+    """« Nothing chosen » after « Exclude », while Filter started from what it had hidden (chosen by the user on
+    26/12/2026)."""
+    field = check_field.CheckField(None, "comboBox_test", "Several")
+    field.resize(400, 30)
+    whole = types.SimpleNamespace(hidden_choice=lambda: (len(hidden), list(hidden)))
+    card = Card(on=True, several=field,
+                _dock=types.SimpleNamespace(_fm_whole=whole, **{native_duo.SEVERAL: Picker(checked)}))
+    for name in ("hidden", "said_hidden"):
+        setattr(card, name, types.MethodType(getattr(native_duo.ChoiceCard, name), card))
+    native_duo.ChoiceCard._say_several(card)
+    assert field.text() == text and field.toolTip().splitlines() == lines and field.names() == list(checked)
+    assert field.accessibleDescription() == ", ".join(lines)
+    duo, band = types.SimpleNamespace(counts=None, choice=card), native_duo.NativeDuo.band
+    said = {group: band(duo, group, list(checked), len(checked), "", "Places")[0]
+            for group in ("multiple_selection", "single_selection")}
+    assert said == {"multiple_selection": text, "single_selection": ", ".join(checked) or "Nothing chosen"}
+
+
+def test_the_tooltip_says_how_many_more_the_filter_hides():
+    names = ["Tree %02d" % number for number in range(1, 1 + check_field.HIDDEN_NAMES)]
+    lines = check_field.hidden_lines(50, names)
+    assert lines == ["50 hidden by the filter", *names, "+32"] == check_field.tooltip_lines(lines).splitlines()
+    assert check_field.hidden_lines(18, names)[-1] == "Tree 18" and check_field.hidden_lines(0, []) == []
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_field_is_said_again_each_time_the_card_is_placed(on):
+    """The band places it again as it is written: a filter or a layer changed, and no row did."""
+    said, picker = [], Picker()
+    card = Card(on=on, several=types.SimpleNamespace(holds=lambda _picker: on), _shape_list=lambda _picker: None,
+                _dock=types.SimpleNamespace(**{native_duo.SEVERAL: picker}), _say_several=lambda: said.append(True))
+    native_duo.ChoiceCard._place_list(card)
+    assert said == [True]
+
+
+def test_the_field_forgets_what_was_hidden_and_cuts_what_is_too_long():
+    field = check_field.CheckField(None, "comboBox_test", "Several")
+    field.resize(400, 30)
+    field.set_names([], ["2 hidden by the filter"], nothing="2 hidden by the filter")
+    assert field.text(40).endswith("…") and field.text(40) != field.text() == "2 hidden by the filter"
+    field.set_names([])
+    assert field.text() == "Nothing chosen" and field.toolTip() == ""
 
 
 def test_the_coordinate_system_is_said_when_it_tells_layers_apart(layers):

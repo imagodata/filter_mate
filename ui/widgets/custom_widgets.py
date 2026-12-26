@@ -2308,7 +2308,14 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         fid_value = str(fid) if not isinstance(fid, (int, float)) else fid
         return (display_value, fid_value)
 
-    def _fetch_rows_by_identifier(self, identifier_field, values, expression, identifier_numeric=False, chunk_size=500):
+    def rowsOf(self, keys, read):
+        """``[(what its row would say, identifier)]`` of the features ``keys`` in ``read``, a copy of the layer."""
+        listed = self.list_widgets[self.layer.id()]
+        return self._fetch_rows_by_identifier(listed.getIdentifierFieldName(), keys, listed.getDisplayExpression(),
+                                              self._identifier_is_numeric(), read=read)
+
+    def _fetch_rows_by_identifier(self, identifier_field, values, expression, identifier_numeric=False, chunk_size=500,
+                                  read=None):
         """Fetch ``(display_value, fid)`` rows for the given identifiers, in chunks.
 
         2026-10-17: an identifier that is no field of the layer (the feature-id
@@ -2328,7 +2335,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             for start in range(0, len(values), chunk_size):
                 chunk = values[start:start + chunk_size]
                 request = self._build_identifier_lookup_request(identifier_field, chunk, identifier_numeric)
-                for feature in safe_iterate_features(self._read_layer(), request):
+                for feature in safe_iterate_features(read or self._read_layer(), request):
                     try:
                         rows.append(self._row_from_feature(feature, identifier_field, expression, expr, context))
                     except Exception as e:

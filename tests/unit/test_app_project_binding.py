@@ -149,7 +149,8 @@ class TestFreshReloadSurvivesASecondBinding:
         project.absolutePath.return_value = "/work"
         manager = MagicMock()
         manager.initialize_database.side_effect = lambda config_data, **_: (False, config_data)
-        return SimpleNamespace(PROJECT=project, _database_manager=manager, _follow_saved_before=lambda: None)
+        return SimpleNamespace(PROJECT=project, _database_manager=manager, _follow_saved_before=lambda: None,
+                               _follow_backup=lambda: None)
 
     def test_the_reset_of_this_opening_is_kept(self):
         app = self._app()
@@ -205,7 +206,7 @@ def test_the_dock_takes_the_export_options_of_the_project_bound():
     manager.initialize_database.side_effect = lambda config_data, **_: (
         True, dict(config_data, CURRENT_PROJECT={"EXPORTING": exporting}))
     app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, dockwidget=dock, CONFIG_DATA={"APP": {}},
-                          _follow_saved_before=lambda: None)
+                          _follow_saved_before=lambda: None, _follow_backup=lambda: None)
     app.PROJECT.absoluteFilePath.return_value = "/work/next.qgz"
     _method("init_filterMate_db", os=__import__("os"), ENV_VARS={"CONFIG_JSON_PATH": "x"},
             _get_option_value=lambda value, default: default)(app)
@@ -232,16 +233,20 @@ class TestSavedInAnotherFile:
     """2026-12-24: after « Save as », the app stayed bound to the first file until the project was opened again."""
 
     A, B, CLOSED = _file("a.qgz"), _file("b.qgz"), _file("", "", False)
-    COPIED = [("database", B, {"of": "dock"}, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"), ("splitter", A, B),
+    COPIED = [("database", B, {"of": "dock"}, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz", ""),
+              ("splitter", A, B, None),
               ("favorites", "/db", "copy", ["f1"]), ("export",)]
 
     def _app(self, on_disk=("/work/b.qgz",), followed="copied"):
         order, later = [], []
-        manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B)
-        manager.project_file = lambda: manager.file
+        manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B, backed_up=None,
+                                  follow_backup=lambda _ids: [])
+        manager.project_file, manager.know_backup = lambda: manager.file, lambda: manager.noted.append(manager.file)
+        manager.noted = []
 
-        def follow(saved, config_data, favorite_ids):
+        def follow(saved, config_data, favorite_ids, times):
             order.append(("database", saved, config_data, favorite_ids))
+            manager.times = times
             if followed:
                 manager.bound_file = saved
             if followed == "copied":
@@ -251,7 +256,7 @@ class TestSavedInAnotherFile:
         manager.follow_saved_file = follow
         app = SimpleNamespace(
             _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
-            _saved_file=None, _saved_since={}, level=0,
+            _saved_file=None, _saved_since={}, _wrote={}, level=0,
             PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
             dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
                                        manage_output_name=lambda: order.append(("export",)),
@@ -269,7 +274,8 @@ class TestSavedInAnotherFile:
                                 ("_follow_later", {"weakref": SimpleNamespace(ref=lambda found: lambda: found),
                                                    "QTimer": timer, **level}),
                                 ("_follow_saved_file", {}), ("_follow_in_database", {}),
-                                ("_follow_saved_before", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
+                                ("_follow_saved_before", {}), ("_follow_backup", {}),
+                                ("_start_with_what_is_kept", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
                                 ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},
                                                         "_get_option_value": lambda _value, default: default}),
                                 ("cleanup", {"HEXAGONAL_AVAILABLE": False, "POSTGRESQL_AVAILABLE": False})):
@@ -292,6 +298,14 @@ class TestSavedInAnotherFile:
         assert self._turn(app) == [0] and app.order == self.COPIED
         assert app.project_uuid == "copy" and app._saved_file is None and app.later == []
 
+    def test_the_project_written_over_goes_to_the_backup_with_its_answers_and_its_places(self):
+        app = self._app()
+        app._database_manager.backed_up = backup = _file("b.qgs~")
+        app._on_project_saved()
+        self._turn(app)
+        assert app.order[1:3] == [("answers", "/work/a.qgz", "/work/b.qgz", "/work/b.qgs~"),
+                                  ("splitter", self.A, self.B, backup)]
+
     def test_a_first_save_keeps_the_project_bound(self):
         app = self._app(followed="named")
         app._database_manager.bound_file = _file("", "", False)
@@ -310,7 +324,23 @@ class TestSavedInAnotherFile:
         app = self._app()
         app._database_manager.file = self.A
         app._on_project_saved()
-        assert app.later == [] and app._saved_file is None
+        assert app.later == [] and app._saved_file is None and app._database_manager.noted == [self.A]
+
+    def test_how_many_times_qgis_wrote_it_is_told_until_the_project_is_followed(self):
+        """Saved twice before it is, the backup of the file has it too: it is not the project written over."""
+        app = self._app(on_disk=("/work/b.qgs", "/work/c.qgs"), followed="")
+        manager = app._database_manager
+        for name in ("b.qgs", "b.qgs", "c.qgs", "b.qgs"):
+            manager.file = _file(name)
+            app._on_project_saved()
+        app._follow_saved_file()
+        assert manager.times == 3  # refused: they are kept
+        app._on_project_saved()
+        manager.follow_saved_file = lambda *given: setattr(manager, "times", given[3]) or "copied"
+        app._follow_saved_file()
+        assert manager.times == 4 and app._wrote == {_file("c.qgs").identity: 1}
+        app.unbind_project()
+        assert app._wrote == {} and manager.noted == []
 
     @pytest.mark.parametrize("on_disk, error", [((), ""), (("/work/b.qgz",), "Unable to save")])
     def test_a_file_qgis_could_not_write_is_not_followed(self, on_disk, error):
@@ -510,7 +540,7 @@ class TestSavedInAnotherFile:
         app._on_project_saved()
         self._turn(app)
         app.favorites_manager.follow_saved_file.assert_called_once()
-        assert app.project_uuid == "copy" and ("splitter", self.A, self.B) in app.order  # as the database
+        assert app.project_uuid == "copy" and ("splitter", self.A, self.B, None) in app.order  # as the database
 
     @pytest.mark.parametrize("dock", (None, SimpleNamespace(CONFIG_DATA={}, manage_output_name=lambda: None)))
     def test_without_a_panel_or_without_its_sections(self, dock):
@@ -552,13 +582,17 @@ class TestSavedBeforeFilterMateIsOpened:
         monkeypatch.setitem(sys.modules, room.__name__, room)
         copies, pairs = ["the copies"], [(self.A, self.B), (self.B, self.A)]
         manager = SimpleNamespace(follow_saved_before=lambda *a: order.append(("database", *a)) or (
-            pairs if followed is None else pairs[:followed]))
+            pairs if followed is None else pairs[:followed]),
+            follow_backup=lambda *a: order.append(("backup", *a)) or pairs[:1 if followed is None else followed])
         question = SimpleNamespace(follow_saved_files=lambda files: order.append(("answers", files)))
         app = SimpleNamespace(
             _database_manager=manager, saved_before=copies, order=order, _layer_settings_question_service=lambda: question,
+            dockwidget=None,
             favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
-        follow = _method("_follow_saved_before", __package__=package.__name__, __name__=package.__name__ + ".app")
-        app.follow = lambda: follow(app)
+        names = {"__package__": package.__name__, "__name__": package.__name__ + ".app"}
+        app._start_with_what_is_kept = lambda follow: _method("_start_with_what_is_kept", **names)(app, follow)
+        app.follow = lambda: _method("_follow_saved_before")(app)
+        app.follow_backup = lambda: _method("_follow_backup")(app)
         return app
 
     def test_the_copies_have_what_is_kept_of_their_first_files_once(self, monkeypatch):
@@ -582,6 +616,22 @@ class TestSavedBeforeFilterMateIsOpened:
         app.follow()
         assert [step[0] for step in app.order] == ["database"]
 
+    def test_the_backup_of_a_file_has_what_is_kept_of_it(self, monkeypatch):
+        """26/12/2026: opened by hand it was a project never seen. The panel is there: the places it read are not those
+        of the backup any more."""
+        app = self._app(monkeypatch)
+        app.dockwidget = SimpleNamespace(_fm_sections=SimpleNamespace(room=SimpleNamespace(
+            read_again=lambda: app.order.append(("read again",)))))
+        app.follow_backup()
+        assert app.order == [("backup", ["f1"]), ("answers", [("/work/a.qgz", "/work/b.qgz")]),
+                             ("splitter", [(self.A, self.B)]), ("read again",)]
+        app = self._app(monkeypatch, followed=0)
+        app.follow_backup()
+        assert app.order == [("backup", ["f1"])]
+        app._database_manager = None
+        app.follow_backup()
+        assert len(app.order) == 1
+
     @pytest.mark.parametrize("copies", (None, []))
     def test_nothing_saved_before(self, monkeypatch, copies):
         app = self._app(monkeypatch)
@@ -593,11 +643,12 @@ class TestSavedBeforeFilterMateIsOpened:
         order, manager = [], MagicMock()
         manager.initialize_database.side_effect = lambda config_data, **_: (False, order.append("bound"))
         app = SimpleNamespace(PROJECT=MagicMock(), _database_manager=manager, CONFIG_DATA={"APP": {}},
-                              _follow_saved_before=lambda: order.append("followed"))
+                              _follow_saved_before=lambda: order.append("followed"),
+                              _follow_backup=lambda: order.append("backup"))
         app.PROJECT.absoluteFilePath.return_value = "/work/b.qgz"
         _method("init_filterMate_db", os=os, ENV_VARS={"CONFIG_JSON_PATH": "x"},
                 _get_option_value=lambda _value, default: default)(app)
-        assert order == ["followed", "bound"]
+        assert order == ["followed", "backup", "bound"]
 
     def test_an_error_does_not_stop_the_opening(self, monkeypatch):
         app = self._app(monkeypatch)

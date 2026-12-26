@@ -700,6 +700,19 @@ class TestSelectionStrip:
         assert strip_env.dock._strip.content == ("vector", "Selection → source geometry", "3 feature(s)")
         assert strip_env.dock._strip_host.visible is True
 
+    @pytest.mark.parametrize("group, checked, value", [
+        ("multiple_selection", [], "2 hidden by the filter"), ("multiple_selection", [["a"]], "1 feature(s)"),
+        ("custom_selection", [], "expression")])
+    def test_what_the_filter_hides_of_the_choice_is_said(self, strip_env, group, checked, value):
+        """With EXPLORING in rows: « no feature selected », while Filter started from them."""
+        dw = strip_env.controller.dockwidget
+        dw.current_exploring_groupbox = group
+        dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"] = _widget(checkedItems=checked)
+        choice = types.SimpleNamespace(said_hidden=lambda: "2 hidden by the filter")
+        dw._fm_native = types.SimpleNamespace(cards=False, sync=lambda: None, beside=lambda: True, choice=choice)
+        strip_env.dock._update_strip()
+        assert strip_env.dock._strip.content[2] == value
+
     def test_single_selection_reads_its_picker(self, strip_env):
         dw = strip_env.controller.dockwidget
         dw.current_exploring_groupbox = "single_selection"

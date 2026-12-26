@@ -11186,6 +11186,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>선택한 것 없음</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>필터가 1개를 숨김</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>필터가 {count}개를 숨김</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>{layer} 전체</translation>

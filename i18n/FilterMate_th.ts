@@ -11186,6 +11186,16 @@ Use Auto?</source>
         <translation>ไม่ได้เลือกอะไร</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>ตัวกรองซ่อนไว้หนึ่งรายการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>ตัวกรองซ่อนไว้ {count} รายการ</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>ทั้งหมดของ {layer}</translation>

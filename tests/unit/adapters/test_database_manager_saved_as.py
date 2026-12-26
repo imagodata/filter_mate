@@ -60,12 +60,12 @@ class Computer:
         _ok, self.config = manager.initialize_database(self.config)
         return manager
 
-    def saves_as(self, path, told=True, favorite_ids=()):
+    def saves_as(self, path, told=True, favorite_ids=(), times=1):
         """What QGIS says of a save under another name (3.28 does not), then what FilterMateApp does."""
         self.manager._project.path = path
         if told:
             self.manager.save_project_variables(self.config)  # fileNameChanged
-        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids)
+        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids, times)
 
     def favorite(self, favorite_id, name, used=0):
         self.sql("INSERT INTO fm_favorites VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (favorite_id, self.manager.project_uuid, name, used))
@@ -369,7 +369,7 @@ def qgis_of(computer, monkeypatch):
         """QGIS says a .qgz, or a project stored in a database, saved before it is, and when it cannot be. ``meanwhile``:
         something asks the user a question as it says so, or it asks for a password: the event loop turns. ``told``:
         whether it says the name changes (QgsProject.write(path) does since 4.0)."""
-        at_once, times = path.endswith(".qgs"), disk.get(path, 0) + 1
+        at_once, times = path.endswith((".qgs", ".qgs~")), disk.get(path, 0) + 1
         if path != project.path:
             named(path) if told else setattr(project, "path", path)
         project.said = ""
@@ -508,7 +508,11 @@ def test_a_project_never_seen_saved_over_one_known_starts_with_nothing(computer,
     computer.config = {"CURRENT_PROJECT": {}}
     _followed, now = qgis.opens()
     assert now != known and computer.held(now) == (None, [], []) and computer.favorites(now) == []
-    assert computer.favorites(known) == [] and len(computer.projects()) == 2
+    if place.endswith(".qgs"):  # what was kept is that of its backup, which holds it
+        assert computer.held(known) == ("of b", ["of b"], ["of b"]) and computer.favorites(known) == [("of b", 0)]
+        assert computer.projects()[1:] == ["/work/b.qgs", "/work/b.qgs~"]
+    else:
+        assert computer.favorites(known) == [] and len(computer.projects()) == 2
 
 
 def test_a_project_known_written_over_and_left_starts_with_nothing_too(computer, qgis):
@@ -954,7 +958,8 @@ def test_a_file_an_extension_writes_aside_does_not_hide_the_copy(
     goes_through(qgis, ("/work/a.qgz", f"save {place}", *(("/work/c.qgz",) if closed else ())))
     qgis.opens()
     assert held_by_name(computer, place) == ["of a", "of a"]
-    assert computer.projects() == sorted(["/work/a.qgz", "/work/c.qgz", place if place[0] == "/" else "town"])
+    assert computer.projects() == sorted(["/work/a.qgz", "/work/c.qgz", place if place[0] == "/" else "town", *(
+        ("/work/p.qgs~",) if place.endswith(".qgs") else ())])
 
 
 @pytest.mark.parametrize("place", ("/work/p.qgz", DATABASE + "town"))
@@ -1440,6 +1445,7 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
         steps = [dice.choice(words) for _step in range(dice.randint(3, 6))]
         for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
             computer.sql(f"DELETE FROM {table}")
+        computer.sql("DROP TABLE IF EXISTS fm_backups")  # the times start again
         qgis.watch.stop()
         qgis.news()
         qgis.disk.clear()
@@ -1503,6 +1509,7 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
     for _time in range(TIMES // 2):
         for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
             computer.sql(f"DELETE FROM {table}")
+        computer.sql("DROP TABLE IF EXISTS fm_backups")  # the times start again
         qgis.watch.stop()
         qgis.news()
         qgis.disk.clear()
@@ -1515,9 +1522,9 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
         qgis.watch, steps = type(qgis.watch)(qgis, qgis.later), []
         for _step in range(dice.randint(3, 9)):
             word = dice.choice(("read", "read", "save", "save", "save", "again", "refused", "new", "back", "backup",
-                                "backup", "look"))
+                                "backup", "look", "by hand"))
             name = on_screen if word == "again" else dice.choice("acpppd")
-            if (word == "read" and name not in holds or word in ("backup", "look") and name not in backups
+            if (word == "read" and name not in holds or word in ("backup", "look", "by hand") and name not in backups
                     or word == "again" and not name or word == "back" and name == "d"):
                 continue
             steps.append((word, name))
@@ -1532,11 +1539,14 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
                 qgis.saves(places[name], False)
                 on_screen = name
             else:
-                if word in ("read", "backup", "look"):
+                if word in ("read", "backup", "look", "by hand"):
                     shown, on_screen = (holds if word == "read" else backups)[name], name
                     qgis.layers = (shown,)
                     qgis.reads(places[name] + ("~" if word != "read" else ""))
-                    qgis.named(places[name])
+                    if word == "by hand":  # its name stays; the next save says where it goes
+                        on_screen = ""
+                    else:
+                        qgis.named(places[name])
                 if word in ("save", "again", "backup"):
                     if places[name].endswith(".qgs") and name in holds:
                         backups[name] = holds[name]
@@ -1548,6 +1558,13 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
                 "SELECT meta_value FROM fm_project_layers_properties JOIN fm_projects ON fk_project = project_id "
                 "WHERE project_name = ? AND meta_value != ''", (computer.name_of(places[name]),))]
             assert found == ([held] if held != "new" else []), (steps, name, held)
+        for name, held in backups.items():  # opened by hand then: what is kept of the project it holds, or nothing
+            manager = computer.manager
+            manager._project, manager._project_uuid, qgis.layers = Project(places[name] + "~"), None, (held,)
+            manager._project.mapLayers = qgis.mapLayers
+            manager.follow_backup()
+            found = computer.held(computer.opens(places[name] + "~").project_uuid)[1]
+            assert found in ([held], []), (steps, name + "~", held)
 
 
 @pytest.mark.parametrize("known_first", (False, True))
@@ -1616,7 +1633,8 @@ def test_a_project_saved_as_qgis_asks_before_it_opens_another(computer, qgis, kn
         copies = watch.stop()
         manager = computer.manager
         manager._bound_file = None
-        assert [saved.name for _first, saved in manager.follow_saved_before(copies)] == [copies[0].saved.name]
+        written = [saved.name for _first, saved in manager.follow_saved_before(copies)]
+        assert written == [copies[0].saved.name, *(("p.qgs~",) if place.endswith(".qgs") else ())]  # its backup
         assert computer.held(computer.opens(place).project_uuid)[1] == held
         identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
         qgis.watch = identity.SavedBeforeOpening(qgis, qgis.later)
