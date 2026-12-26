@@ -3120,6 +3120,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>配方已保留：{}（{} 个步骤）。请从 历史记录 &gt; 配方 运行它。</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>FilterMate 的算法需要 FilterMate Cloud 帐户。请在 FilterMate 的 AGENT 部分连接帐户，然后重新运行算法。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>配方需要 FilterMate Cloud 帐户。请连接帐户，然后重新运行配方。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>从 AGENT 运行处理需要 FilterMate Cloud 帐户。请连接帐户，然后重新开始。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>默认出口文件 ⁇ : {}</translation>
@@ -8715,6 +8730,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>栅格上的对象，SAM 与 FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>栅格上的对象，SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT 使用 FilterMate Cloud 账户，根据一句话进行过滤、设置样式并引入数据。其他功能都无需账户即可使用。</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT 使用 FilterMate Cloud 账户，根据一句话进行过滤、设置样式并引入数据。FilterMate 的 Processing 算法也需要该账户。过滤、浏览、导出和您的面板无需账户即可使用。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

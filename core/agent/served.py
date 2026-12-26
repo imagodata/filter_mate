@@ -73,6 +73,9 @@ STUBBED = SIZES_PATH.exists()
 # The plugin of FilterMate Cloud (decided on 18/12/2026): its agent answers through the service alone. No other provider,
 # no key of the user, no MCP server of its own; their code is not in its zip (scripts/served_stubs.py).
 CLOUD_ONLY = STUBBED
+# The search by class on an orthophoto (FLAIR: filtermate:detect_classes, detect_objects, "Find in the view"). Its model
+# is hosted nowhere yet (flair_model.BASE_URL): the published plugin does not offer what cannot run (26/12/2026).
+CLASS_DETECTION = not CLOUD_ONLY
 LOAD_SKILL = "load_skill"
 
 

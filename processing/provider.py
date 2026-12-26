@@ -66,15 +66,19 @@ class FilterMateProcessingProvider(QgsProcessingProvider):
         leurs sorties (dossier) disparaîtraient. Les modèles sont donc chargés
         par un rafraîchissement, dès que le fournisseur est enregistré.
         """
-        from .algorithms.class_detection_algorithm import DetectClassesAlgorithm
+        from ..core.agent.served import CLASS_DETECTION
         from .algorithms.ndvi_algorithm import NdviAlgorithm
         from .algorithms.point_cloud_terrain_algorithm import TerrainBuildingsTreesAlgorithm
 
-        for algorithm in (BatchFilterAlgorithm(), CrossFilterAlgorithm(), CrossFilterFromRasterAlgorithm(),
-                          CrossFilterFromPointCloudAlgorithm(), CrossFilterFromGeometryAlgorithm(),
-                          FilterPointCloudAlgorithm(), ClearFiltersAlgorithm(), ApplyFavoriteAlgorithm(),
-                          ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm(), DetectClassesAlgorithm(), NdviAlgorithm(),
-                          TerrainBuildingsTreesAlgorithm()):
+        algorithms = [BatchFilterAlgorithm(), CrossFilterAlgorithm(), CrossFilterFromRasterAlgorithm(),
+                      CrossFilterFromPointCloudAlgorithm(), CrossFilterFromGeometryAlgorithm(),
+                      FilterPointCloudAlgorithm(), ClearFiltersAlgorithm(), ApplyFavoriteAlgorithm(),
+                      ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm(), NdviAlgorithm(),
+                      TerrainBuildingsTreesAlgorithm()]
+        if CLASS_DETECTION:
+            from .algorithms.class_detection_algorithm import DetectClassesAlgorithm
+            algorithms.append(DetectClassesAlgorithm())
+        for algorithm in algorithms:
             self.addAlgorithm(algorithm)
         registry = QgsApplication.processingRegistry()
         if registry.providerById(self.id()) is not None:

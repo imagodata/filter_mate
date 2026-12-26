@@ -12,7 +12,7 @@
 Pick a layer, select what matters on it, and FilterMate filters every other layer of the project by its relation to
 that selection: buildings near main roads, parcels on steep slopes, LiDAR points beneath rooftops, a DTM
 clipped around a church. The filters stay on the existing project layers, keep their styles, can be undone, saved as favorites, exported,
-and replayed from Processing or a script. Or ask for them in a sentence: the AGENT section filters, selects and
+and replayed from a script. Or ask for them in a sentence: the AGENT section filters, selects and
 exports from a typed or dictated request, with a FilterMate Cloud account.
 
 <p align="center">
@@ -74,7 +74,8 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
   your yes.
 - **FilterMate Cloud for the agent.** An account tab with browser sign-in, plan, usage and a private library of
   favorites and recipes. The agent works with this account, with trial
-  credit then a monthly plan; filtering, exploring, exporting and the panels you set
+  credit then a monthly plan; its recipes and the Processing algorithms of FilterMate need the account too, without a
+  plan; filtering, exploring, exporting and the panels you set
   up by hand stay free and open source, with no account.
 
 See [the 5.2.0 release notes](docs/releases/5.2.0.md) and [the agent documentation](docs/AGENT_MODE.md) for details.
@@ -159,8 +160,9 @@ the original source back, and project files are always saved with the original s
 - ⭐ **Favorites**: save a filter with its layers and settings, replay it in a click; favorites and the settings of
   each layer are saved in the project, so they travel with it. Share them with a team through a git
   repository ([docs/favorites_sharing/USER_GUIDE.md](docs/favorites_sharing/USER_GUIDE.md)).
-- ⚙️ **Automation**: thirteen Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
-  other plugins ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
+- ⚙️ **Automation**: a Python API for scripts and other plugins; with a FilterMate Cloud account, twelve Processing
+  algorithms and four ready-made models, in the toolbox, in your own models and in `qgis_process`
+  ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
 - 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
   stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
   or by dragging it, and comes back the same way; QGIS puts each panel back where you left it. EXPLORING in its own
@@ -204,7 +206,7 @@ administrator rights (`filtermate setup`). A Docker image serves it in a browser
 | 🐘 PostgreSQL / PostGIS (optional) | `psycopg2`, shipped with most QGIS installs; otherwise `pip install psycopg2-binary` in the QGIS Python. |
 | ☁️ PDAL (optional) | PDAL 2.4+ (`pdal` command, shipped with QGIS on Windows) for the height above a DTM and direct COPC writing. Without it, point clouds are clipped by the QGIS exporter. |
 | 🧩 SAM (optional) | `onnxruntime`, installed into your QGIS profile after one confirmation, and the model (62 MB), downloaded on request. |
-| 🤖 AGENT | A FilterMate Cloud account, signed in from the agent settings (its tokens stay in the QGIS authentication database). No provider SDK is required. |
+| 🤖 AGENT, its recipes, Processing algorithms of FilterMate | A FilterMate Cloud account, signed in from the agent settings (its tokens stay in the QGIS authentication database). No provider SDK is required. |
 | 🧩 Agent Processing providers (optional) | The provider and its dependencies must be installed and active in QGIS. Agent runs that require files need QGIS 3.32+ to keep working files in the chosen project-data folder. |
 | 🎙️ Microphone dictation (optional) | The dictation of the system (Windows, macOS), or Qt Multimedia for the Qt version used by QGIS plus Whisper installed from the microphone settings, a FilterMate Cloud account, or a local OpenAI-compatible transcription server. |
 
@@ -218,8 +220,8 @@ api.cross_filter("mnt", ["parcelle", "lhd"], coverage_min=50,
                  raster_selection={"band": 1, "mode": "range", "minimum": 1200, "maximum": 1300})
 ```
 
-The same operation is available as the `filtermate:cross_filter_from_raster` Processing algorithm and from
-`qgis_process`. See [docs/AUTOMATION.md](docs/AUTOMATION.md).
+With a FilterMate Cloud account, the same operation is the `filtermate:cross_filter_from_raster` algorithm of
+Processing, also in `qgis_process`. See [docs/AUTOMATION.md](docs/AUTOMATION.md).
 
 ## 📚 Documentation
 

@@ -764,7 +764,7 @@ AND ST_Intersects("geom",
         <figcaption>L'algorithme <em>Filtrer plusieurs couches (batch)</em> : choisir les couches, saisir une expression, exécuter.</figcaption>
     </figure>
     <p>
-        FilterMate enregistre un fournisseur Processing de dix algorithmes et quatre modèles. L'algorithme le plus simple, <code>filtermate:batch_filter</code>, applique une expression de filtre à plusieurs couches vectorielles en une seule exécution ; les filtres croisés de FilterMate 5 sont décrits en <a href="#raster-lidar">section 13</a>.
+        FilterMate enregistre un fournisseur Processing de douze algorithmes et quatre modèles. Ils demandent un <a href="#cloud-account">compte FilterMate Cloud</a>, connecté une fois dans la section AGENT ; aucun abonnement n'est nécessaire. L'algorithme le plus simple, <code>filtermate:batch_filter</code>, applique une expression de filtre à plusieurs couches vectorielles en une seule exécution ; les filtres croisés de FilterMate 5 sont décrits en <a href="#raster-lidar">section 13</a>.
         Comme c'est un algorithme Processing ordinaire, il s'utilise dans le modeleur graphique, en mode batch ou depuis Python :
     </p>
     <pre><code>import processing
@@ -999,8 +999,8 @@ processing.run("filtermate:batch_filter", {
     <div class="callout"><p><strong>PDAL.</strong> La hauteur au-dessus d'un MNT et l'écriture directe de fichiers COPC demandent PDAL 2.4 ou plus récent. Avec un PDAL plus ancien, les cibles nuage de points sont découpées par l'exporteur de QGIS, un export COPC écrit du LAZ avec un message, et la hauteur au-dessus d'un MNT est désactivée avec un message qui nomme la version.</p></div>
     <h3>Automatisation</h3>
     <p>
-        Dix algorithmes Processing (<code>batch_filter</code> et <code>cross_filter</code> hérités de la 4.x, <code>cross_filter_from_raster</code>, <code>cross_filter_from_point_cloud</code>, <code>cross_filter_from_geometry</code>, <code>filter_point_cloud</code>,
-        <code>clear_filters</code>, <code>apply_favorite</code>, <code>export_filtered_layers</code>, <code>segment_from_features</code>) et quatre modèles prêts à l'emploi (extraction par zone, végétation haute près de lignes,
+        Avec un compte FilterMate Cloud, douze algorithmes Processing (<code>batch_filter</code> et <code>cross_filter</code> hérités de la 4.x, <code>cross_filter_from_raster</code>, <code>cross_filter_from_point_cloud</code>, <code>cross_filter_from_geometry</code>, <code>filter_point_cloud</code>,
+        <code>clear_filters</code>, <code>apply_favorite</code>, <code>export_filtered_layers</code>, <code>segment_from_features</code>, <code>terrain_buildings_trees</code>, <code>ndvi</code>) et quatre modèles prêts à l'emploi (extraction par zone, végétation haute près de lignes,
         parcelles sur pente douce, bâtiments absents du LiDAR) s'exécutent depuis la boîte à outils, <code>qgis_process</code> (le plugin démarre sans fenêtre QGIS) et Python.
         Voir <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AUTOMATION.md" target="_blank" rel="noopener">docs/AUTOMATION.md</a>.
     </p>
@@ -1031,7 +1031,7 @@ processing.run("filtermate:batch_filter", {
     <p>Chacune de ces actions s'annule avec le tour. Une longue conversation est résumée au lieu d'être renvoyée en entier : au-delà d'une certaine longueur, les plus anciennes demandes sont remplacées par quelques lignes qui disent ce qu'elles ont fait.</p>
 
     <h3 id="cloud-account">Votre compte FilterMate Cloud</h3>
-    <p>L'agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Sans compte, AGENT affiche son accueil : <strong>Essayer sur ce projet</strong> pour l'agent, et sous <em>Sans l'agent</em> les panneaux que vous montez à la main, qui restent gratuits.</p>
+    <p>L'agent fonctionne avec un compte <a href="cloud.fr.html">FilterMate Cloud</a>. Ses recettes et les algorithmes Processing de FilterMate demandent aussi ce compte, sans formule. Sans compte, AGENT affiche son accueil : <strong>Essayer sur ce projet</strong> pour l'agent, et sous <em>Sans l'agent</em> les panneaux que vous montez à la main, qui restent gratuits.</p>
     <ul>
         <li><strong>Créer le compte.</strong> <em>Essayer sur ce projet</em>, ou <em>Compte Cloud…</em> dans le menu du panneau, ouvre la page du compte dans votre navigateur. Vérifiez votre adresse e-mail, puis revenez dans QGIS.</li>
         <li><strong>Essai.</strong> Un nouveau compte reçoit un crédit d'essai, une fois par adresse e-mail vérifiée, sans carte bancaire. L'essai utilise Haiku.</li>

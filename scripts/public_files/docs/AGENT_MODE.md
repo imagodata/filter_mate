@@ -5,8 +5,9 @@ the agent filters, selects, styles, brings data in, draws charts, makes layouts 
 FilterMate and QGIS. The step by step is in the [user guide](https://www.filtermate.cloud/guide.html#agent)
 ([in French](https://www.filtermate.cloud/guide.fr.html#agent)).
 
-It works with a [FilterMate Cloud](https://www.filtermate.cloud/cloud.html) account, signed in from its settings. The
-rest of FilterMate needs no account. What a request sends, to whom and when is in [AI_AND_DATA.md](AI_AND_DATA.md).
+It works with a [FilterMate Cloud](https://www.filtermate.cloud/cloud.html) account, signed in from its settings. Its
+recipes and the Processing algorithms of FilterMate need the account too, without a plan. Filtering, exploring, exporting
+and the panels you set up by hand need none. What a request sends, to whom and when is in [AI_AND_DATA.md](AI_AND_DATA.md).
 
 The main instructions of the agent, the descriptions of its tools and the instructions of its skills are held by the
 service. The source has a reference in their place, `{{fm:…}}`; the service puts the text back before the model reads the
@@ -38,7 +39,8 @@ You choose the mode with the button under the line of the chat:
 
 A recipe keeps the changes of one request under a name and runs them again **without any model**: nothing is sent and
 nothing is counted. Save one from **History > This project** or by asking for it; run it from **History > Recipes**, where
-its steps are listed first. Recipes are kept in the project and travel with it.
+its steps are listed first. Recipes are kept in the project and travel with it. To run one, FilterMate must be signed in
+to a FilterMate Cloud account; no plan is needed, and no network.
 
 ## Sources
 

@@ -246,6 +246,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_skill_names", skill_names, raising=False)
     card_texts = _load(monkeypatch, "ui.controllers.agent_card_texts", "ui/controllers/agent_card_texts.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers"], "agent_card_texts", card_texts, raising=False)
+    _load(monkeypatch, "adapters.agent.account_gate", "adapters/agent/account_gate.py")  # the real one: open, off the Cloud zip
     layer_names = _load(monkeypatch, "adapters.agent.layer_names", "adapters/agent/layer_names.py")
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.agent"], "layer_names", layer_names, raising=False)
     card_facts = _load(monkeypatch, "adapters.agent.card_facts", "adapters/agent/card_facts.py")
