@@ -265,7 +265,7 @@ class TestModuleIsModuleId:
     conversation of Simon, after create_widget(module=...), six remove_module(module="m1") ... (module="m6") of one
     turn were each answered "$.module_id: required", and made again the turn after."""
 
-    TOOLS = ("set_module", "remove_module", "split_module")
+    TOOLS = ("set_module", "remove_module", "split_module", "describe_module")
 
     def test_every_tool_that_says_module_id_takes_module(self):
         says = {tool.name for tool in chat_tools() if "module_id" in tool.input_schema.get("properties", {})}
