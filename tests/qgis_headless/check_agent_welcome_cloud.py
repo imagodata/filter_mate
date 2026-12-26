@@ -219,6 +219,9 @@ def check_sign_in(chat, panel, account, settings, shot):
         done = []
 
         def act():
+            if account.busy:  # this very moment is inside its reading, which ends only after it
+                QTimer.singleShot(100, act)
+                return
             dialog = QApplication.activeModalWidget()
             try:
                 step(dialog)
