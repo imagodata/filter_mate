@@ -61,7 +61,8 @@ def test_its_arguments(arguments, valid):
 
 
 def test_it_comes_with_the_skills_of_the_panels():
-    assert set(bringing(list(TOOLS.values()), SKILLS.values())[SPLIT_MODULE]) == {"modules", "panel-design"}
+    assert set(bringing(list(TOOLS.values()), SKILLS.values())[SPLIT_MODULE]) == {
+        "modules", "panel-design", "panel-studio"}
     assert "split_module" in SKILLS["modules"].body and "split_module" in SKILLS["panel-design"].body
 
 

@@ -8276,6 +8276,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>FilterMate'i yapılandır</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>Veri kalitesini denetle ve onar</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Veri kümeleri ve uygun kaynaklar bul</translation>
@@ -8301,6 +8306,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Elektrik dağıtım ağları</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Çevre ve korunan alanlar</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>CBS, dataviz ve ilgili skilleri bul</translation>
@@ -8316,6 +8326,16 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Uydu görüntülerini ve NDVI'yi hazırla</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Bölge bazında göstergeler oluştur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Arazi ve kadastro parselleri</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Baskı düzenleri ve atlaslar</translation>
@@ -8324,6 +8344,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Özel paneller ve widget'larını oluştur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Doğal tehlikeler ve maruziyet</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8344,6 +8369,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Özel panellerini düzenle veya böl</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Panelleri ve gösterge panellerini birlikte tasarla</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8381,6 +8411,16 @@ MCP sunucusu açılsın mı?</translation>
         <translation>QGIS penceresini kullan</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Güneş ve rüzgâr saha etütleri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Sıcak noktalar, kümeler ve puanlar</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Raster üzerindeki nesneler, SAM ve FLAIR</translation>
@@ -8404,6 +8444,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>Yer şekillerini çiz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Kentsel planlama ve imar</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8439,6 +8484,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Ağlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Bölge</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>

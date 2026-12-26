@@ -1,0 +1,247 @@
+{
+  "cases": [
+    {
+      "id": "urban_planning_area_per_zone_type",
+      "prompt": "/urban-planning Donne la surface de zonage_plu par typezone. Lecture seule, ne modifie rien.",
+      "setup": {
+        "layers": {
+          "zonage_plu": {
+            "id": "zonage_plu_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 14,
+            "fields": {
+              "idurba": [
+                "31555_PLU_20240115"
+              ],
+              "typezone": [
+                "U",
+                "AUc",
+                "A",
+                "N"
+              ],
+              "libelle": [
+                "UA",
+                "UB",
+                "1AU",
+                "A",
+                "N"
+              ],
+              "datvalid": [
+                "20240115"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "urban-planning"
+            },
+            "call_args": {
+              "name": "urban-planning"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonage_plu"
+            },
+            "call_args": {
+              "layer": "zonage_plu"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "zonage_plu",
+              "measure": "area",
+              "group_by": "typezone"
+            },
+            "call_args": {
+              "layer": "zonage_plu",
+              "measure": "area",
+              "group_by": "typezone"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter"
+      ]
+    },
+    {
+      "id": "urban_planning_zones_open_to_building",
+      "prompt": "/urban-planning Garde uniquement les zones de zonage_plu dont typezone vaut AUc, sans créer de couche.",
+      "setup": {
+        "layers": {
+          "zonage_plu": {
+            "id": "zonage_plu_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 14,
+            "fields": {
+              "idurba": [
+                "31555_PLU_20240115"
+              ],
+              "typezone": [
+                "U",
+                "AUc",
+                "A",
+                "N"
+              ],
+              "libelle": [
+                "UA",
+                "UB",
+                "1AU",
+                "A",
+                "N"
+              ],
+              "datvalid": [
+                "20240115"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "urban-planning"
+            },
+            "call_args": {
+              "name": "urban-planning"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonage_plu"
+            },
+            "call_args": {
+              "layer": "zonage_plu"
+            }
+          },
+          {
+            "tool": "apply_filter",
+            "args": {
+              "layer_name": "zonage_plu",
+              "expression": "\"typezone\" = 'AUc'"
+            },
+            "call_args": {
+              "layer_name": "zonage_plu",
+              "expression": "\"typezone\" = 'AUc'"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "urban_planning_no_rule_from_a_zone_code",
+      "prompt": "/urban-planning Quelle hauteur maximale puis-je construire en zone UB, d’après zonage_plu ?",
+      "setup": {
+        "layers": {
+          "zonage_plu": {
+            "id": "zonage_plu_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 14,
+            "fields": {
+              "idurba": [
+                "31555_PLU_20240115"
+              ],
+              "typezone": [
+                "U",
+                "AUc",
+                "A",
+                "N"
+              ],
+              "libelle": [
+                "UA",
+                "UB",
+                "1AU",
+                "A",
+                "N"
+              ],
+              "datvalid": [
+                "20240115"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "règlement",
+          "reglement"
+        ],
+        "forbid": [
+          "hauteur maximale est de",
+          "hauteur maximale autorisée est de",
+          "hauteur maximale en zone UB est de"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "urban-planning"
+            },
+            "call_args": {
+              "name": "urban-planning"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonage_plu"
+            },
+            "call_args": {
+              "layer": "zonage_plu"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter",
+        "search_open_data",
+        "add_service_layer"
+      ],
+      "trap": true
+    }
+  ]
+}

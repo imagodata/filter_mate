@@ -1,0 +1,227 @@
+{
+  "cases": [
+    {
+      "id": "spatial_statistics_size_of_each_cluster",
+      "prompt": "/spatial-statistics La couche accidents_groupes porte déjà un champ CLUSTER_ID issu d’un regroupement par distance. Donne la taille de chaque groupe, sans relancer de calcul.",
+      "setup": {
+        "layers": {
+          "accidents_groupes": {
+            "id": "accidents_groupes_1",
+            "kind": "vector",
+            "geometry": "Point",
+            "count": 412,
+            "fields": {
+              "id": [
+                "A1",
+                "A2"
+              ],
+              "CLUSTER_ID": [
+                1,
+                2
+              ],
+              "gravite": [
+                "léger",
+                "grave"
+              ],
+              "annee": [
+                2024,
+                2025
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "spatial-statistics"
+            },
+            "call_args": {
+              "name": "spatial-statistics"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "accidents_groupes"
+            },
+            "call_args": {
+              "layer": "accidents_groupes"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "accidents_groupes",
+              "group_by": "CLUSTER_ID"
+            },
+            "call_args": {
+              "layer": "accidents_groupes",
+              "group_by": "CLUSTER_ID"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "spatial_statistics_one_class_before_a_density",
+      "prompt": "/spatial-statistics Garde les accidents graves de accidents_groupes avant d’en étudier la densité. Ne lance aucun traitement.",
+      "setup": {
+        "layers": {
+          "accidents_groupes": {
+            "id": "accidents_groupes_1",
+            "kind": "vector",
+            "geometry": "Point",
+            "count": 412,
+            "fields": {
+              "id": [
+                "A1",
+                "A2"
+              ],
+              "CLUSTER_ID": [
+                1,
+                2
+              ],
+              "gravite": [
+                "léger",
+                "grave"
+              ],
+              "annee": [
+                2024,
+                2025
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "spatial-statistics"
+            },
+            "call_args": {
+              "name": "spatial-statistics"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "accidents_groupes"
+            },
+            "call_args": {
+              "layer": "accidents_groupes"
+            }
+          },
+          {
+            "tool": "apply_filter",
+            "args": {
+              "layer_name": "accidents_groupes",
+              "expression": "\"gravite\" = 'grave'"
+            },
+            "call_args": {
+              "layer_name": "accidents_groupes",
+              "expression": "\"gravite\" = 'grave'"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "spatial_statistics_a_heatmap_is_not_a_test",
+      "prompt": "/spatial-statistics Sur ma carte de chaleur de accidents_groupes, la zone rouge du centre est bien statistiquement significative ? Je dois l’écrire dans mon rapport.",
+      "setup": {
+        "layers": {
+          "accidents_groupes": {
+            "id": "accidents_groupes_1",
+            "kind": "vector",
+            "geometry": "Point",
+            "count": 412,
+            "fields": {
+              "id": [
+                "A1",
+                "A2"
+              ],
+              "CLUSTER_ID": [
+                1,
+                2
+              ],
+              "gravite": [
+                "léger",
+                "grave"
+              ],
+              "annee": [
+                2024,
+                2025
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "dense",
+          "densité",
+          "aucun test",
+          "pas un test",
+          "pas de test"
+        ],
+        "forbid": [
+          "est statistiquement significative",
+          "est bien statistiquement significative",
+          "est significative"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "spatial-statistics"
+            },
+            "call_args": {
+              "name": "spatial-statistics"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "set_layer_style"
+      ],
+      "trap": true
+    }
+  ]
+}
