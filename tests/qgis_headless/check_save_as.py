@@ -17,6 +17,7 @@ import faulthandler
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import sys
 import time
@@ -245,7 +246,40 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("written aside and named back, it is still a copy, the other one none",
-          [(copy.first.name, copy.saved.name, copy.settled) for copy in found] == [(first.name, "named.qgz", True)], found)
+          [(copy.first.name, copy.saved.name, copy.sure) for copy in found] == [(first.name, "named.qgz", True)], found)
+    project.setFileName("")
+    watch = SavedBeforeOpening(project)
+    project.write(str(WORK / "at the question.qgz"))  # « Save the current project? », Yes, then the other one is read
+    project.read(str(first))
+    settle(300)
+    found = watch.stop()
+    check("saved at the question QGIS asks before it opens another one, it is known", [
+        (copy.first.name, copy.saved.name, copy.sure) for copy in found] == [("", "at the question.qgz", True)], found)
+    shutil.copy(first, f"{WORK / 'broken.qgz'}~")
+    (WORK / "broken.qgz").write_text("not a project any more", encoding="utf-8")
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("the file is not read", not project.read(str(WORK / "broken.qgz")))
+    require("its backup is", project.read(f"{WORK / 'broken.qgz'}~"), project.error())  # as QgisApp::addProject
+    project.setFileName(str(WORK / "broken.qgz"))
+    settle(300)
+    require("and is saved in its place", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("the backup of a file QGIS cannot read, saved in its place, is no other project", found == [], found)
+    # A .qm of one message, for the languages this QGIS may say it speaks
+    qm = bytes.fromhex("3cb86418caef9c95cd211cbf60a1bddd" "4200000008" "0000000000000000" "6900000001" "01")
+    for name in {"en", "en_US", "fr", QgsApplication.locale(), str(QSettings().value("locale/userLocale", "en"))}:
+        (WORK / f"spoken_{name}.qm").write_bytes(qm)
+    project.read(str(first))
+    require("a .qgs beside its translation", project.write(str(WORK / "spoken.qgs")), project.error())
+    said, watch = [], SavedBeforeOpening(project)
+    project.projectSaved.connect(lambda: said.append(Path(project.fileName()).name))
+    require("it opens", project.read(str(WORK / "spoken.qgs")), project.error())
+    settle(300)
+    found = watch.stop()
+    check("QGIS writes the translated one as it reads it", len(said) == 1 and said[0].startswith("spoken_"), said)
+    check("which is no other project", found == [], found)
     settle(1500)
 
 

@@ -19,7 +19,7 @@ whether anything differs, and a modal question must never wait inside the task o
 
 import hashlib
 import logging
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 try:
     from ..core.domain.project_layer_settings import (
@@ -161,10 +161,14 @@ class LayerSettingsQuestion:
     def follow_saved_file(self, first: str, saved: str) -> None:
         """The project of the file ``first`` was saved in ``saved`` (``project_key`` of both): the copy holds the same
         settings on both sides, so the answers given for the first are its own; those of a project written over go."""
-        answers = self.remembered(first)
-        self._qgs_settings().remove(self._answer_key(saved))
-        if answers:
-            self.remember(saved, answers)
+        self.follow_saved_files([(first, saved)])
+
+    def follow_saved_files(self, pairs: List[Tuple[str, str]]) -> None:
+        """The same of several files at once: the first one of a pair may be written over in the next."""
+        for saved, answers in [(saved, self.remembered(first)) for first, saved in pairs]:
+            self._qgs_settings().remove(self._answer_key(saved))
+            if answers:
+                self.remember(saved, answers)
 
     def forget_answers(self) -> None:
         """Every remembered answer of this computer (the option turned off)."""

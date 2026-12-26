@@ -1548,6 +1548,7 @@ class SectionPanels:
                       sized=bool(memory.get("sized")))
         # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
         home = on_its_screen(memory.get("geometry"), areas)
+        self._window_shown = ()  # not known while it opens
         window.show_as(QRect(*rect), home and bool(memory.get("maximized")),
                        home and bool(memory.get("full_screen")))
         shown = window.normal_geometry()  # no smaller than its contents let it
@@ -1591,7 +1592,7 @@ class SectionPanels:
             rect = window.normal_geometry()
             self._window_memory.update(geometry=[rect.x(), rect.y(), rect.width(), rect.height()],
                                        maximized=window.maximized(), full_screen=window.full_screen())
-            if (rect.width(), rect.height()) != self._window_shown:
+            if self._window_shown and (rect.width(), rect.height()) != self._window_shown:
                 self._window_memory["sized"] = True
         except RuntimeError:
             pass

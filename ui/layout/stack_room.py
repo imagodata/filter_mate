@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 from qgis.PyQt.QtCore import QEvent, QObject, QSettings, Qt, QTimer
 from qgis.PyQt.QtWidgets import QApplication
@@ -72,13 +72,19 @@ def _text(stored: Dict[str, Dict[str, float]]) -> str:
     return json.dumps(dict(list(stored.items())[-MOST_PROJECTS:]))
 
 
-def copy_places(first: Any, saved: Any, unsaved: Optional[Dict[str, float]] = None) -> None:
-    """The places of the project of the file ``first`` (``ProjectFile``; ``unsaved``: those of one never saved) are
-    those of ``saved`` too, the file it was just saved in; those of a project written over go."""
-    source, target, stored = _key(first.place), _key(saved.place), _read()
-    pairs = stored.get(source) if source else unsaved
-    if stored.pop(target, None) or pairs:
-        QSettings().setValue(KEPT_KEY, _text({**stored, target: pairs} if pairs else stored))
+def copy_places(files: Iterable[Tuple[Any, Any]], unsaved: Optional[Dict[str, float]] = None) -> None:
+    """Of each ``(first, saved)`` (``ProjectFile``), the places of the project of the file ``first`` (``unsaved``: those
+    of one never saved) are those of ``saved`` too, the file it was just saved in; those of a project written over go."""
+    before = _read()
+    after = dict(before)
+    for first, saved in files:
+        source, target = _key(first.place), _key(saved.place)
+        pairs = before.get(source) if source else unsaved
+        after.pop(target, None)
+        if pairs:
+            after[target] = pairs
+    if list(after.items()) != list(before.items()):  # the last ones are kept
+        QSettings().setValue(KEPT_KEY, _text(after))
 
 
 class StackRoom(QObject):
@@ -175,7 +181,7 @@ class StackRoom(QObject):
         """
         self._write()
         source, target = _key(first.place), _key(saved.place)
-        copy_places(first, saved, self._unsaved)
+        copy_places([(first, saved)], self._unsaved)
         if self._bound == source:  # else another project was read since
             self._bound, self._stored, self._unsaved = target, None, {}
 
