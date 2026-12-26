@@ -875,9 +875,12 @@ class PanelCriteria:
         from qgis.core import QgsExpression, QgsVectorLayer
         from qgis.PyQt.QtCore import QCoreApplication
         from ...adapters.qgis.source_capability_probe import is_remote_layer, stable_key_for_layer
-        from ...filtermate_core.domain.source_capability import classify_layer
         from ...core.modules.cross import MAX_TARGETS
         from ...core.modules.ready_duos import NAME_NEAR, NEAR_METRES, NEARBY
+        try:
+            from ...filtermate_core.domain.source_capability import classify_layer
+        except ImportError:
+            from filtermate_core.domain.source_capability import classify_layer
         project = self._panels._project
 
         def located(row: Dict[str, Any]) -> Any:
