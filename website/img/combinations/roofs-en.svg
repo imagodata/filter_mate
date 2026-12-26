@@ -2,18 +2,18 @@
 <title id="title">Points beneath the selected roofs</title>
 <desc id="desc">SOURCE · RGB ORTHOPHOTO → TARGET · LIDAR POINT CLOUD. Pipette: clicked object  ·  Intersect  ·  no buffer. Yellow outlines: selected objects; coloured dots: retained LiDAR returns in plan view.</desc>
 <defs><pattern id="empty" width="16" height="16" patternUnits="userSpaceOnUse">
-<rect x="0" y="0" width="16" height="16" fill="#e7e9e1" />
-<rect x="0" y="0" width="8" height="8" fill="#cfd3c8" />
-<rect x="8" y="8" width="8" height="8" fill="#cfd3c8" />
+<rect x="0" y="0" width="16" height="16" fill="#f5f4f1" />
+<rect x="0" y="0" width="8" height="8" fill="#d9d6cf" />
+<rect x="8" y="8" width="8" height="8" fill="#d9d6cf" />
 </pattern>
 <clipPath id="map"><rect width="528" height="320"/></clipPath></defs>
 <g font-family="Barlow, Segoe UI, sans-serif">
-<rect x="0" y="0" width="1280" height="720" fill="#16232b" />
-<text x="48" y="48" fill="#a9b6bd" font-size="18" letter-spacing="2">FILTERMATE 5  /  SCHEMATIC</text>
-<text x="48" y="100" fill="#f3f4ef" font-size="32" font-weight="600">Points beneath the selected roofs</text>
-<text x="48" y="153" fill="#f3f4ef" font-size="21" >SOURCE · RGB ORTHOPHOTO</text>
-<text x="704" y="153" fill="#f3f4ef" font-size="21" >TARGET · LIDAR POINT CLOUD</text>
-<rect x="48" y="176" width="528" height="320" fill="#f3f4ef" />
+<rect x="0" y="0" width="1280" height="720" fill="#2e2d2c" />
+<text x="48" y="48" fill="#bab9b6" font-size="18" letter-spacing="2">FILTERMATE 5  /  SCHEMATIC</text>
+<text x="48" y="100" fill="#f1efeb" font-size="32" font-weight="600">Points beneath the selected roofs</text>
+<text x="48" y="153" fill="#f1efeb" font-size="21" >SOURCE · RGB ORTHOPHOTO</text>
+<text x="704" y="153" fill="#f1efeb" font-size="21" >TARGET · LIDAR POINT CLOUD</text>
+<rect x="48" y="176" width="528" height="320" fill="#f5f4f1" />
 <rect x="704" y="176" width="528" height="320" fill="url(#empty)" />
 <g transform="translate(48 176)" clip-path="url(#map)">
 <path d="M0 270 528 40" stroke="#cfd3c8" stroke-width="38"/>
@@ -173,8 +173,8 @@
 <circle cx="425.0" cy="246.0" r="3" fill="#d64545"/>
 <rect x="286" y="166" width="144" height="85" fill="none" stroke="#ffd83d" stroke-width="2"/>
 </g>
-<path d="M605 336h68m-18-18 18 18-18 18" fill="none" stroke="#ffd83d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="48" y="548" fill="#ffd83d" font-size="24" font-weight="600">Pipette: clicked object  ·  Intersect  ·  no buffer</text>
-<text x="48" y="588" fill="#a9b6bd" font-size="20" >Yellow outlines: selected objects; coloured dots: retained LiDAR returns in plan view.</text>
-<text x="48" y="664" fill="#f3f4ef" font-size="18" letter-spacing="2">SOURCE → GEOMETRY → TARGET</text>
+<path d="M605 336h68m-18-18 18 18-18 18" fill="none" stroke="#82cde3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="548" fill="#82cde3" font-size="24" font-weight="600">Pipette: clicked object  ·  Intersect  ·  no buffer</text>
+<text x="48" y="588" fill="#bab9b6" font-size="20" >Yellow outlines: selected objects; coloured dots: retained LiDAR returns in plan view.</text>
+<text x="48" y="664" fill="#f1efeb" font-size="18" letter-spacing="2">SOURCE → GEOMETRY → TARGET</text>
 </g></svg>

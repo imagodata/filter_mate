@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
 <title>La végétation près des lignes électriques — schéma</title>
 <defs><pattern id="empty" width="16" height="16" patternUnits="userSpaceOnUse">
-<rect x="0" y="0" width="16" height="16" fill="#e7e9e1" />
-<rect x="0" y="0" width="8" height="8" fill="#cfd3c8" />
-<rect x="8" y="8" width="8" height="8" fill="#cfd3c8" />
+<rect x="0" y="0" width="16" height="16" fill="#f5f4f1" />
+<rect x="0" y="0" width="8" height="8" fill="#d9d6cf" />
+<rect x="8" y="8" width="8" height="8" fill="#d9d6cf" />
 </pattern>
 <clipPath id="map"><rect width="528" height="320"/></clipPath></defs>
-<rect x="0" y="0" width="1280" height="640" fill="#16232b" />
+<rect x="0" y="0" width="1280" height="640" fill="#2e2d2c" />
 <g transform="translate(48 80)" clip-path="url(#map)">
 <path d="M35 250 493 70" stroke="#697b63" stroke-width="1"/>
 <circle cx="35.0" cy="250.0" r="3.5" fill="#cf9e17"/>
@@ -450,5 +450,5 @@
 <circle cx="379.3" cy="75.3" r="3" fill="#589632"/>
 <path d="M35 250 493 70" stroke="#cf9e17" stroke-width="2" stroke-dasharray="7 6"/>
 </g>
-<path d="M605 240h68m-18-18 18 18-18 18" fill="none" stroke="#ffd83d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M605 240h68m-18-18 18 18-18 18" fill="none" stroke="#82cde3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
