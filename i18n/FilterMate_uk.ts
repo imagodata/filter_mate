@@ -17256,6 +17256,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Розділити на панелі…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1862"/>
+        <source>Ask the agent about “{}”…</source>
+        <translation>Запитати агента про «{}»…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Widget “{title}” ({id}): </source>
+        <translation>Віджет «{title}» ({id}): </translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Panel “{title}” ({id}): </source>
+        <translation>Панель «{title}» ({id}): </translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Split “{title}” into {count} panels?</source>
         <translation>Розділити «{title}» на {count} панелі?</translation>

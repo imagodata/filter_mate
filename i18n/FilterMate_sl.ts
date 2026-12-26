@@ -17256,6 +17256,21 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <translation>Razdeli na plošče…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1862"/>
+        <source>Ask the agent about “{}”…</source>
+        <translation>Vprašaj agenta o »{}«…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Widget “{title}” ({id}): </source>
+        <translation>Gradnik »{title}« ({id}): </translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Panel “{title}” ({id}): </source>
+        <translation>Plošča »{title}« ({id}): </translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Split “{title}” into {count} panels?</source>
         <translation>Razdelim »{title}« na {count} plošči?</translation>

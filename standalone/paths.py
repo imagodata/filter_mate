@@ -67,7 +67,7 @@ def auth_password_file() -> str:
     """
     path = os.path.join(user_data_dir(), "auth-password")
     try:
-        with open(path, encoding="utf-8") as handle:
+        with open(path, "rb") as handle:  # bytes: one written by hand in another encoding is there all the same
             if handle.read().strip():
                 return path
     except OSError:

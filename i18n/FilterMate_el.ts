@@ -17256,6 +17256,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Διαχωρισμός σε πίνακες…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1862"/>
+        <source>Ask the agent about “{}”…</source>
+        <translation>Ρώτησε τον πράκτορα για «{}»…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Widget “{title}” ({id}): </source>
+        <translation>Στοιχείο «{title}» ({id}): </translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1870"/>
+        <source>Panel “{title}” ({id}): </source>
+        <translation>Πάνελ «{title}» ({id}): </translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="1"/>
         <source>Split “{title}” into {count} panels?</source>
         <translation>Διαχωρισμός του «{title}» σε {count} πίνακες;</translation>

@@ -3,7 +3,7 @@ name: panels
 title: Set up EXPLORING, FILTERING and EXPORTING
 description: FilterMate panels: EXPLORING, filtering, export
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.1.0
   tools: layer_options, set_layer_options, set_exploring, export_options, set_export_options, list_layers, describe_layer, field_values, cross_filter, select_features, export_layers, ask_user
   trust: builtin
@@ -11,8 +11,9 @@ metadata:
 
 # Set up the panels of FilterMate
 
-This skill sets the sections FilterMate comes with. It does not make a custom panel nor its widgets (see modules), nor
-arrange the custom panels there are (see panel-design).
+This skill sets the sections FilterMate comes with. It does not make a custom panel nor its widgets (see modules: a
+choice asked in a custom panel, even "like EXPLORING", is a widget, a pick), nor arrange the custom panels there are
+(see panel-design).
 
 FilterMate's panel keeps, for each vector layer, what EXPLORING shows (a field or an expression for the single,
 multiple and custom selection) and its FILTERING options; and, for the project, the EXPORTING options. The user works

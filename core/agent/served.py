@@ -120,7 +120,7 @@ def holds_reference(text: Any) -> bool:
 
 @lru_cache(maxsize=1)
 def sizes() -> Dict[str, int]:
-    """The length of each text the published plugin names (``served_sizes.json``); empty in a copy that holds them."""
+    """The ``weight`` of each text the published plugin names (``served_sizes.json``); empty in a copy that holds them."""
     if not STUBBED:
         return {}
     try:
@@ -128,6 +128,13 @@ def sizes() -> Dict[str, int]:
     except (OSError, ValueError):
         return {}
     return {str(key): int(size) for key, size in value.items() if isinstance(size, int)} if isinstance(value, dict) else {}
+
+
+def weight(key: str, text: str) -> int:
+    """Characters ``text`` takes where it stands: a skill in the JSON answer of load_skill and a description in the
+    JSON of its tool, their quotes and line breaks escaped. What ``served_sizes.json`` says of each text, so that a
+    conversation is shortened at the same turn in the published copy as in one that holds the words."""
+    return len(escaped(text) if key.startswith((SKILL_PREFIX, TEXT_PREFIX)) else text)
 
 
 def length(text: str) -> int:
@@ -162,13 +169,14 @@ _NAMED = frozenset({"properties", "patternProperties", "$defs", "definitions", "
 
 
 def _described(node: Any, swap, names: bool = False) -> Any:
-    """``node`` with each of its descriptions given to ``swap``: a new object, ``node`` unchanged. ``names``: ``node``
-    maps names to schemas."""
+    """``node`` with each of its descriptions given to ``swap`` (left out when it returns None): a new object, ``node``
+    unchanged. ``names``: ``node`` maps names to schemas."""
     if isinstance(node, dict):
         if names:
             return {key: _described(value, swap) for key, value in node.items()}
-        return {key: swap(value) if key == "description" and isinstance(value, str)
-                else value if key in _VALUES else _described(value, swap, key in _NAMED) for key, value in node.items()}
+        out = {key: swap(value) if key == "description" and isinstance(value, str)
+               else value if key in _VALUES else _described(value, swap, key in _NAMED) for key, value in node.items()}
+        return {key: value for key, value in out.items() if key != "description" or value is not None}
     if isinstance(node, list):
         return [_described(value, swap) for value in node]
     return node
@@ -179,6 +187,12 @@ def descriptions(node: Any) -> List[str]:
     found: List[str] = []
     _described(node, lambda text: found.append(text) or text)
     return found
+
+
+def undescribed(node: Any) -> Any:
+    """A schema without its descriptions, for the answer of a tool: the service puts no text back there, the model would
+    read the references."""
+    return _described(node, lambda text: None)
 
 
 def static_tools() -> List[Any]:

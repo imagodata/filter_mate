@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>FilterMate</title>
+  <!-- The icon of FilterMate, drawn from icon.png: a disc, two roads that cross, a pin on the crossing.
+       Grid of 200. Circles and paths only: no clip, no reference, so that every reader draws the same thing. -->
+  <circle id="disc" cx="100" cy="100" r="100" fill="#2e2d2c"/>
+  <g id="roads">
+    <path id="roads-outline" fill="#000" d="M22.85 37.38L115.65 198.12A99.36 99.36 0 0 0 135.23 192.9L37.16 23.04A99.36 99.36 0 0 0 22.85 37.38ZM51.58 186.77L199.35 101.45A99.36 99.36 0 0 0 197.33 80.03L34.04 174.31A99.36 99.36 0 0 0 51.58 186.77Z"/>
+    <path id="roads-edge" fill="#00b2bf" d="M24.06 36.92L116.66 197.3A98.72 98.72 0 0 0 133.69 192.79L36.48 24.43A98.72 98.72 0 0 0 24.06 36.92ZM50.93 185.66L198.72 100.34A98.72 98.72 0 0 0 197.01 81.7L35.64 174.86A98.72 98.72 0 0 0 50.93 185.66Z"/>
+    <path id="roads-fill" fill="#82cde3" d="M25.38 37.03L117.22 196.11A97.64 97.64 0 0 0 132.1 192.21L36.2 26.09A97.64 97.64 0 0 0 25.38 37.03ZM50.93 184.42L197.64 99.71A97.64 97.64 0 0 0 196.22 83.4L37.51 175.03A97.64 97.64 0 0 0 50.93 184.42Z"/>
+    <path id="roads-edge-pin" fill="none" stroke="#00b2bf" stroke-width=".4" d="M62.75 71A38.84 38.84 0 0 0 66.14 101.03L92.38 147.7A8.74 8.74 0 0 0 107.62 147.7L119.08 127.31"/>
+  </g>
+  <circle id="disc-outline" cx="100" cy="100" r="99.36" fill="none" stroke="#000" stroke-width="1.28"/>
+  <g id="pin">
+    <path id="pin-edge" fill="#e62c27" stroke="#e62c27" stroke-width="2.56" d="M67.43 100.31A37.36 37.36 0 1 1 132.57 100.31L106.33 146.98A7.26 7.26 0 0 1 93.67 146.98Z"/>
+    <path id="pin-outline" fill="none" stroke="#000" stroke-width="1.28" d="M67.43 100.31A37.36 37.36 0 1 1 132.57 100.31L106.33 146.98A7.26 7.26 0 0 1 93.67 146.98Z"/>
+    <path id="pin-fill" fill="#e94734" d="M69.79 98.99A34.66 34.66 0 1 1 130.21 98.99L103.97 145.65A4.56 4.56 0 0 1 96.03 145.65Z"/>
+    <circle id="pin-eye" cx="100" cy="82" r="23.35" fill="#fff" stroke="#e62c27" stroke-width="3.98"/>
+    <circle id="pin-eye-outline" cx="100" cy="82" r="24" fill="none" stroke="#000" stroke-width="1.28"/>
+  </g>
+</svg>

@@ -123,8 +123,10 @@ def test_a_copy_of_the_plugin_is_named_and_sends_what_the_repository_sends(tmp_p
     done = run()
     assert done.returncode == 0, done.stderr[-3000:]
     assert 'holds none of the texts in words' in done.stdout
+    # A skill and a description are read inside a JSON string: their line breaks and quotes are written with two characters.
     assert json.loads((copy / 'core' / 'agent' / 'served_sizes.json').read_text(encoding='utf-8')) == \
-        {key: len(text) for key, text in served.local_texts().items()}
+        {key: len(json.dumps(text, ensure_ascii=False)) - 2 if key.startswith(('skill.', 't.')) else len(text)
+         for key, text in served.local_texts().items()}
     assert served.token(served.openers()[0]) in (copy / 'core' / 'agent' / 'system_prompt.py').read_text(encoding='utf-8')
     assert not list(copy.rglob('__pycache__'))
     # Run again on a copy that is named already: the repository holds the texts, the copy none; it says so.

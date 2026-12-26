@@ -96,8 +96,10 @@ def main():
           and bool(os.environ.get("FILTERMATE_HOME")), os.environ.get("XDG_CACHE_HOME", ""))
     check("GRASS keeps its files in the profile, not ~/.grass8",
           _path(os.environ.get("GISRC", "")).startswith(profile), os.environ.get("GISRC", ""))
-    check("no .grass8 was written beside the home folder",
-          not os.path.exists(os.path.join(os.path.expanduser("~"), ".grass8")))
+    # The start script of GRASS 8 makes ~/.grass8 whatever GISRC says: an empty folder, no file of its settings.
+    beside_home = os.path.join(os.path.expanduser("~"), ".grass8")
+    kept = os.listdir(beside_home) if os.path.isdir(beside_home) else []
+    check("GRASS wrote no file beside the home folder", not kept, kept)
 
     # --- the keyring (audit of 2026-11-24, lot 8): the application's own master password, not the wallet's,
     # so the key of the agent is stored without asking.
