@@ -40,7 +40,10 @@ PROPOSE_PROCESSING_MAP = "propose_processing_map"
 # protected layers, the cards, the recipes) reads one name.
 ARGUMENT_ALIASES = {"apply_filter": {"layer": "layer_name"}, "preview_filter": {"layer": "layer_name"},
                     # set_module and remove_module say module_id: a model that had just called one wrote it here too
-                    "create_widget": {"module_id": "module"}}
+                    "create_widget": {"module_id": "module"},
+                    # ... and the other way round: after create_widget(module=...), six remove_module(module=...) of
+                    # one turn were answered "$.module_id: required" and made again (26/12/2026)
+                    **{name: {"module": "module_id"} for name in ("set_module", "remove_module", "split_module")}}
 # A value an argument had under another name, still taken and no longer said: a spatial filter of a panel was made as
 # "cross" (the spatial list of 5.1.5) until 21/12/2026, and a model that read it in a thread of before says it again.
 # Handed under the name of today with the aliases (``documented_arguments``), before anything judges the call: what is

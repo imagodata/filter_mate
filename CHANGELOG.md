@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT no longer loses a turn when it names the panel of `set_module`, `remove_module` or `split_module` as it
+  names the one of `create_widget` (`module`): removing six panels at once was refused six times, then made again.
 - AGENT makes the card Choose by default: asked for a choice that filters other layers (« a choice of the commune,
   one or several »), it puts the list to choose from of EXPLORING (One · Several · Expression) in a panel above
   FILTERING, and FILTERING below lists the layers to filter. It made a list of checks that carried its own layers,
