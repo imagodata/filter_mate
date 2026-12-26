@@ -2,7 +2,7 @@
 """
 scripts/publish_qgis.py validates the release archive (the 'Verify the ZIP' step of release.yml).
 
-Checks: forbidden file types, size ceilings, mandatory metadata.txt keys (and the icon file),
+Checks: the plugin of FilterMate Cloud and no other, forbidden file types, size ceilings, mandatory metadata.txt keys (and the icon file),
 Python 3.8 grammar and unscoped Qt enums in the Python files of the archive.
 """
 import configparser
@@ -39,8 +39,10 @@ def _build(tmp_path, extra=None, metadata=METADATA, init="def classFactory(iface
         "filter_mate/__init__.py": init,
         "filter_mate/filter_mate.py": "x = 1\n",
         "filter_mate/icon.png": b"png",
+        "filter_mate/core/agent/served_sizes.json": "{}",  # the plugin of FilterMate Cloud
     }
     files.update(extra or {})
+    files = {name: content for name, content in files.items() if content is not None}
     with zipfile.ZipFile(path, "w") as archive:
         for name, content in files.items():
             archive.writestr(name, content)
@@ -120,6 +122,71 @@ def test_flake8_findings_are_problems():
     output = "filter_mate/a.py:3:5: E731 do not assign a lambda expression, use a def\n\n"
     assert publish_qgis.flake8_problems(output) == ["flake8 filter_mate/a.py:3:5: E731 do not assign a lambda expression, use a def"]
     assert publish_qgis.flake8_problems("") == []
+
+
+def test_the_zip_of_the_whole_repository_is_never_published(tmp_path):
+    """Its agent has its texts in words: published once, they cannot be taken back."""
+    path = _build(tmp_path, {"filter_mate/core/agent/served_sizes.json": None})
+    with pytest.raises(ValueError, match="not the plugin of FilterMate Cloud"):
+        publish_qgis.validate(path)
+
+
+@pytest.mark.parametrize("name", [
+    "filtermate_api/server/app.py", "filtermate_api/run_api.py", "core/agent/providers/openai_chat.py",
+    "adapters/agent/native_mcp.py", "skills/charts/evals.json"])
+def test_what_stays_in_the_repository_is_refused(tmp_path, name):
+    with pytest.raises(ValueError, match="out of the plugin of FilterMate Cloud: filter_mate/" + name):
+        publish_qgis.validate(_build(tmp_path, {"filter_mate/" + name: "{}"}))
+
+
+def test_a_name_that_only_looks_like_it_is_accepted(tmp_path):
+    extra = {"filter_mate/filtermate_api/server_name.py": "x = 1\n", "filter_mate/skills/charts/SKILL.md": "x"}
+    assert publish_qgis.validate(_build(tmp_path, extra)) == "5.0.2"
+
+
+def test_the_release_builds_the_plugin_of_filtermate_cloud_and_no_other():
+    root = SCRIPTS.parent
+    workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    builds = [line.strip() for line in workflow.splitlines() if "prepare_plugin_zip.sh" in line]
+    assert builds == ["bash scripts/prepare_plugin_zip.sh --cloud --served service/filtermate_cloud/agent_texts.json"]
+    assert "ZIP_NAME=filter_mate_v${VERSION}-cloud.zip" in workflow
+    # The service holds the texts before anything is published, the GitHub release included.
+    order = [workflow.index(step) for step in (
+        "check_service_texts.py", builds[0], "--validate-only", "action-gh-release", "publish_qgis.py \"$ZIP_PATH\"\n\n")]
+    assert order == sorted(order)
+
+
+def test_the_version_has_notes_a_github_release_takes():
+    root = SCRIPTS.parent
+    parser = configparser.ConfigParser()
+    parser.read(root / "metadata.txt", encoding="utf-8")
+    version = parser["general"]["version"]
+    notes = (root / "docs" / "releases" / f"{version}.md").read_text(encoding="utf-8")
+    assert version in notes and len(notes) < 125_000
+    assert parser["general"]["changelog"].startswith(version + ":")
+
+
+@pytest.mark.parametrize("served, running, ready", [("a1", "a1", True), ("a1", "b2", False), ("a1", "", False), ("", "", False)])
+def test_the_service_holds_the_texts_of_the_plugin(tmp_path, monkeypatch, capsys, served, running, ready):
+    import check_service_texts
+
+    texts = tmp_path / "agent_texts.json"
+    texts.write_text(json.dumps({"version": served, "texts": {}}), encoding="utf-8")
+    monkeypatch.setattr(check_service_texts, "in_service", lambda url: running)
+    assert check_service_texts.main(["--served", str(texts)]) == (0 if ready else 1)
+    assert ("NOT READY" in capsys.readouterr().out) is not ready
+
+
+def test_a_service_that_does_not_answer_is_not_a_yes(tmp_path, monkeypatch):
+    import check_service_texts
+
+    def away(url):
+        raise OSError("no network")
+    texts = tmp_path / "agent_texts.json"
+    texts.write_text(json.dumps({"version": "a1"}), encoding="utf-8")
+    monkeypatch.setattr(check_service_texts, "in_service", away)
+    assert check_service_texts.main(["--served", str(texts)]) == 1
+    assert check_service_texts.service_url().startswith("https://")
 
 
 def test_the_metadata_of_the_plugin_can_be_read():

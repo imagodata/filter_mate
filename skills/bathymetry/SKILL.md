@@ -4,7 +4,7 @@ title: Find and compare bathymetry
 description: Seabed grids, surveys, maps
 metadata:
   version: 4
-  plugin_min: 5.1.5
+  plugin_min: 5.2.0
   audience: chat
   tools: bathymetry_sources, search_datasets, search_open_data, list_layers, describe_layer, add_layer, add_service_layer, agent_options, show_settings_link, turn_on_agent_options, search_data_sources, search_geospatial_references, search_processing_extensions, ask_user
   requires: bathymetry_sources

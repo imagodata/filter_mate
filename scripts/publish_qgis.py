@@ -1,9 +1,14 @@
-"""Validate a plugin archive and upload it using QGIS's XML-RPC API."""
+"""Validate a plugin archive and upload it using QGIS's XML-RPC API.
+
+Only the plugin of FilterMate Cloud is published (``scripts/prepare_plugin_zip.sh --cloud``): the zip of the whole
+repository, with the texts of the agent in words and the other providers, is refused here.
+"""
 
 import argparse
 import ast
 import base64
 import configparser
+import fnmatch
 import importlib.util
 import json
 import os
@@ -31,6 +36,26 @@ def _load_qt_enum_scan():
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import qt_enum_scan
     return qt_enum_scan
+
+
+def _load_served_stubs():
+    """scripts/served_stubs.py: what the plugin of FilterMate Cloud holds, and what stays in the repository."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import served_stubs
+    return served_stubs
+
+
+def check_cloud_copy(archive):
+    """The zip is the plugin of FilterMate Cloud. The texts of its agent stay with the service, so what is published once
+    in words cannot be taken back: this is checked on the zip itself, whatever built it."""
+    stubs = _load_served_stubs()
+    names = archive.namelist()
+    if f'{PLUGIN_FOLDER}/{stubs.SIZES.as_posix()}' not in names:
+        return ['not the plugin of FilterMate Cloud, its agent has its texts in words: build it with '
+                'scripts/prepare_plugin_zip.sh --cloud --served <agent_texts.json>']
+    return [f'stays in the repository, out of the plugin of FilterMate Cloud: {name}' for name in names
+            if any(fnmatch.fnmatchcase(name, f'{PLUGIN_FOLDER}/{pattern}')
+                   or fnmatch.fnmatchcase(name, f'{PLUGIN_FOLDER}/{pattern}/*') for pattern in stubs.OUT_OF_CLOUD)]
 
 
 def check_archive_content(archive):
@@ -187,7 +212,8 @@ def validate(path, security=False):
                    for node in entry.body):
             raise ValueError('Missing classFactory entry point')
         archive.getinfo(f'{PLUGIN_FOLDER}/filter_mate.py')
-        problems = check_archive_content(archive) + check_metadata(metadata, archive) + check_python_sources(archive)
+        problems = (check_cloud_copy(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
+                    + check_python_sources(archive))
         if security:
             problems += check_security(archive)
         if problems:
@@ -205,7 +231,7 @@ def main():
                         help='do not run Bandit and detect-secrets (the repository runs them on every upload)')
     args = parser.parse_args()
     version = validate(args.archive, security=not args.skip_security_scan)
-    print(f'Validated FilterMate {version}: ZIP structure, entry point, metadata keys, file types, size, '
+    print(f'Validated FilterMate {version}: plugin of FilterMate Cloud, ZIP structure, entry point, metadata keys, file types, size, '
           'Python 3.8 syntax and Qt enums' + ('' if args.skip_security_scan else ', Bandit, detect-secrets and flake8'))
     if args.validate_only:
         return
