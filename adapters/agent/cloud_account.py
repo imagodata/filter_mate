@@ -3,19 +3,26 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime
 from urllib.parse import urlencode, urlsplit
 
-from qgis.PyQt.QtCore import QByteArray, QCoreApplication, QObject, Qt, QTimer, QUrl, pyqtSignal
+from qgis.core import QgsApplication
+from qgis.PyQt.QtCore import QByteArray, QCoreApplication, QEventLoop, QObject, Qt, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtNetwork import QHostAddress, QNetworkAccessManager, QNetworkRequest, QTcpServer
 from qgis.PyQt.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QTreeWidget, QTreeWidgetItem, QPushButton, QVBoxLayout, QWidget
 
+from ...core.agent import sign_in_page
 from ...core.agent.cloud_session import (
-    DEFAULT_URL, SUBSCRIBED, Discovery, Login, Session, service_url, trial_units,
+    DEFAULT_URL, SIGN_IN_SECONDS, SUBSCRIBED, Discovery, Login, Session, SignInRefused, service_url, trial_units,
 )
-from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch
-from .settings import KeyStoreError, cloud_ref, delete_own_key, read_key, remember_service, set_cloud_ref, store_key
+from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch, fetch_later, on_abort, owned_by
+from .settings import (
+    KeyStoreError, cloud_ref, delete_own_key, key_in_reach, read_key, remember_service, set_cloud_ref, store_key,
+)
+
+logger = logging.getLogger("FilterMate.agent")
 
 
 def _tr(text):
@@ -28,6 +35,10 @@ class CloudAccountError(ValueError):
 
 class ReconnectRequired(CloudAccountError):
     sign_in_again = True  # read by the provider (core cannot import this module): the session is over
+
+
+class _Unreachable(ValueError):
+    """The service did not answer: the connection is to check, not the account."""
 
 
 def _stored_session(secret, origin):
@@ -66,41 +77,95 @@ def _json(reply):
         raise ValueError(_tr('The service returned an unreadable answer.')) from None
 
 
-_REFRESHING = set()
+_FORM = {'Content-Type': 'application/x-www-form-urlencoded'}
 
 
-def refreshed_secret(values, secret):
-    """Refresh before a paid turn and persist rotated credentials in QgsAuthManager."""
-    session = _stored_session(secret, values.target)
-    if not session.expired():
-        return secret
-    if values.authcfg in _REFRESHING:
-        raise ValueError(_tr('Your session is being refreshed. Try again in a moment.'))
-    _REFRESHING.add(values.authcfg)
-    try:
-        reply = fetch(session.token_endpoint, body=urlencode({
-            'grant_type': 'refresh_token', 'client_id': session.client_id, 'refresh_token': session.refresh_token
-        }).encode(), headers={'Content-Type': 'application/x-www-form-urlencoded'}, max_bytes=100_000, timeout_ms=15000)
-        if reply.status in (400, 401):
-            raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.'))
-        renewed = Session.from_tokens(session.discovery(), _json(reply), previous_refresh=session.refresh_token)
+class _Renewal:
+    """A session being renewed, once for all who need it meanwhile: a request, the account page, the library.
+
+    Its answer is read and kept from the event loop, by none of those who wait. A request sent while the account page
+    waits runs in an event loop above the one of the page, which goes on only after it: left to the page, the answer
+    would be waited for forever.
+    """
+
+    under_way = {}  # by reference of the session: the service takes each refresh token once
+
+    def __init__(self, values, secret, session):
+        self._values, self._secret, self._session = values, secret, session
+        self._loops, self._ended, self._renewed, self._failure = [], False, '', None
+        self.under_way[values.authcfg] = self
+        with owned_by(''):  # Stop ends the wait of the chat, never this: cut, the refresh token may be spent for nothing
+            fetch_later(self._answered, session.token_endpoint, body=urlencode({
+                'grant_type': 'refresh_token', 'client_id': session.client_id, 'refresh_token': session.refresh_token
+            }).encode(), headers=_FORM, max_bytes=100_000, timeout_ms=15000)
+
+    def _answered(self, outcome):
+        try:
+            self._renewed = self._keep(outcome)
+        except Exception as exc:  # whatever it is, each who waits raises it: none may be left waiting
+            self._failure = exc
+        self.under_way.pop(self._values.authcfg, None)
+        self._ended = True
+        for loop in self._loops:
+            loop.quit()
+
+    def _keep(self, outcome):
+        values, session = self._values, self._session
         if cloud_ref(values.target) != values.authcfg:
             raise ReconnectRequired(_tr('Your Cloud session changed. Sign in again.'))
+        kept = read_key(values.authcfg)
+        if kept != self._secret:  # signed in again to the same account meanwhile: that session is the one to use
+            return kept
+        if isinstance(outcome, HttpFailure):
+            raise _Unreachable(_tr('The identity service did not answer.'))
+        if outcome.status in (400, 401):
+            raise ReconnectRequired(_tr('Your Cloud session expired. Sign in again.'))
+        renewed = Session.from_tokens(session.discovery(), _json(outcome), previous_refresh=session.refresh_token)
         serialized = renewed.serialize()
         store_key(serialized, values.authcfg)
         return serialized
-    except HttpFailure:
-        raise ValueError(_tr('The identity service did not answer.')) from None
-    finally:
-        _REFRESHING.discard(values.authcfg)
+
+    def wait(self):
+        """The secret kept, once renewed; raises what the renewal ended with."""
+        if not self._ended:
+            loop = QEventLoop()
+            self._loops.append(loop)
+            forget = on_abort(loop.quit)
+            try:
+                loop.exec()
+            finally:
+                forget()
+                self._loops.remove(loop)
+        if not self._ended:  # Stop
+            raise _Unreachable(_tr('The identity service did not answer.'))
+        if self._failure is not None:
+            raise self._failure
+        return self._renewed
+
+
+def refreshed_secret(values, secret):
+    """Refresh before a paid turn and persist rotated credentials in QgsAuthManager; a renewal under way is waited for."""
+    session = _stored_session(secret, values.target)
+    if not session.expired():
+        return secret
+    return (_Renewal.under_way.get(values.authcfg) or _Renewal(values, secret, session)).wait()
+
+
+def _logout(session):
+    return {'url': session.issuer + '/protocol/openid-connect/logout', 'body': urlencode({
+        'client_id': session.client_id, 'refresh_token': session.refresh_token
+    }).encode(), 'headers': _FORM, 'max_bytes': 100_000, 'timeout_ms': 5000}
 
 
 def logout_secret(secret, origin):
-    session = Session.load(secret, origin)
-    reply = fetch(session.issuer + '/protocol/openid-connect/logout', body=urlencode({
-        'client_id': session.client_id, 'refresh_token': session.refresh_token
-    }).encode(), headers={'Content-Type': 'application/x-www-form-urlencoded'}, max_bytes=100_000, timeout_ms=5000)
-    return reply.status in (200, 204)
+    return fetch(**_logout(Session.load(secret, origin))).status in (200, 204)
+
+
+def _logout_later(session):
+    """``logout_secret`` nobody waits for: without a network the session ends by itself at the service."""
+    with owned_by(''):
+        fetch_later(lambda outcome: logger.debug("Agent: the former session was closed (%s)",
+                                                 getattr(outcome, 'status', outcome)), **_logout(session))
 
 
 def access_token_source(values):
@@ -128,7 +193,8 @@ class CloudLogin(QObject):
         self.server.newConnection.connect(self._connections)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
-        self.timer.timeout.connect(lambda: self._fail(_tr('Sign-in timed out. Connect again.')))
+        self.timer.timeout.connect(lambda: self._fail(_tr(
+            'Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.')))
         self.deadline = QTimer(self)
         self.deadline.setSingleShot(True)
         self.deadline.timeout.connect(lambda: self._fail(_tr('The identity service did not answer.')))
@@ -136,6 +202,7 @@ class CloudLogin(QObject):
         self.active = False
         self.flow = None
         self.buffers = {}
+        self.page = None  # the connection of the browser that came back: its page waits for how the sign-in ends
         self.trial_units = 0  # what the public document of the service offers an account created (cloud_session.trial_units)
 
     def start(self, origin, prompt=''):
@@ -148,10 +215,24 @@ class CloudLogin(QObject):
             return
         self.active = True
         self.prompt = prompt
-        self.timer.start(180_000)
         self._request(self.origin + '/.well-known/filtermate-agent', self._discovered)
 
+    def open_again(self):
+        """The page of the sign-in under way, opened once more in the browser (closed, or lost there): the same sign-in,
+        so that a page still open stays good, and the wait starts again. The first to come back ends it. False when
+        there is no page to open."""
+        if self.flow is None or self.flow.used:
+            return False
+        self.flow.opened_again()
+        self.timer.start(SIGN_IN_SECONDS * 1000)
+        return bool(self.browser(QUrl(self.flow.authorization_url(self.prompt))))
+
     def cancel(self):
+        self._end()
+        self.answer_browser(_tr('Sign-in cancelled'))
+
+    def _end(self):
+        """Nothing is listened to nor waited for any more; the browser that came back still waits for its page."""
         self.active = False
         self.flow = None
         self.timer.stop()
@@ -163,13 +244,27 @@ class CloudLogin(QObject):
             self.reply = None
         for socket in list(self.buffers):
             socket.abort()
-            socket.deleteLater()
-        self.buffers.clear()
 
     def _fail(self, text):
         if self.active:
-            self.cancel()
+            self._end()
+            self.answer_browser(_tr('You are not signed in to FilterMate Cloud'), text)
             self.failed.emit(text)
+
+    def answer_browser(self, title, reason='', mark='stopped'):
+        """The page of the browser that came back, if one still waits: said once, when it is known how the sign-in
+        ended (``done``: the session is kept in QGIS), or that QGIS is needed to end it (``waiting``)."""
+        socket, self.page = self.page, None
+        if socket is not None:
+            self._show_page(socket, title, reason, mark)
+
+    @staticmethod
+    def _show_page(socket, title, reason='', mark='stopped', status='200 OK'):
+        socket.write(sign_in_page.answer(
+            title, [part for part in (reason, _tr('You can close this page and return to QGIS.')) if part], mark,
+            str(QgsApplication.locale()), status))
+        socket.flush()  # now: the event loop may be busy with what follows the sign-in
+        socket.disconnectFromHost()
 
     def _request(self, url, callback, form=None):
         request = QNetworkRequest(QUrl(url))
@@ -202,9 +297,8 @@ class CloudLogin(QObject):
                 self._fail(_tr('Sign-in could not be completed. Check your connection and try again.'))
                 return
             try:
-                value = json.loads(received)
-                callback(value)
-            except (ValueError, TypeError, KeyError, RecursionError):
+                callback(json.loads(received))
+            except (ValueError, TypeError, KeyError, AttributeError, RecursionError):  # AttributeError: not an object
                 self._fail(_tr('The identity service returned an invalid answer.'))
         reply.readyRead.connect(read)
         reply.finished.connect(finished)
@@ -218,6 +312,7 @@ class CloudLogin(QObject):
             self._fail(_tr('The local sign-in callback could not start.'))
             return
         self.flow = Login(discovery, self.server.serverPort())
+        self.timer.start(SIGN_IN_SECONDS * 1000)
         if not self.browser(QUrl(self.flow.authorization_url(self.prompt))):
             self._fail(_tr('The browser could not be opened.'))
 
@@ -226,7 +321,13 @@ class CloudLogin(QObject):
             socket = self.server.nextPendingConnection()
             self.buffers[socket] = bytearray()
             socket.readyRead.connect(lambda socket=socket: self._callback(socket))
-            socket.disconnected.connect(lambda socket=socket: self.buffers.pop(socket, None))
+            socket.disconnected.connect(lambda socket=socket: self._left(socket))
+
+    def _left(self, socket):
+        self.buffers.pop(socket, None)
+        if self.page is socket:  # the page was closed before its answer: the sign-in goes on
+            self.page = None
+        socket.deleteLater()
 
     def _callback(self, socket):
         if not self.active or self.flow is None or socket not in self.buffers:
@@ -246,18 +347,19 @@ class CloudLogin(QObject):
             headers = dict(line.split(':', 1) for line in lines[1:] if ':' in line)
             host = next((value.strip() for key, value in headers.items() if key.lower() == 'host'), '')
             form = self.flow.token_form(target, host)
-        except (ValueError, UnicodeError):
-            socket.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
-            socket.disconnectFromHost()
+        except SignInRefused:
+            self.page = socket
+            self.buffers.pop(socket)
+            self._fail(_tr('The sign-in was not completed in the browser. Connect again.'))
             return
-        page = b'FilterMate: return to QGIS.'
-        socket.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n'
-                     b'Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n'
-                     b'Content-Security-Policy: default-src \'none\'\r\n'
-                     b'Connection: close\r\nContent-Length: ' + str(len(page)).encode() + b'\r\n\r\n' + page)
-        socket.disconnectFromHost()
-        self.buffers.pop(socket, None)
+        except (ValueError, UnicodeError):  # not the return waited for: it changes nothing, and the wait goes on
+            self.buffers.pop(socket)
+            self._show_page(socket, _tr('QGIS is not waiting for this page'), status='400 Bad Request')
+            return
+        self.page = socket
+        self.buffers.pop(socket)
         self.server.close()
+        self.timer.stop()
         if form is None:
             self.cancel()
             self.cancelled.emit()
@@ -266,13 +368,16 @@ class CloudLogin(QObject):
 
     def _tokens(self, value):
         session = Session.from_tokens(self.flow.discovery, value)
-        self.cancel()
+        self._end()
         self.completed.emit(session.serialize())
+        # Whoever keeps the session has said so to the browser (``answer_browser``); without a word, it was not kept.
+        self.answer_browser(_tr('You are not signed in to FilterMate Cloud'))
 
 
 class CloudAccountWidget(QWidget):
     """Independent Cloud account actions, with credentials kept in QgsAuthManager."""
     account_changed = pyqtSignal()
+    sign_in_cancelled = pyqtSignal()  # here, in QGIS; refused in the browser, ``login.cancelled`` says it
 
     def __init__(self, origin, parent=None, before_change=None):
         super().__init__(parent)
@@ -283,10 +388,14 @@ class CloudAccountWidget(QWidget):
         self._read = False
         self._detached = False
         self._busy = False
+        self._library_of = (None, None)
+        self._prompt = QTimer(self)
+        self._prompt.setSingleShot(True)
+        self._prompt.timeout.connect(self._to_finish_in_qgis)
         self.login = CloudLogin(self)
         self.login.completed.connect(self._connected)
         self.login.failed.connect(self._failed)
-        self.login.cancelled.connect(self._cancel_sign_in)
+        self.login.cancelled.connect(self.cancel_sign_in)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         first = QHBoxLayout()
@@ -315,7 +424,7 @@ class CloudAccountWidget(QWidget):
         layout.addLayout(offers)
         self.connect_button.clicked.connect(self.sign_in)
         self.register_button.clicked.connect(lambda: self._connect('create'))
-        self.cancel_button.clicked.connect(self._cancel_sign_in)
+        self.cancel_button.clicked.connect(self.cancel_sign_in)
         self.refresh_button.clicked.connect(self.refresh)
         self.remove_button.clicked.connect(self._remove)
         self.essential_button.clicked.connect(lambda: self._billing('essential'))
@@ -328,6 +437,7 @@ class CloudAccountWidget(QWidget):
         self.support_button = QPushButton(_tr('Account support…'), self)
         self.library_button = QPushButton(_tr('Cloud library…'), self)
         self.library_button.hide()
+        self.library_button.clicked.connect(lambda: self._library(*self._library_of))
         account_tools.addWidget(self.profile_button)
         account_tools.addWidget(self.usage_button)
         account_tools.addWidget(self.library_button)
@@ -344,19 +454,41 @@ class CloudAccountWidget(QWidget):
 
     def enable_library(self, favorites, recipes_changed):
         self.library_button.show()
-        self.library_button.clicked.connect(lambda: self._library(favorites, recipes_changed))
+        self._library_of = (favorites, recipes_changed)
 
     def cancel(self):
+        waited = self.login.active
         self.login.cancel()
         self._actions()
+        if waited:
+            self.sign_in_cancelled.emit()
 
-    def _cancel_sign_in(self):
+    def cancel_sign_in(self):
         self.cancel()
         self._initial_note()
 
     def close_account_page(self):
         self._detached = True
         self.cancel()
+
+    # The agent has one account page (ui/controllers/agent_welcome_cloud.py), shown by the settings while they are open:
+    # a sign-in goes on whether they are or not.
+
+    def lend(self, origin):
+        """The settings show the page: ``origin`` gives the address typed there. The account is read again for them; a
+        sign-in under way is shown as it is, with its « Cancel »."""
+        self._origin = origin
+        if not self.login.active:
+            self.forget_reading()
+            self._actions()
+            self._initial_note()
+
+    def take_back(self, origin):
+        """The settings close: the page goes out of sight, and is not deleted with them. A sign-in under way goes on,
+        unless it is to an address they do not keep (``origin``)."""
+        self._origin = origin
+        self.setParent(None)
+        self.destination_changed()
 
     def destination_changed(self):
         destination = self._origin()
@@ -368,6 +500,7 @@ class CloudAccountWidget(QWidget):
 
     def _actions(self):
         has_session = bool(cloud_ref(self._origin()))
+        self._expired = self._expired or self._over()
         available = has_session and not self._expired and not self.login.active
         self.connect_button.setText(_tr('Reconnect') if self._expired else _tr('Change account') if has_session
                                     else _tr('Connect FilterMate'))
@@ -395,6 +528,15 @@ class CloudAccountWidget(QWidget):
                 except (KeyError, ValueError, TypeError, OverflowError):  # OverflowError: a price no float holds
                     button.hide()
 
+    def _over(self):
+        """The session kept can no longer be renewed, by its own dates: « Reconnect » is said before anything failed.
+        Not known while QGIS has not its master password (never asked for a button), nor of a session unreadable."""
+        origin = self._origin()
+        try:
+            return Session.load(key_in_reach(cloud_ref(origin)), origin).over()
+        except ValueError:
+            return False
+
     # What the welcome of AGENT reads of the account (ui/controllers/agent_welcome_cloud.py): it signs in and reads the
     # account through this widget, never shown there, and says its words in the welcome.
 
@@ -405,7 +547,7 @@ class CloudAccountWidget(QWidget):
 
     @property
     def expired(self):
-        """The service said the session is over: sign in again."""
+        """The session is over, by its own dates or as the service said: sign in again."""
         return self._expired
 
     @property
@@ -436,7 +578,8 @@ class CloudAccountWidget(QWidget):
         self._connect('login' if cloud_ref(self._origin()) else '')
 
     def _initial_note(self):
-        self.note.setText(_tr('Cloud session saved. Refresh your account.') if cloud_ref(self._origin())
+        self.note.setText(_tr('Your Cloud session expired. Sign in again.') if self._expired
+                          else _tr('Cloud session saved. Refresh your account.') if cloud_ref(self._origin())
                           else _tr('Sign in in your browser. The session is kept in the QGIS authentication database.'))
 
     def _connect(self, prompt=''):
@@ -454,26 +597,60 @@ class CloudAccountWidget(QWidget):
             self._initial_note()
             return
         old = cloud_ref(origin)
+        self._prompt.start(1000)  # only fires when QGIS asks something meanwhile, behind the browser: its master password
         try:
-            Session.load(secret, origin)
-            if self._before_change and self._before_change(origin) is False:
-                raise CloudAccountError(_tr('The current conversation could not be closed. Try again.'))
-            # A new reference separates this account's conversations from all previous sessions.
-            authcfg = store_key(secret)
-            set_cloud_ref(origin, authcfg)
-            self._discard(old, origin)
+            session, before = Session.load(secret, origin), self._kept(old, origin)
+            if before is not None and session.same_account(before):
+                # The same reference: the conversation of this account and what it was allowed go on.
+                set_cloud_ref(origin, store_key(secret, old))
+            else:
+                if self._before_change and self._before_change(origin) is False:
+                    raise CloudAccountError(_tr('The current conversation could not be closed. Try again.'))
+                # A new reference separates this account's conversations from all previous sessions.
+                set_cloud_ref(origin, store_key(secret))
+                self._discard(old, origin)
         except (ValueError, KeyStoreError) as exc:
+            self._prompt.stop()
+            self.login.answer_browser(_tr('You are not signed in to FilterMate Cloud'), str(exc))
             self._failed(str(exc))
             return
+        self._prompt.stop()
+        self.login.answer_browser(_tr('You are signed in to FilterMate Cloud'), mark='done')
+        self._call_user()
+        if before is not None and session.apart_from(before):
+            _logout_later(before)
         self._status, self._expired = {}, False
         self.account_changed.emit()
         self._actions()
         self.note.setText(_tr('Cloud session saved. Refresh your account.'))
         self.refresh()
 
+    @staticmethod
+    def _kept(ref, origin):
+        """The session stored under ``ref``; None when there is none to read."""
+        try:
+            return Session.load(read_key(ref), origin)
+        except ValueError:
+            return None
+
+    def _to_finish_in_qgis(self):
+        """The browser would wait for the answer given in QGIS, and hide the question: its page sends back there."""
+        self.login.answer_browser(
+            _tr('Return to QGIS to finish signing in'),
+            _tr('QGIS asks for the master password of its authentication database, where your session is kept.'), 'waiting')
+        self._call_user()
+
+    @staticmethod
+    def _call_user():
+        """The browser is in front: QGIS asks for attention in the task bar. It never takes the front, nor the keyboard
+        from what is being typed elsewhere."""
+        if QApplication.activeWindow() is None:
+            QApplication.alert(None)  # every window of QGIS
+
     def _failed(self, text):
         self._actions()
         self.note.setText(text)
+        self._call_user()
 
     def _session(self):
         from .settings import AgentSettings
@@ -500,8 +677,8 @@ class CloudAccountWidget(QWidget):
             self._expired = True
             self._status = {}
             raise
-        except HttpFailure:
-            raise CloudAccountError(_tr('The service could not complete this request. Check your account and try again.')) from None
+        except (HttpFailure, _Unreachable):
+            raise CloudAccountError(_tr('FilterMate Cloud could not be reached. Check your connection, then try again.')) from None
         finally:
             self._busy = False
             try:
@@ -675,8 +852,9 @@ class CloudAccountWidget(QWidget):
             layout.addWidget(close)
             dialog.exec()
             dialog.deleteLater()
-        except (ValueError, RuntimeError, TypeError, KeyError, OverflowError, OSError):
-            self.note.setText(_tr('The usage report could not be opened. Check your connection and account.'))
+        except (ValueError, RuntimeError, TypeError, KeyError, OverflowError, OSError) as exc:
+            self.note.setText(str(exc) if getattr(exc, 'cloud_public', False) else
+                              _tr('The usage report could not be opened. Check your connection and account.'))
 
     def _billing(self, plan):
         try:

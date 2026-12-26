@@ -695,11 +695,32 @@ def test_connect_opens_the_account_then_the_consent(ctrl_module, controller, mon
     monkeypatch.setattr(ctrl_module, "load_settings",
                         lambda: types.SimpleNamespace(**{**vars(SETTINGS), "has_key": signed_in}))
     _module(monkeypatch, ".ui.styles", accent_color=MagicMock())
-    opened = []
+    opened, order = [], []
+    # The page of the account is the agent's: lent to the settings, taken back before they go, so that a sign-in goes on
+    controller._welcome_cloud = types.SimpleNamespace(
+        busy=False, account=lambda: "the page", settings_closed=lambda: order.append(("given back", controller._settings_open)))
     monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: types.SimpleNamespace(
-        select_tab=opened.append, exec=lambda: None, deleteLater=lambda: None))
+        select_tab=opened.append, exec=lambda: order.append((kwargs["cloud_account"], controller._settings_open)),
+        deleteLater=lambda: order.append(("gone", controller._settings_open))))
     assert controller.open_settings(tab="connect") is False
     assert opened == [tab]
+    assert order == [("the page", True), ("given back", False), ("gone", False)]
+
+
+@pytest.mark.parametrize("asked_by", ["the user", "a request without consent"])
+def test_settings_wait_for_the_account_being_read(ctrl_module, controller, monkeypatch, asked_by):
+    """Its page waits for the answer in an event loop under the one of the dialog: it would stay greyed until closed."""
+    dialogs = []
+    monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: dialogs.append(args))
+    monkeypatch.setattr(ctrl_module, "load_settings",
+                        lambda: types.SimpleNamespace(**{**vars(SETTINGS), "has_consent": False}))
+    controller._welcome_cloud = types.SimpleNamespace(busy=True)
+    if asked_by == "the user":
+        assert controller.open_settings(tab="cloud") is False
+    else:
+        assert controller._build_engine() is None
+    assert dialogs == []
+    assert controller.panel.set_status.call_args[0][0] == "Stop the request, or wait for its end, to open the settings."
 
 
 def test_settings_wait_for_the_look_at_the_map(ctrl_module, controller, monkeypatch):
@@ -2487,7 +2508,7 @@ def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_mo
 
 class _Look:
     """A click on the mark with FilterMate Cloud, down to the bytes of its requests: the real session of the account
-    (``cloud_account``), kept in ``secret``; ``fetch`` answers for the identity service."""
+    (``cloud_account``), kept in ``secret``; ``fetch_later`` answers for the identity service."""
 
     ORIGIN = "https://filtermate.cloud"
 
@@ -2518,14 +2539,12 @@ class _Look:
         self.answer = types.SimpleNamespace(status=200, content=json.dumps(
             {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session", "refresh_token": "r2"}))
 
-        def fetch(address, **_kwargs):
+        def fetch_later(done, address, **_kwargs):
             self.asked.append(address)
             self.waiting()  # the event loop of the wait: what the user does meanwhile
-            if isinstance(self.answer, Exception):
-                raise self.answer
-            return self.answer
+            done(self.answer)
 
-        monkeypatch.setattr(self.account, "fetch", fetch)
+        monkeypatch.setattr(self.account, "fetch_later", fetch_later)
         monkeypatch.setattr(controller, "_read_project", lambda: (
             [{"layer_id": "roads", "name": "Roads", "layer_kind": "vector"}], [], {"active_layer_id": "roads"}))
         monkeypatch.setattr(controller, "_memory_part", lambda read, query="": "")

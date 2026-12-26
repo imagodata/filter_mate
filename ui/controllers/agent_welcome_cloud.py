@@ -7,7 +7,9 @@ account; once it can be used, the agent reads the project and proposes its duos,
 (``AgentChatController.send_on_cloud``).
 
 The account is read through the widget of the Cloud account page (adapters/agent/cloud_account.py), never shown here:
-its sign-in, its storage of the session and its words are the ones of the settings. Nothing is sent before the account
+its sign-in, its storage of the session and its words are the ones of the settings. The agent has one such page, kept
+here and lent to the settings while they are open: there is one sign-in at a time, and one started in the settings goes on
+once they close; how it ends is then said here, or in the line under the thread. Nothing is sent before the account
 can be used, never without a click, and once per click at most; the consent to send the project to FilterMate Cloud
 is asked by the settings before the request (``AgentChatController._build_engine``).
 
@@ -15,7 +17,8 @@ A sign-in or a reading ends later than the click, in another moment: it goes on 
 (``AgentChatController.welcome_moment``: the dock shown, the same FilterMate Cloud, no request sent another way, the
 settings closed), asked again once the settings and the session are through (``send_on_cloud``), and never after
 ``stop`` (the dock closed, another project) or ``close``. A click while the account is signed in to or read is the
-same click; after ``SIGN_IN_PATIENCE`` seconds in the browser, a click starts the sign-in again.
+same click; after ``SIGN_IN_PATIENCE`` seconds in the browser, a click opens its page there again, for the same sign-in:
+a page still open stays good.
 """
 from __future__ import annotations
 
@@ -27,8 +30,8 @@ from qgis.PyQt.QtCore import QCoreApplication, QTimer
 from ...core.agent.cloud_session import SUBSCRIBED, account_usable, remaining_units, trial_units, trial_usable
 
 logger = logging.getLogger("FilterMate.agent")
-# Seconds a sign-in in the browser is waited for before a click starts it again (the sign-in itself gives up later):
-# a browser closed, or its page lost, never leaves the button waiting.
+# Seconds a sign-in in the browser is waited for before a click opens its page again (the sign-in itself gives up much
+# later): a browser closed, or its page lost, never leaves the button waiting.
 SIGN_IN_PATIENCE = 30
 
 
@@ -36,9 +39,13 @@ def _tr(text):
     return QCoreApplication.translate("AgentPanel", text)
 
 
+def _finish_words() -> str:
+    return _tr("Finish signing in in your browser, then return to QGIS.")
+
+
 def _account_page(chat):
-    """The widget of the Cloud account page, for the welcome alone: hidden, without a parent (the panel lists its own
-    buttons), let go with the controller."""
+    """The widget of the Cloud account page of the agent: hidden, without a parent (the panel lists its own buttons) but
+    while the settings show it, let go with the controller."""
     from ...adapters.agent.cloud_account import CloudAccountWidget
     account = CloudAccountWidget(chat.cloud_origin, None, chat._cloud_before_change)
     account.hide()
@@ -54,22 +61,31 @@ class WelcomeCloud:
         self._account = None
         self._turn = 0  # each click, and each stop, starts another: what an earlier one brings later goes nowhere
         self._pending = None  # (turn, moment) of the sign-in a click started, until it ends
-        self._asked_at = 0.0  # time.monotonic() when that sign-in started
+        self._asked_at = 0.0  # time.monotonic() when the page of a sign-in was last opened in the browser
+        self._waiting = ""  # where the panel says that the browser is waited for: under the « button », in the « line »
         self._reading = False  # the account is being read: a second click meanwhile is the same one
         self._trial = 0  # what the service last said of its trial (cloud_session.trial_units); 0: nothing promised
         self._closed = False
 
     def account(self):
-        """The account of the welcome, made at the first click (no Cloud object before anyone asks for one)."""
+        """The page of the account, made at the first click or when the settings open (no Cloud object before anyone asks
+        for one)."""
         if self._account is None:
             account = self._factory()
             account.account_changed.connect(self._chat._refresh_ready)  # as the settings do: a session came or went
+            account.account_changed.connect(lambda: self._waited(_tr("You are signed in to FilterMate Cloud")))
+            account.sign_in_cancelled.connect(self._let_go)
             # Connected after the widget's own: it has stored the session and read the account when these run.
             account.login.completed.connect(self._signed_in)
             account.login.failed.connect(self._sign_in_ended)
             account.login.cancelled.connect(self._sign_in_ended)
             self._account = account
         return self._account
+
+    @property
+    def busy(self) -> bool:
+        """The page of the account asks the service for something, and can do nothing else before its answer."""
+        return self._account is not None and self._account.busy
 
     def try_it(self) -> bool:
         """The click. Not signed in: the sign-in in the browser, its end goes on. Signed in: the account read again,
@@ -78,18 +94,20 @@ class WelcomeCloud:
         if self._closed:
             return False
         account = self.account()
-        if account.login.active:  # the browser waits for the sign-in this button started: never a second one
-            if self._pending is None or time.monotonic() - self._asked_at < SIGN_IN_PATIENCE:
-                self._show(_tr("Finish signing in in your browser, then return to QGIS."))
-                return False
-            self._pending = None  # left in the browser: this click signs in again
-            account.cancel()
-        elif self._reading or account.busy:  # the account is being read, after its sign-in or for this button
+        if self._reading or account.busy:  # the account is being read, after its sign-in or for this button
             self._show(account.note.text())
             return False
         if not self._chat.has_vector_layer():  # the duos are made from them: nobody is asked to sign in for nothing
             self._show(QCoreApplication.translate("AgentWidgets",
-                                                  "Add a vector layer to the project to create a widget."))
+                                                  "Add a vector layer to the project to create a widget."),
+                       "cancel" if account.login.active else "")
+            return False
+        if account.login.active:  # the browser is waited for, for this button or for the settings: never a second sign-in
+            self._turn += 1
+            self._pending = (self._turn, self._chat.welcome_moment())  # its end goes on for this click
+            if time.monotonic() - self._asked_at >= SIGN_IN_PATIENCE and account.login.open_again():
+                self._asked_at = time.monotonic()
+            self._show(_finish_words(), "cancel")
             return False
         self._turn += 1
         turn, moment = self._turn, self._chat.welcome_moment()
@@ -115,16 +133,42 @@ class WelcomeCloud:
 
     def stop(self) -> None:
         """The dock closes, another project: a sign-in this button started stops, and nothing a sign-in or a reading
-        brings later goes on. What the account said goes with it."""
+        brings later goes on. What the account said goes with it. A sign-in of the settings goes on: it sends nothing."""
         self._turn += 1
         pending, self._pending = self._pending, None
         if pending is not None and self._account is not None:
             self._account.cancel()  # the local callback closes: a late answer of the browser is ignored
-        if not self._closed:
+        if not self._closed and not (self._account is not None and self._account.login.active):
             try:
                 self._chat.panel.set_cloud_words("")
             except RuntimeError:  # the panel is gone with its dock
                 pass
+
+    def cancel(self) -> None:
+        """« Cancel » under the button: the browser is no longer waited for, and what it brings later is ignored."""
+        self._turn += 1
+        self._pending = None
+        if self._account is not None:
+            self._account.cancel_sign_in()
+        self._show("")
+
+    def _let_go(self) -> None:
+        """The sign-in was cancelled in QGIS, by any of its « Cancel »: one started since is not the one of the click."""
+        self._pending = None
+
+    def settings_closed(self) -> None:
+        """The settings give the page of the account back. A sign-in under way goes on: said here now, as its end will
+        be. One that ended there was said there: the browser is no longer waited for."""
+        account = self._account
+        if account is None:
+            return
+        account.take_back(self._chat.cloud_origin)
+        if account.login.active:
+            if self._pending is None:  # started in the settings: its page has just been opened
+                self._asked_at = time.monotonic()
+            self._tell(_finish_words(), "cancel")
+        else:
+            self._waited("")
 
     def _sign_in(self, turn, moment) -> bool:
         account = self._account
@@ -132,14 +176,20 @@ class WelcomeCloud:
         account.sign_in()  # « Finish signing in in your browser, then return to QGIS. », or why it did not start
         if not account.login.active:  # it did not start: its failure has been said (_sign_in_ended)
             self._pending = None
-        self._show(account.note.text())
+        self._show(account.note.text(), "cancel" if account.login.active else "")
         return bool(account.login.active)
 
     def _signed_in(self, _secret) -> None:
         """The session is stored and the account read (the widget did both before this runs): go on once the network
-        reply that brought it is done, never inside it (the settings may open a dialog before the request)."""
+        reply that brought it is done, never inside it (the settings may open a dialog before the request). A sign-in of
+        the settings, once they are closed: what the account says."""
+        if self._closed or self._chat._settings_open and self._pending is None:  # the settings say it
+            return
         if self._pending is not None:
             QTimer.singleShot(0, self._after_sign_in)
+            return
+        self._learn_trial()
+        self._tell(*self._account_says(), error=not self._account.read)
 
     def _after_sign_in(self) -> None:
         pending, self._pending = self._pending, None
@@ -158,13 +208,17 @@ class WelcomeCloud:
             return
         self._go_on(turn, moment)
 
-    def _sign_in_ended(self, *_args) -> None:
-        """A sign-in that failed or was cancelled: the welcome says what the account page says, the button stays."""
-        if self._pending is None or self._closed:
+    def _sign_in_ended(self, *failure) -> None:
+        """A sign-in that failed (``failure``: why) or was cancelled in the browser: the welcome says what the account
+        page says, the button stays."""
+        if self._closed or self._chat._settings_open and self._pending is None:  # the settings say it
             return
-        self._pending = None
         self._learn_trial()
-        self._show(self._account.note.text())
+        pending, self._pending = self._pending, None
+        if pending is not None:
+            self._show(self._account.note.text())
+        else:
+            self._tell(self._account.note.text(), error=bool(failure))
 
     def _learn_trial(self) -> None:
         """What the service last said of its trial: the profile once read (this account's trial), else the public
@@ -177,18 +231,10 @@ class WelcomeCloud:
     def _go_on(self, turn, moment) -> bool:
         """After the account was read: the duos proposed when it can be used, else its words and the way out. The
         click is asked again once the settings and the session are through (``send_on_cloud``)."""
-        account, chat = self._account, self._chat
+        chat = self._chat
         self._learn_trial()
-        status = account.status
-        if not account_usable(status):
-            words = account.note.text()
-            units = remaining_units(status)
-            if (status.get("subscription_status") in SUBSCRIBED and status.get("plan") and units is not None
-                    and units <= 0):
-                words = f"{words}\n{_tr('The quota is currently exhausted.')}"
-            way_out = ("plans" if status.get("checkout_available") is True
-                       else "account" if status.get("portal_available") is True else "")
-            self._show(words, way_out)
+        if not account_usable(self._account.status):
+            self._show(*self._account_says())
             return False
         # The words of a user who asks for a dashboard, in the language of QGIS: the agent reads the project, then
         # shows the card of « + » (asked for whatever the language: send_on_cloud).
@@ -199,11 +245,43 @@ class WelcomeCloud:
             self._show(words, offer=not sent)  # sent: the trial is being used, never promised again from this reading
         return sent
 
+    def _account_says(self) -> tuple:
+        """The words of the account read, and the way out when it cannot be used."""
+        words, status = self._account.note.text(), self._account.status
+        if account_usable(status):
+            return words, ""
+        units = remaining_units(status)
+        if status.get("subscription_status") in SUBSCRIBED and status.get("plan") and units is not None and units <= 0:
+            words = f"{words}\n{_tr('The quota is currently exhausted.')}"
+        return words, ("plans" if status.get("checkout_available") is True
+                       else "account" if status.get("portal_available") is True else "")
+
+    def _tell(self, words: str, way_out: str = "", error: bool = False) -> None:
+        """What a sign-in of the settings says once they are closed: under the button when it is in sight, else in the
+        line under the thread, with the way to the page of the account."""
+        if self._chat.panel.offers_to_try:
+            self._show(words, way_out)
+        else:
+            self._chat.panel.set_status(words, error, "cloud" if way_out or error else False)
+            self._waiting = "line" if way_out == "cancel" else ""
+
+    def _waited(self, words: str) -> None:
+        """``words`` in place of « Finish signing in in your browser », where the panel still says it."""
+        panel = self._chat.panel
+        if self._closed or not self._waiting:
+            return
+        if self._waiting == "button":
+            self._show(words)
+        elif panel.status.text() == _finish_words():  # else the line says something else since
+            panel.set_status(words)
+        self._waiting = ""
+
     def _show(self, words: str, way_out: str = "", offer: bool = True) -> None:
         """Under the button; the panel keeps none of it while a model is set up (``set_cloud_words``)."""
         panel = self._chat.panel
         panel.set_cloud_offer(offer and self._trial > 0)
         panel.set_cloud_words(words, way_out)
+        self._waiting = "button" if way_out == "cancel" else ""
 
     def close(self) -> None:
         """The controller shuts down: a sign-in under way stops, and nothing it brings later goes on. The page is let
