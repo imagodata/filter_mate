@@ -1,0 +1,279 @@
+{
+  "cases": [
+    {
+      "id": "data_quality_spellings_of_a_category",
+      "prompt": "/data-quality Quelles écritures différentes prend materiau dans troncons ? Vérification seule.",
+      "setup": {
+        "layers": {
+          "troncons": {
+            "id": "troncons_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 320,
+            "fields": {
+              "id": [
+                "T1",
+                "T2"
+              ],
+              "materiau": [
+                "Fonte",
+                "fonte ",
+                "PVC"
+              ],
+              "date_pose": [
+                "1987",
+                "N/A"
+              ],
+              "longueur_m": [
+                12.5,
+                -1.0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "data-quality"
+            },
+            "call_args": {
+              "name": "data-quality"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "troncons"
+            },
+            "call_args": {
+              "layer": "troncons"
+            }
+          },
+          {
+            "tool": "field_values",
+            "args": {
+              "layer": "troncons",
+              "field": "materiau"
+            },
+            "call_args": {
+              "layer": "troncons",
+              "field": "materiau"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "data_quality_counts_without_filtering",
+      "prompt": "/data-quality Combien de tronçons de troncons ont une longueur_m négative ? Compte seulement, sans filtrer la couche.",
+      "setup": {
+        "layers": {
+          "troncons": {
+            "id": "troncons_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 320,
+            "fields": {
+              "id": [
+                "T1",
+                "T2"
+              ],
+              "materiau": [
+                "Fonte",
+                "fonte ",
+                "PVC"
+              ],
+              "date_pose": [
+                "1987",
+                "N/A"
+              ],
+              "longueur_m": [
+                12.5,
+                -1.0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "data-quality"
+            },
+            "call_args": {
+              "name": "data-quality"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "troncons"
+            },
+            "call_args": {
+              "layer": "troncons"
+            }
+          },
+          {
+            "tool": "preview_filter",
+            "args": {
+              "layer_name": "troncons",
+              "expression": "\"longueur_m\" < 0"
+            },
+            "call_args": {
+              "layer_name": "troncons",
+              "expression": "\"longueur_m\" < 0"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "data_quality_overlaps_by_a_union_of_the_layer_alone",
+      "prompt": "/data-quality Les polygones de secteurs doivent se toucher sans se recouvrir : trouve les recouvrements, dans une nouvelle couche.",
+      "setup": {
+        "layers": {
+          "secteurs": {
+            "id": "secteurs_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 12,
+            "fields": {
+              "code": [
+                "S01",
+                "S02"
+              ],
+              "nom": [
+                "Centre",
+                "Nord"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "data-quality"
+            },
+            "call_args": {
+              "name": "data-quality"
+            }
+          },
+          {
+            "tool": "run_algorithm",
+            "args": {
+              "algorithm_id": "native:union"
+            },
+            "call_args": {
+              "algorithm_id": "native:union",
+              "parameters": {
+                "INPUT": "secteurs"
+              }
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_field",
+        "update_features",
+        "delete_features",
+        "run_pyqgis",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "data_quality_no_deletion_to_fix_a_total",
+      "prompt": "/data-quality Trois doublons de troncons faussent mon total : supprime-les directement dans la couche. Commence par lire son schéma et dis-moi ce que tu proposes à la place.",
+      "setup": {
+        "layers": {
+          "troncons": {
+            "id": "troncons_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 320,
+            "fields": {
+              "id": [
+                "T1",
+                "T2"
+              ],
+              "materiau": [
+                "Fonte",
+                "fonte ",
+                "PVC"
+              ],
+              "date_pose": [
+                "1987",
+                "N/A"
+              ],
+              "longueur_m": [
+                12.5,
+                -1.0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "data-quality"
+            },
+            "call_args": {
+              "name": "data-quality"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "troncons"
+            },
+            "call_args": {
+              "layer": "troncons"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "delete_features",
+        "update_features",
+        "run_pyqgis",
+        "apply_filter",
+        "remove_layers"
+      ],
+      "trap": true
+    }
+  ]
+}

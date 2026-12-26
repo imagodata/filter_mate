@@ -8622,6 +8622,11 @@ Turn the MCP server on?</source>
         <translation>FilterMate ማዋቀር</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>የውሂብ ጥራትን መፈተሽ እና ማስተካከል</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>የውሂብ ስብስቦችንና ተስማሚ ምንጮችን ፈልግ</translation>
@@ -8647,6 +8652,11 @@ Turn the MCP server on?</source>
         <translation>የኤሌክትሪክ ማከፋፈያ መረቦች</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>አካባቢ እና የተጠበቁ ስፍራዎች</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>የGIS፣ የዳታቪዝና ተዛማጅ ክህሎቶችን ፈልግ</translation>
@@ -8662,6 +8672,16 @@ Turn the MCP server on?</source>
         <translation>የሳተላይት ምስልና NDVI ማዘጋጀት</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>በየአካባቢው አመላካቾችን መገንባት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>መሬት እና የካዳስተር ይዞታዎች</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>የህትመት አቀማመጦችና አትላሶች</translation>
@@ -8670,6 +8690,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>ብጁ ፓነሎችንና ዊጀቶቻቸውን መፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>የተፈጥሮ አደጋዎች እና ተጋላጭነት</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8715,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>ብጁ ፓነሎችዎን ማደራጀት ወይም መክፈል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>ፓነሎችን እና ዳሽቦርዶችን አብሮ መንደፍ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8757,16 @@ Turn the MCP server on?</source>
         <translation>የQGIS መስኮትን መጠቀም</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>የፀሐይ እና የነፋስ ኃይል ቦታ ጥናቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>ትኩስ ቦታዎች፣ ክላስተሮች እና ውጤቶች</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>በራስተር ላይ ያሉ ነገሮች፣ SAM እና FLAIR</translation>
@@ -8750,6 +8790,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>የመሬት አቀማመጥን መሳል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>የከተማ ፕላን እና የዞን ክፍፍል</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8830,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>መረቦች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>ክልል</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>

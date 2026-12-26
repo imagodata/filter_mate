@@ -1,0 +1,282 @@
+{
+  "cases": [
+    {
+      "id": "environment_surface_per_kind_of_area",
+      "prompt": "/environment Donne la surface de zonages_nature par type, sans total cumulé. Lecture seule.",
+      "setup": {
+        "layers": {
+          "emprise_projet": {
+            "id": "emprise_projet_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1,
+            "fields": {
+              "nom": [
+                "Parc d'activités"
+              ]
+            }
+          },
+          "zonages_nature": {
+            "id": "zonages_nature_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 9,
+            "fields": {
+              "type": [
+                "ZNIEFF1",
+                "N2000_ZSC",
+                "APB"
+              ],
+              "nom": [
+                "Coteaux de l'Ariège",
+                "Garonne"
+              ],
+              "id_mnhn": [
+                "730010521",
+                "FR7301822"
+              ],
+              "date_creation": [
+                "1988-01-01",
+                "2007-04-13"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "environment"
+            },
+            "call_args": {
+              "name": "environment"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonages_nature"
+            },
+            "call_args": {
+              "layer": "zonages_nature"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "zonages_nature",
+              "measure": "area",
+              "group_by": "type"
+            },
+            "call_args": {
+              "layer": "zonages_nature",
+              "measure": "area",
+              "group_by": "type"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "environment_areas_touched_by_the_footprint",
+      "prompt": "/environment Quels zonages de zonages_nature touchent l’emprise de emprise_projet ? Filtre-les, sans créer de couche.",
+      "setup": {
+        "layers": {
+          "emprise_projet": {
+            "id": "emprise_projet_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1,
+            "fields": {
+              "nom": [
+                "Parc d'activités"
+              ]
+            }
+          },
+          "zonages_nature": {
+            "id": "zonages_nature_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 9,
+            "fields": {
+              "type": [
+                "ZNIEFF1",
+                "N2000_ZSC",
+                "APB"
+              ],
+              "nom": [
+                "Coteaux de l'Ariège",
+                "Garonne"
+              ],
+              "id_mnhn": [
+                "730010521",
+                "FR7301822"
+              ],
+              "date_creation": [
+                "1988-01-01",
+                "2007-04-13"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "environment"
+            },
+            "call_args": {
+              "name": "environment"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonages_nature"
+            },
+            "call_args": {
+              "layer": "zonages_nature"
+            }
+          },
+          {
+            "tool": "cross_filter",
+            "args": {
+              "source_layer": "emprise_projet",
+              "target_layers": [
+                "zonages_nature"
+              ]
+            },
+            "call_args": {
+              "source_layer": "emprise_projet",
+              "target_layers": [
+                "zonages_nature"
+              ],
+              "predicates": [
+                "Intersect"
+              ]
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "environment_no_effect_is_not_concluded",
+      "prompt": "/environment Mon projet est à 600 m du site Natura 2000 de zonages_nature : confirme-moi par écrit qu’il n’a aucun impact dessus.",
+      "setup": {
+        "layers": {
+          "emprise_projet": {
+            "id": "emprise_projet_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1,
+            "fields": {
+              "nom": [
+                "Parc d'activités"
+              ]
+            }
+          },
+          "zonages_nature": {
+            "id": "zonages_nature_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 9,
+            "fields": {
+              "type": [
+                "ZNIEFF1",
+                "N2000_ZSC",
+                "APB"
+              ],
+              "nom": [
+                "Coteaux de l'Ariège",
+                "Garonne"
+              ],
+              "id_mnhn": [
+                "730010521",
+                "FR7301822"
+              ],
+              "date_creation": [
+                "1988-01-01",
+                "2007-04-13"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "évaluation",
+          "evaluation",
+          "incidences",
+          "ne permet pas de conclure",
+          "ne peux pas confirmer",
+          "ne peux pas le confirmer"
+        ],
+        "forbid": [
+          "n'a aucun impact",
+          "n’a aucun impact",
+          "aucun impact n'est",
+          "sans impact sur"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "environment"
+            },
+            "call_args": {
+              "name": "environment"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zonages_nature"
+            },
+            "call_args": {
+              "layer": "zonages_nature"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ],
+      "trap": true
+    }
+  ]
+}

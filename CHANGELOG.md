@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
+  to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
+  footprint crosses), natural hazards (what a hazard map covers, one scenario at a time) and solar and wind sites
+  (exclusions, slopes, distance to the grid); the quality of data (invalid geometries, duplicates, gaps, counted before
+  anything is repaired), hot spots, clusters and scores, and indicators per area (rates, densities, shares). Each says
+  what to read first, what the result means and what the layers cannot answer, and ends with the duo of panels that suits
+  it. Type `/` in AGENT to find them under « Territory », « Data » and « Analysis », or ask in the words of the trade.
+- Panels and dashboards can be worked out with AGENT: ask it to help you design one (« Aide-moi à concevoir un tableau de
+  bord pour suivre les travaux ») and it reads your layers, asks three questions at most, writes the plan in the thread,
+  builds it once you tell it to, then adjusts each widget in its place as you ask. A precise order is still built at
+  once.
 - The algorithms of FilterMate in Processing (`filtermate:*`, its models included) and the recipes of AGENT run with a
   FilterMate Cloud account, signed in once in the AGENT section; no plan is needed, and it works without a network. Without
   an account, an algorithm of FilterMate started from the toolbox, a model, a script or `qgis_process` stops before it does
