@@ -21,10 +21,17 @@ MOST_LETTERS = 60
 def _one_line(text: Any) -> str:
     """``text`` on one line, without the quotation marks the request puts around it."""
     words = " ".join(str(text or "").split())
-    for mark in "“”«»\"":
+    for mark in "“”„«»‹›「」『』\"":  # those of every language of the dock (core/agent/preoffer.py reads them)
         words = words.replace(mark, "")
     words = " ".join(words.split())
     return words if len(words) <= MOST_LETTERS else words[:MOST_LETTERS - 1].rstrip() + "…"
+
+
+def parts(row_id: Any) -> Tuple[str, str]:
+    """``(panel, widget)`` of an id: ``m1`` is a panel, ``m1.w3`` the widget of the panel ``m1`` whatever panel shows it
+    (a layout session lends a widget to another panel; its id keeps the panel that holds it, model._row)."""
+    name = str(row_id or "")
+    return (name.split(".", 1)[0], name) if "." in name else (name, "")
 
 
 def named(modules: Sequence[Dict[str, Any]], module_id: str, row_id: str = "") -> Optional[Tuple[str, str]]:

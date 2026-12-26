@@ -425,36 +425,107 @@ def test_a_precise_order_of_panels_is_not_a_conversation(text, skill):
     assert decide(text).skills == (skill,), decide(text)
 
 
+_OF_WIDGET = ("set_widget", "remove_widget")
+_OF_PANEL = ("set_module", "create_widget", "set_widget", "remove_module")
+
+
 @pytest.mark.parametrize("text, tools", [
     # 26/12/2026: what « Ask the agent about … » writes in the request, then what the user typed after it
-    ("Widget “Usages” (m1.w3): make it a pie", ("set_widget", "remove_widget")),
-    ("Widget « Usages » (m1.w3) : trie par nombre décroissant", ("set_widget", "remove_widget")),
-    ("Widget “Surface totale” (m12.w7): show the mean instead", ("set_widget", "remove_widget")),
-    ("Le widget m3.w12 ne montre rien, corrige-le", ("set_widget", "remove_widget")),  # typed by hand
-    ("Panneau « Sites » (m1) : ajoute un compteur des sites", ("set_module", "create_widget", "set_widget")),
-    ("Panneau « Sites » (m1) : mets les chiffres en haut", ("set_module", "create_widget", "set_widget")),
-    ("Panel “Sites” (m1): add a count of the sites", ("set_module", "create_widget", "set_widget")),
-    ("Panel „Sites“ (m1): füge einen Zähler hinzu", ("set_module", "create_widget", "set_widget")),  # any language
-    ("पैनल “Sites” (m1): साइटों की गिनती जोड़ें", ("set_module", "create_widget", "set_widget")),
-    ("แผง “Sites” (m1): เพิ่ม ตัวนับ ของ ไซต์", ("set_module", "create_widget", "set_widget")),
-    ("面板“Sites”(m1)：添加 一个 站点 计数", ("set_module", "create_widget", "set_widget")),
-    ("Plošča »Sites« (m1): dodaj števec mest", ("set_module", "create_widget", "set_widget")),
-    ("Dans le panneau « Sites » (m4), ajoute un compteur", ("set_module", "create_widget", "set_widget")),
+    ("Widget “Usages” (m1.w3): make it a pie", _OF_WIDGET),
+    ("Widget « Usages » (m1.w3) : trie par nombre décroissant", _OF_WIDGET),
+    ("Widget “Surface totale” (m12.w7): show the mean instead", _OF_WIDGET),
+    ("Widget “Surface (ha)” (m2.w4): show the mean instead", _OF_WIDGET),  # a title with brackets of its own
+    ("控件“Usages”(m1.w3)：改成饼图", _OF_WIDGET),  # written without spaces: one « word »
+    ("ウィジェット「Usages」(m1.w3): 円グラフにして", _OF_WIDGET),
+    ("Panneau « Sites » (m1) : ajoute un compteur des sites", _OF_PANEL),
+    ("Panneau « Sites » (m1) : mets les chiffres en haut", _OF_PANEL),
+    ("Panel “Sites” (m1): add a count of the sites", _OF_PANEL),
+    ("Panel “Parcels (2024)” (m2): add a count", _OF_PANEL),
+    ("Panel „Sites“ (m1): füge einen Zähler hinzu", _OF_PANEL),  # any language
+    ("पैनल “Sites” (m1): साइटों की गिनती जोड़ें", _OF_PANEL),
+    ("แผง “Sites” (m1): เพิ่มตัวนับของไซต์", _OF_PANEL),
+    ("面板“Sites”(m1)：添加站点计数", _OF_PANEL),
+    ("パネル「Sites」(m1)：カウンターを追加", _OF_PANEL),
+    ("Plošča »Sites« (m1): dodaj števec mest", _OF_PANEL),
 ])
 def test_a_widget_or_a_panel_named_from_its_menu_is_changed_in_its_place(text, tools):
-    """The id says it is there already: what changes it comes before what the words alone would offer to make."""
     found = decide(text)
-    assert found.tools[:len(tools)] == tools and found.skills == ("modules",), found
+    assert found.tools == tools and found.skills == ("modules",), found
+
+
+@pytest.mark.parametrize("text, tools", [
+    ("Le widget m3.w12 ne montre rien, corrige-le", _OF_WIDGET),  # the id typed by hand
+    ("Dans le panneau « Sites » (m4), ajoute un compteur", _OF_PANEL),  # named after words already typed
+    ("Panel “Sites” (m1): Widget “Usages” (m1.w3): swap them", _OF_PANEL + _OF_WIDGET),  # asked about both
+])
+def test_what_changes_a_named_one_is_offered_with_what_the_words_ask_for(text, tools):
+    found = decide(text)
+    assert set(tools) <= set(found.tools) and found.skills == ("modules",), found
+
+
+@pytest.mark.parametrize("text, skill, tool", [
+    # What the user typed says more than the name before it: its skill, its tools first (first review of the lot)
+    ("Panneau « Sites » (m1) : aide-moi à concevoir ce panneau, pose-moi des questions", "panel-studio", "create_module"),
+    ("Panneau « Sites » (m1) : découpe ce panneau en plusieurs panneaux qui fonctionnent ensemble", "panel-design",
+     "split_module"),
+    ("Améliore le style des routes puis Panneau « Sites » (m1) : renomme-le", "cartography", "set_layer_style"),
+])
+def test_a_name_from_the_menu_leaves_the_skill_the_words_ask_for(text, skill, tool):
+    found = decide(text)
+    assert found.skills == (skill,) and found.tools[0] == tool and "set_module" in found.tools, found
+
+
+@pytest.mark.parametrize("text", [
+    "Widget « Usages » (m1.w3) : pourquoi ces chiffres ?",
+    "Panel “Sites” (m1): why is it empty?",
+    "Panneau « Sites » (m1) : combien de widgets a-t-il ?",
+])
+def test_a_question_about_a_named_one_offers_nothing_that_changes_it(text):
+    """« Panneau » and « Widget » are the first words the menu wrote: the question is what comes after them."""
+    found = decide(text)
+    assert not [name for name in found.tools if not HELD[name].read_only], found
 
 
 @pytest.mark.parametrize("text", [
     "Calcule la surface (m2) des parcelles de la commune",
     'Calcule la surface "bâtie" (m2) par commune et ajoute-la à la table',
     "Add a field “area” (m2) to the parcels",
+    "Add “area” (m2) to the parcels as a new field",
+    'Classe "surface" (m2) en 5 classes',
+    "L'attribut \"surface\" (m2) est faux, recalcule-le",
     "Sélectionne les parcelles de plus de 500 m2.w",
 ])
 def test_a_unit_in_brackets_names_no_panel(text):
-    assert not {"set_module", "set_widget"} & set(decide(text).tools), decide(text)
+    assert not {"set_module", "set_widget", "remove_module", "remove_widget"} & set(decide(text).tools), decide(text)
+
+
+def _menu_writes():
+    import glob
+    import os
+    import re
+    here = os.path.join(os.path.dirname(__file__), "..", "..", "..", "i18n")
+    found = []
+    for path in sorted(glob.glob(os.path.join(here, "FilterMate_*.ts"))):
+        text = open(path, encoding="utf-8").read()
+        for source, rule, row_id in (("Widget “{title}” ({id}): ", "widget_named", "m2.w14"),
+                                     ("Panel “{title}” ({id}): ", "panel_named", "m3")):
+            said = re.search(r"<source>" + re.escape(source) + r"</source>\s*<translation>([^<]*)</translation>", text)
+            assert said is not None, (path, source)
+            import html
+            found.append(pytest.param(html.unescape(said.group(1)), rule, row_id,
+                                      id=os.path.basename(path)[len("FilterMate_"):-3] + "-" + rule))
+    return found
+
+
+@pytest.mark.parametrize("words, rule, row_id", _menu_writes())
+def test_what_the_menu_writes_is_read_in_each_of_the_languages(words, rule, row_id):
+    """The two sentences of ModulesController.ask_agent, as each .ts translates them: the rule speaks, and what the
+    user types after it is read alone (a question stays a question, whatever the word for « panel »)."""
+    named = words.format(title="Bâti (2024)", id=row_id)
+    assert po._NAMED_FIRST.match(named).end() == len(named), named
+    found = decide(named + "x")
+    assert rule in found.why and found.skills == ("modules",), (named, found)
+    assert ("set_widget" if rule == "widget_named" else "set_module") in found.tools, (named, found)
 
 
 @pytest.mark.parametrize("text", [

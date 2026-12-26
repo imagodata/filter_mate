@@ -81,7 +81,7 @@ def test_nobody_is_asked_while_a_layout_is_edited(layout_editor, popped):
     asked = _with_agent(dock)
     assert ctrl.asks_agent()
     assert editor.begin_panel("filtering")
-    assert not ctrl.asks_agent() and ctrl.ask_label("m1") == "" and not ctrl.ask_agent("m1", "m1.w1")
+    assert not ctrl.asks_agent() and ctrl.ask_label("m1") == "" and not ctrl.ask_agent("m1.w1")
     assert "action_section_ask_agent" not in _names(_menu_of_panel(dock))
     asked.assert_not_called()
     editor.finish()
@@ -137,12 +137,78 @@ def test_a_translation_that_lost_the_id_still_names_it(layout_editor, monkeypatc
 def test_the_menu_of_a_tile_asks_the_agent_about_its_widget(boarded):
     board, modules = boarded.board, boarded.modules
     assert "action_panels_window_ask_agent" not in _names(board.menu("module_m3", board._lent["m3.w1"]))
-    modules.ask_label = lambda module_id, row_id="": f"Ask the agent about “{row_id or module_id}”…"
+    modules.ask_label = lambda row_id: f"Ask the agent about “{row_id}”…"
     modules.ask_agent = Mock()
     menu = board.menu("module_m3", board._lent["m3.w1"])
     entry = next(action for action in menu.actions() if action.objectName() == "action_panels_window_ask_agent")
     assert entry.text() == "Ask the agent about “m3.w1”…"
     entry.trigger()
-    modules.ask_agent.assert_called_once_with("m3", "m3.w1")
+    modules.ask_agent.assert_called_once_with("m3.w1")
+    # A tile a layout session moved to another panel: named by its own id, not by the panel that shows it
+    lent = board._lent["m3.w1"]
+    lent.member = "module_m1"
+    entry = next(action for action in board._row_actions(QtWidgets.QMenu(board), lent)
+                 if action is not None and action.objectName() == "action_panels_window_ask_agent")
+    entry.trigger()
+    assert modules.ask_agent.call_args.args == ("m3.w1",)
     head = board.menu("module_m3")  # the "⋯" of the head of the panel: no widget to name
     assert "action_panels_window_ask_agent" not in _names(head)
+
+
+def test_a_title_with_an_ampersand_is_not_read_as_a_shortcut(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    asked = _with_agent(dock)
+    ctrl.rename("m1", "Bois & forêts")
+    assert ctrl.ask_label("m1") == "Ask the agent about “Bois && forêts”…"  # what a menu shows as one « & »
+    assert ctrl.ask_agent("m1")
+    asked.assert_called_once_with("Panel “Bois & forêts” (m1): ")
+
+
+def test_a_request_that_could_not_be_written_says_so(layout_editor):
+    """No account yet: AGENT is shown and its field cannot be typed in (AgentChatController.ask_about)."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    _with_agent(dock).return_value = False
+    assert ctrl.ask_agent("m1") is False
+
+
+def test_a_translation_whose_marks_are_broken_still_names_it(layout_editor, monkeypatch):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    asked = _with_agent(dock)
+    controller_module = importlib.import_module(PKG + ".ui.controllers.modules_controller")
+    monkeypatch.setattr(controller_module, "_tr", lambda text: text.replace("{title}", "{titre}").replace("{}", "{0} {1}"))
+    assert ctrl.ask_label("m1") == "Ask the agent about “Zones”…"
+    assert ctrl.ask_agent("m1.w2")
+    asked.assert_called_once_with("“range” (m1.w2): ")
+
+
+def test_a_right_click_on_a_widget_of_a_shared_card_asks_about_that_widget(layout_editor, popped):
+    """Widgets that share a card (« In figures », « Choose » of the ready duos) lend it their controls, and the card of
+    each is hidden: the shared card asks for the menu of the widget under the pointer (first review)."""
+    editor, ctrl, state, project, dock, entries = layout_editor
+    asked = _with_agent(dock)
+    shared = importlib.import_module(PKG + ".ui.widgets.shared_card")
+    tab = ctrl.tab("m1")
+    members = [shared.Member(row_id, row_id, QtWidgets.QLabel(row_id), QtWidgets.QLabel(""), False)
+               for row_id in ("m1.w1", "m1.w2")]
+    card = shared.SharedCard("Choose", members, tab)
+    card.menu_asked = tab.cards._ask_menu
+    card.resize(240, 160)
+    card.show()
+    QtWidgets.QApplication.processEvents()
+    control = members[1].control
+    point = control.mapTo(card, QtCore.QPoint(3, 3))
+    assert card.row_at(point) == "m1.w2" and card.row_at(QtCore.QPoint(-5, -5)) == ""
+    event = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse, point, card.mapToGlobal(point))
+    card.contextMenuEvent(event)
+    assert event.isAccepted() and len(popped) == 1
+    entry, = popped[0].actions()
+    assert entry.text() == "Ask the agent about “range”…"
+    entry.trigger()
+    asked.assert_called_once_with("Widget “range” (m1.w2): ")
+    # During a session the widgets are edited, not asked about: no menu from the card
+    assert editor.begin_panel("module_m1")
+    card.contextMenuEvent(QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse, point, card.mapToGlobal(point)))
+    assert len(popped) == 1
+    editor.finish()
+    card.hide()
+    card.deleteLater()

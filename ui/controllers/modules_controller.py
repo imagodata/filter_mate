@@ -1855,28 +1855,37 @@ class ModulesController(QObject):
         editor = getattr(self._dock, "_fm_layout_editor", None)
         return not (editor is not None and editor.editing)
 
-    def ask_label(self, module_id, row_id=""):
-        """The entry of the menu for the panel ``module_id`` or its widget ``row_id``; "" when there is nobody to ask
-        or nothing to name."""
-        found = agent_ask.named(self.modules(), module_id, row_id) if self.asks_agent() else None
-        return _tr("Ask the agent about “{}”…").format(found[0]) if found else ""
+    def ask_label(self, row_id):
+        """The entry of the menu of the panel, or of the widget, ``row_id`` (``m1``, ``m1.w3``); "" when there is nobody
+        to ask or nothing to name."""
+        found = agent_ask.named(self.modules(), *agent_ask.parts(row_id)) if self.asks_agent() else None
+        if found is None:
+            return ""
+        name = found[0].replace("&", "&&")  # a menu reads one « & » as the mark of a shortcut
+        try:
+            return _tr("Ask the agent about “{}”…").format(name)
+        except (IndexError, KeyError, ValueError):  # a translation whose mark is broken
+            return "Ask the agent about “{}”…".format(name)
 
-    def ask_agent(self, module_id, row_id=""):
-        """AGENT in view with the panel, or its widget, named in the request: its title for the user, its id for the
-        agent (core/modules/agent_ask.py). Written, not sent: the user types what they want after it."""
-        found = agent_ask.named(self.modules(), module_id, row_id) if self.asks_agent() else None
+    def ask_agent(self, row_id):
+        """AGENT in view with the panel, or the widget, ``row_id`` named in the request: its title for the user, its id
+        for the agent (core/modules/agent_ask.py). Written, not sent: the user types what they want after it."""
+        module_id, widget_id = agent_ask.parts(row_id)
+        found = agent_ask.named(self.modules(), module_id, widget_id) if self.asks_agent() else None
         if found is None:
             return False
-        words = _tr("Widget “{title}” ({id}): ") if row_id else _tr("Panel “{title}” ({id}): ")
-        text = words.format(title=found[0], id=found[1])
-        if found[1] not in text:  # a translation that lost the id: the agent would not know which one is meant
+        words = _tr("Widget “{title}” ({id}): ") if widget_id else _tr("Panel “{title}” ({id}): ")
+        try:
+            text = words.format(title=found[0], id=found[1])
+        except (IndexError, KeyError, ValueError):
+            text = ""
+        if "(" + found[1] + ")" not in text:  # a translation that lost the id: the agent would not know which is meant
             text = "“{}” ({}): ".format(*found)
         try:
-            self._dock._agent_chat.ask_about(text)
+            return bool(self._dock._agent_chat.ask_about(text))
         except Exception:  # noqa: BLE001 - an entry of a menu never raises into Qt
-            logger.warning("The agent could not be asked about %s", row_id or module_id, exc_info=True)
+            logger.warning("The agent could not be asked about %s", row_id, exc_info=True)
             return False
-        return True
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;

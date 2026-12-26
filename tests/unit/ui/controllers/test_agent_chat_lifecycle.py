@@ -251,15 +251,42 @@ def controller(ctrl_module, dock):
     return ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
 
 
+def _asked_chat(calls, enabled=True, draft="", active=False):
+    field = types.SimpleNamespace(isEnabled=lambda: enabled, text=lambda: draft,
+                                  setFocus=lambda: calls.append("keyboard"))
+    window = types.SimpleNamespace(isActiveWindow=lambda: active, raise_=lambda: calls.append("raised"),
+                                   activateWindow=lambda: calls.append("activated"))
+    panel = types.SimpleNamespace(show_thread=lambda: calls.append("thread"), insert_draft_text=calls.append,
+                                  input=field, window=lambda: window, send=lambda: calls.append("sent"))
+    return types.SimpleNamespace(_show_agent=lambda: calls.append("agent in view"), panel=panel)
+
+
 def test_asked_about_a_panel_the_chat_shows_agent_and_writes_the_request_without_sending_it(ctrl_module):
-    """26/12/2026, « Ask the agent about … » of the menu of a panel or of a widget (ModulesController.ask_agent)."""
+    """26/12/2026, « Ask the agent about … » of the menu of a panel or of a widget (ModulesController.ask_agent). Asked
+    from the panels window, a window of its own, the window of AGENT comes to the front with the keyboard."""
     calls = []
-    chat = types.SimpleNamespace(
-        _show_agent=lambda: calls.append("agent in view"),
-        panel=types.SimpleNamespace(show_thread=lambda: calls.append("thread"), insert_draft_text=calls.append,
-                                    send=lambda: calls.append("sent")))
-    ctrl_module.AgentChatController.ask_about(chat, "Panel “Zones” (m1): ")
-    assert calls == ["agent in view", "thread", "Panel “Zones” (m1): "]
+    assert ctrl_module.AgentChatController.ask_about(_asked_chat(calls), "Panel “Zones” (m1): ") is True
+    assert calls == ["agent in view", "thread", "Panel “Zones” (m1): ", "raised", "activated", "keyboard"]
+    calls = []
+    assert ctrl_module.AgentChatController.ask_about(_asked_chat(calls, active=True), "Panel “Zones” (m1): ") is True
+    assert calls == ["agent in view", "thread", "Panel “Zones” (m1): ", "keyboard"]
+
+
+def test_asked_twice_about_the_same_panel_it_is_named_once(ctrl_module):
+    calls = []
+    chat = _asked_chat(calls, draft="Panel “Zones” (m1): rename it", active=True)
+    assert ctrl_module.AgentChatController.ask_about(chat, "Panel “Zones” (m1): ") is True
+    assert calls == ["agent in view", "thread", "keyboard"]
+    del calls[:]
+    assert ctrl_module.AgentChatController.ask_about(chat, "Widget “n” (m1.w2): ") is True  # another one: added
+    assert calls == ["agent in view", "thread", "Widget “n” (m1.w2): ", "keyboard"]
+
+
+def test_nothing_is_written_in_a_request_that_cannot_be_typed(ctrl_module):
+    """Without an account the field is off (``AgentPanel.set_ready``): AGENT is shown, which says what to do first."""
+    calls = []
+    assert ctrl_module.AgentChatController.ask_about(_asked_chat(calls, enabled=False), "Panel “Zones” (m1): ") is False
+    assert calls == ["agent in view", "thread"]
 
 
 def test_the_cloud_library_gets_the_favourites_of_the_application(ctrl_module):

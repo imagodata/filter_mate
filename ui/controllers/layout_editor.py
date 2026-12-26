@@ -2963,29 +2963,43 @@ class LayoutEditor(QObject):
         """Out of a session, a right click on a widget of a custom panel (its name, its card, its button; the Menu key
         on it) offers to ask the agent about it (26/12/2026): no menu stood there. False, and the click is Qt's, for a
         row of FilterMate, in a dock without AGENT, or for a widget that is gone."""
-        row = self.rows.get(watched.property("fm_layout_row"))
+        # Asked from the keyboard (Menu key, Shift+F10), the event has no pointer position worth using.
+        by_key = event.reason() == QContextMenuEvent.Reason.Keyboard
+        return self.ask_menu(watched.property("fm_layout_row"), watched, None if by_key else event.globalPos())
+
+    def ask_menu(self, row_id, anchor, place=None):
+        """The menu of the widget ``row_id`` out of a session: « Ask the agent about “…” ». Also asked by the card
+        several widgets share, where the card of each is hidden (``SharedCard.contextMenuEvent``).
+
+        Args:
+            anchor: The widget that was clicked.
+            place: Where the pointer was, None for a menu asked from the keyboard: it opens on ``anchor``.
+
+        Returns:
+            True when a menu was shown.
+        """
+        row = self.rows.get(row_id)
         modules = getattr(self.dock, "_fm_modules", None)
-        if row is None or not row.owner.startswith("module_") or modules is None:
+        if self.editing or row is None or not row.owner.startswith("module_") or modules is None:
             return False
         label = getattr(modules, "ask_label", None)
-        text = label(row.owner[7:], row.key) if callable(label) else ""
+        text = label(row.key) if callable(label) else ""
         if not isinstance(text, str) or not text:
             return False
-        menu = QMenu(self.dock)
+        # In the window that was clicked (the dock, the panels window, a panel of its own); not the row as parent,
+        # which may be built again under the open menu
+        menu = QMenu(anchor.window() if anchor is not None else self.dock)
         menu.setObjectName("menu_module_widget_ask")
         action = menu.addAction(text)
         action.setObjectName("action_module_widget_ask_agent")
-        action.triggered.connect(lambda _checked=False, owner=row.owner[7:], key=row.key:
-                                 modules.ask_agent(owner, key))
+        action.triggered.connect(lambda _checked=False, key=row.key: modules.ask_agent(key))
         menu.aboutToHide.connect(menu.deleteLater)
-        # Asked from the keyboard (Menu key, Shift+F10), the event has no pointer position worth using.
-        by_key = event.reason() == QContextMenuEvent.Reason.Keyboard
         try:
             from ..widgets.bubble_menu import CURSOR, bubble
-            bubble(menu, watched if by_key else CURSOR)
+            bubble(menu, CURSOR if place is not None else anchor)
         except Exception:  # noqa: BLE001 - the look of the menu is not what it is for
             logger.debug("The menu of a widget was not dressed", exc_info=True)
-        menu.popup(watched.mapToGlobal(watched.rect().center()) if by_key else event.globalPos())
+        menu.popup(place if place is not None else anchor.mapToGlobal(anchor.rect().center()))
         return True
 
     def row_menu(self, row_id, position):

@@ -46,9 +46,18 @@ def test_what_was_chosen_on_the_map_is_no_widget_to_ask_about():
     assert agent_ask.named(MODULES, "m1", "m1.w4") is None
 
 
+@pytest.mark.parametrize("row_id, parts", [
+    ("m1", ("m1", "")), ("m1.w3", ("m1", "m1.w3")), ("m12.w40", ("m12", "m12.w40")), ("", ("", "")), (None, ("", "")),
+])
+def test_an_id_says_its_panel_whatever_panel_shows_the_widget(row_id, parts):
+    assert agent_ask.parts(row_id) == parts
+
+
 def test_a_name_is_written_on_one_line_without_the_marks_that_go_around_it():
-    modules = [{"id": "m1", "title": "Sites «\n “du” \"sud\" »", "rows": [
-        {"id": "m1.w1", "kind": "values", "title": "", "field": "x" * 200, "layer_name": ""}]}]
-    assert agent_ask.named(modules, "m1") == ("Sites du sud", "m1")
+    modules = [{"id": "m1", "title": "Sites «\n “du” \"sud\" » „là“ 「ici」", "rows": [
+        {"id": "m1.w1", "kind": "values", "title": "", "field": "x" * 200, "layer_name": ""},
+        {"id": "m1.w2", "kind": "values", "title": "Bâti (2024) & {x}", "field": "", "layer_name": ""}]}]
+    assert agent_ask.named(modules, "m1") == ("Sites du sud là ici", "m1")
+    assert agent_ask.named(modules, "m1", "m1.w2") == ("Bâti (2024) & {x}", "m1.w2")  # brackets and braces stay
     name = agent_ask.named(modules, "m1", "m1.w1")[0]
     assert len(name) == agent_ask.MOST_LETTERS and name.endswith("…")
