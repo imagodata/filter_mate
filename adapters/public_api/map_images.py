@@ -82,14 +82,17 @@ def _extent_in(crs, extent_wkt: str, extent_crs: str):
     return rectangle
 
 
-def map_image(extent_wkt: str = '', crs: str = '', width: int = 1024) -> Tuple[str, Dict[str, Any]]:
+def map_image(extent_wkt: str = '', crs: str = '', width: int = 1024, most: int = 0) -> Tuple[str, Dict[str, Any]]:
     """The map as the user sees it (or the layers checked in the layer tree without a map window), JPEG base64.
+
+    Args:
+        most: The longest image wanted, in characters of base64 (0: any): beyond, the same map in fewer pixels.
 
     Returns:
         ``(image, info)``: ``info`` holds width, height, extent_wkt, crs and scale.
     """
     from qgis.core import QgsMapSettings, QgsProject
-    from qgis.PyQt.QtCore import QSize
+    from qgis.PyQt.QtCore import QSize, Qt
     from qgis.PyQt.QtGui import QColor
     try:
         from qgis.utils import iface
@@ -121,10 +124,14 @@ def map_image(extent_wkt: str = '', crs: str = '', width: int = 1024) -> Tuple[s
     settings.setOutputSize(QSize(width, height))
     settings.setExtent(extent)
     image = render(settings)
+    rendered, data = image.width(), jpeg_base64(image)
+    while most and len(data) > most:
+        image = image.scaledToWidth(int(image.width() * 0.8), Qt.TransformationMode.SmoothTransformation)
+        data = jpeg_base64(image)
     shown = settings.visibleExtent()
     info = {'width': image.width(), 'height': image.height(), 'extent_wkt': shown.asWktPolygon(),
-            'crs': settings.destinationCrs().authid(), 'scale': round(settings.scale())}
-    return jpeg_base64(image), info
+            'crs': settings.destinationCrs().authid(), 'scale': round(settings.scale() * rendered / image.width())}
+    return data, info
 
 
 def _tile_extent(geometry, tile_min_side: float):

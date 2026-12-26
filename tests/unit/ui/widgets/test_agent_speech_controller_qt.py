@@ -126,6 +126,12 @@ def test_a_cloud_without_the_route_offers_the_two_other_ways():
         assert 'does not transcribe dictation yet' in said and 'Whisper' in said
 
 
+@pytest.mark.parametrize('status, code', [(415, 'invalid_audio'), (422, 'invalid_audio'), (422, 'invalid_language')])
+def test_a_recording_the_cloud_cannot_read_is_said_without_its_code(status, code):
+    said = controller.cloud_refusal(base.error_from_response(status, ('{"error":{"code":"%s"}}' % code).encode()))
+    assert 'could not read this recording' in said and code not in said
+
+
 def test_a_refusal_for_the_account_is_said_in_the_words_of_the_agent():
     said = controller.cloud_refusal(base.error_from_response(402, b'{"error":{"code":"quota_exhausted"}}'))
     assert said and 'HTTP' not in said and 'quota_exhausted' not in said

@@ -112,17 +112,26 @@ Rules worth keeping:
 - **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
   the button that helps: a silence (*took too long*, *Send it again*), a refused connection, an unknown host or a TLS
   failure (the settings), a model the service does not know (the settings), a 5xx (*not on your side*, *Send it again*), an
-  answer cut, empty or unreadable (*Send it again*). The account, the units and the rate limit keep their words. *Send it again* is offered only
-  where sending again can work; what only the settings fix opens them.
+  answer cut, empty or unreadable (*Send it again*). Every code the service can answer has its words. *Send it again* is
+  offered only where sending again can work; what only the settings fix opens them; a service out for the month, or a
+  trial paused while no plan is for sale (`settings.sales_are_closed`, from what the account last read), has no button.
 - **A busy service is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
-  after the `Retry-After` of the server (30 s at most) or 2 s then 6 s. The wait is a `QTimer`, the status line says
-  it, and Stop during it ends the request. Never once text of the turn was shown (it would show twice), nor for a
-  refused key, a bad request (400, 404), a used-up quota or a refusal, nor when the server asks to come back in more
-  than 120 s (a quota of the day): the failure is shown at once.
+  after the whole `Retry-After` of the server, or 2 s then 6 s without one. The wait is a `QTimer`, the status line
+  counts it down, and Stop during it ends the request. Never once text of the turn was shown (it would show twice), nor
+  for a refused key, a bad request (400, 404), a used-up quota or a refusal, nor when the server asks to come back in
+  more than 90 s (it counts by minute, and says 60 s at most): the failure is shown at once.
+- **The same turn sent again is the same request**, to the byte, so it keeps its `X-Request-ID` and the service never runs
+  nor counts it twice. When the first send had arrived and only its answer was lost, the second one gets a 409
+  (`request_already_submitted`): the thread says that the answer was lost and that the request was counted. The second
+  send stays: nothing tells the plugin whether the first arrived, and without it a passing failure would end the request.
 - **The longest answer** is the one the service announces for the model (`max_output_tokens` of `/v1/me`, `/v1/usage` or
   its public document, kept by `settings.remember_service`), else 16,000 tokens. The reasoning is counted in it: *High* is
-  offered from 16,000, *Very high* and *Maximum* from 64,000 (`core/agent/providers/effort.py`).
+  offered from 16,000, *Very high* and *Maximum* from 64,000 (`core/agent/providers/effort.py`). An answer cut by its length
+  offers *Continue* when words of it were kept; cut in its reasoning or in a call, it left nothing to go on from.
+- **A request too large for the service** (2,000,000 bytes) does not leave: its oldest images of the map are taken out of
+  the conversation, one after the other, until it fits, and the thread says so (`AgentSession._build`). The reasoning
+  written after an image taken out goes with it: the service takes it back only behind the very messages it followed.
 - **A request that breaks off keeps what it changed** (`AgentSession.interrupt_request`): after a failure, Stop or a
   refusal, when a tool that changes something ran, the conversation is cut after the last tool results, so every
   call kept has its result (a call that Stop left unrun in its turn is answered "not run"), and a note in that
@@ -131,7 +140,7 @@ Rules worth keeping:
   not come back in the line: sent again whole, it would do them twice; the user asks the agent to go on. Steps are
   the calls that changed something: readings do not count. A request that changed nothing (nothing ran, readings
   only, calls refused or failed) is forgotten and comes back in the line, to be sent again. So is a request the
-  server refused for what it holds (400: too long for the model), which would fail again with every later one, and a
+  server refused for what it holds (`ProviderError.about_content`), which would fail again with every later one, and a
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
   thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
   messages of the user in a row as one.
@@ -295,7 +304,8 @@ Rules worth keeping:
 - **Vision**: `view_map`, a tool of the chat alone, answers with the map rendered by `map_images.map_image` (the
   view, an extent as WKT, or the whole of a layer), a JPEG in `ToolResultPart.images` (`WithImages`, as the
   MCP-only `map_image` and `contact_sheet`). Offered only when attribute values are shared (a map shows its labels): a
-  decision of the user, 2026-11-11. The model gets the image in the `tool_result`. An image goes with the request it was
+  decision of the user, 2026-11-11. The model gets the image in the `tool_result`, 500,000 characters at most (beyond, the
+  same map in fewer pixels). An image goes with the request it was
   taken in only: before the next request it is replaced by a line saying it was there.
 - **Showing the user** (`adapters/public_api/gui_control.py`): `flash_features`, `set_active_layer` and
   `show_message`, tools of the chat alone, point at what the agent means while the user watches: features

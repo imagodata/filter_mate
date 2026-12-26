@@ -214,9 +214,14 @@ def cloud_refusal(error):
     """What FilterMate Cloud's refusal of a dictation says, in the words of the agent's (its account, its plan, its
     month: ui/controllers/agent_error_texts.py). A service without the route, or without a provider for speech, offers
     the two other ways."""
-    if error.status == 404 or (error.code or error.message) == 'speech_not_configured':
+    code = error.code or error.message
+    if error.status == 404 or code == 'speech_not_configured':
         return _tr('FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper '
                    'on this computer (Microphone settings).')
+    if code in ('invalid_audio', 'invalid_language'):
+        return _tr('FilterMate Cloud could not read this recording. Dictate it again, or check the language in the '
+                   'Microphone settings.')
+    from ...adapters.agent.settings import load_settings, sales_are_closed
     from .agent_error_texts import error_words
-    words = error_words(error)
+    words = error_words(error, sales_closed=sales_are_closed(load_settings().target))
     return ' '.join(part for part in (words.title, words.advice) if part)

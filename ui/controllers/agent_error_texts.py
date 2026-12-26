@@ -3,7 +3,7 @@
 
 Until then a refused connection read as the raw text of Qt, a timeout said "could not be reached". Each failure now
 says what happened, what to do, and offers the one button that helps: the settings, or sending the request again when
-that can work.
+that can work; none when neither does.
 
 No QGIS here but the translation function: ``error_words`` takes what it needs to know of the settings.
 """
@@ -16,14 +16,15 @@ from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.messages import (
-    ERROR_AUTH, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, REASON_CUT, REASON_HOST,
-    REASON_IDENTITY, REASON_MODEL, REASON_NOT_FOUND, REASON_REDIRECT, REASON_REFUSED, REASON_SESSION, REASON_TIMEOUT,
-    REASON_TLS, REASON_UNREADABLE, ProviderError,
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM,
+    REASON_CUT, REASON_HOST, REASON_IDENTITY, REASON_MODEL, REASON_NOT_FOUND, REASON_REDIRECT, REASON_REFUSED,
+    REASON_SESSION, REASON_TIMEOUT, REASON_TLS, REASON_UNREADABLE, ProviderError,
 )
 
 # What the button of the error does.
 RETRY = "retry"  # send the request again
 SETTINGS = "settings"  # open the settings: what is wrong is there, sending again would fail the same way
+NOTHING = ""  # no button: the service itself is out for a time, and a new try meets the same refusal
 
 # The tab of the settings where it is put right.
 MODEL_TAB = "provider"  # the model, the address of the service, the consent
@@ -74,10 +75,24 @@ def _minutes(seconds) -> int:
         return max(1, round(DEFAULT_WAIT_SECONDS / 60))
 
 
-def error_words(error: ProviderError, model: str = "", address: str = "") -> ErrorWords:
+def _code(error: ProviderError) -> str:
+    return (error.code or error.message or "").strip()
+
+
+def retry_words(error: ProviderError, seconds: int) -> str:
+    """The line under the thread while the agent waits to ask again by itself."""
+    if _code(error) == "rate_limit":
+        return _tr("Many steps in one minute: the agent goes on in {} s…").format(seconds)
+    if error.kind == ERROR_NETWORK:
+        return _tr("FilterMate Cloud could not be reached, trying again in {} s…").format(seconds)
+    return _tr("FilterMate Cloud is busy, trying again in {} s…").format(seconds)
+
+
+def error_words(error: ProviderError, model: str = "", address: str = "", sales_closed: bool = False) -> ErrorWords:
     """The words and the button for a failure of FilterMate Cloud.
 
-    ``model``: the model chosen; ``address``: where the service is, as the settings hold it.
+    ``model``: the model chosen; ``address``: where the service is, as the settings hold it; ``sales_closed``: the
+    service last said it has no plan to sell to this account.
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
@@ -85,19 +100,29 @@ def error_words(error: ProviderError, model: str = "", address: str = "") -> Err
         return ErrorWords(error.message, '', SETTINGS, tab=ACCOUNT_TAB)
     if reason == REASON_IDENTITY and error.message:  # may pass: the identity service did not answer
         return ErrorWords(error.message, '', RETRY, tab=ACCOUNT_TAB)
-    code = (error.code or error.message or "").strip()
+    if error.status == 401:  # the service no longer knows the session, whatever the plugin believed of it
+        return ErrorWords(QCoreApplication.translate("AgentPanel", "Your Cloud session expired. Sign in again."), "",
+                          SETTINGS, tab=ACCOUNT_TAB)
+    code = _code(error)
     if code in CLOUD_MISMATCH or reason == REASON_NOT_FOUND:
         # The service composes the requests with its texts (core/agent/served.py): it and this copy differ.
         return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."),
                           _tr("Update FilterMate in the plugin manager of QGIS, then send the request again."),
                           SETTINGS)
-    refused = _refusal_words(code)
+    refused = _refusal_words(code, sales_closed)
     if refused is not None:
         return refused
     # The service refuses a name it does not hold with a 403, which is not about the session
     if reason == REASON_MODEL or code == "unsupported_model":
         return ErrorWords(_tr("FilterMate Cloud does not know the model {}.").format(model or "?"),
                           _tr("Choose another model in the settings."), SETTINGS)
+    if error.status == 413:
+        return ErrorWords(_tr("This request is too large for FilterMate Cloud."),
+                          _tr("Make it shorter, or ask for less at once: fewer images of the map, fewer rows."), RETRY)
+    if kind == ERROR_BAD_REQUEST and error.status:
+        return ErrorWords(_tr("FilterMate Cloud could not read this request ({}).").format(code),
+                          _tr("Send it again. If this comes back, start a new conversation, or update FilterMate in "
+                              "the plugin manager of QGIS."), RETRY)
     if kind == ERROR_AUTH:
         return ErrorWords(_tr('Check your FilterMate session, subscription and selected model in the agent settings.'), '',
                           SETTINGS, tab=ACCOUNT_TAB)
@@ -115,7 +140,7 @@ def error_words(error: ProviderError, model: str = "", address: str = "") -> Err
                           _tr("Nothing is wrong on your side. Wait a moment, then send the request again."), RETRY)
     if kind == ERROR_STREAM:
         if reason == REASON_CUT:
-            return ErrorWords(_tr("The answer was cut before its end."),
+            return ErrorWords(_tr("The answer was cut before its end. What was already received stays counted."),
                               _tr("The connection stopped in the middle of the answer. Send the request again."),
                               RETRY)
         if reason == REASON_UNREADABLE:
@@ -124,18 +149,20 @@ def error_words(error: ProviderError, model: str = "", address: str = "") -> Err
     return ErrorWords(_tr("FilterMate Cloud reported a problem: {}").format(error.message), "", RETRY)
 
 
-def _refusal_words(code: str):
+def _refusal_words(code: str, sales_closed: bool = False):
     """What FilterMate Cloud refuses a request for, in words (the table « Refus de l'agent » of its README): the
     account, the plan or the month, which sending the request again does not change. None for another code."""
-    plan = _tr("Choose a plan in the Cloud account tab of the agent settings.")
+    plan = _tr("New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans "
+               "once they open.") if sales_closed else _tr(
+                   "Choose a plan in the Cloud account tab of the agent settings.")
     if code == "subscription_required":
         return ErrorWords(_tr("FilterMate Cloud needs a subscription or a trial for the agent."), plan, SETTINGS,
                           tab=ACCOUNT_TAB)
     if code == "trial_exhausted":
         return ErrorWords(_tr("The trial credit of this account is used up."), plan, SETTINGS, tab=ACCOUNT_TAB)
     if code == "trial_paused":
-        return ErrorWords(_tr("The trials of FilterMate Cloud are paused until next month; your credit is kept."),
-                          plan, SETTINGS, tab=ACCOUNT_TAB)
+        paused = _tr("The trials of FilterMate Cloud are paused until next month; your credit is kept.")
+        return ErrorWords(paused, "", NOTHING) if sales_closed else ErrorWords(paused, plan, SETTINGS, tab=ACCOUNT_TAB)
     if code == "quota_exhausted":
         return ErrorWords(_tr("The units of this period of your subscription are used up."),
                           _tr("They come back with the next period of your subscription."), SETTINGS, tab=ACCOUNT_TAB)
@@ -148,7 +175,16 @@ def _refusal_words(code: str):
                           SETTINGS)
     if code == "service_budget_exhausted":
         return ErrorWords(_tr("FilterMate Cloud has reached its limit for this month."),
-                          _tr("Nothing is wrong on your side. The service comes back next month."), RETRY)
+                          _tr("Nothing is wrong on your side. The service comes back next month."), NOTHING)
+    if code == "inference_not_configured":
+        return ErrorWords(_tr("The agent of FilterMate Cloud is out of service for now."),
+                          _tr("Nothing is wrong on your side. Try again later."), NOTHING)
+    if code == "request_already_submitted":  # the first send had arrived: only its answer was lost
+        return ErrorWords(_tr("The answer was lost on the way. FilterMate Cloud had received your request, and counted "
+                              "it."), _tr("Sent again, it is a new request, counted as well."), RETRY)
+    if code == "account_busy":
+        return ErrorWords(_tr("Another request of this account is still running."),
+                          _tr("Wait for its end, then send the request again."), RETRY)
     if code == "account_suspended":
         return ErrorWords(_tr("This FilterMate Cloud account is suspended."), "", SETTINGS, tab=ACCOUNT_TAB)
     return None

@@ -192,7 +192,7 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}))
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False)
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
         'qgis_capabilities': lambda arguments: {'available': False},
@@ -1008,9 +1008,9 @@ def test_the_action_bar_follows_the_turn(ctrl_module, controller, dock):
 # --- 6b: a request that breaks off after steps keeps them, and does not come back whole ---------------------------
 
 
-def _failure(ctrl_module, kind="stream"):
+def _failure(ctrl_module, kind="stream", message="The response was cut before its end.", **fields):
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
-    return messages.StreamFailure(messages.ProviderError(kind, "The response was cut before its end."))
+    return messages.StreamFailure(messages.ProviderError(kind, message, **fields))
 
 
 def test_a_failure_after_steps_says_they_stay_and_keeps_the_request_out_of_the_line(ctrl_module, controller):
@@ -1043,6 +1043,90 @@ def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_re
     controller.panel.input.setText.assert_called_with("add the parks")
 
 
+@pytest.mark.parametrize("status, code, title", [
+    (409, "request_already_submitted", "The answer was lost on the way."),
+    (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.")])
+def test_a_refusal_that_is_not_about_the_content_goes_on_from_the_steps_done(ctrl_module, controller, status, code, title):
+    """The conversation keeps those steps: the request sent again whole would do them twice (audit of 2026-12-26)."""
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_tool_turn(ctrl_module))
+    transport.starts[1](_failure(ctrl_module, "bad_request", code, status=status, code=code))
+    said = controller.panel.show_error.call_args[0]
+    assert said[0].startswith(title) and "stopped midway. Steps already done" in said[1] and said[3] == "Continue"
+    controller.panel.input.setText.assert_not_called()
+    assert controller._engine.session.messages
+
+
+def test_the_first_send_that_had_arrived_is_said_with_the_request_given_back(ctrl_module, controller):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    code = "request_already_submitted"
+    transport.starts[0](_failure(ctrl_module, "bad_request", code, status=409, code=code))
+    said = controller.panel.show_error.call_args[0]
+    assert "counted" in said[0] and "a new request" in said[1] and "back in the line below" in said[1]
+    assert said[3] == "Send it again"
+    controller.panel.input.setText.assert_called_with("add the parks")
+
+
+@pytest.mark.parametrize("code", ["service_budget_exhausted", "inference_not_configured"])
+@pytest.mark.parametrize("steps", [0, 1])
+def test_a_service_that_is_out_offers_no_new_try(ctrl_module, controller, code, steps):
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    for rank in range(steps):
+        transport.starts[rank](_tool_turn(ctrl_module))
+    transport.starts[steps](_failure(ctrl_module, "server", code, status=503, code=code))
+    _title, _detail, settings, action, callback, second, on_second = controller.panel.show_error.call_args[0]
+    assert (settings, action, callback, second, on_second) == (False, "", None, "", None)
+
+
+def test_plans_are_not_advised_while_none_is_sold(ctrl_module, controller, monkeypatch):
+    asked = []
+    monkeypatch.setattr(ctrl_module, "sales_are_closed", lambda origin: asked.append(origin) or True)
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller.panel.input.text.return_value = ""
+    controller._on_send("add the parks")
+    transport.starts[0](_failure(ctrl_module, "quota", "trial_exhausted", status=402, code="trial_exhausted"))
+    assert asked == [SETTINGS.target] and "closed for now" in controller.panel.show_error.call_args[0][1]
+
+
+def _cut_turn(ctrl_module, *parts):
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    return messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, parts), messages.STOP_MAX_TOKENS)
+
+
+def test_an_answer_cut_by_its_length_goes_on_where_it_stopped(ctrl_module, controller):
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._on_send("tell me everything")
+    transport.starts[0](_cut_turn(ctrl_module, messages.TextPart("Once upon")))
+    controller.panel.show_error.assert_not_called()
+    note = controller.panel.add_note.call_args[0][0]
+    assert "it was too long" in note and "stays counted" in note
+    label, go_on = controller.panel.add_link.call_args[0]
+    assert label == "Continue"
+    go_on()
+    assert controller._last_request == "Go on with what is left of the request." and len(transport.starts) == 2
+
+
+@pytest.mark.parametrize("steps", [0, 1])
+def test_a_step_cut_by_its_length_is_not_asked_again_as_it_is(ctrl_module, controller, steps):
+    """The call of a tool cut in its middle is not kept: "Continue" would have it written again, as long."""
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._on_send("write a long report")
+    for rank in range(steps):
+        transport.starts[rank](_tool_turn(ctrl_module))
+    transport.starts[steps](_cut_turn(ctrl_module, messages.TextPart("Writing"), messages.ToolCallPart("c9", "write", {})))
+    title, advice = controller.panel.show_error.call_args[0]
+    assert "stays counted" in title and "smaller steps" in advice and "effort" in advice
+    controller.panel.add_link.assert_not_called()
+
+
 def test_a_failure_before_any_step_gives_the_request_back(ctrl_module, controller):
     _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller.panel.input.text.return_value = ""
@@ -1067,6 +1151,44 @@ def test_a_busy_provider_is_said_while_the_agent_waits(ctrl_module, controller):
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
     controller.on_retry(5.6, messages.ProviderError("server", "Overloaded", status=529))
     assert controller.panel.set_status.call_args[0][0] == "FilterMate Cloud is busy, trying again in 6 s…"
+
+
+def test_the_wait_is_counted_down_until_the_line_says_something_else(ctrl_module, controller, monkeypatch):
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    line, ticks = [""], []
+    controller.panel.set_status.side_effect = lambda text, *_args: line.__setitem__(0, text)
+    controller.panel.status.text.side_effect = lambda: line[0]
+    monkeypatch.setattr(ctrl_module, "QTimer", types.SimpleNamespace(
+        singleShot=lambda milliseconds, step: ticks.append((milliseconds, step))))
+    said = "Many steps in one minute: the agent goes on in {} s…"
+    controller.on_retry(3.0, messages.ProviderError("rate_limit", "rate_limit", status=429, retry_after=3.0))
+    seen = [line[0]]
+    while ticks:
+        milliseconds, step = ticks.pop()
+        assert milliseconds == 1000
+        step()
+        seen.append(line[0])
+    assert seen == [said.format(3), said.format(2), said.format(1)]
+    controller.on_retry(60.0, messages.ProviderError("rate_limit", "rate_limit", status=429, retry_after=60.0))
+    line[0] = "Stopped."
+    ticks.pop()[1]()
+    assert line[0] == "Stopped." and not ticks
+
+
+def test_the_wait_of_a_panel_gone_with_its_dock_ends_there(ctrl_module, controller):
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    controller.panel.set_status.side_effect = RuntimeError("wrapped C/C++ object has been deleted")
+    controller.count_down(messages.ProviderError("network", "reset"), 5)
+
+
+def test_images_left_out_of_a_request_are_said_in_the_thread_and_its_record(ctrl_module, controller):
+    controller.on_images_left_out()
+    note = controller.panel.add_note.call_args[0][0]
+    assert "oldest images of the map were left out" in note
+    assert controller._transcript[-1]["kind"] == "note" and controller._transcript[-1]["text"] == note
+    controller._abandoned = True
+    controller.on_images_left_out()
+    assert controller.panel.add_note.call_count == 1
 
 
 def test_a_new_try_says_thinking_again_before_it_starts(ctrl_module, controller):

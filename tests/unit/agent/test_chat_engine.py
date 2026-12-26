@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from core.agent.chat_engine import MAX_RETRY_WAIT, NO_RETRY_ABOVE, PUSH_NOT_RUN, ChatEngine
+from core.agent.chat_engine import NO_RETRY_ABOVE, PUSH_NOT_RUN, ChatEngine
 from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError,
     StreamFailure, TextDelta, TextPart, ToolCallPart, TurnComplete,
@@ -1013,9 +1013,10 @@ def test_a_network_failure_is_tried_again_when_it_may_pass(transient):
     assert bool(delays) is transient and (listener.outcomes == []) is transient
 
 
-@pytest.mark.parametrize("retry_after,wait", [(12.0, 12.0), (NO_RETRY_ABOVE, MAX_RETRY_WAIT), (0.0, 0.0),
+@pytest.mark.parametrize("retry_after,wait", [(12.0, 12.0), (60.0, 60.0), (NO_RETRY_ABOVE, NO_RETRY_ABOVE), (0.0, 0.0),
                                               (-3.0, 2.0), (math.nan, 2.0)])
 def test_the_wait_follows_retry_after_up_to_a_bound(retry_after, wait):
+    """The service counts by minute: cut to 30 s, the new try was refused again (audit of 2026-12-26)."""
     delays = []
     engine, _, transport, listener, _ = _engine(delays=delays)
     engine.send("hello")
@@ -1106,6 +1107,108 @@ def test_the_paid_service_is_not_asked_again_after_a_failure_it_may_have_charged
     transport.emit(StreamFailure(ProviderError("rate_limit", "service_busy", status=429)))
     assert len(transport.starts) == 2 and listener.outcomes == []
     assert transport.starts[0][0].headers["X-Request-ID"] == transport.starts[1][0].headers["X-Request-ID"]
+
+
+@pytest.mark.parametrize("status, code", [(409, "request_already_submitted"), (410, "plugin_update_required"),
+                                          (413, "request_body_too_large"), (413, "agent_request_too_large")])
+def test_a_refusal_that_is_not_about_the_content_keeps_what_the_steps_changed(status, code):
+    """A new try refused because the first one had arrived made the conversation forget the steps before it: "go on"
+    did them a second time (audit of 2026-12-26)."""
+    engine, session, transport, listener, _ = _engine(_cloud())
+    engine.send("add the parks")
+    transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
+    transport.emit(StreamFailure(ProviderError("bad_request", code, status=status, code=code)))
+    assert listener.outcomes[0].kept_steps == 1 and "broke off here" in session.messages[-1].text
+    engine.send("go on")
+    assert check_wire(json.loads(transport.starts[-1][0].body)).endswith("go on")
+
+
+@pytest.mark.parametrize("status", [400, 422, None])
+def test_a_request_refused_for_what_it_holds_is_still_forgotten(status):
+    engine, session, transport, listener, _ = _engine(_cloud())
+    engine.send("add the parks")
+    transport.emit(turn(STOP_TOOL_USE, call("write", "1")))
+    transport.emit(StreamFailure(ProviderError("bad_request", "invalid_messages", status=status)))
+    assert listener.outcomes[0].kept_steps == 1 and session.messages == ()
+
+
+def test_a_request_too_large_does_not_block_the_ones_after_it():
+    """Kept for what it changed, a request the service found too large made every later one too large as well."""
+    engine, session, transport, listener, _ = _engine(_cloud())
+    engine._executor._handlers["read"] = lambda a: {"rows": "r" * 5000}
+    engine.send("add the parks")
+    transport.emit(turn(STOP_TOOL_USE, call("read", "1"), call("write", "2")))
+    transport.emit(StreamFailure(ProviderError("bad_request", "agent_request_too_large", status=413)))
+    engine.send("go on")
+    body = transport.starts[-1][0].body.decode()
+    assert "rrrr" not in body and "taken out to save room: call read again" in body
+
+
+def _large_images(engine, size):
+    """The reading tool answers with an image of ``size`` characters, another one each time."""
+    from core.agent.tool_executor import WithImages
+    seen = []
+
+    def look(arguments):
+        seen.append(chr(ord("A") + len(seen)) * size)
+        return WithImages({"width": 1024}, (("image/jpeg", seen[-1]),))
+    engine._executor._handlers["read"] = look
+    return seen
+
+
+def test_the_oldest_images_leave_a_request_the_service_would_refuse():
+    from core.agent.providers.filtermate_cloud import MAX_REQUEST_BYTES
+    engine, session, transport, listener, _ = _engine(_cloud())
+    told = []
+    listener.on_images_left_out = lambda: told.append(len(transport.starts))
+    images = _large_images(engine, 600_000)
+    engine.send("compare the four maps")
+    for rank in range(5):
+        transport.emit(turn(STOP_TOOL_USE, call("read", str(rank))))
+    sent = [request.body for request, _event, _handle in transport.starts]
+    assert len(sent) == 6 and all(len(body) <= MAX_REQUEST_BYTES for body in sent)
+    assert [[image.encode() in body for image in images].count(True) for body in sent] == [0, 1, 2, 3, 3, 3]
+    assert images[-1].encode() in sent[-1] and images[1].encode() not in sent[-1]
+    assert "call the tool again to see it" in session.messages[2].text or "no longer sent" in sent[-1].decode()
+    assert told == [4]  # before the request that leaves without it, and once for the whole request
+    check = json.loads(sent[-1])["messages"]
+    assert [message["role"] for message in check] == ["user"] + ["assistant", "user"] * 5
+    transport.emit(turn(STOP_END, TextPart("done")))
+    engine.send("again")
+    for rank in range(4):
+        transport.emit(turn(STOP_TOOL_USE, call("read", str(rank))))
+    assert len(told) == 2  # said again for another request
+
+
+def test_a_new_try_of_a_request_without_its_oldest_images_is_the_same_request():
+    """The identifier comes from the bytes: an image taken out for one try and put back for the next would make a
+    second request of it, counted twice."""
+    engine, _session, transport, _listener, _ = _engine(_cloud())
+    _large_images(engine, 900_000)
+    engine.send("compare the maps")
+    for rank in range(3):
+        transport.emit(turn(STOP_TOOL_USE, call("read", str(rank))))
+    transport.emit(StreamFailure(ProviderError("network", "reset", transient=True)))
+    first, again = transport.starts[-2][0], transport.starts[-1][0]
+    assert len(transport.starts) == 5 and first.body == again.body
+    assert first.headers["X-Request-ID"] == again.headers["X-Request-ID"]
+
+
+def test_a_request_too_large_without_images_does_not_leave():
+    engine, session, transport, listener, _ = _engine(_cloud())
+    assert engine.send("x" * 2_000_001)
+    assert transport.starts == [] and not engine.busy
+    error = listener.outcomes[0].error
+    assert (error.status, error.code) == (413, "request_body_too_large") and session.messages == ()
+
+
+def test_the_last_image_alone_too_large_ends_the_request_instead_of_asking_for_it_again():
+    """Left out, the last image would be asked for again by the model, turn after turn, each one paid."""
+    engine, _session, transport, listener, _ = _engine(_cloud())
+    _large_images(engine, 2_100_000)
+    engine.send("look")
+    transport.emit(turn(STOP_TOOL_USE, call("read", "1")))
+    assert len(transport.starts) == 1 and listener.outcomes[0].error.status == 413
 
 
 def test_a_listener_without_on_retry_is_fine():
