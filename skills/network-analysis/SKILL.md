@@ -4,7 +4,7 @@ title: Prepare travel-time service areas
 description: Isochrones and reachable streets
 metadata:
   version: 9
-  plugin_min: 5.1.5
+  plugin_min: 5.2.0
   audience: chat
   tools: propose_service_area, processing_catalogue, diagnose_processing, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
   requires: propose_service_area, processing_catalogue

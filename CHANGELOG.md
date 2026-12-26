@@ -374,6 +374,11 @@ All notable changes to FilterMate will be documented in this file.
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
   its Undo keeps the pass a move or a split asked of it for the end of the session.
+- Build: only the plugin of FilterMate Cloud can be published. `release.yml` built the zip of the whole repository, with
+  the texts of the agent in words: it builds the one of `--cloud` now, checked against the texts the service holds
+  (`scripts/check_service_texts.py`), and `scripts/publish_qgis.py` looks for those texts in the zip itself, whatever
+  built it. The GitHub release comes after the upload, no longer before, with the notes of `docs/releases/<version>.md`;
+  a dry run makes none.
 - Build: `scripts/prepare_plugin_zip.sh --cloud` makes the zip of FilterMate Cloud, whose agent holds references in
   place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
   if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server
@@ -1506,7 +1511,7 @@ All notable changes to FilterMate will be documented in this file.
 - "Zoom to" goes to a point cloud, which it left out of the view; a panel deleted during the live preview of a raster
   or of a point cloud takes its filter with it.
 
-## [5.1.5] - 2026-12-07
+## Never published (prepared as 5.1.5 on 2026-12-07, ships with 5.2.0)
 
 - Custom panels: create project panels from the rail's **+** (a title, FILTERING-style rows, EXPLORING-style groups or a copy, an icon picked as a picture) with range, values, spatial-list, statistic and chart widgets. They share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and work with AGENT turned off; the agent can create and fill them too.
 - Panel editing: the layout button and Ctrl+Shift+E edit the panel in use. Rows, rail buttons and EXPLORING tools move by drag handles, context menus or Alt+Up/Down; the order of the EXPLORING tools is kept per layer kind and per project, and commands of More tools can be pinned. Discard asks before losing changes; scripts, Processing, REST, MCP and the agent wait while a panel is edited.

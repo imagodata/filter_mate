@@ -197,5 +197,5 @@ User strings go through `tr()` or `QCoreApplication.translate`. `i18n/FilterMate
 - `.github/workflows/test.yml`: flake8, then pytest on Python 3.10 and 3.12.
 - `.github/workflows/qgis-headless.yml`: the headless scripts on `qgis/qgis` images from QGIS 3.22 to nightly.
 - These two workflows are turned off on GitHub since 2026-11-06: run `python -m pytest tests/ -o "addopts="` and the headless scripts in Docker locally before a merge (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
-- `.github/workflows/release.yml`: on a `v*.*.*` tag, runs the tests, checks the tag against `metadata.txt`, builds the zip with `scripts/prepare_plugin_zip.sh`, creates the GitHub release and publishes to plugins.qgis.org.
+- `.github/workflows/release.yml`: on a `v*.*.*` tag, runs the tests, checks the tag against `metadata.txt`, builds the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`), checks that the service holds its texts, creates the GitHub release and publishes to plugins.qgis.org.
 - `.github/workflows/deploy-docs.yml`: publishes `website/` to GitHub Pages.
