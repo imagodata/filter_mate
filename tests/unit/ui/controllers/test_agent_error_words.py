@@ -362,7 +362,7 @@ def test_a_session_the_service_refuses_is_to_open_again(detail):
 @pytest.mark.parametrize("status, code", ((403, "subscription_required"), (402, "trial_exhausted"), (503, "trial_paused")))
 def test_no_plan_is_advised_while_none_is_sold(status, code):
     error = base.error_from_response(status, ('{"error": {"code": "%s"}}' % code).encode())
-    assert "Choose a plan" in words(error).advice
+    assert "Choose a plan" in words(error, sales_closed=False).advice
     closed = words(error, sales_closed=True)
     assert closed.title == words(error).title and "Choose a plan" not in closed.advice
     if code == "trial_paused":  # the credit comes back next month: there is nothing to do meanwhile
@@ -409,3 +409,32 @@ def test_a_code_the_plugin_does_not_know_keeps_the_words_of_its_kind():
 @pytest.mark.parametrize("body", (b"", b"not json", b"[1, 2]", b'{"error": "a sentence"}', b'{"error": {"code": 7}}'))
 def test_a_body_without_a_code_gives_none(body):
     assert base.error_from_response(400, body).code == ""
+
+
+def _refused(code):
+    return base.error_from_response(403, ('{"error": {"code": "%s"}}' % code).encode())
+
+
+@pytest.mark.parametrize("state", ["past_due", "unpaid", "incomplete", "paused"])
+@pytest.mark.parametrize("sales_closed", [True, False, None])
+def test_a_subscription_held_by_its_payment_is_sent_to_the_billing_portal(state, sales_closed):
+    answer = words(_refused("subscription_required"), sales_closed=sales_closed, subscription=state)
+    assert answer.title == "The payment of your FilterMate Cloud subscription needs your attention."
+    assert "billing portal" in answer.advice and "plan" not in answer.advice
+    assert (answer.action, answer.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
+
+
+@pytest.mark.parametrize("code", ["subscription_required", "trial_exhausted", "trial_paused"])
+def test_no_plan_is_advised_before_the_sales_are_known(code):
+    """A first refusal, before any reading of the account: « Choose a plan » may send to plans that are not sold."""
+    answer = words(_refused(code))
+    assert answer.advice == "The Cloud account tab of the agent settings shows your account and what it offers."
+    assert (answer.action, answer.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
+
+
+@pytest.mark.parametrize("state, advised", [("", True), ("none", True), ("canceled", True), ("active", False),
+                                            ("a_state_of_later", False)])
+def test_a_plan_is_advised_to_an_account_that_has_none(state, advised):
+    """A reading older than the refusal that says a subscription in good standing is no ground to sell a plan."""
+    assert ("Choose a plan" in words(_refused("subscription_required"), sales_closed=False,
+                                     subscription=state).advice) is advised

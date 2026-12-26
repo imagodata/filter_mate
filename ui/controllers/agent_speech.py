@@ -247,7 +247,8 @@ def cloud_refusal(error):
     if code in ('invalid_audio', 'invalid_language'):
         return _tr('FilterMate Cloud could not read this recording. Dictate it again, or check the language in the '
                    'Microphone settings.')
-    from ...adapters.agent.settings import load_settings, sales_are_closed
+    from ...adapters.agent.settings import account_state, load_settings, sales_are_closed
     from .agent_error_texts import error_words
-    words = error_words(error, sales_closed=sales_are_closed(load_settings().target))
+    values = load_settings()
+    words = error_words(error, sales_closed=sales_are_closed(values.target), subscription=account_state(values))
     return ' '.join(part for part in (words.title, words.advice) if part)

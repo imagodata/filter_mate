@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The words about your FilterMate Cloud account are truer. A subscription whose period is not paid yet says that the
+  payment is awaited, no longer « New subscriptions are currently closed. ». A request refused while a payment is to be
+  settled sends to the billing portal instead of « Choose a plan… », and no plan is advised before the account has
+  been read. An error of the service says it is on its side, not to check your account. The prices of the offers follow
+  the language of QGIS (« 9,00 € »). A trial the service cannot answer for says the agent is out of service for now.
+  « Test transcription », in the microphone settings, asks FilterMate Cloud before recording, and sends nothing once
+  cancelled. docs/AI_AND_DATA.md says what of your account is kept on this computer.
 - In the questions AGENT asks you on a card, the choice it recommends is now marked in your language (it was
   « (Recommended) » in every language), and the mark no longer counts in the 60 characters of a choice.
 - Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
