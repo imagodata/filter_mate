@@ -204,7 +204,7 @@ class ModuleTab(QWidget):
         body_layout.addStretch(1)
         # A panel of many widgets, while it is edited: the split proposed for it, above its rows (``set_split``).
         self._split_text = ""
-        self.split_button = QPushButton(self)
+        self.split_button = KeyedButton(self)
         self.split_button.setObjectName("pushButton_module_split")
         self.split_button.clicked.connect(lambda: self.widget_command.emit("split", ""))
         self.split_button.hide()
@@ -1062,7 +1062,7 @@ class ModuleTab(QWidget):
         for command, text, tip in (("fold", "▸", "Show the settings"), ("up", "↑", "Move up"),
                                    ("down", "↓", "Move down"), ("edit", "⋯", "Edit widget"),
                                    ("remove", "×", "Remove widget")):
-            action = QPushButton(text, tools)
+            action = KeyedButton(text, tools)
             action.setObjectName("toolButton_module_row_" + command + "_" + suffix)
             action.setToolTip(_tr(tip))
             action.setAccessibleName(_tr(tip))

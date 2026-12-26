@@ -27,7 +27,7 @@ from qgis.PyQt.QtCore import (
 )
 from qgis.PyQt.QtGui import QIcon, QPalette
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QCompleter, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QAbstractItemView, QApplication, QComboBox, QCompleter, QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
     QStyle, QStyleOptionComboBox, QStylePainter, QVBoxLayout, QWidget,
 )
 
@@ -896,7 +896,7 @@ class SpatialRow(QWidget):
 
     def _step_button(self, parent, name, step):
         """The button of the feature before (``step`` -1) or after (1) the one chosen; off at the end of the list."""
-        button = QPushButton("↑" if step < 0 else "↓", parent)  # the theme gives it its arrow (ModuleTab.STEP_ICONS)
+        button = KeyedButton("↑" if step < 0 else "↓", parent)  # the theme gives it its arrow (ModuleTab.STEP_ICONS)
         button.setObjectName(name)
         button.setFlat(True)
         button.setCursor(Qt.CursorShape.PointingHandCursor)

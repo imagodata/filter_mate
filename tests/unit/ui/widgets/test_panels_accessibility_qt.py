@@ -757,10 +757,15 @@ def test_no_button_of_a_panel_changes_its_size_when_the_keyboard_comes(keyed):
     keyed.set_resettable(True)
     keyed.add_widget.show()
     keyed.starters.show()
+    keyed.split_button.setText("Split")
+    keyed.split_button.show()
+    tools = keyed._views["m1.w1"][3].findChild(QtWidgets.QWidget, "widget_module_row_tools")
+    tools.show()  # as while the panel is edited
+    keyed._views["m1.w1"][3].findChild(QtWidgets.QPushButton, "toolButton_module_row_fold_m1_w1").setEnabled(True)
     _flush()
-    buttons = [keyed._views["m1.w1"][0], keyed.reset_button, keyed.add_widget,
-               *keyed.starters.findChildren(QtWidgets.QPushButton)]
-    assert len(buttons) == 6
+    buttons = [keyed._views["m1.w1"][0], keyed.reset_button, keyed.add_widget, keyed.split_button,
+               *keyed.starters.findChildren(QtWidgets.QPushButton), *tools.findChildren(QtWidgets.QPushButton)]
+    assert len(buttons) == 12
     for button in buttons:
         before = button.size(), button.sizeHint()
         button.setFocus(Reason.TabFocusReason)
