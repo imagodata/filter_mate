@@ -843,8 +843,8 @@ def add_layer(source: str, name: str = '', kind: str = 'vector',
               fallback_from: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Add a layer from a local data file or a public https URL; returns its summary.
 
-    Whatever fails unexpectedly is logged with its traceback and reported by its type, so that a client reads a
-    cause (a REST client would only read "unexpected error in QGIS") instead of a bare internal error.
+    Whatever fails unexpectedly is logged with its traceback and reported by its type, so that the agent
+    reads a cause instead of a bare internal error.
 
     A remote file is read where it is when its server gives parts of it and GDAL reads the format by parts
     (GeoPackage, FlatGeobuf, GeoTIFF, zip); any other (an export made on request, GeoJSON, CSV) is copied to the

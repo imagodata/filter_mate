@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The model, the sources and the MCP server changed from the agent: from the menu of the AGENT panel at once,
+"""The model and the sources changed from the agent: from the menu of the AGENT panel at once,
 from the chat once the request ends (2026-11-16). QGIS stays mocked by the root conftest; the controller is loaded
 for real under a synthetic package."""
 import importlib
@@ -51,7 +51,7 @@ def host(monkeypatch):
                                                     authcfg="key1", key_target=CLOUD, enabled_sources=("datagouv",))}
     monkeypatch.setattr(chat_controller, "load_settings", lambda: store["values"])
     monkeypatch.setattr(chat_controller, "save_settings", lambda values: store.update(values=values))
-    made = SimpleNamespace(_reset_view=MagicMock(), _restart_engine=MagicMock(), _sync_mcp=MagicMock(),
+    made = SimpleNamespace(_reset_view=MagicMock(), _restart_engine=MagicMock(),
                            _refresh_ready=MagicMock(), _say=MagicMock(), _pending_options=[], store=store)
     made.apply_agent_options = lambda change: Controller.apply_agent_options(made, change)
     made._click_option = lambda change: Controller._click_option(made, change)
@@ -71,37 +71,6 @@ def test_a_click_applies_at_once(host):
     assert host.store["values"].enabled_sources == ("datagouv", "osm_tiles")
     host._restart_engine.assert_called_once()
     host._reset_view.assert_not_called()
-
-
-def test_the_mcp_server_follows(host):
-    Controller.apply_agent_options(host, Change(mcp_server=True))
-    assert host.store["values"].mcp_enabled is True
-    host._sync_mcp.assert_called_once()
-    host._restart_engine.assert_not_called()
-
-
-def test_a_source_ticked_or_unticked_reaches_the_mcp_server(host):
-    host.store["values"] = agent_settings.AgentSettings(model="m", consent=True, authcfg="key1",
-                                                        enabled_sources=("datagouv", "osm_tiles"), mcp_enabled=True)
-    Controller.apply_agent_options(host, Change(sources_off=("osm_tiles",)))
-    assert host.store["values"].enabled_sources == ("datagouv",)
-    host._sync_mcp.assert_called_once()  # the tools the other applications see follow the sources
-    host._sync_mcp.reset_mock()
-    Controller.apply_agent_options(host, Change(sources_on=("osm_tiles",)))
-    host._sync_mcp.assert_called_once()
-
-
-def test_a_change_that_touches_neither_sources_nor_server_leaves_the_mcp_server(host):
-    Controller.apply_agent_options(host, Change(sources_on=("datagouv",)))  # already on
-    host._sync_mcp.assert_not_called()
-
-
-def test_a_server_that_fails_after_a_source_change_stays_ticked(host):
-    host.store["values"] = agent_settings.AgentSettings(model="m", consent=True, authcfg="key1",
-                                                        enabled_sources=("datagouv",), mcp_enabled=True)
-    host._mcp = SimpleNamespace(error="tools unavailable")
-    Controller.apply_agent_options(host, Change(sources_off=("datagouv",)))
-    assert host.store["values"].mcp_enabled is True  # the user did not ask for the server to go
 
 
 def test_a_pending_change_applies_over_the_current_settings(host):
@@ -159,7 +128,6 @@ def test_another_model_keeps_the_thread_the_account_and_the_consent(host):
     host._restart_engine.assert_called_once()
     host._policy.forget.assert_called_once()
     assert host._recap_from == 2  # the new model is not told what came before
-    host._sync_mcp.assert_not_called()
 
 
 def test_the_model_in_use_clicked_again_changes_nothing(host):
@@ -232,19 +200,6 @@ def test_a_click_during_a_recipe_waits_and_says_so(host):
     host.panel.set_status.assert_called_once()
 
 
-def test_the_mcp_server_does_not_wait_for_the_request(host):
-    host.panel = SimpleNamespace(set_status=MagicMock())
-    host.chat_busy = lambda: True
-    Controller._click_option(host, Change(mcp_server=True))
-    assert host._pending_options == [] and host.store["values"].mcp_enabled is True
-
-
-def test_an_mcp_server_that_fails_is_unticked(host):
-    host._mcp = SimpleNamespace(error="port taken")
-    Controller.apply_agent_options(host, Change(mcp_server=True))
-    assert host.store["values"].mcp_enabled is False
-
-
 def _call(arguments):
     from core.agent.messages import ToolCallPart
     return ToolCallPart("c1", "turn_on_agent_options", arguments)
@@ -263,10 +218,10 @@ def test_the_question_names_the_sources_and_where_data_goes(host, monkeypatch):
     monkeypatch.setattr(chat_controller, "source_group_titles", lambda: [("connectors", "MCP connectors")])
     host._ask_user = MagicMock(return_value=True)
     host._turn_on_question = lambda change: Controller._turn_on_question(host, change)
-    assert Controller.confirm(host, _call({"sources": ["osm_mcp"], "mcp_server": True})) is True
+    assert Controller.confirm(host, _call({"sources": ["osm_mcp"]})) is True
     question = host._ask_user.call_args.args[1]
     assert "(MCP connectors)" in question and "sends what the agent asks to" in question
-    assert "other applications on this computer" in question and "osm_mcp" not in question
+    assert "osm_mcp" not in question
 
 
 def test_closing_the_project_keeps_what_the_user_clicked(monkeypatch):

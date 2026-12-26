@@ -380,7 +380,7 @@ def apply_server_subset(layer, expression, *, _trusted_restore=False):
 def restore_server_subset(layer, accepted_subset):
     """Replay an exact provider-accepted history snapshot without reparsing it.
 
-    Only undo/redo calls this. Favorites, REST, MCP and user expressions use
+    Only undo/redo calls this. Favorites, the agent and user expressions use
     the validating application path, even when they resemble native SQL.
     """
     return apply_server_subset(layer, accepted_subset, _trusted_restore=True)

@@ -26,7 +26,7 @@ STOPPED = "stopped"
 _USER_AGENT = b"FilterMate-QGIS-plugin"
 CHAT = "chat"
 _ACTIVE = []  # (whose, stop) of each wait Stop can end
-_OWNER = [""]  # whose waits start now: CHAT inside owned_by(CHAT), "" for another application
+_OWNER = [""]  # whose waits start now: CHAT inside owned_by(CHAT), "" for the rest (a panel, the settings)
 
 
 # The blank line that ends a server-sent event: two ends of line, each CRLF, LF or CR, in any mix. A CR before an
@@ -65,7 +65,7 @@ class BoundedReply:
 
 @contextmanager
 def owned_by(owner: str) -> Iterator[None]:
-    """The waits started inside belong to ``owner``: its Stop ends them, never those of another application."""
+    """The waits started inside belong to ``owner``: its Stop ends them, never those of a panel or of the settings."""
     previous, _OWNER[0] = _OWNER[0], owner
     try:
         yield
@@ -76,7 +76,7 @@ def owned_by(owner: str) -> Iterator[None]:
 def abort_active(owner: Optional[str] = None) -> None:
     """The user pressed Stop: end the waits of ``owner`` (see owned_by), every wait when None.
 
-    The Stop of the chat must not cut the call of an MCP client being answered meanwhile.
+    The Stop of the chat must not cut what something else waits for.
     """
     for whose, stop in list(_ACTIVE):
         if owner is None or whose == owner:

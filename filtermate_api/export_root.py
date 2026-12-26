@@ -1,7 +1,4 @@
-"""Where exports may be written: below one private root, in a sub-folder named by the client.
-
-No FastAPI here: the chat of the dock runs in the Python of QGIS, without it.
-"""
+"""Where exports may be written: below one private root, in a sub-folder named by the agent."""
 
 from __future__ import annotations
 

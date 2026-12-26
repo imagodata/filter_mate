@@ -54,16 +54,12 @@ ANYWHERE = 40
 PIECE = 48
 # The files of the copy read for those pieces (pictures, translations and fonts hold no text of the agent).
 READ = (".py", ".json", ".md", ".txt", ".ui", ".qml", ".html", ".js", ".yaml", ".yml", ".toml", ".cfg", ".csv")
-# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns). The plugin
-# imports none of them when core/agent/served_sizes.json is there (core/agent/served.py, ``CLOUD_ONLY``).
+# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns).
 OUT_OF_CLOUD = (
-    # The REST API and the MCP server that run outside QGIS (the MCP server also declares every tool in words).
-    "filtermate_api/server", "filtermate_api/mcp", "filtermate_api/run_api.py", "filtermate_api/__main__.py",
+    # For who works on this repository.
     "filtermate_api/README.md",
     # The eval cases of the skills (scripts/agent_eval.py).
     "skills/*/evals.json",
-    # The MCP server built into the plugin, for another application of this computer.
-    "core/agent/mcp_server.py", "adapters/agent/native_mcp.py", "ui/controllers/agent_mcp_bridge.py",
 )
 
 

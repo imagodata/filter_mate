@@ -5,7 +5,6 @@ description: invalid geometries, duplicates, gaps
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: describe_layer, field_values, sample_features, layer_statistics, preview_filter, select_features, find_algorithms, describe_algorithm, run_algorithm, join_layers, add_field, export_layers
   trust: builtin
 ---

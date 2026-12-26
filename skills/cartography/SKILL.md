@@ -5,7 +5,6 @@ description: Map styles, labels, CRS, themes, tree
 metadata:
   version: 11
   plugin_min: 5.1.0
-  audience: chat, mcp
   tools: set_layer_style, set_labels, list_style_presets, apply_style_preset, describe_layer, field_values, layer_statistics, create_layout, export_layout, set_project_crs, suggest_crs, group_layers, rename_layer, map_theme, bookmark, zoom_to, map_context, view_map, flash_features, set_active_layer, show_message, ask_user, duplicate_layer
   trust: builtin
 ---

@@ -5,7 +5,6 @@ description: Find local or external skills
 metadata:
   version: 2
   plugin_min: 5.1.3
-  audience: chat
   tools: agent_options, show_settings_link, search_skills, ask_user
   trust: builtin
 ---

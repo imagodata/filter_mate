@@ -350,11 +350,6 @@ Do you agree?</source>
 Souhlasíte?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Server MCP zásuvného modulu: ostatní aplikace v tomto počítači pak mohou ovládat FilterMate a QGIS pomocí jeho nástrojů.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>odešle na {} to, oč agent požádá</translation>
@@ -609,16 +604,6 @@ Souhlasíte?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Přístup k bezplatnému limitu byl obnoven: odešlete svůj požadavek znovu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Jiná aplikace mění projekt: zkuste to znovu za chvíli.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Jiná aplikace: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Zůstanou ve vyrovnávací paměti úprav, dokud úpravy vrstvy neuložíte, a z
         <translation>Hledání v {}: místo {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Obrázek mapy odeslán</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Náhledový arch vrstvy {} odeslán</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Hledání v {}: {}</translation>
@@ -1455,11 +1430,6 @@ Zůstanou ve vyrovnávací paměti úprav, dokud úpravy vrstvy neuložíte, a z
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Tento požadavek: přečteno {} tokenů (z toho {} z mezipaměti), zapsáno {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP se nepodařilo spustit: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
         <translation>Poznámka se ukládá v tomto počítači na kartě Paměť v nastavení agenta. Odesílá se do FilterMate Cloud s požadavky projektů, kterých se týká.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Povolit</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Neuchovávat</translation>
@@ -3636,11 +3601,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Nastavení zdrojů…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Server MCP zásuvného modulu</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Nastavit FilterMate s agentem…</translation>
@@ -3661,11 +3621,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Každé spuštění vám ukáže celý kód a nejdřív se zeptá. Kód běží s vašimi právy: může změnit vaše data a soubory a zrušení kola to nevrátí. Pro ty, kdo čtou Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Již nastavené aplikace bude nutné nastavit znovu.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Požádejte agenta o filtrování vrstev</translation>
@@ -3676,34 +3631,9 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Zpět do konverzace</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code nebo jiný klient MCP v tomto počítači pak může filtrovat vaše vrstvy, jakmile je FilterMate otevřen, podle pravidel tohoto panelu: stejné zdroje, stejná potvrzení a filtry lze zde vrátit zpět. Tato aplikace odesílá to, co přečte, svému vlastnímu poskytovateli AI.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Pro zahájení připojte poskytovatele AI. Bez vašeho souhlasu se nic neodesílá.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Zkopírováno včetně přístupového tokenu: nikomu ho neukazujte. Uložte toto nastavení, aby se použilo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Kopírovat pro Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Kopírovat příkaz Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Kopírovat konfiguraci</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Souhlasím s odesláním těchto dat tomuto poskytovateli</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Povolit ostatním aplikacím v tomto počítači ovládat FilterMate (server MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3724,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>Režim agenta: Zeptat se odpovídá a nic nemění, Plán sepíše kroky a čeká na váš souhlas, Jednat to provede.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Nový přístupový token</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3804,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · živý</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Nový token: použije se po uložení tohoto nastavení.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3916,6 @@ Použít Auto?</translation>
         <translation>Vrstvy chráněné před agentem</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Server MCP</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3979,6 @@ Použít Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Styly, popisky, motivy mapy QGIS a tiskové sestavy, navržené společně. Agent začne znovu s jinými nástroji. Zadejte /ideas, /styles, /layout nebo /themes do řádku chatu pro upravitelný požadavek.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Server MCP umožňuje jiným aplikacím v tomto počítači ovládat QGIS pomocí nástrojů FilterMate, v mezích režimu Jednat: stejné zdroje, chráněné vrstvy a potvrzení. Připojit se může jen aplikace, která má přístupový token. Tato aplikace posílá to, co přečte, svému vlastnímu poskytovateli AI.
-
-Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4141,6 @@ Zapnout server MCP?</translation>
         <translation>Zapomenout všechny poznámky uchovávané z jednoho projektu do dalšího?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4233,6 @@ Zapnout server MCP?</translation>
         <translation>Testování…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP se nepodařilo spustit: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Agent může prohledávat zdroje zaškrtnuté zde. Vaše hledání a to, co agent předá konektoru, se jim odesílá; vrstva z nich přidaná se čte z jejich serverů.</translation>
@@ -4350,11 +4241,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agent odesílá váš požadavek, názvy vašich vrstev a polí, vaše filtrační výrazy a výsledky svých nástrojů poskytovateli zvolenému zde, za podmínek tohoto poskytovatele. Bez níže uvedené volby agent hodnoty vašich polí nečte; hodnoty již zapsané ve vašich filtrech a oblíbených se však odesílají. Konverzace se pro každý projekt uchovává v tomto počítači, dokud nezačnete novou.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Přes mcp-remote, které vyžaduje Node.js: Claude Desktop spouští místní servery jako programy.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4960,6 @@ Zapnout server MCP?</translation>
         <translation type="vanished">Tato akce se provede bez dalšího dotazu, dokud nezačnete novou konverzaci, neotevřete jiný projekt nebo nezměníte úroveň autonomie.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiné úrovně. Python kód z expertního režimu se ptá při každém spuštění. Ostatní aplikace (MCP) se ptají vždy, jako na úrovni Standardní.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ano, pro tuto konverzaci</translation>
@@ -5087,11 +4968,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>VRSTVY CHRÁNĚNÉ PŘED AGENTEM (TENTO PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, na jakékoli úrovni, ani v receptu, ani pro jiné aplikace. Uloženo v projektu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4983,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Podle úrovně</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Ve výchozím nastavení se každý nástroj řídí úrovní z karty Autonomie. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech i pro jiné aplikace; Vždy povolit nepřekročí úroveň Poradce a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5236,19 @@ Zapnout server MCP?</translation>
         <translation>Podle režimu</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Ve výchozím nastavení se každý nástroj řídí režimem zvoleným pod řádkem chatu. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech i pro jiné aplikace; Vždy povolit nepřekročí režim Odpovědět a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Ve výchozím nastavení se každý nástroj řídí režimem zvoleným pod řádkem chatu. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech; Vždy povolit nepřekročí režim Odpovědět a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, v jakémkoli režimu, ani v receptu, ani pro jiné aplikace. Uloženo v projektu.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, v jakémkoli režimu, ani v receptu. Uloženo v projektu.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Režim zvolený pod řádkem chatu určuje, co smí agent dělat: Odpovědět, Navrhnout, Jednat nebo Auto. Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiného režimu. Na Python kód z expertního režimu se ptá při každém spuštění. Recepty a ostatní aplikace (MCP) se vždy zeptají, než sáhnou ven.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Režim zvolený pod řádkem chatu určuje, co smí agent dělat: Odpovědět, Navrhnout, Jednat nebo Auto. Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiného režimu. Na Python kód z expertního režimu se ptá při každém spuštění. Recepty se vždy zeptají, než sáhnou ven.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13431,11 +13302,6 @@ První atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Novinky ve FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate nyní pracuje s rastrovými vrstvami a vrstvami mračen bodů.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; se přizpůsobí aktuální vrstvě: rozsah hodnot a třídy rastru, třídy, výška a atributy mračna bodů LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; propojí tento výběr s vrstvami libovolného typu pomocí obvyklých predikátů a obalové zóny: parcely v rozsahu nadmořské výšky, body LiDAR pod budovami, DMT oříznutý podle obce.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; zapisuje filtrované rastry (GeoTIFF, COG) a mračna bodů (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Algoritmy a modely Processing, qgis_process, API pro Python a REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

@@ -1,8 +1,5 @@
 """
-FilterMate API — Standalone HTTP server for FilterMate core services.
+What the tools of the AGENT chat call: one handler per tool (``agent_tools.py``), on one seam to QGIS (``accessors/``).
 
-Provides a FastAPI-based REST API that exposes FilterMate's filtering,
-expression, and history services without requiring QGIS.
+The name dates from the REST API this package held until 2026-12-26 (README.md).
 """
-
-__version__ = "0.1.0"

@@ -64,8 +64,7 @@ SIZES_PATH = Path(__file__).with_name("served_sizes.json")
 # The plugin as published: the texts are references, their sizes written beside them.
 STUBBED = SIZES_PATH.exists()
 # The plugin as published goes with an account (decided on 18/12/2026): the recipes and the algorithms ask for it
-# (adapters/agent/account_gate.py), and it has no MCP server of its own (its code is not in the zip,
-# scripts/served_stubs.py). A copy of the repository keeps both open.
+# (adapters/agent/account_gate.py). A copy of the repository keeps them open.
 CLOUD_ONLY = STUBBED
 # The search by class on an orthophoto (FLAIR: filtermate:detect_classes, detect_objects, "Find in the view"). Its model
 # is hosted nowhere yet (flair_model.BASE_URL): the published plugin does not offer what cannot run (26/12/2026).
@@ -173,12 +172,12 @@ def descriptions(node: Any) -> List[str]:
 
 
 def static_tools() -> List[Any]:
-    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools, the
-    tools of the MCP server and the one of the look at the map. load_skill is left out: it lists the skills at run
+    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools and
+    the one of the look at the map. load_skill is left out: it lists the skills at run
     time (tool_catalog.skill_tool)."""
     from . import look_turn
-    from .tool_catalog import MCP_ONLY, USE_TOOLS_TOOL, chat_tools, load_catalog
-    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + list(MCP_ONLY) + [look_turn.propose_tool()]
+    from .tool_catalog import USE_TOOLS_TOOL, chat_tools, load_catalog
+    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + [look_turn.propose_tool()]
     return [tool for tool in found if tool.name != LOAD_SKILL]
 
 

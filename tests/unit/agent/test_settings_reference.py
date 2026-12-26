@@ -194,14 +194,6 @@ def test_a_missing_leaf_is_copied_from_the_defaults(default):
         set_leaf({"APP": {"OPTIONS": "flat"}}, "APP.OPTIONS.QUERY_CACHE.max_size", 1, default)
 
 
-def test_the_reference_with_values_keeps_private_values_private(default):
-    current = copy.deepcopy(default)
-    current["APP"]["USER_IDENTITY"]["value"] = "Jeanne Martin"
-    current["APP"]["OPTIONS"]["QUERY_CACHE"]["max_size"]["value"] = 321
-    text = reference_markdown(read_settings(current, default), with_values=True)
-    assert "| Value |" in text and "321" in text and "Jeanne" not in text and PRIVATE_SET in text
-
-
 def _change(*paths):
     return {"changes": [{"path": path, "value": 1} for path in paths], "reason": "r"}
 

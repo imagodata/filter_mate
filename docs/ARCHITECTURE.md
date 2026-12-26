@@ -2,7 +2,7 @@
 
 This page is a map of the source tree for a developer who has just cloned the repository. It describes FilterMate 5.1 (QGIS 3.22 to 4.x, Qt5 and Qt6). Paths are relative to the repository root, which is the plugin folder (`filter_mate/`).
 
-Related documents: [AUTOMATION.md](AUTOMATION.md) (Processing, Python API, REST API), [AGENT_MODE.md](AGENT_MODE.md) (AGENT section, MCP servers), [SEGMENTATION.md](SEGMENTATION.md) (objects drawn by SAM), [../filtermate_core/README.md](../filtermate_core/README.md) (host-free core), [../extensions/README.md](../extensions/README.md) (extension system), [../adapters/backends/README.md](../adapters/backends/README.md) (backends, written for 4.1), [../CONTRIBUTING.md](../CONTRIBUTING.md).
+Related documents: [AUTOMATION.md](AUTOMATION.md) (Processing, Python API), [AGENT_MODE.md](AGENT_MODE.md) (AGENT section), [SEGMENTATION.md](SEGMENTATION.md) (objects drawn by SAM), [../filtermate_core/README.md](../filtermate_core/README.md) (host-free core), [../extensions/README.md](../extensions/README.md) (extension system), [../adapters/backends/README.md](../adapters/backends/README.md) (backends, written for 4.1), [../CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Layout
 
@@ -16,7 +16,7 @@ The code follows a hexagonal layout: `core/` holds the logic and the ports (abst
 | `infrastructure/` | Cross-cutting code: caches, database helpers, logging, DI container, constants, utilities. |
 | `ui/` | Controllers, managers, widgets, dialogs, styles and layout of the dock widget. |
 | `processing/` | Processing provider, algorithms and shipped models. |
-| `filtermate_api/` | FastAPI REST server, the tools of the chat (`agent_tools.py`) and the stdio MCP server (`mcp/`); the REST server and `mcp/` stay out of the zip of FilterMate Cloud. |
+| `filtermate_api/` | The junction between the agent and QGIS: the tools of the chat (`agent_tools.py`) and the accessors they call. |
 | `extensions/` | Optional modules discovered at startup (QFieldCloud, favorites sharing). |
 | `config/` | Default configuration and configuration helpers. |
 | `resources/` | Fonts and QSS style sheets. |
@@ -70,7 +70,7 @@ keep. Test bench: `tests/qgis_headless/check_native_duo.py`.
 - `tasks/`: `filter_task.py` (`FilterEngineTask`, a `QgsTask`) and the handlers it delegates to (`filtering_orchestrator.py`, `finished_handler.py`, `export_handler.py`, `subset_management_handler.py`, ...), with sub-packages `dispatchers/`, `executors/`, `builders/`, `collectors/`, `connectors/`, `cache/`. `layer_management_task.py` and `expression_evaluation_task.py` are separate tasks.
 - `filter/`: `filter_orchestrator.py` (per-layer backend choice and fallback), `expression_builder.py`, `filter_chain.py`. `expression_combiner.py` is in `filtermate_core/filter/`.
 - `geometry/`, `optimization/`, `export/`: buffer and CRS helpers, query analysis and combined-query optimisation, layer exporters.
-- `agent/`: the conversation of AGENT without QGIS, Qt nor network (FilterMate Cloud and its wire format in `providers/`, `session.py` with its 16-turn limit, `tool_catalog.json`, `tool_executor.py`, `sql_guard.py` the allowlist of filters, `project_summary.py` the map context, `open_data.py` and `sources.py`, `mcp_server.py` the built-in MCP server, `mcp_client.py` the remote connectors). Details in [AGENT_MODE.md](AGENT_MODE.md).
+- `agent/`: the conversation of AGENT without QGIS, Qt nor network (FilterMate Cloud and its wire format in `providers/`, `session.py` with its 16-turn limit, `tool_catalog.json`, `tool_executor.py`, `sql_guard.py` the allowlist of filters, `project_summary.py` the map context, `open_data.py` and `sources.py`, `mcp_client.py` the remote MCP connectors). Details in [AGENT_MODE.md](AGENT_MODE.md).
 
 Modules that need neither QGIS, Qt nor GDAL are in `filtermate_core/` since 5.1 and are imported from there: the aliases left at their former paths under `core/` and `adapters/backends/` are gone (2026-12-07). The plugin imports the core by a relative import, then by its top-level name where a module is loaded outside the plugin package (unit tests); an import that already sat in a `try` doing without the core, or under `TYPE_CHECKING`, is the relative line alone (`filtermate_core/README.md`). `tests/test_filtermate_core_is_host_free.py` keeps the core free of `qgis`, `PyQt`, `osgeo` and of the plugin's other packages.
 
@@ -80,8 +80,8 @@ Modules that need neither QGIS, Qt nor GDAL are in `filtermate_core/` since 5.1 
 - `backend_registry.py`: `BackendRegistry` returns the executor for a layer's provider type. It is created in `filter_mate_app.py` and injected into `FilterEngineTask`.
 - `qgis/`: QGIS adapters (layers, expressions, signals in `signals/`, `tasks/`) and `coverage_layers/` for rasters and point clouds (see below).
 - `repositories/`: layer and history storage.
-- `public_api/`: `operations.py` and `filter_mate_public_api.py`; `introspection.py` (fields, values, statistics, samples, identify, map state), `project_control.py` (zoom, selection, visibility, adding and removing layers) and `processing_tools.py` (the Processing algorithms AGENT may find, describe and run, under `core/agent/processing_policy.py`) serve the chat and the MCP servers.
-- `agent/`: `qt_transport.py` (streamed requests), `bounded_http.py` (every network read of the agent: no redirect, time and size capped), `native_mcp.py`, `turn_checkpoint.py` and `turn_effects.py` (undo of a turn and of its steps), `transcript_store.py`.
+- `public_api/`: `operations.py` and `filter_mate_public_api.py`; `introspection.py` (fields, values, statistics, samples, identify, map state), `project_control.py` (zoom, selection, visibility, adding and removing layers) and `processing_tools.py` (the Processing algorithms AGENT may find, describe and run, under `core/agent/processing_policy.py`) serve the chat.
+- `agent/`: `qt_transport.py` (streamed requests), `bounded_http.py` (every network read of the agent: no redirect, time and size capped), `turn_checkpoint.py` and `turn_effects.py` (undo of a turn and of its steps), `transcript_store.py`.
 - `task_builder.py` (`TaskParameterBuilder`), `filter_result_handler.py`, `undo_redo_handler.py`, `database_manager.py`, `app_bridge.py` (service locator used by the legacy app).
 
 ### `infrastructure/`
@@ -98,7 +98,7 @@ Modules that need neither QGIS, Qt nor GDAL are in `filtermate_core/` since 5.1 
 ### `processing/` and `filtermate_api/`
 
 - `processing/provider.py`: `FilterMateProcessingProvider` (id `filtermate`). `algorithms/` has the algorithm classes, `models/` the four shipped `.model3` files.
-- `filtermate_api/`: `accessors/` (the seam to QGIS: `protocol.py`, `results.py`, `errors.py`, `memory.py` for the tests, `qgis.py` the bridge to the running plugin, `main_thread.py` which runs QGIS calls on the Qt main thread), `server/` (the REST surface: `factory.py` with `create_app`, `middleware.py`, `auth.py` for the API key, `routers/`), `agent_tools.py` (the tools of the chat), `mcp/` (the stdio MCP server), `run_api.py` and `__main__.py` (standalone start). The layout and its rules are in [filtermate_api/README.md](../filtermate_api/README.md). Dependencies are in `requirements-api.txt`.
+- `filtermate_api/`: `accessors/` (the seam to QGIS: `protocol.py`, `results.py`, `errors.py`, `qgis.py` the bridge to the running plugin, `main_thread.py` which runs QGIS calls on the Qt main thread), `agent_tools.py` (the tools of the chat), and the rules they use (`export_root.py`, `filter_combine.py`, `layer_listing.py`). The layout and its rules are in [filtermate_api/README.md](../filtermate_api/README.md).
 
 ### `config/`, `resources/`, `i18n/`
 
@@ -151,7 +151,7 @@ A layer whose data is read over the network (WFS, OGC API Features, ArcGIS Featu
 - **Rasters.** Remote COG / WCS / PostgreSQL rasters are value rasters: statistics and previews run in workers (`raster_statistics_task.py`, `raster_surface_task.py`) on a bounded capture, and a WCS used as a source or target is copied to a GeoTIFF of the session cache, bounded to the kept zone (`raster_materialization.py`). WMS / WMTS / XYZ / ArcGIS MapServer layers are rendered images: colour selection on a bounded render (`rendered_raster.py`). A WMS, a WMTS or XYZ tiles (provider `wms`) are filter targets all the same: the worker captures the image over the area kept (`materialize_web_map`), on the finest grid a pixel budget affords (`CROSS_FILTER.web_map_target_max_pixels`, a level of the tiles when the service has levels: `web_map_grid`), then cuts it as a local raster; the outcome says it is a still image and its resolution (`captured`), and how many requests the service did not answer. Unfilter puts the live service back. An ArcGIS MapServer and a GDAL description of a WMS stay refused.
 - **Vector tiles** are targets only: the filter is written into the `filterExpression` of the basic renderer and labeling rules (`vector_tile_filters.py`, `vector_tile_target.py`) and restored by the snapshots.
 - **Remote point clouds** (EPT, COPC over http) are read through the PDAL readers with the useful extent (`pdal_cli.py`), never as a whole.
-- The dock, Processing, the Python API and REST / MCP share these paths: a public API cross filter to a WFS takes the same bounded path as the dock.
+- The dock, Processing, the Python API and the chat of AGENT share these paths: a public API cross filter to a WFS takes the same bounded path as the dock.
 
 ## Public API and automation
 
@@ -163,10 +163,9 @@ Three surfaces share it:
 |---|---|
 | Processing, `qgis_process`, models | `processing/` |
 | Python API | `adapters/public_api/filter_mate_public_api.py`, returned by `FilterMate.get_public_api()` |
-| REST API | `filtermate_api/` through `QGISFilterMateAccessor` |
-| Chat of AGENT and both MCP servers | `filtermate_api/agent_tools.py` (chat, built-in MCP server), `filtermate_api/mcp/` (stdio, through the REST API) |
+| Chat of AGENT | `filtermate_api/agent_tools.py`, on `QGISFilterMateAccessor` |
 
-Parameters, routes and examples are in [AUTOMATION.md](AUTOMATION.md). Add a new operation in `operations.py` first, then expose it on each surface.
+Parameters and examples are in [AUTOMATION.md](AUTOMATION.md). Add a new operation in `operations.py` first, then expose it on each surface.
 
 ## Extensions
 
@@ -191,7 +190,7 @@ User strings go through `tr()` or `QCoreApplication.translate`. `i18n/FilterMate
 
 ## Tests and CI
 
-- `tests/unit/` mirrors the plugin layout (`core`, `adapters`, `infrastructure`, `ui`, `processing`, `extensions`). `tests/api/` tests the REST API. `tests/conftest.py` mocks `qgis.*` so these run without QGIS.
+- `tests/unit/` mirrors the plugin layout (`core`, `adapters`, `infrastructure`, `ui`, `processing`, `extensions`). `tests/api/` tests the tools of the chat and the accessor. `tests/conftest.py` mocks `qgis.*` so these run without QGIS.
 - AST guards at the top of `tests/`: `test_no_unscoped_qt_enums.py`, `test_no_qtwidgets_relocated_symbols.py`, `test_no_unguarded_sip_import.py`, `test_no_bare_disconnect_on_qgis_signals.py`, `test_no_clear_on_map_layer_combobox.py`, `test_no_layout_insert_item_temporaries.py`, plus `test_package_import_exports.py` and `test_backend_services_facade_calls.py`. Each walks the plugin source and fails on a pattern that broke in a real QGIS.
 - `tests/qgis_headless/`: scripts run inside QGIS Docker images (fixtures, engine smoke test, dock smoke test under Xvfb). They are not pytest modules. The `check_stream_*.py` scripts check the streaming sources against loopback HTTP fixtures (WFS, OGC API, ArcGIS, COG, MBTiles, COPC / EPT); `FM_STREAM_PUBLIC=1` also runs them, and `check_stream_e2e.py`, against public services.
 - `.github/workflows/test.yml`: flake8, then pytest on Python 3.10 and 3.12.

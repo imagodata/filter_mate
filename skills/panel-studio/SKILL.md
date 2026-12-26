@@ -5,7 +5,6 @@ description: plan a dashboard with the user, refine it
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
   trust: builtin

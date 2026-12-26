@@ -5,7 +5,6 @@ description: Export formats, CRS, styles, ZIP
 metadata:
   version: 11
   plugin_min: 5.1.2
-  audience: chat, mcp
   tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, filter_and_export_zip, processing_history
   trust: builtin
 ---

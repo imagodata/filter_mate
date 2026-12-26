@@ -350,11 +350,6 @@ Do you agree?</source>
 ይስማማሉ?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>የፕለጊኑ MCP አገልጋይ፦ በዚህ ኮምፒውተር ላይ ያሉ ሌሎች መተግበሪያዎች በመሣሪያዎቹ FilterMate እና QGIS ን መቆጣጠር ይችላሉ።</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ወኪሉ የሚጠይቀውን ወደ {} ይልካል</translation>
@@ -609,16 +604,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>የነፃ ኮታ መዳረሻ ታድሷል: ጥያቄዎን እንደገና ይላኩ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>ሌላ መተግበሪያ ፕሮጀክቱን እየቀየረ ነው: ከጥቂት ቆይታ በኋላ እንደገና ይሞክሩ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>ሌላ መተግበሪያ: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <translation>በ{} ላይ ቦታውን {} በመፈለግ ላይ</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>የካርታው ምስል ተልኳል</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>የ{} የምስል ሰሌዳ ተልኳል</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>በ{} ላይ {} በመፈለግ ላይ</translation>
@@ -1455,11 +1430,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>ይህ ጥያቄ፦ {} ቶከኖች ተነብበዋል (ከዚህ ውስጥ {} ከመሸጎጫ)፣ {} ተጽፈዋል</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>የMCP አገልጋይ መጀመር አልቻለም: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>ማስታወሻው በዚህ ኮምፒውተር ላይ፣ በወኪሉ ቅንብሮች ውስጥ ባለው የትውስታ ትር ይቀመጣል። ከሚመለከታቸው ፕሮጀክቶች ጥያቄዎች ጋር ወደ FilterMate Cloud ይላካል።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>ፍቀድ</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>አታስቀምጥ</translation>
@@ -3636,11 +3601,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>የምንጭ ቅንብሮች…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>የፕለጊኑ MCP አገልጋይ</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMateን በወኪሉ አዋቅር…</translation>
@@ -3661,11 +3621,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>እያንዳንዱ ሩጫ ሙሉውን ኮድ ያሳይዎታል እና መጀመሪያ ይጠይቅዎታል። ኮዱ በእርስዎ መብቶች ይሰራል፦ ውሂብዎን እና ፋይሎችዎን ሊቀይር ይችላል፣ ዙሩን መቀልበስም አይመልሰውም። Pythonን ለሚያነቡ።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>አስቀድሞ የተዋቀሩ መተግበሪያዎች እንደገና መዋቀር አለባቸው።</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">ንብርብሮችዎን እንዲያጣራ ወኪሉን ይጠይቁ</translation>
@@ -3676,34 +3631,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ወደ ውይይቱ ተመለስ</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>FilterMate ከተከፈተ በኋላ፣ በዚህ ኮምፒውተር ላይ ያለ Claude Code ወይም ሌላ MCP ደንበኛ በዚህ ፓነል ደንቦች መሠረት ንብርብሮችዎን ማጣራት ይችላል: ተመሳሳይ ምንጮች፣ ተመሳሳይ ማረጋገጫዎች፣ እና ማጣሪያዎች እዚህ ሊቀለበሱ ይችላሉ። ያ መተግበሪያ የሚያነበውን ለራሱ AI አቅራቢ ይልካል።</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">ለመጀመር AI አቅራቢ ያገናኙ። ከእርስዎ ፈቃድ በፊት ምንም አይላክም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>ከመዳረሻ ቶከን ጋር ተቀድቷል: ለራስዎ ያቆዩት። ተግባራዊ እንዲሆን እነዚህን ቅንብሮች ያስቀምጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>ለClaude Desktop ቅዳ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>የClaude Code ትዕዛዝ ቅዳ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>ውቅሩን ቅዳ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">ይህን ውሂብ ለዚህ አቅራቢ ለመላክ እስማማለሁ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>በዚህ ኮምፒውተር ላይ ያሉ ሌሎች መተግበሪያዎች FilterMateን እንዲቆጣጠሩ ፍቀድ (MCP አገልጋይ)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3724,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>የወኪሉ ሁነታ፦ ጠይቅ ይመልሳል እና ምንም አይቀይርም፣ እቅድ ደረጃዎቹን ጽፎ ፈቃድዎን ይጠብቃል፣ ተግብር ይሠራዋል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>አዲስ የመዳረሻ ቶከን</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3804,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · ቀጥታ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>አዲስ ቶከን: እነዚህ ቅንብሮች ከተቀመጡ በኋላ ይተገበራል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3916,6 @@ Auto ይጠቀም?</translation>
         <translation>ከወኪሉ የተጠበቁ ንብርብሮች</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP አገልጋይ</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>ማይክሮፎን</translation>
@@ -4069,15 +3979,6 @@ Auto ይጠቀም?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>ቅጦች፣ መሰየሚያዎች፣ የQGIS ካርታ ገጽታዎች እና የህትመት አቀማመጦች በአንድ ላይ የተነደፉ። ወኪሉ በሌሎች መሣሪያዎች እንደገና ይጀምራል። ሊስተካከል የሚችል ጥያቄ ለማግኘት በውይይቱ መስመር ውስጥ /ideas፣ /styles፣ /layout ወይም /themes ይተይቡ።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>የMCP አገልጋይ በዚህ ኮምፒውተር ላይ ያሉ ሌሎች መተግበሪያዎች QGISን በFilterMate መሣሪያዎች እንዲቆጣጠሩ ያስችላቸዋል፣ በተግብር ሁነታ ገደብ ውስጥ: ተመሳሳይ ምንጮች፣ የተጠበቁ ንብርብሮች እና ማረጋገጫዎች። የመዳረሻ ቶከን ያለው መተግበሪያ ብቻ መገናኘት ይችላል። ያ መተግበሪያ የሚያነበውን ወደ ራሱ AI አቅራቢ ይልካል።
-
-የMCP አገልጋይ ይብራ?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4141,6 @@ Turn the MCP server on?</source>
         <translation>ከአንድ ፕሮጀክት ወደ ቀጣዩ የቆዩ ማስታወሻዎች ሁሉ ይረሱ?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>ወደብ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4233,6 @@ Turn the MCP server on?</source>
         <translation>በመሞከር ላይ…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>የMCP አገልጋይ መጀመር አልቻለም: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>ወኪሉ እዚህ ምልክት የተደረገባቸውን ምንጮች መፈለግ ይችላል። ፍለጋዎችዎ እና ወኪሉ ለአገናኝ የሚያስተላልፈው ወደ እነሱ ይላካሉ፤ ከእነሱ የተጨመረ ንብርብር ከአገልጋዮቻቸው ይነበባል።</translation>
@@ -4350,11 +4241,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">ወኪሉ ጥያቄዎን፣ የንብርብሮችዎን እና የመስኮችዎን ስሞች፣ የማጣሪያ አገላለጾችዎን እና የመሣሪያዎቹን ውጤቶች እዚህ ለተመረጠው አቅራቢ በዚያ አቅራቢ ውሎች መሠረት ይልካል። ከታች ያለው አማራጭ ከሌለ ወኪሉ የመስኮችዎን እሴቶች አያነብም፤ በማጣሪያዎችዎ እና በተወዳጆችዎ ውስጥ አስቀድመው የተጻፉ እሴቶች አሁንም ይላካሉ። ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>በNode.js በሚያስፈልገው mcp-remote በኩል: Claude Desktop የአካባቢ አገልጋዮችን እንደ ፕሮግራሞች ያስነሳል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4960,6 @@ Turn the MCP server on?</source>
         <translation type="vanished">ይህ ድርጊት አዲስ ውይይት እስኪጀምሩ፣ ሌላ ፕሮጀክት እስኪከፍቱ ወይም የራስ-ገዝነት ደረጃውን እስኪቀይሩ ድረስ እንደገና ሳይጠይቅ ይሠራል።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ደረጃ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሌሎች መተግበሪያዎች (MCP) እንደ መደበኛ ደረጃ ሁልጊዜ ይጠየቃሉ።</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>አዎ፣ ለዚህ ውይይት</translation>
@@ -5087,11 +4968,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>ከወኪሉ የተጠበቁ ንብርብሮች (ይህ ፕሮጀክት)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ደረጃ፣ በምግብ አዘገጃጀት ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4983,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">ደረጃው እንደሚለው</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">በነባሪ እያንዳንዱ መሣሪያ የራስ ገዝነት ትርን ደረጃ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በአዘገጃጀቶችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከአማካሪ ደረጃ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5236,19 @@ Turn the MCP server on?</source>
         <translation>ሁነታው እንደሚለው</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>በነባሪ እያንዳንዱ መሣሪያ ከውይይቱ የመጻፊያ መስመር በታች የተመረጠውን ሁነታ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በሬሲፒዎችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከ«መልስ» ሁነታ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>በነባሪ እያንዳንዱ መሣሪያ ከውይይቱ የመጻፊያ መስመር በታች የተመረጠውን ሁነታ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በሬሲፒዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከ«መልስ» ሁነታ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ሁነታ፣ በሬሲፒ ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ሁነታ፣ በሬሲፒ ውስጥም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>ከውይይቱ የመጻፊያ መስመር በታች የተመረጠው ሁነታ ወኪሉ ሊያደርገው የሚችለውን ይወስናል፦ «መልስ»፣ «ሀሳብ አቅርብ»፣ «ተግብር» ወይም «ራስ-ሰር»። ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ሁነታ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሬሲፒዎች እና ሌሎች መተግበሪያዎች (MCP) ወደ ውጭ ከመድረሳቸው በፊት ሁልጊዜ ይጠይቃሉ።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>ከውይይቱ የመጻፊያ መስመር በታች የተመረጠው ሁነታ ወኪሉ ሊያደርገው የሚችለውን ይወስናል፦ «መልስ»፣ «ሀሳብ አቅርብ»፣ «ተግብር» ወይም «ራስ-ሰር»። ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ሁነታ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሬሲፒዎች ወደ ውጭ ከመድረሳቸው በፊት ሁልጊዜ ይጠይቃሉ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13432,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>በFilterMate 5 ውስጥ ያሉ አዳዲስ ነገሮች</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate አሁን ከራስተር እና ከነጥብ ደመና ንብርብሮች ጋር ይሰራል።&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; ከአሁኑ ንብርብር ጋር ይስማማል፦ የራስተር የእሴት ክልል እና ክፍሎች፣ የLiDAR ነጥብ ደመና ክፍሎች፣ ከፍታ እና ባህሪያት።&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; ያንን ምርጫ ከማንኛውም ዓይነት ንብርብሮች ጋር በተለመዱት ቅድመ ሁኔታዎች እና ቋት ያገናኛል፦ በከፍታ ክልል ውስጥ ያሉ መሬቶች፣ በሕንፃዎች ስር ያሉ የLiDAR ነጥቦች፣ በማዘጋጃ ቤት የተቆረጠ DTM።&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; የተጣሩ ራስተሮችን (GeoTIFF, COG) እና የነጥብ ደመናዎችን (LAZ, COPC) ይጽፋል።&lt;/li&gt;&lt;li&gt;የProcessing አልጎሪዝሞች እና ሞዴሎች፣ qgis_process፣ Python እና REST APIዎች።&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

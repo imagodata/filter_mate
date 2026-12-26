@@ -340,8 +340,7 @@ BUSY_STATUSES = (429, 502, 503, 504)
 # What is waited before each new round of requests once every server asked was busy; a server that says how long it
 # wants to be left alone (Retry-After) is not asked before that.
 WAITS_S = (5, 15, 30)
-# No new round starts once this much time has passed since the first request: a call ends, busy servers or not (the
-# wait of an MCP client counts it, filtermate_api/mcp/server.py).
+# No new round starts once this much time has passed since the first request: a call ends, busy servers or not.
 RETRY_WINDOW_S = 75
 # Between the end of a request to a server and the next one sent to it: these servers are run by volunteers, and
 # they answer 429 to requests that follow each other at once (a count, then the features, then the next call).

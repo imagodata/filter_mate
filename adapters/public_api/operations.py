@@ -6,7 +6,7 @@ One implementation behind the three automation surfaces:
 
 * the public Python API (:class:`FilterMatePublicAPI`, other plugins, console scripts);
 * the Processing algorithms (``filtermate:*``, models, batch, ``qgis_process``);
-* the REST API (``filtermate_api``).
+* the tools of the agent (``filtermate_api``).
 
 Every operation runs synchronously on the main thread, one at a time
 (:func:`busy_reason`), changes the project layers in place like the dock
@@ -268,7 +268,7 @@ def _panel_pass_running() -> bool:
 def busy_reason() -> str:
     """Why an operation cannot start now, "" when it can.
 
-    One at a time: refused while another operation runs (a REST call can
+    One at a time: refused while another operation runs (a call can
     re-enter through processEvents while an export writes), and while a
     FilterMate task of the dock runs in the background.
     """
@@ -289,7 +289,7 @@ def editing_reason(panel: str, dock=None) -> str:
     """Why an operation acting for ``panel`` of the dock cannot start now, "" when it can.
 
     The user rearranges that panel (``ui/controllers/layout_editor.py``): its own buttons are held meanwhile, and a
-    filter or an export from a script, REST, MCP or the agent would change what the session shows and keeps.
+    filter or an export from a script or the agent would change what the session shows and keeps.
     ``dock`` can be supplied by a caller which already owns it; otherwise use the running plugin's dock.
     """
     if dock is None:
@@ -311,7 +311,7 @@ def editing_reason(panel: str, dock=None) -> str:
 class running:  # noqa: N801 - used as a context manager, as a function would be
     """``with running("segment_objects"):`` the operations refuse to start meanwhile (``busy_reason``).
 
-    For work outside this module that holds the main thread while Qt serves events: a REST call
+    For work outside this module that holds the main thread while Qt serves events: a call
     queued meanwhile would otherwise run nested inside it.
     """
 
@@ -329,7 +329,7 @@ def _tidy_cache(project=None) -> None:
     """Remove the derived files nothing refers to any more, keep the cache under its limit.
 
     The dock tidies after its own runs only: a session driven by Processing,
-    the Python API or REST (``qgis_process`` included) never did.
+    the Python API (``qgis_process`` included) never did.
     """
     try:
         from ...core.services.cross_filter_service import tidy_cache
@@ -499,8 +499,8 @@ def _canceled(feedback) -> bool:
 def _unexpected(report: OperationReport, exc: Exception, label: Optional[str] = None) -> str:
     """Message of an unexpected exception, flagged in ``report.details``.
 
-    Kept for the local caller (Processing log, Python console); a remote
-    REST client gets a generic message instead (``internal_error`` /
+    Kept for the local caller (Processing log, Python console); the
+    agent gets a generic message instead (``internal_error`` /
     ``internal_failures``): paths of the cache, SQL, module names.
     """
     message = str(exc) or type(exc).__name__
@@ -979,7 +979,7 @@ def clear_filters(layers: Sequence, project=None, service=None, history_key: str
         said: What the history calls it.
         subsets: ``{layer id: the filter it goes back to}`` for the layers that get back a filter they held before,
             not none (``NativeDuo.give_back``).
-        keep_work_area: The agent, the REST API and the MCP server. A web service layer added over a work area goes back
+        keep_work_area: The agent. A web service layer added over a work area goes back
             to the cut of that area, never to the whole service; ``details["notes"]`` says which layers are left cut. The
             Unfilter of the dock takes everything off.
     """
