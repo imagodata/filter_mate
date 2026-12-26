@@ -204,7 +204,8 @@ def copy_project_rows(cursor, source: str, target: str, favorite_ids=()) -> None
 
 def keep_only(cursor, project_id: str, layers, names) -> None:
     """Take off a project what is kept of layers it does not have: their settings, the history of their filters, their
-    favorites. No line of EXPORTING stays ticked, as in a project never seen.
+    favorites. The lines of EXPORTING stay ticked when a layer to export is there, else none does, as in a project
+    never seen.
 
     Args:
         cursor: Open sqlite3 cursor on the FilterMate database.
@@ -229,8 +230,11 @@ def keep_only(cursor, project_id: str, layers, names) -> None:
         except ValueError:
             continue
         if isinstance(settings, dict) and isinstance(settings.get("EXPORTING"), dict):
-            cursor.execute("UPDATE fm_projects SET project_settings = ? WHERE project_id = ?", (
-                json.dumps(dict(settings, EXPORTING=none_ticked(settings["EXPORTING"]))), project_id))
+            exporting = settings["EXPORTING"]
+            there = [one for one in exporting.get("LAYERS_TO_EXPORT") or () if one in layers]
+            settings["EXPORTING"] = dict(exporting, LAYERS_TO_EXPORT=there) if there else none_ticked(exporting)
+            cursor.execute("UPDATE fm_projects SET project_settings = ? WHERE project_id = ?",
+                           (json.dumps(settings), project_id))
 
 
 class DatabaseManager:
@@ -604,12 +608,12 @@ class DatabaseManager:
                 rows = {place.identity: (place, _rows_of(cur, place.identity), None) for copy in copies
                         for place in (copy.first, copy.saved) if place is not None}
                 held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
-                made = {}  # and of the one each copy was made from
+                made = {}  # and of the one each copy wrote there
                 for copy in copies:
                     place = copy.saved.identity
-                    made[copy] = made.get(copy.like) or (rows if copy.former else held)[
+                    source = made.get(copy.like) or (rows if copy.former else held)[
                         place if copy.first is None else copy.first.identity]
-                    held[place] = self._kept_there(cur, copy, rows[place], made[copy])
+                    held[place] = made[copy] = self._kept_there(cur, copy, rows[place], source)
                     last.pop(place, None)
                     last[place] = copy
                 kept = [copy for place, copy in last.items() if copy.kept and held[place] is not rows[place]]

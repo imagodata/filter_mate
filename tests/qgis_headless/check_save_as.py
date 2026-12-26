@@ -515,8 +515,9 @@ def limits_before_opening(first, before, quarters):
     settle(300)
 
     require("a project never seen opens", project.read(str(unseen)), project.error())
-    for name in ("Lieux", "Arrets"):
+    for name in ("Lieux", "Arbres"):  # those to export
         project.removeMapLayer(project.mapLayersByName(name)[0].id())
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154", "New", "memory"))  # else it is the same one, as before
     settle(300)
     require("it is written over one known", save_as(kept), project.error())
     settle(500)

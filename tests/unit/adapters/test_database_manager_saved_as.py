@@ -1053,6 +1053,28 @@ def test_a_backup_saved_back_on_its_first_file_is_the_project_it_was_then(
     assert held_by_name(computer, "/work/a.qgz") == [held, held] and held_by_name(computer, "/work/p.qgs") == []
 
 
+@pytest.mark.parametrize("before", (
+    ("translated /work/town.qgs /work/p.qgs",), ("/work/p_old.qgz", "save /work/p.qgs"), ("/other/p.qgs", "save /work/p.qgs")))
+@pytest.mark.parametrize("then", ("save /work/p.qgs", "save /work/d.qgz"))
+def test_a_backup_is_what_was_kept_there_not_what_it_came_from(computer, qgis, known, monkeypatch, before, then):
+    """Second review of 26/12/2026: p.qgs written as the translation of another one, from a copy kept aside or by another
+    path is p.qgs all the same. Its backup had the settings of the other file, and its own were gone."""
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    monkeypatch.setattr(identity.SavedBeforeOpening, "_is_itself", lambda _self, now: now.name == "p.qgs" and
+                        "old" not in before[0] and _self._first.name in ("town.qgs", "p.qgs"))
+    for name in ("town.qgs", "c.qgz"):
+        known(f"/work/{name}", f"of {name.partition('.')[0]}")
+    known("/other/p.qgs", "of the other path")
+    known("/work/p.qgs")
+    goes_through(qgis, (*before, "/work/c.qgz", "save /work/p.qgs", "/work/p.qgs~", then))
+    if "p.qgs" in then:
+        assert known.stays()
+    else:
+        qgis.opens()
+        assert held_by_name(computer, "/work/d.qgz") == ["of p", "of p"]
+        assert held_by_name(computer, "/work/p.qgs") == ["of c", "of c"]
+
+
 def test_a_backup_of_another_time_is_the_project_that_was_there_first(computer, qgis, known):
     """Put there by the user, or by a computer that does not keep the time of a file."""
     known("/work/p.qgs")
@@ -1072,6 +1094,29 @@ def test_what_a_backup_has_of_its_file(tmp_path, computer):
     assert identity._as_backed_up(identity._stamp(place)) == identity._as_backed_up(identity._stamp(backup)) == (
         1_700_000_000, 9)
     assert identity._as_backed_up(()) == identity._as_backed_up(identity.UNTOLD) == ()
+
+
+def test_the_loops_that_run_one_in_the_other(computer, monkeypatch):
+    """A project of the command line may be saved, as its translation, before the event loop of QGIS runs."""
+    name = computer.module.__name__.rsplit(".", 1)[0] + ".project_identity"
+    core, identity = SimpleNamespace(), importlib.import_module(name)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore", core)
+    for level, found in ((0, 1), (1, 1), (2, 2)):
+        thread = SimpleNamespace(loopLevel=lambda level=level: level)
+        core.QThread = SimpleNamespace(currentThread=lambda thread=thread: thread)
+        assert identity.loop_level() == found
+
+
+def test_nothing_is_waited_for_once_what_was_saved_is_known(qgis, known):
+    known("/work/a.qgz", "of a")
+    qgis.reads("/work/a.qgz")
+    qgis.level = 0
+    qgis.saves("/work/b.qgz", turned=False)
+    qgis.turn(boxes=1)
+    assert len(qgis.turns) == 1  # the box is open: once more a little later
+    qgis.news()  # closed
+    qgis.turn(boxes=1)
+    assert qgis.turns == []
 
 
 def test_whether_a_project_was_written_since_qgis_said_so(tmp_path, computer, monkeypatch):
@@ -1099,13 +1144,15 @@ CREATE TABLE fm_favorites_project_files (project_uuid TEXT PRIMARY KEY, file_ids
 """
 
 
+@pytest.mark.parametrize("exported", (["rivers"], ["roads", "rivers"], []))
 @pytest.mark.parametrize("then", ((), ("/work/p.qgz", "save /work/d.qgz"),
                                   ("/work/p.qgz", "save /work/d.qgz", "/work/p.qgz")))
 @pytest.mark.parametrize("first, layers", (
     ("/work/b.qgz", ("roads", "trees")), ("/work/b.qgz", ("roads", "trees", "rivers")), ("/work/b.qgz", ("trees",)),
     ("/work/b.qgz", ("roads",)), ("/work/b.qgz", ("roads", "tiles", "lost")),
     ("/work/a.qgz", ("roads", "trees")), ("new", ("roads", "trees"))))
-def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(tmp_path, monkeypatch, first, layers, then):
+def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(
+        tmp_path, monkeypatch, first, layers, then, exported):
     """A project FilterMate never saw, saved over one it knows: the same one kept aside, or another made from it. With
     all of its layers, or no other, it is the same one: before a layer was added, say. FilterMate keeps nothing of
     vector tiles, nor of a layer QGIS cannot read: they are no other."""
@@ -1114,7 +1161,7 @@ def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(tm
     computer.opens("/work/a.qgz")
     place = computer.opens("/work/p.qgz").project_uuid
     computer.config["CURRENT_PROJECT"] = {"EXPORTING": {
-        "HAS_STYLES_TO_EXPORT": True, "STYLES_TO_EXPORT": "SLD", "LAYERS_TO_EXPORT": ["rivers"]}, "OPTIONS": {"kept": 1}}
+        "HAS_STYLES_TO_EXPORT": True, "STYLES_TO_EXPORT": "SLD", "LAYERS_TO_EXPORT": exported}, "OPTIONS": {"kept": 1}}
     computer.manager.save_project_variables(computer.config)
     for layer in ("roads", "rivers"):
         computer.sql("INSERT INTO fm_project_layers_properties VALUES (?, datetime(), ?, ?, 'filtering', 'buffer', ?)",
@@ -1142,8 +1189,8 @@ def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(tm
             whole, exporting = "trees" not in layers or "rivers" in layers, computer.config["CURRENT_PROJECT"]["EXPORTING"]
             assert sorted(settings) == (["rivers", "roads"] if whole else ["roads"])
             assert favorites == ["by its id", "by its name", *(["of another"] if whole else []), "of no layer"]
-            assert options is whole and exporting["STYLES_TO_EXPORT"] == "SLD"
-            assert exporting["LAYERS_TO_EXPORT"] == (["rivers"] if whole else [])
+            assert options is (whole or "roads" in exported) and exporting["STYLES_TO_EXPORT"] == "SLD"
+            assert exporting["LAYERS_TO_EXPORT"] == [one for one in exported if whole or one == "roads"]
             assert computer.config["CURRENT_PROJECT"]["OPTIONS"] == {"kept": 1}
             assert (found == place) is (path == "/work/p.qgz")
         else:  # another one, that has none of its layers, is known, or is new

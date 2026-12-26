@@ -117,9 +117,10 @@ def _next_turn(callback: Callable[[], None], delay: int = 0) -> None:
 
 def loop_level() -> int:
     """How many event loops run, one in the other. A box another extension opens as QGIS says the project saved runs
-    one of its own: the next turn of the event loop comes before QGIS wrote a .qgz."""
+    one of its own: the next turn of the event loop comes before QGIS wrote a .qgz. That of QGIS counts before it runs:
+    a project saved as QGIS starts would be waited for as long as it does."""
     from qgis.PyQt.QtCore import QThread
-    return QThread.currentThread().loopLevel()
+    return max(1, QThread.currentThread().loopLevel())
 
 
 @dataclass(eq=False)
@@ -263,10 +264,10 @@ class SavedBeforeOpening:
 
     def _turned(self, level: int) -> None:
         """The event loop turned: QGIS is done with the save, but in the box another extension opened meanwhile."""
-        if loop_level() > level:
-            self._settle_later(level, 200)
-        else:
+        if loop_level() <= level:
             self._settle()
+        elif any(copy.waits for copy in self._copies):
+            self._settle_later(level, 200)
 
     def _settle(self, gone: bool = False, but: Optional[ProjectFile] = None) -> None:
         """Which files were written, once QGIS is done with them: it has no error to say, and the file is another one.

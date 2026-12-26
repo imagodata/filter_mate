@@ -77,9 +77,9 @@ All notable changes to FilterMate will be documented in this file.
   time, or opens a message box then. FilterMate could stay on the first file until the next save: what was set meanwhile
   went there.
 - A project FilterMate never saw, saved before it is opened over one it shares some layers with, keeps what FilterMate
-  knew of these layers: their settings, their history, their favorites. It had all of it, the lines ticked in EXPORTING
-  and what is of the layers it does not have included. When the layers of the one are all in the other, it is still
-  taken for the same project: a copy kept aside, brought back.
+  knew of these layers: their settings, their history, their favorites, and the lines ticked in EXPORTING when one of
+  them was to be exported. It had all of it, what is of the layers it does not have included. When the layers of the one
+  are all in the other, it is still taken for the same project: a copy kept aside, brought back.
 - A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a
   row of values more, a longer sentence). It moves when the page gains more than a few rows by it. The right edges of
   the panels of a page meet to the pixel.
