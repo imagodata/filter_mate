@@ -350,20 +350,21 @@ def main():
     QgsProject.instance().addMapLayer(noise)
     settings()
     provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1568}, f"toolu_{rank}"))
-                     for rank in range(5)], (200, {}, text_turn("Tout est vu.")))
-    check("five large images: the agent goes to its end", ask(seconds=90) and "Tout est vu." in panel.thread.toPlainText(),
+                     for rank in range(8)], (200, {}, text_turn("Tout est vu.")))
+    check("eight large images: the agent gets to its end",
+          ask(seconds=120) and "Tout est vu." in panel.thread.toPlainText(),
           [str(request["body"]["messages"][-1])[:300] for request in provider.requests])
     shoot("images_left_out", panel)
     sizes = [request["size"] for request in provider.requests]
     images = [[part["source"]["data"] for message in request["body"]["messages"] for block in message["content"]
                if block["type"] == "tool_result" and isinstance(block["content"], list)
                for part in block["content"] if part["type"] == "image"] for request in provider.requests]
-    check("none of them is larger than the service takes", len(sizes) == 6 and max(sizes) <= MAX_REQUEST_BYTES, sizes)
+    check("none of them is larger than the service takes", len(sizes) == 9 and max(sizes) <= MAX_REQUEST_BYTES, sizes)
     check("each image is of the size the service gets", all(100_000 < len(data) <= MAX_IMAGE_CHARS
                                                             for data in images[-1]), [len(data) for data in images[-1]])
     kept = [len(sent) for sent in images]
     newest = [sent[-1] for sent in images[1:]]  # the image each step brought
-    check("the oldest ones leave first, the last ones stay", kept[:3] == [0, 1, 2] and 2 <= kept[-1] < 5 and all(
+    check("the oldest ones leave first, the last ones stay", kept[:3] == [0, 1, 2] and 2 <= kept[-1] < 8 and all(
         sent == newest[:rank][-len(sent):] for rank, sent in enumerate(images) if rank), kept)
     shown = panel.thread.toPlainText().replace("\u200b", "")
     check("and the thread says it, once", shown.count("The oldest images of the map were left out") == 1, shown[-400:])
