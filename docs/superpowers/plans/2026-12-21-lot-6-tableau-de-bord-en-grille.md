@@ -1053,7 +1053,7 @@ l'archive validée, fusionnées au fur et à mesure.
   éditions enregistrées) ; des relectures jamais faites quand l'état de nombreux fichiers prend à lui seul 0,3 s ; le
   nombre exact d'une grande table remplacé par celui de ses `fid` quand son fichier n'est plus là ; le second essai
   dépensé par une transaction. Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (ce que les relectures de la #227 avaient laissé) : l'Annuler et le Rétablir d'un tour de l'agent rendent les
+- **#243** (ce que les relectures de la #227 avaient laissé) : l'Annuler et le Rétablir d'un tour de l'agent rendent les
   panneaux dans leur ordre, onglets compris.
   - L'ordre des onglets est celui de la disposition (`rails` de `ui_layout`), pas celui de la liste des panneaux : un
     glisser d'onglet n'écrit que lui. Un panneau rendu par Annuler revenait donc en dernier onglet, quel que soit son
@@ -1258,7 +1258,7 @@ Suites encore à faire :
   (elle l'est : la réponse est arrivée) ; une passe que l'utilisateur demande pendant l'attente la prolonge et entre dans
   le tour (la séparer demanderait d'enregistrer le tour avant ses propres passes) ; un seul `_turn_open` pour tous les
   `TurnCheckpoint` (jamais deux à la fois : `chat_busy`, `_mcp.busy`).
-- relevés par les relectures de la #227, relus un à un le 26/12/2026 (la #PRNUM en fait un) et **laissés pour ces
+- relevés par les relectures de la #227, relus un à un le 26/12/2026 (la #243 en fait un) et **laissés pour ces
   raisons** : quand deux pas ont changé ce que demande un même panneau, sa passe compte pour le second : « revenir
   avant » celui-ci rend le panneau comme le premier l'avait laissé, avec son ancien filtre et « à appliquer », jusqu'à sa
   prochaine passe, et il en va de même des panneaux qui écrivent une même couche, et d'une couche qu'un pas suivant a
@@ -1268,7 +1268,7 @@ Suites encore à faire :
   pas : il n'en a pas besoin, celle du panneau scindé retire la condition (vérifié, un test) ; une couche que l'agent
   défiltre (`clear_filters`) n'est plus annoncée filtrée par son panneau, qui dit « Les couches ne portent plus ce
   filtre » (vérifié au banc) : seul son bouton Défiltrer reste allumé, et il sert, il remet le panneau au net.
-- relevés par les relectures de la #PRNUM : **perte de travail, plus ancienne, à faire en premier** : un panneau que
+- relevés par les relectures de la #243 : **perte de travail, plus ancienne, à faire en premier** : un panneau que
   l'utilisateur crée pendant un tour de l'agent, entre deux appels sur les panneaux, compte pour le tour, et son Annuler
   le supprime sans rien dire ; il en va de même de ce qu'il change alors dans un autre. Un premier essai, par
   identifiants, cassait la fusion et la scission faites au même moment (retiré) : il faut raisonner par intervalle entre
