@@ -350,11 +350,6 @@ Do you agree?</source>
 Quý vị có đồng ý không?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Nhà cung cấp khác, {}: yêu cầu của quý vị và dữ liệu chúng cần sẽ được gửi đến {}.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>Máy chủ MCP của plugin: khi đó các ứng dụng khác trên máy tính này có thể điều khiển FilterMate và QGIS bằng các công cụ của nó.</translation>
@@ -373,16 +368,6 @@ Quý vị có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Cuộc trò chuyện tiếp tục với {}; nó không biết những gì đã diễn ra trước đó.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} chưa có sự đồng ý của quý vị để nhận dữ liệu của quý vị tại địa chỉ này: hãy cấp lại trong thẻ Nhà cung cấp của cài đặt tác tử.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>Thiếu khóa của {}: hãy nhập trong thẻ Nhà cung cấp của cài đặt tác tử.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Quý vị có đồng ý không?</translation>
         <translation type="obsolete">Đã thay đổi: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Hãy chọn một mô hình và đồng ý gửi dữ liệu của bạn để dùng tác tử.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Hãy đồng ý gửi dữ liệu của bạn đến FilterMate Cloud để dùng tác tử.</translation>
@@ -671,11 +651,6 @@ Quý vị có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Cuộc trò chuyện trước: tác tử bắt đầu lại từ đây.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Hãy nhập khóa API của bạn trong cài đặt tác tử.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Quý vị có đồng ý không?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Nguồn cung cấp các ô bản đồ của mình.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Hãy nhập khóa API của bạn trước.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Nhà cung cấp có phản hồi: hãy chọn một mô hình trong danh sách.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Nhà cung cấp không liệt kê mô hình nào: hãy nhập tên một mô hình.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Trên vùng làm việc: lớp được sao chép vào các tệp tạm khi máy chủ có ít đối tượng ở đó, nếu không lớp vẫn nằm trên dịch vụ, được cắt theo vùng. Bạn có đồng ý không?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Tác tử muốn thêm bảng này của cơ sở dữ liệu {} của bạn vào dự án:
 {}
 
-Các hàng của bảng sau đó được công cụ của tác tử đọc như hàng của bất kỳ lớp nào, và có thể được gửi đến nhà cung cấp của tác tử. Bạn có đồng ý không?</translation>
+Các hàng của bảng sau đó được công cụ của tác tử đọc như hàng của bất kỳ lớp nào, và có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Máy chủ của nó vẽ bản đồ khi bạn di chuyển: nó thấy bạn đang xem những khu vực nào, và không thấy gì từ các lớp của bạn. Bạn có đồng ý không?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Tác tử muốn thêm lớp này vào dự án:
 {}
 
-QGIS đọc nguồn từ xa từ máy chủ của nó, và nội dung của lớp có thể được gửi đến nhà cung cấp của tác tử. Bạn có đồng ý không?</translation>
+QGIS đọc nguồn từ xa từ máy chủ của nó, và nội dung của lớp có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Không thể lưu khóa.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Không thể kết nối với nhà cung cấp: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Nhà cung cấp đã từ chối khóa API: hãy kiểm tra trong cài đặt tác tử.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Nhà cung cấp báo có sự cố: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud báo có sự cố: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Tác tử muốn thêm lớp này vào dự án, từ một địa chỉ không thuộc nguồn nào bạn đã bật:
 {}
 
-QGIS đọc lớp từ máy chủ đó, và nội dung của lớp có thể được gửi đến nhà cung cấp của tác tử. Bạn có đồng ý không?</translation>
+QGIS đọc lớp từ máy chủ đó, và nội dung của lớp có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Tác tử muốn thêm lớp này vào dự án, từ máy chủ của một nguồn bạn đã bật:
 {}
 
-QGIS đọc lớp từ máy chủ đó, và nội dung của lớp có thể được gửi đến nhà cung cấp của tác tử. Bạn có đồng ý không?</translation>
+QGIS đọc lớp từ máy chủ đó, và nội dung của lớp có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Tác tử muốn thêm tệp này trên máy tính của bạn vào dự án:
 {}
 
-Sau đó tác tử có thể đọc nội dung của tệp, và những gì nó đọc có thể được gửi đến nhà cung cấp của tác tử. Bạn có đồng ý không?</translation>
+Sau đó tác tử có thể đọc nội dung của tệp, và những gì nó đọc có thể được gửi đến FilterMate Cloud. Bạn có đồng ý không?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Bạn có đồng ý không?</translation>
         <translation>Yêu cầu đã được đưa trở lại dòng bên dưới.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Tải mô hình xuống…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Không thể liên hệ với nhà cung cấp.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>Không thể liên hệ với FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Bạn có đồng ý không?</translation>
         <translation>Hãy kiểm tra địa chỉ trong cài đặt, cùng ngày giờ của máy tính này.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Không thể thiết lập kết nối bảo mật tới nhà cung cấp.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>Không thể thiết lập kết nối bảo mật tới FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Bạn có đồng ý không?</translation>
         <translation>Hãy kiểm tra địa chỉ trong cài đặt và kết nối của quý vị.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Không nhận ra địa chỉ của nhà cung cấp: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Không nhận ra địa chỉ của FilterMate Cloud: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Bạn có đồng ý không?</translation>
         <translation>Kết nối tới {} đã bị từ chối.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Ollama có đang chạy không? Hãy khởi động nó rồi gửi lại yêu cầu, hoặc kiểm tra địa chỉ trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>Không có gì phản hồi tại {}.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Không có phản hồi nào trong {} phút. Hãy kiểm tra kết nối của quý vị rồi gửi lại yêu cầu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Nhà cung cấp mất quá nhiều thời gian để trả lời.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud mất quá nhiều thời gian để trả lời.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Không có phản hồi nào trong {} phút. Mô hình quá lớn so với máy tính này sẽ chạy chậm, nhất là khi đang tải: hãy chọn mô hình nhỏ hơn trong cài đặt, hoặc gửi lại yêu cầu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Mô hình cục bộ mất quá nhiều thời gian để trả lời.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Hãy gửi lại yêu cầu; nếu vẫn tiếp diễn, hãy chọn mô hình hoặc nhà cung cấp khác trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Không đọc được câu trả lời của nhà cung cấp.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Không đọc được câu trả lời của FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Hãy gửi lại yêu cầu, hoặc chọn mô hình khác trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Mô hình đã gửi một câu trả lời trống.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Bạn có đồng ý không?</translation>
         <translation>Phía quý vị không có vấn đề gì. Hãy đợi một lát rồi gửi lại yêu cầu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>Nhà cung cấp gặp sự cố ở phía họ (lỗi {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud gặp sự cố ở phía dịch vụ (lỗi {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama không thể trả lời (lỗi {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Hãy gửi lại yêu cầu, hoặc chọn mô hình nhỏ hơn trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama cho biết: &quot;{}&quot;. Hãy gửi lại yêu cầu, hoặc chọn mô hình nhỏ hơn trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Hãy nhập địa chỉ cuối cùng của nhà cung cấp trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Nhà cung cấp đã trả lời bằng một chuyển hướng, và chuyển hướng này không được theo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Hãy kiểm tra địa chỉ của nhà cung cấp trong cài đặt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Nhà cung cấp đã trả lời &quot;không tìm thấy&quot; tại địa chỉ này.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud đã trả lời bằng một chuyển hướng, và chuyển hướng này không được theo.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Bạn có đồng ý không?</translation>
         <translation>Hãy chọn mô hình khác trong cài đặt.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Nhà cung cấp không biết mô hình {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Thẻ Nhà cung cấp sẽ tải nó vào Ollama, hoặc cho phép quý vị chọn một mô hình đã có.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Mô hình {} chưa được cài đặt trong Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud không biết mô hình {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Bạn có đồng ý không?</translation>
         <translation>{} bước trước đó được giữ lại và có thể hoàn tác.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Không thể kết nối với nhà cung cấp, sẽ thử lại sau {} giây…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>Không thể kết nối với FilterMate Cloud, sẽ thử lại sau {} giây…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Nhà cung cấp đang bận, sẽ thử lại sau {} giây…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud đang bận, sẽ thử lại sau {} giây…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 Bạn có đồng ý với tất cả không? Không thì không hành động nào được chạy.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Ghi chú được giữ trên máy tính này, trong thẻ Trí nhớ ở phần cài đặt tác tử. Ghi chú được gửi tới nhà cung cấp đã chọn cùng yêu cầu của các dự án liên quan.</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Ghi chú được giữ trên máy tính này, trong thẻ Trí nhớ ở phần cài đặt tác tử. Ghi chú được gửi tới FilterMate Cloud cùng yêu cầu của các dự án liên quan.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Danh mục không khả dụng, chưa xác minh năm {}</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Kiểm tra xem máy chủ và mô hình đã cấu hình có hỗ trợ gọi công cụ hay không.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Ngày được khai báo trong {}</translation>
     </message>
@@ -3314,18 +3185,6 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Quyền của tác tử đã thay đổi. Hãy xem lại đề xuất xử lý.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Mô hình cục bộ đã trả lời mà không có lệnh gọi thử công cụ hợp lệ.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Mô hình cục bộ đã trả về lệnh gọi thử công cụ.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Nhà cung cấp đã từ chối yêu cầu gọi công cụ của tác tử.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Một vài yêu cầu miễn phí mỗi tháng, qua máy chuyển tiếp của FilterMate đến Claude (Anthropic), theo điều khoản của Anthropic. Máy chuyển tiếp chỉ đếm mức đã dùng và không lưu cuộc trò chuyện nào. Khi hết hạn mức, hãy chọn nhà cung cấp và nhập khóa API riêng của bạn.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>Khóa API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Thêm</translation>
@@ -3775,16 +3629,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>Cài đặt tác tử</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Nhà cung cấp hoặc mô hình khác…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Gỡ khỏi danh sách</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Cung cấp mọi công cụ cho mô hình cục bộ</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Chỉ các công cụ lọc, cho máy tính chậm</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>Cung cấp công cụ của một tác vụ khi tác tử tải hướng dẫn của tác vụ đó</translation>
@@ -4000,21 +3839,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Yêu cầu nhẹ hơn: các công cụ lọc và đọc luôn được cung cấp; các công cụ Processing, kiểu, bố cục, chỉnh sửa, SAM và dữ liệu mở sẽ có khi tác tử tải kỹ năng của tác vụ đó. Các ứng dụng khác luôn nhận được mọi công cụ.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama không liệt kê mô hình nào tại {}: hãy nhập tên một mô hình.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Các mô hình đã cài trong Ollama ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Khi chọn, mô hình cục bộ chỉ nhận các công cụ đọc và lọc dự án: mỗi yêu cầu chỉ phải đọc khoảng một nửa. Đo với qwen3.5:4b, dùng mọi công cụ vẫn trả lời tốt bằng hoặc tốt hơn.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Dùng Auto?</translation>
         <translation>Thư mục xuất mặc định</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Đọc yêu cầu thay vì gõ: dịch vụ chuyển giọng nói thành văn bản và khóa của nó.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Đọc yêu cầu thay vì gõ: chọn dịch vụ chuyển giọng nói thành văn bản.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ Bật máy chủ MCP?</translation>
         <translation>Một lần nhấp khiến tác tử xem bản đồ và đề xuất các thao tác: một vài yêu cầu được gửi đến mô hình, kèm ảnh bản đồ nếu mô hình đọc được ảnh. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Một lần nhấp xem xét bản đồ và cuộc trò chuyện gần đây để đề xuất các bước tiếp theo đa dạng: một vài yêu cầu được gửi đến mô hình, kèm hình ảnh bản đồ nếu mô hình đọc được. Bạn có thể chọn hướng dẫn từng bước. Nhấp chuột phải để xem các thao tác khác.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Một lần nhấp xem xét bản đồ và cuộc trò chuyện gần đây để đề xuất các bước tiếp theo đa dạng: một vài yêu cầu được gửi đến mô hình, kèm hình ảnh bản đồ khi được phép gửi giá trị thuộc tính. Bạn có thể chọn hướng dẫn từng bước. Nhấp chuột phải để xem các thao tác khác.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ Bật máy chủ MCP?</translation>
         <translation>Thẻ Mọi dự án của lịch sử: nội dung đã hỏi, ở đâu và khi nào, được giữ trên máy tính này.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Ghi chú bạn viết ở đây nằm trong một tệp trên máy tính này (agent_memory.json, trong thư mục FilterMate của hồ sơ QGIS). Chúng được gửi tới nhà cung cấp của bạn cùng với yêu cầu: ghi chú cho mọi dự án thì luôn được gửi, ghi chú của một lớp thì được gửi khi có một lớp cùng nguồn trong dự án đang mở. Nhấp đúp vào một ghi chú để sửa.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Ghi chú bạn viết ở đây nằm trong một tệp trên máy tính này (agent_memory.json, trong thư mục FilterMate của hồ sơ QGIS). Chúng được gửi tới FilterMate Cloud cùng với yêu cầu: ghi chú cho mọi dự án thì luôn được gửi, ghi chú của một lớp thì được gửi khi có một lớp cùng nguồn trong dự án đang mở. Nhấp đúp vào một ghi chú để sửa.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ Bật máy chủ MCP?</translation>
         <translation>Gỡ bỏ</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Xóa khóa đã lưu</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>Ảnh vệ tinh</translation>
@@ -4498,19 +4317,9 @@ Bật máy chủ MCP?</translation>
         <translation>Dừng (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Đã lưu: để trống để giữ nguyên</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Kiểm tra</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Tạo khóa</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ Bật máy chủ MCP?</translation>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Tìm Ollama và các mô hình đã cài trong đó</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Tải xuống</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Tải mô hình này xuống Ollama</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Hãy nhập khóa API của bạn trước.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama chưa có mô hình trò chuyện nào: hãy tải một mô hình.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama không phản hồi tại {}: hãy cài đặt, khởi động nó rồi bấm Làm mới.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Tải Ollama</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Địa chỉ này không phải là địa chỉ web.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Tải một mô hình</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Tải {} xuống Ollama? Một mô hình nặng vài GB: mất một lúc và chiếm dung lượng ổ đĩa của máy chạy Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>Đang tải {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>Đang tải {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} / {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Đã hủy tải xuống.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama không gửi gì trong {} giây: đã dừng tải xuống.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama không thể tải {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Không đọc được phản hồi của Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>Đã tải xong {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>Quá trình tải kết thúc trước khi xong.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama đã từ chối việc tải {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>Tải {} không thành công.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Không thể kết nối tới Ollama tại {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Mất kết nối với Ollama khi đang tải {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Cần một nhà cung cấp AI: khóa API của riêng bạn, hoặc một mô hình cục bộ với Ollama. Không gì được gửi trước khi bạn đồng ý.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Gửi một yêu cầu ngắn đến nhà cung cấp này và liệt kê các mô hình của họ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Không thể thực hiện kiểm tra.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ Bật máy chủ MCP?</translation>
         <translation>Tác tử cần làm gì?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Đổi nhà cung cấp hoặc địa chỉ sẽ hỏi lại sự đồng ý này.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Kết nối nhà cung cấp</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Đổi địa chỉ sẽ hỏi lại sự đồng ý này.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ Bật máy chủ MCP?</translation>
         <translation>Cần một nhà cung cấp AI: hạn mức miễn phí của FilterMate, khóa của riêng bạn, hoặc một mô hình cục bộ. Không gì được gửi trước khi bạn đồng ý.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (cục bộ)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Tác tử đọc các lớp trong dự án của bạn, viết bộ lọc và áp dụng chúng. Mỗi lượt đều có thể hoàn tác.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Khóa được giữ trong cơ sở dữ liệu xác thực của QGIS, không bao giờ trong tệp cài đặt. Nó chỉ được gửi tới địa chỉ này.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ Bật máy chủ MCP?</translation>
         <translation>Nếu không bật, tác tử không đọc giá trị các trường của bạn. Những giá trị đã có trong bộ lọc và mục yêu thích vẫn được gửi.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Khi được đánh dấu, hình ảnh của bản đồ cũng có thể được gửi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Bạn đã có thể gõ yêu cầu tiếp theo.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Yêu cầu của bạn, tên các lớp và trường, biểu thức lọc và kết quả công cụ của tác tử, tới nhà cung cấp này và theo điều khoản của họ. Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Yêu cầu của bạn, tên các lớp và trường, biểu thức lọc và kết quả công cụ của tác tử, tới FilterMate Cloud và theo điều khoản của họ. Cuộc trò chuyện được lưu trên máy tính này cho từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>dự án này · {} lượt</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Mô hình chạy trên máy tính này: dự án và yêu cầu của bạn không được gửi tới dịch vụ AI nào.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8522,16 +8186,6 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2403"/>
         <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
         <translation>Các gói và thanh toán của tài khoản FilterMate Cloud của bạn, trong cài đặt tác tử</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Các cách kết nối khác…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Khóa API riêng của bạn, hoặc mô hình cục bộ với Ollama, trong cài đặt tác tử</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
@@ -26494,10 +26148,6 @@ Thư mục: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Microphone</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>Khóa API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

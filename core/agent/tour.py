@@ -26,7 +26,7 @@ class DockFacts:
     off: Tuple[str, ...] = ()  # the sections turned off, among MAY_BE_OFF
     panels: bool = False  # panels of widgets can be made (ui/controllers/modules_controller.py)
     made: bool = False  # the project has some: the panels window has something to show
-    model_ready: bool = False  # a provider is connected
+    model_ready: bool = False  # an account is connected
 
 
 def steps(facts: DockFacts) -> List[Tuple[str, str]]:

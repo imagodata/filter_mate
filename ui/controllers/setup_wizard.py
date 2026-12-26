@@ -3,7 +3,7 @@
 
 The steps and what each answer sets are plain Python (core/agent/setup_wizard.py); here are their words, the cards
 of the thread, and what follows Apply. The setup applies its settings itself, outside any request and outside the
-history of the agent (a model never undoes them): a link puts them back. Nothing is sent to any provider.
+history of the agent (a model never undoes them): a link puts them back. Nothing is sent anywhere.
 
 The layout is asked by name (Classic, Hybrid, Separate panels: core/domain/layout_presets.py). Part of it is not
 a setting: where the sections go, all in the FilterMate panel or in panels of QGIS (FILTERING, EXPORTING and
@@ -479,4 +479,4 @@ class SetupWizard:
             panel.add_link(_tr("Refine the setup with the agent"), self._chat.start_model_setup)
         else:
             panel.add_link(_tr("Connect to FilterMate Cloud"),
-                           lambda: self._chat.open_settings(tab="provider"))
+                           lambda: self._chat.open_settings(tab="connect"))

@@ -11,6 +11,7 @@ import uuid
 from .anthropic_messages import AnthropicProvider
 from .base import HttpRequest
 from .. import served
+from ..cloud_session import DEFAULT_URL as CLOUD_URL
 from ..messages import ERROR_AUTH, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent, TurnComplete
 
 # Where the Messages API of the Anthropic format would be (``AnthropicProvider``), and where the service composes.
@@ -31,7 +32,9 @@ class FilterMateCloudProvider:
         self._access_token_source = None
         self._answering = False  # the answer of the try under way has started to arrive
         self._belongs = {}  # the headers that say the request of the user (``belongs_to``)
-        self._provider = AnthropicProvider(replace(config, api_key='', extra_headers={'Authorization': 'Bearer ' + config.api_key}))
+        # Never the address AnthropicProvider goes to without one: the session of the account is for the service alone.
+        self._provider = AnthropicProvider(replace(config, base_url=config.base_url or CLOUD_URL, api_key='',
+                                                   extra_headers={'Authorization': 'Bearer ' + config.api_key}))
 
     def set_access_token_source(self, source):
         self._access_token_source = source

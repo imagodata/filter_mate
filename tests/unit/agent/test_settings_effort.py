@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from .test_settings_providers import agent_settings, fake_qgs_settings as _fake_qgs_settings
+from .test_settings_providers import agent_settings, fake_qgs_settings as _fake_qgs_settings, stored_session
 
 pytestmark = pytest.mark.unit
 fake_qgs_settings = _fake_qgs_settings
@@ -13,12 +13,12 @@ fake_qgs_settings = _fake_qgs_settings
 
 def test_default_and_selected_effort_reach_the_provider_config(fake_qgs_settings):
     values = agent_settings.AgentSettings(model='claude-haiku-5-5')
-    assert agent_settings.provider_config(values, '').effort is None
+    assert agent_settings.provider_config(values, stored_session()).effort is None
     agent_settings.write_effort(values, 'low')
     assert agent_settings.read_effort(values) == 'low'
-    assert agent_settings.provider_config(values, '').effort == 'low'
+    assert agent_settings.provider_config(values, stored_session()).effort == 'low'
     agent_settings.write_effort(values, '')
-    assert agent_settings.provider_config(values, '').effort is None
+    assert agent_settings.provider_config(values, stored_session()).effort is None
 
 
 def test_effort_is_isolated_by_model_and_server(fake_qgs_settings):
@@ -38,7 +38,7 @@ def test_unknown_and_unsupported_values_are_not_sent(fake_qgs_settings):
         agent_settings.write_effort(values, 'max')
     key = agent_settings._effort_key(values)
     fake_qgs_settings['filter_mate/agent/effort_by_model'] = json.dumps({key: 'max'})
-    assert agent_settings.provider_config(values, '').effort is None
+    assert agent_settings.provider_config(values, stored_session()).effort is None
 
 
 @pytest.mark.parametrize('raw', ['{bad', 'null', '[]', '42'])

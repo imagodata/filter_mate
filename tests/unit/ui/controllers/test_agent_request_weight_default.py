@@ -51,8 +51,6 @@ def test_designer_guidance_is_opt_in_and_keeps_the_normal_permissions():
 class _Host:
     """What tools_and_handlers and _families read of the controller: a portal-less accessor, placeholders."""
 
-    local_filtering = staticmethod(Controller.local_filtering)
-
     def _accessor(self):
         return SimpleNamespace(configured_domains=lambda: "")
 
@@ -73,11 +71,11 @@ def plugin_tools(monkeypatch):
 def test_slash_discovery_uses_the_real_skill_catalogue_and_current_settings(plugin_tools, monkeypatch):
     host = _Host()
     host.tools_and_handlers = lambda values: Controller.tools_and_handlers(host, values)
-    values = agent_settings.AgentSettings(preset='anthropic', model='test')
+    values = agent_settings.AgentSettings(model='test')
     monkeypatch.setattr(chat_controller, 'load_settings', lambda: values)
     rows = Controller._skill_command_rows(host)
     assert {'brainstorm', 'designer', 'datasets', 'find-skills'} <= {name for _label, name in rows}
-    values = agent_settings.AgentSettings(preset='anthropic', model='test', tool_rules='{"load_skill":"never"}')
+    values = agent_settings.AgentSettings(model='test', tool_rules='{"load_skill":"never"}')
     assert Controller._skill_command_rows(host) == []
 
 
@@ -93,7 +91,7 @@ def weight():
 
 def test_the_bench_starts_as_the_chat_does(plugin_tools, weight):
     host = _Host()
-    values = agent_settings.AgentSettings(preset="anthropic", model="m")
+    values = agent_settings.AgentSettings(model="m")
     tools, handlers, active = Controller.tools_and_handlers(host, values)
     offered = [tool.name for tool in tools]
     kept, _handlers, held = Controller._families(host, values, tools, handlers, active)
@@ -107,7 +105,7 @@ def test_the_bench_starts_as_the_chat_does(plugin_tools, weight):
 
 def test_families_off_offers_every_tool_without_index(plugin_tools):
     host = _Host()
-    values = agent_settings.AgentSettings(preset="anthropic", model="m", tool_families=False)
+    values = agent_settings.AgentSettings(model="m", tool_families=False)
     tools, handlers, active = Controller.tools_and_handlers(host, values)
     kept, _handlers, held = Controller._families(host, values, tools, handlers, active)
     assert [tool.name for tool in kept] == [tool.name for tool in tools] and not held and not host._index_tools
@@ -118,7 +116,7 @@ def test_families_off_offers_every_tool_without_index(plugin_tools):
 @pytest.mark.parametrize("for_chat", [True, False])
 @pytest.mark.parametrize("rules", [{}, {"open_model": "ask"}, {"open_model": "never"}])
 def test_the_model_designer_cannot_be_activated_by_agent_settings(plugin_tools, for_chat, rules):
-    values = agent_settings.AgentSettings(preset="anthropic", model="m", expert_python=True, tool_rules=json.dumps(rules))
+    values = agent_settings.AgentSettings(model="m", expert_python=True, tool_rules=json.dumps(rules))
     tools, handlers, _active = Controller.tools_and_handlers(_Host(), values, for_chat=for_chat)
     offered = {tool.name for tool in tools}
     assert "open_model" not in offered and "open_model" not in handlers

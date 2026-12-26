@@ -64,14 +64,13 @@ TOOLS = [("apply_filter", "Filter a layer", 2), ("export_layers", "Export layers
 def _dialog(tools=TOOLS, **kwargs):
     values = kwargs.pop("values", None) or settings_module.AgentSettings()
     dialog = AgentSettingsDialog(values, settings_module.target_of, None, tools=tools, **kwargs)
-    dialog._fetch_ollama_models = lambda: None
     return dialog
 
 
 def test_six_tabs_in_this_order_and_the_names_of_before_lead_to_their_new_tab():
     dialog = _dialog()
     assert [dialog.tabs.tabText(index) for index in range(dialog.tabs.count())] == [
-        "Provider", "Cloud account", "Sources", "Permissions", "Memory && history", "Integrations"]
+        "Model", "Cloud account", "Sources", "Permissions", "Memory && history", "Integrations"]
     for old, new in (("autonomy", "permissions"), ("tools", "permissions"), ("other_applications", "integrations")):
         dialog.select_tab(old)
         assert dialog.tabs.currentWidget() is dialog._tab_pages[new]

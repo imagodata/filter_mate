@@ -203,8 +203,8 @@ def main():
         authcfg = store_key(result[0])
         set_cloud_ref(origin, authcfg)
         assert read_key(authcfg) == result[0]
-        values = AgentSettings(preset='filtermate_cloud', model='claude-haiku-5-5', base_url=origin,
-            authcfg=authcfg, key_target=target_of('filtermate_cloud', origin), haiku_optimized=True)
+        values = AgentSettings(model='claude-haiku-5-5', base_url=origin, authcfg=authcfg, key_target=target_of(origin),
+                               haiku_optimized=True)
         request = create_provider(provider_config(values, result[0])).build_request('Specialized prompt', [], [])
         assert request.headers['Authorization'] == 'Bearer test-personal-access'
         assert 'x-api-key' not in request.headers
@@ -217,8 +217,6 @@ def main():
         dialog = AgentSettingsDialog(values, target_of)
         dialog.select_tab('cloud')
         assert not dialog.cloud_account.isHidden()
-        assert dialog.key.isHidden()
-        assert dialog.provider_test_button.isHidden()
         assert dialog.haiku_optimized.isEnabled()
         assert dialog.cloud_account.connect_button.text() == 'Changer de compte'
         dialog.cloud_account.refresh()
@@ -228,7 +226,6 @@ def main():
         dialog.cloud_account.login.origin = origin
         dialog.cloud_account._connected(result[0])
         assert cloud_ref(origin) and cloud_ref(origin) != authcfg
-        assert not dialog.key.text()
         current_account = cloud_ref(origin)
 
         def leave_browser_open(url):

@@ -5,7 +5,7 @@ import pytest
 from core.agent.questions import (
     MAX_HEADER, MAX_OTHER, MAX_QUESTION, Option, Question, answers_payload, parse_questions,
 )
-from core.agent.tool_catalog import ASK_USER, FILTERING_TOOLS, chat_tools
+from core.agent.tool_catalog import ASK_USER, chat_tools
 
 pytestmark = pytest.mark.unit
 
@@ -80,11 +80,10 @@ class TestCatalogEntry:
         assert not kept(ASK_USER, tools[ASK_USER], failed=False)
         assert steps_of([(ASK_USER, {"questions": []}, False, "Ask the user")], tools) == []
 
-    def test_ask_user_is_a_chat_tool_kept_for_a_local_model(self):
+    def test_ask_user_is_a_chat_tool_that_changes_nothing(self):
         tools = {tool.name: tool for tool in chat_tools()}
         spec = tools[ASK_USER]
         assert spec.chat_only and spec.read_only and not spec.requires_confirmation
-        assert ASK_USER in FILTERING_TOOLS
         questions = spec.input_schema["properties"]["questions"]
         assert (questions["minItems"], questions["maxItems"]) == (1, 4)
         option = questions["items"]["properties"]["options"]

@@ -105,8 +105,8 @@ def main():
     os.symlink(REPO, os.path.join(package_root, "filter_mate"))
     sys.path[:0] = [package_root, os.path.join(REPO, "tests", "qgis_headless")]
     sys.dont_write_bytecode = True
+    import cloud_fixture
     from check_agent_chat import SECRET, Provider, text_turn, tool_turn, tools_turn
-    from filter_mate.adapters.agent import settings as agent_settings
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, target_of
     from filter_mate.adapters.public_api import project_control
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
@@ -116,8 +116,8 @@ def main():
     project_control.check_basemap = lambda platform, extra_domains='': {'platform': platform, 'status': 200}
     manager = QgsApplication.authManager()
     manager.setMasterPassword("fm-test-master", True)
-    authcfg = agent_settings.store_key(SECRET)
     provider = Provider()
+    cloud_fixture.open_session(provider.url, SECRET)
 
     class Plugin:
         def get_public_api(self):
@@ -135,10 +135,8 @@ def main():
     panel = chat.panel
 
     def settings(**changes):
-        values = dict(preset="anthropic", model="test-model", base_url=provider.url, consent=True, authcfg=authcfg,
-                      consent_target=target_of("anthropic", provider.url),
-                      key_target=target_of("anthropic", provider.url), tool_families=False,
-                      enabled_sources=("osm_tiles",))
+        values = dict(model="test-model", base_url=provider.url, consent=True, consent_target=target_of(provider.url),
+                      tool_families=False, enabled_sources=("osm_tiles",))
         values.update(changes)
         save_settings(AgentSettings(**values))
         chat._refresh_ready()

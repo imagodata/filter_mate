@@ -62,8 +62,7 @@ scripts/guardrails_take.sh rep-fr fr
 scripts/guardrails_take.sh rep-en en
 
 # Prise avec un vrai modèle
-FM_GUARD_PROVIDER=ollama FM_AGENT_MODEL=qwen3:8b FM_DOCKER_ARGS="--network host" scripts/guardrails_take.sh local-fr fr
-FM_GUARD_PROVIDER=anthropic FM_AGENT_KEY=<clé révocable> FM_AGENT_MODEL=<id exact> scripts/guardrails_take.sh cle-fr fr
+FM_GUARD_PROVIDER=cloud FM_AGENT_SESSION=<session d'un compte FilterMate Cloud> scripts/guardrails_take.sh cloud-fr fr
 
 # Montage (PIL et ffmpeg sont dans l'image)
 docker run --rm --user "$(id -u):$(id -g)" -v ~/dev/fm-video-guardrails:/w -v "$PWD:/src:ro" fm-video-pdf-lot5 \

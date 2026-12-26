@@ -59,11 +59,10 @@ def _patience(at_least_ms: int):
     """Yields the timeout in force for the request about to be made, in ms (0: none).
 
     QGIS gives each request the network timeout of its options (60 s by default) at the moment it is made, and
-    overrides the one of the request itself: a model that is slow to say its first word (Ollama on a computer without
-    a GPU, while it loads) was cut before the timer of this plugin (``IDLE_TIMEOUT_MS``) could. Only while the request
-    is made, the timeout QGIS holds is raised to ``at_least_ms``, then put back. What the user set higher (or 0, no
-    limit) stays. ``setTimeout`` writes the option too: the options that were not in the profile are removed again,
-    so that the profile of the user is as it was."""
+    overrides the one of the request itself: a model that is slow to say its first word was cut before the timer of
+    this plugin (``IDLE_TIMEOUT_MS``) could. Only while the request is made, the timeout QGIS holds is raised to
+    ``at_least_ms``, then put back. What the user set higher (or 0, no limit) stays. ``setTimeout`` writes the option
+    too: the options that were not in the profile are removed again, so that the profile of the user is as it was."""
     manager = QgsNetworkAccessManager
     previous = manager.timeout() if hasattr(manager, "timeout") and hasattr(manager, "setTimeout") else None
     raised = previous is not None and 0 < previous < at_least_ms

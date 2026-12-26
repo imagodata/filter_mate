@@ -350,11 +350,6 @@ Do you agree?</source>
 ይስማማሉ?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>ሌላ አቅራቢ፣ {}፦ ጥያቄዎችዎ እና የሚፈልጓቸው ውሂቦች ወደ {} ይላካሉ።</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>የፕለጊኑ MCP አገልጋይ፦ በዚህ ኮምፒውተር ላይ ያሉ ሌሎች መተግበሪያዎች በመሣሪያዎቹ FilterMate እና QGIS ን መቆጣጠር ይችላሉ።</translation>
@@ -373,16 +368,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>ውይይቱ ከ{} ጋር ይቀጥላል፤ ከዚህ በፊት የነበረውን አያውቅም።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} መረጃዎን በዚህ አድራሻ ለመቀበል ፈቃድ የለውም፦ በወኪል ቅንብሮች የአቅራቢ ትር ውስጥ እንደገና ይስጡት።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>የ{} ቁልፍ የለም፦ በወኪል ቅንብሮች የአቅራቢ ትር ውስጥ ያስገቡት።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Do you agree?</source>
         <translation type="obsolete">ተቀይሯል: {}።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>ወኪሉን ለመጠቀም ሞዴል ይምረጡ እና ውሂብዎን ለመላክ ይስማሙ።</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>ወኪሉን ለመጠቀም ውሂብዎን ወደ FilterMate Cloud ለመላክ ይስማሙ።</translation>
@@ -671,11 +651,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>ቀዳሚ ውይይት: ወኪሉ ከዚህ ጀምሮ እንደገና ይጀምራል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>API ቁልፍዎን በወኪል ቅንብሮች ውስጥ ያስገቡ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>የካርታ ሰቆችን ያቀርባል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>መጀመሪያ API ቁልፍዎን ያስገቡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>ምላሽ ይሰጣል፦ ከዝርዝሩ ሞዴል ይምረጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>አቅራቢው ምንም ሞዴል አልዘረዘረም፦ የአንዱን ስም ይጻፉ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 በሥራ ዞን ላይ፦ አገልጋዩ በዚያ ጥቂት ባህሪያት ሲይዝ ንብርብሩ ወደ ጊዜያዊ ፋይሎች ይቀዳል፤ አለበለዚያ በአገልግሎቱ ላይ ይቆያል፣ ወደ ዞኑ ተቆርጦ። ይስማማሉ?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>ወኪሉ ከመረጃ ቋትዎ {} ውስጥ ያለውን ይህን ሰንጠረዥ ወደ ፕሮጀክቱ ማከል ይፈልጋል:
 {}
 
-ረድፎቹ ከዚያ በኋላ በወኪሉ መሣሪያዎች እንደ ማንኛውም ንብርብር ይነበባሉ፣ ለወኪሉ አቅራቢም ሊላኩ ይችላሉ። ይስማማሉ?</translation>
+ረድፎቹ ከዚያ በኋላ በወኪሉ መሣሪያዎች እንደ ማንኛውም ንብርብር ይነበባሉ፣ ወደ FilterMate Cloudም ሊላኩ ይችላሉ። ይስማማሉ?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 አገልጋዩ ካርታውን በሚያንቀሳቅሱት መጠን ይሳላል፤ የሚመለከቷቸውን አካባቢዎች ያያል፣ ከንብርብሮችዎ ግን ምንም አያይም። ይስማማሉ?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>ወኪሉ ይህን ንብርብር ወደ ፕሮጀክቱ ማከል ይፈልጋል:
 {}
 
-የርቀት ምንጭ በQGIS ከአገልጋዩ ይነበባል፣ እና ንብርብሩ የያዘው ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+የርቀት ምንጭ በQGIS ከአገልጋዩ ይነበባል፣ እና ንብርብሩ የያዘው ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ቁልፉ ሊከማች አልቻለም።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>አቅራቢው ሊደረስበት አልቻለም: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>አቅራቢው API ቁልፉን ውድቅ አደረገ: በወኪል ቅንብሮች ውስጥ ይፈትሹት።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>አቅራቢው ችግር ሪፖርት አደረገ: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud ችግር ሪፖርት አደረገ: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ Its tools will see of your project only what the agent sends them, and what they
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>ወኪሉ ካነቋቸው ምንጮች የአንዱ ካልሆነ አድራሻ ይህን ንብርብር ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
 {}
 
-QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>ወኪሉ ካነቁት ምንጭ አገልጋይ ይህን ንብርብር ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
 {}
 
-QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+QGIS ከዚያ አገልጋይ ያነበዋል፤ ንብርብሩ የያዘውም ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>ወኪሉ ከኮምፒውተርዎ ይህን ፋይል ወደ ፕሮጀክቱ ማከል ይፈልጋል፦
 {}
 
-ከዚያ ወኪሉ የያዘውን ማንበብ ይችላል፤ ያነበበውም ለወኪሉ አቅራቢ ሊላክ ይችላል። ይስማማሉ?</translation>
+ከዚያ ወኪሉ የያዘውን ማንበብ ይችላል፤ ያነበበውም ወደ FilterMate Cloud ሊላክ ይችላል። ይስማማሉ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Do you agree?</source>
         <translation>ጥያቄው ከታች ባለው ወረፋ ውስጥ ተመልሷል።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>ሞዴሉን አውርድ…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>አቅራቢው ሊደረስበት አልቻለም።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud ሊደረስበት አልቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Do you agree?</source>
         <translation>በቅንብሮች ውስጥ አድራሻውን እና የዚህን ኮምፒውተር ቀንና ሰዓት ያረጋግጡ።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>ወደ አቅራቢው ያለው ደህንነቱ የተጠበቀ ግንኙነት ሊመሰረት አልቻለም።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>ወደ FilterMate Cloud ያለው ደህንነቱ የተጠበቀ ግንኙነት ሊመሰረት አልቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Do you agree?</source>
         <translation>በቅንብሮች ውስጥ አድራሻውን እና ግንኙነትዎን ያረጋግጡ።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>የአቅራቢው አድራሻ አይታወቅም፦ {}።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>የFilterMate Cloud አድራሻ አይታወቅም፦ {}።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Do you agree?</source>
         <translation>ወደ {} ያለው ግንኙነት ተከልክሏል።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Ollama እየሄደ ነው? ያስጀምሩት፣ ከዚያ ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አድራሻውን ያረጋግጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>በ{} ላይ ምንም አይመልስም።</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>ለ{} ደቂቃ ምንም አልተመለሰም። ግንኙነትዎን ያረጋግጡ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>አቅራቢው ለመመለስ ብዙ ጊዜ ወስዷል።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud ለመመለስ ብዙ ጊዜ ወስዷል።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>ለ{} ደቂቃ ምንም አልተመለሰም። ለዚህ ኮምፒውተር በጣም ትልቅ የሆነ ሞዴል ቀርፋፋ ነው፣ በተለይ በሚጫንበት ጊዜ፦ በቅንብሮች ውስጥ አነስ ያለ ይምረጡ፣ ወይም ጥያቄውን እንደገና ይላኩ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>አካባቢያዊው ሞዴል ለመመለስ ብዙ ጊዜ ወስዷል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>ጥያቄውን እንደገና ይላኩ፤ ደጋግሞ ከተከሰተ በቅንብሮች ውስጥ ሌላ ሞዴል ወይም አቅራቢ ይምረጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>የአቅራቢው መልስ ሊነበብ አልቻለም።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>የFilterMate Cloud መልስ ሊነበብ አልቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ ሌላ ሞዴል ይምረጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>ሞዴሉ ባዶ መልስ ልኳል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Do you agree?</source>
         <translation>በእርስዎ በኩል ምንም ችግር የለም። ጥቂት ይጠብቁ፣ ከዚያ ጥያቄውን እንደገና ይላኩ።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>አቅራቢው በራሱ በኩል ችግር አለበት (ስህተት {})።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud በራሱ በኩል ችግር አለበት (ስህተት {})።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama መልስ መስጠት አልቻለም (ስህተት {})።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አነስ ያለ ሞዴል ይምረጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama እንዲህ ይላል፦ &quot;{}&quot;። ጥያቄውን እንደገና ይላኩ፣ ወይም በቅንብሮች ውስጥ አነስ ያለ ሞዴል ይምረጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>በቅንብሮች ውስጥ የአቅራቢውን የመጨረሻ አድራሻ ያስገቡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>አቅራቢው በማዘዋወር መልስ ሰጥቷል፤ ይህ አይከተልም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>በቅንብሮች ውስጥ የአቅራቢውን አድራሻ ያረጋግጡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>አቅራቢው በዚህ አድራሻ &quot;አልተገኘም&quot; ብሎ መልሷል።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud በማዘዋወር መልስ ሰጥቷል፤ ይህ አይከተልም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Do you agree?</source>
         <translation>በቅንብሮች ውስጥ ሌላ ሞዴል ይምረጡ።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>አቅራቢው ሞዴሉን {} አያውቀውም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>የአቅራቢ ትሩ ወደ Ollama ያወርደዋል፣ ወይም ቀድሞ ካለዎት ሞዴል አንዱን እንዲመርጡ ያስችልዎታል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>ሞዴሉ {} በ Ollama ውስጥ አልተጫነም።</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud ሞዴሉን {} አያውቀውም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Do you agree?</source>
         <translation>ከዚህ በፊት ያሉት {} ደረጃዎች ይቀራሉ፣ መቀልበስም ይቻላል።</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>አቅራቢው ሊደረስበት አልቻለም፣ በ{} ሰከንድ ውስጥ እንደገና በመሞከር ላይ…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud ሊደረስበት አልቻለም፣ በ{} ሰከንድ ውስጥ እንደገና በመሞከር ላይ…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>አቅራቢው ተጠምዷል፣ በ{} ሰከንድ ውስጥ እንደገና በመሞከር ላይ…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud ተጠምዷል፣ በ{} ሰከንድ ውስጥ እንደገና በመሞከር ላይ…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 በሁሉም ይስማማሉ? አይ ከሆነ አንዱም አይከናወንም።</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>ማስታወሻው በዚህ ኮምፒውተር ላይ፣ በወኪሉ ቅንብሮች ውስጥ ባለው የትውስታ ትር ይቀመጣል። ከሚመለከታቸው ፕሮጀክቶች ጥያቄዎች ጋር ወደ መረጡት አቅራቢ ይላካል።</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>ማስታወሻው በዚህ ኮምፒውተር ላይ፣ በወኪሉ ቅንብሮች ውስጥ ባለው የትውስታ ትር ይቀመጣል። ከሚመለከታቸው ፕሮጀክቶች ጥያቄዎች ጋር ወደ FilterMate Cloud ይላካል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>ካታሎጉ አይገኝም፣ ዓመት {} አልተረጋገጠም</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>የተዋቀሩት አገልጋይ እና ሞዴል የመሣሪያ ጥሪዎችን መደገፋቸውን ያረጋግጡ።</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>በ{} የተገለጹ ቀኖች</translation>
     </message>
@@ -3314,18 +3185,6 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>የኤጀንቱ ፈቃዶች ተለውጠዋል። የሂደቱን ሐሳብ እንደገና ይገምግሙ።</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>የአካባቢው ሞዴል የሚሰራ የሙከራ መሣሪያ ጥሪ ሳይመልስ መልስ ሰጠ።</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>የአካባቢው ሞዴል የሙከራ መሣሪያ ጥሪውን መልሷል።</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>አቅራቢው የኤጀንቱን የመሣሪያ ጥሪ ጥያቄ ውድቅ አድርጓል።</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>በወር ጥቂት ነፃ ጥያቄዎች፣ በFilterMate ወደ Claude (Anthropic) በሚያደርሰው ማስተላለፊያ በኩል፣ በAnthropic ውሎች መሠረት። ማስተላለፊያው የሚወጣውን ይቆጥራል እንጂ ምንም ውይይት አያስቀምጥም። ሲያልቅ አቅራቢ ይምረጡ እና የራስዎን API ቁልፍ ያስገቡ።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>API ቁልፍ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>አክል</translation>
@@ -3775,16 +3629,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>የወኪል ቅንብሮች</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>ሌላ አቅራቢ ወይም ሞዴል…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>ከዝርዝሩ አስወግድ</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ሁሉንም መሣሪያዎች ለአካባቢው ሞዴል አቅርብ</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>ለዝግተኛ ኮምፒውተር፣ የሚያጣሩ መሣሪያዎችን ብቻ</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>የአንድ ተግባር መሣሪያዎችን ወኪሉ መመሪያዎቹን ሲጭን ብቻ ማቅረብ</translation>
@@ -4000,21 +3839,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>ቀለል ያሉ ጥያቄዎች፦ የሚያጣሩና የሚያነቡ መሣሪያዎች ሁልጊዜ ይቀርባሉ፤ የProcessing፣ የቅጦች፣ የገጽ አቀማመጦች፣ የአርትዖት፣ የSAM እና የክፍት ውሂብ መሣሪያዎች ወኪሉ የዚያን ተግባር ክህሎት ሲጭን ይመጣሉ። ሌሎች መተግበሪያዎች ሁልጊዜ ሁሉንም መሣሪያዎች ያገኛሉ።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama በ{} ምንም ሞዴል አልዘረዘረም፦ የአንዱን ስም ይጻፉ።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>በOllama የተጫኑ ሞዴሎች ({})።</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>ሲመረጥ፣ የአካባቢው ሞዴል ፕሮጀክቱን የሚያነቡና የሚያጣሩ መሣሪያዎችን ብቻ ያገኛል፤ በእያንዳንዱ ጥያቄ የሚነበበው በግማሽ ያህል ይቀንሳል። በqwen3.5:4b ሲለካ፣ ሁሉም መሣሪያዎች እኩል ወይም የተሻለ መልስ ሰጥተዋል።</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Auto ይጠቀም?</translation>
         <translation>ነባሪ የመላኪያ አቃፊ</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>ጥያቄን ከመጻፍ ይልቅ ተናገር: የሚገለብጠው አገልግሎት እና ቁልፉ።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>ጥያቄን ከመጻፍ ይልቅ ተናገር: የሚገለብጠውን አገልግሎት ይምረጡ።</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ Turn the MCP server on?</source>
         <translation>ጠቅታ ወኪሉ ካርታውን እንዲመለከት እና እርምጃዎችን እንዲጠቁም ያደርገዋል፦ ጥቂት ጥያቄዎች ወደ ሞዴሉ ይላካሉ፣ ሞዴሉ ምስል ማንበብ ከቻለ የካርታው ምስልም አብሮ ይላካል። ለሌሎች እርምጃዎች በቀኝ ጠቅ ያድርጉ።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>አንድ ጠቅታ የተለያዩ ቀጣይ ደረጃዎችን ለመጠቆም ካርታውን እና የቅርብ ጊዜ ውይይቱን ይመረምራል፦ ለሞዴሉ ጥቂት ጥያቄዎች እና ምስል ማንበብ ከቻለ የካርታ ምስል ይላካሉ። የደረጃ በደረጃ መመሪያን መምረጥ ይችላሉ። ለሌሎች ድርጊቶች በቀኝ ይጫኑ።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>አንድ ጠቅታ የተለያዩ ቀጣይ ደረጃዎችን ለመጠቆም ካርታውን እና የቅርብ ጊዜ ውይይቱን ይመረምራል፦ ለሞዴሉ ጥቂት ጥያቄዎች ይላካሉ፤ የባህሪ እሴቶችን መላክ ከተፈቀደ የካርታ ምስልም አብሮ ይላካል። የደረጃ በደረጃ መመሪያን መምረጥ ይችላሉ። ለሌሎች ድርጊቶች በቀኝ ይጫኑ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ Turn the MCP server on?</source>
         <translation>የ ታሪኩ ሁሉም ፕሮጀክቶች ትር፡ ምን እንደተጠየቀ፣ የት እና መቼ፣ በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>እዚህ የሚጽፏቸው ማስታወሻዎች በዚህ ኮምፒውተር ላይ ባለ ፋይል ውስጥ ይቆያሉ (agent_memory.json፣ በQGIS መገለጫ የFilterMate አቃፊ ውስጥ)። ከጥያቄ ጋር ወደ አቅራቢዎ ይላካሉ፦ የሁሉም ፕሮጀክቶች ማስታወሻዎች ሁልጊዜ፣ የአንድ ንብርብር ማስታወሻዎች ደግሞ ተመሳሳይ ምንጭ ያለው ንብርብር በተከፈተው ፕሮጀክት ውስጥ ሲኖር። ማስታወሻን ለማረም ሁለቴ ጠቅ ያድርጉበት።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>እዚህ የሚጽፏቸው ማስታወሻዎች በዚህ ኮምፒውተር ላይ ባለ ፋይል ውስጥ ይቆያሉ (agent_memory.json፣ በQGIS መገለጫ የFilterMate አቃፊ ውስጥ)። ከጥያቄ ጋር ወደ FilterMate Cloud ይላካሉ፦ የሁሉም ፕሮጀክቶች ማስታወሻዎች ሁልጊዜ፣ የአንድ ንብርብር ማስታወሻዎች ደግሞ ተመሳሳይ ምንጭ ያለው ንብርብር በተከፈተው ፕሮጀክት ውስጥ ሲኖር። ማስታወሻን ለማረም ሁለቴ ጠቅ ያድርጉበት።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ Turn the MCP server on?</source>
         <translation>አስወግድ</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>የተከማቸውን ቁልፍ አስወግድ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>የሳተላይት ምስሎች</translation>
@@ -4498,19 +4317,9 @@ Turn the MCP server on?</source>
         <translation>አቁም (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>የተከማቸ: ለማቆየት ባዶ ይተዉት</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>ሞክር</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>ቁልፍ ፍጠር</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ Turn the MCP server on?</source>
         <translation>አድስ</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Ollamaን እና በውስጡ የተጫኑ ሞዴሎችን ፈልግ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>አውርድ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>ይህን ሞዴል ወደ Ollama አውርድ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>ሰርዝ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>መጀመሪያ API ቁልፍዎን ያስገቡ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama ገና የውይይት ሞዴል የለውም፦ አንድ አውርድ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama በ{} ላይ አይመልስም፦ ጫን፣ አስነሳ፣ ከዚያ አድስን ጠቅ አድርግ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Ollamaን አግኝ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>ይህ አድራሻ የድር አድራሻ አይደለም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>ሞዴል አውርድ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>{}ን ወደ Ollama ይውረድ? አንድ ሞዴል ብዙ ጊጋባይት ይመዝናል፦ ጊዜ ይወስዳል፣ Ollamaን በሚያሄደው ኮምፒውተር ዲስክ ላይ ቦታም ይይዛል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>{}ን በማውረድ ላይ…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>{}ን በማውረድ ላይ፦ {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} ከ{}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>ማውረዱ ተሰርዟል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama ለ{} ሰከንዶች ምንም አልላከም፦ ማውረዱ ቆሟል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama {}ን ማውረድ አልቻለም፦ {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>የOllama መልስ ሊነበብ አልቻለም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} ወርዷል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>ማውረዱ ከመጨረሱ በፊት አበቃ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama የ{}ን ማውረድ እምቢ አለ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>{}ን ማውረድ አልተሳካም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollamaን በ{} ላይ ማግኘት አልተቻለም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>{}ን በማውረድ ላይ ሳለ ከOllama ጋር ያለው ግንኙነት ጠፋ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>የAI አቅራቢ ያስፈልገዋል፦ የራስዎ API ቁልፍ፣ ወይም ከOllama ጋር አካባቢያዊ ሞዴል። ከስምምነትዎ በፊት ምንም አይላክም።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>ለዚህ አቅራቢ አንድ አጭር ጥያቄ ላክ፣ እና ሞዴሎቹን ዘርዝር</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>ሙከራው ሊደረግ አልቻለም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ Turn the MCP server on?</source>
         <translation>ወኪሉ ምን ማድረግ አለበት?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>አቅራቢ ወይም አድራሻ መቀየር ይህን ስምምነት እንደገና ይጠይቃል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>አቅራቢ ያገናኙ</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>ሌላ አድራሻ መምረጥ ይህን ስምምነት እንደገና ይጠይቃል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ Turn the MCP server on?</source>
         <translation>የAI አቅራቢ ያስፈልገዋል፦ የFilterMate ነፃ ኮታ፣ የራስዎ ቁልፍ፣ ወይም አካባቢያዊ ሞዴል። ከስምምነትዎ በፊት ምንም አይላክም።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (አካባቢያዊ)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>ወኪሉ የፕሮጀክትዎን ንብርብሮች ያነባል፣ ማጣሪያዎቹን ይጽፋል እና ይተገብራቸዋል። እያንዳንዱ ዙር ሊቀለበስ ይችላል።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>ቁልፉ በQGIS የማረጋገጫ ውሂብ ጎታ ውስጥ ይቀመጣል፣ በቅንብሮች ፋይል ውስጥ በፍጹም አይደለም። የሚላከው ወደዚህ አድራሻ ብቻ ነው።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ Turn the MCP server on?</source>
         <translation>ያለዚህ ወኪሉ የመስኮችዎን እሴቶች አያነብም። በማጣሪያዎችዎ እና በተወዳጆችዎ ውስጥ አስቀድመው የተጻፉት ግን ይላካሉ።</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>ምልክት ሲደረግበት የካርታው ምስልም ሊላክ ይችላል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>የሚቀጥለውን ጥያቄ አሁኑኑ መጻፍ ይችላሉ።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>ጥያቄዎ፣ የንብርብሮችዎ እና የመስኮችዎ ስሞች፣ የማጣሪያ መግለጫዎችዎ እና የወኪሉ መሳሪያዎች ውጤቶች፣ ወደዚህ አቅራቢ እና በውሎቹ መሠረት። ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>ጥያቄዎ፣ የንብርብሮችዎ እና የመስኮችዎ ስሞች፣ የማጣሪያ መግለጫዎችዎ እና የወኪሉ መሳሪያዎች ውጤቶች፣ ወደ FilterMate Cloud እና በውሎቹ መሠረት። ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>ይህ ፕሮጀክት · {} ዙር(ዎች)</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>ሞዴሉ በዚህ ኮምፒዩተር ላይ ይሰራል፦ ፕሮጀክትዎና ጥያቄዎችዎ ወደ AI አገልግሎት አይላኩም።</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8522,16 +8186,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="2403"/>
         <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
         <translation>የ FilterMate Cloud መለያዎ ዕቅዶች እና የክፍያ መጠየቂያ፣ በወኪል ቅንብሮች ውስጥ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>ሌሎች የመገናኛ መንገዶች…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>የእርስዎ የራስ API ቁልፍ፣ ወይም በ Ollama የሚሠራ አካባቢያዊ ሞዴል፣ በወኪል ቅንብሮች ውስጥ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
@@ -26494,10 +26148,6 @@ Folder: {6}</source>
     <message>
         <source>Microphone</source>
         <translation>ማይክሮፎን</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>API ቁልፍ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

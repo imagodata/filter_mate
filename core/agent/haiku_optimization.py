@@ -14,10 +14,9 @@ MAX_HISTORY_CHARS = 24_000
 DEFAULT_EFFORT = "low"
 
 
-def supported(preset: str, model: str) -> bool:
+def supported(model: str) -> bool:
     """Only the Haiku version whose effort and API support were checked."""
-    return preset in ("anthropic", "filtermate_cloud") and bool(re.fullmatch(
-        r"claude-haiku-5-5(?:-\d{8}|-latest)?", str(model or "").strip().lower()))
+    return bool(re.fullmatch(r"claude-haiku-5-5(?:-\d{8}|-latest)?", str(model or "").strip().lower()))
 
 
 def compact_result(content: str) -> str:

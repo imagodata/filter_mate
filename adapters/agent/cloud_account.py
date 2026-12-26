@@ -475,10 +475,10 @@ class CloudAccountWidget(QWidget):
         self.note.setText(text)
 
     def _session(self):
-        from .settings import AgentSettings, CLOUD_PRESET
+        from .settings import AgentSettings
         origin = self._origin()
         ref = cloud_ref(origin)
-        values = AgentSettings(preset=CLOUD_PRESET, base_url=origin, authcfg=ref)
+        values = AgentSettings(base_url=origin, authcfg=ref)
         return Session.load(refreshed_secret(values, read_key(ref)), origin)
 
     def _account_request(self, path, body=None):

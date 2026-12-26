@@ -28,7 +28,7 @@ from ...core.agent.request_kind import SUGGESTIONS
 from ...core.agent.session import AgentLimits, AgentSession
 from ...core.agent.tool_catalog import chat_tools
 from ...core.agent.tool_executor import ToolExecutor
-from .agent_error_texts import DOWNLOAD, SETTINGS
+from .agent_error_texts import ACCOUNT_TAB, SETTINGS
 
 logger = logging.getLogger("FilterMate.agent")
 MAX_LOOK_TURNS = 6  # model turns of the look: a view, a read, the proposals, an answer
@@ -54,6 +54,7 @@ class LookTurn:
     def __init__(self, host) -> None:
         self._host = host
         self._engine: Optional[ChatEngine] = None
+        self._renewing = None  # the click whose account session is being read or renewed: nothing has left yet
         self._proposed: List[dict] = []
         self._seen_proposals = False
         self._generation = None
@@ -63,7 +64,7 @@ class LookTurn:
 
     @property
     def busy(self) -> bool:
-        return self._engine is not None
+        return self._engine is not None or self._renewing is not None
 
     @property
     def recent(self) -> Tuple[Tuple[str, str], ...]:
@@ -94,11 +95,11 @@ class LookTurn:
 
     def _tools(self, values, handlers) -> Tuple[list, dict, bool]:
         """The reads of the turn that the settings leave on (a tool turned off in the settings stays off), ``view_map``
-        when the model reads images and the settings share what an image shows, and ``propose_actions``."""
+        when the settings share what an image shows (every model of FilterMate Cloud reads one), and
+        ``propose_actions``."""
         by_name = {tool.name: tool for tool in chat_tools()}
         names = list(look_turn.LOOK_TOOLS)
-        with_image = bool(values.send_values and look_turn.reads_images(values.preset, values.model)
-                          and look_turn.VIEW_MAP in handlers)
+        with_image = bool(values.send_values and look_turn.VIEW_MAP in handlers)
         if with_image:
             names.insert(0, look_turn.VIEW_MAP)
         picked = [name for name in names if name in by_name and name in handlers
@@ -120,30 +121,58 @@ class LookTurn:
     # -- start and stop ----------------------------------------------------------------------------------------------
 
     def start(self, values, language: str = "") -> bool:
-        """Begin the turn; False when it cannot (the chat then does nothing, and the menu opens)."""
-        if self._engine is not None:
+        """Begin the turn; False when it cannot (the chat then does nothing, and the menu opens). True too when the
+        click got its answer another way: why the session could not be renewed is said, or the turn was stopped
+        meanwhile (``busy`` tells a turn that runs)."""
+        if self.busy:
             return False
         started = False
         try:
             started = self._begin(values, language)
         except Exception:  # nothing may leave the panel busy, nor reach the user as an error of Python
             logger.exception("Agent: the look at the map could not start")
-        if not started and self._engine is not None:
+        if not started and self.busy:
             self._end()
         return started
 
+    def _show_working(self) -> None:
+        panel = self._host.panel
+        panel.show_thread()
+        panel.set_running_posture(RESPOND)
+        panel.set_working(True)
+        panel.set_status(_tr("Looking at the map") + "\u2026")
+        self._host._set_activity("reading")
+
     def _begin(self, values, language: str) -> bool:
         host = self._host
-        from ...adapters.agent.settings import KeyStoreError, provider_config, read_key
+        from ...adapters.agent.cloud_account import access_token_source, refreshed_secret
+        from ...adapters.agent.settings import KeyStoreError, load_settings, provider_config, read_key
         from ...core.agent.providers import create_provider
         from ...filtermate_api.agent_tools import build_handlers
+        turn, refused = None, ""
         try:
-            key = read_key(values.authcfg) if values.needs_key and values.has_key else ""
-            if values.needs_key and not key:
+            key = read_key(values.authcfg) if values.has_key else ""
+            if not key:
                 return False
-            provider = create_provider(provider_config(values, key))
-        except (KeyStoreError, ValueError):
-            return False
+            # The session lives a few minutes: renewed here as before a request of the chat, it waits for the network in
+            # an event loop. ``busy`` and the panel say from now on that a request runs: a second click, a message or
+            # a recipe starts nothing beside it, and Stop is there.
+            self._renewing = turn = object()
+            self._show_working()
+            provider = create_provider(provider_config(values, refreshed_secret(values, key)))
+            provider.set_access_token_source(access_token_source(values))
+        except (KeyStoreError, ValueError) as exc:
+            refused = str(exc)
+        if self._renewing is not turn:  # stopped, or its project closed, meanwhile: the panel may be gone too
+            return True
+        if refused:  # the session is over, or the service is silent: said as the chat says it
+            if self.busy:
+                self._end()
+            host._say(refused, error=True, offer_settings=ACCOUNT_TAB)
+            return True
+        if load_settings() != values:  # saved meanwhile: what they share, and the model, may not be the same
+            self._end()
+            return True
         read = host._read_project()
         summary = project_summary(*read) if read is not None else ""
         if not summary:  # nothing on the map: there is nothing to look at
@@ -155,9 +184,6 @@ class LookTurn:
         handlers = build_handlers(host._accessor(), host._agent_export_root, share_values=values.send_values)
         handlers[look_turn.VIEW_MAP] = host._view_map_tool
         specs, wired, with_image = self._tools(values, handlers)
-        floor = getattr(getattr(host, "_chat_provider", None), "_floor", 0)
-        if floor and hasattr(provider, "_floor"):
-            provider._floor = max(provider._floor, floor)  # Ollama: the context the chat holds, or the model reloads twice
         policy = PermissionPolicy(posture_level(RESPOND), protector=host._protection, rules=values.rules)
         policy.set_posture(RESPOND)  # the rules of the Answer mode for this turn: the mode of the user is not touched
         session = AgentSession(provider, specs, look_turn.look_prompt(language, with_image),
@@ -167,26 +193,28 @@ class LookTurn:
         engine = ChatEngine(session, executor, QtTransport(host), self, _NoUndoPoint(),
                             defer=lambda step: QTimer.singleShot(0, step), policy=policy,
                             delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), host._again(step)))
-        self._engine = engine
+        self._engine, self._renewing = engine, None
         self._running_generation = host._memory_generation
-        panel = host.panel
-        panel.show_thread()
-        panel.set_running_posture(RESPOND)
-        panel.set_working(True)
-        panel.set_status(_tr("Looking at the map") + "\u2026")
-        host._set_activity("reading")
         # What the click costs: a short exchange with the model, the state of the project with it, an image when the
         # tool is there.
         return bool(engine.send(look_turn.LOOK_MESSAGE, context, preload=()))  # no skill is pre-offered to this turn
 
     def cancel(self) -> None:
-        """Stop the turn (the Stop button, a project closing): nothing is shown of it."""
+        """Stop the turn (the Stop button, a project closing): nothing is shown of it.
+
+        A renewal under way goes to its end (a few seconds): cut, the service may have spent the key that renews the
+        session, and the user would have to sign in again. Nothing is sent after it."""
         engine = self._engine
         if engine is not None:
             engine.cancel()
+        elif self._renewing is not None:
+            try:
+                self._end()
+            except RuntimeError:  # the panel is gone
+                pass
 
     def _end(self) -> None:
-        self._engine = None
+        self._engine = self._renewing = None
         host = self._host
         host.panel.set_working(False)
         host.panel.clear_steps()
@@ -228,7 +256,7 @@ class LookTurn:
             return
         if outcome.status == OUTCOME_FAILED and outcome.error is not None:
             words = host._error_words(outcome.error)
-            host.panel.show_error(words.title, words.advice or "", words.action in (SETTINGS, DOWNLOAD))
+            host.panel.show_error(words.title, words.advice or "", words.tab if words.action == SETTINGS else False)
             host._set_activity("error")
             return
         host._show_look_proposals(self._proposed)  # a turn that proposed nothing says so

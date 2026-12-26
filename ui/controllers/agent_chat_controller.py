@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Connects the AGENT section to the conversation: settings, key, tools, undo."""
+"""Connects the AGENT section to the conversation: settings, account, tools, undo."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ import time
 import uuid
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 from urllib.parse import urlsplit
 
 from qgis.core import QgsProject
@@ -21,8 +21,8 @@ from ...adapters.agent.qt_transport import QtTransport
 from ...core.agent.skill_commands import requested_skill
 from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, keys_said, labelled
 from ...adapters.agent.settings import (
-    AgentSettings, KeyStoreError, delete_key, delete_own_key, load_settings, provider_config, read_key, save_settings, store_key,
-    target_of, current_provider, read_providers, write_providers, read_posture, write_posture, read_designer_mode, write_designer_mode, cloud_ref,
+    CLOUD_PRESET, AgentSettings, KeyStoreError, load_settings, provider_config, read_key, save_settings, target_of,
+    read_posture, write_posture, read_designer_mode, write_designer_mode,
 )
 from ...adapters.agent import conversation_store, request_log_store, session_store, transcript_store
 from ...adapters.agent.memory_store import change_memory, memory_path, project_sources, read_memory, source_signature
@@ -31,7 +31,7 @@ from ...adapters.agent.account_gate import recipes_refusal
 from ...adapters.agent.recipes_store import approve_live, live_approved, read_recipes, write_recipes
 from ...adapters.agent import plugin_settings
 from ...adapters.agent.plugin_settings import settings_handlers
-from ...adapters.agent.bounded_http import CHAT as CHAT_WAITS, HttpFailure, abort_active, fetch, on_abort, owned_by
+from ...adapters.agent.bounded_http import CHAT as CHAT_WAITS, abort_active, on_abort, owned_by
 from ...adapters.agent.mcp_connection import McpConnection
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
 try:
@@ -83,21 +83,19 @@ from ...core.agent.recipes import (
     stale_reference, steps_of as recipe_steps, summary as recipe_summary, with_live, without as recipe_without,
 )
 from ...core.agent.messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, REASON_TOOL_SUPPORT, ROLE_USER,
-    STOP_TOOL_USE, Message, ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ProviderError, ToolCallPart, ToolResultPart,
 )
-from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
+from ...core.agent.providers import create_provider
 from ...core.agent.providers.effort import effort_levels
 from ...adapters.agent.settings import read_effort, write_effort
-from ...core.agent.providers.base import HttpRequest, encode_json, error_from_response, without_credentials, without_key
+from ...core.agent.providers.base import without_credentials
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
 )
 from ...core.agent.messages import request_usage
 from ...core.agent.session import (
-    REASON_NO_ANSWER, REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession, history_budget,
-    tools_weight,
+    CHAT_HISTORY_CHARS, REASON_NO_ANSWER, REASON_REFUSED, REASON_TRUNCATED, REASON_TURN_LIMIT, AgentLimits, AgentSession,
 )
 from ...core.agent.memory import (
     ADD as MEMORY_ADD, DECLINE as MEMORY_DECLINE, DECLINED as MEMORY_DECLINED, EXPECT as MEMORY_EXPECT, FULL as MEMORY_FULL,
@@ -114,8 +112,8 @@ from ...core.agent.tool_catalog import (
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     PROPOSE_PANELS,
-    UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
-    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
+    UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
+    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
@@ -135,13 +133,13 @@ from . import agent_card_texts as card_texts
 from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
-from .agent_error_texts import DOWNLOAD, SETTINGS, error_words
-from .agent_cloud_cost import CLOUD, CloudCost
+from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, SETTINGS, error_words
+from .agent_cloud_cost import CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
 from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, MODEL_SUGGESTIONS, AgentPanel, AgentSettingsDialog, ask_code,
-    ask_plain, ask_with_conversation, preset_label, source_group_titles,
+    ask_plain, ask_with_conversation, source_group_titles,
 )
 
 logger = logging.getLogger("FilterMate.agent")
@@ -164,19 +162,6 @@ ADD_FOUND_NOTE = ("add_layer adds a file this connector finds, by its https URL 
 FIXED_IN_SETTINGS = (ERROR_AUTH, ERROR_QUOTA)
 MAX_DETAIL_CHARS = 200
 STEP_CHARS = 120  # a step of a turn in one line (the history, a recipe)
-# The Test button of the provider tab: one short request, then the list of the models.
-PROVIDER_TEST_ASK = "Reply with OK."
-PROVIDER_TEST_TOKENS = 16
-PROVIDER_TEST_WAIT_MS = 30_000
-# A local model loads from the disk at its first request (cold CPU, a thinking model): the Test waits longer for it,
-# asks for a few tokens only, and a context far smaller than the chat's (the adapter asks 16k at least).
-PROVIDER_TEST_OLLAMA_WAIT_MS = 120_000
-PROVIDER_TEST_OLLAMA_LIST_WAIT_MS = 5_000  # the list after a request that failed: a server that is gone is not awaited
-PROVIDER_TEST_OLLAMA_CONTEXT = 2_048
-PROVIDER_TEST_OLLAMA_TOKENS = 96
-PROVIDER_TEST_OLLAMA_TOOL = ToolSpec("agent_probe", "Confirm the test tool call.",
-                                    {"type": "object", "properties": {}, "additionalProperties": False}, read_only=True)
-PROVIDER_TEST_MAX_BYTES = 4_000_000  # the list of OpenRouter, a few MB
 MAX_LISTED = 20
 
 
@@ -301,11 +286,10 @@ PLACE_TOOLS = (SERVICE_TOOL, OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL)
 MAX_SUGGESTED_NAME = 60  # characters of a layer name in a button or in the request it sends
 
 
-def destination_text(preset: str, model: str) -> str:
-    """Where the requests go, short, as the mockup heads the section: ``Claude · haiku-5-5``."""
-    short = {"anthropic": "Claude"}.get(preset) or preset_label(preset)
+def destination_text(model: str) -> str:
+    """Where the requests go, short, as the mockup heads the section: ``FilterMate Cloud · haiku-5-5``."""
     name = model[len("claude-"):] if model.startswith("claude-") else model
-    return f"{short} · {name}" if name else short
+    return f"FilterMate Cloud · {name}" if name else "FilterMate Cloud"
 
 
 def agent_enabled(config_data) -> bool:
@@ -369,12 +353,10 @@ class _NoMcpServer:
         pass
 
 
-def _consent_words(values) -> str:
-    """What is missing before a request can go: with FilterMate Cloud there is no model to choose, and the account may
-    be connected already (one that is not is said by ``_build_engine``)."""
-    if values.preset == 'filtermate_cloud':
-        return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
-    return _tr("Choose a model and agree to send your data to use the agent.")
+def _consent_words() -> str:
+    """What is missing before a request can go: the account may be connected already (one that is not is said by
+    ``_build_engine``)."""
+    return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
 
 
 def _mcp_bridge(controller):
@@ -479,7 +461,7 @@ class AgentChatController(QObject):
         self._seen = None  # project_state when the last answer ended
         self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
         self._layers_before_request = set()
-        # Changes of the sources, the MCP server or the provider the agent made during a request: applied when it ends.
+        # Changes of the sources, the MCP server or the model asked for during a request: applied when it ends.
         self._pending_options = []
         self._interface_handoffs = []
         # Token diet, lot 3: what the requests of this conversation sent already (core/agent/request_context.py).
@@ -538,12 +520,10 @@ class AgentChatController(QObject):
         # Sources and model from the menu "⋯" (2026-11-16)
         self.panel.options_requested.connect(self._fill_options)
         self.panel.source_toggled.connect(self._on_source_toggled)
-        self.panel.provider_chosen.connect(self._on_provider_chosen)
-        self.panel.provider_forgotten.connect(self._on_provider_forgotten)
+        self.panel.model_chosen.connect(self._on_model_chosen)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
         self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
-        self._cloud_before = None  # the provider of before it, while its request is not sent (use_cloud)
         self.panel.try_cloud_requested.connect(self.try_cloud)
         self.panel.panels_requested.connect(self.build_by_hand)
         self.panel.tour_requested.connect(self.show_tour)
@@ -726,7 +706,7 @@ class AgentChatController(QObject):
     def _refresh_ready(self) -> None:
         """Whether the agent can answer, without opening the key store (it may ask for the master password)."""
         values = load_settings()
-        destination = destination_text(values.preset, values.model)
+        destination = destination_text(values.model)
         if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
             destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
         if self._mcp.listening:
@@ -739,31 +719,22 @@ class AgentChatController(QObject):
                 self._header_label.setText(destination if values.ready else ("MCP" if self._mcp.listening else ""))
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
-        from ...core.agent.local_model import runs_on_this_computer
-        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
-                             local=runs_on_this_computer(getattr(values, "preset", ""), getattr(values, "base_url", ""),
-                                                         getattr(values, "model", "")))
-        welcome = getattr(self, "_welcome_cloud", None)
-        if welcome is not None and values.ready and values.preset != 'filtermate_cloud':
-            welcome.stop()  # another provider is set up: a sign-in of « Try it on this project » goes no further
+        self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
         self.panel.set_by_hand(self._panels() is not None)
-        self.panel.set_effort_options(effort_levels(values.preset, values.model) if values.ready else (),
-                                      read_effort(values))
-        if hasattr(self.panel, 'cloud_action'):
-            self.panel.cloud_action.setVisible(values.preset == 'filtermate_cloud')
-        if not values.ready or values.preset != CLOUD:
+        self.panel.set_effort_options(effort_levels(values.model) if values.ready else (), read_effort(values))
+        if not values.ready:
             self._cloud_cost.stop()
-            self.panel.set_units(None)  # another provider, or signed out: the units of an account no longer in use
+            self.panel.set_units(None)  # signed out: the units of an account no longer in use
 
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
         values = load_settings()
-        if self.chat_busy() or (value and value not in effort_levels(values.preset, values.model)):
+        if self.chat_busy() or (value and value not in effort_levels(values.model)):
             self._refresh_ready()
             return
         if value != read_effort(values):
             write_effort(values, value)
-            self._restart_engine()  # the saved session resumes with the new provider configuration
+            self._restart_engine()  # the saved session resumes with the new configuration
         self._refresh_ready()
 
     def _on_designer_mode_changed(self, enabled: bool) -> None:
@@ -934,11 +905,10 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _session_context(values) -> str:
-        """The server, account and sharing choice this conversation belongs to; never the API key itself, nor what an
+        """The server, account and sharing choice this conversation belongs to; never the session itself, nor what an
         address may carry of one (``user:password@``, a ``?api-key=``): this text is written in the project and in the
         archive of the conversations."""
-        target = str(getattr(values, "base_url", "") or PRESETS[values.preset][1]).strip()
-        target = without_credentials(target).split("?", 1)[0].split("#", 1)[0].rstrip("/")
+        target = without_credentials(values.target).split("?", 1)[0].split("#", 1)[0].rstrip("/")
         return json.dumps([target, getattr(values, "authcfg", ""), bool(values.send_values)], ensure_ascii=False)
 
     def _save_session(self) -> None:
@@ -947,10 +917,9 @@ class AgentChatController(QObject):
         if self._engine is None:
             return
         try:
-            preset, model = getattr(self, "_engine_identity", ("", ""))
             session = self._engine.session
-            text = session_dump(session.messages, session.usage, session.summarized, preset, model,
-                                context=getattr(self, "_engine_context", ""))
+            text = session_dump(session.messages, session.usage, session.summarized, CLOUD_PRESET,
+                                getattr(self, "_engine_model", ""), context=getattr(self, "_engine_context", ""))
             if self._transcript_key:
                 session_store.save(self._transcript_key, text)
             self._archive_conversation(session=text)
@@ -964,7 +933,7 @@ class AgentChatController(QObject):
             return
         try:
             text = self._stored_session()
-            if not session_resumable(text, values.preset, values.model, context=self._session_context(values)):
+            if not session_resumable(text, CLOUD_PRESET, values.model, context=self._session_context(values)):
                 return
             saved = session_parse(text)
             if saved is not None:
@@ -976,7 +945,7 @@ class AgentChatController(QObject):
         """A conversation kept for this project, for the model of the settings: the next request takes it up again."""
         try:
             values = load_settings()
-            return session_resumable(self._stored_session(), values.preset, values.model,
+            return session_resumable(self._stored_session(), CLOUD_PRESET, values.model,
                                      context=self._session_context(values))
         except Exception:
             logger.debug("Agent: the kept conversation could not be read", exc_info=True)
@@ -1447,7 +1416,7 @@ class AgentChatController(QObject):
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
 
     def offer_starter_sources_once(self) -> bool:
-        """The first time the AGENT section is in view with a provider set up and no source ticked: a card offers three
+        """The first time the AGENT section is in view with an account set up and no source ticked: a card offers three
         sources in one click (OpenStreetMap, a basemap without a key, the search of places) and says what goes over the
         network. Nothing is ticked without the click; the offer is not made again, whatever the answer. True when made."""
         from qgis.core import QgsSettings
@@ -1479,14 +1448,10 @@ class AgentChatController(QObject):
 
     def _accept_starter_sources(self) -> None:
         from ...core.agent.agent_options import Change
-        reason = self.apply_agent_options(Change(sources_on=self.STARTER_SOURCES))
-        if reason:  # nothing was ticked: the card says no, and why
-            self._say(reason, error=True, offer_settings=True)
-            self._close_starter_card(False)
-        else:
-            self._close_starter_card(True, _tr("Sources turned on."))
+        self.apply_agent_options(Change(sources_on=self.STARTER_SOURCES))
+        self._close_starter_card(True, _tr("Sources turned on."))
 
-    def _close_starter_card(self, accepted: bool, said: str = "") -> None:
+    def _close_starter_card(self, accepted: bool, said: str) -> None:
         """The card answered: out of the thread (the welcome comes back with its requests, a closed card above the line
         would say nothing more), and the status line says what happened."""
         card, self._starter_card = getattr(self, "_starter_card", None), None
@@ -1495,8 +1460,7 @@ class AgentChatController(QObject):
         card.finish(accepted)
         if not self._transcript and not self._wizard.asking:  # a card of the setup under it stays in the thread
             self.panel.clear_thread()
-        if said:
-            self._say(said)
+        self._say(said)
 
     def start_setup(self) -> bool:
         """Set FilterMate up: the AGENT section opened, and the cards of the setup in its thread (setup_wizard.py),
@@ -1553,23 +1517,18 @@ class AgentChatController(QObject):
         return self.welcome_cloud().try_it()
 
     def cloud_origin(self) -> str:
-        """The FilterMate Cloud the welcome signs in to: the one set up as the provider, else the usual address (as
-        the Cloud account page of the settings reads it)."""
-        values = load_settings()
-        return values.target if values.preset == 'filtermate_cloud' else PRESETS['filtermate_cloud'][1]
+        """The FilterMate Cloud the welcome signs in to: the one of the settings."""
+        return load_settings().target
 
     def welcome_moment(self) -> tuple:
         """What a click of « Try it on this project » is made in (agent_welcome_cloud.py): its sign-in or its reading
-        goes on only while it stays the same. Another provider set up (FilterMate Cloud ready is the click's own end),
-        the dock closed, another FilterMate Cloud, a request sent another way, the settings open. Another project stops
-        it outright (``WelcomeCloud.stop``)."""
-        values = load_settings()
+        goes on only while it stays the same. The dock closed, another FilterMate Cloud, a request sent another way, the
+        settings open. Another project stops it outright (``WelcomeCloud.stop``)."""
         try:
             shown = bool(self._parent_widget.isVisible()) if self._parent_widget is not None else True
         except (AttributeError, RuntimeError):  # no dock, or the dock is gone
             shown = False
-        return (values.ready and values.preset != 'filtermate_cloud', shown, self.cloud_origin(), self._memory_request,
-                self._settings_open)
+        return shown, self.cloud_origin(), self._memory_request, self._settings_open
 
     def has_vector_layer(self) -> bool:
         """A valid vector layer with geometries is in the project: the duos the agent proposes are made from them
@@ -1590,83 +1549,27 @@ class AgentChatController(QObject):
 
         ``holds``: whether the click still holds (``WelcomeCloud``), asked again once the conversation is made, after
         the settings and the session waited for in nested event loops (``_build_engine``); the request goes only to
-        FilterMate Cloud at ``origin``. Another provider chosen in the settings meanwhile: the request is put in the
-        line, for the user to send.
+        FilterMate Cloud at ``origin``. Another address given in the settings meanwhile: the request is put in the line,
+        for the user to send.
 
-        Otherwise nothing is sent and the provider of before is back: ``(False, words)`` for the welcome (a request
-        under way, a project without a vector layer, the consent refused), or ``(False, "")`` when the line under the
-        thread already says why (``_build_engine``) or another provider is set up (never replaced from here). Nothing
-        changes before a request under way is known not to be."""
+        Otherwise nothing is sent: ``(False, words)`` for the welcome (a request under way, a project without a vector
+        layer, the consent refused), or ``(False, "")`` when the line under the thread already says why
+        (``_build_engine``)."""
         if self.chat_busy() or self._mcp.busy or self._settings_open:
             return False, QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again.")
-        values = load_settings()
-        if values.ready and (values.preset, values.target) != ('filtermate_cloud', origin):
-            return False, ""  # another provider is set up: never replaced from the welcome (it no longer shows)
         if not self.has_vector_layer():
             return False, QCoreApplication.translate("AgentWidgets",
                                                      "Add a vector layer to the project to create a widget.")
-        self.use_cloud(origin)
-
-        def on_cloud() -> bool:
-            now = load_settings()
-            return (now.preset == 'filtermate_cloud' and now.target == origin
-                    and getattr(self, "_engine_identity", ("", ""))[0] == 'filtermate_cloud')
-
-        if self._on_send(text, rules=WELCOME_RULES, still=lambda: on_cloud() and (holds is None or holds())):
-            self._cloud_before = None  # FilterMate Cloud stays, as the user agreed
+        if self._on_send(text, rules=WELCOME_RULES,
+                         still=lambda: load_settings().target == origin and (holds is None or holds())):
             return True, ""
         values = load_settings()
-        cloud_now = values.preset == 'filtermate_cloud' and values.target == origin
-        if self._engine is not None and not cloud_now and not self.panel.input.text().strip():
-            # Another provider chosen in the settings the request opened: the request is the user's to send there
+        same_address = values.target == origin
+        if self._engine is not None and not same_address and not self.panel.input.text().strip():
+            # Another address given in the settings the request opened: the request is the user's to send there
             self.panel.input.setText(text)
             self._say(_tr("The request is back in the line below: send it again when you are ready."))
-        self.put_back_provider()
-        return False, _consent_words(values) if cloud_now and not values.has_consent else ""
-
-    def use_cloud(self, origin: str) -> None:
-        """FilterMate Cloud at ``origin`` becomes where the requests go, just before « Try it on this project » sends
-        (``send_on_cloud``: an account that can be used, nothing under way).
-
-        Its model is the one it had in the list of the providers, else its first one; its consent is never taken from
-        there: the settings ask for it before the request (``_build_engine``), unless the settings in use already hold
-        it for this address and this model (FilterMate Cloud at ``origin`` already, left as it is). The provider of
-        before never joins the list of the providers (only those agreed to are in it, ``_remember_provider``): it is
-        kept here, as it was, only to be put back when the request is not sent (``put_back_provider``). Nothing else
-        changes before the request goes: the settings that ask for the consent start the next conversation."""
-        values = load_settings()
-        if values.preset == 'filtermate_cloud' and values.target == origin:
-            return
-        entry = next((entry for entry in read_providers() if entry.preset == 'filtermate_cloud'
-                      and target_of(entry.preset, entry.base_url) == origin), None)
-        usual = origin == PRESETS['filtermate_cloud'][1]
-        cloud = replace(values, preset='filtermate_cloud',
-                        model=(entry.model if entry is not None else '') or MODEL_SUGGESTIONS['filtermate_cloud'][0],
-                        base_url=entry.base_url if entry is not None else '' if usual else origin,
-                        consent=False, consent_target='', authcfg='', key_target='')
-        save_settings(cloud)
-        self._cloud_before = (values, cloud)
-        if self._engine is not None:  # never a request of the welcome to the conversation of the provider of before
-            self._restart_engine()
-        self._refresh_ready()
-
-    def put_back_provider(self) -> bool:
-        """The provider of before « Try it on this project », back as it was when its request was not sent (the
-        consent refused); not when the settings changed since (another provider chosen in the settings). Nothing else
-        changes: the conversation, what was allowed and what the next one is told stay. True when put back."""
-        kept, self._cloud_before = self._cloud_before, None
-        if kept is None:
-            return False
-        before, cloud = kept
-        values = load_settings()
-        if (values.preset, values.target, values.model, values.has_consent) != (
-                cloud.preset, cloud.target, cloud.model, cloud.has_consent):
-            return False
-        save_settings(replace(values, preset=before.preset, model=before.model, base_url=before.base_url,
-                              consent=before.consent, consent_target=before.consent_target, authcfg=before.authcfg,
-                              key_target=before.key_target))
-        self._refresh_ready()
-        return True
+        return False, _consent_words() if same_address and not values.has_consent else ""
 
     def show_tour(self) -> bool:
         """How FilterMate works: the AGENT section opened, and the tour told in its thread (welcome_tour.py), with
@@ -1718,7 +1621,7 @@ class AgentChatController(QObject):
             label = _tr("Open the feedback page: {}").format(QCoreApplication.translate("FilterMate", words))
             self._links.append(lambda: self._open_feedback(form, "agent-chat"))
         elif target in SETTINGS_TABS:
-            panel_words = {"provider": "Provider", "sources": "Sources", "permissions": "Permissions",
+            panel_words = {"provider": "Model", "sources": "Sources", "permissions": "Permissions",
                            "memory": "Memory & history",
                            "integrations": "Integrations"}  # the titles of the tabs, already translated
             names = {key: QCoreApplication.translate("AgentPanel", word) for key, word in panel_words.items()}
@@ -1872,10 +1775,11 @@ class AgentChatController(QObject):
         """Ask for the settings; True when saved.
 
         Not while a request or a recipe runs, nor while its conversation is made (the link of an earlier error card
-        stays clickable): another provider would leave that request going on without its conversation, or the
-        conversation would be made of the former settings.
+        stays clickable): another model would leave that request going on without its conversation, or the
+        conversation would be made of the former settings. Nor during a look at the map: it may be renewing the session
+        of the account, which the page of the account could then neither read nor change.
         """
-        if self._building or self._replaying or (self._engine is not None and self._engine.busy):
+        if self._building or self._replaying or self._look.busy or (self._engine is not None and self._engine.busy):
             self._say(_tr("Stop the request, or wait for its end, to open the settings."), error=True)
             return False
         return self._settings_dialog(tab, source_draft=source_draft) if source_draft is not None else self._settings_dialog(tab)
@@ -1902,7 +1806,7 @@ class AgentChatController(QObject):
         from ..styles import accent_color  # here: the tests of the controller load it without the styles
         dialog = AgentSettingsDialog(values, target_of, self._parent_widget, tester=self._test_source,
                                      databases=qgis_databases(),
-                                     provider_tester=self._test_provider, mcp_error=self._mcp.error,
+                                     mcp_error=self._mcp.error,
                                      project_layers=project_layers,
                                      memory=memory, memory_error=memory_error, memory_sources=memory_sources,
                                      memory_active=memory_active, memory_file=str(memory_path() or ""),
@@ -1917,6 +1821,8 @@ class AgentChatController(QObject):
                                      confirm=None if self._ask_user == self._ask_yes_no else self._ask_user,
                                      tools=[(tool.name, tool.title or tool.name, risk_of(tool))
                                             for tool in chat_tools() if tool.name not in AGENT_OWN | DISABLED_TOOLS])
+        if tab == CONNECT_TAB:
+            tab = MODEL_TAB if values.has_key else ACCOUNT_TAB
         if tab:
             dialog.select_tab(tab)
         if source_draft is not None:
@@ -1925,49 +1831,25 @@ class AgentChatController(QObject):
             self._settings_open = True
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return False
-            cloud = dialog.chosen_preset() == 'filtermate_cloud'
-            authcfg = '' if values.preset == 'filtermate_cloud' else values.authcfg
-            key_target = '' if values.preset == 'filtermate_cloud' else values.key_target
-            # A key left in a field the chosen provider hides must not replace the stored one.
-            key = dialog.key.text().strip() if not cloud and dialog.chosen_preset() != "ollama" else ""
             target = dialog.chosen_target()
-            try:
-                if cloud:
-                    authcfg = cloud_ref(target)
-                    key_target = target if authcfg else ''
-                elif key:
-                    # 2026-11-16: another server gets a key place of its own, so that a provider remembered keeps
-                    # its key (one place overwritten sent a key to another provider).
-                    authcfg, key_target = store_key(key, self._key_place(values, target)), target
-                elif dialog.forget_key:
-                    delete_key(authcfg)
-                    authcfg, key_target = "", ""
-            except KeyStoreError as exc:
-                self._say(str(exc), error=True)
-                return False
-            # Who the conversation is with: another one cannot continue it.
-            provider = (dialog.chosen_preset(), dialog.chosen_model(), dialog.base_url.text().strip(),
-                        dialog.consent.isChecked(), authcfg, target, key_target)
-            before_ref = cloud_ref(values.target) if values.preset == 'filtermate_cloud' else values.authcfg
-            before_key_target = (values.target if before_ref else '') if values.preset == 'filtermate_cloud' else values.key_target
-            same_provider = provider == (values.preset, values.model, values.base_url, values.consent, before_ref,
-                                         values.consent_target, before_key_target) and not key
+            # Who the conversation is with: another one cannot continue it. (Another account closes it by itself:
+            # ``_cloud_before_change``.)
+            same_model = (dialog.chosen_model(), dialog.base_url.text().strip(), dialog.consent.isChecked(), target) == (
+                values.model, values.base_url, values.consent, values.consent_target)
             # What it is offered: other tools need another conversation with the model, under the same thread.
             offered = (dialog.send_values.isChecked(), dialog.chosen_sources(), dialog.chosen_custom_sources(),
-                       dialog.expert_python.isChecked(), dialog.local_filtering_only.isChecked(),
-                       dialog.tool_families.isChecked(), dialog.haiku_optimized.isChecked())
+                       dialog.expert_python.isChecked(), dialog.tool_families.isChecked(),
+                       dialog.haiku_optimized.isChecked())
             same_tools = offered == (values.send_values, values.enabled_sources, values.custom_sources,
-                                     values.expert_python, values.local_filtering_only, values.tool_families,
+                                     values.expert_python, values.tool_families,
                                      getattr(values, 'haiku_optimized', False))
-            save_settings(AgentSettings(preset=dialog.chosen_preset(), model=dialog.chosen_model(),
+            save_settings(AgentSettings(model=dialog.chosen_model(),
                                         base_url=dialog.base_url.text().strip(), consent=dialog.consent.isChecked(),
                                         send_values=dialog.send_values.isChecked(), enabled_sources=dialog.chosen_sources(),
                                         custom_sources=dialog.chosen_custom_sources(),
-                                        authcfg=authcfg,
-                                        consent_target=target, key_target=key_target,
+                                        consent_target=target,
                                         **dict(zip(("mcp_enabled", "mcp_port", "mcp_token"), dialog.chosen_mcp(values))),
                                         expert_python=dialog.expert_python.isChecked(),
-                                        local_filtering_only=dialog.local_filtering_only.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
                                         haiku_optimized=dialog.haiku_optimized.isChecked(),
                                         tool_rules=json.dumps(dialog.chosen_tool_rules()),
@@ -1980,7 +1862,6 @@ class AgentChatController(QObject):
                     change_memory(memory_changes)
             except (ValueError, OSError) as exc:  # the other settings are saved; the notes stay as they were
                 self._say(_tr("The memory could not be saved: {}").format(exc), error=True)
-            self._remember_provider(load_settings())
             self._policy.rules = load_settings().rules
             self._policy.standing = self._standing_of(load_settings())
             if project_layers:
@@ -1991,10 +1872,9 @@ class AgentChatController(QObject):
             designer = dialog.chosen_designer()
         finally:
             self._settings_open = False
-            dialog.key.clear()
             dialog.deleteLater()
-        if not same_provider:
-            self._reset_view()  # another provider cannot continue this conversation
+        if not same_model:
+            self._reset_view()  # another model cannot continue this conversation
         elif not same_tools:
             self._restart_engine()  # the thread stays: a source ticked on the advice of the agent is asked again
         self._on_designer_mode_changed(designer)  # restarts the conversation with other tools, once
@@ -2004,8 +1884,7 @@ class AgentChatController(QObject):
 
     def _cloud_before_change(self, origin: str) -> bool:
         """Archive the old account's conversation before activating a new credential."""
-        values = load_settings()
-        if values.preset == 'filtermate_cloud' and values.target == origin:
+        if load_settings().target == origin:
             if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
                 return False
             if self._reset_view() is False:
@@ -2014,47 +1893,26 @@ class AgentChatController(QObject):
             self.panel.set_units(None)  # those of the account left
         return True
 
-    def apply_agent_options(self, change) -> str:
+    def apply_agent_options(self, change) -> None:
         """Make ``change`` (core/agent/agent_options.Change) to the settings as the settings dialog would: other sources
-        start another conversation with the model under the same thread, another provider a new thread. "" when done,
-        else why not (nothing changed then)."""
+        start another conversation with the model under the same thread, another model as well."""
         from ...core.agent.agent_options import apply_change
         values = load_settings()
-        provider = change.provider
         changes = {"enabled_sources": apply_change(values.enabled_sources, change)}
         if change.mcp_server is not None:
             changes["mcp_enabled"] = change.mcp_server
-        if provider is not None:
-            changes.update(preset=provider.preset, model=provider.model, base_url=provider.base_url,
-                           authcfg=provider.authcfg, consent_target=provider.consent_target,
-                           key_target=provider.key_target, consent=True)
+        if change.model:
+            changes["model"] = change.model
         wanted = replace(values, **changes)
-        if provider is not None:
-            from ...core.agent.agent_options import switch_problem
-            problem = switch_problem(provider, read_providers(), target_of(provider.preset, provider.base_url),
-                                     wanted.needs_key)
-            if problem == "consent":
-                return _tr("{} has no consent to receive your data at this address: give it again in the Provider tab "
-                           "of the agent settings.").format(provider.label)
-            if problem:
-                return _tr("The key of {} is missing: enter it in the Provider tab of the agent settings.").format(
-                    provider.label)
-        if provider is not None and wanted.needs_key:
-            try:
-                key = read_key(provider.authcfg) if provider.authcfg else ""
-            except KeyStoreError:
-                key = ""
-            if not key:
-                return _tr("The key of {} is missing: enter it in the Provider tab of the agent settings.").format(
-                    provider.label)
         save_settings(wanted)
-        if provider is not None:
-            # Another conversation with another provider, under the same thread (2026-11-16, review: clearing it
+        if wanted.model != values.model:
+            # Another conversation with another model, under the same thread (2026-11-16, review: clearing it
             # wiped the answer that said so): it is not told what came before, and what was allowed is asked again.
             self._restart_engine()
             self._policy.forget()
             self._recap_from = len(self._transcript)
-            self._say(_tr("The conversation goes on with {}; it is not told what came before.").format(provider.label))
+            self._say(_tr("The conversation goes on with {}; it is not told what came before.").format(
+                destination_text(wanted.model)))
         elif wanted.enabled_sources != values.enabled_sources:
             self._restart_engine()  # other tools: another conversation with the model, under the same thread
         server_switched = wanted.mcp_enabled != values.mcp_enabled
@@ -2066,15 +1924,6 @@ class AgentChatController(QObject):
             if server_switched and wanted.mcp_enabled and mcp is not None and getattr(mcp, "error", ""):
                 save_settings(replace(wanted, mcp_enabled=False))  # it did not start: the box says so
         self._refresh_ready()
-        return ""
-
-    def _menu_providers(self, values: AgentSettings):
-        """The providers set up, the one in use first when the list has not kept it yet."""
-        from ...core.agent.agent_options import remember
-        current = current_provider(values)
-        providers = read_providers()
-        return remember(providers, current) if values.model and not any(entry.same(current) for entry in providers) \
-            else providers, current
 
     def _choose_export_folder(self, parent=None):
         """The folder of the exports, asked from the settings (the Permissions tab): its path, None when none was
@@ -2109,14 +1958,16 @@ class AgentChatController(QObject):
         return path
 
     def _fill_options(self) -> None:
-        """The menu "⋯" opens: the sources ticked, the providers set up, as the settings hold them; Save project and
-        layers when some layers live in the temporary folder of QGIS."""
+        """The menu "⋯" opens: the sources ticked, the models of FilterMate Cloud (once the agent can answer), as the
+        settings hold them; Save project and layers when some layers live in the temporary folder of QGIS."""
         values = load_settings()
         sources = [(source.id, source.title)
                    for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
                    if source.id in values.enabled_sources]
-        providers, current = self._menu_providers(values)
-        self.panel.fill_options(sources, [(entry.label, entry.same(current), entry.ident) for entry in providers])
+        models = []
+        if values.ready:  # one the user typed in the settings comes after those proposed
+            models = list(MODEL_SUGGESTIONS) + ([values.model] if values.model not in MODEL_SUGGESTIONS else [])
+        self.panel.fill_options(sources, [(model, model == values.model) for model in models])
         try:
             from ...adapters.agent import data_store
             pending = bool(data_store.pending_layers(QgsProject.instance()))
@@ -2130,52 +1981,21 @@ class AgentChatController(QObject):
     def _click_option(self, change) -> None:
         """A click in the menu: applied at once, or when the request or the recipe under way ends (its tools stay
         meanwhile); the MCP server of the plugin has nothing to do with them, and follows at once."""
-        mcp_only = change.mcp_server is not None and not (change.sources_on or change.sources_off or change.provider)
+        mcp_only = change.mcp_server is not None and not (change.sources_on or change.sources_off or change.model)
         if not mcp_only and self.chat_busy():
             self._pending_options.append(change)
             self.panel.set_status(_tr("Applied when the request under way ends."))
             return
-        reason = self.apply_agent_options(change)
-        if reason:
-            self._say(reason, error=True, offer_settings=True)
+        self.apply_agent_options(change)
 
     def _on_source_toggled(self, source_id: str, on: bool) -> None:
         from ...core.agent.agent_options import Change
         self._click_option(Change(sources_on=(source_id,)) if on else Change(sources_off=(source_id,)))
 
-    def _on_provider_chosen(self, ident: str) -> None:
-        """A provider of the menu: the entry the action carries, found in the list as it is now (it may have changed
-        since the menu opened: the current provider came or left its head)."""
+    def _on_model_chosen(self, model: str) -> None:
+        """Another model of FilterMate Cloud, from the menu."""
         from ...core.agent.agent_options import Change
-        providers, current = self._menu_providers(load_settings())
-        entry = next((entry for entry in providers if entry.ident == ident), None)
-        if entry is not None and not entry.same(current):  # already the one in use: no new conversation for it
-            self._click_option(Change(provider=entry))
-
-    def _on_provider_forgotten(self, ident: str) -> None:
-        """"Remove from the list": the entry the action carries, never the one in use. Its key leaves the
-        authentication database of QGIS only when it is this entry's alone (``key_to_delete``)."""
-        from ...core.agent.agent_options import forget, key_to_delete
-        values = load_settings()
-        providers, current = self._menu_providers(values)
-        entry = next((entry for entry in providers if entry.ident == ident), None)
-        if entry is None or entry.same(current):
-            return
-        remaining = forget(read_providers(), entry)  # the list as stored: the provider in use is not added to it
-        write_providers(remaining)
-        if entry.preset == 'filtermate_cloud':
-            return  # Removing an entry of the model menu leaves the account itself signed in.
-        in_use = [values.authcfg] + [change.provider.authcfg for change in self._pending_options
-                                     if change.provider is not None]
-        authcfg = key_to_delete(entry, remaining, in_use, target_of(entry.preset, entry.base_url))
-        if authcfg:
-            try:
-                gone = delete_own_key(authcfg)
-            except KeyStoreError:
-                logger.warning("Agent: the key of a provider left out of the list was kept", exc_info=True)
-            else:  # the id of the configuration is no secret
-                logger.info("Agent: authentication configuration %s %s", authcfg,
-                            "deleted with its provider" if gone else "kept (not made by FilterMate, or not deleted)")
+        self._click_option(Change(model=model))
 
     def _options_sources(self, values: AgentSettings):
         return list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
@@ -2184,9 +2004,7 @@ class AgentChatController(QObject):
         """agent_options: what the agent reaches, as the settings hold it."""
         from ...core.agent.agent_options import options_view
         values = load_settings()
-        providers, current = self._menu_providers(values)
-        return options_view(self._options_sources(values), values.enabled_sources, providers, current,
-                            values.mcp_enabled)
+        return options_view(self._options_sources(values), values.enabled_sources, values.mcp_enabled)
 
     def _turn_off_options_tool(self, arguments) -> dict:
         """turn_off_agent_options: queued, made when the request ends (its tools stay meanwhile)."""
@@ -2207,22 +2025,21 @@ class AgentChatController(QObject):
         """turn_on_agent_options, once the user said yes: queued, made when the request ends."""
         from ...core.agent.agent_options import Change, plan_on
         if not arguments.get("sources") and "mcp_server" not in arguments and not arguments.get("provider"):
-            raise ToolFailure("Name the sources to tick, mcp_server true or a provider set up.")
+            raise ToolFailure("Name the sources to tick, or give mcp_server true.")
         values = load_settings()
-        providers, current = self._menu_providers(values)
         try:
             change, answer = plan_on(self._options_sources(values), values.enabled_sources,
                                      arguments.get("sources") or [], arguments.get("mcp_server"),
-                                     str(arguments.get("provider") or ""), providers, current)
+                                     str(arguments.get("provider") or ""))
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         if change != Change():
             self._pending_options.append(replace(change, by_agent=True))
-        return dict(answer, applies="in a new conversation" if change.provider is not None else "after this request")
+        return dict(answer, applies="after this request")
 
     def _turn_on_question(self, change) -> str:
         """What turning on means, for the user to decide: each source with its group, where a connector sends what
-        the agent asks, what the MCP server lets other applications do, where another provider receives the data."""
+        the agent asks, what the MCP server lets other applications do."""
         from ...core.agent.sources import source_group
         values = load_settings()
         sources = {source.id: source for source in self._options_sources(values)}
@@ -2242,35 +2059,13 @@ class AgentChatController(QObject):
         if change.mcp_server:
             lines.append("• " + _tr("The MCP server of the plugin: other applications on this computer can then drive "
                                     "FilterMate and QGIS with its tools."))
-        if change.provider is not None:
-            lines.append("• " + _tr("Another provider, {}: your requests and the data they need will be sent to {}.")
-                         .format(change.provider.label, target_of(change.provider.preset, change.provider.base_url)))
         return _tr("The agent wants to turn these on:\n{}\n\nDo you agree?").format("\n".join(lines))
 
     def _apply_pending_options(self) -> None:
         """The changes the agent made during the request that ended, over the settings as they are now."""
         pending, self._pending_options = self._pending_options, []
         for change in pending:
-            reason = self.apply_agent_options(change)
-            if reason:
-                self._say(reason, error=True, offer_settings=True)
-
-    @staticmethod
-    def _key_place(values: AgentSettings, target: str) -> str:
-        """Where a key typed for ``target`` is stored: the place of the key of the provider in use when it is for the
-        same server, else a new one ("")."""
-        return values.authcfg if values.preset != 'filtermate_cloud' and values.authcfg and values.key_target == target else ""
-
-    @staticmethod
-    def _remember_provider(values: AgentSettings) -> None:
-        """A provider the user agreed to send data to joins the list the menu and the agent switch between; one whose
-        consent was withdrawn leaves it."""
-        from ...core.agent.agent_options import forget, remember
-        entry = current_provider(values)
-        if values.consent and values.model:
-            write_providers(remember(read_providers(), entry))
-        else:
-            write_providers(forget(read_providers(), entry))
+            self.apply_agent_options(change)
 
     def _sync_mcp(self) -> None:
         self._mcp.sync()
@@ -2280,9 +2075,9 @@ class AgentChatController(QObject):
     def tools_and_handlers(self, values: AgentSettings, for_chat: bool = True):
         """The tools of the plugin under the ticks of the settings, without those of the external connectors.
 
-        ``for_chat``: False for another application (the MCP server of the plugin), which is not the small local
-        model the lighter set is made for, and which gets no connector: in the chat, load_skill lists the connectors
-        the user ticked (``connector-...``), and nothing connects before the model loads one.
+        ``for_chat``: False for another application (the MCP server of the plugin), which gets no connector: in the
+        chat, load_skill lists the connectors the user ticked (``connector-...``), and nothing connects before the model
+        loads one.
         """
         active = enabled(all_sources(custom_from_json(values.custom_sources)) + qgis_databases(),
                          values.enabled_sources)
@@ -2354,13 +2149,10 @@ class AgentChatController(QObject):
         # the user has not allowed, its name only (and that they declined it, once they did); no load_skill without
         # a skill to list
         tools = with_skill_tool(tools, offered, skill_approved, declined=skill_declined)
-        if for_chat and self.local_filtering(values):
-            tools = list(filtering_only(tools))
         rows = [(entry.name, entry.line) for entry in connector_entries(active)] if for_chat else []
         if rows:
-            # The connectors are loaded through load_skill. Where it is gone (turned off in the Tools tab, the
-            # filtering tools of a local model, no skill to list), it stays for them alone: "never" for a connector
-            # is unticking it in the Sources tab.
+            # The connectors are loaded through load_skill. Where it is gone (turned off in the Tools tab, no skill to
+            # list), it stays for them alone: "never" for a connector is unticking it in the Sources tab.
             if any(tool.name == LOAD_SKILL for tool in tools):
                 listed = skill_tool(offered, skill_approved, connectors=rows, declined=skill_declined)
                 tools = [listed if tool.name == LOAD_SKILL else tool for tool in tools]
@@ -2466,7 +2258,7 @@ class AgentChatController(QObject):
         handlers[TURN_ON_OPTIONS] = self._turn_on_options_tool
         handlers[LIST_TABLES] = lambda arguments: self._list_tables_tool(databases, arguments)
         handlers[ADD_TABLE] = lambda arguments: self._add_table_tool(databases, arguments)
-        # The note asks the model to load a skill: not for a local model offered the filtering tools alone.
+        # The note asks the model to load a skill: not when load_skill is turned off.
         if "apply_filter" in handlers and any(tool.name == LOAD_SKILL for tool in tools):
             handlers["apply_filter"] = self._offering_tuning(handlers["apply_filter"])
         if for_chat and "zoom_to" in handlers:
@@ -2824,8 +2616,8 @@ class AgentChatController(QObject):
         from qgis.core import QgsSettings
         if QgsSettings().value(self.MEMORY_CARD_SEEN_KEY, False, type=bool):
             return ""
-        return _tr("A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the "
-                   "provider you chose with the requests of a project it concerns.")
+        return _tr("A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to "
+                   "FilterMate Cloud with the requests of a project it concerns.")
 
     def _memory_keep_card(self, memory, text: str, scope: str, signature: str, label: str,
                           with_values: bool) -> None:
@@ -3333,7 +3125,7 @@ class AgentChatController(QObject):
             self._live_pending.clear()
             if not self._live_refused:
                 self._live_refused = True
-                self._say(refusal, error=True, offer_settings=True)
+                self._say(refusal, error=True, offer_settings=ACCOUNT_TAB)
             return
         self._live_refused = False
         for recipe in due:
@@ -3463,7 +3255,7 @@ class AgentChatController(QObject):
         """Whether recipes wait for an account of FilterMate Cloud here (``account_gate``): said, with the way to it."""
         refusal = recipes_refusal()
         if refusal:
-            self._say(refusal, error=True, offer_settings=True)
+            self._say(refusal, error=True, offer_settings=ACCOUNT_TAB)
         return bool(refusal)
 
     def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
@@ -3476,7 +3268,7 @@ class AgentChatController(QObject):
         recipe_id = recipe["id"]
         strict_mode = validate is not None and not recipe.get("collection")
         values = load_settings()
-        # No model runs a recipe: the lighter set of a small local model would stop its steps (2026-11-13)
+        # Not the set of the chat, which leaves tools out for the model: no model runs a recipe
         tools, handlers, _active = self.tools_and_handlers(values, for_chat=False)
         # A recipe never runs a tool of the chat alone (the options of the agent, its questions): the recipes of a
         # project made by someone else must not turn its sources off or on. A step that names one stops the run.
@@ -3744,8 +3536,7 @@ class AgentChatController(QObject):
         """What the conversation adds later. With the option on (token diet, lot 1): the core of the tools at once,
         the others listed in the index of the instructions (``self._index_tools``), added by use_tools or by the
         skill that brings them (core/agent/families.py); and the tools of a connector the user ticked, once the model
-        loads its entry (core/agent/connectors.py), option on or off. The filtering tools of a local model stay as
-        they are: that small set is the user's choice."""
+        loads its entry (core/agent/connectors.py), option on or off."""
         from ...core.agent import skills as skill_registry
         from ...core.agent.families import bringing, skill_tools, split_tools, use_tools_handler
         self._connectors = None
@@ -3757,8 +3548,7 @@ class AgentChatController(QObject):
             return tools, handlers, set()
         entries = connector_entries(active)
         hidden = {}
-        if (values.tool_families and values.rules.get(LOAD_SKILL) != RULE_NEVER  # a skill nobody can load brings nothing
-                and not AgentChatController.local_filtering(values)):
+        if values.tool_families and values.rules.get(LOAD_SKILL) != RULE_NEVER:  # a skill nobody can load brings nothing
             brought = bringing(tools, skill_registry.SKILLS.values())
             start, self._index_tools = split_tools(tools)
             # every tool of the index, each with the skills that bring it, for the answer of the executor
@@ -3840,8 +3630,7 @@ class AgentChatController(QObject):
         same turn and was told to send the user to the agent settings, where nothing was off."""
         if getattr(self, '_copy_offered', True) or self._engine is None:
             return
-        if (values.rules.get(COPY_TOOL) == RULE_NEVER or self.local_filtering(values)
-                or not _holds_web_service_layers()):
+        if values.rules.get(COPY_TOOL) == RULE_NEVER or not _holds_web_service_layers():
             return
         spec = self._tools.get(COPY_TOOL)
         if spec is not None:
@@ -3856,32 +3645,26 @@ class AgentChatController(QObject):
         values = load_settings()
         if not values.has_consent or not values.model:
             if getattr(self, "_settings_open", False):  # a request that comes while they are open: never a second box
-                self._say(_consent_words(values))
+                self._say(_consent_words())
                 return None
             if not self._settings_dialog():  # asked by the request being sent: not refused as open_settings is
                 return None
             values = load_settings()
             if not values.has_consent or not values.model:
-                self._say(_consent_words(values), offer_settings=True)
+                self._say(_consent_words(), offer_settings=True)
                 return None
         try:
-            # Only the key typed for this server, and none for a local one.
-            key = read_key(values.authcfg) if values.needs_key and values.has_key else ""
-            if values.preset == 'filtermate_cloud' and key:
-                from ...adapters.agent.cloud_account import refreshed_secret
-                key = refreshed_secret(values, key)
-            if values.needs_key and not key:
-                self._say(_tr('Connect to FilterMate in the agent settings.') if values.preset == 'filtermate_cloud'
-                          else _tr("Enter your API key in the agent settings."), offer_settings=True)
+            # Only the session opened on this server
+            key = read_key(values.authcfg) if values.has_key else ""
+            if not key:
+                self._say(_tr('Connect to FilterMate in the agent settings.'), offer_settings=ACCOUNT_TAB)
                 return None
-            provider = create_provider(provider_config(values, key))
-            if values.preset == 'filtermate_cloud':
-                from ...adapters.agent.cloud_account import access_token_source
-                provider.set_access_token_source(access_token_source(values))
+            from ...adapters.agent.cloud_account import access_token_source, refreshed_secret
+            provider = create_provider(provider_config(values, refreshed_secret(values, key)))
+            provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
-            self._say(str(exc), error=True, offer_settings=True)
+            self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
-        self._chat_provider = provider  # the look at the map asks Ollama for the context this one holds (agent_look.py)
         tools, handlers, active = self.tools_and_handlers(values)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
         offered = [tool.name for tool in tools]  # before the families: a tool a skill brings later is offered too
@@ -3895,19 +3678,13 @@ class AgentChatController(QObject):
         designer = getattr(self, '_designer_mode', False) is True
         prompt = self._prompt(values, active, basemaps, offered, index, designer=designer)
         respond_prompt = self._prompt(values, active, basemaps, offered, index, designer=designer, respond=True)
-        # Lot 3: the history a provider gets before the compaction, after what the instructions and tools take.
-        # Measured on the form of the schemas the providers send (lot 2, core/agent/tool_schema.py).
-        # The tools a skill or use_tools offers later are taken off it by the session (``shrinks_with_tools``).
-        kind = PRESETS[values.preset][0]
-        from ...core.agent.served import length as served_length
-        limits = AgentLimits(max_history_chars=history_budget(kind, served_length(prompt) + tools_weight(tools)),
-                             shrinks_with_tools=kind == "ollama")
+        limits = AgentLimits(max_history_chars=CHAT_HISTORY_CHARS)
         if getattr(values, 'optimized_haiku', False):
             from ...core.agent.haiku_optimization import MAX_HISTORY_CHARS
             limits = replace(limits, max_history_chars=min(limits.max_history_chars, MAX_HISTORY_CHARS))
         session = AgentSession(provider, tools, prompt, limits, core=CORE if index else ())
         self._resume_session(session, values)
-        self._engine_identity = (values.preset, values.model)
+        self._engine_model = values.model
         self._engine_context = self._session_context(values)
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
@@ -3953,9 +3730,8 @@ class AgentChatController(QObject):
     def _preoffer(self, text: str, posture: str, rules: Tuple[str, ...] = ()) -> Tuple[str, ...]:
         """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
         the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
-        when the families are off, a local model has the filtering tools only, use_tools is turned off or set to ask
-        (what it offers is then asked first), or the words say nothing. ``rules``: those the request calls for whatever
-        its words (``preoffer.decide``)."""
+        when the families are off, use_tools is turned off or set to ask (what it offers is then asked first), or the
+        words say nothing. ``rules``: those the request calls for whatever its words (``preoffer.decide``)."""
         later = getattr(self, "_later", None)
         engine = self._engine
         if not later or engine is None or self._needs_a_question(USE_TOOLS):
@@ -3964,12 +3740,11 @@ class AgentChatController(QObject):
             from ...core.agent import preoffer
             from ...core.agent import skills as skill_registry
             from ...core.agent.session import tool_weight
-            from ...core.agent.served import length as served_length
             values = load_settings()
             facts = self._preoffer_facts(values, posture)
-            joinable = {name: served_length(skill.body) for name, skill in skill_registry.all_skills().items()
+            joinable = {name for name, skill in skill_registry.all_skills().items()
                         if skill.trust == "builtin" and "chat" in skill.audience
-                        and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else {}
+                        and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else set()
             loaded = set(skill_registry.loaded_skills(engine.session.messages))
             held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
             offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight, rules=rules)
@@ -4014,16 +3789,8 @@ class AgentChatController(QObject):
                     section = key
         except Exception:
             section = ""
-        room = None
-        if PRESETS[values.preset][0] == "ollama":
-            # The 16k step of the context, which loading a skill must not leave (core/agent/providers/ollama_chat.py):
-            # what the request weighs now, history included, and what is left of the step.
-            from ...core.agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
-            engine = self._engine
-            used = engine.session.weight() + 6000 if engine is not None else 0  # the state of the project comes after
-            room = max(0, int((CONTEXT_STEPS[0] - ANSWER_ROOM) * CHARS_PER_TOKEN) - used)
         return preoffer.Facts(kinds=frozenset(kinds), layers=layers, sources=frozenset(values.enabled_sources),
-                              posture=posture, section=section, prefers_osm=preferred_source() == "osm", room=room)
+                              posture=posture, section=section, prefers_osm=preferred_source() == "osm")
 
     def _release_tools(self, names) -> None:
         """Tools a compaction took out of the request: use_tools may add them again (token diet, lot 1)."""
@@ -4093,7 +3860,6 @@ class AgentChatController(QObject):
         A note that says a tool is missing must be true: a geocoder of the configuration file offers find_place with
         nothing ticked, and a tool turned off in the Tools tab is missing with its source ticked."""
         prompt = chat_instructions(active, send_values=values.send_values,
-                                   filtering=AgentChatController.local_filtering(values),
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
                                    settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
                                    preferred_source=preferred_source(),
@@ -4102,11 +3868,6 @@ class AgentChatController(QObject):
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE
         return prompt
-
-    @staticmethod
-    def local_filtering(values: AgentSettings) -> bool:
-        """A model of Ollama gets only the filtering tools when the user asked for it (a slow computer)."""
-        return values.preset == "ollama" and values.local_filtering_only
 
     def _test_source(self, source) -> str:
         """For the Sources tab: does it answer, and with what?"""
@@ -4153,109 +3914,6 @@ class AgentChatController(QObject):
         except (McpError, FilterRejected, QGISBusy) as exc:
             return str(exc)[:300]
 
-    @staticmethod
-    def _test_provider(preset: str, model: str, base_url: str, key: str) -> Tuple[bool, str, Tuple[str, ...]]:
-        """For the Provider tab: does this provider answer, and which chat models does it list?
-
-        The key is the one typed, or else the stored one when it is for the same server. Test a short response, or a
-        synthetic tool call for Ollama. The probe tool has no handler and receives no project data. Then read the model
-        list, unless the key or network prevents it. With no model typed, read only the list.
-
-        Returns:
-            (it answers, what to tell the user, the chat models the provider lists).
-        """
-        kind, default_address = PRESETS[preset]
-        address = base_url or default_address
-        try:
-            if kind == KIND_OLLAMA:
-                key = ""
-            elif not key:
-                stored = replace(load_settings(), preset=preset, base_url=base_url)  # the key of this very server
-                key = read_key(stored.authcfg) if stored.has_key else ""
-                if not key:
-                    return False, _tr("Enter your API key first."), ()
-            # Without a model the provider is only asked for its headers (the key's, the version's): never sent to.
-            config = replace(provider_config(AgentSettings(preset=preset, model=model or "-", base_url=base_url), key),
-                             max_tokens=PROVIDER_TEST_TOKENS, effort=None)
-            provider = create_provider(config)
-            local = kind == KIND_OLLAMA
-            probe = (PROVIDER_TEST_OLLAMA_TOOL,) if local and model else ()
-            question = f"Call {probe[0].name} once with empty arguments." if probe else PROVIDER_TEST_ASK
-            ask = Message(ROLE_USER, (TextPart(question),))
-            chat = provider.build_request("A connection test.", [ask], probe)
-            if kind == KIND_OLLAMA:
-                chat = AgentChatController._small_ollama_test(chat)
-        except (KeyStoreError, ValueError) as exc:
-            return False, without_key(str(exc), key), ()
-
-        def said(error: ProviderError) -> str:
-            if error.reason == REASON_TOOL_SUPPORT:
-                words = error_words(error)
-                return without_key(f"{words.title} {words.advice}", key)
-            text = AgentChatController._error_message(error)
-            return without_key(text, key)
-
-        error: Optional[ProviderError] = None
-        probe_passed = False
-        if model:
-            error, content = AgentChatController._call_provider(
-                chat, wait_ms=PROVIDER_TEST_OLLAMA_WAIT_MS if kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)
-            if error is None:
-                parser = provider.new_parser()
-                events = parser.feed(content) + parser.close()
-                failed = [event for event in events if isinstance(event, StreamFailure)]
-                error = failed[0].error if failed else None
-                if probe and error is None:
-                    calls = [call for event in events if isinstance(event, TurnComplete) and event.stop_reason == STOP_TOOL_USE
-                             for call in event.message.tool_calls]
-                    probe_passed = (len(calls) == 1 and calls[0].name == probe[0].name
-                                    and not calls[0].parse_error and not calls[0].arguments)
-            # The list would say the same, but for Ollama: it may be there and slow, and its list helps the user next.
-            if error is not None and (error.kind == ERROR_AUTH or (error.kind == ERROR_NETWORK and kind != KIND_OLLAMA)):
-                return False, said(error), ()
-        headers = {name: value for name, value in chat.headers.items()
-                   if name.lower() not in ("content-type", "accept", "anthropic-beta")}
-        headers["accept"] = "application/json"
-        from ...core.agent.providers.model_list import listing_url, models_from_listing  # not in the Cloud zip
-        listing_error, content = AgentChatController._call_provider(
-            HttpRequest(listing_url(kind, address), headers), post=False,
-            wait_ms=PROVIDER_TEST_OLLAMA_LIST_WAIT_MS if error is not None and kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)
-        models = models_from_listing(kind, content) if listing_error is None else ()
-        if error is not None:
-            return False, said(error), models
-        if probe:
-            if probe_passed:
-                return True, _tr("The local model returned the test tool call."), models
-            return False, _tr("The local model answered without a valid test tool call."), models
-        if model:
-            return True, _tr("It answers."), models
-        if listing_error is not None:
-            return False, said(listing_error), ()
-        if not models:
-            return False, _tr("The provider listed no model: type the name of one."), ()
-        return True, _tr("It answers: choose a model in the list."), models
-
-    @staticmethod
-    def _small_ollama_test(request: HttpRequest) -> HttpRequest:
-        """The request of the Test for Ollama: a few tokens of answer and a small context, for the Test only."""
-        body = json.loads(request.body)
-        body["options"] = {"num_ctx": PROVIDER_TEST_OLLAMA_CONTEXT, "num_predict": PROVIDER_TEST_OLLAMA_TOKENS}
-        body["think"] = False
-        return replace(request, body=encode_json(body))
-
-    @staticmethod
-    def _call_provider(request: HttpRequest, post: bool = True,
-                       wait_ms: int = PROVIDER_TEST_WAIT_MS) -> Tuple[Optional[ProviderError], bytes]:
-        """One bounded call, waiting in a local event loop: (the failure worded as the chat words it, the answer)."""
-        try:
-            answer = fetch(request.url, request.body if post else None, request.headers,
-                           max_bytes=PROVIDER_TEST_MAX_BYTES, timeout_ms=wait_ms)
-        except HttpFailure as exc:
-            return ProviderError(ERROR_NETWORK, str(exc)), b""
-        if answer.status >= 300:  # a redirection is not followed: the key must not go elsewhere
-            return error_from_response(answer.status, answer.content, answer.headers), b""
-        return None, answer.content
-
     def _drop_engine(self) -> None:
         """Let go of the conversation; a request still running is stopped, and let go of only once really over.
 
@@ -4273,9 +3931,9 @@ class AgentChatController(QObject):
         self._engine = None
 
     def _restart_engine(self) -> None:
-        """Other sources or tools under the same provider: the next request starts another conversation with the
-        model, which takes up the conversation kept (``_resume_session``) or is told what the thread holds (the
-        recap of ``_on_send``). The thread and what the user allowed for the conversation stay."""
+        """Other sources or tools: the next request starts another conversation with the model, which takes up the
+        conversation kept (``_resume_session``) or is told what the thread holds (the recap of ``_on_send``). The thread
+        and what the user allowed for the conversation stay."""
         self._save_session()
         self._drop_engine()
         for name in self._connector_labels:  # the tools of the connectors it loaded went with it
@@ -4311,7 +3969,7 @@ class AgentChatController(QObject):
             self._conversation_id = identifier
             self._save_transcript()
         self._policy.forget()  # another conversation, or another project: what was allowed is asked again
-        # What came before was said to another provider, or under other settings: the next conversation is not told.
+        # What came before was said to another account or model, or under other settings: the next one is not told.
         self._recap_from = len(self._transcript)
         self.panel.clear_thread()
         self._action_cards = []
@@ -4747,7 +4405,7 @@ class AgentChatController(QObject):
         self._say(message)
         self._refresh_history()
 
-    def _say(self, text: str, error: bool = False, offer_settings: bool = False) -> None:
+    def _say(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False) -> None:
         self.panel.set_status(text, error, offer_settings)
 
     def _set_activity(self, phase: str) -> None:
@@ -4808,12 +4466,12 @@ class AgentChatController(QObject):
         return run
 
     def on_retry(self, seconds: float, error: ProviderError) -> None:
-        """The provider failed for a moment: the engine asks it again by itself after ``seconds``."""
+        """The service failed for a moment: the engine asks it again by itself after ``seconds``."""
         if self._abandoned:
             return
         self._set_activity('retry')
-        words = (_tr("The provider could not be reached, trying again in {} s…") if error.kind == ERROR_NETWORK
-                 else _tr("The provider is busy, trying again in {} s…"))
+        words = (_tr("FilterMate Cloud could not be reached, trying again in {} s…") if error.kind == ERROR_NETWORK
+                 else _tr("FilterMate Cloud is busy, trying again in {} s…"))
         self.panel.set_status(words.format(max(1, round(seconds))))
 
     def _flush_answer(self) -> None:
@@ -5908,14 +5566,13 @@ class AgentChatController(QObject):
             # What it would turn on, in words: nothing already on is asked; a call the tool refuses runs to say why.
             from ...core.agent.agent_options import plan_on
             values = load_settings()
-            providers, current = self._menu_providers(values)
             try:
                 change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
                                           call.arguments.get("sources") or [], call.arguments.get("mcp_server"),
-                                          str(call.arguments.get("provider") or ""), providers, current)
+                                          str(call.arguments.get("provider") or ""))
             except ValueError:
                 return True
-            if not (change.sources_on or change.mcp_server or change.provider):
+            if not (change.sources_on or change.mcp_server):
                 return True
             return bool(self._ask_user(title, self._turn_on_question(change)))
         gate = connector_gate(call)
@@ -6359,8 +6016,8 @@ class AgentChatController(QObject):
                 one_line(call.arguments.get("platform", ""), 100), shown)
         elif call.name == ADD_TABLE:
             text = _tr("The agent wants to add this table of your database {} to the project:\n{}\n\nIts rows are then "
-                       "read by the tools of the agent as those of any layer, and can be sent to the provider of the "
-                       "agent. Do you agree?").format(
+                       "read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do "
+                       "you agree?").format(
                 self._database_title(call.arguments.get("connection", "")),
                 one_line("{}.{}".format(call.arguments.get("schema", ""), call.arguments.get("table", "")), 200))
         elif call.name == "add_basemap":
@@ -6390,7 +6047,7 @@ class AgentChatController(QObject):
             if bbox := card_facts.work_area_bounds(call.arguments):
                 shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
-                       "server by QGIS, and what the layer holds can be sent to the provider of the agent. "
+                       "server by QGIS, and what the layer holds can be sent to FilterMate Cloud. "
                        "Do you agree?").format(shown)
         elif call.name == "export_layout":
             facts = card_facts.export_layout_facts(call.arguments, self._schema_of(call), self._export_root_now())
@@ -6541,7 +6198,7 @@ class AgentChatController(QObject):
             self._finish_turn_view(outcome)
         # A session refused, or not read (the password of QGIS not given), would be again: it is not asked twice.
         refused = getattr(outcome.error, "kind", "") == ERROR_AUTH
-        if not abandoned and generation == self._memory_generation and self._on_cloud() and not refused:
+        if not abandoned and generation == self._memory_generation and not refused:
             self.read_cost(self._request_id, self._took_line, "" if self._took_line is None else self._tokens_words())
         if not abandoned and generation == self._memory_generation and outcome.status != OUTCOME_DONE:
             self._set_activity('error' if outcome.status == OUTCOME_FAILED else 'stopping')
@@ -6606,7 +6263,7 @@ class AgentChatController(QObject):
             self._leave_memory_cards(self._memory_request)
             words = self._error_words(outcome.error)
             message = words.title
-            fix = words.action in (SETTINGS, DOWNLOAD) or outcome.error.kind in FIXED_IN_SETTINGS
+            fix = words.action == SETTINGS or outcome.error.kind in FIXED_IN_SETTINGS
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
@@ -6633,20 +6290,15 @@ class AgentChatController(QObject):
             action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
             selected, rules = self._posture, getattr(self, "_request_rules", ())
-            if words.action == DOWNLOAD:  # the Provider tab downloads the model into Ollama
-                self.panel.show_error(message, detail, False, _tr("Download the model…"),
-                                      lambda: self.open_settings(tab="provider"))
-            else:
-                # Sending again may work, and where to act is a click away: both in the card.
-                second = words.settings_too and can_retry
-                self.panel.show_error(message, detail, fix, action,
-                                      (lambda: self._retry_failed(retry, posture, request, generation, selected,
-                                                                  rules))
-                                      if can_retry else None,
-                                      QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
-                                      self.open_settings if second else None)
+            # Sending again may work, and where to act is a click away: both in the card.
+            second = words.settings_too and can_retry
+            self.panel.show_error(message, detail, words.tab if fix else False, action,
+                                  (lambda: self._retry_failed(retry, posture, request, generation, selected, rules))
+                                  if can_retry else None,
+                                  QCoreApplication.translate("AgentPanel", "Open the settings") if second else "",
+                                  (lambda: self.open_settings(tab=words.tab)) if second else None)
             # A request that failed must not fire the waiting one straight into the same failure (audit of
-            # 2026-11-24: after a provider error the queued request overwrote the returned one and went at
+            # 2026-11-24: after an error the queued request overwrote the returned one and went at
             # once): it waits for the user, as after Stop (the draft is kept behind it by the panel).
             self.panel.pause_queued()
             return
@@ -6677,9 +6329,8 @@ class AgentChatController(QObject):
             self._offer_map_suggestions()
         # The cards of the turn say what changed (mockup); under them how long it took, what it weighed in the tooltip.
         # FilterMate Cloud says what it cost a moment later, in units (``read_cost``): the tokens stay in the tooltip.
-        self._took_line = self._took_words() if self._on_cloud() else None
-        self.panel.set_status(self._usage_words() if self._took_line is None else self._took_line,
-                              tooltip=self._usage_details())
+        self._took_line = self._took_words()
+        self.panel.set_status(self._took_line, tooltip=self._usage_details())
         self._run_interface_handoffs()
         if recipe_after is not None and outcome.status == OUTCOME_DONE and not dropped \
                 and recipe_after[0] == self._memory_generation:
@@ -6849,7 +6500,8 @@ class AgentChatController(QObject):
             self.panel.set_suggestion_guidance(guided[0])
 
         def refresh() -> bool:
-            return bool(current() and self._start_look())
+            # Another batch only once it is asked for: the click also ends on a word about the session.
+            return bool(current() and self._start_look() and self._look.busy)
 
         strip = []
         for label, request in pairs:
@@ -6963,21 +6615,12 @@ class AgentChatController(QObject):
         self._outcomes_sent = []
         self._recap = getattr(self, "_recap_sent", "") or getattr(self, "_recap", "")
 
-    def _on_cloud(self) -> bool:
-        """Whether this conversation is with FilterMate Cloud."""
-        return getattr(self, "_engine_identity", ("", ""))[0] == CLOUD
-
     def read_cost(self, request_id: str, took=None, tokens: str = "") -> None:
-        """Read what a request cost and the units left, when they are those of FilterMate Cloud (``CloudCost.ended``)."""
+        """Read what a request cost and the units left (``CloudCost.ended``)."""
         try:
             self._cloud_cost.ended(load_settings(), request_id, took, tokens)
         except Exception:  # what a request cost never spoils its answer
             logger.debug("Agent: cost of the request not read", exc_info=True)
-
-    def _usage_words(self) -> str:
-        """The line under the thread when a request ends: how long it took and, when the provider counted, how many tokens
-        it weighed (what the user pays for with a service). The detail is the tooltip (``_usage_details``)."""
-        return " \u00b7 ".join(part for part in (self._took_words(), self._tokens_words()) if part)
 
     def _took_words(self) -> str:
         started = getattr(self, "_request_started", None)
@@ -7047,27 +6690,10 @@ class AgentChatController(QObject):
         return self.panel.input.text().strip() == self._last_request.strip()
 
     def _error_words(self, error: ProviderError):
-        """What the panel says of a failure of the provider, with the provider the settings hold now."""
+        """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
-            from ...core.agent.providers import PRESETS
-            preset = getattr(values, "preset", "")
-            address = getattr(values, "base_url", "") or PRESETS.get(preset, ("", ""))[1]
-            return error_words(error, ollama=preset == "ollama", model=getattr(values, "model", ""), address=address,
-                               cloud=preset == 'filtermate_cloud')
+            return error_words(error, model=values.model, address=values.target)
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)
-
-    @staticmethod
-    def _error_message(error) -> str:
-        known = {
-            ERROR_AUTH: _tr("The provider refused the API key: check it in the agent settings."),
-            ERROR_QUOTA: _tr("The credit or quota of this account is used up."),
-            ERROR_RATE_LIMIT: _tr("Too many requests for now: try again in a moment."),
-            ERROR_NETWORK: _tr("The provider could not be reached: {}"),
-        }
-        template = known.get(error.kind)
-        if template is None:
-            return _tr("The provider reported a problem: {}").format(error.message)
-        return template.format(error.message) if "{}" in template else template

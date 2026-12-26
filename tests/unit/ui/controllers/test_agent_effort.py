@@ -12,7 +12,7 @@ pytestmark = pytest.mark.unit
 
 @pytest.fixture
 def effort_controller(ctrl_module, controller, monkeypatch):  # noqa: F811
-    values = types.SimpleNamespace(preset='anthropic', model='claude-haiku-5-5')
+    values = types.SimpleNamespace(model='claude-haiku-5-5')
     monkeypatch.setattr(ctrl_module, 'load_settings', lambda: values)
     monkeypatch.setattr(ctrl_module, 'read_effort', lambda _values: '')
     monkeypatch.setattr(ctrl_module, 'write_effort', MagicMock())

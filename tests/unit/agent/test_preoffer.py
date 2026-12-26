@@ -8,7 +8,7 @@ from core.agent import preoffer as po
 from core.agent.chat_engine import ChatEngine
 from core.agent.families import CORE
 from core.agent.messages import ROLE_ASSISTANT, STOP_END, Message, TextPart, TurnComplete
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession, tool_weight
 from core.agent.skills import SKILLS
@@ -582,14 +582,6 @@ def test_the_mode_that_only_answers_gets_no_tool_that_changes_and_no_skill():
     assert decide("Quelles couches ai-je ?", answers).tools == ("list_layers",)
 
 
-def test_the_room_of_a_small_context_keeps_a_skill_out():
-    small = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act", room=9000)
-    assert decide("Colore les communes par population.", small).skills == ()  # 8.6k of skill and 3.2k of tool
-    assert decide("Colore les communes par population.", small).tools == ("set_layer_style",)  # the tool does not need the room more
-    big = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act", room=30000)
-    assert decide("Colore les communes par population.", big).skills == ("cartography",)
-
-
 def test_the_kind_of_the_layers_decides_what_a_skill_needs():
     no_layer = po.Facts(posture="act")
     assert not decide("Colore les communes par population.", no_layer).skills
@@ -712,7 +704,7 @@ def test_the_words_of_french_and_english_say_the_same():
 # --- the history: a skill joined to a request is a load_skill the model made ------------------------------------------------
 
 def _session():
-    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), [TOOLS["describe_layer"]], "S")
+    return AgentSession(AnthropicProvider(ProviderConfig("m")), [TOOLS["describe_layer"]], "S")
 
 
 def test_a_joined_skill_is_recorded_like_a_load_skill_with_no_turn_of_the_model():

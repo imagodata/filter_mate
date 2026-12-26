@@ -3,7 +3,7 @@
 what it speaks of.
 
 What is told and in which order is plain Python (core/agent/tour.py); here are the words, and what the buttons do.
-Nothing is sent to any provider and nothing is kept in the conversation: a model never reads it.
+Nothing is sent anywhere and nothing is kept in the conversation: a model never reads it.
 """
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ class WelcomeTour:
         runs: Dict[str, Callable[[], Any]] = {
             tour.CHOOSE: lambda: self._open("exploring", "filtering"), tour.CHOOSE_ALONE: lambda: self._open("exploring"),
             tour.PANELS: self._ready_duos, tour.WINDOW: self._window, tour.EXPORT: lambda: self._open("exporting"),
-            tour.SETTINGS: chat.start_setup, "connect": lambda: chat.open_settings(tab="provider"),
+            tour.SETTINGS: chat.start_setup, "connect": lambda: chat.open_settings(tab="connect"),
         }
         panel, number = chat.panel, 0
         for kind, key in tour.steps(facts):

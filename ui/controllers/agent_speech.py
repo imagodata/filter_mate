@@ -218,5 +218,5 @@ def cloud_refusal(error):
         return _tr('FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper '
                    'on this computer (Microphone settings).')
     from .agent_error_texts import error_words
-    words = error_words(error, cloud=True)
+    words = error_words(error)
     return ' '.join(part for part in (words.title, words.advice) if part)

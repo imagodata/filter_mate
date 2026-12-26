@@ -2,7 +2,7 @@
 """The Memory tab of the agent settings, on real Qt widgets (PyQt5, offscreen): the notes kept from one project to the
 next are written, corrected and removed there, and Save gets the changes to make on the file.
 
-Loaded as tests/unit/ui/test_agent_provider_tab.py loads the dialog. Skipped without PyQt5.
+Loaded as tests/unit/ui/test_agent_model_tab.py loads the dialog. Skipped without PyQt5.
 """
 import importlib
 import os
