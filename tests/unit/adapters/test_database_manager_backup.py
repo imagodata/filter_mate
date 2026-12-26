@@ -87,22 +87,25 @@ class Desk:
         self.reads("")
         self._project("", layers)
 
-    def writes(self, name):
-        """What QGIS does of a save, and FilterMateApp as it is told."""
+    def alone(self, name, layers):
+        """A project saved by QGIS, FilterMate not opened."""
         file = self.folder / name
-        if name.endswith(".qgs") and file.exists():
+        if name.endswith((".qgs", ".qgs~")) and file.exists():
             shutil.copy2(file, self.folder / f"{name}~")
             self.holds[f"{name}~"] = self.holds[name]
-        self.puts(name, self.layers)
+        self.puts(name, layers)
+
+    def writes(self, name):
+        """What QGIS does of a save, and FilterMateApp as it is told."""
+        self.alone(name, self.layers)
         self.manager._project.path = self.path(name)
-        saved = self.manager.project_file()
-        if saved.identity == self.manager.bound_file.identity:
+        if self.manager.project_file().identity == self.manager.bound_file.identity:
             self.manager.know_backup()
         else:
-            self.wrote.setdefault(name, set()).add(saved.version)
+            self.wrote[name] = self.wrote.get(name, 0) + 1
 
     def follows(self, name, favorite_ids=()):
-        followed = self.computer.saves_as(self.path(name), favorite_ids=favorite_ids, wrote=self.wrote.get(name, ()))
+        followed = self.computer.saves_as(self.path(name), favorite_ids=favorite_ids, times=self.wrote.get(name, 1))
         if followed:
             self.wrote.pop(name, None)
         return followed
@@ -479,9 +482,9 @@ def test_a_file_touched_by_something_else_leaves_the_backup_its_own(town):
     assert town.reads("town.qgs~")[0] == "in the backup" and not town.followed
 
 
-@pytest.mark.parametrize("noted", (True, False))
 @pytest.mark.parametrize("by_another_name", (True, False))
-def test_a_backup_the_user_saved_has_its_own(town, by_another_name, noted):
+def test_a_backup_the_user_saved_has_its_own(town, by_another_name):
+    """Then town.qgs, deleted, is another project: QGIS wrote no backup."""
     if by_another_name:
         town.reads("other.qgz", ("roads", "rivers"))
     else:
@@ -489,14 +492,95 @@ def test_a_backup_the_user_saved_has_its_own(town, by_another_name, noted):
     town.sets("in the backup")
     town.later()
     town.saves("town.qgs~")
-    if noted:  # else by QGIS alone: it is later than the file
-        town.later()
-        (town.folder / "town.qgs").unlink()
-        town.new("lakes")
-        town.saves("town.qgs")
-    else:
-        town.computer.sql("DELETE FROM fm_backups")
+    town.later()
+    (town.folder / "town.qgs").unlink()
+    town.new("lakes")
+    town.saves("town.qgs")
     assert town.reads("town.qgs~")[0] == "in the backup"
+
+
+@pytest.mark.parametrize("deleted", (False, True))
+@pytest.mark.parametrize("times", (1, 2))
+@pytest.mark.parametrize("layers", (("roads",), ("roads", "rivers")))
+def test_so_has_one_saved_with_filtermate_not_opened(town, deleted, times, layers):
+    town.reads("town.qgs~")
+    town.sets("in the backup")
+    if deleted:
+        (town.folder / "town.qgs").unlink()
+    for _time in range(times):
+        town.later()
+        town.alone("town.qgs~", layers)
+    assert town.reads("town.qgs~")[0] == "in the backup" and not town.followed
+    if not deleted:
+        town.later()
+        town.touches("town.qgs")  # noted as it was read
+        assert town.reads("town.qgs~")[0] == "in the backup"
+
+
+def test_a_backup_of_the_backup_of_long_ago_says_nothing_of_who_wrote_it(town):
+    """town.qgs~~ is there since the user saved town.qgs~; QGIS wrote town.qgs~ since, and town.qgs is no more."""
+    town.reads("town.qgs~")
+    town.later()
+    town.saves("town.qgs~")
+    town.sets("in the backup")
+    town.reads("town.qgs")
+    town.later()
+    town.saves("town.qgs")
+    (town.folder / "town.qgs").unlink()
+    assert town.reads("town.qgs~") == KEPT
+
+
+def test_saved_so_the_backup_of_a_project_never_seen_has_nothing_of_the_other_one(desk):
+    desk.puts("town.qgs", ("roads",))
+    desk.reads("other.qgz", ("roads", "rivers"))
+    desk.sets("of the other one")
+    desk.later()
+    desk.saves("town.qgs")
+    desk.later()
+    desk.alone("town.qgs~", ("roads",))
+    assert desk.reads("town.qgs~") == NOTHING
+
+
+def test_saved_so_it_has_nothing_of_a_project_with_none_of_its_layers(town):
+    """What is under its name is of the project written over, and QGIS wrote another one since: the user saved this one."""
+    town.new("rivers")
+    town.sets("of the other one")
+    town.saves("town.qgs")
+    town.later()
+    town.saves("town.qgs")
+    town.later()
+    town.alone("town.qgs~", ("rivers",))
+    assert town.reads("town.qgs~")[0] == "of the other one"
+
+
+def test_a_file_older_than_its_backup_put_back_by_the_user(town):
+    """town.qgs taken from an archive, with its time: town.qgs~ is still the project saved there twice."""
+    town.reads("other.qgz", ("roads", "rivers"))
+    town.sets("of the other one")
+    for _time in range(2):
+        town.later()
+        town.saves("town.qgs")
+    town.clock -= 10 ** 6
+    town.puts("town.qgs", ("roads",))
+    assert town.reads("town.qgs~")[0] == "of the other one"
+
+
+@pytest.mark.parametrize("seen", (True, False))
+def test_a_file_of_which_no_layer_is_known_leaves_the_backup_its_own(desk, seen):
+    """town.qgs was opened with the panel closed: it is bound, no layer is registered. Saved, its backup is another one."""
+    desk.puts("town.qgs", ("roads",))
+    desk.reads("town.qgs~", ("roads",))
+    desk.sets("in the backup")
+    desk.computer.favorite("f1", "Of the backup")
+    desk.later()
+    if seen:
+        desk.reads("town.qgs")
+        desk.saves("town.qgs")
+    else:
+        desk.alone("town.qgs", ("roads",))
+    desk.later()
+    desk.touches("town.qgs")
+    assert desk.reads("town.qgs~")[0] == "in the backup" and desk.favorites() == [("Of the backup", 0)]
 
 
 def test_a_backup_that_cannot_be_noted_as_it_is_saved_is_saved_all_the_same(town):
@@ -598,13 +682,13 @@ def test_a_database_not_made_yet_is_left(town, tmp_path):
     assert town.manager.follow_backup() == []
 
 
-def notes(computer, name, version=None):  # noqa: F811
+def notes(computer, name, *version):  # noqa: F811
     """What is noted of a backup: which version what is kept under its name is of."""
-    computer.sql("CREATE TABLE IF NOT EXISTS fm_backups (name TEXT NOT NULL, folder TEXT NOT NULL, version TEXT NOT NULL, "
-                 "PRIMARY KEY (name, folder))")
-    if version is not None:
-        computer.sql("INSERT OR REPLACE INTO fm_backups VALUES (?, '/work', ?)", (name, str(version)))
-    return computer.sql("SELECT version FROM fm_backups WHERE name = ?", (name,))
+    computer.sql("CREATE TABLE IF NOT EXISTS fm_backups (name TEXT NOT NULL, folder TEXT NOT NULL, time INTEGER NOT NULL, "
+                 "size INTEGER NOT NULL, PRIMARY KEY (name, folder))")
+    if version:
+        computer.sql("INSERT OR REPLACE INTO fm_backups VALUES (?, '/work', ?, ?)", (name, *version))
+    return computer.sql("SELECT time, size FROM fm_backups WHERE name = ?", (name,))
 
 
 # --- Written over before FilterMate is opened ----------------------------------------------------------------------------
@@ -628,7 +712,7 @@ def test_a_backup_qgis_did_not_write_keeps_what_is_its_own(computer, qgis, known
     known("/work/p.qgs~", "of the backup")
     known("/work/p.qgs")
     known("/work/a.qgz", "of a")
-    notes(computer, "p.qgs~", (1, 1))
+    notes(computer, "p.qgs~", 1, 1)
     del qgis.disk["/work/p.qgs"]
     goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs"))
     qgis.opens()
@@ -672,7 +756,7 @@ def test_reduced_to_the_layers_of_the_project_written_over_it_the_backup_has_the
 def test_a_backup_on_screen_as_filtermate_starts_to_listen_is_the_version_known(computer, qgis, known):  # noqa: F811
     known("/work/p.qgs~", "of the backup")
     known("/work/p.qgs")
-    notes(computer, "p.qgs~", (1, 1))
+    notes(computer, "p.qgs~", 1, 1)
     qgis.watch.stop()
     qgis.path = "/work/p.qgs~"
     qgis.watch = type(qgis.watch)(qgis, qgis.later)
@@ -681,14 +765,15 @@ def test_a_backup_on_screen_as_filtermate_starts_to_listen_is_the_version_known(
     assert held_by_name(computer, "/work/d.qgz") == ["of the backup"] * 2
 
 
-def test_a_file_someone_else_wrote_between_two_copies_is_what_its_backup_holds(computer, qgis, known):  # noqa: F811
+@pytest.mark.parametrize("steps, last", ((("/work/p.qgs", "/work/c.qgz"), "of c"), ((), "of a")))  # read again, or not
+def test_a_file_someone_else_wrote_between_two_copies_is_what_its_backup_holds(computer, qgis, known, steps, last):  # noqa: F811
     """What was kept of p.qgs, written over before, is of neither."""
     known("/work/a.qgz", "of a")
     known("/work/c.qgz", "of c")
     known("/work/p.qgs")
-    goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs", "changed /work/p.qgs", "/work/p.qgs", "/work/c.qgz", "save /work/p.qgs"))
+    goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs", "changed /work/p.qgs", *steps, "save /work/p.qgs"))
     qgis.opens()
-    assert held_by_name(computer, "/work/p.qgs~") == [] and held_by_name(computer, "/work/p.qgs") == ["of c", "of c"]
+    assert held_by_name(computer, "/work/p.qgs~") == [] and held_by_name(computer, "/work/p.qgs") == [last, last]
 
 
 def test_a_project_in_a_database_has_no_version_to_read(computer, monkeypatch):  # noqa: F811
@@ -705,7 +790,7 @@ def test_a_backup_saved_by_the_user_is_the_version_known(computer, qgis, known):
     known("/work/p.qgs")
     goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs~"))
     qgis.opens()
-    assert notes(computer, "p.qgs~") == [(str((qgis.disk["/work/p.qgs~"], 1)),)]
+    assert notes(computer, "p.qgs~") == [(qgis.disk["/work/p.qgs~"], 1)]
 
 
 @pytest.mark.parametrize("steps, backup", (
@@ -744,8 +829,8 @@ def test_written_over_unknown_its_backup_has_nothing_any_more(computer, qgis, kn
 
 @pytest.mark.parametrize("own, held", (
     (None, "of p"),
-    ("(1, 1)", "of the backup"),  # the one known
-    ("(7, 1)", "of p"), ("", "of p")))  # QGIS wrote another one since, or an older FilterMate noted nothing
+    ((1, 1), "of the backup"),  # the one known
+    ((7, 1), "of p"), ((), "of p")))  # QGIS wrote another one since, or an older FilterMate noted nothing
 @pytest.mark.parametrize("then", ("save /work/d.qgz", "save /work/a.qgz"))
 def test_a_backup_saved_elsewhere_before_filtermate_is_opened_is_a_copy_of_its_file(computer, qgis, known, own, held, then):  # noqa: F811
     """As with FilterMate open; what is its own, given since, first."""
@@ -754,7 +839,7 @@ def test_a_backup_saved_elsewhere_before_filtermate_is_opened_is_a_copy_of_its_f
         known("/work/p.qgs~", "of the backup")
     known("/work/p.qgs")
     if own:
-        notes(computer, "p.qgs~", own)
+        notes(computer, "p.qgs~", *own)
     qgis.disk["/work/p.qgs~"] = 1
     goes_through(qgis, ("/work/p.qgs~", then))
     qgis.opens()
@@ -763,13 +848,16 @@ def test_a_backup_saved_elsewhere_before_filtermate_is_opened_is_a_copy_of_its_f
 
 # --- At random --------------------------------------------------------------------------------------------------------
 
-def _of_layers(kept, layers):
-    """What a backup has of ``kept`` (an option, {layer: value}), that of its file (_kept_of)."""
-    if kept is None or kept[1] and not set(kept[1]) & set(layers):
+def _of_layers(kept, own, layers):
+    """What a backup of these layers has of ``kept`` (an option, {layer: value}), that of its file, else of its own."""
+    def is_all(one):
+        return set(layers) <= set(one[1]) or set(one[1]) <= set(layers)  # the same project, a layer more or less
+
+    if not kept or not kept[1]:
+        return own if own and own[1] and is_all(own) else kept
+    if not set(kept[1]) & set(layers):
         return None
-    if set(layers) <= set(kept[1]) or set(kept[1]) <= set(layers):  # the same project, a layer more or less: all of it
-        return kept
-    return False, {one: value for one, value in kept[1].items() if one in layers}  # no line of EXPORTING ticked
+    return kept if is_all(kept) else (False, {one: value for one, value in kept[1].items() if one in layers})  # no line ticked
 
 
 @pytest.mark.parametrize("clock", (AHEAD, BEHIND))
@@ -799,7 +887,7 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
             layers = desk.holds[name]
             if name in due:
                 due.discard(name)
-                said[name] = _of_layers(said.get(name[:-1]), layers)
+                said[name] = _of_layers(said.get(name[:-1]), said.get(name), layers)
             option = desk.reads(name)[0]
             found = dict(desk.computer.sql("SELECT layer_id, meta_value FROM fm_project_layers_properties WHERE fk_project = ?",
                                            (desk.manager.project_uuid,)))
@@ -812,9 +900,11 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
         for step in range(1, dice.randint(6, 16)):
             desk.later()
             word, name = dice.choice(("read", "backup", "backup", "set", "layers", "save", "over", "over", "twice", "delete",
-                                      "touch", "as backup", "new")), dice.choice(files)
+                                      "touch", "as backup", "new", "alone", "backup alone")), dice.choice(files)
             backup, there = name + "~", {one.name for one in desk.folder.iterdir()}
-            if (word == "backup" and backup not in there or word in ("read", "touch", "delete") and name not in there
+            if (word in ("backup", "backup alone") and backup not in there
+                    or word in ("read", "touch", "delete", "alone") and name not in there
+                    or word == "backup alone" and backup in due  # nothing tells it from the one known before
                     or word == "delete" and dice.random() < 0.5 or word == "as backup" and not name.endswith(".qgs")):
                 continue
             steps.append((word, name))
@@ -835,6 +925,13 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
                 reads(shown)
             elif word == "touch":
                 desk.touches(name)
+            elif word in ("alone", "backup alone"):  # another session of QGIS, FilterMate not opened
+                shown = name if word == "alone" else backup
+                if word == "alone" and name.endswith(".qgs"):
+                    born[backup] = born[name]
+                    due.add(backup)
+                desk.alone(shown, desk.holds[shown])
+                reads(shown)
             elif word == "delete":
                 (desk.folder / name).unlink()
             else:
@@ -858,7 +955,7 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
                     said[target] = value
                 due.discard(target)
                 shown = target
-        for name in sorted(one.name for one in desk.folder.iterdir()):
+        for name in sorted(one.name for one in desk.folder.iterdir() if not one.name.endswith("~~")):
             reads(name)
         assert desk.left_behind() == [], steps
         if desk.computer.sql("SELECT 1 FROM sqlite_master WHERE name = 'fm_backups'"):

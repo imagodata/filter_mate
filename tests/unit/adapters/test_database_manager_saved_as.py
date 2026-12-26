@@ -60,12 +60,12 @@ class Computer:
         _ok, self.config = manager.initialize_database(self.config)
         return manager
 
-    def saves_as(self, path, told=True, favorite_ids=(), wrote=()):
+    def saves_as(self, path, told=True, favorite_ids=(), times=1):
         """What QGIS says of a save under another name (3.28 does not), then what FilterMateApp does."""
         self.manager._project.path = path
         if told:
             self.manager.save_project_variables(self.config)  # fileNameChanged
-        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids, wrote)
+        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids, times)
 
     def favorite(self, favorite_id, name, used=0):
         self.sql("INSERT INTO fm_favorites VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (favorite_id, self.manager.project_uuid, name, used))

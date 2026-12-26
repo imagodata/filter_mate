@@ -623,7 +623,7 @@ class FilterMateApp:
         # « Save as »: where the project was saved, the favorites it had and the stamp of the file, until it is followed
         # (_follow_saved_file); and the same of each file saved since: another extension may write one aside
         self._saved_file, self._saved_since = None, {}
-        self._wrote = {}  # {identity of a .qgs: its versions the project on screen wrote}, until it is followed there
+        self._wrote = {}  # {identity of a file: how many times the project on screen was saved there}, until followed
         self.saved_before = None  # [SavedCopy]: saved under another name before FilterMate was opened (filter_mate.py)
         self.PROJECT.projectSaved.connect(self._on_project_saved)
         self.PROJECT.fileNameChanged.connect(self._on_project_named)
@@ -3290,8 +3290,7 @@ class FilterMateApp:
             manager.know_backup()
             return
         self._saved_file = (saved, self.favorites_manager.file_favorite_ids(), saved.stamp)
-        if saved.backup is not None:  # saved there twice, the backup has it too: not the project written over
-            self._wrote.setdefault(saved.identity, set()).add(saved.version)
+        self._wrote[saved.identity] = self._wrote.get(saved.identity, 0) + 1  # twice: its backup has it too
         self._saved_since = {**since, saved.identity: self._saved_file}
         self._follow_later(0, loop_level())
 
@@ -3367,7 +3366,7 @@ class FilterMateApp:
         first = manager.bound_file
         followed = manager.follow_saved_file(
             saved, self.dockwidget.CONFIG_DATA if self.dockwidget is not None else self.CONFIG_DATA, favorite_ids,
-            self._wrote.get(saved.identity, ()))
+            self._wrote.get(saved.identity, 1))
         if followed:  # what the settings of QGIS keep for each project
             self._wrote.pop(saved.identity, None)
             question = getattr(self, '_layer_settings_question', None)

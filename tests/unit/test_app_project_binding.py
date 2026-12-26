@@ -224,7 +224,7 @@ def test_a_project_closed_leaves_no_export_line_to_the_next():
 
 def _file(name, folder="/work", on_disk=True):
     found = SimpleNamespace(name=name, identity=(name, folder), file_name=f"{folder}/{name}" if name else "",
-                            on_disk=on_disk, stamp=1, version=(1, 1), backup=f"{name}~" if name.endswith(".qgs") else None)
+                            on_disk=on_disk, stamp=1)
     found.written_since = lambda stamp: name.endswith(".qgs") or found.stamp != stamp  # ProjectFile
     return found
 
@@ -244,9 +244,9 @@ class TestSavedInAnotherFile:
         manager.project_file, manager.know_backup = lambda: manager.file, lambda: manager.noted.append(manager.file)
         manager.noted = []
 
-        def follow(saved, config_data, favorite_ids, wrote):
+        def follow(saved, config_data, favorite_ids, times):
             order.append(("database", saved, config_data, favorite_ids))
-            manager.wrote = set(wrote)
+            manager.times = times
             if followed:
                 manager.bound_file = saved
             if followed == "copied":
@@ -326,21 +326,19 @@ class TestSavedInAnotherFile:
         app._on_project_saved()
         assert app.later == [] and app._saved_file is None and app._database_manager.noted == [self.A]
 
-    def test_what_qgis_wrote_is_told_until_the_project_is_followed(self):
+    def test_how_many_times_qgis_wrote_it_is_told_until_the_project_is_followed(self):
         """Saved twice before it is, the backup of the file has it too: it is not the project written over."""
         app = self._app(on_disk=("/work/b.qgs", "/work/c.qgs"), followed="")
         manager = app._database_manager
-        for name, versions in (("b.qgs", (1, 2)), ("c.qgs", (3,)), ("b.qgs", (4,))):
-            for version in versions:
-                manager.file = _file(name)
-                manager.file.version = version
-                app._on_project_saved()
+        for name in ("b.qgs", "b.qgs", "c.qgs", "b.qgs"):
+            manager.file = _file(name)
+            app._on_project_saved()
         app._follow_saved_file()
-        assert manager.wrote == {1, 2, 4}  # refused: they are kept
+        assert manager.times == 3  # refused: they are kept
         app._on_project_saved()
-        manager.follow_saved_file = lambda *given: setattr(manager, "wrote", set(given[3])) or "copied"
+        manager.follow_saved_file = lambda *given: setattr(manager, "times", given[3]) or "copied"
         app._follow_saved_file()
-        assert manager.wrote == {1, 2, 4} and app._wrote == {_file("c.qgs").identity: {3}}
+        assert manager.times == 4 and app._wrote == {_file("c.qgs").identity: 1}
         app.unbind_project()
         assert app._wrote == {} and manager.noted == []
 
