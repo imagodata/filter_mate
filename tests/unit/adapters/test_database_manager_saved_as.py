@@ -997,7 +997,7 @@ def test_written_as_the_event_loop_turned_then_saved_elsewhere_it_is_a_copy(
 
 
 @pytest.mark.parametrize("place", ("/work/p.qgz", DATABASE + "town"))
-@pytest.mark.parametrize("closed", (True, False))
+@pytest.mark.parametrize("closed", (True, False, "said once, before QGIS 4.0"))
 def test_filtermate_opened_as_qgis_still_writes_leaves_what_is_kept(computer, qgis, known, place, closed):
     """By a click while the event loop turns: whether it will be written is not known. Nor once the project is closed:
     what a colleague writes there after is his."""
@@ -1008,9 +1008,28 @@ def test_filtermate_opened_as_qgis_still_writes_leaves_what_is_kept(computer, qg
     qgis.projectSaved.emit()
     qgis.turn()
     if closed:
-        qgis.news()
+        if closed is True:
+            qgis.news()
+        else:
+            qgis.path = ""
+            qgis.cleared.emit()
         qgis.disk[place] += 1
         qgis.reads(place)
+    assert known.stays()
+
+
+def test_saved_twice_in_the_second_a_database_tells_then_elsewhere_it_is_not_waited_for(computer, qgis, known):
+    """What a colleague writes there after is no save of this window."""
+    town = DATABASE + "town"
+    known("/work/a.qgz", "of a")
+    known(town)
+    goes_through(qgis, ("/work/a.qgz", f"save {town}"))
+    qgis.saves(town, written=False, turned=False)  # written, with the same date
+    qgis.said = ""
+    qgis.turn()
+    qgis.saves("/work/c.qgz")
+    qgis.disk[town] += 1
+    qgis.news()
     assert known.stays()
 
 
@@ -1018,6 +1037,7 @@ def test_filtermate_opened_as_qgis_still_writes_leaves_what_is_kept(computer, qg
 def test_filtermate_opened_as_qgis_still_writes_has_nothing_to_give(computer, qgis, known, place):
     """The file there may be a project FilterMate never saw."""
     known("/work/a.qgz", "of a")
+    qgis.disk[place] = 1
     qgis.reads("/work/a.qgz")
     qgis.named(place)
     qgis.projectSaved.emit()
