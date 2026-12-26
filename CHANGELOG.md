@@ -9,6 +9,13 @@ All notable changes to FilterMate will be documented in this file.
   that such a filter hides stays ticked, in the colour of the hidden ones, and the text typed above the list stays. The
   list of « One » keeps nothing of the filter before either. The first text typed above « Several » is no longer erased,
   and an expression chosen in « Shown by » changes its rows, as a field does.
+- A large GeoPackage table among the layers to filter gets its number of features once it could be counted. When its
+  first count ran out of time and another program wrote its file meanwhile, it could stay without a number until the
+  layer changed. The layers to filter, the panels and the list of layers of AGENT count such tables again one after the
+  other, so QGIS does not stop for all of them at once.
+- « 57 of 280 » says its total again for a view of a GeoPackage with a column computed by GDAL (`ST_Area(geom)`), when
+  the layer already had its filter as the project was opened. A view that chooses its rows with such a function still
+  has no total.
 - The count of a filtered GeoPackage layer being edited is right when a feature deleted there is also deleted from the
   file by another layer, or when a script or another plugin deletes features its filter hides, by their ids. They were
   taken off the number of features shown, and with more of them than the filter keeps there was no number at all. When

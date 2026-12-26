@@ -1009,6 +1009,23 @@ l'archive validée, fusionnées au fur et à mesure.
   lecture (`count_up_to`) ne passe plus grâce à elles. La couche `/vsimem/`, troisième point laissé, était faite par la
   #220. Contrôles ajoutés au banc `check_gpkg_feature_count`. Une relecture Opus, dix-sept constats, corrigés ou laissés
   plus bas. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#240** (ce que les relectures de la #218 avaient laissé) : le nombre manquant d'une table entière de GeoPackage est
+  redemandé par les couches à filtrer à leurs regards, une fois par seconde au plus (`feature_count.counts_table`), et
+  `count_table` décide seul quand la table est relue. `ShownCounts` ne le redemandait qu'une fois, une minute après son essai : si le bandeau en avait fait
+  un autre entre-temps, parce que le fichier avait été écrit, c'était trop tôt, et la couche restait sans nombre alors
+  que le bandeau en disait un. Les nouveaux essais des tables qui ont échoué ont un seul temps pour tous, un quart de
+  seconde par seconde (`feature_count.may_try`, à la place de `PanelCriteria._may_try`) : bandeau, carte de Relations,
+  couches à filtrer, liste des couches de l'agent et de l'API. Une vue de GeoPackage dont une colonne appelle une
+  fonction de GDAL (`ST_Area(geom)`) redit son total : sqlite3 reçoit cette fonction, qui échoue si elle est appelée
+  (`feature_count._count_of`). Un compte n'appelle pas celle d'une colonne, il est donc exact ; une vue qui choisit ses
+  lignes avec elle n'a pas de nombre. Liste fermée de fonctions simples (`_PLAIN_FUNCTIONS`) : un agrégat
+  (`ST_Union(geom)` sans GROUP BY) pris pour une fonction simple compterait 40 lignes pour une. Lire ces vues par GDAL
+  a été écarté : l'attente de la première entité ne s'interrompt pas. Contrôles ajoutés au banc
+  `check_gpkg_feature_count`. Une relecture Opus : aucun nombre faux sur 85 vues et sept versions de SQLite ; elle a
+  trouvé qu'à partir de 65 tables en échec chacune chassait l'échec d'une autre, et toutes étaient relues sans fin
+  (`FAILED_KEPT`), et qu'une interruption tombée entre deux requêtes se perdait. Seul le temps des nouveaux essais
+  compte dans `may_try` : celui des comptes réussis pouvait ne rien laisser à une table en échec. Aucune chaîne nouvelle,
+  aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1048,12 +1065,17 @@ Suites encore à faire :
   d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
   ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
   GeoPackage en édition (#187).
-- relevés par les relectures de la #197, laissés : un widget déplacé ou rendu à la main en session, puis Abandonner ou
-  tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon
-  le 24/12/2026**, #184 : une passe en trop plutôt qu'une passe muette) ; un choix effacé dans une session d'avant,
-  son widget scindé puis un neuf semblable ajouté avec le même id : le panneau reste non appliqué, comme il l'était,
-  jusqu'à sa prochaine passe. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne
-  pas l'étendre aux déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
+- relevés par les relectures de la #197, relus un à un le 26/12/2026 (les deux derniers rejoués) et **laissés pour ces
+  raisons** : un widget déplacé ou rendu à la main en session, puis Abandonner ou tout annulé, applique une valeur
+  qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon le 24/12/2026**, #184 : une passe
+  en trop plutôt qu'une passe muette) ; après une scission et un widget neuf avec le même id, tout annulé puis une
+  valeur changée dans la même session, cette valeur est appliquée à la fin (la même passe en trop) ; un choix effacé
+  dans une session d'avant, son widget scindé puis un neuf semblable ajouté avec le même id, ne demande pas de passe :
+  le panneau fini est, champ pour champ, celui du début de la session, donc rien ne le distingue d'un panneau où tout
+  a été annulé, et là une passe serait de trop. Il dit « Changes to apply · click Filter » avant comme après, et sa
+  prochaine passe retire l'ancienne condition ; sans widget neuf, ou avec un neuf d'un autre id, la passe est bien
+  demandée. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne pas l'étendre aux
+  déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
   (`~/dev/fm-finish-2026-12-23/q1bench/`, `review_176` et `compare.py`).
 - relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
@@ -1170,14 +1192,19 @@ Suites encore à faire :
   et `_table_seconds` ne sont pas protégés pour plusieurs fils (aucun appelant hors du fil principal trouvé) ; les
   premiers essais de plusieurs tables froides restent faits au même tour (une fois par fichier : les espacer ferait
   venir les nombres l'un après l'autre à l'ouverture d'un projet).
-- relevés par les relectures de la #218, laissés : `ShownCounts` ne redemande qu'une fois un nombre manquant, et trop
-  tôt si le bandeau a refait un essai entre-temps ; la couche à filtrer reste alors sans nombre pour cet état (déjà le
-  cas avant) ; après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
-  retirer son filtre (choisi : c'est ce qui borne un fichier écrit sans cesse) ; les seconds essais des couches à filtrer (`ShownCounts`, dans son
-  budget d'une seconde) et de la liste des couches de l'agent ne sont pas espacés ; le total d'une vue de GeoPackage
-  qui appelle une fonction de GDAL (`ST_…`) n'est plus dit quand la couche est rencontrée filtrée (sqlite3 ne connaît
-  pas ces fonctions) ; les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche
-  en écriture (`source_refusal.unfiltered_copy`) ; mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change pas le fichier.
+- relevés par les relectures de la #218, relus un à un le 26/12/2026 (la #240 en fait trois) et **laissés pour ces
+  raisons** : après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
+  retirer son filtre (c'est ce qui borne un fichier écrit sans cesse ; depuis la #240, le nombre vient ensuite tout seul) ;
+  les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche en écriture
+  (`source_refusal.unfiltered_copy`) : mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change
+  pas le fichier, et ces lectures ont besoin des entités, pas d'un nombre ; le nombre manquant d'une couche **filtrée**
+  n'est toujours redemandé qu'une fois (chaque essai peut prendre une seconde de l'interface).
+- relevés par la relecture de la #240, laissés : la liste des couches de l'agent et celle de l'API ne refont qu'un quart de
+  seconde de nouveaux essais par appel, les autres tables en échec y restent sans nombre jusqu'à l'appel suivant
+  (choisi : elles n'en avaient pas avant, et `describe_layer` compte la sienne) ; dans une transaction, la table est lue
+  alors que le nombre n'est pas dit (il faut savoir si GDAL le tient) ; une grande couche dont le fichier a disparu
+  garde le compte de QGIS, `MAX(fid) - MIN(fid) + 1` ; une vue dont la colonne calculée est lue quand même (GROUP BY ;
+  LIMIT et UNION ALL avant SQLite 3.42) n'a pas de nombre.
 - relevés par la relecture de la #188, relus un à un le 25/12/2026 (la #227 en fait deux) et **laissés pour ces
   raisons** : l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose après la demande passe avant la
   passe (c'est la voie 1 choisie par Simon ; le lui signaler dans le résultat de l'outil est à confirmer) ; un Stop, ou la

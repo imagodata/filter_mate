@@ -26,7 +26,6 @@ logger = logging.getLogger("FilterMate.Modules")
 DEFAULT_RELATION = "Intersect"
 
 SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
-TRIES_EVERY = 1.0  # seconds, in each of which counting whole tables again stops at their budget (``_may_try``)
 SHOWN_LIFE = 30.0  # seconds a count read within that budget is kept for the same filter (``_showing``)
 
 LATE_SHARE = 30  # after a reading nobody waited for that took one second, the next one is not made for 30 (``_turn``)
@@ -149,7 +148,6 @@ class PanelCriteria:
         self._shown_counts: Dict[Tuple[str, str], Tuple[str, float, int]] = {}
         # (layer, source with its filter): when PostgreSQL could not estimate its features (``_provider_count``)
         self._no_estimate: Dict[Tuple[str, str], float] = {}
-        self._tries = (-math.inf, 0.0)  # (when, ``feature_count.table_seconds`` then): ``_may_try``
         self._generation: Any = None
         self._proposals: Dict[str, Dict[str, Any]] = {}  # {panel: the spatial filter the band proposes it}
         self._near: Dict[str, Tuple[str, float]] = {}  # {layer: (its source, the distance proposed around it)}
@@ -691,7 +689,7 @@ class PanelCriteria:
             self._in_memory.pop(self._key(layer), None)  # its edits meanwhile are not seen by what a filter kept
             return count
         if table and (count >= feature_count.APPROX_FROM or layer.isModified()):
-            whole = feature_count.exact_feature_count(layer, again=self._may_try())
+            whole = feature_count.exact_feature_count(layer, again=feature_count.may_try())
             return -1 if whole is None else whole
         if isinstance(count, int) and estimated_count(layer):
             provider = layer.dataProvider() if count >= 0 and layer.isModified() else None
@@ -703,17 +701,6 @@ class PanelCriteria:
                 return -1  # QGIS keeps the 0, and counts the features added in once they are saved
         self._no_estimate.pop(key, None)
         return count
-
-    def _may_try(self) -> bool:
-        """Whether a whole table whose count failed may be tried again now (``feature_count.count_table``): not once
-        counting tables has taken ``TABLE_BUDGET`` in the last ``TRIES_EVERY`` seconds. The tables that failed together,
-        on a cold disk, are due together a minute later: their tries held the interface one after the other, a quarter of
-        a second each (review of #185). Those left are tried at the next turns."""
-        from ...adapters.qgis import feature_count
-        now, taken = _now(), feature_count.table_seconds()
-        if now - self._tries[0] >= TRIES_EVERY:
-            self._tries = (now, taken)
-        return taken - self._tries[1] < feature_count.TABLE_BUDGET
 
     def _of(self, layer: Any, how: str, count: int) -> Optional[Tuple[int, bool]]:
         """``(what count is taken from, whether that is an estimate of PostgreSQL)``: the features the layer shows for
@@ -801,7 +788,7 @@ class PanelCriteria:
         from ...adapters.qgis import feature_count
         table = feature_count.table_of(layer)
         if table is not None:
-            count = feature_count.count_table(table, self._may_try())
+            count = feature_count.count_table(table, feature_count.may_try())
             return None if count is None else int(count)
         return self._copied(layer) if asked is None else asked[1]
 

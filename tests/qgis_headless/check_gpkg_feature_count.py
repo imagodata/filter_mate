@@ -173,6 +173,36 @@ def band(work, add):
         gdal.Unlink("/vsimem/usual.gpkg")
 
 
+def totals_of_views(work):
+    """The totals of views that call functions GDAL adds to SQLite, met under their filter: what QGIS counts without it, or
+    no number, never another one (follow-ups of #218). A view QGIS cannot read, GDAL having no such function, is said."""
+    from filter_mate.adapters.qgis import feature_count
+    path = os.path.join(work, "views.gpkg")
+    make_gpkg(path, "troncon", 500)
+    views = {"area": ("SELECT fid, geom, population, ST_Area(geom) AS area FROM troncon", 500),
+             "place": ("SELECT fid, geom, population, ST_MinX(geom) AS x, ST_GeometryType(geom) AS t FROM troncon", 500),
+             "some": ("SELECT fid, geom, population FROM troncon WHERE ST_MinX(geom) IS NOT NULL", None),
+             "one": ("SELECT 1 AS fid, 100 AS population, ST_Union(geom) AS geom FROM troncon", None)}
+    dataset = ogr.Open(path, 1)
+    for name, (statement, _total) in views.items():
+        for command in (f"CREATE VIEW {name} AS {statement}",
+                        "INSERT INTO gpkg_contents (table_name, identifier, data_type, srs_id) "
+                        f"SELECT '{name}', '{name}', data_type, srs_id FROM gpkg_contents WHERE table_name = 'troncon'",
+                        "INSERT INTO gpkg_geometry_columns SELECT "
+                        f"'{name}', column_name, geometry_type_name, srs_id, z, m FROM gpkg_geometry_columns"
+                        " WHERE table_name = 'troncon'"):
+            dataset.ExecuteSQL(command)
+    del dataset
+    for name, (_statement, total) in views.items():
+        bare = QgsVectorLayer(f"{path}|layername={name}", name, "ogr")
+        layer = QgsVectorLayer(f'{path}|layername={name}|subset="population" <= 5000', name, "ogr")
+        whole = sum(1 for _feature in bare.getFeatures()) if bare.isValid() else None
+        said = feature_count.count_table(feature_count.table_of(layer) or (path, name, 0))
+        print(f"INFO the view {name}: QGIS opens it: {bare.isValid()}, reads {whole}, count_table says {said}")
+        check(f"the total of the view {name}, met under its filter: {'500' if total else 'no number'}",
+              said == total and (said is None or not whole or said == whole), (said, whole, layer.isValid()))
+
+
 def deleted_not_given(work, told_and_shown, holes):
     """The features deleted in the edits that the file does not give under the filter (left by #190): hidden by the
     filter, or deleted from the file by another layer meanwhile. ``holes``, filtered, keeps « population » <= 5000."""
@@ -541,6 +571,7 @@ def main(work):
             print("INFO a second layer opened without the filter: the file changed while it is open: "
                   f"{states[2] != states[1]} (its header: {states[2][0] != states[1][0]}), once it is closed: "
                   f"{states[3] != states[1]} (its header: {states[3][0] != states[1][0]})")
+            totals_of_views(work)
             held = big.subsetString()
             check("the filter of the large table that GDAL counts is set", big.setSubsetString('"population" <= 5000'))
             check("the total of a filtered layer whose number GDAL holds",
