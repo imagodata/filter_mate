@@ -102,7 +102,6 @@ SOURCES = \
     ../ui/widgets/scroll_cues.py \
     ../ui/dialogs/module_editor.py \
     ../ui/widgets/icon_grid.py \
-    ../ui/dialogs/dashboard_widget_creator.py \
     ../ui/widgets/spatial_row.py \
     ../ui/widgets/end_caps.py \
     ../ui/controllers/agent_error_texts.py \

@@ -22,10 +22,10 @@ curl -LsSf https://raw.githubusercontent.com/imagodata/filter_mate/main/standalo
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/imagodata/filter_mate/main/standalone/install.ps1 | iex"
 ```
 
-The package comes from the zip of `main` on GitHub: git is not needed. Checked: `install.sh` as a plain
-user in `qgis/qgis:ltr`, in `qgis/qgis:latest` without git (QGIS found, `check_standalone.py` 42/42) and
-in `python:3.12-slim` (no QGIS: `filtermate setup` offered); `install.ps1` on Windows 11 (QGIS 4.2 found,
-42/42). Or by hand:
+The package comes from the zip of the version on GitHub: git is not needed. Checked: `install.sh` as a plain
+user in `qgis/qgis:ltr`, in `qgis/qgis:latest` without git (QGIS found) and
+in `python:3.12-slim` (no QGIS: `filtermate setup` offered); `install.ps1` on Windows 11 (QGIS 4.2
+found). Or by hand:
 
 ```bash
 pipx install https://github.com/imagodata/filter_mate/archive/refs/heads/main.zip   # an isolated install of the command
@@ -92,8 +92,8 @@ for the next attempt. `setup` and `setup --remove` touch only a `runtime/` folde
 made (it leaves a marker there). On Windows the package cache goes in `%LOCALAPPDATA%\fmpk` (a short
 path: Windows limits paths to 260 characters unless long paths are on, and the deepest files of QGIS
 pass that limit in micromamba's cache), emptied after the install. Checked from a bare Linux machine
-(a `python:3.12-slim` container) and on Windows 11 (long paths off); not on macOS, which nobody here
-has (the GitHub workflow `standalone.yml` that would run it on a Mac is turned off, as every workflow).
+(a `python:3.12-slim` container) and on Windows 11 (long paths off); not on a
+Mac.
 What was checked for macOS from Linux: conda-forge solves the same environment for `osx-arm64` and
 `osx-64` (QGIS 4.2.3, draco 1.5.7), micromamba has a build for both, and the `qgis` package of macOS
 puts PyQGIS where the runtime expects it (`share/qgis/python`), its activation script setting the same
@@ -114,7 +114,7 @@ Everything goes in one folder, which `FILTERMATE_HOME` moves:
 | Linux | `~/.local/share/filtermate` (`$XDG_DATA_HOME`) |
 
 `profile/` is the QGIS profile of the application (its settings, its authentication database
-where the agent keeps API keys, FilterMate's `config.json`, favorites and history), `logs/` the
+where the sign-in of the agent is kept, FilterMate's `config.json`, favorites and history), `logs/` the
 log of FilterMate, `runtime/` the runtime of `filtermate setup`. No QGIS profile of yours is read
 or written: favorites and settings of the plugin in QGIS stay apart.
 
@@ -150,7 +150,9 @@ api = qgis.utils.plugins["filter_mate"].get_public_api()
 api.apply_filter("parcels", "\"surface\" > 1000", "my-script")
 ```
 
+<!--private-->
 `tests/qgis_headless/check_standalone.py` is a complete example.
+<!--/private-->
 
 ## What differs from QGIS
 
@@ -171,6 +173,7 @@ api.apply_filter("parcels", "\"surface\" > 1000", "my-script")
 - `standalone/host/`: the window (`window.py`), the `iface` it gives the plugin (`interface.py`),
   the map tools QGIS has and the libraries do not (`map_tools.py`), the source screens
   (`sources.py`), the start and the end (`app.py`). The plugin does not import any of it.
+<!--private-->
 - `tests/unit/standalone/`: the launcher, the runtime install, and a scan of the plugin that fails
   when it calls a method of `iface` the window lacks.
 - In a real QGIS (Docker, as the other benches):
@@ -192,3 +195,4 @@ docker run --rm -v "$PWD:/src:ro" qgis/qgis:ltr bash -c \
 files and checks them with twine. With an API token of the PyPI account,
 `PYPI_TOKEN=pypi-... bash scripts/publish_pypi.sh` uploads them (`--test` for test.pypi.org); the
 version is the plugin's, in `metadata.txt`. Once published, the install is `pipx install filtermate`.
+<!--/private-->

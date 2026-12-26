@@ -21,7 +21,8 @@ It is the part of the plugin another GIS (or a plain Python program) can embed.
 
 ## Rules
 
-Checked by `tests/test_filtermate_core_is_host_free.py`:
+<!--private-->Checked by `tests/test_filtermate_core_is_host_free.py`:
+<!--/private-->
 
 * no import of `qgis`, `PyQt*`, `osgeo`, `sip` or the QGIS `processing` package,
   not even lazily or inside `try`;
@@ -65,7 +66,7 @@ A unit test can therefore meet two copies of the core, `filtermate_core.*` and
   import each other by these names, and `filter_mate` is a package many test
   files share.
 
-`tests/test_filtermate_core_imports.py` holds the form of these imports.
+<!--private-->`tests/test_filtermate_core_imports.py` holds the form of these imports.<!--/private-->
 
 ## Standalone use
 
@@ -93,8 +94,8 @@ subclasses it and provides:
 | `_authid_to_srid`, `_srid_is_geographic` | `EPSG:<n>` and known lon/lat SRIDs | the QGIS CRS database, then the defaults |
 
 Layers are duck-typed: `dataProvider().dataSourceUri()`, `crs().postgisSrid()`,
-`fields()`. `tests/unit/core/sql/test_postgresql_sql_builder.py` checks that the
-core alone writes the SQL the plugin writes in QGIS.
+`fields()`.<!--private--> `tests/unit/core/sql/test_postgresql_sql_builder.py` checks that the
+core alone writes the SQL the plugin writes in QGIS.<!--/private-->
 
 ## SpatiaLite / GeoPackage SQL for any host
 
@@ -108,8 +109,8 @@ budget, OGR fallback sentinel). A host subclasses it:
 | `_wkt_bounds_in_target_crs(wkt, source_srid, target_srid)` | `domain.wkt_bounds` in the source CRS, None when the SRIDs differ (no prefilter) | `QgsGeometry` + `QgsCoordinateTransform` |
 | `_json1_available()` | False: a costly source stays inline | GDAL's SQLite JSON1 probe |
 
-`tests/unit/core/sql/test_spatialite_sql_builder.py` checks that the core
-alone writes the plugin's SQL, R-tree prefilter included.
+<!--private-->`tests/unit/core/sql/test_spatialite_sql_builder.py` checks that the core
+alone writes the plugin's SQL, R-tree prefilter included.<!--/private-->
 
 ## The spatial filter without a database
 

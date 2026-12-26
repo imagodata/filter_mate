@@ -362,6 +362,7 @@ if qfc:
 
 ---
 
+<!--private-->
 ## Tests
 
 48 unit tests covering the extension framework and QFieldCloud modules:
@@ -389,6 +390,7 @@ All tests mock QGIS and SDK dependencies — no QGIS installation required.
 | Credentials manager | 4 | Store/retrieve, keyring fallback, env vars |
 
 ---
+<!--/private-->
 
 ## Roadmap
 

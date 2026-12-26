@@ -62,6 +62,8 @@ Extensions add their own keys under `EXTENSIONS.<id>` by returning them from `co
 
 The description, choices and limits of every setting live in `config.default.json`; `config.py` overlays them on the user's file at each start (`_sync_metadata`). The former `config_schema.json`, `ConfigMetadata` and `ConfigMetadataHandler` (which only read that file) were removed. `ConfigEditorWidget` and `SimpleConfigDialog` (`ui/dialogs/config_editor_widget.py`), which the dock did not use, were removed on 2026-12-23.
 
+<!--private-->
 ## Tests
 
 `tests/unit/test_config_migration.py` covers the merge and the metadata overlay of `config.py`. `tests/unit/test_plugin_config.py` covers the forced language and the configuration reset in `filter_mate.py`.
+<!--/private-->

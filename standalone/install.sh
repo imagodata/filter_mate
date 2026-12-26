@@ -1,6 +1,6 @@
 #!/bin/sh
 # FilterMate, the standalone application, in one line (macOS, Linux):
-#   curl -LsSf https://raw.githubusercontent.com/imagodata/filter_mate/v5.1.2/standalone/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/imagodata/filter_mate/v5.2.0/standalone/install.sh | sh
 # Installs the `filtermate` command with pipx (installed first for this user when missing), then says
 # which QGIS it will run on. No administrator rights once Python 3.9+ and pipx are there; installing those
 # themselves may need them (a system package below). FILTERMATE_SOURCE changes what is installed
@@ -9,7 +9,7 @@ set -eu
 
 # A release tag, not the moving main: what is installed is fixed (audit of 2026-11-24). The release process
 # moves this default with the tag.
-SOURCE="${FILTERMATE_SOURCE:-https://github.com/imagodata/filter_mate/archive/refs/tags/v5.1.2.zip}"
+SOURCE="${FILTERMATE_SOURCE:-https://github.com/imagodata/filter_mate/archive/refs/tags/v5.2.0.zip}"
 
 PYTHON=""
 for candidate in python3 python; do

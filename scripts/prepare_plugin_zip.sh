@@ -179,6 +179,7 @@ rsync -a --quiet ${FILES_FROM[@]+"${FILES_FROM[@]}"} \
     --exclude='i18n/*.ts' \
     --exclude='i18n/*.pro' \
     --exclude='CLAUDE.md' \
+    --exclude='/CONTRIBUTING.md' \
     --exclude='/standalone' \
     --exclude='/standalone/**' \
     --exclude='/pyproject.toml' \
