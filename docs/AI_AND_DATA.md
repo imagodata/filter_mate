@@ -99,6 +99,10 @@ these services do not change.
 
 - **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the *Memory & history* tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
 - **The conversation** of each project is kept in the settings of QGIS until you start a new one.
+- **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
+  request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
+  of your account, the state of your subscription, the date of the reading and the reference of the session in the QGIS
+  authentication database. Neither your e-mail address nor the list of your requests is kept there.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted
   into the draft and enters the conversation only when you press Send.

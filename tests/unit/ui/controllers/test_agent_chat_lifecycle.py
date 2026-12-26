@@ -172,7 +172,7 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, output_limit=lambda values: None,
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
