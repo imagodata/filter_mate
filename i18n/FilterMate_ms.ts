@@ -3120,6 +3120,21 @@ Adakah anda bersetuju dengan semuanya? Tidak bermaksud tiada yang dijalankan.</t
         <translation>Resipi disimpan: {} ({} langkah). Jalankan dari Sejarah &gt; Resipi.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>Algoritma FilterMate memerlukan akaun FilterMate Cloud. Sambungkan akaun itu di bahagian AGENT dalam FilterMate, kemudian jalankan semula algoritma.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Resipi memerlukan akaun FilterMate Cloud. Sambungkan akaun itu, kemudian jalankan semula resipi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Menjalankan pemprosesan daripada AGENT memerlukan akaun FilterMate Cloud. Sambungkan akaun itu, kemudian mulakan semula.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Folder eksport lalai: {}</translation>
@@ -8715,6 +8730,11 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objek pada raster, SAM dan FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Objek pada raster, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Folder: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT menapis, memberi gaya dan membawa masuk data daripada satu ayat, dengan akaun FilterMate Cloud. Semua yang lain berfungsi tanpa akaun.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT menapis, memberi gaya dan membawa masuk data daripada satu ayat, dengan akaun FilterMate Cloud. Algoritma Processing FilterMate juga memerlukannya. Menapis, meneroka, mengeksport dan panel anda berfungsi tanpa akaun.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

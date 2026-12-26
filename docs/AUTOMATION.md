@@ -19,6 +19,12 @@ and the Python API are in it.
 FilterMate 5.1.4 was the last version with a REST API and an MCP server:
 [their documentation](https://github.com/imagodata/filter_mate/blob/v5.1.4/docs/AUTOMATION.md#rest-api) is the one of that version.
 
+**Account.** The `filtermate:*` algorithms and models run with a FilterMate Cloud account, wherever they are started: the
+toolbox, a model, `processing.run`, `qgis_process`. Sign in once in the AGENT section, in the same QGIS profile: the
+sign-in kept there is enough, no plan is needed, nothing is sent and it works without a network. Signed out, the algorithm
+stops before it does anything and says so; in a model, the steps before it have run. The Python API needs no account.<!--private--> The rule is
+`adapters/agent/account_gate.py`; a copy of this repository asks for nothing.<!--/private-->
+
 Shared rules:
 
 - **In place.** Filters change the project layers, like the dock: a subset string for vector and point cloud layers,
@@ -51,8 +57,8 @@ Shared rules:
 | `filtermate:clear_filters` | back to the original source, no filter | `LAYERS` | `OUTPUT` |
 | `filtermate:apply_favorite` | replays a favorite (subsets, raster / point cloud clips) | `FAVORITE` (name or id) | `OUTPUT` |
 | `filtermate:export_filtered_layers` | writes each layer as filtered now: GPKG / GeoJSON / SHP / FlatGeobuf / CSV / KML / XLSX / GeoParquet (the last three where GDAL has the driver), COG / GeoTIFF, LAZ / COPC / LAS / GPKG / CSV | `LAYERS`, `VECTOR_FORMAT`, `RASTER_FORMAT`, `POINT_CLOUD_FORMAT`, `CRS`, `OUTPUT_FOLDER` | `OUTPUT_FILES`, `OUTPUT_FOLDER` |
-| `filtermate:segment_from_features` | SAM draws on a raster one object per point or polygon of a guide layer (runs in the background, changes no layer) | `RASTER`, `FEATURES` | `OUTPUT` (polygons, `sam_score`, `sam_iou`) |
-| `filtermate:detect_classes` | FLAIR finds the buildings, pools, greenhouses... of an orthophoto, without a click (runs in the background, changes no layer; the model file is put in the profile by hand) | `RASTER`, `CLASSES`, `EXTENT`, `MIN_AREA` | `OUTPUT` (polygons, `class`, `class_code`, `area_m2`) |
+| `filtermate:segment_from_features` | SAM draws on a raster one object per point or polygon of a guide layer (runs in the background, changes no layer) | `RASTER`, `FEATURES` | `OUTPUT` (polygons, `sam_score`, `sam_iou`) |<!--private-->
+| `filtermate:detect_classes` | FLAIR finds the buildings, pools, greenhouses... of an orthophoto, without a click (runs in the background, changes no layer; the model file is put in the profile by hand) | `RASTER`, `CLASSES`, `EXTENT`, `MIN_AREA` | `OUTPUT` (polygons, `class`, `class_code`, `area_m2`) |<!--/private-->
 | `filtermate:terrain_buildings_trees` | the terrain, the heights, the buildings and the trees of a LiDAR cloud, without a model (runs in the background, changes no layer) | `CLOUD`, `WAY` (0 the classes when the file has them, 1 the classes only, 2 without them), `EXTENT`, `MIN_BUILDING`, `MIN_TREE` | `TERRAIN`, `HEIGHTS` (rasters of 0.5 m), `BUILDINGS`, `TREES` (polygons), `BUILDING_COUNT`, `TREE_COUNT`, `CLASSES_USED` |
 | `filtermate:ndvi` | the vegetation index of a scene, (NIR − red) / (NIR + red), on aligned bands of one acquisition | `RED`, `NIR`, their `_BAND`, `_SCALE` and `_OFFSET`, `EXTENT` | `OUTPUT` (raster) |
 | `filtermate:batch_filter` | one expression on several vector layers (4.8) | `INPUT_LAYERS`, `EXPRESSION` | counts |

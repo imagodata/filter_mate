@@ -765,7 +765,7 @@ AND ST_Intersects("geom",
         <figcaption>The <em>Filter several layers (batch)</em> algorithm: pick layers, type an expression, run.</figcaption>
     </figure>
     <p>
-        FilterMate registers a Processing provider with ten algorithms and four models. The simplest algorithm, <code>filtermate:batch_filter</code>, applies one filter expression to several vector layers in a single run; the cross filters of FilterMate 5 are described in <a href="#raster-lidar">section 13</a>.
+        FilterMate registers a Processing provider with twelve algorithms and four models. They run with a <a href="#cloud-account">FilterMate Cloud account</a>, signed in once in the AGENT section; no plan is needed. The simplest algorithm, <code>filtermate:batch_filter</code>, applies one filter expression to several vector layers in a single run; the cross filters of FilterMate 5 are described in <a href="#raster-lidar">section 13</a>.
         Because it is a regular Processing algorithm it can be used in the graphical modeler, in batch mode, or from Python:
     </p>
     <pre><code>import processing
@@ -1000,8 +1000,8 @@ processing.run("filtermate:batch_filter", {
     <div class="callout"><p><strong>PDAL.</strong> The height above a DTM and the direct writing of COPC files need PDAL 2.4 or later. With an older PDAL, point cloud targets are clipped by the QGIS exporter, a COPC export writes LAZ with a message, and the height above a DTM is disabled with a message naming the version.</p></div>
     <h3>Automation</h3>
     <p>
-        Ten Processing algorithms (<code>batch_filter</code> and <code>cross_filter</code> from 4.x, <code>cross_filter_from_raster</code>, <code>cross_filter_from_point_cloud</code>, <code>cross_filter_from_geometry</code>, <code>filter_point_cloud</code>,
-        <code>clear_filters</code>, <code>apply_favorite</code>, <code>export_filtered_layers</code>, <code>segment_from_features</code>) and four ready-made models (extraction by area, high vegetation near lines,
+        With a FilterMate Cloud account, twelve Processing algorithms (<code>batch_filter</code> and <code>cross_filter</code> from 4.x, <code>cross_filter_from_raster</code>, <code>cross_filter_from_point_cloud</code>, <code>cross_filter_from_geometry</code>, <code>filter_point_cloud</code>,
+        <code>clear_filters</code>, <code>apply_favorite</code>, <code>export_filtered_layers</code>, <code>segment_from_features</code>, <code>terrain_buildings_trees</code>, <code>ndvi</code>) and four ready-made models (extraction by area, high vegetation near lines,
         parcels on gentle slopes, buildings missing from the LiDAR) run from the toolbox, <code>qgis_process</code> (the plugin starts without a QGIS window) and Python.
         See <a href="https://github.com/imagodata/filter_mate/blob/main/docs/AUTOMATION.md" target="_blank" rel="noopener">docs/AUTOMATION.md</a>.
     </p>
@@ -1032,7 +1032,7 @@ processing.run("filtermate:batch_filter", {
     <p>Each of these is undone with the turn. A long conversation is summed up rather than sent again in full: past a certain length, the oldest requests are replaced by a few lines that say what they did.</p>
 
     <h3 id="cloud-account">Your FilterMate Cloud account</h3>
-    <p>The agent works with a <a href="cloud.html">FilterMate Cloud</a> account. Without one, AGENT shows its welcome: <strong>Try it on this project</strong> for the agent, and under <em>Without the agent</em> the panels you set up by hand, which stay free.</p>
+    <p>The agent works with a <a href="cloud.html">FilterMate Cloud</a> account. Its recipes and the Processing algorithms of FilterMate need the account too, without a plan. Without an account, AGENT shows its welcome: <strong>Try it on this project</strong> for the agent, and under <em>Without the agent</em> the panels you set up by hand, which stay free.</p>
     <ul>
         <li><strong>Create the account.</strong> <em>Try it on this project</em>, or <em>Cloud account…</em> in the menu of the panel, opens the account page in your browser. Verify your email address, then come back to QGIS.</li>
         <li><strong>Trial.</strong> A new account receives trial credit, once per verified email address, without a card. The trial uses Haiku.</li>

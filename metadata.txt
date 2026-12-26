@@ -19,7 +19,7 @@ about=Select something on one layer and the other layers keep only what relates 
 
     🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. It works with a FilterMate Cloud account, signed in from its settings, with trial credit then a monthly plan: https://www.filtermate.cloud/cloud.html. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
 
-    PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. Processing algorithms and a Python API.
+    PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. A Python API, and Processing algorithms with a FilterMate Cloud account.
     Optional, installed only if you agree: psycopg2 for PostgreSQL, PDAL for heights above the ground, onnxruntime to draw objects on images with SAM.
 
     📖 Guide: https://www.filtermate.cloud/guide.html
@@ -48,7 +48,7 @@ tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,d
 python_dependencies=onnxruntime
 
 changelog=5.2.0: panels of your own with their window, layouts by name, an agent that works with a FilterMate Cloud account
-    - AGENT now works with a FilterMate Cloud account. Your own API key (Anthropic, Mistral, OpenAI), Ollama, the MCP server and the REST API of the plugin are no longer offered. A new account comes with trial credit; after it, the agent needs a monthly plan. Filtering, exploring, exporting and the panels you make by hand stay free, with no account.
+    - AGENT now works with a FilterMate Cloud account. Your own API key (Anthropic, Mistral, OpenAI), Ollama, the MCP server and the REST API of the plugin are no longer offered. A new account comes with trial credit; after it, the agent needs a monthly plan. The Processing algorithms of FilterMate and the recipes of the agent need the account too, without a plan. Filtering, exploring, exporting and the panels you make by hand stay free, with no account.
     - Custom panels: from the + of the row of tabs, with ranges, values, lists to choose from, spatial filters, figures and charts. They share the Filter, Undo, Redo, Unfilter and Compare buttons and travel with the project.
     - Filter directly: one option for the whole dock, each choice then filters at once.
     - Panels window: every panel on one page beside a map, and a Relations tab that draws which widget filters which layer.

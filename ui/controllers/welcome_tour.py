@@ -68,7 +68,8 @@ def whats_new(agent: bool = True, tabs: bool = True, exporting: bool = True) -> 
     if agent:
         lines += [told[tour.SETTINGS],
                   _tr("AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. "
-                      "Everything else works without an account.")]
+                      "The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels "
+                      "work without an account.")]
     else:
         lines.append(_tr("CONFIGURATION starts with the language, the theme, the layout and the sections."))
     first = "" if not tabs else _tr(

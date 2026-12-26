@@ -3120,6 +3120,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>रेसिपी रखी गई: {} ({} चरण)। इसे इतिहास &gt; रेसिपी से चलाएँ।</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>FilterMate के एल्गोरिदम के लिए FilterMate Cloud खाता चाहिए। इसे FilterMate के AGENT अनुभाग में जोड़ें, फिर एल्गोरिदम दोबारा चलाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>रेसिपी के लिए FilterMate Cloud खाता चाहिए। इसे जोड़ें, फिर रेसिपी दोबारा चलाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>AGENT से प्रोसेसिंग चलाने के लिए FilterMate Cloud खाता चाहिए। इसे जोड़ें, फिर दोबारा शुरू करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>डिफ़ॉल्ट निर्यात फ़ोल्डरः {}</translation>
@@ -8715,6 +8730,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>रास्टर पर वस्तुएँ, SAM और FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>रास्टर पर वस्तुएँ, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT एक वाक्य से फ़िल्टर करता है, शैली देता है और डेटा लाता है, FilterMate Cloud खाते के साथ। बाकी सब कुछ बिना खाते के काम करता है।</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT एक वाक्य से फ़िल्टर करता है, शैली देता है और डेटा लाता है, FilterMate Cloud खाते के साथ। FilterMate के Processing एल्गोरिदम को भी यह खाता चाहिए। फ़िल्टर करना, एक्सप्लोर करना, एक्सपोर्ट करना और आपके पैनल बिना खाते के काम करते हैं।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

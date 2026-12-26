@@ -9,6 +9,7 @@ from uuid import uuid4
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import QgsProject
 
+from ...adapters.agent.account_gate import processing_refusal
 from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
                                                          layer_fingerprint, prepare, prepare_chain, recipe_steps,
@@ -195,6 +196,14 @@ def open_catalogue(chat, query=""):
         dialog.deleteLater()
 
 
+def processing_closed(chat):
+    """Whether a Processing run of the agent waits for an account of FilterMate Cloud here: said, with the way to it."""
+    refusal = processing_refusal()
+    if refusal:
+        chat._say(refusal, error=True, offer_settings=True)
+    return bool(refusal)
+
+
 def _show_proposal(chat, plan):
     steps = plan.get("steps")
     lines = []
@@ -278,6 +287,8 @@ def _review(chat, card, plan, generation):
 
     if chat.chat_busy() or chat._mcp.busy or generation != chat._memory_generation:
         chat._say(_tr("The Processing proposal is unavailable while the project or Agent is busy."), error=True)
+        return
+    if processing_closed(chat):
         return
     mode = chat._posture
     chain = "steps" in plan
@@ -930,6 +941,8 @@ def open_trace(parent, run_id, chat_of=None):
     if accepted and chat_of is not None and (chat := chat_of()) is not None and find(run_id) is not None:
         try:
             if choice == "run":
+                if refusal := processing_refusal():  # here, where the click was: AGENT may be closed
+                    raise ValueError(refusal)
                 _review(chat, None, _replay_plan(record), chat._memory_generation)
             elif choice == "model":
                 _show_model_from_trace(chat, run_id)
