@@ -445,6 +445,17 @@ class TestHandlers:
         assert not error and answer["active_filters"] == {"communes": "a = 1"}
         assert tags == ["agent_chat"]
 
+    def test_describe_layer_names_the_fields_each_widget_is_made_for_only_when_they_are_known(self, tmp_path):
+        """``widget_fields`` (26/12/2026): what « + » would take, for the model to take the same; not a key more in
+        the answer of a raster or of a layer whose values were not read."""
+        fits = {"name": "nom", "chart": ["type"], "range": ["population"]}
+        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", widget_fields=fits))
+        error, answer = run(accessor, tmp_path, "describe_layer", layer="communes")
+        assert not error and answer["widget_fields"] == fits
+        accessor = Accessor(describe=LayerDetails("L2", "MNT", "raster", provider_type="gdal"))
+        error, answer = run(accessor, tmp_path, "describe_layer", layer="MNT")
+        assert not error and "widget_fields" not in answer
+
     def test_apply_filter_says_the_total_when_the_layer_had_no_filter(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=12))
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1")

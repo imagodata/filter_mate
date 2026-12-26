@@ -49,6 +49,14 @@ def _hints(layer: Any) -> ready_duos.Hints:
         return ready_duos.Hints()
 
 
+def layer_fits(layer: Any, project: Any = None) -> Dict[str, Any]:
+    """``ready_duos.fits`` of a vector layer of the project, from the fields ``project_profile`` read of it for its
+    flaws (the same reading, kept until the layer changes); {} for another layer."""
+    from .project_profile import _read_fields
+    read = _read_fields(layer, project)
+    return {} if read is None else ready_duos.fits(read, _hints(layer))
+
+
 def _keys(layers: Sequence[Any], deadline: float, clock: Callable[[], float],
           most: Optional[int] = None) -> Dict[str, str]:
     """``{layer: its unique key field}``; a key to prove by reading the layer is left out once the time is up, and for

@@ -103,7 +103,13 @@ build of exactly that plan once the user says so in words, then a review where e
 place (`set_widget`, `set_module`). A precise order (« add a pie of the types to Sites ») needs none of it and stays with `modules`.
 It is joined to a request whose verb of design has the panel itself for its object (« aide-moi à concevoir un
 tableau de bord », « let's design a dashboard », « améliore mon tableau de bord »), not to one that names what
-the panel holds.
+the panel holds. Since 26/12/2026 it is joined too when the user asks to be walked through (« accompagne-moi dans
+la création de panneaux », « construisons un tableau de bord », « pas à pas »), when the panels must fit the person
+(« selon mes besoins », « sur mesure »), and when they come from a reading of the project (« analyse le projet et
+propose-moi un tableau de bord », « quels widgets pour cette couche ? »): in 134 discussions of a real profile it
+had never been joined. It plans from `widget_fields` of `describe_layer`: the fields each widget is made for, best
+first, as the + button chooses them (`core/modules/ready_duos.fits`: name, chart, values, range, period). « Fais-moi
+un tableau de bord », alone, stays the card of `propose_panels`.
 
 `panel-review` judges a panel there is: `describe_module` reads it as it stands (its widgets in the order shown, the
 field and the settings of each, the panel it opens with, and what FilterMate counted in it), the agent says three

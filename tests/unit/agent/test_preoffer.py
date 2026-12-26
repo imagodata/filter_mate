@@ -404,6 +404,54 @@ def test_panels_worked_out_together_join_the_skill_of_the_conversation(text):
     assert decide(text).skills == ("panel-studio",), decide(text)
 
 
+@pytest.mark.parametrize("text", [
+    # what Simon typed or dictated to his agent (read in the discussions of his profile, 26/12/2026): none of them
+    # joined the skill of the conversation
+    "Je veux que tu m'accompagnes dans la création de panels de duos eh bien dashboard aussi mais on va commencer "
+    "par le panel donc le premier panel",
+    "propose moi un dashboard apres analyse apporfondie du projet",
+    "analyse project and Offer me duos of panels for this project",
+    "Je veux que tu analyses le projet de BD Topo IGN je voudrais que tu classes les layers dans des dans des groupes "
+    "En pensant à l'ordre d'affichage pour pour qu'on voit bien la la carte Dans un premier temps je voudrais donc du "
+    "coup que tu te concentres sur sur le dataset et que tu me proposes que tu me proposes des panneaux du haut",
+    # walked through
+    "Accompagne-moi pour créer un tableau de bord", "Guide-moi pas à pas pour créer un duo de panneaux",
+    "Construisons un tableau de bord pour les chantiers", "Let's build a dashboard for the schools",
+    "Walk me through a dashboard for this project", "Crée mes panneaux étape par étape",
+    # fitted to the person
+    "Crée-moi un tableau de bord adapté à mes besoins", "Je voudrais un dashboard sur mesure pour mon équipe",
+    "A dashboard tailored to my needs", "Selon mon métier, quel tableau de bord me faut-il ?",
+    # from a reading of the project
+    "Analyse les données du projet et crée un tableau de bord adapté", "Étudie mes données puis fais-moi un tableau de bord",
+    "Analyse la couche communes et propose des widgets", "Look at my data and suggest a dashboard",
+    "Analyse mes données et propose-moi les bons widgets",
+    "Quels widgets pour suivre mes chantiers par commune ?", "Which widgets fit this layer?",
+])
+def test_a_dashboard_fitted_to_the_user_or_to_a_reading_of_the_project_is_a_conversation(text):
+    """26/12/2026: « data analysis depuis le projet, choix des bons widgets en fonction du besoin de la personne »."""
+    assert decide(text).skills == ("panel-studio",), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    # the card of the dashboards ready to make, as before: no reading asked, nothing said of the person
+    ("Offer me duos of panels for this project", "modules"), ("Fais-moi un tableau de bord complet pour le projet", "modules"),
+    ("Build me a dashboard from this project's data", "modules"),
+    # a part of a panel between the words that walk through and the panel: an order
+    ("Guide-moi pour ajouter un curseur à mon panneau Sites", "modules"),
+    ("Accompagne-moi pour ajouter un graphique dans le panneau Sites", "modules"),
+    ("Let's build a panel with a list of the schools", "modules"),
+    # a reading asked of something else, or of panels of the world
+    ("Analyse le projet et propose-moi une mise en page", None), ("Analyse le projet et dis-moi quelles couches sont vides", None),
+    ("Étudie le projet de la centrale et les panneaux solaires", None),
+    ("Analyse les données de la couche et affiche le résultat dans le panneau AGENT", None),
+    # the widgets a panel has, asked: nothing to design
+    ("Quels widgets a mon panneau Sites ?", None), ("What widgets does my panel have?", None),
+])
+def test_what_asks_for_no_conversation_starts_none(text, skill):
+    found = decide(text)
+    assert "panel-studio" not in found.skills and (skill is None or found.skills == (skill,)), found
+
+
 @pytest.mark.parametrize("text, skill", [
     ("Crée un panneau Zones avec une liste des MRO qui filtre le réseau.", "modules"),
     ("Fais-moi un tableau de bord", "modules"),

@@ -248,6 +248,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
                                        row.get("filterable", True), row.get("avoid") or "")
                              for row in details.get("fields") or ()]
+        if not details.get("widget_fields"):  # said of a vector layer whose values were read only
+            details.pop("widget_fields", None)
         if sources := details.get("source_records"):
             details["source_records"] = sources_with_copy_assessments(sources)
         else:
