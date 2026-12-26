@@ -14,7 +14,9 @@ What it holds (asked by the user on 24/12/2026: « corrige « Enregistrer sous �
   opened again; and a new project written over one known then starts with nothing of it;
 - be it saved twice and its backup opened, or saved as another extension writes a file aside, which QGIS may refuse. A
   project FilterMate never saw, written over one that has layers of it, keeps what is of these layers only;
-- with FilterMate open too, a file another extension writes aside meanwhile does not take the place of the copy.
+- with FilterMate open too, a file another extension writes aside meanwhile does not take the place of the copy;
+- the backup QGIS keeps beside a .qgs, opened by hand, has what is kept of its file; put back in its place, so has the
+  file, also when another project was written over it by mistake: the two have each other's then.
 """
 import faulthandler
 import json
@@ -795,6 +797,60 @@ def steps(plugin, dock, layers, shot):
     opens(WORK / "back.qgz")
     check("and the file made from it with its own", ticked() == ["projection", "format"], ticked())
     shot("05_back.png")
+
+    # --- the backup QGIS keeps beside a .qgs, opened by hand ----------------------------------------------------------
+    plain, backup = WORK / "plain.qgs", WORK / "plain.qgs~"
+    opens(first)
+    require("saved as a .qgs, twice", saves(plain) and saves() and backup.exists(), project.error())
+    of_plain = app.project_uuid
+    tick("projection")
+    add_favorite("made since")
+    kept = held()
+    check("set since, and not saved", kept == dict(before, lines=["projection", "format", "folder"],
+                                                   favorites={"of both": 1, "made since": 0}), kept)
+    opens(backup)
+    of_backup = app.project_uuid
+    check("its backup, opened by hand, starts with what is kept of it", held() == kept and of_backup != of_plain
+          and known(backup) == [of_backup] and known(plain) == [of_plain], (held(), kept))
+    check("under its name", dock.output_name == "export_plain", dock.output_name)
+    require("it is put back", saves(plain), project.error())
+    check("the file still has what was kept of it", held() == kept and known(plain) == [app.project_uuid], held())
+    opens(plain)
+    check("opened again too", held() == kept, held())
+    shot("05_put_back.png")
+    opens(copy)  # it has the same layers
+    tick("zip", WORK / "town.zip")
+    other = held()
+    check("another project with its layers", other != kept and "zip" in other["lines"], other)
+    require("it is saved over by mistake", saves(plain), project.error())
+    check("the file has what the other one has", held() == other, held())
+    opens(backup)
+    check("its backup still has what was kept of it", held() == kept, (held(), kept))
+    require("it is put back then", saves(plain), project.error())
+    check("and so has the file", held() == kept and len(known(plain)) == len(known(backup)) == 1, held())
+    opens(backup)
+    check("the other one is in the backup, with its own", held() == other, (held(), other))
+    unseen = WORK / "unseen.qgs"
+    shutil.copy(plain, unseen)  # from another computer
+    opens(copy)
+    require("saved over a project never seen here", saves(unseen), project.error())
+    check("it has its own there", held() == other, (held(), other))
+    opens(Path(f"{unseen}~"))
+    check("the backup of the one never seen has nothing of it", held()["lines"] == [] and known(Path(f"{unseen}~")) == [
+        app.project_uuid], held())
+    opens(plain)
+    set_distance(60)  # in the settings of a layer, which the project carries too: that of its backup is of before
+    held_then = int(backup.stat().st_mtime), backup.stat().st_size
+    require("the backup of before opens", project.read(str(backup)) and saves() and project.read(str(plain)))
+    aside = Path(f"{backup}~")  # what tells that the user saved the backup itself (DatabaseManager._kept_of)
+    check("QGIS keeps a backup of the backup saved, with its time and its size", aside.exists() and (
+        int(aside.stat().st_mtime), aside.stat().st_size) == held_then, held_then)
+    until(lambda: dock.current_layer is not None and idle(), 60)
+    settle(2500)
+    check("a file older than what is kept asks which to take", asked())
+    app._layer_settings_question._dialog.reject()  # « Keep mine »
+    settle(1500)
+    check("kept", held()["distance"] == 60.0, held())
     return first, before, of_first, quarters
 
 

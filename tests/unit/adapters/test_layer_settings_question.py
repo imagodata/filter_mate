@@ -382,6 +382,16 @@ class TestQuestion:
         env.question.follow_saved_file("", "/data/old.qgz")  # a first save: nothing was asked yet
         assert env.question.remembered("/data/old.qgz") == {}
 
+    def test_or_with_it_to_the_backup_that_holds_it(self, env):
+        env.question.remember("/data/town.qgs", {"filtering": True})
+        env.question.remember("/data/first.qgz", {"filtering": False})
+        env.question.follow_saved_file("/data/first.qgz", "/data/town.qgs", "/data/town.qgs~")
+        assert env.question.remembered("/data/town.qgs") == {"filtering": False}
+        assert env.question.remembered("/data/town.qgs~") == {"filtering": True}
+        env.question.follow_saved_file("/data/town.qgs~", "/data/town.qgs", "/data/town.qgs~")  # put back
+        assert env.question.remembered("/data/town.qgs") == {"filtering": True}
+        assert env.question.remembered("/data/town.qgs~") == {"filtering": False}
+
     def test_two_projects_saved_over_each_other_exchange_their_answers(self, env):
         """Saved before FilterMate is opened, their copies follow at once: neither reads what the other just wrote."""
         env.question.remember("/data/a.qgz", {"filtering": True})
