@@ -9160,6 +9160,21 @@ Turn the MCP server on?</source>
         <translation>คลิกหรือลาก: เลือกบนแผนที่ · Esc: ล้าง</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>ลูกศร: เลื่อนระหว่างแท่ง · เว้นวรรค: เลือก · Ctrl+เว้นวรรค: เพิ่มหรือนำออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>ลูกศร: เลื่อนระหว่างแท่ง · เว้นวรรค: เลือก · Shift+ลูกศร: เลือกช่วง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>เลือกแล้ว</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>รายการที่เลือกมีขนาดใหญ่เกินกว่าจะแสดงได้</translation>

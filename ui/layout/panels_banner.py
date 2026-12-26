@@ -21,6 +21,7 @@ from qgis.PyQt.QtWidgets import QLabel, QMenu, QPushButton, QSizePolicy, QWidget
 
 from ..controllers.action_tips import unfilter_tip
 from ...infrastructure.wording import labelled
+from ..widgets.tab_chain import names_joined
 
 logger = logging.getLogger("FilterMate")
 WAIT_MS = 50  # banner Filter: how often it looks whether the pass of the panel before is over
@@ -525,6 +526,7 @@ class Banner(QWidget):
                 apply = QPushButton(_tr("Apply"), self.window.notes)
                 apply.setObjectName("pushButton_panels_window_apply_" + key)
                 apply.setToolTip(_tr("Filter {}").format(self._titles.get(key, key)))
+                apply.setAccessibleName(names_joined(apply.text(), self._titles.get(key, key)))
                 apply.setEnabled(not busy)
                 apply.clicked.connect(lambda _checked=False, name=key: self.run(name, "filter"))
                 layout.addWidget(apply)

@@ -9160,6 +9160,21 @@ Turn the MCP server on?</source>
         <translation>Clic o arrastrar: seleccionar en el mapa · Esc: borrar</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Flechas: ir de barra en barra · Espacio: seleccionar · Ctrl+espacio: añadir o quitar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Flechas: ir de barra en barra · Espacio: seleccionar · Mayús+flechas: seleccionar un intervalo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>elegido</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>La selección es demasiado grande para mostrarla.</translation>

@@ -9160,6 +9160,21 @@ Slå MCP-serveren til?</translation>
         <translation>Klik eller træk: vælg på kortet · Esc: ryd</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>Pile: gå fra søjle til søjle · Mellemrum: vælg · Ctrl+mellemrum: tilføj eller fjern</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>Pile: gå fra søjle til søjle · Mellemrum: vælg · Shift+pile: vælg et interval</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>valgt</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>Markeringen er for stor til at blive vist.</translation>

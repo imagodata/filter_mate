@@ -4,6 +4,19 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom panels are easier to use without the mouse. Tab goes down a panel in the order it is shown, then to its
+  footer, also after a widget was changed, moved, or opened in the panels window: it used to jump to another part of the
+  dock halfway. A Chart widget takes the keyboard: the arrows go from bar to bar, Space selects as a click does,
+  Ctrl+Space adds or removes, and Shift+arrows select a range of a histogram. The bars of dates still need the mouse:
+  the two dates under them do the same. Ctrl+C copies the table of a Statistics widget. Ctrl+Z in a number, or in the
+  search of a list of values or features, takes back the filter when nothing is being typed there, and the keyboard
+  stays in the field, also in the bounds of a raster in EXPLORING; in a date and in the search of a spatial filter, it
+  is still for their own text.
+- What has the keyboard in a panel is framed: the charts, the statistics, « All » and « None », the arrows of the
+  groups, the buttons of a panel and those of the panels window. « All », « None » and the arrows of the groups are at
+  least 24 px. The statistics take the text colour of FilterMate, readable when its theme is not the one of QGIS.
+- Fields, charts, buttons and arrows of a panel have a name for screen readers, which says the widget they belong to.
+  Not checked yet with a screen reader.
 - AGENT with « Filter directly »: going back to before one step of a request no longer gives a layer the filter of a
   widget an earlier step had removed, with no panel left to take it away. Each filter the panels applied goes with the
   step that asked it. The history panel goes back, and compares, the same way.

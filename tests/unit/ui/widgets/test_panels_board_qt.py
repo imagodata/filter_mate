@@ -1537,6 +1537,27 @@ def test_the_keyboard_in_a_lent_control_names_its_panel(boarded):
     assert board.owner_of(control) is None and holds(tabs["m3"], control)
 
 
+def test_in_the_list_a_field_of_a_tile_opened_the_keys_are_for_the_panel_of_the_tile(boarded):
+    """A list is a window of its own: Ctrl+Z in its search undid in the dock (review of 25/12/2026)."""
+    owner = boarded.tabs["m1"]
+    fields = importlib.import_module(PKG + ".ui.widgets.check_field")
+    field = fields.CheckField(owner.control("m1.w1"), "field", "Types")
+    search = QtWidgets.QLineEdit()
+    field.set_content(search)
+    field.show()
+    panels = importlib.import_module(PKG + ".ui.layout.section_panels").SectionPanels
+    keyboard = types.SimpleNamespace(_panels_window=boarded.window)
+    boarded.window.activateWindow()
+    field.setFocus()
+    assert panels.zones_focus(keyboard) == owner.host_id()
+    field.showPopup()
+    _flush()
+    assert _app().focusWidget() is search and boarded.board.owner_of(search) is owner
+    assert panels.zones_focus(keyboard) == owner.host_id()
+    assert controller_module.ModulesController._holds(owner, search)
+    field.popup.hide()
+
+
 def test_a_lent_control_is_free_as_soon_as_its_panel_is(boarded):
     """The focus it lost with the operation is given back right then: a control still disabled would not take it."""
     tab, lent = boarded.tabs["m3"], boarded.board._lent["m3.w2"]

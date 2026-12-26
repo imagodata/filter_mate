@@ -421,6 +421,26 @@ def test_the_summary_is_one_line_cut_to_the_room_it_has(world):
     control.close()
 
 
+def test_the_list_made_again_for_a_stage_is_reached_after_its_button(world, monkeypatch):
+    """The list of QGIS is a new one at each reading: it was the last Tab stop of the window until then."""
+    class Lists(FakeListPicker):
+        def setLayer(self, *args, **options):  # noqa: N802 - QGIS name
+            super().setLayer(*args, **options)
+            self.made = QtWidgets.QListWidget(self)
+
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.widgets.spatial_row"),
+                        "QgsCheckableComboBoxFeaturesListPickerWidget", Lists)
+    control = world.build(make_row(chosen=[3]))
+    after = QtWidgets.QLineEdit(control)
+    for stage in ('"id" < 10', None):
+        control.set_stage(stage)
+        order, widget = [], control.selection
+        while widget is not after:
+            order.append(widget)
+            widget = widget.nextInFocusChain()
+        assert control.control.made in order
+
+
 def test_after_a_pass_the_list_proposes_the_source_before_its_step(world):
     source = world.layers["Z"]
     source.setSubsetString('"id" IN (3)')  # what the pass left on the source

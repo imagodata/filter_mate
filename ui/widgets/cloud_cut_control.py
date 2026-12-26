@@ -11,6 +11,7 @@ from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QSlider, QWidg
 
 from ...core.modules.cloud_cut import STEPS, heights
 from .row_controls import RowControl, _tr, number_text
+from .tab_chain import names_joined
 
 LOOK_MS = 50  # between two readings while the handle moves
 RULE = "#8a8f98"
@@ -137,6 +138,9 @@ class CutControl(RowControl):
         self._look.setInterval(LOOK_MS)
         self._look.timeout.connect(self.read)
         self._draw()
+
+    def name_fields(self, name: str) -> None:
+        self.handle.setAccessibleName(names_joined(_tr("Position of the section"), name))
 
     def _label(self, name: str, text: str = "", muted: bool = True) -> QLabel:
         label = QLabel(text, self)

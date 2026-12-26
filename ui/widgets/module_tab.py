@@ -19,6 +19,7 @@ from .row_card import RowCard, layer_icon, layer_name
 from .scroll_anchor import ScrollAnchor
 from .scroll_cues import cue_area
 from .shared_card import SharedCards
+from .tab_chain import KeyedButton, chain
 from .wheel_guard import guard_input_wheel
 
 KEYS_NAME = "widget_module_keys"
@@ -178,7 +179,7 @@ class ModuleTab(QWidget):
         self.empty.setWordWrap(True)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         body_layout.addWidget(self.empty)
-        self.add_widget = QPushButton(_tr("Add widget"), body)
+        self.add_widget = KeyedButton(_tr("Add widget"), body)
         self.add_widget.setObjectName("pushButton_module_add_widget")
         self.add_widget.clicked.connect(lambda: self.widget_command.emit("add", ""))
         body_layout.addWidget(self.add_widget)
@@ -191,7 +192,7 @@ class ModuleTab(QWidget):
             if kinds.get(kind) is None:
                 continue
             word = QCoreApplication.translate(STARTER_CONTEXTS.get(kind, "Modules"), title)
-            button = QPushButton(word, self.starters)
+            button = KeyedButton(word, self.starters)
             button.setObjectName("pushButton_module_start_" + kind)
             button.setToolTip(_tr("Add widget") + " · " + word)
             button.setAccessibleName(_tr("Add widget") + " · " + word)
@@ -203,7 +204,7 @@ class ModuleTab(QWidget):
         body_layout.addStretch(1)
         # A panel of many widgets, while it is edited: the split proposed for it, above its rows (``set_split``).
         self._split_text = ""
-        self.split_button = QPushButton(self)
+        self.split_button = KeyedButton(self)
         self.split_button.setObjectName("pushButton_module_split")
         self.split_button.clicked.connect(lambda: self.widget_command.emit("split", ""))
         self.split_button.hide()
@@ -216,7 +217,7 @@ class ModuleTab(QWidget):
         self._errors_said = 0  # the same refusal said twice is two: the map of Relations tells each (errors_said)
         self._status.asked.connect(self._show_cause)
         self._cause = ""  # the row what the panel says is about, when it is told
-        self.reset_button = QPushButton(self.footer)
+        self.reset_button = KeyedButton(self.footer)
         self.reset_button.setObjectName(RESET_NAME)
         self.reset_button.setFlat(True)
         self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -411,6 +412,22 @@ class ModuleTab(QWidget):
             self._nothing_shown = not has_rows
             self._stretch_body()
         self._aligner.reset()
+        self.order_tab_stops()
+
+    def order_tab_stops(self):
+        """Tab goes down the panel as it is shown, then to its footer. A widget lent to the page of the panels window
+        has its order there, as the margin of buttons in the head of a panel; an edited panel, that of its session
+        (``LayoutEditor._order_tab_stops``)."""
+        if self._editing():
+            return
+        buttons = {at: button for button, at in self._aligner._pairs}
+        roots = [self.split_button] + ([] if self.actions.seated() else [self.actions])
+        for _name, holder in self._held_rows():
+            # The button of a row of FILTERING is aligned on its field (LayoutEditor._aligned_on); a card of several
+            # widgets has none
+            inside = [holder] if holder in buttons else holder.findChildren(QWidget)
+            roots += [buttons[at] for at in inside if at in buttons] + [holder]
+        chain(self, roots + [self.add_widget, self.starters, self.footer])
 
     def holds_margin(self):
         """Whether the margin of buttons stands in this panel, when it has widgets to act for: an upper panel, unless
@@ -477,7 +494,14 @@ class ModuleTab(QWidget):
                 collapsed = grouped and not row_editing and row.get("collapsed", False)
                 holder.setCollapsed(collapsed)
             holder.setProperty("fm_row_group", grouped)
-            holder.setAccessibleName(title)
+            holder.say_name(title)
+            button.setAccessibleName(title)
+            if button.property("fm_layout_focus_policy") is None:  # else that of the layout session
+                # Nothing else turns the widget of a button that shows on and off: Tab reaches it.
+                button.setFocusPolicy(Qt.FocusPolicy.ClickFocus if button.property("fm_keyless")
+                                      else Qt.FocusPolicy.StrongFocus)
+            if hasattr(control, "name_fields"):
+                control.name_fields(title)
             layer = self.layer_resolver(row) if self.layer_resolver is not None else None
             name = layer_name(layer, row)
             holder.say_layer(self._tag(row_id, name, title), layer_icon(layer))
@@ -1000,7 +1024,7 @@ class ModuleTab(QWidget):
     def _make_view(self, row):
         row_id = row["id"]
         suffix = row_id.replace(".", "_")
-        button = QPushButton(self.keys)
+        button = KeyedButton(self.keys)
         button.setObjectName(ROW_BUTTON_PREFIX + suffix)
         button.setCheckable(True)
         button.setFlat(True)
@@ -1038,7 +1062,7 @@ class ModuleTab(QWidget):
         for command, text, tip in (("fold", "▸", "Show the settings"), ("up", "↑", "Move up"),
                                    ("down", "↓", "Move down"), ("edit", "⋯", "Edit widget"),
                                    ("remove", "×", "Remove widget")):
-            action = QPushButton(text, tools)
+            action = KeyedButton(text, tools)
             action.setObjectName("toolButton_module_row_" + command + "_" + suffix)
             action.setToolTip(_tr(tip))
             action.setAccessibleName(_tr(tip))
@@ -1323,7 +1347,9 @@ class ModuleTab(QWidget):
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
-        cue_area(self)  # shades at the edges beyond which there is more, wherever the panel is shown
+        area = cue_area(self)  # shades at the edges beyond which there is more, wherever the panel is shown
+        if area is not None:
+            area.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # Tab goes to what the panel holds, not to its frame
         self.refresh_look()
         self.shown.emit()
 

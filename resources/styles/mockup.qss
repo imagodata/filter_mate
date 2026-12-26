@@ -422,7 +422,7 @@
     color: {fm_text};
     border: 1px solid {fm_field_border};
     border-radius: 4px;
-    min-height: 18px;
+    min-height: 20px;  /* 24 px with its padding and its border: the least a target takes */
     min-width: 0px;
     margin: 0px;
     padding: 1px 10px;
@@ -490,6 +490,7 @@
 #dockWidgetContents QWidget#widget_results_lines,
 #dockWidgetContents QWidget#widget_compare_line,
 #dockWidgetContents QWidget#widget_agent_chart,
+#dockWidgetContents QWidget#widget_agent_summary,
 #dockWidgetContents QWidget#widget_agent_range_histogram,
 #dockWidgetContents QWidget#widget_raster_range_histogram,
 #dockWidgetContents QWidget#widget_raster_expression_histogram {
@@ -1236,6 +1237,10 @@
     background-color: {fm_active};
     border-color: {fm_active_border};
 }
+#dockWidgetContents QPushButton[fm_margin="true"]:focus,
+#dockWidgetContents QPushButton[fm_margin="head"]:focus {
+    border-color: {fm_text};
+}
 /* The criteria of the duo, over the splitter (ui/widgets/criteria_band.py). Three aspects, chosen by the user on
    18/12/2026: grey at rest, the selection colour of the project while a choice waits for Filter (set by the band, the
    project chooses it), the blue of Filter once a layer is filtered. The same edge on the left in each: the text does
@@ -1591,6 +1596,13 @@
 #dockWidgetContents QPushButton#pushButton_panels_window_tab_relations:hover {
     color: {fm_text};
 }
+/* Framed in the room of its padding: its word does not move. */
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_dashboard:focus,
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_relations:focus {
+    border: 1px solid {fm_text};
+    border-bottom: 2px solid {fm_text};
+    padding: 2px 5px 3px 5px;
+}
 #dockWidgetContents QPushButton#pushButton_panels_window_tab_dashboard:checked,
 #dockWidgetContents QPushButton#pushButton_panels_window_tab_relations:checked {
     color: {fm_text};
@@ -1650,6 +1662,22 @@
 #dockWidgetContents QPushButton#pushButton_panels_window_page_reset:hover {
     background-color: {fm_hover};
     color: {fm_text};
+}
+/* The buttons of the window the theme draws, reached by Tab: a click leaves no focus on them. Qt frames the others
+   (Filter, Undo, Redo, Unfilter, those of the page being edited). */
+#dockWidgetContents QPushButton#pushButton_panels_window_page_reset:focus,
+#dockWidgetContents QPushButton#pushButton_panels_window_columns:focus,
+#dockWidgetContents QPushButton#pushButton_panels_window_grid:focus,
+#dockWidgetContents QPushButton#pushButton_panels_window_map:focus {
+    border-color: {fm_text};
+}
+#dockWidgetContents QToolButton#toolButton_panels_window_menu:focus,
+#dockWidgetContents QToolButton#toolButton_panels_window_more:focus,
+#dockWidgetContents QToolButton#toolButton_panels_window_same_view:focus,
+#dockWidgetContents QToolButton#toolButton_panels_window_add:focus,
+#dockWidgetContents QToolButton#toolButton_panels_window_drawer_close:focus {
+    border: 1px solid {fm_text};
+    border-radius: 4px;
 }
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
 #dockWidgetContents QSplitter#splitter_panels_window::handle {

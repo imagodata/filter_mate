@@ -9,6 +9,8 @@ from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics
 from qgis.PyQt.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QPushButton, QSizePolicy
 
+from .tab_chain import names_joined
+
 HEIGHT = 30
 AROUND = 10  # beside a word, its border included
 TIGHT = 6  # the least beside a word: its padding and its border (mockup.qss), when the words do not fit otherwise
@@ -50,6 +52,7 @@ class Segments(QFrame):
         row.setSpacing(2)
         self._group = QButtonGroup(self)
         self._buttons, self._words = {}, {}
+        self._name = ""  # the widget it chooses for, said after each word by a screen reader
         for key, word, tip in choices:
             button = QPushButton(word.replace("&", "&&"), self)
             self._words[key] = word
@@ -64,6 +67,11 @@ class Segments(QFrame):
             self._group.addButton(button)
             self._buttons[key] = button
             row.addWidget(button, 1)
+
+    def name_fields(self, name: str) -> None:
+        self._name = name
+        for key, button in self._buttons.items():
+            button.setAccessibleName(names_joined(self._words[key], name))
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
@@ -136,7 +144,7 @@ class Segments(QFrame):
         for key, word in changed.items():
             self._words[key] = word
             self._buttons[key].setToolTip(word)
-            self._buttons[key].setAccessibleName(word)
+            self._buttons[key].setAccessibleName(names_joined(word, self._name))
             self._buttons[key].setText(word.replace("&", "&&"))
         if changed:
             self._share()

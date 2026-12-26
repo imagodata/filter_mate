@@ -29,8 +29,9 @@ from ...core.modules.choosers import (
 )
 from ...core.modules.spatial import MAX_EXPRESSION
 from .check_field import CheckField
-from .row_controls import RowControl, _tr, number_text
+from .row_controls import RowControl, SearchField, _tr, number_text
 from .segments import Segments
+from .tab_chain import chain, names_joined
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +135,7 @@ class PickControl(RowControl):
         self._typing = False  # a name being typed in the picker: what it shows meanwhile is no choice
         self._settling = False  # an entry taken from its list: the name typed is not forgotten
         self._note = ""  # why its layer is not read (``set_unread``)
+        self._title = ""  # the name of the widget, for a screen reader (``name_fields``)
         self._stage: Optional[str] = None  # the filter of its layer without what its panel wrote (``set_searched``)
         self._copy: Any = None  # (the layer, the filter, its copy with the filter) the picker reads
         self._old: Any = None  # the copy it read before, deleted once it reads the new one
@@ -251,7 +253,7 @@ class PickControl(RowControl):
         column = QVBoxLayout(box)
         column.setContentsMargins(4, 4, 4, 4)
         column.setSpacing(2)
-        self.search = QLineEdit(box)
+        self.search = SearchField(box)
         self.search.setObjectName("lineEdit_widget_pick_search")
         self.search.setPlaceholderText(_tr("Type a name"))
         self.search.setAccessibleName(self.search.placeholderText())
@@ -637,6 +639,7 @@ class PickControl(RowControl):
         except (ImportError, AttributeError, RuntimeError, TypeError):
             logger.debug("The fetch limit of the search of a list is not set", exc_info=True)
         self._row.insertWidget(self._row.indexOf(self.list), self.picker, 1)
+        chain(self.list, [self.picker])  # made after the order of Tab was
         from . import wheel_guard
         wheel_guard.guard_input_wheel(self.picker, lists=True)  # scrolling the panel over it chooses nothing
         self.picker.featureChanged.connect(self._found)
@@ -652,6 +655,7 @@ class PickControl(RowControl):
                 signal.connect(lambda *_args: self._hold.start())
             if combo.lineEdit() is not None:
                 combo.lineEdit().setPlaceholderText(_tr("All"))
+        self._name_picker()
 
     def _show_searched(self, again: bool = False) -> None:
         """The picker on its layer, written with the field of the widget, on the feature chosen (on its empty entry
@@ -934,8 +938,25 @@ class PickControl(RowControl):
         self.name.setVisible(bool(text))
         self._named = bool(text)
         self._show_lines()
-        self.list.setAccessibleName(text or str(self.widget.get("title") or self.widget.get("field") or ""))
         return True
+
+    def name_fields(self, name: str) -> None:
+        self._title = name
+        for field in (self.list, self.ticks, self.expression, *self.expression.findChildren(QComboBox)):
+            field.setAccessibleName(name)
+        if self.picker is not None:
+            self._name_picker()
+        for field in (self.modes, self.several):
+            field.name_fields(name)
+        for button in (self.previous, self.next):
+            button.setAccessibleName(names_joined(button.toolTip(), name))
+        self.search.setAccessibleName(names_joined(self.search.placeholderText(), name))
+        for field in (self.shown, *self.shown.findChildren(QComboBox)):
+            field.setAccessibleName(names_joined(self.shown_label.text(), name))
+
+    def _name_picker(self) -> None:
+        for field in (self.picker, *self.picker.findChildren(QComboBox)):
+            field.setAccessibleName(self._title)
 
     def name_width(self) -> int:
         self.name.ensurePolished()

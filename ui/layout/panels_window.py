@@ -54,6 +54,7 @@ from ...core.modules.panels_window import (BLOCK_STEP, BOTTOM, COLUMNS, GRID, MA
                                            map_cut, map_split, moved, with_map, zone_of)
 from ...core.modules.window_grid import read as read_grid
 from ...infrastructure.wording import REDO_KEYS, UNDO_KEYS, with_keys
+from ..widgets.tab_chain import names_joined
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .panels_banner import ByChip
 from .section_registry import REGISTRY
@@ -399,6 +400,9 @@ class _Column(QWidget):
             text = title
         self.title.set_title(text)
         self.title.setToolTip(title)
+        if self.pencil is not None:  # there are as many as panels: said with its name
+            self.pencil.setAccessibleName(names_joined(
+                QCoreApplication.translate("LayoutEditor", "Edit panel layout"), title))
         self.header.setVisible(bool(self.place))
 
     def seat_pencil(self, tools: Optional[QHBoxLayout]) -> None:
@@ -677,6 +681,8 @@ class _Block(QFrame):
         """The name of the panel above, once (the tab of the duo in the dock has it too); both in its tooltip."""
         titles = [PanelsWindow.title_of(key) for key in self.keys()]
         self.title.set_title(titles[0] if titles else self.name)
+        self.menu_button.setAccessibleName(names_joined(_tr("More"), " + ".join(titles)))  # there are as many as blocks
+        self.back.setAccessibleName(names_joined(self.back.toolTip(), " + ".join(titles)))
         self.title.setToolTip(" + ".join(titles))
         for column in (self.upper, self.lower):
             if column is not None:
@@ -795,6 +801,7 @@ class PanelsWindow(QWidget):
         self.columns_scroll.setObjectName("scrollArea_panels_window_columns")
         self.columns_scroll.setWidgetResizable(True)
         self.columns_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.columns_scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # Tab goes to what it holds, not to its frame
         self.columns_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each half scrolls
         area.addWidget(self.columns_scroll)
         # The row: the blocks, and the map at its place among them (``_arrange``)
@@ -2047,6 +2054,7 @@ class PanelsWindow(QWidget):
         full = self.isFullScreen()
         self.full_button.inward = full
         self.full_button.setToolTip(_tr("Leave full screen (Esc)") if full else _tr("Full screen (F11)"))
+        self.full_button.setAccessibleName(self.full_button.toolTip())
         self.full_button.update()
 
     # --- events -------------------------------------------------------------------------

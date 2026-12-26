@@ -7,7 +7,8 @@ pointer changed it, without a click: the feature picked in the single selection,
 geometry of the next filter, moved from 2 to 5 that way. The event now goes on to the parent, which
 scrolls.
 
-In use: it has the focus, from a click or the keyboard, and was not scrolled away since. Two ways a guard that only
+In use: it has the focus, from a click or the keyboard, and was not scrolled away since, nor given the focus back after
+an operation the user started elsewhere (``forget_use``: Filter clicked). Two ways a guard that only
 asks for the focus let the wheel through:
 
 - these widgets have the policy ``WheelFocus``, and Qt gives them the focus just before it delivers a notch of the
@@ -92,12 +93,24 @@ class _WheelNeedsUse(QObject):
                 self._bars.append(bar)
                 bar.valueChanged.connect(self._scrolled)
 
+    def forget(self):
+        self._used = None
+
     def _scrolled(self, _value):
         try:
             if self._used is not None and self._used.mapToGlobal(QPoint(0, 0)) != self._place:
                 self._used = None  # scrolled away: it takes the wheel again once clicked
         except RuntimeError:  # deleted
             self._used = None
+
+
+def forget_use(widget) -> None:
+    """``widget`` has the focus back without a click or a key: the wheel scrolls until it is used again."""
+    parent = widget
+    while parent is not None:
+        for guard in parent.findChildren(_WheelNeedsUse, "", Qt.FindChildOption.FindDirectChildrenOnly):
+            guard.forget()
+        parent = parent.parentWidget()
 
 
 def _no_focus_by_wheel(widget) -> None:

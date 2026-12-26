@@ -93,6 +93,13 @@ def test_ctrl_y_typed_in_a_field_does_not_redo_the_map(monkeypatch, field):
     ctrl_y = QtGui.QKeySequence("Ctrl+Y")
     next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
     assert calls == []
+    typed_in.leaves_redo = lambda: False  # a field of a panel (ui/widgets/row_controls.py) being typed in
+    next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
+    assert calls == []
+    typed_in.leaves_redo = lambda: True
+    next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
+    assert calls == ["redo"]
+    calls.clear()
     monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: QtWidgets.QPushButton(widget)))
     next(s for s in widget.findChildren(QtWidgets.QShortcut) if ctrl_y in _keys(s)).activated.emit()
     assert calls == ["redo"]

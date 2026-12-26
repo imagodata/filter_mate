@@ -319,6 +319,9 @@ def test_collapsed_groups_open_their_settings_during_editing_and_fold_back_after
     tab_module = importlib.import_module(PKG + ".ui.widgets.module_tab")
 
     class Group(QtWidgets.QGroupBox):
+        def say_name(self, name):
+            pass
+
         def say_layer(self, name, icon):
             pass
 

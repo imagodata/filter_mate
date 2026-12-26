@@ -9160,6 +9160,21 @@ Turn the MCP server on?</source>
         <translation>单击或拖动：在地图上选择 · Esc：清除</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="740"/>
+        <source>Arrows: go from bar to bar · Space: select · Ctrl+Space: add or remove</source>
+        <translation>箭头：在条形之间移动 · 空格：选择 · Ctrl+空格：添加或移除</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="742"/>
+        <source>Arrows: go from bar to bar · Space: select · Shift+arrows: select a range</source>
+        <translation>箭头：在条形之间移动 · 空格：选择 · Shift+箭头：选择范围</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="864"/>
+        <source>chosen</source>
+        <translation>已选择</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/widgets_driver.py" line="431"/>
         <source>Selection is too large to display.</source>
         <translation>选择内容过大，无法显示。</translation>

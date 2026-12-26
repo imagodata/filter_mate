@@ -14,6 +14,7 @@ from ...core.modules.profile import looks_like_link
 from .pick_control import said_field, step_button
 from .row_controls import RowControl, _tr, number_text
 from .segments import Segments
+from .tab_chain import chain, names_joined
 
 
 Words = Mapping[str, FieldWords]
@@ -125,6 +126,11 @@ class RecordControl(RowControl):
             label.setProperty("fm_muted", True)
         return label
 
+    def name_fields(self, name: str) -> None:
+        self.views.name_fields(name)
+        for button in (self.previous, self.next):
+            button.setAccessibleName(names_joined(button.toolTip(), name))
+
     def set_turns(self, turns: bool) -> None:
         self.views.setVisible(turns)
 
@@ -176,6 +182,7 @@ class RecordControl(RowControl):
                 cell.setAlignment((Qt.AlignmentFlag.AlignRight if last else Qt.AlignmentFlag.AlignLeft)
                                   | Qt.AlignmentFlag.AlignVCenter)
                 self._linked.setColumnStretch(place, 1)
+        chain(self.next, self._cells)  # its links: the last Tab stops of the window until then
 
     def _cell(self, grid: QGridLayout, text: str, line: int, place: int, muted: bool = False) -> QLabel:
         cell = self._label("label_record_field" if muted else "label_record_value", muted)

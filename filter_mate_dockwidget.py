@@ -8389,8 +8389,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         expression, it must not change the map."""
         from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit, QPlainTextEdit, QTextEdit
         focus = QApplication.focusWidget()
-        if focus is not None and (isinstance(focus, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
-                                  or focus.inherits("QsciScintilla")):  # QgsCodeEditor
+        left = getattr(focus, "leaves_redo", None)  # a field of a panel with nothing typed (ui/widgets/row_controls.py)
+        if (focus is not None and not (left is not None and left())
+                and (isinstance(focus, (QLineEdit, QAbstractSpinBox, QTextEdit, QPlainTextEdit))
+                     or focus.inherits("QsciScintilla"))):  # QgsCodeEditor
             return
         self._on_redo_shortcut()
 
