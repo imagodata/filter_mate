@@ -1026,7 +1026,7 @@ l'archive validée, fusionnées au fur et à mesure.
   (`FAILED_KEPT`), et qu'une interruption tombée entre deux requêtes se perdait. Seul le temps des nouveaux essais
   compte dans `may_try` : celui des comptes réussis pouvait ne rien laisser à une table en échec. Aucune chaîne nouvelle,
   aucune description d'outil changée.
-- **#PRNUM** (ce que la relecture de la #220 avait laissé) : quatre points.
+- **#241** (ce que la relecture de la #220 avait laissé) : quatre points.
   - Le nombre d'une couche GeoPackage à filtrer est recompté quand son fichier a été écrit par une autre couche ou un
     autre programme (`feature_count.shown_state`, `ShownCounts._written`) ; il restait celui d'avant jusqu'au changement
     du filtre. Personne n'attend ces relectures : la couche comptée depuis le plus longtemps passe d'abord, aucune n'est
@@ -1252,12 +1252,12 @@ Suites encore à faire :
   #185) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()` (un quart de seconde au plus, comme pour la
   #185) ; un comptage fait pendant `commitChanges` verrait les suppressions deux fois (aucun chemin trouvé : le bandeau
   passe par une minuterie).
-- relevés par la relecture de la #220, relus un à un le 26/12/2026 (la #PRNUM en fait quatre) et **laissés pour ces
+- relevés par la relecture de la #220, relus un à un le 26/12/2026 (la #241 en fait quatre) et **laissés pour ces
   raisons** : une édition commencée et enregistrée entre deux tours (une demi-seconde, donc un script) attend la minute
   dans le bandeau quand la couche est longue à lire : rien ne la distingue de l'écriture d'un autre programme ; un compte
   chassé du cache par 64 autres entre deux tours n'est pas refait pour une telle couche : il faudrait plus de 64 couches
   filtrées comptées à la fois, et une clé tient tout le texte du filtre, donc un cache plus grand peut peser lourd.
-- relevés par la relecture de la #PRNUM, laissés : aucun regard n'est programmé pour les couches à filtrer (il s'en fait un
+- relevés par la relecture de la #241, laissés : aucun regard n'est programmé pour les couches à filtrer (il s'en fait un
   quand la liste s'ouvre et à chaque changement qu'elle suit), donc avec plusieurs couches longues d'un même fichier
   certaines gardent l'ancien nombre jusqu'au regard suivant (piste : un minuteur à `ShownCounts._next`, qui n'est pas non
   plus remis à zéro au changement de projet, 30 s au plus) ; des attributs changés et enregistrés par un script entre deux
