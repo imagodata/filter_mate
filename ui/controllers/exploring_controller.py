@@ -1965,6 +1965,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
         from .whole_choices import choice_layer
         return choice_layer(self._dockwidget, self._dockwidget.current_layer)
 
+    def _beyond_filter(self):
+        """The copy of the layer without its filter, where what is chosen and hidden is read; None without one
+        (ui/controllers/whole_choices.py, ``without_filter``)."""
+        from .whole_choices import whole_choices
+        whole = whole_choices(self._dockwidget)
+        return whole.without_filter(self._dockwidget.current_layer) if whole is not None else None
+
     def get_current_features(self, use_cache: bool = True):
         """
         Get the currently selected features based on the active exploring groupbox.
@@ -2576,6 +2583,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     try:
                         from ...adapters.native_filter.choice import features_matching
                         features = features_matching(self._choice_layer(), expression)
+                        # A row ticked that the filter hides is greyed, and chosen with the others: its geometry was
+                        # left out while another one was shown, the layers to filter being read without it
+                        if len(features) < len(input):
+                            beyond = self._beyond_filter()
+                            if beyond is not None:
+                                features = features_matching(beyond, expression)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")

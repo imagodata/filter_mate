@@ -170,6 +170,9 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several »: a feature ticked that the filter of its layer hides, shown greyed, is read by Filter, Zoom and
+  Identify with the other ticked ones (files: GeoPackage, Shapefile…). Its geometry was left out while another one was
+  shown, and the layers to filter were filtered without it.
 - EXPLORING, « Several »: once « Exclude » has hidden what was ticked in a file (GeoPackage, Shapefile…), its field and
   the band say « 2 hidden by the filter », and the tooltip names them. They said « Nothing chosen », while the next
   Filter starts from them again.
