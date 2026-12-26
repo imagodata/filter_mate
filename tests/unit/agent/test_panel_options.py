@@ -233,9 +233,9 @@ def test_only_the_targets_filtered_go_to_the_panel():
 
 
 @pytest.mark.parametrize("follow_panel", [None, False])
-def test_a_recipe_or_another_application_never_moves_the_panel(follow_panel):
+def test_a_recipe_never_moves_the_panel(follow_panel):
     """2026-11-29: a live recipe runs by itself; its cross filter must not change the layer under the user's hands
-    (recipes and the MCP server of the plugin build their handlers without follow_panel)."""
+    (recipes build their handlers without follow_panel)."""
     handler, accessor = _cross_handler(follow_panel)
     answer = handler(dict(CROSS))
     assert answer["filtered"] == ["Batiments"] and accessor.followed == [] and "shown_in_panel" not in answer

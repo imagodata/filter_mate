@@ -3751,14 +3751,9 @@ Om du väljer Nej ligger dessa data kvar i den tillfälliga mappen i QGIS och f�
         <translation>Erbjud bara de verktyg en förfrågan behöver (agenten lägger till de andra)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lättare förfrågningar: verktygen som filtrerar, läser och visar erbjuds alltid; agenten ser de andra på en rad vardera och lägger till de som en förfrågan behöver. Andra program får alltid alla verktyg.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lättare förfrågningar: verktygen som filtrerar och läser erbjuds alltid; de för Processing, stilar, layouter, redigering, SAM och öppna data kommer när agenten läser in färdigheten för den uppgiften. Andra program får alltid alla verktyg.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lättare förfrågningar: verktygen som filtrerar, läser och visar erbjuds alltid; agenten ser de andra på en rad vardera och lägger till de som en förfrågan behöver.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Om du väljer Nej ligger dessa data kvar i den tillfälliga mappen i QGIS och f�
         <translation>Öppna inställningarna</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Det du har tillåtit från ett kort med ”Fråga inte igen”: agenten gör det utan att fråga, i alla konversationer, bara i chatten (recept och andra program frågar fortfarande). Avmarkera en rad för att bli tillfrågad igen.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Det du har tillåtit från ett kort med ”Fråga inte igen”: agenten gör det utan att fråga, i alla konversationer, bara i chatten (recept frågar fortfarande). Avmarkera en rad för att bli tillfrågad igen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

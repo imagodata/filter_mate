@@ -3751,14 +3751,9 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <translation>Ialok lang ang mga tool na kailangan ng isang kahilingan (idinaragdag ng agent ang iba)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Mas magaang na mga kahilingan: palaging iniaalok ang mga tool na nagsasala, nagbabasa at nagpapakita; nakikita ng agent ang iba sa tig-iisang linya at idinaragdag ang mga kailangan ng isang kahilingan. Palaging nakukuha ng ibang mga application ang lahat ng tool.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Mas magaang na mga kahilingan: palaging iniaalok ang mga tool na nagsasala at nagbabasa; ang mga para sa Processing, mga istilo, mga layout, pag-edit, SAM at open data ay dumarating kapag na-load ng agent ang skill ng gawaing iyon. Palaging nakukuha ng ibang mga application ang lahat ng tool.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Mas magaang na mga kahilingan: palaging iniaalok ang mga tool na nagsasala, nagbabasa at nagpapakita; nakikita ng agent ang iba sa tig-iisang linya at idinaragdag ang mga kailangan ng isang kahilingan.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <translation>Buksan ang mga setting</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ang pinayagan mo mula sa isang card gamit ang “Huwag nang magtanong”: ginagawa ito ng agent nang hindi nagtatanong, sa bawat pag-uusap, sa chat lang (nagtatanong pa rin ang mga recipe at iba pang application). I-untick ang isang linya para tanungin ulit.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Ang pinayagan mo mula sa isang card gamit ang “Huwag nang magtanong”: ginagawa ito ng agent nang hindi nagtatanong, sa bawat pag-uusap, sa chat lang (nagtatanong pa rin ang mga recipe). I-untick ang isang linya para tanungin ulit.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

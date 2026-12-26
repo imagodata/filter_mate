@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ጥያቄው የሚያስፈልጉትን መሣሪያዎች ብቻ ማቅረብ (ወኪሉ ሌሎቹን ይጨምራል)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>ቀለል ያሉ ጥያቄዎች፦ የሚያጣሩ፣ የሚያነቡና የሚያሳዩ መሣሪያዎች ሁልጊዜ ይቀርባሉ፤ ወኪሉ የቀሩትን እያንዳንዳቸውን በአንድ መስመር ያያል፤ አንድ ጥያቄ የሚያስፈልገውንም ይጨምራል። ሌሎች መተግበሪያዎች ሁልጊዜ ሁሉንም መሣሪያዎች ያገኛሉ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>ቀለል ያሉ ጥያቄዎች፦ የሚያጣሩና የሚያነቡ መሣሪያዎች ሁልጊዜ ይቀርባሉ፤ የProcessing፣ የቅጦች፣ የገጽ አቀማመጦች፣ የአርትዖት፣ የSAM እና የክፍት ውሂብ መሣሪያዎች ወኪሉ የዚያን ተግባር ክህሎት ሲጭን ይመጣሉ። ሌሎች መተግበሪያዎች ሁልጊዜ ሁሉንም መሣሪያዎች ያገኛሉ።</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>ቀለል ያሉ ጥያቄዎች፦ የሚያጣሩ፣ የሚያነቡና የሚያሳዩ መሣሪያዎች ሁልጊዜ ይቀርባሉ፤ ወኪሉ የቀሩትን እያንዳንዳቸውን በአንድ መስመር ያያል፤ አንድ ጥያቄ የሚያስፈልገውንም ይጨምራል።</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>ቅንብሮችን ክፈት</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“ዳግመኛ አትጠይቅ” ካለው ካርድ የፈቀዱት፦ ወኪሉ ያለ ጥያቄ ያደርገዋል፣ በሁሉም ውይይቶች፣ በውይይት መስኮቱ ብቻ (ሬሲፒዎች እና ሌሎች መተግበሪያዎች አሁንም ይጠይቃሉ)። እንደገና እንዲጠየቁ አንዱን ምልክት ያንሱ።</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“ዳግመኛ አትጠይቅ” ካለው ካርድ የፈቀዱት፦ ወኪሉ ያለ ጥያቄ ያደርገዋል፣ በሁሉም ውይይቶች፣ በውይይት መስኮቱ ብቻ (ሬሲፒዎች አሁንም ይጠይቃሉ)። እንደገና እንዲጠየቁ አንዱን ምልክት ያንሱ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

@@ -3,7 +3,7 @@ name: layouts
 title: Print layouts and atlases
 description: print layouts and atlases
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.1.2
   tools: create_layout, describe_layout, edit_layout, set_atlas, export_layout, open_layout, preview_atlas, add_chart_to_layout, show_chart, map_context, zoom_to, apply_filter, preview_filter, describe_layer, field_values, set_layer_style, set_labels
   trust: builtin
@@ -13,8 +13,8 @@ metadata:
 
 A print layout is a page of the project the user opens in the layout designer of QGIS: the agent makes it, puts in
 it what is asked, and exports it when asked. Layout changes are undone with the turn; opening the designer and
-turning preview pages are not. open_layout and preview_atlas require a QGIS window and belong to the built-in
-chat only, never to external MCP clients.
+turning preview pages are not. open_layout and preview_atlas require a QGIS window: a recipe never
+runs them.
 
 ## Method
 

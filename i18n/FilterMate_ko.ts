@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>요청에 필요한 도구만 제공 (나머지는 에이전트가 추가)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>더 가벼운 요청: 필터링, 읽기, 표시 도구는 항상 제공되며, 에이전트는 나머지 도구를 한 줄씩 담긴 목록으로 보고 요청에 필요한 것을 추가합니다. 다른 애플리케이션은 항상 모든 도구를 받습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>더 가벼운 요청: 필터링과 읽기 도구는 항상 제공되며, Processing, 스타일, 레이아웃, 편집, SAM, 공개 데이터 도구는 에이전트가 해당 작업의 스킬을 불러올 때 제공됩니다. 다른 애플리케이션은 항상 모든 도구를 받습니다.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>더 가벼운 요청: 필터링, 읽기, 표시 도구는 항상 제공되며, 에이전트는 나머지 도구를 한 줄씩 담긴 목록으로 보고 요청에 필요한 것을 추가합니다.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>설정 열기</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“다시 묻지 않기”가 있는 카드에서 허용한 항목: 에이전트가 모든 대화에서 묻지 않고 실행합니다. 채팅에서만 적용되며(레시피와 다른 애플리케이션은 계속 묻습니다), 다시 묻게 하려면 해당 줄의 선택을 해제하세요.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“다시 묻지 않기”가 있는 카드에서 허용한 항목: 에이전트가 모든 대화에서 묻지 않고 실행합니다. 채팅에서만 적용되며(레시피는 계속 묻습니다), 다시 묻게 하려면 해당 줄의 선택을 해제하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

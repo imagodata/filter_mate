@@ -1328,6 +1328,29 @@ class TestCatalogFile:
         schema = next(spec for spec in load_catalog() if spec.name == tool).input_schema
         assert schema["properties"]["predicates"]["items"]["enum"] == list(PREDICATE_LABELS)
 
+    def test_the_other_lists_are_those_of_filtermate(self):
+        """What the accessors accept, as the Python API and Processing read it (core/domain/api_requests.py)."""
+        from core.domain import api_requests as requests
+
+        def listed(tool, *path):
+            schema = next(spec for spec in load_catalog() if spec.name == tool).input_schema["properties"]
+            for key in path:
+                schema = schema[key]
+                schema = schema.get("anyOf", [schema])[0]
+            return schema["enum"]
+
+        operators = {operator for operator in requests.OPERATORS if operator}
+        for tool in ("cross_filter", "geometry_filter", "point_cloud_filter"):
+            assert set(listed(tool, "operator")) == operators, tool
+        assert set(listed("apply_filter", "operator")) == operators | {""}
+        raster = ("raster_selection", "properties")
+        assert listed("cross_filter", *raster, "mode") == list(requests.RASTER_SELECTION_MODES)
+        assert listed("cross_filter", *raster, "derivative") == list(requests.RASTER_DERIVATIVES)
+        assert listed("export_layers", "vector_format") == list(requests.VECTOR_EXPORT_FORMATS)
+        assert listed("export_layers", "raster_format") == list(requests.RASTER_EXPORT_FORMATS)
+        assert listed("export_layers", "point_cloud_format") == list(requests.POINT_CLOUD_EXPORT_FORMATS)
+        assert listed("export_layers", "styles") == list(requests.STYLE_EXPORT_FORMATS)
+
     @pytest.mark.parametrize("tool, arguments", [
         ("cross_filter", {"source_layer": "a", "target_layers": []}),
         ("cross_filter", {"source_layer": "a", "target_layers": ["b"], "predicates": ["Nearby"]}),

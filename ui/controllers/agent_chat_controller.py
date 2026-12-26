@@ -1950,9 +1950,9 @@ class AgentChatController(QObject):
 
     def _turn_off_options_tool(self, arguments) -> dict:
         """turn_off_agent_options: queued, made when the request ends (its tools stay meanwhile)."""
-        from ...core.agent.agent_options import NO_MCP_SERVER, Change, plan_off
+        from ...core.agent.agent_options import Change, plan_off
         if not arguments.get("sources"):
-            raise ToolFailure(NO_MCP_SERVER if "mcp_server" in arguments else "Name the sources to untick.")
+            raise ToolFailure("Name the sources to untick.")
         values = load_settings()
         try:
             change, answer = plan_off(self._options_sources(values), values.enabled_sources,
@@ -1965,13 +1965,13 @@ class AgentChatController(QObject):
 
     def _turn_on_options_tool(self, arguments) -> dict:
         """turn_on_agent_options, once the user said yes: queued, made when the request ends."""
-        from ...core.agent.agent_options import NO_MCP_SERVER, Change, plan_on
-        if not arguments.get("sources") and not arguments.get("provider"):
-            raise ToolFailure(NO_MCP_SERVER if "mcp_server" in arguments else "Name the sources to tick.")
+        from ...core.agent.agent_options import Change, plan_on
+        if not arguments.get("sources"):
+            raise ToolFailure("Name the sources to tick.")
         values = load_settings()
         try:
             change, answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                     arguments.get("sources") or [], str(arguments.get("provider") or ""))
+                                     arguments.get("sources") or [])
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         if change != Change():
@@ -4225,9 +4225,9 @@ class AgentChatController(QObject):
             notes = ""
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
-            from ...adapters.agent.modules_tools import as_shown
+            from ...adapters.agent.modules_tools import as_read
             from ...adapters.modules.store import read_modules
-            modules = modules_part(as_shown(self._parent_widget, read_modules()))
+            modules = modules_part(as_read(self._parent_widget, read_modules()))
         except Exception:
             modules = ""
         try:
@@ -4596,8 +4596,7 @@ class AgentChatController(QObject):
             TURN_OFF_OPTIONS: lambda: _tr("Turning off: {}").format(", ".join(
                 str(name) for name in args.get("sources") or [])),
             TURN_ON_OPTIONS: lambda: _tr("Turning on: {}").format(", ".join(
-                [str(name) for name in args.get("sources") or []]
-                + ([str(args["provider"])] if args.get("provider") else []))),
+                str(name) for name in args.get("sources") or [])),
             "export_settings_profile": lambda: _tr("Profile of settings saved: {}").format(args.get("name", "")),
             "apply_settings_profile": lambda: _tr("Profile of settings applied: {}").format(args.get("name", "")),
             "get_setting": lambda: _tr("Reading the setting {}").format(args.get("path", "")),
@@ -5473,7 +5472,7 @@ class AgentChatController(QObject):
             values = load_settings()
             try:
                 change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                          call.arguments.get("sources") or [], str(call.arguments.get("provider") or ""))
+                                          call.arguments.get("sources") or [])
             except ValueError:
                 return True
             if not change.sources_on:

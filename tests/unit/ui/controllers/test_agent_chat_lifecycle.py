@@ -4,7 +4,7 @@ AgentChatController across the life of a request: settings, another project, rec
 
 The controller is loaded by path under a private package: the pure modules of ``core`` are the real ones (the
 conversation engine and its session included), ``bounded_http`` is the real one, and everything that needs QGIS or
-Qt (panel, settings store, MCP bridge, turn checkpoint) is a stand-in.
+Qt (panel, settings store, turn checkpoint) is a stand-in.
 """
 import importlib.util
 import json
@@ -2812,7 +2812,7 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
-    _module(monkeypatch, ".adapters.agent.modules_tools", as_shown=shown)
+    _module(monkeypatch, ".adapters.agent.modules_tools", as_read=shown)
     monkeypatch.setattr(controller, "_read_project", lambda: None)
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")

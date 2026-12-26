@@ -2493,7 +2493,7 @@ def check_tool_rules(chat, provider, settings, ask, layer):
     check("rules: never hides the tool from the model", "apply_filter" not in names and "zoom_to" in names, names)
     check("rules: never refuses it even in Auto", result.get("is_error") is True and
           "turned the tool 'apply_filter' off" in result["content"] and layer.subsetString() == "", result)
-    check("rules: other applications are refused too", "off" in chat.protection_refusal(ToolCallPart("m", "apply_filter",
+    check("rules: refused at the door of every tool", "off" in chat.protection_refusal(ToolCallPart("m", "apply_filter",
                                                                                                     filter_call)))
     settings(tool_rules='{"apply_filter": "ask"}')
     asked = []
@@ -2510,7 +2510,7 @@ def check_tool_rules(chat, provider, settings, ask, layer):
 
 
 def check_protected(chat, provider, settings, ask, layer):
-    """A layer the user protected: refused to the chat at every level, named to the model, and to other applications."""
+    """A layer the user protected: refused to the chat at every level, and named to the model."""
     from filter_mate.adapters.agent.protected_layers import read_ids, write_ids
     from filter_mate.adapters.agent.settings import load_settings, target_of
     from filter_mate.core.agent.messages import ToolCallPart
@@ -2537,7 +2537,7 @@ def check_protected(chat, provider, settings, ask, layer):
     check("protected: the model is told which layers", "protected from the agent" in sent and "communes" in sent,
           sent[-300:])
     call = ToolCallPart("m1", "set_layer_style", {"layer": layer.id(), "mode": "single"})
-    check("protected: other applications are refused too", "'communes'" in chat.protection_refusal(call))
+    check("protected: refused at the door of every tool", "'communes'" in chat.protection_refusal(call))
     check("protected: a zoom stays allowed", chat.protection_refusal(ToolCallPart("m2", "zoom_to", {"layer": "communes"}))
           == "")
     write_ids([])
@@ -2722,8 +2722,11 @@ def check_propose_panels(chat, provider, settings, ask, layer):
               None if card is None else [box.text() for box in card.choices])
         check("panels proposed: nothing made, the project not modified", store.read_modules() == []
               and not project.isDirty() and layer.subsetString() == "", (store.read_modules(), project.isDirty()))
+        # 26/12/2026: « Dashboard » last where the panels window can take panels, and the model is told of it there only
+        forms = [str(radio.property("fm_form")) for radio in card.forms]
         check("panels proposed: the card asks what Create makes of a pair, the duo first",
-              [str(radio.property("fm_form")) for radio in card.forms] == ["duo", "apart", "single"]
+              forms[:3] == ["duo", "apart", "single"] and forms[3:] in ([], ["dashboard"])
+              and ("Dashboard page" in answer.get("note", "")) == (forms[3:] == ["dashboard"])
               and card.form() == "duo" and all(word in answer.get("note", "") for word in ("a duo", "single panel")),
               ([radio.text() for radio in card.forms], answer.get("note")))
         chat.panel.set_mode("respond")
@@ -2753,7 +2756,10 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         chat._on_redo()
         check("panels proposed: the redo brings them back", store.read_modules() == made, store.read_modules())
         chat._on_undo()
-        for form, each, said in (("single", 1, "each a single panel"), ("apart", 2, "each chosen on its own")):
+        # The controller of this bench is a stand-in without a dock: made as a dashboard, the panels are the single
+        # ones and stay in the dock (the window itself is played by check_ready_duos.py, for the page of « + »)
+        board = (("dashboard", 1, "Dashboard page of the panels window"),) if "dashboard" in forms else ()
+        for form, each, said in (("single", 1, "each a single panel"), ("apart", 2, "each chosen on its own")) + board:
             provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
                            (200, {}, text_turn("Here they are.")))
             ask("Quels panneaux pour ce projet ?")
