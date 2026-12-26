@@ -5951,6 +5951,16 @@ Use Auto?</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>ยืนยันอีเมลของคุณบนอุปกรณ์อื่นแล้วใช่ไหม? ยกเลิก แล้วเชื่อมต่ออีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>เอเจนต์กำลังทำงาน: บัญชีจะเปลี่ยนเมื่อทำงานเสร็จ</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>หมดเวลาลงชื่อเข้าใช้ หากคุณสร้างบัญชีไว้ในระหว่างนั้น บัญชีอาจมีอยู่แล้ว ให้ลงชื่อเข้าใช้ด้วยบัญชีนั้น</translation>

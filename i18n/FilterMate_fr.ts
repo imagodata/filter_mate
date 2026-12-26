@@ -3571,6 +3571,16 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Terminez la connexion dans votre navigateur, puis revenez dans QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Vous avez confirmé votre e-mail sur un autre appareil ? Annulez, puis connectez-vous de nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>L'agent travaille : le compte changera quand il aura fini.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>Le délai de connexion a expiré. Si vous avez créé votre compte entre-temps, il existe peut-être déjà : connectez-vous avec ce compte.</translation>

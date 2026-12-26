@@ -5951,6 +5951,16 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Elektron pochtangizni boshqa qurilmada tasdiqladingizmi? Bekor qiling, so‘ng qayta ulaning.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>Agent ishlayapti: u tugatgach, hisob almashadi.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>Kirish vaqti tugadi. Agar shu orada hisobingizni yaratgan bo‘lsangiz, u allaqachon mavjud bo‘lishi mumkin: shu hisob bilan kiring.</translation>

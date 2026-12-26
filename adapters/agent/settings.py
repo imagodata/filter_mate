@@ -307,10 +307,15 @@ def read_key(authcfg: str) -> str:
     return config.config(_KEY_FIELD)
 
 
+def key_store_open() -> bool:
+    """QGIS already has its master password: reading or storing a key asks the user nothing."""
+    manager = QgsApplication.authManager()
+    return manager is not None and not manager.isDisabled() and bool(manager.masterPasswordIsSet())
+
+
 def key_in_reach(authcfg: str) -> str:
     """The stored key when QGIS already has its master password, "" otherwise: the user is never asked for it."""
-    manager = QgsApplication.authManager()
-    if manager is None or manager.isDisabled() or not manager.masterPasswordIsSet():
+    if not key_store_open():
         return ""
     try:
         return read_key(authcfg)

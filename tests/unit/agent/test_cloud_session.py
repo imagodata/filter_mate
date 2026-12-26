@@ -42,6 +42,19 @@ def test_discovery_cannot_send_code_verifier_to_a_different_origin():
         Discovery.read(data, DEFAULT_URL)
 
 
+@pytest.mark.parametrize('announced, asked', [
+    ({}, 'openid profile email'), ({'scope': 'openid profile email'}, 'openid profile email'),
+    ({'scope': 'openid profile email offline_access'}, 'openid profile email offline_access'),
+    ({'scope': 'offline_access admin'}, 'openid profile email offline_access'),
+    ({'scope': 'not_offline_access'}, 'openid profile email'), ({'scope': ['offline_access']}, 'openid profile email'),
+    ({'scope': None}, 'openid profile email')])
+def test_a_session_that_lasts_is_asked_for_only_where_the_service_says_it_gives_one(announced, asked):
+    """Asked of an older service, the scope is refused with the whole sign-in; nothing else announced is asked for."""
+    document = dict(discovery().__dict__, api_url=DEFAULT_URL)
+    found = Discovery.read({**{key: value for key, value in document.items() if key != 'scope'}, **announced}, DEFAULT_URL)
+    assert parse_qs(urlsplit(Login(found, 49123).authorization_url()).query)['scope'] == [asked]
+
+
 def test_pkce_uses_random_state_s256_and_single_use_callback():
     flow = Login(discovery(), 49123)
     other = Login(discovery(), 49123)
@@ -104,14 +117,28 @@ def test_a_sign_in_holds_fifteen_minutes_for_one_return_with_its_own_state(monke
 
 
 @pytest.mark.parametrize('answer', [
-    {'error': 'server_error'}, {'error': 'temporarily_unavailable', 'error_description': 'x'}, {'error': ''},
-    {'error': 'access_denied', 'code': 'x'}, {}, {'code': ''}, {'code': 'x' * 4097}])
+    {'error': 'server_error'}, {'error': ''}, {'error': 'access_denied', 'code': 'x'},
+    {'error': 'temporarily_unavailable', 'code': 'x'}, {}, {'code': ''}, {'code': 'x' * 4097}])
 def test_an_error_of_the_identity_service_ends_the_sign_in_instead_of_being_waited_for(answer):
     flow = Login(discovery(), 49123)
     with pytest.raises(SignInRefused):
         flow.token_form(_back(flow, **answer), HOST)
     with pytest.raises(ValueError):  # over: a second return, even a good one, brings nothing
         flow.token_form(_back(flow, code='good'), HOST)
+
+
+def test_a_page_the_identity_service_let_expire_leaves_the_sign_in_to_the_other_page():
+    """The same sign-in opened twice in the browser: the older page says it is over, the other one still ends it."""
+    flow = Login(discovery(), 49123)
+    stale = _back(flow, error='temporarily_unavailable', error_description='authentication_expired')
+    for _once_more in range(2):
+        with pytest.raises(SignInRefused):
+            flow.token_form(stale, HOST)
+        assert not flow.used
+    with pytest.raises(ValueError) as refused:
+        flow.token_form('/?state=wrong&error=temporarily_unavailable', HOST)
+    assert not isinstance(refused.value, SignInRefused)
+    assert flow.token_form(_back(flow, code='good'), HOST)['code'] == 'good'
 
 
 def _token(**claims):

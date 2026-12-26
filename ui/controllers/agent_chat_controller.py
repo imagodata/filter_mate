@@ -726,7 +726,7 @@ class AgentChatController(QObject):
         self._recipe_after = None  # a recipe the agent was asked to run does not start either
         welcome = getattr(self, "_welcome_cloud", None)
         if welcome is not None:
-            welcome.stop()  # a sign-in of « Try it on this project » ends with the dock: nothing is sent behind it
+            welcome.stop()  # « Try it on this project »: nothing is sent behind a closed dock
         try:
             self.panel.pause_queued()  # the dock closes: a request waiting does not go by itself
         except RuntimeError:  # the panel is gone
@@ -1874,13 +1874,20 @@ class AgentChatController(QObject):
     def _cloud_before_change(self, origin: str) -> bool:
         """Archive the old account's conversation before activating a new credential."""
         if load_settings().target == origin:
-            if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
+            if self._cloud_account_in_use(origin):
                 return False
             if self._reset_view() is False:
                 return False
             self._cloud_cost.stop()
             self.panel.set_units(None)  # those of the account left
         return True
+
+    def _cloud_account_in_use(self, origin: str) -> bool:
+        """Something runs under the account of ``origin``: its conversation cannot be put away before the end. Not a
+        request that opened the settings: it waits for them, and goes with what they leave."""
+        return load_settings().target == origin and (
+            self._replaying or self._look.busy or (self._engine is not None and self._engine.busy)
+            or (self._building and not self._settings_open))
 
     def apply_agent_options(self, change) -> None:
         """Make ``change`` (core/agent/agent_options.Change) to the settings as the settings dialog would: other sources
@@ -3638,7 +3645,10 @@ class AgentChatController(QObject):
             provider = create_provider(config)
             provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
-            self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
+            if getattr(exc, "stopped", False):  # Stop, while the session was renewed: nothing failed
+                self._say(str(exc))
+            else:
+                self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
         tools, handlers, active = self.tools_and_handlers(values)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)

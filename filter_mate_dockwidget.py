@@ -5264,6 +5264,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         # Disable the active groupbox when IS_SELECTING is inactive
         self._sync_groupbox_state_with_selecting(False)
+        self.refresh_selection_strip()  # what was selected and hidden is no longer said: the layer told nobody
 
     def exploring_select_features(self):
         """
