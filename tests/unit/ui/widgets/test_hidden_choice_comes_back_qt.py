@@ -323,6 +323,17 @@ def test_a_closed_list_says_it_as_long_as_it_is_known(steps, provider, subset, n
     assert hidden(at)[0] == names
 
 
+def test_it_is_not_said_once_the_filter_is_off_nor_beside_a_row_ticked(steps):  # noqa: F811
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.filtered("museum")
+    layer.subset = ""
+    assert at.several.hiddenRows() == []  # its list is about to be read again
+    at = steps(Places(), [1, 2, 4], "multiple_selection")
+    at.filtered("museum")
+    assert ticked(at.several) == ["Louvre"] and at.several.hiddenRows() == []  # Filter starts from that one
+
+
 def test_what_is_taken_on_the_map_and_shown_is_not_hidden(steps):  # noqa: F811
     """Its rows are there, unticked; with one of the two hidden, that one is said, without a name: it had no row."""
     layer = Places()

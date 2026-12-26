@@ -1818,7 +1818,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         away = {str(fid) for fid in (saved_checked_fids if asked is None else asked)}
         read = {str(row[1]) for row in features_data}
         if (list_widget.read_with or (None,))[0] != subset:
-            list_widget.filter_hides = bool(subset)
+            list_widget.filter_hides = True
         elif away - read - {str(fid) for _display, fid in kept}:
             list_widget.filter_hides = False  # by an expression of the link, or deleted
         if list_widget.getSubsetString() == subset:
