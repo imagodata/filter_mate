@@ -515,6 +515,19 @@ handlers accept, and their kind):
 
 ## Widgets
 
+A panel or a widget is named to the agent from its own menu (26/12/2026): « Ask the agent about “…” », in the menu of
+a custom panel, on a right click on one of its widgets and in the « ⋯ » of its tile, writes its title and its id in
+the request (« Widget “Usages” (m1.w3): », `core/modules/agent_ask.py`, `ModulesController.ask_agent`), not sent
+(`AgentChatController.ask_about`: nothing written in a field that is off, the same name not written twice). The
+widgets of a shared card ask through the card (`SharedCard.contextMenuEvent`, `LayoutEditor.ask_menu`). The pre-offer
+reads the name (`widget_named`: an id like `m1.w3` anywhere; `panel_named`: the word of the menu for « panel », in any
+of the 34 languages, a title in quotation marks and `(m1)`, so that a unit like « "surface" (m2) » names nothing).
+What the menu wrote is then set aside: the other rules, and whether the request is a question, read only what the
+user typed after it. The tools that change the named one (`set_widget`, `remove_widget`, or `set_module`,
+`create_widget`, `set_widget`, `remove_module`) are added after those the words ask for, as many as there is room
+for, and the skill `modules` is joined only when the words call for no other (`panel-studio`, `panel-design`,
+`cartography` keep their place). A test reads the two sentences in each `.ts` (`test_preoffer.py`).
+
 `create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
