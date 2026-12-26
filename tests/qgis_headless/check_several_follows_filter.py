@@ -16,7 +16,8 @@ What it holds:
 - another field, or an expression, chosen in « Shown by » is what the rows then say;
 - while « One » is open the list is not read; it is right as soon as « Several » opens;
 - the list of one feature, linked to it, keeps nothing of the filter before either, also after a text was searched;
-- a feature the filter hid, selected on the map right after Unfilter, is ticked in the list.
+- a feature the filter hid, selected on the map right after Unfilter, is ticked in the list;
+- what « Exclude » hid is ticked again once it is shown again, by Undo, Unfilter or QGIS: it is what Filter uses.
 """
 import faulthandler
 import json
@@ -457,13 +458,14 @@ def steps(dock, places, many):
     settle(600)
 
     # --- Filter, Undo, others ticked, Redo: the rows it hides are no longer ticked ---
-    def act(name):
+    def act(name, shown=True):
         close_list()
         press(getattr(dock, f"pushButton_action_{name}"))
         settle(300)
         until(idle, 60)
         settle(2500)
-        open_list()
+        if shown:
+            open_list()
 
     tick("Louvre", "Orsay")
     act("filter")
@@ -582,6 +584,54 @@ def steps(dock, places, many):
     act("undo_filter")
     follows("undone: every place", everything)
     check("after Undo too", list(dock._last_multiple_selection_fids or []) == kept, dock._last_multiple_selection_fids)
+
+    # --- shown again, they are ticked again: they came back unticked, and Filter still started from them (26/12/2026)
+    two = ["Bastille", "Concorde"]
+
+    def ticked_again(label):
+        """What is shown is what is used, in the field that opens the list too."""
+        check(label, ticked() == two == used() and not greyed() and choice.several.text() == ", ".join(two),
+              (ticked(), used(), greyed(), choice.several.text()))
+
+    ticked_again("shown again by Undo, the two are ticked again")
+    one_offers("« One » offers these two", two)
+    act("redo_filter")
+    check("excluded again by Redo: not shown, still what the next Filter starts from",
+          not ticked() and offered() == left and used() == two, (ticked(), offered(), used()))
+    act("undo_filter")
+    ticked_again("undone again: ticked again")
+    act("filter")
+    follows("filtered again: the others", left)
+    leave_and_return()
+    act("undo_filter")
+    ticked_again("undone after another layer")
+    leave_and_return()
+    ticked_again("and still, that layer left and opened again")
+    act("filter", shown=False)
+    dock._unfilter_menu._unfilter([places.id()], None, whole=True)
+    require("Unfilter", until(lambda: not places.subsetString() and idle(), 30), places.subsetString())
+    settle(1500)
+    ticked_again("shown again by Unfilter, the list closed")
+    act("filter")
+    query("")
+    settle(900)
+    ticked_again("shown again by the Query Builder of QGIS")
+    act("filter", shown=False)
+    group("single_selection")
+    act("undo_filter", shown=False)
+    group("multiple_selection")
+    open_list()
+    ticked_again("undone while « One » is in use, then « Several »: ticked")
+    check("on the map too", selected() == two, selected())
+    act("filter")
+    tick("Louvre")
+    act("undo_filter")
+    check("another one ticked meanwhile: that one alone", ticked() == ["Louvre"] == used(), (ticked(), used()))
+    tick(*two)
+    act("filter")
+    press(choice.several.popup.buttons[1])  # « None »
+    act("undo_filter")
+    check("« None » meanwhile: nothing is ticked, nor used", not ticked() and not used(), (ticked(), used()))
     cards.choose_way("replace")
     tick("Vosges")
     press(choice.several.popup.buttons[1])  # « None »
@@ -669,9 +719,9 @@ def run():
 
 
 def watchdog():
-    check("watchdog", False, "The recipe exceeded five minutes")
+    check("watchdog", False, "The recipe exceeded ten minutes")
     os._exit(2)
 
 
-QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(10 * 60 * 1000, watchdog)
 QTimer.singleShot(0, run)

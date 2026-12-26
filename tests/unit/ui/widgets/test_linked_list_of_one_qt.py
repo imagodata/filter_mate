@@ -172,7 +172,7 @@ def test_a_filter_that_hides_all_that_is_ticked_does_not_leave_it_empty(linked, 
 
 
 def filtermate(several, layer, subset):
-    """Filter, Undo or Redo: the rows are read again at once, and those they hide go."""
+    """Filter: the rows are read again at once, and those it hides go."""
     layer.subset = subset
     several._last_populate = (None, 0.0)
     several.setDisplayExpression("name", preserve_checked=True)
@@ -181,16 +181,18 @@ def filtermate(several, layer, subset):
 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
-def test_rows_that_filtermate_took_away_are_no_longer_ticked(linked, provider):
+def test_rows_that_filtermate_took_away_are_offered_as_they_are_ticked(linked, provider):
+    """A filter that hides them all leaves « One » every feature; shown again, they are ticked, and offered alone."""
     layer = Places(provider=provider)
     several, offered, _one = linked(layer, [1, 2])
     assert offered() == ["Bastille", "Concorde"]
     filtermate(several, layer, "museum")
     assert not ticked(several) and offered() == MUSEUMS
-    filtermate(several, layer, "")
-    assert not ticked(several) and offered() == NAMES
     typed(several, "or")
-    assert offered() == ["Concorde", "Orsay"]
+    assert offered() == ["Orsay"]
+    typed(several, "")
+    filtermate(several, layer, "")
+    assert ticked(several) == offered() == ["Bastille", "Concorde"]
 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])

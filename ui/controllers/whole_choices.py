@@ -216,12 +216,21 @@ class WholeChoices(QObject):
             return
         # Else as it is shown: a large layer takes a while. After Undo or Redo its rows are already asked for, and the
         # ones they hide are not kept (``let_go``), unless that read failed: it is asked again as for any filter
-        if several.isVisible() and not (layer.id() in self._stepped and several.awaitsRows()):
+        if (several.isVisible() or self._shows_choice_again(several)) \
+                and not (layer.id() in self._stepped and several.awaitsRows()):
             several.follow_filter()
         if controller is not None:
             # Linked to it, the list of one feature offered what a text searched there had let through before, or
             # nothing when the filter hides all that is ticked there
             controller.exploring_link_widgets()
+
+    def _shows_choice_again(self, several: Any) -> bool:
+        """The filter shows what « Exclude » had hidden, all that is chosen: the field of the closed list said « Nothing
+        chosen », while Filter started from it. Not of a web service: it is asked for nothing here, and Filter starts
+        from the ticked rows alone there."""
+        controller = self._dock._exploring_ctrl
+        return (controller is not None and several.hidesChoice()
+                and bool(controller._expression_of_rows(several, several.currentSelectedFeatures())[1]))
 
     # --- after Undo and Redo ----------------------------------------------------------------------
 
@@ -232,7 +241,8 @@ class WholeChoices(QObject):
         They left the list, and stayed the choice: Filter went to features nothing showed as chosen, « One » offered
         them alone, and they were selected again once the layer was left and opened again (26/12/2026). Not the ones a
         Filter took away before: with « Exclude » it hides what it was made from, and the next one starts from it
-        again, after an Undo that only put back other layers too."""
+        again, after an Undo that only put back other layers too, and after an Undo and a Redo of this Filter, that
+        gave them back in between (``takenAway`` of the list)."""
         self._stepped[layer.id()] = layer.subsetString() or ""
         listed = self._several().list_widgets.get(layer.id())
         if listed is not None:

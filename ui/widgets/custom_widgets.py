@@ -766,7 +766,10 @@ class ListWidgetWrapper(QListWidget):
         self.display_expression = ''
         self.field_flag = False
         self.subset_string = None  # the filter of the layer when its rows were read; None until they are
+        self.read_with = None  # what its rows were read with (``_reads_with`` of the list of several features)
         self.taken_away = set()  # the identifiers of the ticked rows that went as it was read with this filter
+        self.given_back = {}  # {what rows were read with: the identifiers it hid, all that was chosen, ticked since}
+        self.ticked_names = {}  # {identifier: what its row said}, of the last rows ticked
         self.features_list = []
         self.filter_expression_features_id_list = []
         self.visible_features_list = []
@@ -1136,9 +1139,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         return False
 
     def stillTicked(self):
-        """``currentSelectedFeatures`` without the ones whose row is gone: after a Filter of FilterMate and an Undo the
-        list holds what they left, while the choice made before is kept as it was. A list still to be read, cut at its
-        limit or searched may lack a row that is chosen: the choice is then taken as it is."""
+        """``currentSelectedFeatures`` without the ones whose row is gone: after a Filter of FilterMate the list holds
+        what it left, while the choice it was made from is kept as it was. A list still to be read, cut at its limit or
+        searched may lack a row that is chosen: the choice is then taken as it is."""
         chosen = self.currentSelectedFeatures()
         if chosen is False:
             return False
@@ -1161,11 +1164,53 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
     def takenAway(self):
         """The identifiers of the ticked rows that went as the list was read with the filter the layer has now, since
-        the last Undo or Redo; None while it is still to be read with it."""
+        the last Undo or Redo; None while it is still to be read with it.
+
+        None of them when this filter had hidden the same ones, all that was chosen, before an Undo gave them back: Redo
+        leaves them the choice, as the Filter did."""
         listed = self.list_widgets.get(self.layer.id()) if is_layer_valid(self.layer) else None
         if listed is None or listed.getSubsetString() != (self.layer.subsetString() or ''):
             return None
-        return set(listed.taken_away)
+        return set() if self._as_left(listed, listed.taken_away) else set(listed.taken_away)
+
+    def _as_left(self, list_widget, gone) -> bool:
+        """The rows ``gone`` were hidden already by what the list is read with now, while they were all that is chosen,
+        and no other choice was made since."""
+        return (bool(gone) and list_widget.given_back.get(list_widget.read_with) == gone
+                and not self.getCheckedFeatureIds())
+
+    def _hidden_choice(self, list_widget):
+        """The identifiers still chosen that no row shows, to look for among the rows about to be read, then ticked.
+
+        « Exclude » hides the features it was made from. They stay the choice, that the next Filter starts from, and
+        their rows came back unticked once Undo, Unfilter or QGIS took this filter off (26/12/2026). Only when no row
+        is ticked: else the ticked ones are what is used. Not when the rows are read as they were already: nothing
+        shows them more than before, and they would be looked for each time."""
+        if list_widget.read_with == self._reads_with(list_widget) or not self.hidesChoice():
+            return []
+        return [row[1] for row in list_widget.getSelectedFeaturesList()]
+
+    def hidesChoice(self) -> bool:
+        """Features are still chosen while no row is ticked: a Filter hid them, or was made from a selection of the
+        map."""
+        return bool(self.currentSelectedFeatures()) and not self.getCheckedFeatureIds()
+
+    def _hidden_still(self, list_widget, sought, read):
+        """The rows of ``sought`` the filter of the layer hides while it shows others of them, among ``read``: they stay
+        ticked, greyed, as those a panel hides (``_rows_to_keep``); else the ones shown were all that was left of the
+        choice. None when it hides them all: the list holds what a Filter left."""
+        if not self.layer.subsetString() or self._read_layer() is not self.layer:
+            return []
+        still = [fid for fid in sought if str(fid) not in read]
+        if len(still) == len(sought):
+            return []
+        return [(list_widget.ticked_names.get(str(fid), str(fid)), fid) for fid in still]
+
+    def _reads_with(self, list_widget):
+        """What decides which rows there are: the filter of the layer, the expression of the link, and whether a copy of
+        the layer without its filter is read."""
+        return (self.layer.subsetString() or '', (list_widget.getFilterExpression() or '').strip(),
+                self._read_layer() is not self.layer)
 
     def awaitsRows(self) -> bool:
         """Rows were asked for that have not come yet: read in a task, or once the map is drawn."""
@@ -1644,6 +1689,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             saved_checked_fids = self.getCheckedFeatureIds()
             if saved_checked_fids:
                 logger.debug(f"_populate_features_sync: Preserving {len(saved_checked_fids)} checked items")
+        sought = self._hidden_choice(list_widget) if preserve_checked else []
+        saved_checked_fids = saved_checked_fids or sought
 
         identifier_field = self._identifier_field_of_layer(list_widget.getIdentifierFieldName())
         identifier_numeric = bool(getattr(list_widget, 'identifier_field_type_numeric', False))
@@ -1733,23 +1780,31 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         features_data.sort(key=lambda x: (x[0] if x[0] is not None else ""), reverse=reverse)
 
         self._apply_population(list_widget, features_data, truncated, scanned, search_text, server_sorted,
-                               fetch_limit, checked_fid_set, saved_checked_fids, signature, _t0, force_full, kept)
+                               fetch_limit, checked_fid_set, saved_checked_fids, signature, _t0, force_full, kept,
+                               set() if sought else None, sought)
         to_search = self._to_search(list_widget)
         if to_search:
             self._populate_features_sync(expression, preserve_checked=True, search_text=to_search)
 
     def _apply_population(self, list_widget, features_data, truncated, scanned, search_text, server_sorted,
                           fetch_limit, checked_fid_set, saved_checked_fids, signature, _t0, force_full, kept=(),
-                          asked=None):
+                          asked=None, sought=()):
         """Render a completed list read on the GUI thread. ``kept``: the ticked rows that stay, though the filter of the
-        layer hides them (``_rows_to_keep``). ``asked``: the ticked rows looked for, when not all of them were."""
+        layer hides them (``_rows_to_keep``). ``asked``: the ticked rows looked for, when not all of them were.
+        ``sought``: the ones chosen that had no row until now (``_hidden_choice``)."""
         list_widget.setTruncated(truncated)
         list_widget.setSearchText(search_text)
         subset = self.layer.subsetString() or ''
         away = {str(fid) for fid in (saved_checked_fids if asked is None else asked)}
         if list_widget.getSubsetString() == subset:
             away |= list_widget.taken_away  # by an earlier read with this filter
+        read = {str(row[1]) for row in features_data}
+        if sought:
+            kept = [*kept, *self._hidden_still(list_widget, sought, read)]
+            wanted, back = {str(fid) for fid in sought}, read | {str(fid) for _display, fid in kept}
+            list_widget.given_back[list_widget.read_with] = wanted & back or wanted  # one may have been deleted
         list_widget.setSubsetString(subset)
+        list_widget.read_with = self._reads_with(list_widget)
         self._followed = None
         if truncated and server_sorted:
             logger.info(f"_populate_features_sync: List limited to the first {fetch_limit} features (feature_picker_limit)")
@@ -1780,7 +1835,6 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             pass
 
         if kept:
-            read = {str(row[1]) for row in features_data}
             kept = [row for row in kept if str(row[1]) not in read and row[1] in checked_fid_set]
             features_data = sorted(features_data + kept, key=lambda row: row[0] or "",
                                    reverse=self._sort_order == 'DESC')
@@ -1833,6 +1887,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         self.updateGeometry()
 
         self.connect_filter_lineEdit()
+        self._name_checked(self.checkedItems())
 
         # Whoever reads the rows, the text typed above them hides those without it
         if self.filter_le.text():
@@ -1867,12 +1922,16 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
     def read_again(self):
         """The rows read again, after what they are read from changed; a row ticked that is no longer offered is no
-        longer chosen, and that is announced."""
+        longer chosen, and that is announced. What « Exclude » hid is the choice before and after, whether « Add »
+        shows it or not: nothing is announced then."""
         if not is_layer_valid(self.layer) or self.layer.id() not in self.list_widgets:
             return
+        list_widget = self.list_widgets[self.layer.id()]
         before = {str(fid) for fid in self.getCheckedFeatureIds()}
-        self._populate_features_sync(self.list_widgets[self.layer.id()].getDisplayExpression(), preserve_checked=True)
-        if before != {str(fid) for fid in self.getCheckedFeatureIds()}:
+        choice = before or {str(row[1]) for row in list_widget.getSelectedFeaturesList()}
+        self._populate_features_sync(list_widget.getDisplayExpression(), preserve_checked=True)
+        if {str(fid) for fid in self.getCheckedFeatureIds()} not in (before, choice) \
+                and not self._as_left(list_widget, before):
             self._emit_checked_items_update(force_emit=True)
 
     def follow_filter(self) -> bool:
@@ -1903,15 +1962,17 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         changes again. Not after a Filter of FilterMate or an Undo: their list holds what they left.
 
         Taken just before the rows go: one may have been ticked while the new ones were awaited."""
+        items = [list_widget.item(index) for index in range(list_widget.count())]
+        ticked = [item for item in items if item.checkState() == Qt.CheckState.Checked]
+        if ticked:
+            list_widget.ticked_names = {str(item.data(3)): item.data(0) for item in ticked}
         subset = self.layer.subsetString() or ''
         if not subset or self._read_layer() is not self.layer:  # nothing is hidden, or the hidden ones are read too
             return []
         follows = self._followed == (self.layer.id(), subset)
         if not follows and list_widget.getSubsetString() != subset:
             return []
-        items = [list_widget.item(index) for index in range(list_widget.count())]
-        return [(item.data(0), item.data(3)) for item in items
-                if item.checkState() == Qt.CheckState.Checked and (follows or item.data(self.KEPT))]
+        return [(item.data(0), item.data(3)) for item in ticked if follows or item.data(self.KEPT)]
 
     def _search_wanted(self, list_widget):
         """What to ask the layer for the text typed: '' while the list holds all the rows, that hide by themselves."""
@@ -1997,6 +2058,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         except (RuntimeError, AttributeError):
             link_filter = ""
         saved = [*(self.getCheckedFeatureIds() if preserve_checked else []), *also]
+        hidden = self._hidden_choice(list_widget) if preserve_checked and not saved else []
+        saved = saved or hidden
         identifier = self._identifier_field_of_layer(list_widget.getIdentifierFieldName())
         numeric = self._identifier_is_numeric()
         search_text = (search_text or '').strip()
@@ -2054,6 +2117,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             truncated = limit is not None and scanned > limit
             loaded = {str(row[1]) for row in rows}
             missing = [fid for fid in saved if str(fid) not in loaded]
+            if hidden and not truncated and not search_text:
+                missing = []  # all the rows are there: this filter hides them still
             for start in range(0, len(missing), 500):
                 if task.isCanceled():
                     break
@@ -2087,9 +2152,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                     "The remote list exceeds the safe selection limit. Select fewer features or filter the layer first."),
                     self.tr("Selection"))
                 return
-            wanted = saved
+            wanted, sought = saved, hidden
             if getattr(self, '_selection_revision', 0) != revision:
-                wanted = getattr(self, '_desired_checked_ids', self.getCheckedFeatureIds())
+                wanted, sought = getattr(self, '_desired_checked_ids', self.getCheckedFeatureIds()), []
             current_checked = set(wanted)
             current_checked.update(str(fid) for fid in wanted)
             kept, asked = self._rows_to_keep(list_widget), {str(fid) for fid in saved}
@@ -2101,8 +2166,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             list_widget.clear()
             self._apply_population(list_widget, rows, truncated, scanned, search_text, False,
                                    limit, current_checked, wanted, signature, started, force_full, kept,
-                                   asked if truncated or search_text else None)
-            present = {str(row[1]) for row in [*rows, *kept]}
+                                   set() if sought else asked if truncated or search_text else None, sought)
+            present = {str(row[1]) for row in [*rows, *kept]} | {str(fid) for fid in sought}  # just looked for
             missing = [fid for fid in wanted if str(fid) not in present]
             to_search = self._to_search(list_widget)
             if to_search:  # this other read looks for them too: it would end theirs
@@ -2568,6 +2633,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         self._pending_select_all = None
         checked = self.checkedItems()
         self._desired_checked_ids = [row[1] for row in checked]
+        self.list_widgets[self.layer.id()].given_back.clear()  # another choice
         # 2026-12-26: read by the list of one feature, linked to this one, and by « Several » as it opens. A click did
         # not write it: rows unticked one by one stayed the choice there. In the order announced below, that a web
         # service is not asked for the same rows twice.
@@ -2599,7 +2665,11 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         logger.info(f"🔔 _emit_checked_items_update: {len(checked)} items (force_emit={force_emit})")
 
-        # Update items_le display text
+        self._name_checked(checked)
+        self.updatingCheckedItemList.emit(checked, True)
+
+    def _name_checked(self, checked):
+        """The text under the list names the first rows ticked."""
         if checked:
             display_text = ", ".join([str(item[0]) for item in checked[:5]])
             if len(checked) > 5:
@@ -2607,8 +2677,6 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             self.items_le.setText(display_text)
         else:
             self.items_le.clear()
-
-        self.updatingCheckedItemList.emit(checked, True)
 
     def connect_filter_lineEdit(self):
         """Connect filter line edit to appropriate signal."""
@@ -2972,14 +3040,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             self._emit_checked_items_update()
         else:
             # If not emitting, still need to update items_le manually
-            checked = self.checkedItems()
-            if checked:
-                display_text = ", ".join([str(item[0]) for item in checked[:5]])
-                if len(checked) > 5:
-                    display_text += f"... (+{len(checked) - 5})"
-                self.items_le.setText(display_text)
-            else:
-                self.items_le.clear()
+            self._name_checked(self.checkedItems())
             logger.debug("setCheckedFeatureIds: Signal emission suppressed (syncing from QGIS)")
 
         return checked_count
