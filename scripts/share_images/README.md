@@ -10,13 +10,21 @@ All nine cells represent documented source → target combinations, matching the
 | `directions-4x5.html` | `website/img/share/directions-4x5.png` | 1080 × 1350 | LinkedIn post, English |
 | `directions-4x5.fr.html` | `website/img/share/directions-4x5.fr.png` | 1080 × 1350 | LinkedIn post, French |
 
-Render (Edge or Chrome, the fonts come from Google Fonts so the browser needs the network):
+The three pages read the identity tokens of the site (`website/assets/fm-tokens.css`) and its Barlow files
+(`fonts.css` points at `website/assets/fonts/`), so they name no colour and no family of their own, and a render
+needs no network. The mark before the kicker is `website/assets/filtermate-icon.svg`.
+
+Render (Edge, Chrome or a headless Chromium), from this folder of the checkout so that the relative paths resolve:
 
 ```
-msedge --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=8000 --window-size=1200,630 --screenshot=directions.png directions.html
+chrome --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=8000 --window-size=1200,630 --screenshot=directions.png directions.html
 ```
 
-From WSL, copy the HTML to a Windows folder first and pass `wslpath -w` paths to `msedge.exe`.
+From WSL with a Windows browser, copy the HTML with `fonts.css` and the three `website/assets/` files it reads to a
+Windows folder that keeps the same relative paths, and pass `wslpath -w` paths to `msedge.exe`.
+
+`linkedin_carousel.py` still writes its pages in the palette of the 5.0 posts, with fonts from Google Fonts: its
+PDFs are an archive of those posts, not a page of the site.
 
 ## LinkedIn scenarios (captures of the real dock)
 
