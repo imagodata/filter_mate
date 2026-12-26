@@ -2490,7 +2490,7 @@ def check_tool_rules(chat, provider, settings, ask, layer):
     check("rules: never hides the tool from the model", "apply_filter" not in names and "zoom_to" in names, names)
     check("rules: never refuses it even in Auto", result.get("is_error") is True and
           "turned the tool 'apply_filter' off" in result["content"] and layer.subsetString() == "", result)
-    check("rules: other applications are refused too", "off" in chat.protection_refusal(ToolCallPart("m", "apply_filter",
+    check("rules: refused at the door of every tool", "off" in chat.protection_refusal(ToolCallPart("m", "apply_filter",
                                                                                                     filter_call)))
     settings(tool_rules='{"apply_filter": "ask"}')
     asked = []
@@ -2507,7 +2507,7 @@ def check_tool_rules(chat, provider, settings, ask, layer):
 
 
 def check_protected(chat, provider, settings, ask, layer):
-    """A layer the user protected: refused to the chat at every level, named to the model, and to other applications."""
+    """A layer the user protected: refused to the chat at every level, and named to the model."""
     from filter_mate.adapters.agent.protected_layers import read_ids, write_ids
     from filter_mate.adapters.agent.settings import load_settings, target_of
     from filter_mate.core.agent.messages import ToolCallPart
@@ -2534,7 +2534,7 @@ def check_protected(chat, provider, settings, ask, layer):
     check("protected: the model is told which layers", "protected from the agent" in sent and "communes" in sent,
           sent[-300:])
     call = ToolCallPart("m1", "set_layer_style", {"layer": layer.id(), "mode": "single"})
-    check("protected: other applications are refused too", "'communes'" in chat.protection_refusal(call))
+    check("protected: refused at the door of every tool", "'communes'" in chat.protection_refusal(call))
     check("protected: a zoom stays allowed", chat.protection_refusal(ToolCallPart("m2", "zoom_to", {"layer": "communes"}))
           == "")
     write_ids([])

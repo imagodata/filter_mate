@@ -444,6 +444,7 @@ All notable changes to FilterMate will be documented in this file.
   its Undo keeps the pass a move or a split asked of it for the end of the session.
 - The plugin has no MCP server and no REST API of its own any more: other applications no longer drive QGIS through
   FilterMate, and it opens no port for them. The access token an earlier version kept in the settings of QGIS is removed.
+  A key of the REST API still written in `config.json` (`API`) is no longer read: you can delete it.
   A program set up on that server stops reaching it; Processing (`qgis_process` included) and the Python API of the
   plugin run the same filters and exports. The connectors AGENT connects to (**Sources** tab) stay.
 - The instructions of the agent, the descriptions of its tools and those of its skills are held by FilterMate Cloud: the
@@ -1669,7 +1670,7 @@ Detailed entries:
     commune, and a card then asked to remove it. A WKT of `area` in degrees with no SRID on a projected map is read in
     EPSG:4326 (`work_area.wkt_crs`), and the answer says so. `area` wins over `extent_wkt` (over `bbox` for
     `search_imagery`) and the note of the answer says it was ignored; `search_imagery` says the area it searched. The tool
-    schemas, the REST routes and the MCP server carry the argument.
+    schemas carry the argument.
   - `crs` is the CRS of `extent_wkt` and of nothing else: given with an `area` (also for `add_service_layer` and
     `local_copy`) it no longer moves the WKT of the area, which follows the same rule as before (longitudes and latitudes
     on a projected map are EPSG:4326, else the CRS of the map, or `SRID=n;` in the WKT). The extent of find_place with
@@ -1677,8 +1678,8 @@ Detailed entries:
   - `layer_statistics`, `field_values` and `preview_filter` on a layer left on its service no longer end in "Unexpected
     error in QGIS": their answers say `area` (and `features_read`, `complete`, `note`), which `LayerStatistics`,
     `FieldValues` and `FilterPreview` did not hold (`TypeError ... unexpected keyword argument 'area'`). A test reads the
-    keys of each answer against the fields of its type. The REST routes and the MCP server of these three reads now carry
-    those keys too (empty or default) for a layer that is not on a service; the chat leaves them out.
+    keys of each answer against the fields of its type. For a layer that is not on a service the chat
+    leaves them out.
 - FilterMate Cloud in the chat (audit of 2026-12-06):
   - a session that expired during a conversation says so ("Your Cloud session expired. Sign in again.", with the
     settings button) instead of "The request could not be sent."; an identity service that did not answer, or
@@ -1707,8 +1708,8 @@ Detailed entries:
     Unfilter menu after a filter changed, Compare after a pin, the Filter button after a task made them available
     again in the middle of a session. Done gives them the state their own rules give then (Compare too), not the
     one kept when the session started.
-  - the operations of the plugin asked by scripts, Processing, REST, MCP and the agent wait while the panel they
-    act for is edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history;
+  - the operations of the plugin asked by scripts, Processing and the agent wait while the panel they act
+    for is edited (FILTERING for a filter, an Unfilter, a favourite, Undo and Redo of the dock history;
     EXPORTING for an export), and say why; a custom tab runs while FILTERING is edited, as its own buttons do. A
     session nobody sees (the dock hidden during it) holds none of them. Not held yet: `apply_filter` and
     `clear_filter` of the Python API called by another plugin, the Processing algorithm `batch_filter`, the undo
@@ -1759,8 +1760,8 @@ Detailed entries:
   name asks before being replaced), **Save as…** (refused inside the QGIS profile, asks before overwriting) and
   **Copy**. Once installed, the card shows its toolbox group and name and the agent learns it at the next request.
   Code blocks of an answer get Copy and Save as…, never Install. Every `run_algorithm` of a script the agent wrote,
-  or of a model holding one, is asked each time in every mode (Act and Auto included), and refused in Answer; the REST
-  route `POST /processing/run` refuses it. A check that fails counts as an agent script.
+  or of a model holding one, is asked each time in every mode (Act and Auto included), and refused in Answer.
+  A check that fails counts as an agent script.
 - Agent: when several layers are added for a place, the map zooms on that place after the first one (when the view
   does not already show it), so the next ones are seen arriving. Only a place that was named or chosen in the panel,
   never the project or the view; nothing moves when `zoom_to` is off or asked.
@@ -1818,7 +1819,7 @@ Detailed entries:
   layer in degrees while QGIS froze. A distance left to its default is in metres too (a buffer without `DISTANCE` on
   a layer in degrees used 10 degrees). A web service layer with virtual or joined fields is refused with their
   names by `field_values`, `layer_statistics` and the other reads (it failed as "the service did not answer"). A
-  service read holds the busy guard, so a REST `remove_layers` queued meanwhile no longer removes the layer under
+  service read holds the busy guard, so a `remove_layers` queued meanwhile no longer removes the layer under
   it. The read without paging of a WFS table with no primary key is known in the threads of QGIS (its late paged
   errors were taken for failures now and then). A layer in a custom CRS is copied over its own area, in its own
   CRS. The buffer of a raster or point cloud filter falls back to the plane when the centre of its source cannot be
@@ -1892,7 +1893,7 @@ Detailed entries:
   (terrain no longer sends to analysis and cartography, workflows no longer to open-data for the tags, configuration no
   longer to panels). Bodies 42,904 → 35,141 characters (−18 %); versions raised; `skills/export/` regenerated.
   `agent_eval.py --families` sends 20,597,315 → 20,566,920 characters, 325/325 as before.
-- Cross filter: a raster or point cloud target says what it keeps, in its own unit, in a new `measures` field of the answer (agent, REST, MCP): `{unit: pixels or points, kept, of, note}`, never added to the features of `kept`; the agent is warned when one keeps nothing. Points come from the header of the clipped cloud (not counted in the bbox clip mode); pixels are estimated from the area kept, NoData pixels included (audit P11).
+- Cross filter: a raster or point cloud target says what it keeps, in its own unit, in a new `measures` field of the answer: `{unit: pixels or points, kept, of, note}`, never added to the features of `kept`; the agent is warned when one keeps nothing. Points come from the header of the clipped cloud (not counted in the bbox clip mode); pixels are estimated from the area kept, NoData pixels included (audit P11).
 - Agent, a recipe can be run from the chat (audit of 2026-11-29, P13): "rejoue la recette communes denses" calls
   `run_recipe` (by `recipe_id`, a tool of the chat alone). It runs nothing in the request: it checks the recipe is one
   of the project (otherwise its answer lists them), and the recipe starts once the request ended well, as a turn of

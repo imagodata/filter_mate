@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Предлагане само на нужните за заявката инструменти (агентът добавя останалите)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>По-леки заявки: инструментите за филтриране, четене и показване се предлагат винаги; агентът вижда останалите по един ред за всеки и добавя тези, от които заявката се нуждае. Другите приложения винаги получават всички инструменти.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>По-леки заявки: инструментите за филтриране и четене се предлагат винаги; тези за Processing, стиловете, оформленията, редактирането, SAM и отворените данни идват, когато агентът зареди умението за съответната задача. Другите приложения винаги получават всички инструменти.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>По-леки заявки: инструментите за филтриране, четене и показване се предлагат винаги; агентът вижда останалите по един ред за всеки и добавя тези, от които заявката се нуждае.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Отваряне на настройките</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Какво сте разрешили от карта с „Повече не питай“: агентът го прави без да пита, във всеки разговор, само в чата (рецептите и другите приложения продължават да питат). Махнете отметката на ред, за да бъдете питани отново.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Какво сте разрешили от карта с „Повече не питай“: агентът го прави без да пита, във всеки разговор, само в чата (рецептите продължават да питат). Махнете отметката на ред, за да бъдете питани отново.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

@@ -3751,14 +3751,9 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Oferirea doar a instrumentelor de care are nevoie o cerere (agentul le adaugă pe celelalte)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Cereri mai ușoare: instrumentele care filtrează, citesc și afișează sunt oferite mereu; agentul le vede pe celelalte câte pe un rând și le adaugă pe cele de care are nevoie o cerere. Celelalte aplicații primesc mereu toate instrumentele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Cereri mai ușoare: instrumentele care filtrează și citesc sunt oferite mereu; cele pentru Processing, stiluri, machete, editare, SAM și date deschise vin atunci când agentul încarcă abilitatea sarcinii respective. Celelalte aplicații primesc mereu toate instrumentele.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Cereri mai ușoare: instrumentele care filtrează, citesc și afișează sunt oferite mereu; agentul le vede pe celelalte câte pe un rând și le adaugă pe cele de care are nevoie o cerere.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Deschide setările</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ce ați permis dintr-un card cu „Nu mai întreba”: agentul face asta fără să întrebe, în toate conversațiile, doar în chat (rețetele și celelalte aplicații întreabă în continuare). Debifați un rând pentru a fi întrebat din nou.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Ce ați permis dintr-un card cu „Nu mai întreba”: agentul face asta fără să întrebe, în toate conversațiile, doar în chat (rețetele întreabă în continuare). Debifați un rând pentru a fi întrebat din nou.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
