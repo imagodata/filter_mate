@@ -382,6 +382,14 @@ class TestQuestion:
         env.question.follow_saved_file("", "/data/old.qgz")  # a first save: nothing was asked yet
         assert env.question.remembered("/data/old.qgz") == {}
 
+    def test_two_projects_saved_over_each_other_exchange_their_answers(self, env):
+        """Saved before FilterMate is opened, their copies follow at once: neither reads what the other just wrote."""
+        env.question.remember("/data/a.qgz", {"filtering": True})
+        env.question.remember("/data/b.qgz", {"filtering": False})
+        env.question.follow_saved_files([("/data/a.qgz", "/data/b.qgz"), ("/data/b.qgz", "/data/a.qgz")])
+        assert env.question.remembered("/data/a.qgz") == {"filtering": False}
+        assert env.question.remembered("/data/b.qgz") == {"filtering": True}
+
     def test_the_option_off_forgets_the_answers_and_does_not_offer_to_remember(self, env):
         env.question.receive(_copy(ASKS))
         env.run()

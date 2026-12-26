@@ -33,6 +33,12 @@ All notable changes to FilterMate will be documented in this file.
   is ticked, it offers what the filter leaves instead of nothing; features whose rows a Filter or an Undo took away no
   longer count as ticked. With a web service, it stays open when several features are ticked: it closed again, and these
   were selected on the map in place of the one chosen.
+- EXPLORING, « Several » opened again: the features ticked there are the choice again, on the map too with « Select »,
+  and the view goes to them with « Follow ». The map kept the feature chosen in « One » meanwhile.
+- EXPLORING: features ticked in « Several » that Undo or Redo of FILTERING hides are no longer chosen. Nothing showed
+  them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
+  offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
+  from.
 - EXPLORING, « Select » on: several features selected on the map stay selected. They fell to one when the list of « One »
   was read again. With the two lists linked, a feature chosen in « One » is let go once others are ticked in « Several »:
   « One » showed one of these, while the map and Filter kept the first.
@@ -70,12 +76,15 @@ All notable changes to FilterMate will be documented in this file.
   step that asked it. The history panel goes back, and compares, the same way.
 - AGENT says « Filter directly… » while the panels filter after its answer, instead of « Thinking… ».
 - A project saved under another name before FilterMate is opened in the session keeps the lines of EXPORTING, the
-  settings of its layers, its favorites and its history, as when FilterMate is open. The copy started with none of them.
+  settings of its layers, its favorites and its history, as when FilterMate is open: also when it is stored in a
+  database, and when another project is opened before FilterMate is. The copy started with none of them.
+- A new project saved over another one before FilterMate is opened no longer has the settings, the history and the
+  favorites FilterMate kept of the one written over.
 - A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a
   row of values more, a longer sentence). It moves when the page gains more than a few rows by it. The right edges of
   the panels of a page meet to the pixel.
 - The window of the panels of a project that kept the size it was first opened with, one column wide, opens on its
-  page as wide as a new one: 70 % of the screen. A size chosen by hand stays.
+  page as wide as a new one: 70 % of the screen. A size chosen by hand stays, be it that one.
 - A period of a panel shows its two dates in full: the end was cut (« 11 Dec 202 »). In a narrow panel a dash takes the
   place of « until », then the second date goes under the first.
 - The field of AGENT shows on two lines what it says while no request can be sent, and ends it with « … » past them,

@@ -580,8 +580,15 @@ class FilterResultHandler:
         if dockwidget is None or layer is None:
             return
         dockwidget._suppress_tracking_zoom = True
+        whole = getattr(dockwidget, '_fm_whole', None)  # the rows ticked that this step hides are no longer chosen
         try:
+            if whole is not None:
+                whole.step_taken(layer)
             self._reload_exploring_widgets(layer, "undo / redo")
+            if whole is not None:
+                whole.let_go(layer)
+        except (RuntimeError, KeyError, AttributeError):  # the step is taken: the lists are a help
+            logger.debug("The rows this step hides are still chosen in EXPLORING", exc_info=True)
         finally:
             dockwidget._suppress_tracking_zoom = False
 

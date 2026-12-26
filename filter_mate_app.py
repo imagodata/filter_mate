@@ -621,7 +621,7 @@ class FilterMateApp:
 
         # « Save as »: where the project was saved and the favorites it had, until it is followed (_follow_saved_file)
         self._saved_file = None
-        self.saved_before = None  # (first, saved): saved under another name before FilterMate was opened (filter_mate.py)
+        self.saved_before = None  # [SavedCopy]: saved under another name before FilterMate was opened (filter_mate.py)
         self.PROJECT.projectSaved.connect(self._on_project_saved)
 
         # Session & Flags
@@ -3345,27 +3345,23 @@ class FilterMateApp:
         return followed
 
     def _follow_saved_before(self):
-        """The project was saved under another name before FilterMate was opened: its copy starts with what FilterMate
-        keeps of the first file, as when it is open (_follow_in_database). Once, before the project is bound."""
-        before, self.saved_before = getattr(self, 'saved_before', None), None
-        manager = self._database_manager
-        if not before or not manager:
+        """Projects were saved under another name before FilterMate was opened: each copy starts with what FilterMate
+        keeps of its first file, or with nothing when it keeps nothing of it, as when it is open (_follow_in_database).
+        Once, before the project is bound."""
+        copies, self.saved_before = getattr(self, 'saved_before', None), None
+        if not copies or not self._database_manager:
             return
-        first, saved, since = before
         try:
-            favorite_ids = self.favorites_manager.file_favorite_ids()
-            self._saved_file = (saved, favorite_ids)
-            written, self._saved_file = self._saved_file_written(), None
-            if not written or not manager.follow_saved_before(first, saved, since, favorite_ids):
+            followed = self._database_manager.follow_saved_before(copies, self.favorites_manager.file_favorite_ids())
+            if not followed:
                 return
             question = self._layer_settings_question_service()
             if question is not None:
-                question.follow_saved_file(first.file_name, saved.file_name)
+                question.follow_saved_files([(first.file_name, saved.file_name) for first, saved in followed])
             from .ui.layout.stack_room import copy_places
-            copy_places(first, saved)
+            copy_places(followed)
         except Exception as e:  # the project opens all the same
-            self._saved_file = None
-            logger.warning(f"FilterMate: the project saved before it was opened did not follow: {e}")
+            logger.warning(f"FilterMate: a project saved before it was opened did not follow: {e}")
 
     def init_filterMate_db(self):
         """Initialize FilterMate Spatialite database with required schema. Delegates to DatabaseManager."""

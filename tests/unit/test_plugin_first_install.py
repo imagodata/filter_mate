@@ -177,7 +177,7 @@ def test_a_profile_that_cannot_be_read_is_no_first_install(profile):
 
 @pytest.mark.unit
 @pytest.mark.parametrize("watch, told", (
-    (types.SimpleNamespace(stop=lambda: ("a", "b", 7.5)), ("a", "b", 7.5)),
+    (types.SimpleNamespace(stop=lambda: ["a copy"]), ["a copy"]),
     (types.SimpleNamespace(stop=MagicMock(side_effect=ValueError)), None),
     (None, None)))
 def test_the_app_is_told_before_it_runs_of_what_was_saved_before(profile, watch, told):

@@ -18,6 +18,8 @@ and Undo asked for it, each on its own; Unfilter, the panels, the agent and the 
 on offering what the filter before had left (25/12/2026). In the field of the card it is read as the field opens
 (``ui/layout/native_duo.py``). The list of one feature follows by itself (``_on_feature_picker_subset_changed`` of the
 dock).
+
+And the rows ticked that Undo or Redo hides are no longer chosen (``step_taken``, 26/12/2026).
 """
 from __future__ import annotations
 
@@ -51,6 +53,7 @@ class WholeChoices(QObject):
         self._followed: Dict[str, Any] = {}  # {layer id: the layer whose changes are heard}
         self._heard: Dict[str, Any] = {}  # {layer id: the layer whose filter is heard}
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
+        self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
         self._timer = QTimer(self)
@@ -80,6 +83,7 @@ class WholeChoices(QObject):
             return False
         self._list, several.reads = several, self.of
         several.shown.connect(self._changed)
+        several.populationFinished.connect(self._rows_came)
         return True
 
     # --- what is read ---------------------------------------------------------------------------
@@ -133,17 +137,17 @@ class WholeChoices(QObject):
         self._copies.pop(layer_id, None)
 
     def _layers_leave(self, layer_ids: Any) -> None:
-        for kept in (self._copies, self._followed, self._heard, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             for layer_id in layer_ids:
                 kept.pop(layer_id, None)
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
-        for kept in (self._copies, self._followed, self._heard, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             kept.clear()
 
     def forget_layers(self) -> None:
-        for kept in (self._copies, self._followed, self._heard, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
                 del kept[layer_id]
 
@@ -184,6 +188,10 @@ class WholeChoices(QObject):
         self._timer.setInterval(0)
         self.forget_layers()
         another, hides = self._take_list(), self.hides(layer)
+        try:
+            self.let_go(layer)
+        except (RuntimeError, KeyError, AttributeError):  # as below
+            logger.debug("The rows Undo or Redo hid are still chosen", exc_info=True)
         if hides == self._listed.get(layer.id(), False) and not (another and hides):
             try:
                 self._follow_filter(layer)
@@ -206,12 +214,48 @@ class WholeChoices(QObject):
         several, controller = self._several(), self._dock._exploring_ctrl
         if several.layer is not layer:
             return
-        if several.isVisible():  # else as it is shown: a large layer takes a while
+        # Else as it is shown: a large layer takes a while. After Undo or Redo its rows are already asked for, and the
+        # ones they hide are not kept (``let_go``), unless that read failed: it is asked again as for any filter
+        if several.isVisible() and not (layer.id() in self._stepped and several.awaitsRows()):
             several.follow_filter()
         if controller is not None:
             # Linked to it, the list of one feature offered what a text searched there had let through before, or
             # nothing when the filter hides all that is ticked there
             controller.exploring_link_widgets()
+
+    # --- after Undo and Redo ----------------------------------------------------------------------
+
+    def step_taken(self, layer: Any) -> None:
+        """Undo or Redo put back a filter of ``layer``, whose list of several features is about to be read again: the
+        rows ticked that go with that read are no longer chosen (``let_go``).
+
+        They left the list, and stayed the choice: Filter went to features nothing showed as chosen, « One » offered
+        them alone, and they were selected again once the layer was left and opened again (26/12/2026). Not the ones a
+        Filter took away before: with « Exclude » it hides what it was made from, and the next one starts from it
+        again, after an Undo that only put back other layers too."""
+        self._stepped[layer.id()] = layer.subsetString() or ""
+        listed = self._several().list_widgets.get(layer.id())
+        if listed is not None:
+            listed.taken_away = set()
+
+    def _rows_came(self) -> None:
+        if self._stepped:  # a list of a service, or of PostgreSQL, comes later than the step
+            self._changed()
+
+    def let_go(self, layer: Any) -> None:
+        """Once the list of ``layer`` was read after a step: now, or as its rows come."""
+        if layer.id() not in self._stepped:
+            return
+        several, controller = self._several(), self._dock._exploring_ctrl
+        if self._stepped[layer.id()] != (layer.subsetString() or ""):
+            del self._stepped[layer.id()]  # another filter since, that is no step
+        elif several.layer is layer and controller is not None:
+            hidden = several.takenAway()
+            if hidden is None:
+                return  # its rows are awaited
+            del self._stepped[layer.id()]
+            if hidden:
+                controller.forget_ticks(hidden)
 
     def _read_one_again(self, layer: Any) -> None:
         picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl
