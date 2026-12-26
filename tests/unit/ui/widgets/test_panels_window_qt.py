@@ -543,10 +543,12 @@ def test_a_window_narrowed_to_the_width_of_a_column_stays_so(setup, monkeypatch)
     panels._keep_window_place()
     assert panels.window_state()["sized"] is False
     narrowed = dict(old, geometry=[288, 104, 760, high])  # by its right side, before the project said so
-    assert shown(narrowed).width() == 760 and panels.window_state()["sized"] is True
+    assert shown(narrowed).width() == 760 and "sized" not in panels.window_state()  # worked out, not known
     moved = panels.window_state()
     moved.update(geometry=[60, 40, 760, high], sized=False)  # opened in columns, carried, then on its page
     assert shown(moved).width() == wide
+    gone = dict(old, geometry=[9000, 104, 760, high])  # its screen gone: as wide as it opens now, for good
+    assert shown(gone).width() == wide and panels.window_state()["sized"] is False
     panels.restore_window(None)
     panels.forget_window()
     panels.restore_window(dict(kept, members=[]))  # not opened: a step of a layout session put back, then another

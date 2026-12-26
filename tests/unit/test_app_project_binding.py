@@ -251,7 +251,7 @@ class TestSavedInAnotherFile:
         manager.follow_saved_file = follow
         app = SimpleNamespace(
             _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
-            _saved_file=None, _saved_since={},
+            _saved_file=None, _saved_since={}, level=0,
             PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
             dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
                                        manage_output_name=lambda: order.append(("export",)),
@@ -263,10 +263,11 @@ class TestSavedInAnotherFile:
         app._task_running = lambda *names: bool(set(names) & set(app.running))
         path = SimpleNamespace(exists=lambda file: file in on_disk)
         timer = SimpleNamespace(singleShot=lambda delay, slot: later.append((delay, slot)))
-        for name, namespace in (("_on_project_saved", {}), ("_saved_elsewhere", {}), ("unbind_project", {}),
+        level = {"loop_level": lambda: app.level}  # the boxes open
+        for name, namespace in (("_on_project_saved", dict(level)), ("_saved_elsewhere", {}), ("unbind_project", {}),
                                 ("_on_project_named", {}),
                                 ("_follow_later", {"weakref": SimpleNamespace(ref=lambda found: lambda: found),
-                                                   "QTimer": timer}),
+                                                   "QTimer": timer, **level}),
                                 ("_follow_saved_file", {}), ("_follow_in_database", {}),
                                 ("_follow_saved_before", {}), ("_saved_file_written", {"os": SimpleNamespace(path=path)}),
                                 ("init_filterMate_db", {"os": os, "ENV_VARS": {"CONFIG_JSON_PATH": "x"},
@@ -356,13 +357,60 @@ class TestSavedInAnotherFile:
         assert app.order == self.COPIED[:3 if closed else None]
         assert app._saved_file is None and app._saved_since == {} and self._turn(app) == []
 
-    def test_nor_the_one_of_the_project_saved_in_place(self):
-        app = self._app()
+    @pytest.mark.parametrize("told_first", (False, True))
+    @pytest.mark.parametrize("closed", (False, True))
+    def test_nor_the_one_of_the_project_saved_in_place(self, told_first, closed):
+        """Closed at once, the file aside had a row, and what was kept under its name was gone."""
+        app = self._app(on_disk=("/work/b.qgz", "/tmp/aside.qgz"))
         app._database_manager.file = self.A
+        if told_first:
+            self._aside(app)
         app._on_project_saved()
-        self._aside(app)
+        if not told_first:
+            self._aside(app)
+        if closed:
+            app._database_manager.file = self.CLOSED
+            app._on_project_named()
+            app.unbind_project()
         self._turn(app)
-        assert app.order == [] and app._saved_since == {}
+        assert app.order == [] and app._saved_file is None and app._saved_since == {}
+
+    def test_a_first_save_closed_at_once_is_followed(self):
+        """QGIS says the name of the project it closes, as empty as the one of the project bound."""
+        app = self._app(followed="named")
+        app._database_manager.bound_file = self.CLOSED
+        app._on_project_saved()
+        app._database_manager.file = self.CLOSED
+        app._on_project_named()
+        app.unbind_project()
+        assert [step[0] for step in app.order] == ["database", "answers", "splitter"]
+
+    def test_named_back_in_other_words_it_is_the_same_file(self):
+        app = self._app()
+        app._on_project_saved()
+        same = _file("b.qgz")
+        same.file_name = "./b.qgz"
+        self._aside(app, back=same)
+        self._turn(app)
+        assert app.order == self.COPIED
+
+    @pytest.mark.parametrize("aside", (False, True))
+    def test_the_box_of_another_extension_is_waited_for(self, aside):
+        """Opened as QGIS says the project saved: the event loop turns before a .qgz is on the disk."""
+        on_disk = []
+        app = self._app(on_disk=on_disk)
+        app._on_project_saved()
+        if aside:
+            self._aside(app, error="Unable to save")
+        app.level = 1
+        assert self._turn(app) == ([0, 0] if aside else [0]) and app.order == []
+        assert 200 in self._turn(app) and app.order == []
+        app.level, app.error = 0, ""
+        on_disk.append("/work/b.qgz")
+        self._turn(app)
+        assert app.order == self.COPIED
+        self._turn(app)
+        assert app.order == self.COPIED and app.later == []
 
     @pytest.mark.parametrize("name, written, follows", (
         ("b.qgz", True, True), ("b.qgz", False, False), ("b.qgs", False, True)))  # a .qgs is said saved once it is

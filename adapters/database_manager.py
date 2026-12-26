@@ -604,10 +604,12 @@ class DatabaseManager:
                 rows = {place.identity: (place, _rows_of(cur, place.identity), None) for copy in copies
                         for place in (copy.first, copy.saved) if place is not None}
                 held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
+                made = {}  # and of the one each copy was made from
                 for copy in copies:
                     place = copy.saved.identity
-                    held[place] = self._kept_there(
-                        cur, copy, rows[place], held[place if copy.first is None else copy.first.identity])
+                    made[copy] = made.get(copy.like) or (rows if copy.former else held)[
+                        place if copy.first is None else copy.first.identity]
+                    held[place] = self._kept_there(cur, copy, rows[place], made[copy])
                     last.pop(place, None)
                     last[place] = copy
                 kept = [copy for place, copy in last.items() if copy.kept and held[place] is not rows[place]]
@@ -645,9 +647,9 @@ class DatabaseManager:
 
         - the same project under another name, or a file someone else wrote since (``SavedCopy``);
         - set since, in another window of QGIS;
-        - a project FilterMate never opened under its name, that has the layers of it: a file kept aside, brought back.
-          With some of them only, it may be another project made from the same one, and nothing tells which. A layer is
-          the same by its id: what is of the layers it has stays (26/12/2026: all of it did).
+        - a project FilterMate never opened under its name, that has the layers of it, or some of them and no other: a
+          file kept aside, brought back. With others too, it is another project made from the same one. A layer is the
+          same by its id: what is of the layers it has stays (26/12/2026: all of it did).
         """
         written_over = own[1]
         if not written_over:
@@ -672,7 +674,9 @@ class DatabaseManager:
             f"SELECT DISTINCT layer_id FROM fm_project_layers_properties WHERE fk_project IN ({marks})", ids)}  # nosec B608 - placeholders only
         if layers <= copy.layers:  # or none is known: nothing says it is another one
             return own
-        return (*own[:2], copy) if layers & copy.layers else source
+        if not layers & copy.layers:
+            return source
+        return own if copy.vectors <= layers else (*own[:2], copy)
 
     @staticmethod
     def _ids_in_file(cur, project_id: str, favorite_ids) -> Set[str]:

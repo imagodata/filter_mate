@@ -96,6 +96,7 @@ from .adapters.native_filter.parameters import (  # noqa: E402
     with_features,
 )
 from .adapters.native_filter.choice import REFUSED_KEEPS_NOTHING, features_matching  # noqa: E402
+from .adapters.project_identity import loop_level  # noqa: E402
 
 try:
     logger.debug("Loading hexagonal services...")
@@ -3278,36 +3279,50 @@ class FilterMateApp:
         """QgsProject.projectSaved: saved in another file than the one bound (« Save as », or a first save), the project is
         followed there on the next turn of the event loop. Not here: QGIS says it before a .qgz is on the disk, and what
         writes the project aside names it back right after (_on_project_named)."""
-        manager = self._database_manager
-        self._saved_file = None
+        manager, since = self._database_manager, self._saved_since
+        self._saved_file, self._saved_since = None, {}
         if getattr(self, '_unloading', False) or not manager or not self.project_uuid or manager.bound_file is None:
             return
         saved = manager.project_file()
         if saved.identity == manager.bound_file.identity:
-            self._saved_since = {}
             return
         self._saved_file = (saved, self.favorites_manager.file_favorite_ids(), saved.stamp)
-        self._saved_since[saved.identity] = self._saved_file
-        self._follow_later(0)
+        self._saved_since = {**since, saved.identity: self._saved_file}
+        self._follow_later(0, loop_level())
 
     def _on_project_named(self):
         """QgsProject.fileNameChanged: named back by what wrote it aside as QGIS said it saved, after this extension was
         told. 2026-12-26: the project saved under another name was not followed then, the file aside took its place."""
-        if self._saved_since:
-            self._saved_file = self._saved_since.get(self._database_manager.project_file().identity, self._saved_file)
+        if not self._saved_since:
+            return
+        manager = self._database_manager
+        now, bound = manager.project_file().identity, manager.bound_file
+        if not now[0]:  # closed
+            return
+        self._saved_file = self._saved_since.get(now, self._saved_file)
+        if bound is not None and now == bound.identity:  # nor is the file aside, the project closed at once
+            self._saved_file, self._saved_since = None, {}
 
-    def _follow_later(self, delay_ms):
+    def _follow_later(self, delay_ms, level):
+        """``level``: the event loops that ran as QGIS said it saved (loop_level). In the box another extension opens
+        then, QGIS did not write a .qgz yet."""
+        def follow():
+            app = weak_self()
+            if app is not None and loop_level() > level:
+                app._follow_later(200, level)
+            elif app is not None:
+                app._follow_saved_file(level)
         weak_self = weakref.ref(self)
-        QTimer.singleShot(delay_ms, lambda: (s := weak_self()) and s._follow_saved_file())
+        QTimer.singleShot(delay_ms, follow)
 
-    def _follow_saved_file(self):
+    def _follow_saved_file(self, level=0):
         """The project was saved in another file than the one bound, a turn of the event loop ago: it is bound to it
         (_follow_in_database), with the favorites and the name Export offers. After the task that runs: what it writes
         goes under the id it was started with."""
         if not getattr(self, '_saved_file', None) or getattr(self, '_unloading', False):
             return
         if self._saved_file_written() and self._task_running('filter', 'unfilter', 'reset', 'add_layers', 'remove_layers'):
-            self._follow_later(200)
+            self._follow_later(200, level)
             return
         _saved, favorite_ids, _stamp = self._saved_file
         followed = self._follow_in_database()
@@ -3325,7 +3340,8 @@ class FilterMateApp:
         none any more). QGIS says a .qgz saved before it is on the disk, and when it cannot be. Its error may be that of
         a file written aside meanwhile."""
         saved, _favorite_ids, stamp = self._saved_file
-        return ((closed or self._database_manager.project_file() == saved)  # else written aside, and named back
+        named = closed or self._database_manager.project_file().identity == saved.identity
+        return (named  # else written aside, and named back
                 and (not saved.on_disk or os.path.exists(saved.file_name))
                 and (not self.PROJECT.error() or saved.written_since(stamp)))
 

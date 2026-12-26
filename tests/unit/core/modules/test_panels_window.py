@@ -527,10 +527,11 @@ def test_a_project_of_before_does_not_say_who_sized_the_window_its_place_does(pa
     for touched in ((wide[0], top, width, height), (right, top, width, height),  # narrowed by a side
                     (left - 60, top, width, height), (left, top + 60, width, height),  # carried elsewhere
                     (left, top, width, height - 1), (left, top, width + 1, height),
-                    (9000, 30, width, height)):  # its screen gone
+                    (9000, 30, width + 1, height)):  # its screen gone
         assert rules.sized_by_user(touched, None, areas), touched
         assert not rules.sized_by_user(touched, False, areas)  # it is known since
-    assert rules.sized_by_user(before, True, areas) and rules.sized_by_user(before, None, [])
+    assert rules.sized_by_user(before, True, areas)
+    assert not rules.sized_by_user((9000, 30, width, height), None, areas)  # its screen gone, nothing tells
 
 
 def test_that_the_user_sized_it_is_said_of_a_size():

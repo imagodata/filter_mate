@@ -31,6 +31,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QMessageBox
 import qgis.utils
 
 faulthandler.enable()
@@ -429,14 +430,18 @@ def limits_before_opening(first, before, quarters):
         qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
         settle(800)
 
-    def writes_aside(path, done):
-        """An extension that keeps a copy of what is saved, and names the project back."""
+    def writes_aside(path, done, boxed=False):
+        """An extension that keeps a copy of what is saved, names the project back, and may say so in a box."""
         def slot():
             if not busy:
                 busy.append(True)
                 back = project.fileName()
                 done.append(project.write(str(path)))
                 project.setFileName(back)
+                if boxed:
+                    box = QMessageBox(QMessageBox.Icon.Information, "Kept", "A copy is kept")
+                    QTimer.singleShot(600, box.accept)
+                    box.exec()
                 busy.clear()
         busy = []
         return slot
@@ -464,10 +469,10 @@ def limits_before_opening(first, before, quarters):
     plugin = filtermate_closed()
     for name in ("said.qgz", "said.qgs"):
         for aside in ("aside.qgz", "aside.qgs"):
-            for told_first in (True, False):
+            for told_first, boxed in ((True, False), (False, False), (True, True), (False, True)):
                 project.read(str(first))
                 refused = []
-                slot = writes_aside(missing / aside, refused)
+                slot = writes_aside(missing / aside, refused, boxed)
                 if told_first:
                     project.projectSaved.connect(slot)
                 watch = SavedBeforeOpening(project)
@@ -478,7 +483,8 @@ def limits_before_opening(first, before, quarters):
                 project.projectSaved.disconnect(slot)
                 found = watch.stop()
                 copies = [(copy.first.name, copy.saved.name) for copy in found if copy.kept and copy.first]
-                check(f"{name} saved, {aside} refused, the extension told {'first' if told_first else 'last'}: a copy",
+                check(f"{name} saved, {aside} refused, the extension told {'first' if told_first else 'last'}"
+                      f"{', in a box' if boxed else ''}: a copy",
                       saved and refused == [False] and copies == [(first.name, name)], (saved, refused, error, found))
 
     # --- the same with FilterMate opened then; a backup opened; a layer in common ------------------------------------
@@ -537,15 +543,17 @@ def limits_before_opening(first, before, quarters):
     check("and the first one is as it was", held_by(plugin, quarters) == before, held_by(plugin, quarters))
 
     # --- with FilterMate open, which is told before the extension ----------------------------------------------------
-    for name, folder in (("open.qgz", missing), ("open.qgs", missing), ("open too.qgz", WORK), ("open too.qgs", WORK)):
+    for name, folder, boxed in (("open.qgz", missing, False), ("open.qgs", missing, False),
+                                ("open too.qgz", WORK, False), ("open too.qgs", WORK, False),
+                                ("open boxed.qgz", missing, True), ("open boxed too.qgz", WORK, True)):
         opens(first)
         of_first, written = app.project_uuid, []
-        slot = writes_aside(folder / "aside.qgz", written)
+        slot = writes_aside(folder / "aside.qgz", written, boxed)
         project.projectSaved.connect(slot)
         saved = save_as(WORK / name)
         settle(800)
         project.projectSaved.disconnect(slot)
-        how = "written" if folder == WORK else "refused"
+        how = ("written" if folder == WORK else "refused") + (", in a box" if boxed else "")
         check(f"FilterMate open, {name} saved and a file aside {how}: it is bound, with what the first one has",
               saved and written == [folder == WORK] and app.project_uuid != of_first
               and known_in(app, WORK / name) == [app.project_uuid] and held_by(plugin, quarters) == before,
