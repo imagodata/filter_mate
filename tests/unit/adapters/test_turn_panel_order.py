@@ -30,8 +30,9 @@ def _go(dock, there, now, wanted):  # noqa: F811
     dock.saved["modules"] = _panels(now)
     done, left = turn_effects.apply_effects(
         [("modules", "", model.dumps(_panels(wanted)), model.dumps(_panels(there)))], undo=True)
-    assert len(done) == 1
-    return _said(dock.saved["modules"]), left
+    found = _said(dock.saved["modules"])
+    assert len(done) == (found != now), "said undone when something was"
+    return found, left
 
 
 @pytest.mark.parametrize("before, after", [
@@ -66,9 +67,10 @@ def test_a_panel_of_the_user_under_the_freed_id_keeps_its_place(dock):  # noqa: 
     """A panel made takes the smallest id that is free: the one the turn removed may be of theirs since."""
     dock.saved["modules"] = _panels("B X A!")
     texts = [model.dumps(_panels(names)) for names in ("A B X", "B X")]
-    for undo in (True, False):
-        _done, left = turn_effects.apply_effects([("modules", "", *texts)], undo=undo)
-        assert (left, _said(dock.saved["modules"])) == (["A!"], "B X A!")
+    effects = [("modules", "", *texts)]
+    for undo, named in ((True, ["A!"]), (False, []), (True, ["A!"])):  # nothing undone: nothing to do again
+        _done, left = turn_effects.apply_effects(effects, undo=undo)
+        assert (left, _said(dock.saved["modules"])) == (named, "B X A!")
 
 
 def test_a_turn_that_only_filters_directly_leaves_the_panels_the_user_moved_unsaid(dock):  # noqa: F811

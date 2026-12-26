@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A custom panel you make while AGENT is working stays when you undo its turn: it was deleted without a word, with its
+  widgets. So does what you change then in another panel. One that both of you changed stays as you have it, and AGENT
+  says so.
+- Undo of a turn in which AGENT split a panel no longer leaves a widget in two panels when you had changed one of them.
 - Undo of a turn of AGENT gives the custom panels back in the order of their tabs, and Redo takes them again: a panel
   AGENT had removed came back as the last tab, and two panels could change places in the project. The tabs you moved,
   during the turn or since, stay where you put them.

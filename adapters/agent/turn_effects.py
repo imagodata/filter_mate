@@ -26,9 +26,10 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   rows of a custom panel since (``adapters/modules/dashboard.py``), and such an effect recorded before is passed over,
   neither done nor left (the rest of its turn is undone as it was);
 * ``("modules", "", before, after)``: the custom panels of the project (``core/modules/model.py``), as JSON, a turn
-  that made, changed or removed one or a widget of one (``MODULE_TOOLS``): undone, each panel the turn changed goes back
-  to what it was, unless the user changed it since (then a panel the turn made or removed stays as it is too: a split
-  moved widgets between them);
+  that made, changed or removed one or a widget of one (``MODULE_TOOLS``), one more where the user made something of
+  them between two of its calls (``core/modules/turn_panels.py``). Undone, all at once, each panel the turn changed goes
+  back to what it was, unless the user made something of it, during the turn or since: then it stays as it is, and so
+  does one a widget went to or came from (a split). Done again, they are as the Undo found them;
 * ``("tabs", "", before, after)``: the order of the tabs of the dock (``LayoutEditor.tab_order``, as JSON), around the
   calls of such a turn that changed it (one more where the user moved some between two calls): it is kept beside the
   panels, and a panel that comes back came last. Applied after the panels, the tabs the user moved since left where they
@@ -246,9 +247,14 @@ def _modules_label() -> str:
     return QCoreApplication.translate("Modules", "Custom panels")
 
 
-TABS_FOUND = 50  # undone or done again, their tabs kept
+TABS_FOUND = 50  # undone or done again, their tabs kept (and their panels)
 # (undone, ids of « tabs » effects) -> (these effects, [(the tabs as their last move left them, those it found)])
 _TABS_FOUND: Dict[Tuple[bool, FrozenSet[int]], Tuple[Any, List[Tuple[Dict[str, Any], Dict[str, Any]]]]] = {}
+
+
+# {ids of « modules » effects: (these effects, whether they are undone now, the panels as this last move left them,
+# those it found, {id: title} of those their Undo left to the user)}. Without one, they are not
+_PANELS_FOUND: Dict[FrozenSet[int], Tuple[Any, ...]] = {}
 
 
 def _tab_order() -> Optional[Dict[str, Any]]:
@@ -261,6 +267,13 @@ def _tab_order() -> Optional[Dict[str, Any]]:
         return None
 
 
+def _panels_text(project: QgsProject) -> str:
+    """The custom panels of the project, as the operation of a turn keeps them."""
+    from ..modules.store import read_modules
+    from ...core.modules.model import dumps
+    return dumps(read_modules(project))
+
+
 def _left_name(effect: Tuple[Any, ...]) -> str:
     """What the user reads of an effect that failed."""
     kind = effect[0]
@@ -269,9 +282,58 @@ def _left_name(effect: Tuple[Any, ...]) -> str:
     return _direct_label() if kind == "direct" else effect[4] if kind == "favorite" else effect[1] or kind
 
 
-def _without_auto(tab: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    """A panel as the user made it: ``auto`` is what « Filter directly » of the dock writes on each of them."""
-    return None if tab is None else {key: value for key, value in tab.items() if key != "auto"}
+def _panels_back(project: QgsProject, effects: Sequence[Tuple[Any, ...]], undo: bool, stayed: Dict[str, str]
+                 ) -> Optional[Tuple[bool, bool]]:
+    """The panels once the ``effects`` on them, the last first, are undone (or done again): whether some changed, and
+    whether their order did. None when they cannot be written. ``stayed``: ``{id: title}``, receives those left as the
+    user has them.
+
+    Redo of what was just undone gives them back as they were found then, and so on: the rules that tell what the user
+    made from what the turn did (``turn_panels.taken_back``) have then only what changed since to tell. The history goes
+    on when a move is refused (a layout session open) or stops before the panels, and an Undo can leave them all to the
+    user: the panels are not undone then, a Redo has nothing to do.
+    """
+    from ..modules import store
+    from ...core.modules import model, turn_panels
+    from ..public_api.panel_options import running_dock
+    dock = running_dock()
+    editor = getattr(dock, "_fm_layout_editor", None)
+    same = frozenset(id(one) for one in effects)
+    last = _PANELS_FOUND.get(same)
+    if undo is (last is not None and last[1]):
+        return False, False
+    # A layout session open: reloading the tabs would close it, and its Discard would undo them again.
+    if not store.writable(project) or (editor is not None and editor.editing is True):
+        return None
+    found = panels = store.read_modules(project)
+    if last is not None:
+        _effects, _undone, left, wanted, names = last
+        panels = turn_panels.taken_back(panels, left, wanted, stayed)
+        titles = {panel["id"]: panel["title"] for panel in panels}
+        for name, title in names.items() if undo else ():
+            stayed.setdefault(name, titles.get(name, title))
+    else:  # undone for the first time
+        for effect in effects:
+            before, after = (model.parse(text)[0] for text in effect[2:4])
+            panels = turn_panels.taken_back(panels, after, before, stayed)
+        names = dict(stayed)
+    if len(panels) > model.MAX_MODULES:  # read again, the last ones would be gone
+        return None
+    store.write_modules(panels, project)
+    try:
+        controller = getattr(dock, "_fm_modules", None)
+        if controller is not None:
+            controller.reload()
+    finally:
+        now = store.read_modules(project)
+        if now != found:  # else as before: an Undo that changed nothing can be asked again
+            _PANELS_FOUND.pop(same, None)
+            _PANELS_FOUND[same] = (effects, undo, now, found, names)
+            for old in list(_PANELS_FOUND)[:-TABS_FOUND]:
+                del _PANELS_FOUND[old]
+    was, are = ({panel["id"]: panel for panel in those} for those in (found, now))
+    return (was.keys() != are.keys() or any(not turn_panels.same(was[name], are[name]) for name in was),
+            list(was) != list(are))
 
 
 def _direct_label() -> str:
@@ -545,7 +607,12 @@ class EffectsRecorder:
         self._visibility: Dict[str, bool] = {}
         self._styles: Dict[str, str] = {}
         self._notes: Optional[Tuple[str, ...]] = None
+        # The custom panels, as the calls on them found them; as the last one left them (None while it runs, or when
+        # its end is not said); and the effects of the calls before the user made something of them in between.
         self._modules: Optional[str] = None
+        self._modules_left: Optional[str] = None
+        self._modules_done: List[Tuple[Any, ...]] = []
+        self._modules_open = False  # a call on them is under way
         # (before, after) of the calls that changed the order of the tabs, one for those that follow each other
         self._tabs: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
         self._tabs_at_call: Optional[Dict[str, Any]] = None
@@ -607,13 +674,11 @@ class EffectsRecorder:
         if not isinstance(arguments, dict):
             arguments = {}
         try:
+            if self._modules_open:  # who runs the calls does not say when they end
+                self._modules_after_call()
             # create_widget without a panel goes to the one open or to a new one: every widget is a row of a panel.
-            if self._modules is None and name in MODULE_TOOLS:
-                from ..modules.store import read_modules, writable
-                from ...core.modules.model import dumps
-                if not writable(project):
-                    raise ValueError("The custom tabs use a newer format.")
-                self._modules = dumps(read_modules(project))
+            if name in MODULE_TOOLS:
+                self._modules_before_call(project)
             if self._modules is not None:
                 self._tabs_before_call()
             if self._direct is None and name in ("create_module", "set_module") \
@@ -825,6 +890,35 @@ class EffectsRecorder:
             self._call_ids = None
         if self._tabs_open:
             self._tabs_after_call()
+        if self._modules_open:
+            self._modules_after_call()
+
+    def _modules_before_call(self, project: QgsProject) -> None:
+        """A call on the custom panels begins: what the user made of them since the one before is not its own."""
+        from ..modules.store import writable
+        if self._modules is None:
+            if not writable(project):
+                raise ValueError("The custom tabs use a newer format.")
+            self._modules = _panels_text(project)
+        else:
+            found = _panels_text(project)
+            if self._modules_of_user(found):
+                self._modules = found
+        self._modules_left, self._modules_open = None, True
+
+    def _modules_after_call(self) -> None:
+        self._modules_left, self._modules_open = _panels_text(QgsProject.instance()), False
+
+    def _modules_of_user(self, found: str) -> bool:
+        """Whether the user made something of the panels, ``found`` now, since the last call on them ended: what the
+        turn did to them until then is then an effect of its own."""
+        from ...core.modules import model, turn_panels
+        if self._modules_left in (None, found):
+            return False
+        kept, theirs = turn_panels.of_the_turn(*(model.parse(text)[0] for text in (self._modules_left, found)))
+        if theirs:
+            self._modules_done.append(("modules", "", self._modules, model.dumps(kept)))
+        return bool(theirs)
 
     def _tabs_before_call(self) -> None:
         """Each call from the first one on the panels: what the user moved since the one before is not its own."""
@@ -1021,11 +1115,10 @@ class EffectsRecorder:
                 if after != before and before is not None and after is not None:
                     effects.append(("current_style", layer_id, before, after))
         if self._modules is not None:
-            from ..modules.store import read_modules
-            from ...core.modules.model import dumps
-            after_modules = dumps(read_modules(project))
-            if after_modules != self._modules:
-                effects.append(("modules", "", self._modules, after_modules))
+            after_modules = _panels_text(project)
+            if not self._modules_of_user(after_modules):
+                self._modules_done.append(("modules", "", self._modules, after_modules))
+            effects.extend(effect for effect in self._modules_done if effect[2] != effect[3])
             if self._tabs_open:
                 self._tabs_after_call()
             effects.extend(("tabs", "", _panel_json(before), _panel_json(after)) for before, after in self._tabs)
@@ -1216,7 +1309,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     project = QgsProject.instance()
     done: List[str] = []
     left: List[str] = []
-    stayed: Set[str] = set()  # the panels left as the user has them
+    stayed: Dict[str, str] = {}  # the panels left as the user has them: {id: title}
     leaving = {effect[1] for effect in effects if takes_away(effect, undo) and effect[1] not in keep}
     ordered = [effect for effect in (reversed(effects) if undo else effects) if effect[0] not in ("direct", "tabs")]
     # « Filter directly » writes the panels too: after them, whichever way (their own effect checks what they hold),
@@ -1224,6 +1317,11 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     directs = [effect for effect in effects if effect[0] == "direct"]
     if directs and directs[0][2] != directs[-1][3]:
         ordered.append(("direct", "", directs[0][2], directs[-1][3]))
+    # The panels at once, whatever the number of steps, where the last of these would
+    panels = [effect for effect in ordered if effect[0] == "modules"]
+    if panels:
+        ordered = [effect if effect[0] != "modules" else ("modules", "", panels) for effect in ordered
+                   if effect[0] != "modules" or effect is panels[-1]]
     # The tabs last, once the panels are there or gone, all the steps together, from what they are now
     tabs = [effect for effect in (reversed(effects) if undo else effects) if effect[0] == "tabs"]
     tabs_now = _tab_order() if tabs else None
@@ -1397,58 +1495,11 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 elif layer is not None:
                     left.append(layer.name())
             elif kind == "modules":
-                from ..modules import store
-                from ...core.modules import model, panel_layout
-                from ..public_api.panel_options import running_dock
-                label = _modules_label()
-                dock = running_dock()
-                editor = getattr(dock, "_fm_layout_editor", None)
-                # A layout session open: reloading the tabs would close it, and its Discard would undo them again.
-                if not store.writable(project) or (editor is not None and editor.editing is True):
-                    left.append(label)
-                    continue
-                current = store.read_modules(project)
-                expected = model.parse(effect[3] if undo else effect[2])[0]
-                desired = model.parse(effect[2] if undo else effect[3])[0]
-                by_expected = {tab["id"]: tab for tab in expected}
-                by_desired = {tab["id"]: tab for tab in desired}
-                here, was, wanted = ([tab["id"] for tab in found] for found in (current, expected, desired))
-                changes, theirs = [], False
-                for module_id in dict.fromkeys([tab["id"] for tab in expected + desired]):
-                    before, after = by_expected.get(module_id), by_desired.get(module_id)
-                    if _without_auto(before) == _without_auto(after):
-                        continue
-                    now = next((tab for tab in current if tab["id"] == module_id), None)
-                    if _without_auto(now) != _without_auto(before) and _without_auto(now) != _without_auto(after):
-                        left.append((now or before or after)["title"])
-                        stayed.add(module_id)
-                        theirs = True
-                        continue
-                    changes.append((module_id, before, after))
-                for module_id, before, after in changes:
-                    # A split moves widgets from a panel to the panels it adds (2026-12-14): with a panel of the turn
-                    # changed since by the user, a panel that came would leave with widgets of theirs, or come back
-                    # with widgets they still have. It stays as it is, and is named.
-                    if theirs and (before is None or after is None):
-                        stayed.add(module_id)
-                        left.append((before or after)["title"])
-                        continue
-                    if after is None:
-                        current = [tab for tab in current if tab["id"] != module_id]
-                    else:
-                        current = model.with_module(current, after)
-                # All at once: put at its place one after the other, two panels changed places when another one was
-                # gone or still to come
-                by_id = {tab["id"]: tab for tab in current}
-                current = [by_id[name] for name in panel_layout.back_in_order(
-                    here, [(was, wanted)], list(by_id), stayed)]
-                store.write_modules(current, project)
-                controller = getattr(dock, "_fm_modules", None)
-                if controller is not None:
-                    controller.reload()
-                # Only moved, they are said with their tabs; once for several steps
-                if label not in done and (by_expected != by_desired or tabs_now is None):
-                    done.append(label)
+                changed = _panels_back(project, effect[2], undo, stayed)
+                if changed is None:
+                    left.append(_modules_label())
+                elif changed[0] or changed[1] and tabs_now is None:  # only moved, they are said with their tabs
+                    done.append(_modules_label())
             elif kind == "tabs":
                 import json
                 from ..public_api.panel_options import running_dock
@@ -1470,7 +1521,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     for old in list(_TABS_FOUND)[:-TABS_FOUND]:
                         del _TABS_FOUND[old]
                     done.extend([] if label in done else [label])
-                elif label not in done and any(
+                elif label not in done and not stayed and any(  # named already with the panels left to the user
                         [key for key in now[zone] if key in line] != [key for key in line if key in now[zone]]
                         for zone, line in wanted.items() if any(was[zone] != to[zone] for was, to in changes)):
                     left.append(label)  # moved by the user since
@@ -1580,6 +1631,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 raise
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
             left.append(_left_name(effect))
+    left.extend(stayed.values())  # once each, though several calls changed them
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

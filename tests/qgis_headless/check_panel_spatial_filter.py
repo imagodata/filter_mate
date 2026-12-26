@@ -32,8 +32,8 @@ Then, once: a spatial filter beside the list of its layer starts from what the l
 of its own (``FM_ONLY=reads`` runs it alone).
 
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
-takes them back, and gives the panels back in their order (``FM_ONLY=turn`` runs them alone; ``FM_ONLY=single``, the
-picker of one feature).
+takes them back, gives the panels back in their order and leaves those the user made meanwhile (``FM_ONLY=turn`` runs
+them alone; ``FM_ONLY=single``, the picker of one feature).
 
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
@@ -1331,6 +1331,93 @@ def s_agent_panel_order():
     yield settled(1.0)
 
 
+def s_agent_panel_meanwhile():
+    """What the user does to the panels while a turn of the agent runs stays when the turn is undone, taken back to
+    before a step, or done again: a panel made and filtered by hand, a widget merged into another panel."""
+    bat = 'bat_gpkg'
+    layer(bat).setSubsetString('')
+    model, store = module('core.modules.model'), module('adapters.modules.store')
+    ToolCallPart = module('core.agent.messages').ToolCallPart
+    TurnCheckpoint = module('adapters.agent.turn_checkpoint').TurnCheckpoint
+    tools = module('adapters.agent.modules_tools').ModuleTools(
+        dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    was = store.direct() is True
+    if was:
+        controller().set_direct(False)
+    wide = [('range', bat, dict(field='n'), {}), ('range', bat, dict(field='n'), dict(low=3, title='Second'))]
+    first, second = panel('Meanwhile 1', wide), panel('Meanwhile 2', [('range', bat, dict(field='n'), {})])
+    yield settled(1.0)
+
+    def shown():
+        """{title: the titles of its widgets} of the panels, each with its tab."""
+        sections = dock()._fm_sections
+        rail = [*sections.bottom_rail.sections(), *sections.top_rail.sections()]
+        return {tab['title']: [row['title'] for row in tab['rows']] for tab in controller().modules()
+                if model.section_key(tab['id']) in rail}
+    start = shown()
+    made = []
+
+    def turn(*items):
+        """(tool, its arguments, what the user does while it runs)."""
+        checkpoint = TurnCheckpoint()
+        checkpoint.label = 'meanwhile'
+        for number, (name, given, gesture) in enumerate(items):
+            checkpoint.begin(ToolCallPart(f'meanwhile{number}', name, given))
+            if name != 'zoom_to':
+                tools.run(name, given)
+            if gesture is not None:
+                gesture()
+            checkpoint.end()
+        checkpoint.commit()
+        return checkpoint
+
+    def mine():
+        made.append(panel('Mine', [('range', bat, dict(field='n'), dict(low=4))]))
+    checkpoint = turn(('set_module', dict(module_id=first, title='Renamed'), None), ('zoom_to', {}, mine),
+                      ('set_module', dict(module_id=second, title='Renamed too'), None))
+    yield settled(1.0, over)
+    run(made[0], 'filter')
+    yield settled(1.5, over)
+    filtered, end = layer(bat).subsetString(), shown()
+    check('meanwhile: control, a panel made during the turn filters its layer', bool(filtered) and set(end) == (
+        set(start) - {'Meanwhile 1', 'Meanwhile 2'}) | {'Renamed', 'Renamed too', 'Mine'}, (filtered, end))
+    for said, back, again in (('its Undo', checkpoint.undo, checkpoint.redo),
+                              ('back to before its first step', lambda: checkpoint.undo_to_step(0), checkpoint.undo)):
+        _names, left = back()
+        yield settled(1.0, over)
+        check(f'meanwhile, {said}: the panel of the user stays, with its widget and its filter', shown() == dict(
+            start, Mine=end['Mine']) and layer(bat).subsetString() == filtered and not left, (shown(), left))
+        _names, left = again()
+        yield settled(1.0, over)
+        check(f'meanwhile, {said} taken back: as the turn left them', shown() == end and not left, (shown(), left))
+    checkpoint.undo()
+    remove(made[0])
+    yield settled(1.0, over)
+
+    def merges():
+        """The user puts the widget the agent split off in the second panel."""
+        taken = next(tab for tab in controller().modules() if tab['title'] == 'Split off')
+        controller().save(model.without_module(model.moved_row(
+            controller().modules(), taken['rows'][0]['id'], second, 0), taken['id']))
+    split = dict(module_id=first, parts=[dict(title='Split off', widgets=[row_of(first, 1)['id']])])
+    checkpoint = turn(('split_module', split, None), ('zoom_to', {}, None))
+    merges()
+    yield settled(1.0, over)
+    end = shown()
+    check('meanwhile: control, the widget split off is in the second panel', len(end['Meanwhile 1']) == 1
+          and 'Second' in end['Meanwhile 2'], end)
+    for said, back in (('Undo', checkpoint.undo), ('Redo', checkpoint.redo)):
+        _names, left = back()
+        yield settled(1.0, over)
+        check(f'meanwhile, {said} of a split: the widget is where the user put it, there only', shown() == end,
+              (shown(), left))
+    for name in (first, second):
+        remove(name)
+    if was:
+        controller().set_direct(True)
+    yield settled(1.0)
+
+
 def s_runner_checks():
     """What the runner checks of check_modules_workflow.py (test_runner) became with the pass."""
     pop, mro, bat = 'pop_gpkg', 'mro_gpkg', 'bat_gpkg'
@@ -1555,14 +1642,15 @@ def s_open_plugin():
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
-            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order],
+            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile],
             'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
-                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_runner_checks, s_editor_height]
+                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile, s_runner_checks,
+                  s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
         else:

@@ -6,7 +6,7 @@ pour ses suites : « … et reprends les suites du lot 6 » (voir sa section : l
 Un lot par session, sauf si Simon demande d'enchaîner (il l'a fait pour les lots 1 et 2) ; le mettre à jour à la
 fin de chaque lot (section « État »).
 
-**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #243)**, à coller tel
+**Prompt de reprise des suites du lot 6 (au 26/12/2026, après la #PRNUM)**, à coller tel
 quel dans une session neuve :
 
 ```
@@ -30,11 +30,12 @@ est redemandé), la #220 (le compte d'une couche longue à lire revient quand so
 (un GeoPackage n'est lu par lots qu'à partir de GDAL 3.11.4), la #227 (« revenir avant ce pas » d'un tour de l'agent
 rend aussi ce que les passes ont fait), la #228 (une entité que le filtre cache, supprimée, n'est plus ôtée du
 compte d'un GeoPackage en édition), la #240 (le nombre manquant d'une grande table à filtrer revient seul), la #241 (le nombre d'une couche
-à filtrer suit l'écriture de son fichier) et la #243 (l'Annuler d'un tour de l'agent rend les onglets dans leur ordre).
+à filtrer suit l'écriture de son fichier), la #243 (l'Annuler d'un tour de l'agent rend les onglets dans leur ordre)
+et la #PRNUM (il garde les panneaux que l'utilisateur a faits pendant ce tour).
 Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de
-la #243 ont laissé (le panneau créé pendant un tour de l'agent, supprimé par son Annuler), puis la #228 (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190, la #197, la #207, la #218, la #220 et la #227 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+la #PRNUM ont laissé (un panneau neuf qui prend l'identifiant de celui que l'agent a supprimé), puis la #228 (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190, la #197, la #207, la #218, la #220, la #227 et la #243 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -69,7 +70,7 @@ vérifies dans un vrai QGIS, tu le fusionnes, tu rends compte.
 3. Les notes de mémoire du projet (chargées à chaque session) : audit des panneaux du 21/12, journaux du 21/12,
    banc QGIS de la machine, dépôt privé, fusion au fur et à mesure, validation de l'archive.
 
-## État au 26/12/2026 (`main` du dépôt privé, après la #243)
+## État au 26/12/2026 (`main` du dépôt privé, après la #PRNUM)
 
 Fait et fusionné :
 
@@ -77,7 +78,7 @@ Fait et fusionné :
 - Proposition (#79) et ses décisions (#89). **Ses lots 1, 2, 4 et 3 sont codés (#99 ; #104, #106, #109, #110 ;
   #115, #116, #118, #120 ; #124), le lot 5 aussi (#132, #133), le lot 6 aussi (6a #117 à 6g #151), ses premières
   suites fusionnées (#153 à #188, #190, #197, #199, #203, #205, #207, #208, #210, #211, #218,
-  #220, #225, #227, #228, #240, #241, #243).**
+  #220, #225, #227, #228, #240, #241, #243, #PRNUM).**
 - Journaux : `propose_panels` (#80), traces des refus PostgreSQL (#83), couche PostgreSQL mal enregistrée et faux
   « OGR (fallback) » (#91, #92), couleur de sélection (#88), tâche des couches hors du fil principal (#94).
 - Clic sur une barre puis Filtrer sans effet quand deux relations joignent les deux mêmes couches (#95, test de
@@ -360,10 +361,10 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     le nombre d'une couche GeoPackage à filtrer suit l'écriture de son fichier, et un fichier écrit sans cesse ou un disque
     lent ne retiennent plus QGIS (#241) ;
     l'Annuler et le Rétablir d'un tour de l'agent rendent les onglets des panneaux dans leur ordre, et l'agent sait en
-    déplacer un (#243).
+    déplacer un (#243) ; il garde les panneaux que l'utilisateur a faits pendant ce tour (#PRNUM).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #243 (la suivante : le panneau créé pendant un tour de l'agent, supprimé par son Annuler), de la #228, de la #240 et de la #241 ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #PRNUM (la suivante : un panneau neuf qui prend l'identifiant de celui que l'agent a supprimé), de la #228, de la #240 et de la #241 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
