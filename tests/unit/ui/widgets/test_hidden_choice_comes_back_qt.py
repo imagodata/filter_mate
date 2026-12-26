@@ -4,12 +4,15 @@
 A Filter hides the features it was made from, which stay the choice: the next one starts from them again. After Undo,
 Unfilter or the Query Builder of QGIS their rows came back unticked, and Filter went on starting from them. The whole
 way in QGIS is tests/qgis_headless/check_several_follows_filter.py."""
+import importlib
+from types import MethodType, SimpleNamespace
+
 import pytest
 
 from .test_feature_list_follows_filter import (  # noqa: F401 - offers and canvas are fixtures
     MUSEUMS, NAMES, PLACES, TREES, canvas, chosen, click, greyed, offers, shown, ticked)
 from .test_linked_list_of_one_qt import Places, linked  # noqa: F401 - linked is a fixture
-from .test_module_tab_qt import real_qt  # noqa: F401 - real_qt is a fixture
+from .test_module_tab_qt import PKG, real_qt  # noqa: F401 - real_qt is a fixture
 from .test_step_lets_ticks_go_qt import steps  # noqa: F401 - steps is a fixture
 
 pytestmark = pytest.mark.unit
@@ -279,93 +282,161 @@ def test_a_custom_expression_linked_to_the_list_gives_them_back_too(steps):  # n
 
 # --- said while it is hidden (26/12/2026) ---
 
-def hidden(at):
-    return [name for name, _fid in at.several.hiddenRows()], at.several.items_le.placeholderText()
+NOTHING = ("Nothing chosen", [])
+HIDDEN = ("2 hidden by the filter", ["2 hidden by the filter", *TWO])
 
 
-SAID = (TWO, "2 hidden by the filter")
-NOTHING = ([], "")
+def said(at, on=True):
+    """What the field and its tooltip say; the band and the line under the list say the same."""
+    native_duo = importlib.import_module(PKG + ".ui.layout.native_duo")
+    field = importlib.import_module(PKG + ".ui.widgets.check_field").CheckField(None, "comboBox_test", "Several")
+    field.resize(600, 30)
+    setattr(at.dock, native_duo.SEVERAL, at.several)
+    card = SimpleNamespace(on=on, several=field, _dock=at.dock)
+    for name in ("hidden", "said_hidden"):
+        setattr(card, name, MethodType(getattr(native_duo.ChoiceCard, name), card))
+    native_duo.ChoiceCard._say_several(card)
+    names = [str(row[0]) for row in at.several.checkedItems()]
+    duo = SimpleNamespace(counts=None, choice=card)
+    band = native_duo.NativeDuo.band(duo, "multiple_selection", names, len(names), "", "Places")[0]
+    line = at.several.items_le.placeholderText()
+    assert line == ("" if names or band == "Nothing chosen" else band)
+    if not on:
+        return line
+    assert field.text() == band
+    return band, field.toolTip().splitlines()
 
 
-@pytest.mark.parametrize("provider", ["ogr", "WFS"])
-def test_the_list_knows_what_the_filter_hides(steps, provider):  # noqa: F811
-    at = steps(Places(provider=provider), [1, 2], "multiple_selection")
-    assert hidden(at) == NOTHING
+def test_the_field_says_what_filter_starts_from_again(steps):  # noqa: F811
+    at = steps(Places(), [1, 2], "multiple_selection")
+    assert said(at) == ("Bastille, Concorde", TWO)
     for subset in ("museum", "museum", "4-5"):  # read again with the same filter, then with another one
         at.filtered(subset)
-        assert hidden(at) == SAID
+        assert said(at) == HIDDEN and said(at, on=False) == HIDDEN[0]
     at.filtered("", step=True)
-    assert hidden(at)[0] == []
+    assert said(at) == ("Bastille, Concorde", TWO)
     at.filtered("museum", step=True)
-    assert hidden(at) == SAID
+    assert said(at) == HIDDEN
+    click(at.several, "Louvre")
+    assert said(at) == ("Louvre", ["Louvre"])
+    at.several.deselect_all("De-select All")
+    at.dock._last_multiple_selection_fids = None  # the dock hears « None »
+    assert said(at) == NOTHING
 
 
-@pytest.mark.parametrize("gesture", [lambda several: click(several, "Louvre"),
-                                     lambda several: several.deselect_all("De-select All")])
-def test_another_choice_leaves_nothing_hidden(steps, gesture):  # noqa: F811
-    at = steps(Places(), [1, 2], "multiple_selection")
+@pytest.mark.parametrize("provider", ["WFS", "postgres", "spatialite", "memory"])
+def test_it_is_not_said_where_filter_does_not_start_from_them(steps, provider):  # noqa: F811
+    """A web service is asked for the rows ticked alone; elsewhere the features are read through the filter."""
+    at = steps(Places(provider=provider), [1, 2], "multiple_selection")
     at.filtered("museum")
-    gesture(at.several)
-    assert hidden(at)[0] == [] and (ticked(at.several) or hidden(at) == NOTHING)
+    assert at.kept() == [1, 2] and said(at) == NOTHING
 
 
-@pytest.mark.parametrize("provider, subset, names", [
-    ("ogr", "3-5", TWO), ("ogr", "", []), ("WFS", "3-5", []), ("WFS", "", [])])
-def test_a_closed_list_says_it_as_long_as_it_is_known(steps, provider, subset, names):  # noqa: F811
-    """A web service is not asked whether another filter hides them too, until the list is opened."""
-    layer = Places(provider=provider)
+def test_the_layer_answers_whatever_the_list_was_read_with(steps):  # noqa: F811
+    """Closed, it is not read again while they stay hidden. Nothing is said once a filter shows one of them: its row
+    comes ticked."""
+    layer = Places()
     at = steps(layer, [1, 2], "multiple_selection")
     at.filtered("museum")
     at.several.hide()
-    layer.subset = subset
+    del at.several.read[:]
+    layer.subset = "3-5"
     at.follower.follow()
-    at.read()
-    assert hidden(at)[0] == names
+    assert said(at) == HIDDEN and at.several.read == [""]  # the two rows, for their names
+    for subset in ("2-5", ""):
+        layer.subset = subset
+        assert said(at) == NOTHING
 
 
-def test_it_is_not_said_once_the_filter_is_off_nor_beside_a_row_ticked(steps):  # noqa: F811
+def test_a_service_read_as_a_file_is_not_asked(steps, monkeypatch):  # noqa: F811
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: False)
+    at.dock.current_layer.getFeatures = None
+    assert said(at) == NOTHING
+
+
+def test_the_layer_is_asked_once_for_a_choice_and_a_filter(steps):  # noqa: F811
+    """The band is written again for anything."""
     layer = Places()
     at = steps(layer, [1, 2], "multiple_selection")
     at.filtered("museum")
-    layer.subset = ""
-    assert at.several.hiddenRows() == []  # its list is about to be read again
-    at = steps(Places(), [1, 2, 4], "multiple_selection")
+    del at.several.read[:]
+    asked, read = [], layer.getFeatures
+    layer.getFeatures = lambda request: asked.append(layer.subset) or read(request)
+    for _turn in range(3):
+        assert said(at) == HIDDEN
+    assert asked == ["museum"] and at.several.read == [""]
+    at.dock._last_multiple_selection_fids = [2]
+    assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "Concorde"])
+    layer.subset = "2-5"
+    assert said(at) == NOTHING and asked == ["museum", "museum", "2-5"]
+
+
+@pytest.mark.parametrize("kept, of", [(None, None), ([1, 2], "trees")])
+def test_it_is_not_said_once_the_dock_let_it_go(steps, kept, of):  # noqa: F811
+    """Its layer left, then opened again while « One » is in use: the list remembers them, Filter does not."""
+    at = steps(Places(), [1, 2], "multiple_selection")
     at.filtered("museum")
-    assert ticked(at.several) == ["Louvre"] and at.several.hiddenRows() == []  # Filter starts from that one
+    at.dock._last_multiple_selection_fids, at.dock._last_multiple_selection_layer_id = kept, of
+    assert chosen(at.several) == [1, 2] and said(at) == NOTHING
 
 
-def test_what_is_taken_on_the_map_and_shown_is_not_hidden(steps):  # noqa: F811
-    """Its rows are there, unticked; with one of the two hidden, that one is said, without a name: it had no row."""
+def another_one(at, _layer):
+    """Of another project, with the same id and the same filter: the list still shows the first one."""
+    at.dock.current_layer = Places()
+    at.dock.current_layer.subset = "museum"
+
+
+@pytest.mark.parametrize("change", [another_one, lambda at, layer: setattr(at.dock, "current_layer", None),
+                                    lambda at, layer: at.dock.PROJECT_LAYERS.clear(),
+                                    lambda at, layer: setattr(layer, "isEditable", lambda: True)])
+def test_nothing_is_said_between_two_layers_nor_of_one_being_edited(steps, change):  # noqa: F811
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.filtered("museum")
+    change(at, layer)
+    assert said(at) == NOTHING
+
+
+def test_from_exclude_to_add_and_back_it_is_said_again(steps):  # noqa: F811
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.several.reads = lambda _layer: Places()
+    at.several.read_again()
+    assert said(at) == ("Bastille, Concorde", TWO)
+    at.several.reads = None
+    at.several.read_again()
+    assert said(at) == HIDDEN
+
+
+def test_what_the_filter_shows_is_not_said_hidden_when_the_list_has_no_row_for_it(steps):  # noqa: F811
+    """Left out by an expression of the link, or beyond a list cut at its limit."""
+    at = steps(Places(), [4], "multiple_selection")
+    at.several.list_widgets["places"].setFilterExpression("orsay")
+    at.filtered("museum")
+    assert not ticked(at.several) and said(at) == NOTHING
+    layer = Places(TREES)
+    layer.subset = "1-50"
+    at = steps(layer, [], "multiple_selection")
+    at.several.list_widgets["places"].setLimit(5)
+    at.filtered("1-50")
+    at.dock._last_multiple_selection_fids = [40, 45]
+    assert not ticked(at.several) and said(at) == NOTHING
+
+
+def test_what_was_taken_on_the_map_is_named_as_its_row_would_be(steps):  # noqa: F811
+    """It had no row ticked. « Shown by » changed, the names do; one deleted since is not among them."""
     layer = Places()
     at = steps(layer, [], "multiple_selection")
-    at.several.list_widgets["places"].setSelectedFeaturesList([["3", 3, True], ["4", 4, True]])
-    assert at.several.hiddenRows() == []
-    at.several.list_widgets["places"].read_with = ("museum", "", False)
-    layer.subset = "museum"
-    at.several.list_widgets["places"].filter_hides = True
-    assert at.several.hiddenRows() == []
-    at.several.list_widgets["places"].setSelectedFeaturesList([["3", 3, True], ["9", 9, True]])
-    assert at.several.hiddenRows() == [("", 9)]
-
-
-def test_what_an_expression_of_the_link_leaves_out_is_not_said_of_the_filter(steps):  # noqa: F811
-    layer = Places()
-    layer.subset = "museum"
-    at = steps(layer, [4], "multiple_selection")
-    at.several.list_widgets["places"].setFilterExpression("orsay")
-    at.several.setDisplayExpression("name", preserve_checked=True)
-    assert not ticked(at.several) and chosen(at.several) == [4] and hidden(at) == NOTHING
-
-
-def test_a_row_a_panel_hides_is_ticked_still_then_hidden_with_the_others(steps):  # noqa: F811
-    """Read twice with the filter of the panel, the row kept is not one that went."""
-    layer = Places()
-    at = steps(layer, [1, 4], "multiple_selection")
-    layer.subset = "museum"
-    at.follower.follow()
-    assert greyed(at.several) == ["Bastille"] and hidden(at)[0] == []
+    at.dock._last_multiple_selection_fids = [1, 2]
+    assert said(at) == NOTHING  # shown, unticked
+    at.filtered("museum")
+    assert said(at) == HIDDEN
     at.several._last_populate = (None, 0.0)
-    at.several.setDisplayExpression("name", preserve_checked=True)
-    assert at.several.list_widgets["places"].filter_hides is True
-    at.filtered("2-3")
-    assert hidden(at) == (["Bastille", "Louvre"], "2 hidden by the filter")
+    at.several.setDisplayExpression("id", preserve_checked=True)
+    assert said(at) == (HIDDEN[0], [HIDDEN[0], "1", "2"])
+    layer.rows = [row for row in layer.rows if row[0] != 1]
+    layer.subset = "4-5"
+    assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "2"])

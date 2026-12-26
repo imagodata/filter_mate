@@ -399,7 +399,7 @@ class _Shapefile(_Layer):
     pytest.param({}, True, [1, 2], 0, id='all shown'),
     pytest.param({'hidden': (1, 2)}, True, [1, 2], 1, id='all hidden, by Exclude'),
     pytest.param({'hidden': (1,)}, True, [1, 2], 1, id='one hidden'),
-    pytest.param({'hidden': (1,)}, False, [2], 1, id='being edited: no copy'),
+    pytest.param({'hidden': (1,)}, False, [2], 0, id='being edited: no copy'),
     pytest.param({'hidden': (1, 2), 'provider': 'postgres'}, True, [], 0, id='a database gives none of them'),
     pytest.param({'hidden': (2, 3), 'shift': 0}, True, [2, 3], 0, id='the key is the id'),
 ])
@@ -410,8 +410,11 @@ def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, c
     choice.key_expression = lambda name, keys, _numeric: (name, tuple(keys))
     choice.features_matching = lambda read, expression: read.of_keys(expression[1])
     whole = types.ModuleType(f'{PACKAGE}.ui.controllers.whole_choices')
-    whole.whole_choices = lambda _dock: SimpleNamespace(
-        without_filter=lambda _layer: copies.append(True) or (_Shapefile() if copy else None))
+    layer.isEditable = lambda: not copy
+    choices = SimpleNamespace(_copy=lambda _layer: copies.append(True) or _Shapefile())
+    choices.without_filter = MethodType(_method('ui/controllers/whole_choices.py', 'WholeChoices', 'without_filter',
+                                                Any=object), choices)
+    whole.whole_choices = lambda _dock: choices
     parent = types.ModuleType(f'{PACKAGE}.adapters.native_filter')
     parent.__path__ = []
     for module in (parent, choice, whole):

@@ -24,7 +24,7 @@ And the rows ticked that Undo or Redo hides are no longer chosen (``step_taken``
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from qgis.core import QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QObject, QTimer
@@ -55,6 +55,7 @@ class WholeChoices(QObject):
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
         self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
+        self._beyond: Any = None  # (what was asked, the rows found): ``hidden_rows``
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
         self._timer = QTimer(self)
@@ -113,9 +114,37 @@ class WholeChoices(QObject):
         return self.of(layer) is not layer
 
     def without_filter(self, layer: Any) -> Any:
-        """The copy of ``layer`` without its filter, kept from one reading to the next: the band asks for what is chosen
-        each time it is written. None for a layer being edited (``wanted``), or that cannot be copied."""
-        return None if layer.isEditable() else self._copy(layer)
+        """The copy of ``layer`` without its filter, where Filter finds what is chosen and hidden: « Exclude » hides
+        what it was made from, and the next one starts from it again. Kept from one reading to the next: the band asks
+        for what is chosen each time it is written. None for a layer without a filter, being edited (``wanted``) or
+        that cannot be copied, and for another source than a file: Filter starts from what is shown there."""
+        if not layer.subsetString() or layer.providerType() != "ogr" or layer.isEditable():
+            return None
+        return self._copy(layer)
+
+    def hidden_rows(self) -> List[tuple]:
+        """``[(what its row would say, identifier)]`` of what Filter starts from again while no row of « Several » is
+        ticked and the filter of the layer hides all of it: the field said « Nothing chosen » (26/12/2026).
+
+        The layer answers, once for a choice and a filter, not the list: its rows may be cut at a limit, searched, or
+        not read since. Read where Filter reads them (``without_filter``); nowhere for a web service or a database,
+        where it does not start from them."""
+        from ...adapters.native_filter.choice import keys_let_through
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        dock, several = self._dock, self._several()
+        layer, kept = dock.current_layer, dock._last_multiple_selection_fids
+        if (not kept or dock._last_multiple_selection_layer_id != layer.id() or several.layer is not layer
+                or not counts_cheaply(layer) or several.getCheckedFeatureIds()):
+            return []
+        beyond = self.without_filter(layer)
+        if beyond is None:
+            return []
+        asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(),
+                 [str(key) for key in kept])
+        if self._beyond is None or self._beyond[0] != asked:
+            shown = keys_let_through(layer, dock.PROJECT_LAYERS[layer.id()]["infos"], kept, at_most=1)[1]
+            self._beyond = (asked, [] if shown else several.rowsOf(kept, beyond))
+        return self._beyond[1]
 
     def _copy(self, layer: Any) -> Any:
         # The features of a memory layer are handed over to its copy: another copy once they may have changed.
@@ -141,6 +170,7 @@ class WholeChoices(QObject):
         except RuntimeError:  # the layer is being deleted
             return
         self._copies.pop(layer_id, None)
+        self._beyond = None
 
     def _layers_leave(self, layer_ids: Any) -> None:
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
@@ -149,7 +179,7 @@ class WholeChoices(QObject):
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
-        self._hidden_by = None
+        self._hidden_by = self._beyond = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             kept.clear()
 

@@ -31,7 +31,10 @@ def _tr(text: str) -> str:
 
 
 def said_hidden(count: int) -> str:
-    """Nothing is ticked, and something is still chosen: what « Exclude » hid, that the next Filter starts from."""
+    """Nothing is ticked, and something is still chosen: what « Exclude » hid, that the next Filter starts from. ""
+    for nothing hidden."""
+    if not count:
+        return ""
     from ..controllers.target_counts import number
     if count == 1:
         return _tr("One hidden by the filter")

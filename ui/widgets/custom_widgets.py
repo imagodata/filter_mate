@@ -768,7 +768,6 @@ class ListWidgetWrapper(QListWidget):
         self.subset_string = None  # the filter of the layer when its rows were read; None until they are
         self.read_with = None  # what its rows were read with (``_reads_with`` of the list of several features)
         self.taken_away = set()  # the identifiers of the ticked rows that went as it was read with this filter
-        self.filter_hides = False  # its rows were read with another filter than before: what went then, that one hides
         self.given_back = {}  # {what rows were read with: the identifiers it hid, all that was chosen, ticked since}
         self.ticked_names = {}  # {identifier: what its row said}, of the last rows ticked
         self.features_list = []
@@ -1195,23 +1194,6 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         """Features are still chosen while no row is ticked: a Filter hid them, or was made from a selection of the
         map."""
         return bool(self.currentSelectedFeatures()) and not self.getCheckedFeatureIds()
-
-    def hiddenRows(self):
-        """``[(what its row said, identifier)]`` of the features still chosen that the filter of the layer hides, while
-        no row is ticked: the field said « Nothing chosen » of what « Exclude » had hidden, and Filter started from it.
-        "" for one that had no row. Not those whose row is there, unticked: taken on the map.
-
-        A list that is closed is read again as soon as a filter shows them; that of a web service is not, and nothing is
-        known of its rows until then."""
-        if not self.hidesChoice():
-            return []
-        from ...adapters.qgis.source_capability_probe import counts_cheaply
-        listed, subset = self.list_widgets[self.layer.id()], self.layer.subsetString() or ''
-        if not subset or not listed.filter_hides or (listed.read_with[0] != subset and not counts_cheaply(self.layer)):
-            return []
-        there = {str(listed.item(index).data(3)) for index in range(listed.count())}
-        return [(listed.ticked_names.get(str(row[1]), ''), row[1]) for row in listed.getSelectedFeaturesList()
-                if str(row[1]) not in there]
 
     def _hidden_still(self, list_widget, sought, read):
         """The rows of ``sought`` the filter of the layer hides while it shows others of them, among ``read``: they stay
@@ -1816,13 +1798,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         list_widget.setSearchText(search_text)
         subset = self.layer.subsetString() or ''
         away = {str(fid) for fid in (saved_checked_fids if asked is None else asked)}
-        read = {str(row[1]) for row in features_data}
-        if (list_widget.read_with or (None,))[0] != subset:
-            list_widget.filter_hides = True
-        elif away - read - {str(fid) for _display, fid in kept}:
-            list_widget.filter_hides = False  # by an expression of the link, or deleted
         if list_widget.getSubsetString() == subset:
             away |= list_widget.taken_away  # by an earlier read with this filter
+        read = {str(row[1]) for row in features_data}
         if sought:
             kept = [*kept, *self._hidden_still(list_widget, sought, read)]
             wanted, back = {str(fid) for fid in sought}, read | {str(fid) for _display, fid in kept}
@@ -2330,7 +2308,14 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         fid_value = str(fid) if not isinstance(fid, (int, float)) else fid
         return (display_value, fid_value)
 
-    def _fetch_rows_by_identifier(self, identifier_field, values, expression, identifier_numeric=False, chunk_size=500):
+    def rowsOf(self, keys, read):
+        """``[(what its row would say, identifier)]`` of the features ``keys`` in ``read``, a copy of the layer."""
+        listed = self.list_widgets[self.layer.id()]
+        return self._fetch_rows_by_identifier(listed.getIdentifierFieldName(), keys, listed.getDisplayExpression(),
+                                              self._identifier_is_numeric(), read=read)
+
+    def _fetch_rows_by_identifier(self, identifier_field, values, expression, identifier_numeric=False, chunk_size=500,
+                                  read=None):
         """Fetch ``(display_value, fid)`` rows for the given identifiers, in chunks.
 
         2026-10-17: an identifier that is no field of the layer (the feature-id
@@ -2350,7 +2335,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             for start in range(0, len(values), chunk_size):
                 chunk = values[start:start + chunk_size]
                 request = self._build_identifier_lookup_request(identifier_field, chunk, identifier_numeric)
-                for feature in safe_iterate_features(self._read_layer(), request):
+                for feature in safe_iterate_features(read or self._read_layer(), request):
                     try:
                         rows.append(self._row_from_feature(feature, identifier_field, expression, expr, context))
                     except Exception as e:
@@ -2700,10 +2685,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                 display_text += f"... (+{len(checked) - 5})"
             self.items_le.setText(display_text)
         else:
-            from .check_field import said_hidden
-            hidden = self.hiddenRows()
             self.items_le.clear()
-            self.items_le.setPlaceholderText(said_hidden(len(hidden)) if hidden else '')
 
     def connect_filter_lineEdit(self):
         """Connect filter line edit to appropriate signal."""
