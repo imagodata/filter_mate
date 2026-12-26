@@ -645,3 +645,34 @@ def test_only_a_whole_table_of_a_geopackage_says_itself_when_it_is_tried_again(t
     layer = _layer(str(tmp_path / "a.gpkg"), 1500)
     layer.providerType = lambda: "postgres"
     assert not counts.counts_table(layer)
+
+
+def test_the_state_of_a_file_is_asked_once_in_a_look_and_again_after_it(tmp_path):
+    """Whatever ends the look, one within another, and not for another thread, which would read a state of before."""
+    import threading
+    path = tmp_path / "a.gpkg"
+    path.write_bytes(b"")
+    states = [counts._file_times(str(path))]
+
+    def written_and_asked(size):
+        path.write_bytes(b"x" * size)
+        return counts._file_times(str(path))
+    with pytest.raises(KeyError), counts.one_look():
+        assert counts._file_times(str(path)) == states[0]
+        with counts.one_look():
+            assert written_and_asked(1) == states[0]
+        assert written_and_asked(2) == states[0]
+        other = []
+        thread = threading.Thread(target=lambda: other.append(counts._file_times(str(path))))
+        thread.start()
+        thread.join()
+        assert other[0] != states[0]
+        raise KeyError
+    assert counts._file_times(str(path)) == other[0]
+
+
+def test_what_is_no_file_has_no_state(tmp_path):
+    assert counts._file_times(str(tmp_path)) is None  # a folder
+    assert counts._file_times(str(tmp_path / "none.gpkg")) is None
+    assert counts._file_times("a\0b.gpkg") is None and counts._file_times("") is None
+    assert counts.source_parts(f"{tmp_path}|layername=t")[0] is None

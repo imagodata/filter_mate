@@ -1329,6 +1329,7 @@ def test_a_geopackage_read_in_time_is_not_left(told, places, gpkg):
     gpkg.state, gpkg.step, places.shown = 2, 0.01, 58
     assert _shown(told, places) == "58"
     gpkg.state, places.shown = 3, 59
+    gpkg.now += 0.5  # the next turn
     assert _shown(told, places) == "59", "at once: it is quick to read"
     places.filter('"type" = 2', 12)
     gpkg.step = 1.0
@@ -1338,6 +1339,235 @@ def test_a_geopackage_read_in_time_is_not_left(told, places, gpkg):
     assert _shown(told, places) == "12"
     gpkg.state, places.edited, places.shown = 5, False, 11
     assert _shown(told, places) == "11", "saved: at once"
+
+
+def test_a_reading_that_gave_no_number_is_made_once_more(told, places, gpkg):
+    """A cold disk, or a file another program locked for a while: the layer had no number as long as its file stayed the
+    same (review of #220). One that is too long is not read every minute."""
+    gpkg.step = 0.4
+    places.filter('"type" = 1', None)
+    start = gpkg.now
+    assert _shown(told, places) == "" and gpkg.readings == 1
+    gpkg.now = start + gpkg.retry - 1
+    assert _shown(told, places) == "" and gpkg.readings == 1, "not yet"
+    gpkg.now, gpkg.step, places.shown = start + gpkg.retry, 0.1, 57
+    assert _shown(told, places) == "57" and gpkg.readings == 2
+    gpkg.step = 0.4
+    places.filter('"type" = 2', None)
+    for _turn in range(1200):  # ten minutes
+        assert told.counted([places]) == []
+        gpkg.now += 0.5
+    assert gpkg.readings == 4
+    places.filter('"type" = 3', None)
+    assert _shown(told, places) == "" and gpkg.readings == 5
+    gpkg.counts[places.subset, gpkg.state] = 12  # by the layers to filter, within a longer time
+    gpkg.now += gpkg.retry
+    assert _shown(told, places) == "12" and gpkg.readings == 5
+
+
+@pytest.mark.parametrize("step", [0.01, 0.25])
+def test_a_quick_layer_of_a_file_written_all_the_time_does_not_hold_the_interface(told, places, gpkg, step):
+    """A quarter of a second of each half second, its reading being in time (review of #220): it says its number of a few
+    seconds ago instead. One that takes no time is read as the file is written."""
+    gpkg.step = step
+    places.filter('"type" = 1', 0)
+    start, oldest = gpkg.now, 0
+    for turn in range(600):
+        gpkg.state += 1
+        places.shown = turn
+        said, = told.counted([places])
+        oldest = max(oldest, turn - int(said.count))
+        gpkg.now += 0.5
+    assert gpkg.readings * step < (gpkg.now - start) / gpkg.share + step
+    assert oldest <= (0 if step == 0.01 else 15)
+    places.edited = True
+    places.shown = 601
+    assert _shown(told, places) == "601", "its own edits: at once"
+
+
+@pytest.fixture
+def written(tables, to_filter, tmp_path, monkeypatch):
+    """Layers to filter of one GeoPackage, each filtered: ``shown`` is what each keeps now, ``step`` what a reading
+    takes, ``read`` those made, ``write`` writes the file."""
+    path = tmp_path / "city.gpkg"
+    path.write_bytes(b"")
+    found = types.SimpleNamespace(shown={}, read=[], step=0.01, tables=tables)
+
+    def read_count(_path, _table, _index, subset, _budget):
+        found.read.append(subset)
+        tables.now += found.step
+        return found.shown[subset]
+
+    def write():
+        with open(path, "ab") as file:
+            file.write(b"x")
+
+    def layers(count):
+        made = [Layer(f"t{index}", 300, key=f"T{index}", path=str(path)) for index in range(count)]
+        for index, layer in enumerate(made):
+            layer.filter(f"n = {index}", 0)
+            found.shown[layer.subsetString()] = index
+        return made
+    monkeypatch.setattr(tables.module, "_read_count", read_count)
+    tables.module._CACHE.clear()
+    tables.answers, tables.step = [280] * 100, 0.0
+    found.write, found.layers, found.of = write, layers, to_filter
+    return found
+
+
+def test_a_layer_to_filter_whose_file_was_written_says_its_new_number(told, written):
+    """Another layer of its file saved, or another program: « 12 shown » was said until its filter changed, wrong or not
+    (review of #220). The band, for which it is too long to read, has its number back from that reading."""
+    layer, = written.layers(1)
+    written.shown["n = 0"], written.step = 12, 0.6
+    assert written.of(layer) == [12] and _figures(told, layer)[0][0] == "12" and len(written.read) == 1
+    written.write()
+    written.shown["n = 0"] = 11
+    written.tables.now += written.tables.every
+    assert [written.of(layer) for _look in range(3)] == [[11]] * 3 and len(written.read) == 2
+    assert _figures(told, layer)[0][0] == "11"
+    written.write()
+    written.shown["n = 0"] = 10
+    written.tables.now += 10
+    assert written.of(layer) == [11] and len(written.read) == 2, "nobody waits for it: not that soon"
+    written.tables.now += 10
+    assert written.of(layer) == [10] and len(written.read) == 3
+    written.write()
+    layer.filter("n = 9", 0)
+    written.shown["n = 9"] = 3
+    assert written.of(layer) == [3], "another filter: at once"
+
+
+def test_the_layers_to_filter_of_a_file_written_all_the_time_do_not_hold_the_interface(written):
+    """Each has its turn, the one counted first before the others."""
+    layers = written.layers(5)
+    written.step = 0.4
+    for _look in range(3):
+        written.of(*layers)
+    start, before = written.tables.now, len(written.read)
+    assert before == 5
+    for _look in range(1200):  # ten minutes
+        written.write()
+        written.tables.now += 0.5
+        made = len(written.read)
+        assert written.of(*layers) == [0, 1, 2, 3, 4] and len(written.read) - made <= 1
+    reads = written.read[before:]
+    assert len(reads) * written.step < (written.tables.now - start) / 30 + 1
+    assert max(map(reads.count, set(reads))) - min(reads.count(f"n = {index}") for index in range(5)) <= 1
+
+
+def test_a_whole_table_to_filter_whose_file_was_written_says_its_new_number(tables, to_filter, tmp_path):
+    """Features deleted in the middle of a large table: QGIS, which counts its fids, says the same number as before."""
+    layer, = _tables_of(tmp_path, 1)
+    tables.answers, tables.step = [280, 270], 0.01
+    assert to_filter(layer) == [280]
+    (tmp_path / "t0.gpkg").write_bytes(b"x")
+    tables.now += tables.every
+    assert [to_filter(layer) for _look in range(3)] == [[270]] * 3 and len(tables.read) == 2
+
+
+def test_quick_layers_to_filter_are_all_counted_again_in_one_look(written):
+    layers = written.layers(20)
+    written.step = 0.001
+    assert written.of(*layers) == list(range(20))
+    written.write()
+    for subset in written.shown:
+        written.shown[subset] += 100
+    written.tables.now += written.tables.every
+    assert written.of(*layers) == list(range(100, 120)) and len(written.read) == 40
+
+
+def test_a_file_is_asked_of_the_system_once_a_look(told, written, monkeypatch):
+    """Three times for each layer of the band, twice a second: 220 ms of each half second for ten layers of one file on a
+    slow disk (26/12/2026)."""
+    layers, asked, real = written.layers(10), [], written.tables.module.os.stat
+    told.counted(layers)
+    written.of(*layers)
+    written.tables.now += 1000
+    monkeypatch.setattr(written.tables.module.os, "stat", lambda path, *a, **k: asked.append(str(path)) or real(path, *a, **k))
+    assert len(told.counted(layers)) == 10
+    names = [name for name in asked if "city.gpkg" in name]
+    assert len(names) == 2, names  # the file and its write-ahead log
+    del asked[:]
+    written.of(*layers)
+    assert len([name for name in asked if "city.gpkg" in name]) == 2
+
+
+def test_the_band_of_the_panels_asks_for_the_file_of_its_layer_once(duo, told, places, written, monkeypatch):
+    places.filter("n = 0", 0)
+    written.shown["n = 0"] = 12
+    keys, asked, real = list(told._shown()), [], written.tables.module.os.stat
+    told.figures(keys)
+    written.tables.now += 1000
+    monkeypatch.setattr(written.tables.module.os, "stat", lambda path, *a, **k: asked.append(str(path)) or real(path, *a, **k))
+    assert told.figures(keys)
+    assert [name for name in asked if "places.gpkg" in name] == [places.path, places.path + "-wal"]
+
+
+def test_a_layer_to_filter_has_its_number_back_after_a_file_locked_for_long(written):
+    """Locked at its two tries: it had no number any more, whatever was written afterwards (review of the follow-ups of
+    #220). ``None`` is a reading that a lock refuses."""
+    layer, = written.layers(1)
+    written.shown["n = 0"] = 10
+    assert written.of(layer) == [10]
+    written.write()
+    written.shown["n = 0"] = None
+    for _try in range(3):
+        written.tables.now += written.tables.retry
+        assert written.of(layer) == [None]
+    assert len(written.read) == 3, "read once more a minute later, no more"
+    written.write()
+    written.shown["n = 0"] = 9
+    written.tables.now += 1
+    assert written.of(layer) == [9]
+
+
+def test_a_layer_to_filter_read_again_has_the_whole_time_it_had_first(written, monkeypatch):
+    """What the ones before it had left of the look cut its reading, and its number was lost for a minute."""
+    layers, needs, real = written.layers(2), [0.25, 0.8], written.tables.module._read_count
+
+    def within(path, table, index, subset, budget):
+        written.step = needs[int(subset[-1])]
+        count = real(path, table, index, subset, budget)
+        return count if budget >= written.step else None
+    monkeypatch.setattr(written.tables.module, "_read_count", within)
+    assert written.of(layers[0]) == [0] and written.of(layers[1]) == [1]
+    written.tables.now += 1
+    written.write()
+    written.shown.update({"n = 0": 10, "n = 1": 11})
+    assert written.of(*layers) == [10, 11], "the quick one, counted first, is read again before the long one"
+
+
+@pytest.mark.parametrize("how", ["saved between two turns", "without its filter"])
+def test_a_number_kept_a_while_is_not_said_after_the_edits_of_the_layer(told, places, gpkg, how):
+    """Edited and saved by a script between two turns, or freed of its filter, edited, then filtered again: the band said
+    the number of before for up to 9 seconds (review of the follow-ups of #220)."""
+    gpkg.step = 0.25
+    places.filter('"type" = 1', 10)
+    assert _shown(told, places) == "10"
+    if how == "without its filter":
+        places.filter("", 300)
+        assert _shown(told, places) == "300"
+        places.edited = True
+        told.counted([places])
+        places.edited = False
+    else:
+        places.every = 293
+    gpkg.state = 2
+    places.filter('"type" = 1', 3)
+    assert _shown(told, places) == "3"
+
+
+def test_the_second_try_of_a_reading_is_not_spent_while_the_layer_is_edited(told, places, gpkg):
+    """Nothing is read then (``feature_count.count_in_file``): the number was never said, its edits taken back."""
+    gpkg.step = 0.4
+    places.filter('"type" = 1', None)
+    assert _shown(told, places) == ""
+    places.edited = True
+    gpkg.now += gpkg.retry
+    assert _shown(told, places) == "" and gpkg.readings == 1
+    places.edited, places.shown = False, 57
+    assert _shown(told, places) == "57" and gpkg.readings == 2
 
 
 @pytest.fixture
@@ -2275,3 +2505,98 @@ def test_list_card_follows_the_panels_that_work_together_now(duo):
     ctrl.modules, ctrl._duos.of = modules, together
     ctrl.halves_changed()
     assert ctrl.tab("m1").control(results).views.isHidden() and ctrl.tab("m2").control(card).views.isHidden()
+
+
+@pytest.mark.parametrize("between", ["without its filter", "edited"])
+def test_the_number_of_a_long_reading_on_a_server_comes_back(served, told, places, monkeypatch, between):
+    """Its filter undone then redone, or its edits saved: the guess of the planner was said until another filter, that
+    reading being the last one made (second review of the follow-ups of #220)."""
+    monkeypatch.setattr(places, "featureCount", lambda: 1 if places.subset else places.every)  # the planner
+    served.step = 1.0
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == "57"
+    if between == "edited":
+        places.edited = True
+        for _turn in range(3):
+            told.counted([places])
+        places.edited, places.shown = False, 58
+        assert served.readings == 1, "not read at each turn while it is edited"
+    else:
+        places.filter("", 300)
+        told.counted([places])
+        places.filter('"type" = 1', 58)
+    assert _shown(told, places) == "58" and served.readings == 2
+
+
+@pytest.mark.parametrize("provider, cheap, most", [("WFS", False, 0), ("postgres", True, 1), ("ogr", False, 0)])
+def test_a_look_asks_no_more_of_a_service_or_a_database_than_its_own_count(monkeypatch, tmp_path, provider, cheap, most):
+    """« featureCount() » of a WFS layer is a request, that of an estimated table that answers -1 too; the state of a
+    remote GeoPackage is one more (second review of the follow-ups of #220)."""
+    module = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    layer, asked = Layer("far", 300, provider=provider, key="F", path=str(tmp_path / "far.gpkg")), []
+    if provider == "ogr":
+        monkeypatch.setattr(module, "_is_geopackage", lambda _layer: True)
+        layer.filter("n = 0", 300)
+    monkeypatch.setattr(layer, "featureCount", lambda: asked.append("count") or 300, raising=False)
+    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: cheap)
+    monkeypatch.setattr(module, "_file_times", lambda path: asked.append(path))
+    shown = importlib.import_module(PKG + ".ui.controllers.target_counts").ShownCounts()
+    for look in range(3):
+        asked.clear()
+        assert shown.of([layer]) == {"F": 300 if cheap else None}
+        assert len(asked) == most or cheap and not look, asked  # the first look counts the layer
+
+
+def test_a_long_look_that_counts_nothing_still_reads_again_a_file_written(written, monkeypatch):
+    """Many files on a slow disk: their states alone took the time, and the number of before was said for good."""
+    layers, real = written.layers(3), Layer.featureCount
+    assert written.of(*layers) == [0, 1, 2]
+    written.write()
+    written.shown.update({"n = 0": 10, "n = 1": 11, "n = 2": 12})
+
+    def slow(layer):
+        written.tables.now += 0.11
+        return real(layer)
+    monkeypatch.setattr(Layer, "featureCount", slow)
+    for _look in range(3):
+        written.tables.now += 60
+        said = written.of(*layers)
+    assert said == [10, 11, 12]
+
+
+def test_a_look_that_counted_for_long_does_not_read_again_too(written):
+    """A filter just set is waited for: the layers whose file was written are for the next look."""
+    layers = written.layers(2)
+    assert written.of(*layers) == [0, 1]
+    written.write()
+    written.step = 0.5
+    written.shown.update({"n = 0": 10, "n = 5": 5})
+    layers[1].filter("n = 5", 0)
+    assert written.of(*layers) == [0, 5]
+    assert written.of(*layers) == [10, 5]
+
+
+def test_a_whole_table_keeps_its_number_when_its_file_is_gone(tables, to_filter, tmp_path):
+    """Its share lost, or replaced by a file not there yet: the number was that of its « fid », holes included."""
+    layer, = _tables_of(tmp_path, 1)
+    tables.answers, tables.step = [270, 271], 0.01
+    assert to_filter(layer) == [270]
+    held = (tmp_path / "t0.gpkg").read_bytes()
+    (tmp_path / "t0.gpkg").unlink()
+    tables.now += 100
+    assert [to_filter(layer) for _look in range(3)] == [[270]] * 3
+    (tmp_path / "t0.gpkg").write_bytes(held + b"x")
+    assert to_filter(layer) == [271]
+
+
+def test_a_transaction_does_not_spend_the_first_try_of_a_reading(told, places, gpkg):
+    """Nothing is read in a transaction: once it is taken back, a cold disk still leaves a second try."""
+    gpkg.transaction, places.edited = True, True
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == ""
+    gpkg.transaction, places.edited, places.shown = False, False, None
+    assert _shown(told, places) == ""
+    places.shown = 57
+    gpkg.now += gpkg.retry
+    assert _shown(told, places) == "57"

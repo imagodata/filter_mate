@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The number of features of a GeoPackage layer to filter is counted again once another layer or another program has
+  written its file, the next time the layers to filter are looked at. It stayed the one of before until the filter of the
+  layer changed. A layer long to read then has its number back in the band of the panels too.
+- A filtered GeoPackage layer whose count failed once, on a cold disk or in a file another program had locked, is counted
+  once more a minute later.
+- QGIS is held less by panels on GeoPackage layers: a file written all the time by another program is no longer read twice
+  a second, and on a slow disk or a network drive the file of several filtered layers is looked at once instead of three
+  times for each of them.
+- A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
+  undone then redone, or its edits are saved. The guess of the planner was said until another filter.
 - EXPLORING, « Several »: the list offers every feature again after Unfilter. It went on offering only what the filter
   before had left. It also follows a filter set or taken off by a panel, by AGENT or in QGIS itself; a feature ticked
   that such a filter hides stays ticked, in the colour of the hidden ones, and the text typed above the list stays. The
