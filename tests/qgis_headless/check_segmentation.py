@@ -1067,6 +1067,13 @@ def test_map_images(folder):
         drawn.loadFromData(base64.b64decode(data), "JPEG")
         check("an image of the map without a map window: the layers checked, the extent given",
               (drawn.width(), drawn.height()) == (400, 400) and info["crs"] == "EPSG:2154", (drawn.size(), info))
+        most = len(data) // 2
+        data, small = images.map_image(layer.extent().asWktPolygon(), "EPSG:2154", 400, most)
+        drawn = QImage()
+        drawn.loadFromData(base64.b64decode(data), "JPEG")
+        check("one too long for who receives it: the same extent in fewer pixels, and said so",
+              len(data) <= most and drawn.width() == small["width"] < 400
+              and small["extent_wkt"] == info["extent_wkt"] and small["scale"] > info["scale"], (len(data), most, small))
     finally:
         project.removeMapLayer(layer.id())
 

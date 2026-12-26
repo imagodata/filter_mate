@@ -113,6 +113,11 @@ def test_the_last_two_requests_keep_their_results():
     assert contents[0] == TRIMMED.format(3000, "apply_filter")
 
 
+def test_the_results_of_every_request_can_go():
+    trimmed, count = trim_results(conversation(3, size=3000), keep=0)
+    assert count == 3 and all(part.content == TRIMMED.format(3000, "apply_filter") for part in _results(trimmed))
+
+
 def test_a_trimmed_result_names_its_tool():
     trimmed, _count = trim_results(conversation(3, size=3000))
     assert "call apply_filter again" in _results(trimmed)[0].content

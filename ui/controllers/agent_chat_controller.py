@@ -83,12 +83,13 @@ from ...core.agent.recipes import (
     stale_reference, steps_of as recipe_steps, summary as recipe_summary, with_live, without as recipe_without,
 )
 from ...core.agent.messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ProviderError, ToolCallPart, ToolResultPart,
+    ERROR_AUTH, ERROR_QUOTA, ROLE_ASSISTANT, ProviderError, ToolCallPart, ToolResultPart,
 )
+from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
-from ...core.agent.providers.effort import effort_levels
-from ...adapters.agent.settings import read_effort, write_effort
+from ...adapters.agent.settings import effort_choices, output_limit, read_effort, sales_are_closed, write_effort
 from ...core.agent.providers.base import without_credentials
+from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
     ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
@@ -134,7 +135,7 @@ from . import agent_card_texts as card_texts
 from . import agent_skill_names
 from ...adapters.agent import card_facts, layer_names
 from ...adapters.agent.call_checks import CallChecks
-from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, SETTINGS, error_words
+from .agent_error_texts import ACCOUNT_TAB, CONNECT_TAB, MODEL_TAB, RETRY, SETTINGS, error_words, retry_words
 from .agent_cloud_cost import CloudCost
 from .agent_look import LookTurn
 from .history_tips import button_tip
@@ -684,7 +685,7 @@ class AgentChatController(QObject):
                 self._header_label = None
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
         self.panel.set_by_hand(self._panels() is not None)
-        self.panel.set_effort_options(effort_levels(values.model) if values.ready else (), read_effort(values))
+        self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
         if not values.ready:
             self._cloud_cost.stop()
             self.panel.set_units(None)  # signed out: the units of an account no longer in use
@@ -692,7 +693,7 @@ class AgentChatController(QObject):
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
         values = load_settings()
-        if self.chat_busy() or (value and value not in effort_levels(values.model)):
+        if self.chat_busy() or (value and value not in effort_choices(values)):
             self._refresh_ready()
             return
         if value != read_effort(values):
@@ -2454,7 +2455,7 @@ class AgentChatController(QObject):
                 box.scale(1.05)
             extent_wkt, crs = box.asWktPolygon(), layer.crs().authid()
         try:
-            image, info = map_image(extent_wkt, crs, arguments.get("width", 1024))
+            image, info = map_image(extent_wkt, crs, arguments.get("width", 1024), MAX_IMAGE_CHARS)
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         return WithImages(info, (("image/jpeg", image),))
@@ -3628,7 +3629,8 @@ class AgentChatController(QObject):
                 self._say(_tr('Connect to FilterMate in the agent settings.'), offer_settings=ACCOUNT_TAB)
                 return None
             from ...adapters.agent.cloud_account import access_token_source, refreshed_secret
-            provider = create_provider(provider_config(values, refreshed_secret(values, key)))
+            config = provider_config(values, refreshed_secret(values, key))
+            provider = create_provider(config)
             provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
             self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
@@ -3652,7 +3654,7 @@ class AgentChatController(QObject):
             limits = replace(limits, max_history_chars=min(limits.max_history_chars, MAX_HISTORY_CHARS))
         session = AgentSession(provider, tools, prompt, limits, core=CORE if index else ())
         self._resume_session(session, values)
-        self._engine_model = values.model
+        self._engine_model, self._engine_asks = values.model, config.max_tokens
         self._engine_context = self._session_context(values)
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
@@ -4434,9 +4436,29 @@ class AgentChatController(QObject):
         if self._abandoned:
             return
         self._set_activity('retry')
-        words = (_tr("FilterMate Cloud could not be reached, trying again in {} s…") if error.kind == ERROR_NETWORK
-                 else _tr("FilterMate Cloud is busy, trying again in {} s…"))
-        self.panel.set_status(words.format(max(1, round(seconds))))
+        self.count_down(error, max(1, round(seconds)))
+
+    def count_down(self, error: ProviderError, left: int, said: str = "") -> None:
+        """The line says in how many seconds the agent goes on, every second, until it holds other words than the ones
+        written here (``said``): the new try, Stop, another request."""
+        try:
+            if said and self.panel.status.text() != said:
+                return
+            said = retry_words(error, left)
+            self.panel.set_status(said)
+        except RuntimeError:  # the panel is gone with its dock
+            return
+        if left > 1:
+            QTimer.singleShot(1000, lambda: self.count_down(error, left - 1, said))
+
+    def on_images_left_out(self) -> None:
+        """The request was too large for the service with all its images: the agent no longer sees the first ones."""
+        if self._abandoned:
+            return
+        note = _tr("The oldest images of the map were left out of this request: with them it was too large for "
+                   "FilterMate Cloud.")
+        self.panel.add_note(note)
+        self._record("note", note)
 
     def _flush_answer(self) -> None:
         """What the screen showed of the answer so far goes in the transcript, in its place."""
@@ -6198,7 +6220,7 @@ class AgentChatController(QObject):
             self._say("")
             # Fixing the settings starts another conversation, and a request the server refused for what it holds
             # was forgotten whole (ChatEngine._interrupt): either way the agent will not know what was done.
-            known = kept and not fix and outcome.error.kind != ERROR_BAD_REQUEST
+            known = kept and not fix and not outcome.error.about_content
             if known:  # sent again whole, the request would do those steps twice: the agent knows where it stopped
                 detail = _tr("The request stopped midway. Steps already done, which stay in place (Undo takes "
                              "them back): {}. Ask the agent to go on when you are ready.").format(kept)
@@ -6217,7 +6239,7 @@ class AgentChatController(QObject):
                     detail = _tr("The {} steps before stay, and can be undone.").format(kept) + " " + detail
             # The card sends the returned request again (S5): one click, no copy back and forth with the line.
             retry = _tr("Go on with what is left of the request.") if known else self._last_request
-            can_retry = not fix and (not kept or known)
+            can_retry = words.action == RETRY and not fix and (not kept or known)
             action = (_tr("Continue") if known else _tr("Send it again")) if can_retry else ""
             request, generation, posture = self._memory_request, self._memory_generation, self._request_posture
             selected, rules = self._posture, getattr(self, "_request_rules", ())
@@ -6254,7 +6276,11 @@ class AgentChatController(QObject):
                     note += " " + _tr("The {} steps before stay, and can be undone.").format(kept)
                 self._offer_to_go_on(note)
                 return
-            self.panel.show_error(*self._stop_words(outcome.reason, kept))
+            title, advice = self._stop_words(outcome.reason, kept, outcome.reason == REASON_TRUNCATED and self._few_units())
+            if outcome.reason == REASON_TRUNCATED and self._answer_begun():
+                self._offer_to_go_on(title)
+                return
+            self.panel.show_error(title, advice)
             return
         if changed_map:
             self._offer_map_suggestions()
@@ -6527,7 +6553,7 @@ class AgentChatController(QObject):
         (``AgentSession.interrupt_request``): Stop, a refusal or a failure before any step that changed something,
         and a request the server refused for what it holds (``ChatEngine._interrupt``), whatever it had done."""
         if outcome.status == OUTCOME_FAILED:
-            return not outcome.kept_steps or (outcome.error is not None and outcome.error.kind == ERROR_BAD_REQUEST)
+            return not outcome.kept_steps or (outcome.error is not None and outcome.error.about_content)
         broke_off = outcome.status == OUTCOME_CANCELLED or (
             outcome.status == OUTCOME_STOPPED and outcome.reason == REASON_REFUSED)
         return broke_off and not outcome.kept_steps
@@ -6599,13 +6625,32 @@ class AgentChatController(QObject):
 
         self.panel.add_link(_tr("Continue"), go_on)
 
+    def _answer_begun(self) -> bool:
+        """Whether an answer cut by its length left words in the conversation, for the agent to go on from. Cut in its
+        reasoning or in the call of a tool, it left nothing (``AgentSession.accept_turn``): asked to go on, the
+        model would write the same thing again, as long, and counted again."""
+        messages = self._engine.session.messages if self._engine is not None else ()
+        return bool(messages) and messages[-1].role == ROLE_ASSISTANT and bool(messages[-1].text.strip())
+
+    def _few_units(self) -> bool:
+        """Whether the last answer was shorter than the service announces and than it was asked: it does so when the
+        units left do not cover a longer one. The end of its own budget of the month shortens them too: not said of
+        an account that had plenty at the last count."""
+        limit, left = output_limit(load_settings()), self.panel.units_gauge.left
+        written = self._engine.session.written if self._engine is not None else 0
+        return bool(limit) and 0 < written < min(limit, self._engine_asks) and (left is None or left.used >= WARNED)
+
     @staticmethod
-    def _stop_words(reason: str, kept: int = 0) -> Tuple[str, str]:
+    def _stop_words(reason: str, kept: int = 0, few_units: bool = False) -> Tuple[str, str]:
         """Why the agent stopped before its answer, and what the user can do, in plain words; ``kept``, the steps
-        done before a refusal, which stay. The limit of steps is no stop of this kind (``_offer_to_go_on``)."""
+        done before a refusal, which stay; ``few_units``, what cut the answer (``_few_units``). The limit of steps is no
+        stop of this kind (``_offer_to_go_on``)."""
         if reason == REASON_TRUNCATED:
-            return (_tr("The answer of the model was cut: it was too long."),
-                    _tr("What it changed stays and can be undone. Ask again, in smaller steps."))
+            return (_tr("The answer of the model was cut: few units are left, and they do not cover a longer one. What was "
+                        "already received stays counted.") if few_units else
+                    _tr("The answer of the model was cut: it was too long. What was already received stays counted."),
+                    _tr("What it changed stays and can be undone. Ask again in smaller steps, or with a lower "
+                        "reasoning effort."))
         if reason == REASON_REFUSED:
             done = _tr("The {} steps before stay, and can be undone.").format(kept) + " " if kept else ""
             return _tr("The model declined this request."), done + _tr("Nothing more was done. Ask it differently.")
@@ -6623,7 +6668,8 @@ class AgentChatController(QObject):
         """What the panel says of a failure of the service, with the model and the address the settings hold now."""
         try:
             values = load_settings()
-            return error_words(error, model=values.model, address=values.target)
+            return error_words(error, model=values.model, address=values.target,
+                               sales_closed=sales_are_closed(values.target))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

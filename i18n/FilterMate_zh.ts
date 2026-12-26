@@ -1578,6 +1578,96 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>此账户的额度或配额已用完。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>此请求对 FilterMate Cloud 来说太大。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>请缩短请求，或一次少要求一些：减少地图图像，减少行数。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud 无法读取此请求 ({})。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>请重新发送。如果再次出现，请开始新的对话，或在 QGIS 的插件管理器中更新 FilterMate。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>回答在结束前被截断。已收到的部分仍计入用量。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>目前暂不开放新订阅。开放后，代理设置的 Cloud account 选项卡会显示套餐。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>FilterMate Cloud 的代理目前停止服务。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>您这边一切正常。请稍后再试。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>回答在途中丢失。FilterMate Cloud 已收到您的请求，并已计入用量。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>重新发送即为新的请求，同样计入用量。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>此账户的另一个请求仍在运行。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>请等它结束，然后重新发送请求。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>一分钟内步骤过多：代理将在 {} 秒后继续…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>此账户的另一个请求仍在运行：{} 秒后重试…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>此请求已去掉最早的地图图像：带上它们，请求对 FilterMate Cloud 来说太大。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>模型的回答被截断了：内容太长。已收到的部分仍计入用量。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>模型的回答被截断了：剩余的用量单位不多，不足以生成更长的回答。已收到的部分仍计入用量。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>它所做的更改会保留，并可撤销。请分成更小的步骤，或降低推理强度后再试一次。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>请在智能体设置的 Cloud account 选项卡中选择套餐。</translation>
@@ -2328,11 +2418,6 @@ Do you agree?</source>
         <translation>连接在回答中途中断。请重新发送请求。</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>回答在结束前被截断。</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>您这边一切正常。请稍等片刻，然后重新发送请求。</translation>
@@ -2361,11 +2446,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>没有再做其他操作。请换一种方式提问。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>模型的回答被截断了：内容太长。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>请求所需步骤过多：智能体已停止。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>它所做的更改会保留，并可撤销。请分成更小的步骤再试一次。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25915,6 +25990,11 @@ Folder: {6}</source>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>麦克风: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud 无法读取此录音。请重新听写，或在麦克风设置中检查语言。</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

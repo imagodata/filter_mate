@@ -4,7 +4,9 @@ import json
 
 import pytest
 
-from core.agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
+from core.agent.messages import (
+    ROLE_ASSISTANT, ROLE_USER, Message, OpaquePart, TextPart, ToolCallPart, ToolResultPart,
+)
 from core.agent.providers import create_provider
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
@@ -58,6 +60,27 @@ def test_an_image_goes_with_its_own_request_only():
     assert result.images == () and result.content.endswith(IMAGE_GONE)
     sent = session.next_request().body
     assert "AAAA" not in (sent.decode("utf-8") if isinstance(sent, bytes) else sent)
+
+
+def _thought(rank):
+    return OpaquePart("anthropic", {"type": "thinking", "thinking": "", "signature": f"signature {rank}"})
+
+
+def test_an_image_left_out_takes_the_reasoning_that_followed_it():
+    """The provider takes a block of its reasoning back only after the very messages it followed: one kept after a
+    message that changed would have the whole request refused. What came before the image stays."""
+    session = AgentSession(create_provider(ProviderConfig("claude-haiku-5-5", api_key="the session")), [LOOK], "S")
+    session._messages.append(Message(ROLE_USER, (TextPart("compare"),)))
+    for rank in range(4):
+        session._messages += [
+            Message(ROLE_ASSISTANT, (_thought(rank), ToolCallPart(f"c{rank}", "look", {}))),
+            Message(ROLE_USER, (ToolResultPart(f"c{rank}", "{}", images=(("image/jpeg", str(rank) * 600_000),)),))]
+    sent = json.loads(session.next_request().body)["messages"]
+    assert session.images_left_out == 1
+    assert [block["signature"] for message in sent for block in message["content"] if block["type"] == "thinking"] == [
+        "signature 0"]
+    assert [block["id"] for message in sent for block in message["content"] if block["type"] == "tool_use"] == [
+        "c0", "c1", "c2", "c3"]
 
 
 def test_view_map_belongs_to_the_chat_and_only_reads():

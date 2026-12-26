@@ -1578,6 +1578,96 @@ As suas ferramentas só verão do seu projeto o que o agente lhes enviar, e o qu
         <translation>O crédito ou a quota desta conta está esgotado.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Este pedido é demasiado grande para o FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Encurte-o ou peça menos de cada vez: menos imagens do mapa, menos linhas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>O FilterMate Cloud não conseguiu ler este pedido ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Envie-o novamente. Se isto se repetir, comece uma nova conversa ou atualize o FilterMate no gestor de módulos do QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>A resposta foi cortada antes do fim. O que já tinha sido recebido continua contado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>As novas subscrições estão fechadas por agora. O separador Cloud account das definições do agente mostrará os planos quando abrirem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>O agente do FilterMate Cloud está fora de serviço por agora.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Não há nada de errado do seu lado. Tente novamente mais tarde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>A resposta perdeu-se pelo caminho. O FilterMate Cloud tinha recebido o seu pedido e contou-o.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Enviado novamente, é um novo pedido, também contado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Outro pedido desta conta ainda está em curso.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Aguarde que termine e depois envie o pedido novamente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Muitos passos num minuto: o agente continua dentro de {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Outro pedido desta conta ainda está em curso: nova tentativa dentro de {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>As imagens mais antigas do mapa foram retiradas deste pedido: com elas, era demasiado grande para o FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>A resposta do modelo foi cortada: era demasiado longa. O que já tinha sido recebido continua contado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>A resposta do modelo foi cortada: restam poucas unidades, que não cobrem uma resposta mais longa. O que já tinha sido recebido continua contado.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>O que mudou fica e pode ser anulado. Peça de novo em passos mais pequenos ou com um esforço de raciocínio menor.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Escolha um plano no separador Cloud account das definições do agente.</translation>
@@ -2328,11 +2418,6 @@ Concorda?</translation>
         <translation>A ligação foi interrompida a meio da resposta. Envie o pedido novamente.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>A resposta foi cortada antes do fim.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Não há nada de errado do seu lado. Aguarde um momento e depois envie o pedido novamente.</translation>
@@ -2361,11 +2446,6 @@ Concorda?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Nada mais foi feito. Formule-o de outra forma.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>A resposta do modelo foi cortada: era demasiado longa.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Concorda?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>O pedido precisou de demasiados passos: o agente parou.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>O que mudou fica e pode ser anulado. Peça de novo, em passos mais pequenos.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25915,6 +25990,11 @@ Pasta: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Microfone: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>O FilterMate Cloud não conseguiu ler esta gravação. Dite-a novamente ou verifique o idioma nas Definições do microfone.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

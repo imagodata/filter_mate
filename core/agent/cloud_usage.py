@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
-"""What FilterMate Cloud says of the last request and of the units left (``GET /v1/usage``), read without trusting it.
+"""What FilterMate Cloud says of the last request and of the units left (``GET /v1/usage``), and of what it gives
+(``GET /v1/me``, its public document), read without trusting it.
 
 Plain Python, no QGIS. The amounts of the service are micro-USD; the user sees units (``MICRO_USD_PER_UNIT``).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 USAGE_ROUTE = "/v1/usage"
 MICRO_USD_PER_UNIT = 10_000
@@ -73,3 +74,21 @@ def request_cost(usage: Any, request_id: str) -> Optional[RequestCost]:
             settled = row.get("state") == "settled"
             return RequestCost(charged / MICRO_USD_PER_UNIT, settled, settled and row.get("usage_confirmed") is True)
     return None
+
+
+def output_limits(document: Any) -> Optional[Dict[str, int]]:
+    """The longest answer the service gives with each model, in tokens; None when it does not say."""
+    limits = document.get("max_output_tokens") if isinstance(document, dict) else None
+    if not isinstance(limits, dict):
+        return None
+    return {model: limit for model, limit in limits.items() if isinstance(model, str) and _amount(limit)}
+
+
+def sales_closed(status: Any) -> Optional[bool]:
+    """Whether the service has no plan to sell to this account for now; None when it does not say so: an account that
+    has a subscription, or whose payment is under way, is offered none either."""
+    offered = status.get("checkout_available") if isinstance(status, dict) else None
+    if offered is not False:
+        return False if offered is True else None
+    without = status.get("subscription_status") in ("none", "canceled", "incomplete_expired")
+    return True if without and not status.get("checkout_pending") else None

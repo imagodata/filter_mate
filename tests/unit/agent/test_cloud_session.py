@@ -197,7 +197,7 @@ def test_sessions_hide_secrets_and_refuse_another_service_or_token_destination()
 
 def test_cloud_wire_contains_only_personal_access_and_no_provider_or_refresh_key():
     provider = create_provider(ProviderConfig('claude-haiku-5-5',
-        api_key='personal-access', base_url=DEFAULT_URL, haiku_optimized=True))
+        api_key='personal-access', base_url=DEFAULT_URL, max_tokens=4096, haiku_optimized=True))
     request = provider.build_request('Specialized prompt', [], [])
     assert request.url == DEFAULT_URL + '/v1/agent/messages'  # the service composes FilterMate's agent there
     assert request.headers['Authorization'] == 'Bearer personal-access'

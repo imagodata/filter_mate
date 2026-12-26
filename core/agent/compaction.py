@@ -145,14 +145,14 @@ MIN_TRIMMED = 300  # a shorter result costs about what its line would
 
 
 def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[str] = ()) -> Tuple[List[Message], int]:
-    """The results of the tools of the requests before the last ``keep`` replaced by a line that says how long they
-    were and which read to call again, or which change already ran. User answers and recent skill instructions
-    stay with their calls. Also the number of results taken out."""
+    """The results of the tools of the requests before the last ``keep`` (0: of every request) replaced by a line that
+    says how long they were and which read to call again, or which change already ran. User answers and recent skill
+    instructions stay with their calls. Also the number of results taken out."""
     messages = list(messages)
     starts = [index for index, message in enumerate(messages) if is_request(message)]
     if len(starts) <= keep:
         return messages, 0
-    limit = starts[-keep]
+    limit = starts[-keep] if keep else len(messages)
     retained = {position for position, _key in list(loaded_skills(messages).values())[-MAX_ACTIVE_SKILLS:]}
     count = 0
     for index in range(limit):

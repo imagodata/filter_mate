@@ -115,6 +115,7 @@ class Provider:
         self.script = []
         self.requests = []
         self.last = ""  # the request of the user the last call was part of
+        self.document = {}  # the public document of the service
         self.release = threading.Event()
         provider = self
 
@@ -127,7 +128,7 @@ class Provider:
             def do_POST(self):
                 body = cloud_fixture.composed(self.rfile.read(int(self.headers["Content-Length"])))
                 provider.requests.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
-                                          "body": body})
+                                          "body": body, "size": int(self.headers["Content-Length"])})
                 provider.last = self.headers.get("X-Agent-Request", "")
                 step = provider.script.pop(0) if provider.script else (500, {}, b"{}")
                 if step == "hang":
@@ -147,12 +148,14 @@ class Provider:
                     pass
 
             def do_GET(self):
-                counted = self.path == "/v1/usage"  # asked by itself a moment after an answer, not by a request
-                if not counted:
+                # Asked by themselves a moment after an answer, not by a request
+                own = {"/v1/usage": lambda: cloud_fixture.usage(provider.last),
+                       "/.well-known/filtermate-agent": lambda: json.dumps(provider.document).encode()}.get(self.path)
+                if own is None:
                     provider.requests.append({"path": self.path, "headers": {}, "body": None})
                 self.send_response(200)
                 self.end_headers()
-                self.wfile.write(cloud_fixture.usage(provider.last) if counted else b"")
+                self.wfile.write(own() if own is not None else b"")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"

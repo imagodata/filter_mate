@@ -44,7 +44,7 @@ def test_a_timeout_says_how_long_and_does_not_open_the_settings():
 
 def test_a_timeout_without_its_wait_names_the_wait_of_the_plugin():
     answer = words(failure(messages.ERROR_NETWORK, "x", reason=messages.REASON_TIMEOUT))
-    assert "3 min" in answer.advice
+    assert "8 min" in answer.advice
 
 
 def test_a_refused_connection_to_a_service_sends_to_the_settings_not_to_a_new_try():
@@ -71,7 +71,9 @@ def test_a_server_error_is_not_the_users_and_a_new_try_may_work():
     assert "Nothing is wrong on your side" in answer.advice and answer.action == texts.RETRY
 
 
-@pytest.mark.parametrize("reason, title", ((messages.REASON_CUT, "The answer was cut before its end."),
+@pytest.mark.parametrize("reason, title", ((messages.REASON_CUT,
+                                            "The answer was cut before its end. What was already received stays "
+                                            "counted."),
                                            (messages.REASON_UNREADABLE,
                                             "The answer of FilterMate Cloud could not be read.")))
 def test_a_stream_that_failed_says_what_became_of_the_answer(reason, title):
@@ -197,6 +199,12 @@ def transport(monkeypatch):
     return module
 
 
+def test_the_silence_of_the_longest_answer_is_waited_for(transport):
+    """FilterMate Cloud gives an answer 420 s at most (STREAM_SECONDS of the service), and a long parameter of a tool comes
+    in one piece at its end."""
+    assert transport.IDLE_TIMEOUT_MS > 420_000 and texts.DEFAULT_WAIT_SECONDS * 1000 == transport.IDLE_TIMEOUT_MS
+
+
 def test_a_request_waits_for_the_timer_of_the_plugin_and_the_timeout_of_qgis_is_put_back(transport):
     with transport._patience(180_000) as in_force:
         assert in_force == 180_000 and FakeManager.timeout() == 180_000
@@ -256,7 +264,11 @@ def test_an_identity_service_that_did_not_answer_offers_to_send_again():
 def test_a_refusal_of_the_cloud_service_names_its_code_not_its_json():
     error = base.error_from_response(409, b'{"error": {"code": "request_already_submitted"}}')
     assert error.message == "request_already_submitted"
-    assert "{" not in words(error).title
+    answer = words(error)
+    assert "{" not in answer.title and error.code not in answer.title
+    # The first send had arrived: its answer is lost, and it was counted.
+    assert "The answer was lost" in answer.title and "counted" in answer.title
+    assert "a new request" in answer.advice and answer.action == texts.RETRY
 
 
 @pytest.mark.parametrize("status, body", ((422, b'{"error": {"code": "agent_text_unknown"}}'),
@@ -282,7 +294,12 @@ def test_a_sentence_of_the_provider_wins_over_a_bare_code():
     (402, "quota_exhausted", "The units of this period of your subscription are used up.", texts.SETTINGS),
     (402, "renewal_pending", "The payment of this period of your subscription is not confirmed yet.", texts.RETRY),
     (403, "model_not_in_plan", "The model chosen is not in your plan.", texts.SETTINGS),
-    (503, "service_budget_exhausted", "FilterMate Cloud has reached its limit for this month.", texts.RETRY),
+    # It comes back next month: « Send it again » would meet the same refusal.
+    (503, "service_budget_exhausted", "FilterMate Cloud has reached its limit for this month.", texts.NOTHING),
+    (503, "inference_not_configured", "The agent of FilterMate Cloud is out of service for now.", texts.NOTHING),
+    (429, "account_busy", "Another request of this account is still running.", texts.RETRY),
+    (413, "request_body_too_large", "This request is too large for FilterMate Cloud.", texts.RETRY),
+    (413, "agent_request_too_large", "This request is too large for FilterMate Cloud.", texts.RETRY),
     (403, "account_suspended", "This FilterMate Cloud account is suspended.", texts.SETTINGS)))
 def test_a_refusal_of_the_cloud_for_the_account_or_the_month_says_which(status, code, title, action):
     """The body FilterMate Cloud sends (app.py: ``{"error": {"code": ...}}``, no sentence): before, a refusal for the
@@ -311,6 +328,59 @@ def test_the_settings_open_on_the_tab_where_it_is_put_right(error, tab):
     """« Open the settings » opened the model for a session that ended, whose words name the account (26/12/2026)."""
     answer = words(messages.ProviderError(**error))
     assert answer.tab == tab and (answer.action == texts.SETTINGS or answer.settings_too)
+
+
+def test_a_request_too_large_for_the_web_server_before_the_service_is_said_too():
+    answer = words(base.error_from_response(413, b""))
+    assert answer.title == "This request is too large for FilterMate Cloud." and "fewer images" in answer.advice
+
+
+# Every other code of the route of the agent (filtermate_cloud/agent_texts.py, relay.py and app.py of the service):
+# a fault of the plugin or of the conversation, which the user meets without having caused it.
+UNREADABLE = ("invalid_agent_request", "invalid_content", "invalid_message", "invalid_messages", "invalid_output_limit",
+              "invalid_tools", "only_client_tools_supported", "only_five_minute_cache_supported",
+              "only_inline_documents_supported", "request_too_nested", "streaming_required", "unsupported_content_block",
+              "unsupported_output_configuration", "unsupported_request_fields", "invalid_json_value")
+
+
+@pytest.mark.parametrize("code", UNREADABLE)
+def test_a_request_the_service_cannot_read_says_what_to_do_and_names_the_code_for_the_support(code):
+    answer = words(base.error_from_response(422, ('{"error": {"code": "%s"}}' % code).encode()))
+    assert answer.title == "FilterMate Cloud could not read this request ({}).".format(code)
+    assert "start a new conversation" in answer.advice and answer.action == texts.RETRY
+
+
+@pytest.mark.parametrize("detail", ("Sign in to FilterMate", "Session expired or invalid"))
+def test_a_session_the_service_refuses_is_to_open_again(detail):
+    """A 401 read « Check your FilterMate session, subscription and selected model »: it is the session, and nothing
+    else."""
+    answer = words(base.error_from_response(401, ('{"detail": "%s"}' % detail).encode()))
+    assert (answer.title, answer.action, answer.tab) == ("Your Cloud session expired. Sign in again.", texts.SETTINGS,
+                                                         texts.ACCOUNT_TAB)
+
+
+@pytest.mark.parametrize("status, code", ((403, "subscription_required"), (402, "trial_exhausted"), (503, "trial_paused")))
+def test_no_plan_is_advised_while_none_is_sold(status, code):
+    error = base.error_from_response(status, ('{"error": {"code": "%s"}}' % code).encode())
+    assert "Choose a plan" in words(error).advice
+    closed = words(error, sales_closed=True)
+    assert closed.title == words(error).title and "Choose a plan" not in closed.advice
+    if code == "trial_paused":  # the credit comes back next month: there is nothing to do meanwhile
+        assert (closed.advice, closed.action) == ("", texts.NOTHING)
+    else:
+        assert "closed for now" in closed.advice and (closed.action, closed.tab) == (texts.SETTINGS, texts.ACCOUNT_TAB)
+
+
+@pytest.mark.parametrize("fields, said", (
+    (dict(kind="rate_limit", message="rate_limit", status=429), "Many steps in one minute: the agent goes on in 42 s…"),
+    (dict(kind="rate_limit", message="account_busy", status=429),
+     "Another request of this account is still running: trying again in 42 s…"),
+    (dict(kind="rate_limit", message="service_busy", status=429), "FilterMate Cloud is busy, trying again in 42 s…"),
+    (dict(kind="server", message="Identity service unavailable", status=503),
+     "FilterMate Cloud is busy, trying again in 42 s…"),
+    (dict(kind="network", message="reset"), "FilterMate Cloud could not be reached, trying again in 42 s…")))
+def test_the_wait_before_a_new_try_says_why_and_how_long(fields, said):
+    assert texts.retry_words(messages.ProviderError(**fields), 42) == said
 
 
 def test_units_that_wait_for_the_payment_of_a_renewal_are_not_said_used_up():

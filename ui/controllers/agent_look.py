@@ -243,7 +243,7 @@ class LookTurn:
         return False  # the turn asks nothing and changes nothing: a call that would need a yes is refused
 
     def on_retry(self, seconds: float, error) -> None:
-        self._host.panel.set_status(_tr("Looking at the map") + "…")
+        self._host.count_down(error, max(1, round(seconds)))
 
     def on_finished(self, outcome: ChatOutcome) -> None:
         host = self._host

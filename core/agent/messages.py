@@ -142,6 +142,13 @@ class ProviderError:
     # recognizes even when a sentence came with it.
     code: str = ""
 
+    @property
+    def about_content(self) -> bool:
+        """The service refuses the request for what it holds: every later one, which holds it too, would be refused as
+        well. Not one it has already (409), nor a version it no longer serves (410), nor one too large (413): that
+        one is made shorter (``AgentSession.shorten``)."""
+        return self.kind == ERROR_BAD_REQUEST and self.status not in (409, 410, 413)
+
 
 class RequestNotSent(Exception):
     """A request that cannot leave, for a reason its user can act on: ``error`` is what the panel shows."""

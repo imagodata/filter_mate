@@ -12,7 +12,10 @@ from .anthropic_messages import AnthropicProvider
 from .base import HttpRequest
 from .. import served
 from ..cloud_session import DEFAULT_URL as CLOUD_URL
-from ..messages import ERROR_AUTH, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent, TurnComplete
+from ..messages import (
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, REASON_IDENTITY, REASON_SESSION, ProviderError, RequestNotSent,
+    TurnComplete,
+)
 
 # Where the Messages API of the Anthropic format would be (``AnthropicProvider``), and where the service composes.
 MESSAGES_ROUTE = "/v1/messages"
@@ -20,6 +23,11 @@ AGENT_ROUTE = "/v1/agent/messages"
 # The request of the user a call belongs to, and its kind (core/agent/request_kind.py): for the usage of the account.
 REQUEST_HEADER = "X-Agent-Request"
 KIND_HEADER = "X-Agent-Request-Kind"
+# The service reads no larger request (``max_body_bytes`` of the service, and of the web server before it).
+MAX_REQUEST_BYTES = 2_000_000
+# The largest image of the map it is sent, in characters of base64: three of them leave room for the text of a request.
+MAX_IMAGE_CHARS = 500_000
+REQUEST_TOO_LARGE = "request_body_too_large"
 
 
 class FilterMateCloudProvider:
@@ -49,6 +57,9 @@ class FilterMateCloudProvider:
 
     def build_request(self, system, messages, tools):
         request = self._provider.build_request(*served.tokenized(system, messages, tools))
+        if len(request.body) > MAX_REQUEST_BYTES:
+            # Said as the service would, before anything leaves: the session takes images out (``AgentSession._build``).
+            raise RequestNotSent(ProviderError(ERROR_BAD_REQUEST, REQUEST_TOO_LARGE, status=413, code=REQUEST_TOO_LARGE))
         # A transport retry of the same serialized request must not run a second paid generation.
         request_id = str(uuid.uuid5(self._namespace, hashlib.sha256(request.body).hexdigest()))
         headers = dict(request.headers, **{'X-Request-ID': request_id}, **self._belongs)

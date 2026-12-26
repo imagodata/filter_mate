@@ -18,8 +18,8 @@ from .compaction import _size, compact, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError, StreamFailure,
-    TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart, ProviderError,
+    RequestNotSent, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from .open_data import (
     catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings,
@@ -147,6 +147,14 @@ def _without_request_parts(message: Message) -> Message:
     return message if parts == message.parts else Message(message.role, parts)
 
 
+def _without_thoughts(messages: Sequence[Message]) -> List[Message]:
+    """``messages`` without the blocks the provider alone reads (its reasoning): it takes them back only after the
+    very messages they followed, so none may stay behind a message that changed."""
+    kept = [Message(message.role, tuple(part for part in message.parts if not isinstance(part, OpaquePart)))
+            for message in messages]
+    return [message for message in kept if message.parts]
+
+
 def _holds_results(message: Message) -> bool:
     return message.role == ROLE_USER and any(isinstance(part, ToolResultPart) for part in message.parts)
 
@@ -192,9 +200,12 @@ class AgentSession:
         self._zip_pending = False
         self._requested_reads: set[str] = set()
         self.usage = Usage()
+        self.written = 0  # tokens of the last answer of the model, its reasoning included
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
         self.rewritten = False
+        # Images of the request under way that no longer go: the service found it too large with all of them.
+        self.images_left_out = 0
         self._restored = False
 
     @property
@@ -240,6 +251,7 @@ class AgentSession:
         """
         first = not self._messages or self._restored
         self._messages = [_without_request_parts(message) for message in self._messages]
+        self.images_left_out = 0
         writes = list(self._writers)
         trimmed = 0
         dropped: Tuple[str, ...] = ()
@@ -432,15 +444,46 @@ class AgentSession:
         if callable(belongs_to) and self.request_id:
             belongs_to(self.request_id, self.kind)
         if self._summary_only:
-            instructions += "\n\n" + notes.SUMMARY_ONLY
-            return self._provider.build_request(instructions, self._messages, ())
+            return self._build(instructions + "\n\n" + notes.SUMMARY_ONLY, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
         hints = [notes.READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
         if self._zip_pending and any(tool.name == FILTER_AND_EXPORT_ZIP for tool in tools):
             hints.append(notes.FILTERED_ZIP)
         if hints:
             instructions += "\n\n" + "\n".join(hints)
-        return self._provider.build_request(instructions, self._messages, tools)
+        return self._build(instructions, tools)
+
+    def _build(self, instructions: str, tools: Sequence[ToolSpec]) -> HttpRequest:
+        """The request to send. One its provider knows to be too large for the service (413) is built again without
+        its oldest image, as many times as it takes. The image leaves the conversation itself: the same turn asked
+        again is the same request, to the byte, and keeps its identifier."""
+        while True:
+            try:
+                return self._provider.build_request(instructions, self._messages, tools)
+            except RequestNotSent as refused:
+                if refused.error.status != 413 or not self._leave_image_out():
+                    raise
+
+    def _leave_image_out(self) -> bool:
+        """Take the oldest image out of the conversation; False when a single answer still holds one. That one stays:
+        told to call the tool again to see it, the model would do so, each time for nothing."""
+        holders = [index for index, message in enumerate(self._messages)
+                   for part in message.parts if isinstance(part, ToolResultPart) and part.images]
+        if len(holders) < 2:
+            return False
+        index = holders[0]
+        parts = list(self._messages[index].parts)
+        rank = next(rank for rank, part in enumerate(parts) if isinstance(part, ToolResultPart) and part.images)
+        parts[rank] = ToolResultPart(parts[rank].call_id, parts[rank].content + IMAGE_GONE, parts[rank].is_error)
+        self._messages[index:] = [Message(ROLE_USER, tuple(parts))] + _without_thoughts(self._messages[index + 1:])
+        self.images_left_out += 1
+        return True
+
+    def shorten(self) -> None:
+        """A request kept for what it changed was too large for the service: the next one would be too, with it. Its
+        images leave, and the long results of every request; what was asked, done and answered stays."""
+        messages = [_without_request_parts(message) for message in self._messages]
+        self._messages = _without_thoughts(trim_results(messages, keep=0, writes=list(self._writers))[0])
 
     def new_parser(self):
         return self._provider.new_parser()
@@ -453,6 +496,7 @@ class AgentSession:
         no result would make every later request invalid. So does an empty turn.
         """
         self.usage = self.usage + turn.usage
+        self.written = turn.usage.output_tokens
         self._turns += 1
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:

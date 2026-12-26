@@ -71,6 +71,17 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
   plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
   signed in.
+- AGENT says what a request came to when FilterMate Cloud could not answer it, and what to do. An answer lost on the way
+  was counted, and says so; the request stays in the conversation, with what its steps changed. Past the limit of
+  requests in one minute, the agent waits the time the service asks for, counted down under the thread, and Stop works
+  meanwhile. A request with too many images of the map leaves the oldest ones out and tells you, instead of being
+  refused. No button offers to send again what comes back next month, nor a plan while none is for sale. An answer cut
+  because it was too long offers « Continue » when its beginning was kept.
+- AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, « Haiku optimized for FilterMate »
+  included, and **Reasoning effort** offers only the levels that leave room for an answer. An answer the service made
+  shorter because few units are left says so.
+- AGENT waits up to 8 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
+  stopped before its end.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
   footprint crosses), natural hazards (what a hazard map covers, one scenario at a time) and solar and wind sites

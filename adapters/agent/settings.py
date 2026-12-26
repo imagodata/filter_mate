@@ -9,16 +9,17 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import Session, service_url
+from ...core.agent.cloud_usage import output_limits, sales_closed
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
 from ...core.agent.providers.base import ProviderConfig
-from ...core.agent.providers.effort import effective_effort, valid_effort
+from ...core.agent.providers.effort import effective_effort, effort_levels
 from ...core.agent import haiku_optimization
 
 logger = logging.getLogger("FilterMate.agent")
@@ -31,7 +32,7 @@ _KEY_USER = "filtermate-agent"  # the user name FilterMate sets on the configura
 # What the settings, the efforts and the conversations saved with FilterMate Cloud are marked with. Earlier versions had
 # other providers: what they saved under another mark is never read as the Cloud's.
 CLOUD_PRESET = "filtermate_cloud"
-MAX_TOKENS = 16000
+MAX_TOKENS = 16000  # the longest answer asked while the service does not say its own limit
 
 
 def _tr(text: str) -> str:
@@ -143,8 +144,12 @@ def _forget_former_keys(settings) -> None:
             settings.remove(_PREFIX + name)
 
 
+def _origin_key(name: str, origin: str) -> str:
+    return _PREFIX + name + '/' + hashlib.sha256(service_url(origin).encode('utf-8')).hexdigest()
+
+
 def _cloud_ref_key(origin: str) -> str:
-    return _PREFIX + 'cloud_auth/' + hashlib.sha256(service_url(origin).encode('utf-8')).hexdigest()
+    return _origin_key('cloud_auth', origin)
 
 
 def cloud_ref(origin: str) -> str:
@@ -165,6 +170,30 @@ def cloud_ref(origin: str) -> str:
 
 def set_cloud_ref(origin: str, authcfg: str) -> None:
     QgsSettings().setValue(_cloud_ref_key(origin), authcfg)
+
+
+def _announced(origin: str) -> dict:
+    try:
+        value = json.loads(str(QgsSettings().value(_origin_key('cloud_service', origin), '{}') or '{}'))
+    except (ValueError, RecursionError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def remember_service(origin: str, document: Any) -> None:
+    """Keep what the service says of itself in ``document`` (the account, its usage, the public document), for the
+    requests that follow; what it does not say this time stays as it was."""
+    known = _announced(origin)
+    limits, closed = output_limits(document), sales_closed(document)
+    said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
+                **({} if closed is None else {'sales_closed': closed}))
+    if said != known:
+        QgsSettings().setValue(_origin_key('cloud_service', origin), json.dumps(said))
+
+
+def sales_are_closed(origin: str) -> bool:
+    """Whether the service last said it has no plan to sell to the account; False when it never said."""
+    return _announced(origin).get('sales_closed') is True
 
 
 def load_settings() -> AgentSettings:
@@ -318,8 +347,18 @@ def provider_config(values: AgentSettings, key: Optional[str]) -> ProviderConfig
     optimized = values.optimized_haiku
     effort = read_effort(values)
     return ProviderConfig(model=values.model, base_url=values.target, api_key=session.access_token,
-                          max_tokens=MAX_TOKENS, effort=effort if optimized or effort else None,
-                          haiku_optimized=optimized)
+                          max_tokens=output_limit(values) or (haiku_optimization.MAX_OUTPUT_TOKENS if optimized else MAX_TOKENS),
+                          effort=effort if optimized or effort else None, haiku_optimized=optimized)
+
+
+def output_limit(values: AgentSettings) -> Optional[int]:
+    """The longest answer the service gives with this model, in tokens; None while it does not say."""
+    return (output_limits(_announced(values.target)) or {}).get(values.model)
+
+
+def effort_choices(values: AgentSettings) -> Tuple[str, ...]:
+    """The levels of effort offered for this model: those whose reasoning leaves room for an answer."""
+    return effort_levels(values.model, output_limit(values))
 
 
 def _effort_key(values: AgentSettings) -> str:
@@ -337,12 +376,12 @@ def _effort_preferences() -> dict:
 def read_effort(values: AgentSettings) -> str:
     """The effort in use for this model and server."""
     saved = _effort_preferences().get(_effort_key(values))
-    return effective_effort(values.model, saved, haiku_optimized=values.optimized_haiku)
+    return effective_effort(values.model, saved, haiku_optimized=values.optimized_haiku, limit=output_limit(values))
 
 
 def write_effort(values: AgentSettings, effort: str) -> None:
     """Keep a supported choice, including Automatic when the Haiku profile supplies its own default."""
-    if effort and valid_effort(values.model, effort) != effort:
+    if effort and effort not in effort_choices(values):
         raise ValueError('Unsupported reasoning effort for this model')
     preferences = _effort_preferences()
     key = _effort_key(values)

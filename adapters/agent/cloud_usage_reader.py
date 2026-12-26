@@ -13,13 +13,15 @@ import time
 from typing import Any, Callable, Optional
 
 from ...core.agent.cloud_session import Session
-from ...core.agent.cloud_usage import USAGE_ROUTE
+from ...core.agent.cloud_usage import USAGE_ROUTE, output_limits
 from .bounded_http import HttpFailure, fetch_later
-from .settings import KeyStoreError, cloud_ref, read_key
+from .settings import KeyStoreError, cloud_ref, read_key, remember_service
 
 logger = logging.getLogger("FilterMate.agent")
 MAX_BYTES = 100_000
 TIMEOUT_MS = 10_000
+DOCUMENT_ROUTE = "/.well-known/filtermate-agent"
+_documents = set()  # the services whose public document was asked since QGIS started
 
 
 def _nothing() -> None:
@@ -39,9 +41,24 @@ def read_usage(values, done: Callable[[Optional[dict]], Any]) -> Callable[[], No
         return _later(done)
 
     def read(outcome) -> None:
-        done(_usage(outcome))
+        usage = _usage(outcome)
+        if usage is not None:
+            remember_service(session.origin, usage)
+            if output_limits(usage) is None:
+                _read_document(session.origin)
+        done(usage)
     return fetch_later(read, session.origin + USAGE_ROUTE, headers={"Authorization": "Bearer " + session.access_token},
                        max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
+
+
+def _read_document(origin: str) -> None:
+    """The public document of the service, read once since QGIS started: an account signed in before the service said
+    its limits there never read it again."""
+    if origin in _documents:
+        return
+    _documents.add(origin)
+    fetch_later(lambda outcome: remember_service(origin, _usage(outcome)), origin + DOCUMENT_ROUTE, max_bytes=MAX_BYTES,
+                timeout_ms=TIMEOUT_MS)
 
 
 def _later(done) -> Callable[[], None]:

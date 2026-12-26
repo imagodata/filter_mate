@@ -36,10 +36,12 @@ OUTCOME_CANCELLED = "cancelled"
 
 # A model turn that failed for a reason that may pass (the provider busy or rate limited, a network failure that may
 # pass) is asked again, once after each of these waits in seconds, unless the provider said how long (Retry-After):
-# then that long, up to MAX_RETRY_WAIT.
+# then that long.
 RETRY_WAITS = (2.0, 6.0)
-MAX_RETRY_WAIT = 30.0
-NO_RETRY_ABOVE = 120.0  # a Retry-After beyond this is not a busy moment: the failure is shown at once
+# A Retry-After beyond this is not a busy moment: the failure is shown at once. FilterMate Cloud counts the requests by
+# minute and never says more than 60 s; the rest is a margin. Up to there the wait is the one said, whole: sent again
+# sooner, the request is refused again.
+NO_RETRY_ABOVE = 90.0
 # A tool that took this long writes its time in the log, as the other timings of FilterMate (core/agent/performance.py
 # reads them for diagnose_performance). 2026-11-23: a freeze of 15 s in a cross filter of the agent showed only in
 # the timing of set_subset; a slow tool elsewhere left nothing.
@@ -61,7 +63,7 @@ def retry_wait(error: ProviderError, tries: int) -> float:
     wait = error.retry_after
     if wait is None or not wait >= 0:  # NaN as well
         wait = RETRY_WAITS[min(tries, len(RETRY_WAITS) - 1)]
-    return min(wait, MAX_RETRY_WAIT)
+    return wait
 
 
 @dataclass(frozen=True)
@@ -115,6 +117,7 @@ class ChatListener(Protocol):
 
     # Optional: ``confirm_many(calls) -> bool``, one question for several calls of a turn, all or none.
     # Optional: ``on_retry(seconds, error)``, the provider failed for a moment: the turn is asked again after this wait.
+    # Optional: ``on_images_left_out()``, the request was too large with all its images: its oldest ones no longer go.
     # Optional: ``on_settling()``, the answer is in and the request waits for what its turn owes (``Checkpoint.settle``).
 
     def on_finished(self, outcome: ChatOutcome) -> None:
@@ -339,7 +342,7 @@ class ChatEngine:
         # Building the request may run an event loop (a provider renewing its session over the network): Stop, or
         # another request, can arrive meanwhile. Then nothing leaves and nothing more is reported: the request was
         # already ended, and a second end would show a failure after Stop, or end the request that followed.
-        error = None
+        error, left_out = None, self._session.images_left_out
         try:
             if self._policy.posture == "respond":
                 request = self._session.next_request(allows_tool=self._policy.offers_tool, system=self._respond_system)
@@ -359,6 +362,9 @@ class ChatEngine:
         if error is not None:
             self._interrupt(OUTCOME_FAILED, CAUSE_FAILED, error=error)
             return
+        told = getattr(self._listener, "on_images_left_out", None)
+        if told is not None and self._session.images_left_out and not left_out:  # once a request
+            self._notify(told)
         try:
             handle = self._transport.start(request, self._session.new_parser(),
                                            lambda event: self._on_event(generation, event))
@@ -597,8 +603,9 @@ class ChatEngine:
                    error: Optional[ProviderError] = None) -> None:
         """End a request before its end: what it ran stays in the conversation (``interrupt_request``)."""
         # A request the server refuses for what it holds would be refused again with every later one: forgotten.
-        forget = error is not None and error.kind == ERROR_BAD_REQUEST
-        kept = self._session.interrupt_request(cause, ran, forget=forget)
+        kept = self._session.interrupt_request(cause, ran, forget=error is not None and error.about_content)
+        if kept and error is not None and error.status == 413:
+            self._session.shorten()
         self._finish(ChatOutcome(status, error=error, kept_steps=kept))
 
     def _finish(self, outcome: ChatOutcome) -> None:

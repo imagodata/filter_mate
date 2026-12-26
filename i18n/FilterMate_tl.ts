@@ -1578,6 +1578,96 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Naubos na ang credit o quota ng account na ito.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Masyadong malaki ang kahilingang ito para sa FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Paikliin ito, o humiling ng mas kaunti sa isang beses: mas kaunting larawan ng mapa, mas kaunting hilera.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>Hindi nabasa ng FilterMate Cloud ang kahilingang ito ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Ipadala ito muli. Kung maulit ito, magsimula ng bagong usapan, o i-update ang FilterMate sa plugin manager ng QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Naputol ang sagot bago matapos. Nananatiling bilang ang natanggap na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Sarado muna ang mga bagong subscription. Ipapakita ng tab na Cloud account ng mga setting ng agent ang mga plan kapag nagbukas na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>Hindi muna gumagana ang agent ng FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Walang problema sa panig mo. Subukan muli mamaya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Nawala ang sagot sa daan. Natanggap na ng FilterMate Cloud ang iyong kahilingan, at binilang ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Kapag ipinadala muli, bagong kahilingan ito na bibilangin din.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Tumatakbo pa ang isa pang kahilingan ng account na ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Hintayin itong matapos, pagkatapos ay ipadala muli ang kahilingan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Maraming hakbang sa isang minuto: magpapatuloy ang agent sa loob ng {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Tumatakbo pa ang isa pang kahilingan ng account na ito: susubukan muli sa loob ng {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Inalis sa kahilingang ito ang mga pinakalumang larawan ng mapa: kasama ang mga iyon, masyado itong malaki para sa FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Naputol ang sagot ng modelo: masyado itong mahaba. Nananatiling bilang ang natanggap na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Naputol ang sagot ng modelo: kaunti na lang ang natitirang unit, at hindi sapat ang mga ito para sa mas mahabang sagot. Nananatiling bilang ang natanggap na.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>Nananatili ang binago nito at maaaring i-undo. Humiling muli sa mas maliliit na hakbang, o nang may mas mababang pagsisikap sa pangangatwiran.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Pumili ng plano sa tab na Cloud account ng mga setting ng agent.</translation>
@@ -2328,11 +2418,6 @@ Sumasang-ayon ka ba?</translation>
         <translation>Huminto ang koneksyon sa kalagitnaan ng sagot. Ipadala muli ang kahilingan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Naputol ang sagot bago matapos.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Walang problema sa panig mo. Maghintay sandali, pagkatapos ay ipadala muli ang kahilingan.</translation>
@@ -2361,11 +2446,6 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Wala nang ibang ginawa. Itanong ito sa ibang paraan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Naputol ang sagot ng modelo: masyado itong mahaba.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Sumasang-ayon ka ba?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>Masyadong maraming hakbang ang kinailangan ng kahilingan: huminto ang agent.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>Nananatili ang binago nito at maaaring i-undo. Humiling muli, sa mas maliliit na hakbang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25915,6 +25990,11 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Mikro: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>Hindi nabasa ng FilterMate Cloud ang recording na ito. Idikta ito muli, o tingnan ang wika sa Mga setting ng mikropono.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

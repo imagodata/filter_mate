@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-MAX_OUTPUT_TOKENS = 4096
+MAX_OUTPUT_TOKENS = 4096  # the longest answer asked while the service does not say its own limit
 MAX_HISTORY_CHARS = 24_000
 DEFAULT_EFFORT = "low"
 
