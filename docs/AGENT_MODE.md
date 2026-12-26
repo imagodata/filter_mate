@@ -100,7 +100,11 @@ Rules worth keeping:
   and favorites are still sent, and the dialog says so.
 - **The session** of the account lives in the QGIS authentication database, which asks for the master password, never in a
   settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
-  log of QGIS if the user turns that log on.
+  log of QGIS if the user turns that log on. The agent has one account page (`CloudAccountWidget`), kept by the welcome
+  (`ui/controllers/agent_welcome_cloud.py`) and lent to the settings while they are open: a sign-in goes on once they are
+  closed. The same account (`Session.same_account`, the `sub` of its token) keeps its reference in the database, and with
+  it the conversation; a session renewed is waited for by all who need it (`_Renewal`), the service taking each refresh
+  token once.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 180 s without a
   byte of the answer), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
   made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """``GET /v1/usage`` read after an answer, from the event loop: nothing waits for it and nothing is asked of the user.
 
-The access token is the one the request that ended was sent with. It is never renewed here: the next request may start
-at any moment, and a session being renewed refuses a second renewal (``cloud_account.refreshed_secret``). One that
-expired meanwhile means no reading this time.
+The access token is the one the request that ended was sent with. It is never renewed here: a renewal is waited for
+(``cloud_account.refreshed_secret``), and nothing waits for this reading. One that expired meanwhile means no reading
+this time.
 """
 from __future__ import annotations
 
