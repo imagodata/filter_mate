@@ -233,6 +233,37 @@ class TestListLayers:
         assert accessor.list_layers()[0].feature_count == 7
         assert counted == [(str(path), "commune", 0, '"population" >= 923')]
 
+    def test_the_tables_that_failed_together_are_not_all_tried_again_in_one_list(self, public_api, plugin, tmp_path,
+                                                                                 monkeypatch):
+        """A quarter of a second of the interface for each of them, one after the other (review of #218)."""
+        module, now, read = _feature_count_module(), [1000.0], []
+
+        def count_rows(path, _table, _index, _budget):
+            read.append(path)
+            now[0] += module.TABLE_BUDGET
+            return None if len(read) <= 3 else 150_000
+
+        monkeypatch.setattr(module, "_clock", lambda: now[0])
+        monkeypatch.setattr(module, "_count_rows", count_rows)
+        monkeypatch.setattr(module, "_tries", (float("-inf"), 0.0))
+        layers = {}
+        for name in ("a", "b", "c"):
+            (tmp_path / f"{name}.gpkg").write_bytes(b"")
+            layers[name] = _make_layer(layer_id=name, name=name, feature_count=200_000, storage="GPKG",
+                                       source=f"{tmp_path / name}.gpkg|layername=t")
+        project = MagicMock()
+        project.mapLayers.return_value = layers
+        _install_qgis_stubs(project, _DefaultVectorLayer)
+        accessor = QGISFilterMateAccessor(public_api=public_api, plugin=plugin)
+
+        def told():
+            return [layer.feature_count for layer in accessor.list_layers()]
+        assert told() == [-1, -1, -1] and len(read) == 3
+        now[0] += module.RETRY_AFTER
+        assert told() == [150_000, -1, -1] and len(read) == 4
+        now[0] += module.TRIES_EVERY
+        assert told() == [150_000, 150_000, -1] and len(read) == 5
+
     def test_without_the_count_module_featurecount_is_read(self, public_api, plugin, project_with_layers,
                                                              monkeypatch):
         from filtermate_api.accessors import qgis as qgis_accessor

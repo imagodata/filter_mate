@@ -68,15 +68,18 @@ class ShownCounts:
     BUDGET = 1.0
 
     def __init__(self) -> None:
-        # {layer id: (its state, its number, when a number missing in that state is asked once more, or None)}
+        # {layer id: (its state, its number, when a number missing in that state is asked again, or None)}
         self._known: Dict[str, Tuple[tuple, Optional[int], Optional[float]]] = {}
 
     def of(self, layers: Iterable[Any]) -> Dict[str, Optional[int]]:
         """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget. A number missing
-        for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a table read
-        on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then). That of a table of
-        PostgreSQL whose server did not answer is asked until it does (``feature_count.may_be_view``)."""
-        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count, may_be_view
+        for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a filter read
+        on a cold disk ran out of its budget. That of a whole table of a GeoPackage is asked every ``TRIES_EVERY`` seconds:
+        the band of the panels tries that table too, and ``feature_count.count_table`` says when it is tried again, or
+        gives what the band counted. That of a table of PostgreSQL whose server did not answer is asked until it does
+        (``feature_count.may_be_view``)."""
+        from ...adapters.qgis.feature_count import (RETRY_AFTER, TRIES_EVERY, counts_table, edited_state,
+                                                    exact_feature_count, may_be_view, may_try)
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
         deadline, found = time.monotonic() + self.BUDGET, {}
         for layer in layers:
@@ -92,9 +95,13 @@ class ShownCounts:
                     continue
                 # Under 0 while edited: more features deleted than its filter keeps, some of them hidden by it
                 counts = told is not None and (told >= 0 or bool(state[2]))
-                number = exact_feature_count(layer, left) if counts else None
-                more = number is None and counts and (not again or may_be_view(layer))
-                retry = time.monotonic() + RETRY_AFTER if more else None
+                number = exact_feature_count(layer, left, may_try()) if counts else None
+                retry = None
+                if number is None and counts:
+                    if counts_table(layer):
+                        retry = time.monotonic() + TRIES_EVERY
+                    elif not again or may_be_view(layer):
+                        retry = time.monotonic() + RETRY_AFTER
                 known = self._known[layer.id()] = (state, number, retry)
             found[layer.id()] = known[1]
         return found

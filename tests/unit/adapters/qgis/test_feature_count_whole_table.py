@@ -392,13 +392,14 @@ def test_the_failures_kept_are_bounded_the_last_ones(tmp_path, monkeypatch):
     counts.exact_feature_count(_layer(path, 1500))
     for index in range(counts.CACHE_SIZE - 1):
         counts._FAILED[(f"{index}.gpkg", "t", 0)] = counts._Failed(("k",))
+    monkeypatch.setattr(counts, "FAILED_KEPT", counts.CACHE_SIZE)
     now[0] += counts.RETRY_AFTER
     counts.exact_feature_count(_layer(path, 1500))  # its last failure is the last of all
     monkeypatch.setattr(counts, "_count_rows", lambda *arguments: None)
     other = str(tmp_path / "other.gpkg")
     _gpkg(other, 1500)
     assert counts.exact_feature_count(_layer(other, 1500)) is None
-    assert len(counts._FAILED) == counts.CACHE_SIZE and ("0.gpkg", "t", 0) not in counts._FAILED
+    assert len(counts._FAILED) == counts.FAILED_KEPT and ("0.gpkg", "t", 0) not in counts._FAILED
     assert (path, "troncon", 0) in counts._FAILED and (other, "troncon", 0) in counts._FAILED
 
 
@@ -543,3 +544,104 @@ def test_a_file_left_with_a_write_ahead_log_is_counted_once(tmp_path, monkeypatc
         database.execute("DELETE FROM troncon WHERE fid = 9")
         database.commit()
         assert pathlib.Path(path + "-wal").stat().st_size and counts.count_table(where) == 1499
+
+
+def _view(path, sql):
+    """A table of 40 rows and the view ``v`` of it, which may call a function that sqlite3 has not (GDAL gives it)."""
+    with counts.closing(sqlite3.connect(path)) as database:
+        database.execute("CREATE TABLE troncon (fid INTEGER PRIMARY KEY, geom BLOB, n INTEGER)")
+        database.executemany("INSERT INTO troncon VALUES (?, x'00', ?)", [(fid, fid % 7) for fid in range(1, 41)])
+        database.execute(f"CREATE VIEW v AS {sql}")
+        database.commit()
+    counts._CACHE.clear()
+    counts._FAILED.clear()
+    return counts.count_table((path, "v", 0))
+
+
+@pytest.mark.parametrize("sql, count", [
+    ("SELECT fid, geom, ST_Area(geom) AS area FROM troncon", 40),
+    ("SELECT fid, st_length(geom) AS l, ST_AREA(geom) AS a FROM troncon WHERE n = 1", 6),
+    ("SELECT a.fid, ST_Area(a.geom) AS area FROM troncon a JOIN troncon b ON b.fid = a.fid + 30", 10),
+    ("SELECT fid, geom FROM troncon WHERE ST_Area(geom) > 0", None),  # its rows depend on it
+    ("SELECT DISTINCT ST_Area(geom) AS area FROM troncon", None),
+    ("SELECT 1 AS fid, ST_Union(geom) AS geom FROM troncon", None),  # one row: 40 if the function were a plain one
+    ("SELECT 1 AS fid, max(ST_Area(geom)) AS area FROM troncon", None),
+    ("SELECT fid, unheard_of(geom) AS x FROM troncon", None),
+])
+def test_a_view_that_calls_a_function_of_gdal_is_counted_or_has_no_number(tmp_path, sql, count):
+    """sqlite3 refused such a view for a column the count does not read: the total of a layer of it met under its filter
+    was not said any more (review of #218)."""
+    assert _view(str(tmp_path / "views.gpkg"), sql) == count
+
+
+def test_an_interruption_that_came_between_two_statements_still_stops_the_count(tmp_path, monkeypatch):
+    """SQLite forgets it when no statement runs: a view refused once, its function given, was counted without a limit
+    (review of the follow-ups of #218: 10.9 s for a budget of 0.25)."""
+    late = [1000.0]
+    monkeypatch.setattr(counts, "_clock", lambda: late[0])
+    monkeypatch.setattr(counts, "_not_here", None)
+
+    class Refused:
+        asked = 0
+
+        def execute(self, _query):
+            Refused.asked += 1
+            late[0] += counts.TABLE_BUDGET
+            raise sqlite3.OperationalError("no such function: ST_Area")
+
+        def create_function(self, *_arguments):
+            pass
+    with pytest.raises(sqlite3.OperationalError, match="interrupted"):
+        counts._count_of(Refused(), "v", 1000.0 + counts.TABLE_BUDGET)
+    assert Refused.asked == 1
+
+
+def test_more_tables_that_fail_than_the_counts_kept_are_not_read_again_and_again(tmp_path, monkeypatch):
+    """With 65 of them each failure dropped another one from the 64 places, and all were read at each look."""
+    now, calls = _cold(monkeypatch, [None] * 1000)
+    paths = [str(tmp_path / f"{index}.gpkg") for index in range(counts.CACHE_SIZE + 6)]
+    for path in paths:
+        pathlib.Path(path).write_bytes(b"")
+    for _look in range(5):
+        for path in paths:
+            assert counts.count_table((path, "t", 0), counts.may_try()) is None
+        now[0] += 1
+    assert len(calls) == len(paths)
+
+
+def test_the_tries_of_tables_that_failed_stop_at_their_budget_in_each_second(tmp_path, monkeypatch):
+    """Theirs only: two tables of a file written all the time, counted at each turn, left none to a third (review of the
+    follow-ups of #218)."""
+    now, _calls = _cold(monkeypatch, [])
+    took, answers = counts.TABLE_BUDGET / 2, []
+
+    def count_rows(*_arguments):
+        now[0] += took
+        return answers.pop(0)
+    monkeypatch.setattr(counts, "_count_rows", count_rows)
+    monkeypatch.setattr(counts, "_tries", (float("-inf"), 0.0))
+    tables = []
+    for name in ("a", "b", "c", "d", "e"):
+        (tmp_path / f"{name}.gpkg").write_bytes(b"")
+        tables.append((str(tmp_path / f"{name}.gpkg"), "t", 0))
+    answers[:] = [None] * 3
+    assert [counts.count_table(table) for table in tables[:3]] == [None] * 3 and counts.may_try(), "the first counts"
+    now[0] += counts.RETRY_AFTER
+    answers[:] = [7, 8, 1, 2, 3]
+    assert counts.may_try()
+    assert [counts.count_table(table, counts.may_try()) for table in (*tables[3:], *tables[:3])] == [7, 8, 1, 2, None]
+    assert not counts.may_try()
+    now[0] += counts.TRIES_EVERY
+    assert counts.may_try() and counts.count_table(tables[2], counts.may_try()) == 3
+
+
+def test_only_a_whole_table_of_a_geopackage_says_itself_when_it_is_tried_again(tmp_path):
+    (tmp_path / "a.gpkg").write_bytes(b"")
+    layer = _layer(str(tmp_path / "a.gpkg"), 1500)
+    assert counts.counts_table(layer)
+    layer.subsetString = lambda: "nom = 'x'"
+    assert not counts.counts_table(layer)
+    assert not counts.counts_table(_layer("/vsimem/a.gpkg", 1500))
+    layer = _layer(str(tmp_path / "a.gpkg"), 1500)
+    layer.providerType = lambda: "postgres"
+    assert not counts.counts_table(layer)

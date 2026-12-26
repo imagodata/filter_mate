@@ -481,7 +481,7 @@ def test_a_layer_to_filter_without_a_number_is_counted_once_more_a_while_later(m
     monkeypatch.setattr(targets.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.id() == "wfs" else 150_000)
     monkeypatch.setattr(feature_count, "exact_feature_count",
-                        lambda layer, budget=None: asked.append(layer.id()) or answers[layer.id()].pop(0))
+                        lambda layer, budget=None, again=True: asked.append(layer.id()) or answers[layer.id()].pop(0))
 
     def layer(name):
         return types.SimpleNamespace(id=lambda: name, source=lambda: name + ".gpkg", isModified=lambda: False)
@@ -507,7 +507,7 @@ def test_a_table_whose_server_did_not_answer_is_asked_until_it_does(monkeypatch)
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 195)
     monkeypatch.setattr(feature_count, "edited_state", lambda layer: False)
     monkeypatch.setattr(feature_count, "may_be_view", lambda layer: server.silent)
-    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: asked.append(1) or (
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None, again=True: asked.append(1) or (
         None if server.silent else server.number))
     layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "dbname=wyre", isModified=lambda: False)
     shown = targets.ShownCounts()
@@ -532,7 +532,7 @@ def test_a_layer_edited_again_after_a_save_is_counted_again(monkeypatch):
     file, reads = types.SimpleNamespace(state=("file", 1), kept=42), []
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: 930)
     monkeypatch.setattr(feature_count, "edited_state", lambda layer: file.state)
-    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: reads.append(1) or file.kept)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None, again=True: reads.append(1) or file.kept)
     layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "a.gpkg", isModified=lambda: True)
     shown = targets.ShownCounts()
     assert [shown.of([layer])["a"] for _look in range(2)] == [42, 42] and len(reads) == 1
@@ -549,7 +549,7 @@ def test_a_layer_with_more_features_deleted_than_its_filter_keeps_is_counted(mon
     edited = types.SimpleNamespace(state=("file", frozenset(range(100))))
     monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: -93)
     monkeypatch.setattr(feature_count, "edited_state", lambda layer: edited.state)
-    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: 7)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None, again=True: 7)
     layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "a.gpkg", isModified=lambda: True)
     assert targets.ShownCounts().of([layer]) == {"a": 7}
     edited.state = False
