@@ -11,7 +11,7 @@ In the copy:
 
 - what stays in the repository, out of the plugin of FilterMate Cloud, is removed (``OUT_OF_CLOUD``), and so are the
   private parts of the pages (``PRIVATE_PART``);
-- the instructions of the chat, of Haiku and of the look at the map, the descriptions of the tools and of their
+- the instructions of the chat, of Haiku and of the look at the map, the notes of the chat (core/agent/notes.py), the descriptions of the tools and of their
   arguments (core/agent/**.py, core/agent/tool_catalog.json) and the instructions of the skills of
   FilterMate (skills/<name>/SKILL.md, after the header) become ``{{fm:<key>}}``, the keys of
   scripts/export_agent_texts.py;
@@ -265,7 +265,7 @@ def stub(build: Path) -> Dict[str, Any]:
         if stubbed is not None:
             path.write_text(stubbed, encoding="utf-8")
             report["skills"].append(path.parent.name)
-    sizes = {key: len(text) for key, text in sorted(served.local_texts().items())}
+    sizes = {key: served.weight(key, text) for key, text in sorted(served.local_texts().items())}
     (build / SIZES).write_text(json.dumps(sizes, indent=0, sort_keys=True) + "\n", encoding="utf-8")
     report["sizes"] = len(sizes)
     del package
@@ -278,7 +278,7 @@ def probe(root: Path) -> Dict[str, Any]:
     """What the copy ``root`` sends to FilterMate Cloud, and what it still holds in words (run in a process of its own:
     the copy and the repository are both the package ``agent``)."""
     _import_agent(root)
-    from agent import chat_setup, haiku_optimization, look_turn, served, skills  # noqa: F401
+    from agent import chat_setup, haiku_optimization, look_turn, notes, served, skills  # noqa: F401
     from agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
     from agent.providers import create_provider
     from agent.providers.base import ProviderConfig
@@ -298,10 +298,14 @@ def probe(root: Path) -> Dict[str, Any]:
         call = ToolCallPart(f"call_{number}", "load_skill", {"name": name})
         messages += [Message(ROLE_ASSISTANT, (call,)),
                      Message(ROLE_USER, (ToolResultPart(call.call_id, bounded_json(answer, MAX_SKILL_RESULT_CHARS)),))]
+    call = ToolCallPart("call_notes", "list_layers", {})
+    messages += [Message(ROLE_ASSISTANT, (call,)),
+                 Message(ROLE_USER, (ToolResultPart(call.call_id, "{}"), TextPart("\n".join(notes.BESIDE_ANSWERS))))]
     tools = list(chat_tools()) + [USE_TOOLS_TOOL]
     bodies = {}
     for haiku in (False, True):
-        system = chat_setup.chat_instructions((), available=tools, haiku_optimized=haiku)
+        system = "\n".join([chat_setup.chat_instructions((), available=tools, haiku_optimized=haiku),
+                            *notes.IN_INSTRUCTIONS])
         bodies[f"chat haiku={haiku}"] = cloud(haiku).build_request(system, messages, tools).body.decode("utf-8")
     for language, image in (("fr", False), ("en", True)):
         bodies[f"look {language}"] = cloud(False).build_request(look_turn.look_prompt(language, image), [],
@@ -311,8 +315,9 @@ def probe(root: Path) -> Dict[str, Any]:
         words += [text for text in served.descriptions(tool.input_schema) if not served.holds_reference(text)]
     return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "bodies": bodies,
             "texts": served.local_texts() if not served.STUBBED else {},
-            "instructions": sorted(served._system_texts()), "skills": sorted(served._skill_texts()),
-            "descriptions": sorted(set(words)), "sizes": served.sizes()}
+            "instructions": sorted([*served._system_texts(), *served._note_texts()]), "skills": sorted(served._skill_texts()),
+            "descriptions": sorted(set(words)), "sizes": served.sizes(),
+            "weights": {key: served.weight(key, text) for key, text in served.local_texts().items()}}
 
 
 def _probe(root: Path) -> Dict[str, Any]:
@@ -376,8 +381,8 @@ def check(build: Path, served_file: Optional[Path]) -> List[str]:
         problems.append(f"{len(copy['descriptions'])} descriptions left in words, the first: "
                         + "; ".join(repr(text[:80]) for text in copy["descriptions"][:5]))
     texts = source["texts"]
-    if set(copy["sizes"]) != set(texts) or any(copy["sizes"][key] != len(text) for key, text in texts.items()):
-        problems.append("served_sizes.json does not say the length of each text")
+    if copy["sizes"] != source["weights"]:
+        problems.append("served_sizes.json does not say how long each text is where the model reads it")
     left = _left_in_words(build, texts)
     if left:
         problems += [f"{path} holds words of {', '.join(keys[:4])}{' and others' if len(keys) > 4 else ''}"

@@ -3,7 +3,7 @@ name: basemaps
 title: Find a basemap for this place
 description: regional and offline basemaps
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.1.3
   tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_datasets, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link, agent_options, turn_on_agent_options
   trust: builtin
@@ -53,8 +53,8 @@ Elsewhere, say which source to enable. A source listed by this skill alone is ne
 
 ## Another local authority or a survey year
 
-1. In the chat, use search_datasets with the place, producer and purpose (a commune or region plus orthophoto,
-   fond de plan, WMS or WMTS). In MCP, use search_open_data for the catalogue search.
+1. Use search_datasets with the place, producer and purpose (a commune or region plus orthophoto,
+   fond de plan, WMS or WMTS).
    Prefer the producer's catalogue over an unofficial tile list.
 2. For an enabled WMS or WMTS, use a returned layer ID in add_service_layer.
    Check coverage, date, attribution and the advertised CRS or tile matrix: a Web Mercator XYZ template needs that

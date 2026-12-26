@@ -515,6 +515,25 @@ handlers accept, and their kind):
 
 ## Widgets
 
+A panel or a widget is named to the agent from its own menu (26/12/2026): « Ask the agent about “…” », in the menu of
+a custom panel, on a right click on one of its widgets and in the « ⋯ » of its tile, writes its title and its id in
+the request (« Widget “Usages” (m1.w3): », `core/modules/agent_ask.py`, `ModulesController.ask_agent`), not sent
+(`AgentChatController.ask_about`: nothing written in a field that is off, the same name not written twice). The
+widgets of a shared card ask through the card (`SharedCard.contextMenuEvent`, `LayoutEditor.ask_menu`). The pre-offer
+reads the name (`widget_named`: an id like `m1.w3` anywhere; `panel_named`: the word of the menu for « panel », in any
+of the 34 languages, a title in quotation marks and `(m1)`, so that a unit like « "surface" (m2) » names nothing).
+What the menu wrote is then set aside: the other rules, and whether the request is a question, read only what the
+user typed after it. The tools that change the named one (`set_widget`, `remove_widget`, or `set_module`,
+`create_widget`, `set_widget`, `remove_module`) are added after those the words ask for, as many as there is room
+for, and the skill `modules` is joined only when the words call for no other (`panel-studio`, `panel-design`,
+`cartography` keep their place). A test reads the two sentences in each `.ts` (`test_preoffer.py`).
+
+What the user chooses to filter other layers is a `pick` above FILTERING, by default (26/12/2026): the card Choose of
+EXPLORING (One · Several · Expression), with FILTERING and its list of the layers to filter under it. The agent says
+that this list can stand under the choice itself instead (a `spatial`, whose panel then leaves FILTERING), and makes
+that only when asked, or when the user says what each list filters (`skills/modules`, `skills/panel-studio`,
+`tests/unit/agent/test_choice_by_default.py`).
+
 `create_widget`, `set_widget` and `remove_widget` make, change and remove the widgets of the custom panels (2026-12-13: the agent hosts
 none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
 (`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
@@ -1825,7 +1844,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-417 cases in French and English (54 shared, 258 with the skills, 71 of the modes and permissions, 34 of coverage; 417
+419 cases in French and English (54 shared, 260 with the skills, 71 of the modes and permissions, 34 of coverage; 419
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

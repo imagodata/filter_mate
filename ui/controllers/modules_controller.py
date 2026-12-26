@@ -17,7 +17,7 @@ from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as A
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules import shared_choice
+from ...core.modules import agent_ask, shared_choice
 from ...core.modules.spatial import chooses, form_targets, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
@@ -1846,6 +1846,48 @@ class ModulesController(QObject):
         self._deferred[module_id] = kept.pop(index)[1]
         if not kept:
             del self._gone[module_id]
+
+    # --- « Ask the agent about … » (26/12/2026) -----------------------------------------------------------------------
+
+    def asks_agent(self):
+        """Whether the menu of a panel and of a widget offers to ask the agent about it: this dock has AGENT, and no
+        layout is being edited (the agent changes no panel during a session: adapters/agent/modules_tools.py)."""
+        if self._closed or getattr(self._dock, "_agent_chat", None) is None:
+            return False
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        return not (editor is not None and editor.editing)
+
+    def ask_label(self, row_id):
+        """The entry of the menu of the panel, or of the widget, ``row_id`` (``m1``, ``m1.w3``); "" when there is nobody
+        to ask or nothing to name."""
+        found = agent_ask.named(self.modules(), *agent_ask.parts(row_id)) if self.asks_agent() else None
+        if found is None:
+            return ""
+        name = found[0].replace("&", "&&")  # a menu reads one « & » as the mark of a shortcut
+        try:
+            return _tr("Ask the agent about “{}”…").format(name)
+        except (IndexError, KeyError, ValueError):  # a translation whose mark is broken
+            return "Ask the agent about “{}”…".format(name)
+
+    def ask_agent(self, row_id):
+        """AGENT in view with the panel, or the widget, ``row_id`` named in the request: its title for the user, its id
+        for the agent (core/modules/agent_ask.py). Written, not sent: the user types what they want after it."""
+        module_id, widget_id = agent_ask.parts(row_id)
+        found = agent_ask.named(self.modules(), module_id, widget_id) if self.asks_agent() else None
+        if found is None:
+            return False
+        words = _tr("Widget “{title}” ({id}): ") if widget_id else _tr("Panel “{title}” ({id}): ")
+        try:
+            text = words.format(title=found[0], id=found[1])
+        except (IndexError, KeyError, ValueError):
+            text = ""
+        if "(" + found[1] + ")" not in text:  # a translation that lost the id: the agent would not know which is meant
+            text = "“{}” ({}): ".format(*found)
+        try:
+            return bool(self._dock._agent_chat.ask_about(text))
+        except Exception:  # noqa: BLE001 - an entry of a menu never raises into Qt
+            logger.warning("The agent could not be asked about %s", row_id, exc_info=True)
+            return False
 
     def split_proposal(self, module_id, modules=None):
         """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;

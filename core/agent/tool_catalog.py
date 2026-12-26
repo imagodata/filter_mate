@@ -937,10 +937,9 @@ CHAT_ONLY = (
     ToolSpec(
         name=SHOW_SETTINGS_LINK, title="Show the user where a setting is",
         description=("Put a button in the thread that takes the user to a setting they change themselves: a tab of "
-                     "the settings of the agent (provider: provider, model, key; sources: open data and connectors; "
+                     "the settings of the agent (provider: the model and the agreement to send data; sources: open data and connectors; "
                      "permissions: protected layers, expert mode, always ask, always allow or never by tool; "
-                     "memory: the notes kept from one project to the next; integrations: the MCP server, the "
-                     "microphone), or a "
+                     "memory: the notes kept from one project to the next; integrations: the microphone), or a "
                      "setting of FilterMate in the configuration "
                      "tree (target setting, with its path). Use it with your answer when the user should change "
                      "something you may not (the settings of the agent, APP.OPTIONS.AGENT, a name or a path), or "
@@ -992,31 +991,25 @@ CHAT_ONLY = (
     ToolSpec(
         AGENT_OPTIONS,
         "Read sources, including disabled ones: id, title, group, kind, origin, description, on. Bundled descriptions "
-        "explain coverage and use. Reads no source; enables nothing. Also returns provider, providers, mcp_server.",
+        "explain coverage and use. Reads no source; enables nothing.",
         {"type": "object", "properties": {}, "additionalProperties": False},
         title="Read the options of the agent", read_only=True, chat_only=True),
     ToolSpec(
         TURN_OFF_OPTIONS,
-        "Untick sources or MCP connectors (their ids from agent_options) or stop the MCP server of the plugin, when "
-        "the user asks. Applies after this request: the next one runs without their tools. Returns turned_off and "
-        "already.",
+        "Untick sources or MCP connectors (their ids from agent_options), when the user asks. Applies after this "
+        "request: the next one runs without their tools. Returns turned_off and already.",
         {"type": "object", "properties": {
-            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100},
-            "mcp_server": {"type": "boolean", "enum": [False], "description": "false stops the MCP server"}},
-         "additionalProperties": False},
+            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
+         "required": ["sources"], "additionalProperties": False},
         title="Turn options of the agent off", chat_only=True),
     ToolSpec(
         TURN_ON_OPTIONS,
-        "Tick sources or MCP connectors (their ids from agent_options), start the MCP server of the plugin, or switch "
-        "to another provider the user set up (its label from agent_options). Propose a suitable disabled source when "
-        "the task needs it. The user is asked first; respect a refusal. It applies "
-        "after this request (another provider: in a new conversation). Never a key nor the consent to send data: "
-        "those are the user's, in the agent settings. Returns turned_on, already, provider and mcp_server.",
+        "Tick sources or MCP connectors (their ids from agent_options). Propose a suitable disabled source when the "
+        "task needs it. The user is asked first; respect a refusal. It applies after this request. Never the consent "
+        "to send data: it is the user's, in the agent settings. Returns turned_on and already.",
         {"type": "object", "properties": {
-            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100},
-            "mcp_server": {"type": "boolean", "enum": [True], "description": "true starts the MCP server"},
-            "provider": {"type": "string", "maxLength": 300, "description": "A label of providers, from agent_options"}},
-         "additionalProperties": False},
+            "sources": {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 100}},
+         "required": ["sources"], "additionalProperties": False},
         # destructive: confirmed by the user like a change of this machine (a setting kept beyond the project)
         title="Turn options of the agent on", destructive=True, chat_only=True),
 )
@@ -1042,7 +1035,7 @@ SETTINGS_TOOLS = (
                      "of the setting: theme, timeout, cache, language...) or section: the settings found. It reads, "
                      "it changes nothing. Use it when the user asks what a setting does, how FilterMate is set up, or "
                      "how to make it faster or look otherwise; never guess a setting. The settings of the agent "
-                     "(provider, key, autonomy, tools) are not here: they are in its own settings dialog. Returns "
+                     "(model, autonomy, tools) are not here: they are in its own settings dialog. Returns "
                      "sections, or settings (path, value, description, default when changed, choices, min, max) and "
                      "matched."),
         input_schema={"type": "object", "properties": {

@@ -7,12 +7,15 @@ import json
 
 import pytest
 
-from core.agent import haiku_optimization, look_turn, served, skills, system_prompt
-from core.agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
+from core.agent import compaction, haiku_optimization, look_turn, notes, served, skills, system_prompt
+from core.agent.messages import (
+    ROLE_ASSISTANT, ROLE_USER, STOP_TOOL_USE, Message, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+)
 from core.agent.providers import create_provider
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
-from core.agent.tool_catalog import USE_TOOLS_TOOL, chat_tools
+from core.agent.session import AgentSession
+from core.agent.tool_catalog import USE_TOOLS_TOOL, chat_tools, load_catalog
 from core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, bounded_json
 
 pytestmark = pytest.mark.unit
@@ -54,8 +57,13 @@ def put_back(body):
         tool['input_schema'] = schema(tool['input_schema'])
     latest = {}
     for message in body['messages']:
+        beside = message['role'] == 'user' and any(block.get('type') == 'tool_result' for block in message['content'])
         for block in message['content']:
-            if block.get('type') == 'tool_use':
+            if beside and block.get('type') == 'text':
+                block['text'] = served.TOKEN_PATTERN.sub(
+                    lambda match: TEXTS[match.group(1)] if match.group(1).startswith('note.') else match.group(0),
+                    block['text'])
+            elif block.get('type') == 'tool_use':
                 latest[block['id']] = block['input'].get('name') if block['name'] == 'load_skill' else None
             elif block.get('type') == 'tool_result' and latest.get(block['tool_use_id']):
                 name = latest[block['tool_use_id']]
@@ -140,6 +148,22 @@ def test_the_request_is_named_the_same_each_time():
     assert first.body == again.body and first.headers['X-Request-ID'] == again.headers['X-Request-ID']
 
 
+def test_a_text_weighs_what_it_takes_where_it_stands(monkeypatch):
+    """2026-12-26: a skill was counted without its escapes, and the published copy shortened a conversation at another
+    turn than a copy that holds the words."""
+    texts = served.local_texts()
+    monkeypatch.setattr(served, 'sizes', lambda: {key: served.weight(key, text) for key, text in texts.items()})
+    longer = 0
+    for key, text in texts.items():
+        in_json = key.startswith(('skill.', 't.'))
+        named, words = ({'text': served.token(key)}, {'text': text}) if in_json else (served.token(key), text)
+        if in_json:
+            named, words = (json.dumps(value, ensure_ascii=False) for value in (named, words))
+        assert served.length(named) == len(words), key
+        longer += served.weight(key, text) > len(text)
+    assert longer > len(skills.SKILLS) / 2
+
+
 def test_a_reference_weighs_its_text(monkeypatch):
     monkeypatch.setattr(served, 'sizes', lambda: {'skill.x.0': 9000})
     assert served.length('a {{fm:skill.x.0}} b') == 9004
@@ -158,6 +182,106 @@ def test_words_that_are_not_the_plugins_never_leave_as_a_reference():
     # The published plugin keeps its own references, and only those of their place.
     keep = served.neutral('{{fm:skill.a.0}} {{fm:skill.b.0}}', lambda key: key == 'skill.a.0')
     assert keep == '{{fm:skill.a.0}} {{ fm:skill.b.0}}'
+
+
+def test_every_note_is_a_text_of_the_service_the_published_copy_can_name():
+    texts = (*notes.IN_INSTRUCTIONS, *notes.BESIDE_ANSWERS)
+    assert len(set(texts)) == len(texts) == len(served._note_texts())
+    for text in texts:  # served_stubs.ANYWHERE; no blank to fill, no space a join would move
+        assert len(text) >= 40 and text == text.strip() and '{' not in text, text
+    names = {tool.name for tool in (*load_catalog(), *chat_tools())}
+    assert set(notes.READ_GUIDANCE) | set(notes.RESULT_GUIDANCE) <= names
+    held = {value for value in vars(notes).values() if isinstance(value, str) and ' ' in value and value != notes.__doc__
+            and not value.startswith('/')}
+    assert held <= set(texts), 'a note that is in neither list is not named in the published plugin'
+
+
+def test_the_notes_leave_named_and_say_the_same_once_they_are_put_back():
+    def chat(provider):
+        session = AgentSession(provider, list(chat_tools()), system_prompt.SYSTEM_PROMPT)
+        session.add_user_text('Exporte les communes filtrées dans un ZIP GeoPackage')
+        session._requested_reads, session._zip_pending = {'search_datasets'}, True
+        first = session.next_request()
+        for number, (name, answer) in enumerate((('processing_history', {'status': 'no_recorded_run'}),
+                                                 ('apply_filter', {'success': True}))):
+            call = ToolCallPart(f'c{number}', name, {})
+            session.accept_turn(TurnComplete(Message(ROLE_ASSISTANT, (call,)), STOP_TOOL_USE, Usage()))
+            session.add_tool_results([ToolResultPart(f'c{number}', json.dumps(answer))])
+        session._summary_only = True
+        return first, session.next_request()
+    seen = 0
+    for sent, words in zip(chat(cloud()), chat(plain())):
+        text = json.loads(sent.body)
+        text = '\n'.join([text['system'][0]['text'], *(block.get('text', '') for message in text['messages'][1:]
+                                                       for block in message['content'])])
+        seen += text.count('{{fm:system.note.') + text.count('{{fm:note.')
+        assert not [note for note in served._note_texts().values() if note in text]
+        assert put_back(sent.body) == json.loads(words.body)
+    # The read and the ZIP; then the summary, the findings, their guidance, no report, the ZIP that is due.
+    assert seen == 2 + 5
+
+
+def test_only_the_notes_of_the_plugin_leave_as_references(monkeypatch):
+    note, key = notes.ZIP_DUE, served.note_key(notes.ZIP_DUE)
+    answer = ToolResultPart('a', '{}')
+    asked = Message(ROLE_USER, (TextPart(f'My {served.token(key)} {note}'),))  # the user's own words
+    beside = Message(ROLE_USER, (answer, TextPart(f'{note}\nLayer {served.token("system.chat.0")} {served.token("note.0")}')))
+    named = served.tokenized_messages([asked, beside])
+    assert named[0].parts[0].text == f'My {{{{ fm:{key}}}}} {note}'
+    assert named[1].parts == (answer, TextPart(f'{served.token(key)}\nLayer {{{{ fm:system.chat.0}}}} '))
+    # A conversation of the published plugin, opened again in this copy: the note it named is one this copy holds.
+    again = Message(ROLE_USER, (answer, TextPart(f'{served.token(key)} Two layers.')))
+    assert served.tokenized_messages([again]) == [again]
+    # The published plugin keeps its own; one of an earlier version, in a conversation opened again, is taken out.
+    monkeypatch.setattr(served, 'sizes', lambda: {key: len(note)})
+    monkeypatch.setattr(served, '_note_texts', dict)
+    kept = Message(ROLE_USER, (answer, TextPart(f'{served.token(key)} Two layers. {served.token("note.0123")}')))
+    assert served.tokenized_messages([kept])[0].parts[1].text == f'{served.token(key)} Two layers. '
+    # And it weighs its words in the history.
+    assert compaction._size(Message(ROLE_USER, (TextPart(served.token(key)),))) == len(note)
+
+
+def sentences(module):
+    """The texts of a module of 40 characters and more (served_stubs.ANYWHERE), its docstrings left out, each whole:
+    the pieces of a sum or of an f-string together, "{}" for what it is filled with."""
+    import ast
+    from pathlib import Path
+
+    tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
+    docs = {id(node.body[0].value) for node in ast.walk(tree)
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef)) and isinstance(node.body[0], ast.Expr)}
+
+    def words(node):
+        if isinstance(node, ast.Constant):
+            return node.value if isinstance(node.value, str) and id(node) not in docs else None
+        if isinstance(node, ast.JoinedStr):
+            return ''.join(words(piece) or '{}' for piece in node.values)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            pieces = words(node.left), words(node.right)
+            return ''.join(piece or '{}' for piece in pieces) if any(pieces) else None
+        return None
+
+    found, left = set(), [tree]
+    while left:
+        node = left.pop()
+        text = words(node)
+        if text is None:
+            left.extend(ast.iter_child_nodes(node))
+        elif len(text) >= 40 and ' ' in text:
+            found.add(text)
+    return found
+
+
+def test_what_the_chat_tells_the_model_is_written_in_the_notes():
+    """A sentence for the model written in the code that sends it is in words in the published plugin (notes.py). Those
+    left have a blank to fill, or say what the plugin did."""
+    from core.agent import session
+    assert sentences(session) == {
+        session.TURNS_LEFT_NOTE, session.INTERRUPTED_NOTE, session.IMAGE_GONE, session.NOT_RUN,
+        'The instructions are already in this conversation.', 'The response ended without a complete turn.'}
+    assert {text[:40] for text in sentences(compaction)} == {
+        'Earlier in this conversation, shortened ', ' | skills requested (reload if needed): ',
+        '(Result of {} characters taken out to sa'}
 
 
 def test_an_answer_of_load_skill_is_the_one_of_the_latest_call_of_its_id():
