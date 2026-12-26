@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>केवल वे टूल दें जो अनुरोध को चाहिए (एजेंट बाकी जोड़ लेता है)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>हल्के अनुरोध: फ़िल्टर करने, पढ़ने और दिखाने वाले टूल हमेशा दिए जाते हैं; एजेंट बाकी टूल एक-एक पंक्ति में देखता है और अनुरोध को जिनकी ज़रूरत हो उन्हें जोड़ लेता है। अन्य एप्लिकेशन को हमेशा सभी टूल मिलते हैं।</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>हल्के अनुरोध: फ़िल्टर करने और पढ़ने वाले टूल हमेशा दिए जाते हैं; Processing, शैलियों, लेआउट, संपादन, SAM और ओपन डेटा के टूल तब आते हैं जब एजेंट उस कार्य का कौशल लोड करता है। अन्य एप्लिकेशन को हमेशा सभी टूल मिलते हैं।</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>हल्के अनुरोध: फ़िल्टर करने, पढ़ने और दिखाने वाले टूल हमेशा दिए जाते हैं; एजेंट बाकी टूल एक-एक पंक्ति में देखता है और अनुरोध को जिनकी ज़रूरत हो उन्हें जोड़ लेता है।</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>सेटिंग्स खोलें</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“फिर न पूछें” वाले कार्ड से आपने जो अनुमति दी: एजेंट उसे बिना पूछे करता है, सभी बातचीतों में, केवल चैट में (रेसिपी और अन्य एप्लिकेशन अब भी पूछते हैं)। दोबारा पूछे जाने के लिए किसी पंक्ति का चयन हटाएँ।</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“फिर न पूछें” वाले कार्ड से आपने जो अनुमति दी: एजेंट उसे बिना पूछे करता है, सभी बातचीतों में, केवल चैट में (रेसिपी अब भी पूछती हैं)। दोबारा पूछे जाने के लिए किसी पंक्ति का चयन हटाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

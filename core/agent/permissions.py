@@ -32,8 +32,8 @@ temporary folder, taken back by Undo. An explicit ``local_copy`` stays asked in 
 question shows), and so does ``add_service_layer`` of a platform not ticked, whose question says the layer may be copied.
 Above the threshold nothing is copied: the layer stays on its service, cut to the area.
 
-Code, the external connectors and the settings of FilterMate are asked in every mode. Other applications and the
-recipes are given no sources: what reaches outside is asked there as before.
+Code, the external connectors and the settings of FilterMate are asked in every mode. The recipes are
+given no sources: what reaches outside is asked there as before.
 """
 from __future__ import annotations
 

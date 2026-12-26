@@ -1104,7 +1104,7 @@ class SimulatedProject:
             from agent.agent_options import options_view
             from agent.sources import all_sources
             sources = [source for source in all_sources(()) if source.id in ('datagouv', 'osm_mcp', 'web_search')]
-            return options_view(sources, self.enabled_sources, False)
+            return options_view(sources, self.enabled_sources)
 
         def turn_off_agent_options(args):
             return {"turned_off": list(args.get("sources") or []), "already": [], "applies": "after this request"}

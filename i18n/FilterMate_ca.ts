@@ -3751,14 +3751,9 @@ Si trieu No, aquestes dades es mantenen a la carpeta temporal de QGIS i es perdr
         <translation>Oferir només les eines que necessita una sol·licitud (l'agent afegeix les altres)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Sol·licituds més lleugeres: les eines que filtren, llegeixen i mostren s'ofereixen sempre; l'agent veu les altres en una línia cadascuna i afegeix les que necessita una sol·licitud. Les altres aplicacions reben sempre totes les eines.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Sol·licituds més lleugeres: les eines que filtren i llegeixen s'ofereixen sempre; les de Processing, estils, dissenys, edició, SAM i dades obertes arriben quan l'agent carrega l'habilitat d'aquesta tasca. Les altres aplicacions reben sempre totes les eines.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Sol·licituds més lleugeres: les eines que filtren, llegeixen i mostren s'ofereixen sempre; l'agent veu les altres en una línia cadascuna i afegeix les que necessita una sol·licitud.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Si trieu No, aquestes dades es mantenen a la carpeta temporal de QGIS i es perdr
         <translation>Obre la configuració</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>El que heu permès des d'una targeta amb «No ho tornis a preguntar»: l'agent ho fa sense preguntar, en totes les converses, només al xat (les receptes i les altres aplicacions sempre pregunten). Desmarqueu una línia perquè us ho tornin a preguntar.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>El que heu permès des d'una targeta amb «No ho tornis a preguntar»: l'agent ho fa sense preguntar, en totes les converses, només al xat (les receptes sempre pregunten). Desmarqueu una línia perquè us ho tornin a preguntar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

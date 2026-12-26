@@ -3751,14 +3751,9 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Tawarkan hanya alat yang dibutuhkan permintaan (agen menambahkan sisanya)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Permintaan lebih ringan: alat yang memfilter, membaca, dan menampilkan selalu ditawarkan; agen melihat sisanya dalam satu baris untuk tiap alat dan menambahkan yang dibutuhkan suatu permintaan. Aplikasi lain selalu mendapatkan semua alat.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Permintaan lebih ringan: alat yang memfilter dan membaca selalu ditawarkan; alat Processing, gaya, tata letak, penyuntingan, SAM, dan data terbuka datang saat agen memuat keterampilan tugas tersebut. Aplikasi lain selalu mendapatkan semua alat.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Permintaan lebih ringan: alat yang memfilter, membaca, dan menampilkan selalu ditawarkan; agen melihat sisanya dalam satu baris untuk tiap alat dan menambahkan yang dibutuhkan suatu permintaan.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Buka pengaturan</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Yang Anda izinkan dari kartu dengan “Jangan tanya lagi”: agen melakukannya tanpa bertanya, di setiap percakapan, hanya di obrolan (resep dan aplikasi lain tetap bertanya). Hapus centang satu baris agar ditanya lagi.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Yang Anda izinkan dari kartu dengan “Jangan tanya lagi”: agen melakukannya tanpa bertanya, di setiap percakapan, hanya di obrolan (resep tetap bertanya). Hapus centang satu baris agar ditanya lagi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

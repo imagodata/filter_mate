@@ -168,7 +168,7 @@ class TestLayerIsLayerName:
 
     def test_the_executor_alone_still_asks_for_the_documented_name(self):
         """Renamed where the calls of a model turn are handed (the session), not in the executor: another way in (a
-        recipe, another application) that validates a call before its guards must not see it turn valid after them."""
+        recipe) that validates a call before its guards must not see it turn valid after them."""
         seen = []
         result = executor(seen).execute(ToolCallPart("c1", "apply_filter", {"layer": "communes", "expression": EXPRESSION}))
         assert result.is_error and "$.layer_name: required" in result.content and seen == []

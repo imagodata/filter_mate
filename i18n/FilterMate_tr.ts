@@ -3751,14 +3751,9 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Yalnızca bir isteğin gerek duyduğu araçları sun (aracı diğerlerini ekler)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Daha hafif istekler: süzme, okuma ve gösterme araçları her zaman sunulur; aracı diğerlerini her biri tek satırlık bir liste olarak görür ve bir isteğin gerek duyduklarını ekler. Diğer uygulamalar her zaman tüm araçları alır.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Daha hafif istekler: süzme ve okuma araçları her zaman sunulur; Processing, stiller, yerleşimler, düzenleme, SAM ve açık veri araçları ise Aracı o görevin becerisini yüklediğinde gelir. Diğer uygulamalar her zaman tüm araçları alır.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Daha hafif istekler: süzme, okuma ve gösterme araçları her zaman sunulur; aracı diğerlerini her biri tek satırlık bir liste olarak görür ve bir isteğin gerek duyduklarını ekler.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Ayarları aç</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“Bir daha sorma” içeren bir karttan izin verdikleriniz: aracı bunları sormadan, tüm konuşmalarda, yalnızca sohbette yapar (tarifler ve diğer uygulamalar yine de sorar). Yeniden sorulmasını istediğiniz satırın işaretini kaldırın.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“Bir daha sorma” içeren bir karttan izin verdikleriniz: aracı bunları sormadan, tüm konuşmalarda, yalnızca sohbette yapar (tarifler yine de sorar). Yeniden sorulmasını istediğiniz satırın işaretini kaldırın.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
