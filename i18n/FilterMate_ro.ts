@@ -1578,6 +1578,96 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Creditul sau cota acestui cont este epuizată.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Această cerere este prea mare pentru FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Scurtați-o sau cereți mai puțin odată: mai puține imagini ale hărții, mai puține rânduri.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud nu a putut citi această cerere ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Trimiteți-o din nou. Dacă se repetă, începeți o conversație nouă sau actualizați FilterMate în managerul de extensii din QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Răspunsul a fost întrerupt înainte de final. Ce s-a primit deja rămâne contorizat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Abonamentele noi sunt închise deocamdată. Fila Cloud account din setările agentului va arăta planurile când se deschid.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>Agentul FilterMate Cloud este deocamdată indisponibil.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Nu este nicio problemă din partea dumneavoastră. Încercați din nou mai târziu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Răspunsul s-a pierdut pe drum. FilterMate Cloud primise cererea dumneavoastră și a contorizat-o.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Trimisă din nou, este o cerere nouă, contorizată și ea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>O altă cerere a acestui cont este încă în curs.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Așteptați să se termine, apoi trimiteți din nou cererea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Mulți pași într-un minut: agentul continuă peste {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>O altă cerere a acestui cont este încă în curs: nouă încercare peste {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Cele mai vechi imagini ale hărții au fost scoase din această cerere: cu ele era prea mare pentru FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Răspunsul modelului a fost tăiat: era prea lung. Ce s-a primit deja rămâne contorizat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Răspunsul modelului a fost tăiat: au rămas puține unități și nu acoperă un răspuns mai lung. Ce s-a primit deja rămâne contorizat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>Ce a schimbat rămâne și poate fi anulat. Cereți din nou în pași mai mici sau cu un efort de raționament mai mic.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Alegeți un plan în fila Cloud account din setările agentului.</translation>
@@ -2328,11 +2418,6 @@ Sunteți de acord?</translation>
         <translation>Conexiunea s-a oprit în mijlocul răspunsului. Trimiteți din nou cererea.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Răspunsul a fost întrerupt înainte de final.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Nu este nicio problemă din partea dumneavoastră. Așteptați puțin, apoi trimiteți din nou cererea.</translation>
@@ -2361,11 +2446,6 @@ Sunteți de acord?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Nu s-a mai făcut nimic. Formulați-o altfel.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Răspunsul modelului a fost tăiat: era prea lung.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Sunteți de acord?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>Cererea a necesitat prea mulți pași: agentul s-a oprit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>Ce a schimbat rămâne și poate fi anulat. Cereți din nou, în pași mai mici.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Dosar: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Microphone: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud nu a putut citi această înregistrare. Dictați-o din nou sau verificați limba în Setările microfonului.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

@@ -1578,6 +1578,96 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>このアカウントのクレジットまたは上限を使い切りました。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>このリクエストは FilterMate Cloud には大きすぎます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>短くするか、一度に依頼する量を減らしてください：地図の画像や行を少なくします。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud はこのリクエストを読み取れませんでした ({})。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>もう一度送信してください。繰り返す場合は、新しい会話を始めるか、QGIS のプラグインマネージャで FilterMate を更新してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>応答が最後まで届く前に途切れました。すでに受信した分は使用量に含まれます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>新規のサブスクリプションは現在受け付けていません。受付が始まると、エージェント設定の Cloud account タブにプランが表示されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>FilterMate Cloud のエージェントは現在停止しています。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>お客様側に問題はありません。後でもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>応答が途中で失われました。FilterMate Cloud はリクエストを受信しており、使用量に含めました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>もう一度送信すると新しいリクエストになり、それも使用量に含まれます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>このアカウントの別のリクエストがまだ実行中です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>それが終わるのを待ってから、リクエストをもう一度送信してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>1 分間のステップ数が多いため、エージェントは {} 秒後に再開します…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>このアカウントの別のリクエストがまだ実行中です。{} 秒後に再試行します…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>地図の最も古い画像をこのリクエストから外しました：それらを含めると FilterMate Cloud には大きすぎました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>モデルの回答が途中で切れました：長すぎました。すでに受信した分は使用量に含まれます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>モデルの回答が途中で切れました：残りのユニットが少なく、これより長い回答には足りません。すでに受信した分は使用量に含まれます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>変更した内容はそのまま残り、元に戻せます。より小さな手順に分けるか、推論の労力を下げてもう一度依頼してください。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>エージェント設定の Cloud account タブでプランを選んでください。</translation>
@@ -2328,11 +2418,6 @@ Do you agree?</source>
         <translation>応答の途中で接続が切れました。リクエストをもう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>応答が最後まで届く前に途切れました。</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>お客様側に問題はありません。しばらく待ってから、リクエストをもう一度送信してください。</translation>
@@ -2361,11 +2446,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>それ以上は何も行われていません。別の言い方で依頼してください。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>モデルの回答が途中で切れました：長すぎました。</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>リクエストの手順が多すぎたため、エージェントは停止しました。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>変更した内容はそのまま残り、元に戻せます。より小さな手順に分けてもう一度依頼してください。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Folder: {6}</source>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>マイク: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud はこの録音を読み取れませんでした。もう一度音声入力するか、マイクの設定で言語を確認してください。</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

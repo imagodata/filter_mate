@@ -1578,6 +1578,96 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <translation>Tämän tilin luotto tai kiintiö on käytetty loppuun.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Tämä pyyntö on liian suuri FilterMate Cloud -palvelulle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Lyhennä sitä tai pyydä vähemmän kerralla: vähemmän kartan kuvia, vähemmän rivejä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud ei voinut lukea tätä pyyntöä ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Lähetä se uudelleen. Jos tämä toistuu, aloita uusi keskustelu tai päivitä FilterMate QGISin liitännäisten hallinnassa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Vastaus katkesi ennen loppuaan. Jo vastaanotettu osuus lasketaan edelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Uudet tilaukset ovat toistaiseksi suljettuina. Agentin asetusten Cloud account -välilehti näyttää tilausvaihtoehdot, kun ne avautuvat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>FilterMate Cloudin agentti on toistaiseksi pois käytöstä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Sinun päässäsi ei ole vikaa. Yritä myöhemmin uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Vastaus katosi matkalla. FilterMate Cloud oli vastaanottanut pyyntösi ja laskenut sen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Uudelleen lähetettynä se on uusi pyyntö, joka myös lasketaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Tämän tilin toinen pyyntö on vielä käynnissä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Odota, että se päättyy, ja lähetä sitten pyyntö uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Paljon vaiheita minuutissa: agentti jatkaa {} s kuluttua…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Tämän tilin toinen pyyntö on vielä käynnissä: yritetään uudelleen {} s kuluttua…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Kartan vanhimmat kuvat jätettiin pois tästä pyynnöstä: niiden kanssa se oli liian suuri FilterMate Cloud -palvelulle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Mallin vastaus katkesi: se oli liian pitkä. Jo vastaanotettu osuus lasketaan edelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Mallin vastaus katkesi: yksiköitä on jäljellä vähän, eivätkä ne riitä pidempään vastaukseen. Jo vastaanotettu osuus lasketaan edelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>Sen tekemät muutokset jäävät ja ne voi kumota. Pyydä uudelleen pienemmissä osissa tai pienemmällä päättelypanoksella.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Valitse tilausvaihtoehto agentin asetusten Cloud account -välilehdeltä.</translation>
@@ -2328,11 +2418,6 @@ Hyväksytkö?</translation>
         <translation>Yhteys katkesi vastauksen keskellä. Lähetä pyyntö uudelleen.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Vastaus katkesi ennen loppuaan.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Sinun päässäsi ei ole vikaa. Odota hetki ja lähetä sitten pyyntö uudelleen.</translation>
@@ -2361,11 +2446,6 @@ Hyväksytkö?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Muuta ei tehty. Muotoile pyyntö toisin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Mallin vastaus katkesi: se oli liian pitkä.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Hyväksytkö?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>Pyyntö vaati liian monta vaihetta: agentti pysähtyi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>Sen tekemät muutokset jäävät ja ne voi kumota. Pyydä uudelleen pienemmissä osissa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Kansio: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Mikrofooni: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud ei voinut lukea tätä äänitettä. Sanele se uudelleen tai tarkista kieli Mikrofonin asetuksista.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

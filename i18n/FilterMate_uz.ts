@@ -1578,6 +1578,96 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Bu hisobning krediti yoki kvotasi tugagan.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Bu so'rov FilterMate Cloud uchun juda katta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Uni qisqartiring yoki bir martada kamroq so'rang: xaritaning kamroq tasviri, kamroq qator.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud bu so'rovni o'qiy olmadi ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Uni qayta yuboring. Bu takrorlansa, yangi suhbat boshlang yoki FilterMate'ni QGIS plaginlar boshqaruvchisida yangilang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Javob oxiriga yetmay uzilib qoldi. Allaqachon olingan qismi hisoblangan bo'lib qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Yangi obunalar hozircha yopiq. Ular ochilganda agent sozlamalaridagi Cloud account yorlig'i tariflarni ko'rsatadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>FilterMate Cloud agenti hozircha ishlamayapti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Sizning tomoningizda hech qanday muammo yo'q. Keyinroq qayta urinib ko'ring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Javob yo'lda yo'qoldi. FilterMate Cloud so'rovingizni olgan va uni hisoblagan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Qayta yuborilsa, bu yangi so'rov bo'ladi va u ham hisoblanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Bu hisobning boshqa so'rovi hali bajarilmoqda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Uning tugashini kuting, so'ng so'rovni qayta yuboring.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Bir daqiqada ko'p qadam: agent {} soniyadan so'ng davom etadi…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Bu hisobning boshqa so'rovi hali bajarilmoqda: {} soniyadan so'ng qayta uriniladi…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Xaritaning eng eski tasvirlari bu so'rovdan chiqarildi: ular bilan u FilterMate Cloud uchun juda katta edi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Model javobi kesildi: u juda uzun edi. Allaqachon olingan qismi hisoblangan bo'lib qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Model javobi kesildi: oz birlik qoldi va ular uzunroq javobga yetmaydi. Allaqachon olingan qismi hisoblangan bo'lib qoladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>U o'zgartirgan narsalar qoladi va bekor qilinishi mumkin. Kichikroq qadamlar bilan yoki pastroq fikrlash darajasi bilan qayta so'rang.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Agent sozlamalaridagi Cloud account yorlig‘ida tarifni tanlang.</translation>
@@ -2328,11 +2418,6 @@ Rozimisiz?</translation>
         <translation>Ulanish javob o'rtasida to'xtadi. So'rovni qayta yuboring.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Javob oxiriga yetmay uzilib qoldi.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Sizning tomoningizda hech qanday muammo yo'q. Bir oz kuting, so'ng so'rovni qayta yuboring.</translation>
@@ -2361,11 +2446,6 @@ Rozimisiz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Boshqa hech narsa qilinmadi. Uni boshqacha so'rang.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Model javobi kesildi: u juda uzun edi.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Rozimisiz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>So'rov juda ko'p qadam talab qildi: agent to'xtadi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>U o'zgartirgan narsalar qoladi va bekor qilinishi mumkin. Kichikroq qadamlar bilan qayta so'rang.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Papka: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Mikrofon: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud bu yozuvni o'qiy olmadi. Uni qayta diktovka qiling yoki Mikrofon sozlamalarida tilni tekshiring.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

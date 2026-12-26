@@ -1578,6 +1578,96 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Η πίστωση ή η ποσόστωση αυτού του λογαριασμού έχει εξαντληθεί.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Αυτό το αίτημα είναι πολύ μεγάλο για το FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Συντομεύστε το ή ζητήστε λιγότερα κάθε φορά: λιγότερες εικόνες του χάρτη, λιγότερες γραμμές.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>Το FilterMate Cloud δεν μπόρεσε να διαβάσει αυτό το αίτημα ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Στείλτε το ξανά. Αν επαναληφθεί, ξεκινήστε νέα συνομιλία ή ενημερώστε το FilterMate στη διαχείριση προσθέτων του QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Η απάντηση διακόπηκε πριν από το τέλος της. Ό,τι είχε ήδη ληφθεί παραμένει υπολογισμένο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Οι νέες συνδρομές είναι προς το παρόν κλειστές. Η καρτέλα Cloud account στις ρυθμίσεις του πράκτορα θα δείξει τα προγράμματα μόλις ανοίξουν.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>Ο πράκτορας του FilterMate Cloud είναι προς το παρόν εκτός λειτουργίας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Δεν υπάρχει κανένα πρόβλημα από τη δική σας πλευρά. Δοκιμάστε ξανά αργότερα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Η απάντηση χάθηκε στη διαδρομή. Το FilterMate Cloud είχε λάβει το αίτημά σας και το υπολόγισε.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Αν σταλεί ξανά, είναι νέο αίτημα και υπολογίζεται κι αυτό.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Ένα άλλο αίτημα αυτού του λογαριασμού εκτελείται ακόμη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Περιμένετε να τελειώσει και μετά στείλτε ξανά το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Πολλά βήματα σε ένα λεπτό: ο πράκτορας συνεχίζει σε {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Ένα άλλο αίτημα αυτού του λογαριασμού εκτελείται ακόμη: νέα προσπάθεια σε {} s…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Οι παλαιότερες εικόνες του χάρτη αφαιρέθηκαν από αυτό το αίτημα: μαζί τους ήταν πολύ μεγάλο για το FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Η απάντηση του μοντέλου κόπηκε: ήταν πολύ μεγάλη. Ό,τι είχε ήδη ληφθεί παραμένει υπολογισμένο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Η απάντηση του μοντέλου κόπηκε: απομένουν λίγες μονάδες και δεν καλύπτουν μεγαλύτερη απάντηση. Ό,τι είχε ήδη ληφθεί παραμένει υπολογισμένο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>Ό,τι άλλαξε μένει και μπορεί να αναιρεθεί. Ζητήστε το ξανά σε μικρότερα βήματα ή με χαμηλότερη προσπάθεια συλλογισμού.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Επιλέξτε ένα πακέτο στην καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
@@ -2328,11 +2418,6 @@ Do you agree?</source>
         <translation>Η σύνδεση διακόπηκε στη μέση της απάντησης. Στείλτε ξανά το αίτημα.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Η απάντηση διακόπηκε πριν από το τέλος της.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Δεν υπάρχει κανένα πρόβλημα από τη δική σας πλευρά. Περιμένετε λίγο και μετά στείλτε ξανά το αίτημα.</translation>
@@ -2361,11 +2446,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Δεν έγινε τίποτε άλλο. Διατυπώστε το διαφορετικά.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Η απάντηση του μοντέλου κόπηκε: ήταν πολύ μεγάλη.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>Το αίτημα χρειάστηκε πάρα πολλά βήματα: ο πράκτορας σταμάτησε.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>Ό,τι άλλαξε μένει και μπορεί να αναιρεθεί. Ζητήστε το ξανά, σε μικρότερα βήματα.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Folder: {6}</source>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Μικροφώνημα: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>Το FilterMate Cloud δεν μπόρεσε να διαβάσει αυτή την ηχογράφηση. Υπαγορεύστε την ξανά ή ελέγξτε τη γλώσσα στις Ρυθμίσεις μικροφώνου.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>

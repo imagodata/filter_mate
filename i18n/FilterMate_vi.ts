@@ -1578,6 +1578,96 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Tín dụng hoặc hạn mức của tài khoản này đã hết.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
+        <source>This request is too large for FilterMate Cloud.</source>
+        <translation>Yêu cầu này quá lớn đối với FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</source>
+        <translation>Hãy rút ngắn yêu cầu, hoặc yêu cầu ít hơn mỗi lần: ít hình ảnh bản đồ hơn, ít hàng hơn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
+        <source>FilterMate Cloud could not read this request ({}).</source>
+        <translation>FilterMate Cloud không đọc được yêu cầu này ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
+        <source>Send it again. If this comes back, start a new conversation, or update FilterMate in the plugin manager of QGIS.</source>
+        <translation>Hãy gửi lại. Nếu lỗi lặp lại, hãy bắt đầu cuộc trò chuyện mới, hoặc cập nhật FilterMate trong trình quản lý phần mở rộng của QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
+        <source>The answer was cut before its end. What was already received stays counted.</source>
+        <translation>Câu trả lời bị cắt trước khi kết thúc. Phần đã nhận vẫn được tính.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
+        <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
+        <translation>Hiện chưa nhận đăng ký mới. Thẻ Cloud account trong cài đặt tác nhân sẽ hiển thị các gói khi mở đăng ký.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
+        <source>The agent of FilterMate Cloud is out of service for now.</source>
+        <translation>Tác nhân của FilterMate Cloud hiện ngừng phục vụ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="183"/>
+        <source>Nothing is wrong on your side. Try again later.</source>
+        <translation>Phía bạn không có vấn đề gì. Hãy thử lại sau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="185"/>
+        <source>The answer was lost on the way. FilterMate Cloud had received your request, and counted it.</source>
+        <translation>Câu trả lời bị thất lạc trên đường truyền. FilterMate Cloud đã nhận yêu cầu của bạn và đã tính yêu cầu đó.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="186"/>
+        <source>Sent again, it is a new request, counted as well.</source>
+        <translation>Nếu gửi lại, đó là một yêu cầu mới và cũng được tính.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="188"/>
+        <source>Another request of this account is still running.</source>
+        <translation>Một yêu cầu khác của tài khoản này vẫn đang chạy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="189"/>
+        <source>Wait for its end, then send the request again.</source>
+        <translation>Hãy đợi yêu cầu đó kết thúc rồi gửi lại yêu cầu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
+        <source>Many steps in one minute: the agent goes on in {} s…</source>
+        <translation>Nhiều bước trong một phút: tác nhân tiếp tục sau {} giây…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="87"/>
+        <source>Another request of this account is still running: trying again in {} s…</source>
+        <translation>Một yêu cầu khác của tài khoản này vẫn đang chạy: sẽ thử lại sau {} giây…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4450"/>
+        <source>The oldest images of the map were left out of this request: with them it was too large for FilterMate Cloud.</source>
+        <translation>Những hình ảnh bản đồ cũ nhất đã được bỏ khỏi yêu cầu này: nếu kèm theo chúng, yêu cầu quá lớn đối với FilterMate Cloud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6631"/>
+        <source>The answer of the model was cut: it was too long. What was already received stays counted.</source>
+        <translation>Câu trả lời của mô hình bị cắt: nó quá dài. Phần đã nhận vẫn được tính.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6629"/>
+        <source>The answer of the model was cut: few units are left, and they do not cover a longer one. What was already received stays counted.</source>
+        <translation>Câu trả lời của mô hình bị cắt: còn ít đơn vị, không đủ cho câu trả lời dài hơn. Phần đã nhận vẫn được tính.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6632"/>
+        <source>What it changed stays and can be undone. Ask again in smaller steps, or with a lower reasoning effort.</source>
+        <translation>Những gì nó đã thay đổi vẫn giữ và có thể hoàn tác. Hãy yêu cầu lại theo từng bước nhỏ hơn, hoặc với nỗ lực suy luận thấp hơn.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Hãy chọn một gói trong tab Cloud account của phần cài đặt tác tử.</translation>
@@ -2328,11 +2418,6 @@ Bạn có đồng ý không?</translation>
         <translation>Kết nối đã dừng giữa chừng khi đang trả lời. Hãy gửi lại yêu cầu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="104"/>
-        <source>The answer was cut before its end.</source>
-        <translation>Câu trả lời bị cắt trước khi kết thúc.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="101"/>
         <source>Nothing is wrong on your side. Wait a moment, then send the request again.</source>
         <translation>Phía quý vị không có vấn đề gì. Hãy đợi một lát rồi gửi lại yêu cầu.</translation>
@@ -2361,11 +2446,6 @@ Bạn có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
         <source>Nothing more was done. Ask it differently.</source>
         <translation>Không làm thêm gì nữa. Hãy hỏi theo cách khác.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="766"/>
-        <source>The answer of the model was cut: it was too long.</source>
-        <translation>Câu trả lời của mô hình bị cắt: nó quá dài.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="3681"/>
@@ -2401,11 +2481,6 @@ Bạn có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="763"/>
         <source>The request took too many steps: the agent stopped.</source>
         <translation>Yêu cầu cần quá nhiều bước: tác tử đã dừng.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="767"/>
-        <source>What it changed stays and can be undone. Ask again, in smaller steps.</source>
-        <translation>Những gì nó đã thay đổi vẫn giữ và có thể hoàn tác. Hãy yêu cầu lại, theo từng bước nhỏ hơn.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="764"/>
@@ -25905,6 +25980,11 @@ Thư mục: {6}</translation>
         <location filename="../ui/controllers/agent_speech.py" line="140"/>
         <source>Microphone: {}</source>
         <translation>Máy vi: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="222"/>
+        <source>FilterMate Cloud could not read this recording. Dictate it again, or check the language in the Microphone settings.</source>
+        <translation>FilterMate Cloud không đọc được bản ghi âm này. Hãy đọc lại, hoặc kiểm tra ngôn ngữ trong Cài đặt micrô.</translation>
     </message>
     <message>
         <source>No audio was recorded. Check the microphone and try again.</source>
