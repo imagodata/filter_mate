@@ -4,8 +4,6 @@
 
 [![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.2.0-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
-[![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
-[![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
 [![Website](https://img.shields.io/badge/docs-website-16232b)](https://www.filtermate.cloud)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -18,20 +16,20 @@ and replayed from Processing or a script. Or ask for them in a sentence: the AGE
 exports from a typed or dictated request, with a FilterMate Cloud account.
 
 <p align="center">
-  <img src="website/img/guide/fm5_filtering_targets.png?v=1" alt="FilterMate panel with a vector layer: a building chosen, then the layers to filter, a LiDAR point cloud and a DTM among them" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/fm5_filtering_targets.png?v=1" alt="FilterMate panel with a vector layer: a building chosen, then the layers to filter, a LiDAR point cloud and a DTM among them" width="260">
   &nbsp;
-  <img src="website/img/guide/fm5_raster_exploring.png?v=4" alt="FilterMate panel with a raster layer: band, value range and histogram, then the layers to filter" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/fm5_raster_exploring.png?v=4" alt="FilterMate panel with a raster layer: band, value range and histogram, then the layers to filter" width="260">
   &nbsp;
-  <img src="website/img/guide/fm5_pointcloud_exploring.png?v=4" alt="FilterMate panel with a LiDAR point cloud: classes and attribute ranges" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/fm5_pointcloud_exploring.png?v=4" alt="FilterMate panel with a LiDAR point cloud: classes and attribute ranges" width="260">
 </p>
 <p align="center"><em>The panel follows the current layer: a building of a vector layer filtering a point cloud and a DTM, a raster with its histogram, a LiDAR point cloud.</em></p>
 
 <p align="center">
-  <img src="website/img/guide/agent-chat.png?v=7" alt="AGENT: two requests in a sentence, each with a filter card that gives the features kept" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/agent-chat.png?v=7" alt="AGENT: two requests in a sentence, each with a filter card that gives the features kept" width="260">
   &nbsp;
-  <img src="website/img/guide/agent-question.png?v=7" alt="AGENT asks which of two road layers is meant, with choices to click" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/agent-question.png?v=7" alt="AGENT asks which of two road layers is meant, with choices to click" width="260">
   &nbsp;
-  <img src="website/img/guide/agent-setup.png?v=7" alt="AGENT offers to set FilterMate up: look, data, what the agent may do alone" width="260">
+  <img src="https://www.filtermate.cloud/img/guide/agent-setup.png?v=7" alt="AGENT offers to set FilterMate up: look, data, what the agent may do alone" width="260">
 </p>
 <p align="center"><em>AGENT (experimental): a request in a sentence and its filters, a question with choices when the decision is yours, and the offer to set FilterMate up.</em></p>
 
@@ -162,8 +160,7 @@ the original source back, and project files are always saved with the original s
   each layer are saved in the project, so they travel with it. Share them with a team through a git
   repository ([docs/favorites_sharing/USER_GUIDE.md](docs/favorites_sharing/USER_GUIDE.md)).
 - ⚙️ **Automation**: ten Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
-  other plugins ([docs/AUTOMATION.md](docs/AUTOMATION.md)). The REST API and the MCP servers for AI assistants stay
-  in this repository, out of the published plugin.
+  other plugins ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
 - 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
   stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
   or by dragging it, and comes back the same way; QGIS puts each panel back where you left it. EXPLORING in its own
@@ -230,25 +227,20 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 |---|---|
 | 📖 [User guide](https://www.filtermate.cloud/guide.html) · [Guide utilisateur](https://www.filtermate.cloud/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
 | 💡 [Use cases](https://www.filtermate.cloud/stories.html) · [Cas d'usage](https://www.filtermate.cloud/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
-| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: the FilterMate Cloud account, tools, modes and permissions, undo, recipes, widgets, sources. |
+| 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: the FilterMate Cloud account, modes and permissions, undo, recipes, sources, library. |
 | 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; what FilterMate Cloud keeps; no telemetry. |
 | 🧩 [docs/SEGMENTATION.md](docs/SEGMENTATION.md) | Objects drawn by SAM: set up, use, Processing, what it is good at, with measured results. |
 | 🖥️ [docs/STANDALONE.md](docs/STANDALONE.md) | FilterMate without the QGIS application: the `filtermate` command, its engine, the browser image. |
-| ⚙️ [docs/AUTOMATION.md](docs/AUTOMATION.md) | Processing algorithms and models, `qgis_process`, Python API (and, in this repository only, the REST API and the MCP servers). |
+| ⚙️ [docs/AUTOMATION.md](docs/AUTOMATION.md) | Processing algorithms and models, `qgis_process`, Python API. |
 | ⭐ [docs/favorites_sharing/](docs/favorites_sharing/USER_GUIDE.md) | Sharing favorites through git repositories. |
-| 🏗️ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | Source tree, code rules, tests and releases, for contributors. |
+| 🏗️ [CONTRIBUTING.md](https://github.com/imagodata/filter_mate/blob/main/CONTRIBUTING.md) | Reporting a bug, proposing a change, running FilterMate from its source. |
 | 📝 [CHANGELOG.md](CHANGELOG.md) | Release notes. |
 
-## 🛠️ Development
+## 🛠️ Source
 
-```bash
-pip install -r requirements-test.txt
-python -m pytest tests/ -o "addopts="     # unit tests, no QGIS needed (qgis.* is mocked)
-```
-
-The scripts of `tests/qgis_headless/` load the plugin in the official QGIS Docker images (3.22 → nightly) and drive
-the dock with its GUI. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a map of the source tree and
-[CONTRIBUTING.md](CONTRIBUTING.md) for the code rules (Qt5 / Qt6 guards, translations, zip build, pull requests).
+[github.com/imagodata/filter_mate](https://github.com/imagodata/filter_mate) holds the source of each published version,
+one commit for each: the files plugins.qgis.org delivers, the sources of the translations, the standalone application and
+the documentation. The instructions of the agent are held by FilterMate Cloud; the source has a reference in their place.
 
 🐛 Bugs and 💬 ideas: [GitHub issues](https://github.com/imagodata/filter_mate/issues) · 💬 Questions and news: [Discord](https://discord.gg/9DNbuVYQ).
 

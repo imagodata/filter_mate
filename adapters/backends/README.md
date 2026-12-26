@@ -443,10 +443,9 @@ R : Vider cache (`rm -rf .qgis3/cache/filter_mate/`)
 
 ## Ressources
 
-- **Code source** : [/adapters/backends/](../adapters/backends/)
-- **Tests** : [/tests/backends/](../../tests/backends/)
+- **Code source** : ce dossier
 - **Changelog** : [CHANGELOG.md](../../CHANGELOG.md)
-- **Issues GitHub** : https://github.com/simonimani/filter_mate/issues
+- **Issues GitHub** : https://github.com/imagodata/filter_mate/issues
 
 ---
 

@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess  # nosec B404 - argument lists, never a shell
 import sys
@@ -29,6 +30,12 @@ MAX_ENTRY_BYTES = 25 * 1024 * 1024            # one file (a stray database or vi
 REQUIRED_METADATA = ('name', 'qgisMinimumVersion', 'description', 'about', 'version', 'author', 'email',
                      'repository', 'tracker', 'icon')
 PLUGIN_FOLDER = 'filter_mate'
+# Words of the inside: nobody outside has a use for them, and what is published once cannot be taken back.
+PRIVATE_WORDS = re.compile(
+    r'filter_mate-private|filtermate-internal|(?:imagodata|\.\.|~|/opt)/filtermate-cloud|private repositor(?:y|ies)'
+    r'|CLOUD_SERVICE_(?:REPOSITORY|TOKEN)|OSGEO_(?:USERNAME|PASSWORD)|hostinger|/home/simon|Users[\\/]+Simon'
+    r'|<!--/?private-->', re.IGNORECASE)
+PICTURES = ('.png', '.ttf', '.qm', '.model3', '.ico', '.jpg', '.gif')
 
 
 def _load_qt_enum_scan():
@@ -64,6 +71,21 @@ def check_agent_texts(archive):
     with tempfile.TemporaryDirectory() as work:
         archive.extractall(work)
         return _load_served_stubs().check(Path(work).resolve() / PLUGIN_FOLDER, None)
+
+
+def private_words(name, content):
+    """The words of the inside a published file holds, with their line."""
+    text = '' if name.lower().endswith(PICTURES) else content.decode('utf-8', 'replace')
+    if not PRIVATE_WORDS.search(text):
+        return []
+    return [f'{name}:{number} says {found.group(0)}'
+            for number, line in enumerate(text.splitlines(), 1)
+            for found in [PRIVATE_WORDS.search(line)] if found]
+
+
+def check_private_words(archive):
+    return [problem for info in archive.infolist() if not info.is_dir()
+            for problem in private_words(info.filename, archive.read(info))]
 
 
 def check_archive_content(archive):
@@ -220,7 +242,7 @@ def validate(path, security=False, agent=False):
                    for node in entry.body):
             raise ValueError('Missing classFactory entry point')
         archive.getinfo(f'{PLUGIN_FOLDER}/filter_mate.py')
-        problems = (check_cloud_copy(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
+        problems = (check_cloud_copy(archive) + check_private_words(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
                     + check_python_sources(archive))
         if agent and not problems:  # it runs the agent of the archive, so only once the archive has its shape
             problems += check_agent_texts(archive)

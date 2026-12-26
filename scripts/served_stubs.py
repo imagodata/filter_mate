@@ -307,18 +307,21 @@ def _pieces(text: str) -> Set[str]:
     return {sentence for sentence in sentences if len(sentence) >= PIECE}
 
 
-def _left_in_words(build: Path, texts: Dict[str, str]) -> Dict[str, List[str]]:
-    """The files of ``build`` that repeat a text, with the keys of those texts: half of its sentences at least. One
+def _left_in_words(build: Path, texts: Dict[str, str], only: Optional[Set[str]] = None) -> Dict[str, List[str]]:
+    """The files of ``build`` (those of ``only`` when it is given) that repeat a text, with the keys of those texts: half of its sentences at least. One
     sentence of a skill in a message of a tool, a link the change log gives too, are not the skill."""
-    pieces = {key: found for key, text in texts.items() if (found := _pieces(text))}
+    pieces = {key: [(sentence, json.dumps(sentence, ensure_ascii=False)[1:-1]) for sentence in found]
+              for key, text in texts.items() if (found := _pieces(text))}
     found: Dict[str, List[str]] = {}
     for path in sorted(build.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in READ:
             continue
+        if only is not None and path.relative_to(build).as_posix() not in only:
+            continue
         content = path.read_text(encoding="utf-8", errors="replace")
         keys = sorted(key for key, sentences in pieces.items()
-                      if 2 * sum(sentence in content or json.dumps(sentence, ensure_ascii=False)[1:-1] in content
-                                 for sentence in sentences) >= len(sentences))
+                      if 2 * sum(plain in content or (escaped != plain and escaped in content)
+                                 for plain, escaped in sentences) >= len(sentences))
         if keys:
             found[str(path.relative_to(build))] = keys
     return found

@@ -150,7 +150,9 @@ api = qgis.utils.plugins["filter_mate"].get_public_api()
 api.apply_filter("parcels", "\"surface\" > 1000", "my-script")
 ```
 
+<!--private-->
 `tests/qgis_headless/check_standalone.py` is a complete example.
+<!--/private-->
 
 ## What differs from QGIS
 
@@ -171,6 +173,7 @@ api.apply_filter("parcels", "\"surface\" > 1000", "my-script")
 - `standalone/host/`: the window (`window.py`), the `iface` it gives the plugin (`interface.py`),
   the map tools QGIS has and the libraries do not (`map_tools.py`), the source screens
   (`sources.py`), the start and the end (`app.py`). The plugin does not import any of it.
+<!--private-->
 - `tests/unit/standalone/`: the launcher, the runtime install, and a scan of the plugin that fails
   when it calls a method of `iface` the window lacks.
 - In a real QGIS (Docker, as the other benches):
@@ -192,3 +195,4 @@ docker run --rm -v "$PWD:/src:ro" qgis/qgis:ltr bash -c \
 files and checks them with twine. With an API token of the PyPI account,
 `PYPI_TOKEN=pypi-... bash scripts/publish_pypi.sh` uploads them (`--test` for test.pypi.org); the
 version is the plugin's, in `metadata.txt`. Once published, the install is `pipx install filtermate`.
+<!--/private-->

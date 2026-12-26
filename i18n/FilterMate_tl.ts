@@ -26631,98 +26631,98 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentEditCommits</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="101"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="101"/>
         <source>A memory layer stays in memory after saving its edits. Save project and layers to keep it after closing QGIS.</source>
         <translation>Ang isang layer ng memorya ay nananatiling nasa memorya pagkatapos i-save ang mga edit nito. I-save ang proyekto at mga layer upang panatilihin ito pagkatapos ng pagsasara ng QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="24"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="27"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="30"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="41"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="45"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="47"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="50"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="24"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="27"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="30"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="41"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="45"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="47"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="50"/>
         <source>The transaction group could not be verified. Use QGIS to save these edits.</source>
         <translation>Ang grupo ng transaksyon ay hindi maaaring suriin. Gamitin ang QGIS upang i-save ang mga edit na ito.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="85"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="85"/>
         <source>Layer edits are still pending.</source>
         <translation>Ang mga pag-edit ng layer ay pa rin nakahihintay.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Layer edits</source>
         <translation>Mga pagbabago sa layer</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Save the layer edits?</source>
         <translation>I-save ang mga pagbabago sa layer?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Save layer edits</source>
         <translation>I-save ang mga pagbabago sa layer</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Keep pending</source>
         <translation>Panatilihing nakabinbin ang mga pagbabago</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="93"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="93"/>
         <source>Checking and saving the layer edits…</source>
         <translation>Pag-check at pag-save ng mga layer edits...</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="94"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="94"/>
         <source>Edits remain pending unless saved or discarded in QGIS. A new edit needs a new confirmation.</source>
         <translation>Ang mga pagliwat ay mananatili sa paghihintay maliban kung nai-save o inilabas sa QGIS. Ang isang bagong pag-edit ay nangangailangan ng bagong pagpapatunay.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="96"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="96"/>
         <source>Saved edits can no longer be undone from the agent chat.</source>
         <translation>Hindi na maaaring bawiin sa chat ng ahente ang mga na-save na pagbabago.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="97"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="97"/>
         <source>Save all pending changes to the data source, including any manual edits on the listed layers?</source>
         <translation>I-save ang lahat ng nakabinbing pagbabago sa pinagmulan ng data, kabilang ang mga manwal na pagbabago sa mga nakalistang layer?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="99"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="99"/>
         <source>These layers share a QGIS transaction. They are saved together.</source>
         <translation>Ang mga layer na ito ay naghahati ng isang QGIS transaction. Sila'y niligtas na magkasama.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="130"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="130"/>
         <source>The conversation changed or a request is running. Ask for a new confirmation.</source>
         <translation>Nagbago ang pag-uusap o nagmamadali ang isang kahilingan. Humingi ng bagong konfirmasyon.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="133"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="133"/>
         <source>The layers changed since this confirmation. Review them and ask again.</source>
         <translation>Ang mga layer ay nagbago mula sa kumpirmasyon na ito. Subukan ang mga ito at hilingin muli.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="136"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="136"/>
         <source>A listed layer is protected from the agent. Save its edits directly in QGIS.</source>
         <translation>Ang isang nakalista na layer ay protektado mula sa ahente. I-save ang mga edit nito sa QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="147"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="147"/>
         <source>QGIS refused to save the edits.</source>
         <translation>Ang QGIS ay tumanggi na i-save ang mga edit.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="163"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="163"/>
         <source>Layer edits saved: {}</source>
         <translation>Na-save ang mga pagbabago sa layer: {}</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="152"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="152"/>
         <source>The layer edits were not fully saved. Review their state in QGIS.</source>
         <translation>Hindi ganap na na-save ang mga pagbabago sa layer. Suriin ang kalagayan ng mga ito sa QGIS.</translation>
     </message>
@@ -26730,18 +26730,18 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentExports</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="13"/>
+        <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
         <translation>Piliin ang default na folder ng pag-export ng agent</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="20"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="20"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
         <translation>Pumili ng isang umiiral na folder sa labas ng mga profile ng QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Export folder</source>
         <translation>Folder ng export</translation>
     </message>

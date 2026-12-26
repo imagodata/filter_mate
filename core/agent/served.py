@@ -28,7 +28,7 @@ broken (``neutral``): the service never puts a text, nor refuses a request, for 
 
 The plugin as published holds the references already (scripts/served_stubs.py writes them in the copy that is zipped),
 and ``served_sizes.json`` says how long each text is: what a request weighs is counted as if the texts were there.
-A copy that holds the texts (the private repository, a QGIS profile set up from it) sends them to the other providers
+A copy that holds the texts (one that is not the published zip) sends them to the other providers
 as they are; the provider of FilterMate Cloud puts the references in their place itself (``tokenized``), so that what
 leaves is the same in both copies.
 
