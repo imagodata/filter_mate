@@ -705,11 +705,12 @@ CHAT_ONLY = (
         # 23/12/2026: what its form changes, in its place (lot 6 of the panels). A title alone renames it; anything
         # else remakes it from all create_widget takes, through the form's own saving.
         name=SET_WIDGET, title="Change a widget",
-        # 26/12/2026: options of its look alone (show_title, folded, height, card) change how it shows, in place too
-        # (modules_tools.LOOK_OPTIONS); « of a custom panel » left its words to them: 2000 characters at most
-        description=("Change a widget in place: title alone renames, options alone restyle; else give kind, layer and "
-                     "settings as create_widget. Its place, size and, on the same field, its choice stay. A filter "
-                     "it set stays until the panel filters again. Returns widget, module."),
+        # 26/12/2026: options of its look alone change how and where it shows, in place too (core/modules/row_look.py).
+        # They are named (review: « options alone restyle » was false of lines, sort, look, and position was said
+        # nowhere); « of a custom panel » and « Returns » left their words to them: 2000 characters at most
+        description=("Change a widget: title alone renames; options show_title, folded, height, card, position "
+                     "alone restyle or move; else give kind, layer, settings as create_widget. Place, size and, on "
+                     "the same field, choice stay, and its filter until the panel filters again."),
         input_schema={"type": "object", "properties": _SET_WIDGET_PROPERTIES,
                       "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
@@ -747,7 +748,8 @@ CHAT_ONLY = (
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean", "description": "Filter directly, for the whole dock, not this panel alone"},
             # 26/12/2026: what the form of a panel sets and the agent could not (core/modules/model.py: _zoom)
-            "zoom": {"type": "boolean", "description": "after Filter, the map goes to the choice of its last spatial filter"},
+            # The map goes there as it is chosen and after Filter; a duo follows while either panel says so
+            "zoom": {"type": "boolean", "description": "the map follows what its last spatial filter chooses"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
             "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},

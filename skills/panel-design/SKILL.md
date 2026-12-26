@@ -23,8 +23,9 @@ widgets by id (m1.w3): read them first, never guess an id.
 - A panel answers one question: which zones, how many features, how a value spreads. A dock shows about six widgets
   without scrolling: past that, split the panel rather than stack more.
 - Reading order, from the top: what chooses (lists of zones, values, ranges), then the numbers, then the charts.
-  set_widget with options.position alone (0 is the top) moves a widget among those of its panel, in place; with
-  options.folded true it starts folded: what is read less often takes one line.
+  set_widget with options.position alone (0 is the top) moves a widget among those its panel shows; with
+  options.folded true a card starts folded (any widget laid out in groups, a figure anywhere): what is read less
+  often takes one line.
 - Each widget is a card with its name, its layer and an arrow that folds it, in the order of the panel (layout groups,
   the default); layout rows shows them one under the other, without cards. No widget has a button to turn it on. place top or bottom says on which side of the splitter it opens. Titles short (24 characters at most), in the words
   of the user. set_module changes the layout, the place and the title.

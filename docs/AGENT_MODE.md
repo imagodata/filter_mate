@@ -553,12 +553,27 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   and, for `set_widget`, `position` (its rank among the widgets of its panel, `0` the top: its schema weighs 1,999
   of the 2,000 characters a tool may, so the place is an option there; `create_widget` takes its argument `position`
   and the option too). `set_widget` given these alone, with `card` or a `title`, changes the widget in its place:
-  it is not remade, nothing is chosen nor read again from its layer, and the panel is not asked to filter again,
-  as when its menu or a layout session sets them (`model._SHOWN_KEYS`). Given with the whole of a widget, they are
-  set on the widget once remade; one that no longer draws larger (bars now) is remade without the height, and the
-  answer says so (`note`). The answers name what is not the usual way (`show_title: false`, `folded`, `height`,
-  `card`). `set_module` takes `zoom` (« Follow the choice » of the menu of a panel). The bench plays the same
-  functions on its dictionaries (`scripts/agent_eval_modules.py`).
+  it is not remade, its settings and what its panel applied stay (`model._SHOWN_KEYS`); the dock draws it again, so a
+  value clicked in a chart and not filtered yet is dropped, as when it is renamed. Given with the whole of a widget,
+  they are set on the widget once remade; one that no longer draws larger (bars now) is remade without the height,
+  and the answer says so (`note`).
+  - The place is kept by the layout of the dock, as the one a layout session gives (`LayoutEditor.place_row`): the
+    dock shows the widgets as its layout places them, whatever the order of the rows of the panel in the project
+    once one was moved, and that order is the one of the steps of the panel (`apply_plan.settings`), which a move on
+    screen must not change. The agent reads the widgets in the order they are shown (`modules_tools.as_read`). The
+    turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`): undone, the widgets go
+    back in line unless the user moved some since (`panel_layout.back_in_line`). Without a dock (the bench), the
+    panel keeps the place.
+  - Not every setting shows everywhere (`row_look.names`, `row_look.folds`): laid out in groups, each widget is a
+    card under its name, and only a card folds; a card of several widgets folds with its first one; a count and
+    statistics always show their name. What is asked is kept, the `note` of the answer says what shows nothing
+    where the widget stands (`row_look.unseen`), and the answers name only what shows and is not the usual way of
+    its kind (`show_title`, `folded`, `height`, `card`: `row_look.told`).
+  - `set_module` takes `zoom` (« Follow the choice » of the menu of a panel: the map follows what the last spatial
+    filter chooses, as it is chosen and after Filter). A duo follows while either of its panels says so
+    (`PanelActions.follows`): the answers say it of both, and `zoom` false turns both off, as the button of the
+    margin does.
+  - The bench plays the same functions on its dictionaries (`scripts/agent_eval_modules.py`).
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.

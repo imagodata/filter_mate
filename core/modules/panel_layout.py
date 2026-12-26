@@ -215,6 +215,11 @@ def moved_row(layout: Mapping[str, Any], row_id: str, host: str, index: int,
             names.remove(row_id)
     destination = rows[host]
     destination.insert(max(0, min(index, len(destination))), row_id)
+    return _placed(out, rows, owners)
+
+
+def _placed(out: dict, rows: Mapping[str, list], owners: Mapping[str, Sequence[str]]) -> dict:
+    """``out`` keeping the rows where ``rows`` places them."""
     # Keep unrecognized future placements, so temporarily absent extensions do not lose their layout.
     known = {row for names in owners.values() for row in names}
     stored = out.setdefault("rows", {})
@@ -225,6 +230,31 @@ def moved_row(layout: Mapping[str, Any], row_id: str, host: str, index: int,
     for key, names in rows.items():
         stored[key] = names + [name for name in stored.get(key, []) if name not in known]
     return out
+
+
+def with_line(layout: Mapping[str, Any], host: str, line: Sequence[str],
+              owners: Mapping[str, Sequence[str]]) -> dict:
+    """``layout`` with the rows it places in ``host`` in the order of ``line``: the same rows, none added or sent away.
+
+    Raises:
+        LayoutError: ``line`` is not the rows placed there.
+    """
+    out = copy.deepcopy(dict(layout))
+    rows = placements(out, owners)
+    if host not in rows or sorted(rows[host]) != sorted(line):
+        raise LayoutError("The rows of this panel are no longer those to put in order.")
+    rows[host] = list(line)
+    return _placed(out, rows, owners)
+
+
+def back_in_line(now: Sequence[str], left: Sequence[str], wanted: Sequence[str]) -> Optional[list]:
+    """The rows shown in a panel, ``now``, as a move taken back or made again leaves them: those of ``wanted`` in its
+    order, then the others (made since). None when they are so already, and when the user moved since one of those the
+    move left as ``left``: they stay as the user put them. A row gone, or come since, changes nothing to that."""
+    if [name for name in now if name in left] != [name for name in left if name in now]:
+        return None
+    line = [name for name in wanted if name in now] + [name for name in now if name not in wanted]
+    return None if line == list(now) else line
 
 
 class History:

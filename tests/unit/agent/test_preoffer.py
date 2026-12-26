@@ -91,7 +91,13 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
                                   "Hide the title of widget m1.w2.", "Agrandis le widget de l'histogramme.",
                                   "Réorganise les widgets du panneau Bâti : les chiffres d'abord.",
                                   "Mets le widget du total en premier dans le panneau Bâti.",
-                                  "Put the count widget first in the Buildings panel."])
+                                  "Put the count widget first in the Buildings panel.",
+                                  # Review of 26/12/2026: the usual words that were missed
+                                  "Cache le widget des usages.", "Cache le nom du widget m1.w2.",
+                                  "Mets le widget du total en haut du panneau.",
+                                  "Place le widget des usages en bas.", "Put the count widget on top.",
+                                  "Make the histogram widget taller.", "Enlève le titre du widget m1.w2.",
+                                  "Échange les deux widgets.", "Inverse l'ordre des widgets."])
 def test_a_widget_changed_offers_set_widget(text):
     """23/12/2026: a widget is changed in its place, not removed then made again."""
     assert "set_widget" in decide(text).tools
@@ -103,9 +109,24 @@ def test_a_widget_changed_offers_set_widget(text):
                                   "Crée un widget de population.",
                                   # 26/12/2026: a widget made at a place is made, not moved
                                   "Mets un widget de population en premier dans le panneau Bâti.",
-                                  "Put a new widget of the types first in the panel."])
+                                  "Put a new widget of the types first in the panel.",
+                                  # Review of 26/12/2026
+                                  "Mets trois widgets dans le panneau, le total en premier.",
+                                  "Moving average of the widget counts.", "Folder with widgets."])
 def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
     assert "set_widget" not in decide(text).tools
+
+
+@pytest.mark.parametrize("text", [
+    "Crée un panneau avec un curseur sur le MNT et masque le nom du widget",
+    "Ajoute un curseur sur le MNT et mets le widget du total en premier",
+    "Ajoute un widget sur le nuage de points et replie le widget des usages",
+    "Put widgets for the DEM altitudes first in the panel",
+    "Add a slider on the DEM to my panel and move the count widget to the bottom"])
+def test_a_widget_on_a_raster_keeps_its_skill_when_the_request_also_shows_one_another_way(text):
+    """Review of 26/12/2026: the words of a widget moved or folded silenced the rule of the widgets on a raster or a
+    point cloud, whose requests went to the skill of the vector panels, or to the terrain."""
+    assert decide(text).skills == ("panel-widgets",)
 
 
 @pytest.mark.parametrize("text, kept", [

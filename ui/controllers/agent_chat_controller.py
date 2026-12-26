@@ -4225,9 +4225,9 @@ class AgentChatController(QObject):
             notes = ""
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
-            from ...adapters.agent.modules_tools import as_shown
+            from ...adapters.agent.modules_tools import as_read
             from ...adapters.modules.store import read_modules
-            modules = modules_part(as_shown(self._parent_widget, read_modules()))
+            modules = modules_part(as_read(self._parent_widget, read_modules()))
         except Exception:
             modules = ""
         try:

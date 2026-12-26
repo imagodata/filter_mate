@@ -84,11 +84,15 @@ a question), or to adjust what the card made; Create is undone like a turn.
    grey: with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
    moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
-6. How and where a widget shows goes in its options too, for any kind: show_title false hides its name, folded
-   true folds it, height gives pixels beyond its own (320 at most, 0 takes them back) to a histogram, columns, a
-   pie or a range. set_widget with these alone, with card ("" takes the widget out of its card) or with
-   position (0 is the top) restyles or moves the widget in place: nothing is chosen nor read again. set_module
-   zoom true: after Filter, the map goes to what the last spatial filter of the panel chose.
+6. How and where a widget shows goes in its options too: folded true folds it (a card folds: any widget laid
+   out in groups, a figure anywhere; a card of several with its first one), show_title false hides its name
+   (laid out in rows, or in a card with others; never a figure's), height gives pixels beyond its own (320 at
+   most, 0 takes them back) to a histogram, columns, a pie or a range. set_widget with these alone, with card
+   ("" takes the widget out) or position (0 is the top of what the panel shows) restyles or moves the widget
+   without remaking it: its settings and what the panel applied stay; drawn again, it drops a value clicked
+   and not filtered yet. The note of the answer says what is kept and shows nothing there: tell the user, or
+   change the layout. set_module zoom true: the map follows what the last spatial filter of the panel
+   chooses, as it is chosen and after Filter; a duo follows while either panel says so.
 
 ## Limits
 

@@ -33,6 +33,11 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   calls of such a turn that changed it (one more where the user moved some between two calls): it is kept beside the
   panels, and a panel that comes back came last. Applied after the panels, the tabs the user moved since left where they
   are;
+* ``("rows", "", before, after, panel)``: the widgets shown in a panel, in their order (``LayoutEditor.row_lines``, as
+  JSON), around the calls of such a turn that moved some (set_widget, create_widget with a position) or removed one:
+  their place is kept by the layout of the dock, as the one a session gives, and the panel in the project does not
+  change. Applied after the panels and their tabs, and only while they stand as the turn left them: moved by the user
+  since, they stay (``panel_layout.back_in_line``). A widget made after the others is the panels' effect alone;
 * ``("direct", "", before, after)``: « Filter directly » of the dock (``adapters/modules/store.direct``), on or off, a
   turn whose create_module or set_module asked it (``auto``): one option for every panel, kept beside them in the
   project. Applied after the panels, undone or again (the option writes them too), once for several steps, only while
@@ -261,10 +266,21 @@ def _tab_order() -> Optional[Dict[str, Any]]:
         return None
 
 
+def _row_lines() -> Optional[Dict[str, Any]]:
+    """The widgets shown in each panel, in their order; None without a dock that keeps one. It never refuses a call
+    of the agent."""
+    try:
+        from ..public_api.panel_options import row_lines, running_dock
+        return row_lines(running_dock())
+    except Exception:  # noqa: BLE001
+        logger.debug("Agent undo: the order of the widgets not read", exc_info=True)
+        return None
+
+
 def _left_name(effect: Tuple[Any, ...]) -> str:
     """What the user reads of an effect that failed."""
     kind = effect[0]
-    if kind in ("modules", "tabs"):
+    if kind in ("modules", "tabs", "rows"):
         return _modules_label()
     return _direct_label() if kind == "direct" else effect[4] if kind == "favorite" else effect[1] or kind
 
@@ -550,6 +566,9 @@ class EffectsRecorder:
         self._tabs: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
         self._tabs_at_call: Optional[Dict[str, Any]] = None
         self._tabs_open = False  # a call from the first one on the panels is under way
+        # (panel, before, after) of the calls that moved widgets among those shown in a panel, as the tabs
+        self._rows: List[Tuple[str, List[str], List[str]]] = []
+        self._rows_at_call: Optional[Dict[str, Any]] = None
         self._direct: Optional[bool] = None  # « Filter directly » before the first call that asked it (``auto``)
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
@@ -831,9 +850,25 @@ class EffectsRecorder:
         if self._tabs_open:  # who runs the calls does not say when they end
             self._tabs_after_call()
         self._tabs_at_call, self._tabs_open = _tab_order(), True
+        self._rows_at_call = _row_lines()
+
+    def _rows_after_call(self) -> None:
+        """The widgets shown in a panel a call left otherwise: moved, or removed (it comes back where it was shown,
+        not last). One made after the others moves none: the panels say it."""
+        before, after = self._rows_at_call, _row_lines()
+        for host in sorted(set(before or ()) & set(after or ())):
+            was, now = list(before[host]), list(after[host])
+            if now[:len(was)] == was:
+                continue
+            last = next((at for at in range(len(self._rows) - 1, -1, -1) if self._rows[at][0] == host), None)
+            if last is not None and self._rows[last][2] == was:
+                was = self._rows.pop(last)[1]
+            if was != now:
+                self._rows.append((host, was, now))
 
     def _tabs_after_call(self) -> None:
         self._tabs_open = False
+        self._rows_after_call()
         before, after = self._tabs_at_call, _tab_order()
         if before is None or after is None:
             return
@@ -1029,6 +1064,7 @@ class EffectsRecorder:
             if self._tabs_open:
                 self._tabs_after_call()
             effects.extend(("tabs", "", _panel_json(before), _panel_json(after)) for before, after in self._tabs)
+            effects.extend(("rows", "", _panel_json(was), _panel_json(now), host) for host, was, now in self._rows)
         if self._direct is not None:
             from ..modules.store import direct
             after_direct = direct(project)
@@ -1218,7 +1254,8 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     left: List[str] = []
     stayed: Set[str] = set()  # the panels left as the user has them
     leaving = {effect[1] for effect in effects if takes_away(effect, undo) and effect[1] not in keep}
-    ordered = [effect for effect in (reversed(effects) if undo else effects) if effect[0] not in ("direct", "tabs")]
+    ordered = [effect for effect in (reversed(effects) if undo else effects)
+               if effect[0] not in ("direct", "tabs", "rows")]
     # « Filter directly » writes the panels too: after them, whichever way (their own effect checks what they hold),
     # and once for the steps that changed it, from what the first found to what the last left
     directs = [effect for effect in effects if effect[0] == "direct"]
@@ -1229,6 +1266,8 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
     tabs_now = _tab_order() if tabs else None
     if tabs_now is not None:
         ordered.append(("tabs", "", tabs_now, tabs))
+    # Then the widgets in their order in each panel, once the panels hold them again
+    ordered.extend(effect for effect in (reversed(effects) if undo else effects) if effect[0] == "rows")
     for effect in ordered:
         kind, layer_id = effect[0], effect[1]
         if presence is not None and (kind in ("added", "removed")) != presence:
@@ -1474,6 +1513,16 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                         [key for key in now[zone] if key in line] != [key for key in line if key in now[zone]]
                         for zone, line in wanted.items() if any(was[zone] != to[zone] for was, to in changes)):
                     left.append(label)  # moved by the user since
+            elif kind == "rows":
+                import json
+                from ..public_api.panel_options import running_dock
+                back = getattr(getattr(running_dock(), "_fm_layout_editor", None), "rows_back", None)
+                label = _modules_label()
+                if not callable(back) or label in left and label not in done:
+                    continue  # the panels could not be put back (a layout edited): nor their widgets in their order
+                was, to = (json.loads(text) for text in ((effect[3], effect[2]) if undo else (effect[2], effect[3])))
+                if back(effect[4], was, to) and label not in done:
+                    done.append(label)
             elif kind == "direct":
                 from ..modules import store
                 from ...core.modules import model
@@ -1576,7 +1625,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(_left_name(effect))
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
-            if kind not in ("modules", "tabs", "favorite", "direct"):
+            if kind not in ("modules", "tabs", "rows", "favorite", "direct"):
                 raise
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
             left.append(_left_name(effect))

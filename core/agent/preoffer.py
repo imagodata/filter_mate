@@ -154,17 +154,26 @@ _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:p
 # into a pie chart ». The words between the verb and « widget » say neither another clause (« et », « and »), nor a
 # widget made (« into a widget », « crée », « new »), nor one shown (« turn on »): read in the words themselves, a
 # request that also says them elsewhere keeps its other tools (third review of set_widget).
+_BEFORE_WIDGET = (r"(?: (?!(?:et|and|puis|then|pour|to|into|en|on|off|new|nouve\w*|cree\w*|creat\w*|ajout\w*|add\w*"
+                  r"|fai\w*|make|build)\b)[\w.']+){0,5}? widgets?\b")
+# A widget remade: what keeps a panel on a raster from being read as a widget to make there (``panel_coverage``)
+_WIDGET_REMADE = (r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour)\w*"
+                  + _BEFORE_WIDGET)
 # 26/12/2026: and a widget shown another way or moved among those of its panel (core/modules/row_look.py): « replie
-# le widget des usages », « move the count widget to the top », « mets le widget du total en premier ». A widget made
-# there (« mets un widget ... en premier ») is not one changed.
-_WIDGET_CHANGE = (r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour"
-                  r"|repli|depli|masqu|deplac|remont|descend|agrandi|reorganis|reordonn|fold|unfold|collaps|mov|reorder"
-                  r"|rearrang|enlarg|hid)\w*"
-                  r"(?: (?!(?:et|and|puis|then|pour|to|into|en|on|off|new|nouve\w*|cree\w*|creat\w*|ajout\w*|add\w*"
-                  r"|fai\w*|make|build)\b)[\w.']+){0,5}? widgets?\b"
-                  r"|\b(?:met\w*|plac\w*|put|place)(?: (?!(?:et|and|puis|then|un|une|a|an|new|nouve\w*)\b)[\w.']+){0,6}?"
-                  r" widgets?\b[^.;]{0,60}?\b(?:en premier|en dernier|tout en (?:haut|bas)|au debut|a la fin|first|last"
-                  r"|(?:to|at) the (?:top|bottom|end))\b")
+# le widget des usages », « cache le nom du widget », « move the count widget to the top », « mets le widget du total
+# en premier », « make the histogram widget taller », « échange les deux widgets ». A widget made there (« mets un
+# widget ... en premier », « mets trois widgets, le total en premier ») is not one changed; nor is a folder, nor a
+# moving average. Review of 26/12/2026: these words are not those of ``_WIDGET_REMADE``, which a request on a raster
+# or a point cloud says with a widget to make (« ajoute un curseur sur le MNT et masque le nom du widget »).
+_WIDGET_CHANGE = (_WIDGET_REMADE
+                  + r"|\b(?:repli|depli|masqu|cach|deplac|remont|descend|agrandi|reorganis|reordonn|echang|invers|permut"
+                  r"|fold(?!er)|unfold|collaps|mov(?!ing average)|reorder|rearrang|enlarg|hid|swap)\w*" + _BEFORE_WIDGET
+                  + r"|\b(?:met\w*|plac\w*|put|place)(?: (?!(?:et|and|puis|then|un|une|a|an|new|nouve\w*|des|deux|trois"
+                  r"|quatre|cinq|plusieurs|two|three|four|five|several|some|\d+)\b)[\w.']+){0,6}?"
+                  r" widgets?\b[^.;]{0,60}?\b(?:en premier|en dernier|(?:tout )?en (?:haut|bas)|au debut|a la fin|first"
+                  r"|last|on top|(?:to|at) the (?:top|bottom|end))\b"
+                  r"|\bwidgets?\b[^.;,]{0,40}?\b(?:taller|shorter|plus (?:haut|grand|petit|bas)\w*)\b"
+                  r"|\b(?:enlev|retir|ot|remov)\w* (?:le |the )?(?:titre|nom|title|name)\b[^.;,]{0,20}?\bwidgets?\b")
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").
@@ -294,7 +303,7 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_coverage", r"^[\s\S]*?(?:" + _WIDGET_OR_PANEL + r"[^,;.!?\n]{0,60}?" + _COVERAGE + r"(?!(?: \S+){0,2} (?:en "
        r"(?:arriere[ -])?fond|dessous|under|behind|below|in the background|as (?:a )?background))"
        r"|" + _COVERAGE + r"[\s\S]{0,120}?" + _WIDGET_OR_PANEL + r"[^,;.!?\n]{0,60}?\b(?:ses|son|sa|leurs?|its|their|"
-       r"altitudes?|pixels?)\b)", "create_widget", skill="panel-widgets", needs="layer", not_words=_WIDGET_CHANGE),
+       r"altitudes?|pixels?)\b)", "create_widget", skill="panel-widgets", needs="layer", not_words=_WIDGET_REMADE),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel

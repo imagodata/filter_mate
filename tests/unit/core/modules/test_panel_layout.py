@@ -148,3 +148,44 @@ def test_history_has_independent_snapshots_and_discards_redo_after_a_new_edit():
     history.undo(changed)
     assert history.record(undone, {"layout": layout.empty(), "modules": ["new tab"]})
     assert not history.redo_stack and not history.baseline["modules"]
+
+
+# --- The widgets of a panel put in order outside a session (the agent, and its turn undone) -------------------------
+
+OWNERS = {"module_m1": ["m1.w1", "m1.w2", "m1.w3"], "module_m2": ["m2.w1"], "filtering": ["filtering.buffer"]}
+
+
+def test_a_line_put_in_order_keeps_the_other_panels_and_what_this_version_does_not_know():
+    state = dict(layout.empty(), rows={"module_m1": ["m1.w2", "m1.w1", "extension.future"],
+                                       "filtering": ["m1.w3", "filtering.buffer"]})
+    out = layout.with_line(state, "module_m1", ["m1.w1", "m1.w2"], OWNERS)
+    assert layout.placements(out, OWNERS) == {"module_m1": ["m1.w1", "m1.w2"], "module_m2": ["m2.w1"],
+                                             "filtering": ["m1.w3", "filtering.buffer"]}
+    assert out["rows"]["module_m1"] == ["m1.w1", "m1.w2", "extension.future"]
+    assert state["rows"]["module_m1"][0] == "m1.w2"  # the layout given is left as it was
+
+
+@pytest.mark.parametrize("host, line", [
+    ("module_m1", ["m1.w1"]),  # one of its rows left out
+    ("module_m1", ["m1.w1", "m1.w2", "m1.w3", "m2.w1"]),  # one of another panel
+    ("module_m9", []),
+])
+def test_a_line_that_is_not_the_rows_of_the_panel_is_refused(host, line):
+    with pytest.raises(layout.LayoutError):
+        layout.with_line(layout.empty(), host, line, OWNERS)
+
+
+@pytest.mark.parametrize("now, left, wanted, found", [
+    ("c a b", "c a b", "a b c", "a b c"),  # a move taken back
+    ("a b c", "a b c", "c a b", "c a b"),  # and made again
+    ("a b", "n a b", "a b", None),  # the widget made first is gone with its panel as it was: nothing to move
+    ("a b n", "a b", "n a b", "n a b"),  # made again, it came last: back to the place the call gave it
+    ("c a", "c a", "c b a", None),  # one removed from the middle that is not back
+    ("c a b", "c a", "c b a", "c b a"),  # back, last: to its place
+    ("a c b", "c a b", "a b c", None),  # moved by the user since: as they put them
+    ("c a b u", "c a b", "a b c", "a b c u"),  # one of theirs made since stays after
+    ("c b", "c a b", "a b c", "b c"),  # one deleted since
+    ("a b c", "c a b", "a b c", None),  # already so
+])
+def test_the_widgets_of_a_panel_go_back_in_line_unless_the_user_moved_them(now, left, wanted, found):
+    assert layout.back_in_line(_names(now), _names(left), _names(wanted)) == (found and _names(found))

@@ -1077,11 +1077,75 @@ def test_a_widget_is_made_with_its_name_hidden_folded_and_taller(dock, rows):  #
                  **RANGE)
     row = dock.saved["modules"][0]["rows"][0]
     assert (row["show_title"], row["collapsed"], row["height"]) == (False, True, 120)
-    # The agent reads what is not the usual way, and only that
-    assert {key: answer["widget"][key] for key in ("show_title", "folded", "height")} == {
-        "show_title": False, "folded": True, "height": 120}
-    plain = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")["widget"]
-    assert {"show_title", "folded", "height", "card"}.isdisjoint(plain)
+    # The agent reads what is not the usual way, and only what shows: laid out in groups, a widget is a card under
+    # its name (review of 26/12/2026: « show_title: false » was said of a name still shown)
+    assert {key: answer["widget"].get(key) for key in ("show_title", "folded", "height")} == {
+        "show_title": None, "folded": True, "height": 120}
+    assert "show_title is kept and shows nothing yet" in answer["note"]
+    plain = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    assert {"show_title", "folded", "height", "card"}.isdisjoint(plain["widget"]) and "note" not in plain
+
+
+def test_what_shows_of_a_look_depends_on_how_the_panel_is_laid_out(dock, rows):  # noqa: F811
+    """Laid out in rows a name hides and only figures fold; in groups each widget is a card that folds, under its
+    name (``module_tab._style_rows``). What is asked is kept either way, and the model is told what shows nothing."""
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "set_module", module_id="m1", layout="rows")
+    answer = run(dock, "set_widget", widget_id="m1.w1", options={"show_title": False, "folded": True})
+    row = dock.saved["modules"][0]["rows"][0]
+    assert (row["show_title"], row["collapsed"]) == (False, True)  # kept
+    assert answer["widget"]["show_title"] is False and "folded" not in answer["widget"]
+    assert "folded is kept and shows nothing yet" in answer["note"] and "show_title" not in answer["note"]
+    back = run(dock, "set_module", module_id="m1", layout="groups")["module"]["rows"][0]
+    assert back["folded"] is True and "show_title" not in back  # what shows now
+
+
+def test_a_card_of_several_widgets_folds_with_its_first_one(dock, rows):  # noqa: F811
+    for field, made in (("pop", "m1.w1"), ("area", "m1.w2")):
+        run(dock, "create_widget", module="m1", kind="range", layer="communes", field=field)
+        _named(dock, made, card="Figures")
+    second = run(dock, "set_widget", widget_id="m1.w2", options={"folded": True})
+    assert "folds with its first one, m1.w1" in second["note"] and "folded" not in second["widget"]
+    first = run(dock, "set_widget", widget_id="m1.w1", options={"folded": True, "show_title": False})
+    assert first["widget"]["folded"] is True and first["widget"]["show_title"] is False  # a name hides in a card
+    assert "note" not in first
+
+
+def test_what_shows_is_said_of_where_the_widget_stands_once_moved(dock, rows):  # noqa: F811
+    """A card joins neighbours: a widget given a card and moved next to it in one call shares it, and its name hides
+    there; left apart from it, it is a card of its own under its name."""
+    _three(dock)
+    _named(dock, "m1.w1", card="Figures")
+    apart = run(dock, "set_widget", widget_id="m1.w3", options={"card": "Figures", "show_title": False})
+    assert "show_title is kept and shows nothing yet" in apart["note"] and "show_title" not in apart["widget"]
+    beside = run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "show_title": False})
+    assert "note" not in beside and beside["widget"]["show_title"] is False
+    lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]})  # shown otherwise than stored: apart again
+    assert "show_title" not in run(dock, "set_module", module_id="m1", title="Zones")["module"]["rows"][2]
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "show_title": False})
+    assert lines["module_m1"] == ["m1.w1", "m1.w3", "m1.w2"]
+
+
+def test_a_widget_of_a_kind_unknown_here_is_kept_as_it_is(dock, rows):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    stored = {"id": "m1.w1", "kind": "from_a_later_version", "layer_id": "L", "answer": 42}
+    dock.saved["modules"] = [dict(dock.saved["modules"][0], rows=[stored, dock.saved["modules"][0]["rows"][1]])]
+    with pytest.raises(ToolFailure, match="does not know"):
+        run(dock, "set_widget", widget_id="m1.w1", options={"folded": True})
+    run(dock, "set_widget", widget_id="m1.w1", options={"position": 1})  # its place is not of the widget
+    assert dock.saved["modules"][0]["rows"][1] == stored  # no title added, nothing lost
+
+
+def test_an_option_given_null_is_not_given_and_a_whole_number_may_end_in_zero(dock, rows):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    run(dock, "set_widget", widget_id="m1.w1", options={"folded": None, "height": 80.0, "position": 1.0})
+    assert order_of(dock) == ["m1.w2", "m1.w1"]
+    row = dock.saved["modules"][0]["rows"][1]
+    assert row["height"] == 80 and "collapsed" not in row
+    with pytest.raises(ToolFailure, match="Give what changes"):
+        run(dock, "set_widget", widget_id="m1.w1", options={"position": None, "show_title": None})
 
 
 @pytest.mark.parametrize("options, key, value", [
@@ -1167,6 +1231,18 @@ def test_set_module_takes_the_zoom_of_a_panel_and_says_it(dock):  # noqa: F811
     assert "zoom" not in dock.saved["modules"][0]
 
 
+def test_the_map_follows_a_duo_while_either_panel_says_so(dock):  # noqa: F811
+    """Review of 26/12/2026: turned off on one half, the map still followed for the other (PanelActions.follows), and
+    the answer said it did not. Off, neither says so any more, as their button of the margin leaves them."""
+    other = run(dock, "create_module", title="Détail", duo="m1")["module"]["id"]
+    assert run(dock, "set_module", module_id=other, zoom=True)["module"]["zoom"] is True
+    both = {tab["id"]: tab for tab in run(dock, "set_module", module_id="m1", title="Zones")["modules"]}
+    assert both["m1"]["zoom"] is True and "zoom" not in dock.saved["modules"][0]  # said of the duo, kept by one
+    answer = run(dock, "set_module", module_id="m1", zoom=False)
+    assert not [tab for tab in answer["modules"] if "zoom" in tab]
+    assert not [tab for tab in dock.saved["modules"] if "zoom" in tab]
+
+
 # --- where a widget stands among those of its panel (26/12/2026) ----------------------------------------------------
 
 def _three(dock):  # noqa: F811 - the fixture
@@ -1204,7 +1280,51 @@ def test_a_widget_is_moved_renamed_and_folded_in_one_call(dock, rows):  # noqa: 
     assert dock.saved["modules"][0]["rows"][1]["title"] == "Per km²"
 
 
-@pytest.mark.parametrize("position", [-1, 12, 1.5, "0", True, None])
+def _layout(dock, lines, takes=True):  # noqa: F811 - the fixture
+    """A layout editor that keeps where the widgets are shown: ``lines`` of each panel, as a session left them."""
+    def place_row(row_id, index):
+        line = lines[model.section_key(row_id.split(".")[0])]
+        if takes:
+            line[:] = [name for name in line if name != row_id]  # one just made is shown last until it is placed
+            line.insert(index, row_id)
+        return takes
+    dock._fm_layout_editor.row_lines = lambda: {host: list(line) for host, line in lines.items()}
+    dock._fm_layout_editor.place_row = place_row
+    return lines
+
+
+def test_the_layout_of_the_dock_keeps_the_place_of_a_widget_and_the_panel_its_steps(dock, rows):  # noqa: F811
+    """Review of 26/12/2026: the dock shows the widgets as its layout places them, whatever the order of the rows of
+    the panel once one was moved in a session; the agent moved rows no one saw move, and read an order no one saw.
+    Its move is the one of a session: the layout keeps it, and the steps of the panel keep their order."""
+    _three(dock)
+    lines = _layout(dock, {"module_m1": ["m1.w2", "m1.w3", "m1.w1"]})  # as the user arranged them
+    read = run(dock, "set_module", module_id="m1", title="Zones")["module"]["rows"]
+    assert [row["id"] for row in read] == ["m1.w2", "m1.w3", "m1.w1"]  # what is shown, not what is stored
+    dock._fm_modules.save.reset_mock()
+    answer = run(dock, "set_widget", widget_id="m1.w1", options={"position": 0})
+    assert lines["module_m1"] == ["m1.w1", "m1.w2", "m1.w3"]
+    assert [row["id"] for row in answer["module"]["rows"]] == ["m1.w1", "m1.w2", "m1.w3"]
+    assert order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"] and "note" not in answer  # the panel as it was
+    dock._fm_modules.save.assert_not_called()  # moved only: nothing of the panel to save
+    run(dock, "set_widget", widget_id="m1.w3", title="Density", options={"position": 0, "folded": True})
+    assert lines["module_m1"] == ["m1.w3", "m1.w1", "m1.w2"] and order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"]
+    assert dock.saved["modules"][0]["rows"][2]["collapsed"] is True
+    made = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="rate", position=1)
+    assert lines["module_m1"] == ["m1.w3", "m1.w4", "m1.w1", "m1.w2"] and made["widget"]["id"] == "m1.w4"
+
+
+def test_a_widget_the_layout_cannot_move_is_said_and_the_rest_is_done(dock, rows):  # noqa: F811
+    _three(dock)
+    lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, takes=False)
+    answer = run(dock, "set_widget", widget_id="m1.w3", title="Density", options={"position": 0})
+    assert "The widget is not moved" in answer["note"] and lines["module_m1"][0] == "m1.w1"
+    assert dock.saved["modules"][0]["rows"][2]["title"] == "Density"  # renamed all the same
+    dock._fm_layout_editor.place_row = MagicMock(side_effect=RuntimeError("wrapped C/C++ object deleted"))
+    assert "The widget is not moved" in run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})["note"]
+
+
+@pytest.mark.parametrize("position", [-1, 12, 1.5, "0", True])
 def test_a_place_that_is_not_one_of_a_panel_is_refused(dock, rows, position):  # noqa: F811
     _three(dock)
     with pytest.raises(ToolFailure, match="options.position is the place of the widget"):

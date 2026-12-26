@@ -4,12 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- AGENT sets how and where a widget of a custom panel shows, in its place: ask it to fold a widget, to hide its name, to
-  give more height to a histogram, columns, a pie or a range, to put it in a card with others, or to move it among the
+- AGENT sets how and where a widget of a custom panel shows: ask it to fold a widget, to hide its name, to give more
+  height to a histogram, columns, a pie or a range, to put it in a card with its neighbours, or to move it among the
   widgets of its panel (« Replie le graphique des usages », « Mets le total en premier »). The widget is not made again:
-  what it chose stays, nothing is read again from its layer and the panel is not filtered again. It also turns on
-  « Follow the choice » of a panel, so that the map goes to what its last spatial filter chose after each Filter. Until
-  now only the menu of a widget and a layout session set them. Each change is undone with the turn.
+  its settings and what its panel applied stay. It is moved as in a layout session: the layout of the dock keeps its
+  place, so it moves on screen even where widgets were arranged by hand, and the steps of the panel keep their order.
+  AGENT reads the widgets in the order they are shown. Where a setting is kept and shows nothing (a name hidden in a
+  panel laid out in groups, where each widget is a card under its name; a fold in a panel laid out in rows), AGENT is
+  told so and can say it. It also turns on « Follow the choice » of a panel: the map follows what its last spatial
+  filter chooses; turned off for one panel of a duo, it is off for both, as with the button of the margin. Until now
+  only the menu of a widget and a layout session set them. Each change is undone with the turn, the place of a widget
+  included, unless you moved widgets of that panel since.
 - AGENT works with a FilterMate Cloud account, and with nothing else: the code of the other AI services (Anthropic,
   Mistral, OpenAI, a local Ollama model) and of a personal API key is gone. The **Provider** tab of its settings is now
   **Model**: a model of FilterMate Cloud, and the agreement to send the data. **⋯ > Model** lists these models. A
