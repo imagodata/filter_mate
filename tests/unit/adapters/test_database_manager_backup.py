@@ -16,7 +16,6 @@ here had, in its backup, the settings of the one written over it.
 The files are real ones, written as QGIS does (the backup has the time of the file), by the clock of the desk alone.
 ``desk.later()`` is a minute.
 """
-import importlib
 import os
 import random
 import shutil
@@ -309,14 +308,16 @@ def test_with_no_backup_what_is_kept_of_a_project_written_over_goes(desk, name):
     assert desk.computer.favorites(known_id) == []
 
 
-def test_a_file_filtermate_never_saw_written_over_takes_nothing_of_its_backup(desk):
+def test_a_project_never_seen_written_over_takes_the_place_of_what_the_backup_had(desk):
+    """town.qgs~ was opened by hand, town.qgs never: it is town.qgs~ now, what was set in the former one is not of it."""
     desk.reads("town.qgs~", ("roads",))
     desk.sets("in the backup")
-    desk.reads("town.qgs", ("lakes",))
-    desk.computer.sql("DELETE FROM fm_projects WHERE project_id = ?", (desk.manager.project_uuid,))
+    desk.later()
+    desk.puts("town.qgs", ("lakes",))
     desk.new("rivers")
     desk.saves("town.qgs")
-    assert desk.manager.backed_up is None and desk.names() == ["town.qgs", "town.qgs~"]
+    assert desk.manager.backed_up.name == "town.qgs~" and desk.names() == ["town.qgs"]
+    assert desk.reads("town.qgs~") == NOTHING and desk.left_behind() == []
 
 
 def test_nothing_is_said_to_be_in_a_backup_by_the_next_save(town):
@@ -338,7 +339,7 @@ def test_a_project_never_seen_written_over_has_nothing_of_the_other_one_in_its_b
     desk.computer.favorite("f1", "Of the other one")
     desk.later()
     desk.saves("town.qgs")
-    assert desk.manager.backed_up is None
+    assert desk.manager.backed_up.name == "town.qgs~"  # its answers and its places go too
     desk.later()
     assert desk.reads("town.qgs~") == NOTHING and desk.favorites() == [] and not desk.followed
     desk.saves("town.qgs")
@@ -640,12 +641,14 @@ def test_a_backup_written_then_read_leaves_its_file_what_is_kept_of_it(computer,
         ["of a", "of a"], ["of a", "of a"], ["of p", "of p"]]
 
 
-def test_written_over_unknown_its_backup_is_not_said_to_have_anything(computer, qgis, known):  # noqa: F811
+def test_written_over_unknown_its_backup_has_nothing_any_more(computer, qgis, known):  # noqa: F811
     known("/work/a.qgz", "of a")
+    known("/work/p.qgs~", "of the backup")
     qgis.disk["/work/p.qgs"] = 1
     goes_through(qgis, ("/work/a.qgz", "save /work/p.qgs"))
     copies, computer.manager._bound_file = qgis.watch.stop(), None
-    assert [saved.name for _first, saved in computer.manager.follow_saved_before(copies)] == ["p.qgs"]
+    assert [saved.name for _first, saved in computer.manager.follow_saved_before(copies)] == ["p.qgs", "p.qgs~"]
+    assert held_by_name(computer, "/work/p.qgs~") == []
 
 
 @pytest.mark.parametrize("own, held", (

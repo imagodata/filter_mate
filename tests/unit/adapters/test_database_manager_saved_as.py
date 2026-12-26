@@ -1558,6 +1558,13 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
                 "SELECT meta_value FROM fm_project_layers_properties JOIN fm_projects ON fk_project = project_id "
                 "WHERE project_name = ? AND meta_value != ''", (computer.name_of(places[name]),))]
             assert found == ([held] if held != "new" else []), (steps, name, held)
+        for name, held in backups.items():  # opened by hand then: what is kept of the project it holds, or nothing
+            manager = computer.manager
+            manager._project, manager._project_uuid, qgis.layers = Project(places[name] + "~"), None, (held,)
+            manager._project.mapLayers = qgis.mapLayers
+            manager.follow_backup()
+            found = computer.held(computer.opens(places[name] + "~").project_uuid)[1]
+            assert found in ([held], []), (steps, name + "~", held)
 
 
 @pytest.mark.parametrize("known_first", (False, True))

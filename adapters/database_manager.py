@@ -197,23 +197,22 @@ def _backup_from_before(cursor, saved: ProjectFile, wrote) -> Optional[ProjectFi
 
 
 def _write_over(cursor, saved: ProjectFile, project_ids, wrote) -> Optional[ProjectFile]:
-    """Another project is in the file ``saved``, over those kept under ``project_ids``, if any. QGIS keeps what it held
-    in its backup: they are the ones of the backup from now on, in place of what it had. Else they go.
+    """Another project is in the file ``saved``, over the one kept under ``project_ids``, none when it was never seen
+    here. QGIS keeps what the file held in its backup: they are the ones of the backup from now on, in place of what it
+    had. Else they go.
 
     Returns:
-        The backup that has them, None when none does.
+        The backup, None when it does not hold the project written over.
     """
     backup = _backup_from_before(cursor, saved, wrote)
-    if backup is None or not project_ids:
-        delete_projects(cursor, project_ids, with_favorites=True)
-    else:
-        delete_projects(cursor, [row[0] for row in _rows_of(cursor, backup.identity)], with_favorites=True)
-        cursor.executemany("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
-                           "WHERE project_id = ?", [(*backup.identity, one) for one in project_ids])
     if backup is None:
+        delete_projects(cursor, project_ids, with_favorites=True)
         return None
-    _know_version(cursor, backup)  # of a project never seen here too: it has nothing of the one written over it
-    return backup if project_ids else None
+    delete_projects(cursor, [row[0] for row in _rows_of(cursor, backup.identity)], with_favorites=True)
+    cursor.executemany("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
+                       "WHERE project_id = ?", [(*backup.identity, one) for one in project_ids])
+    _know_version(cursor, backup)
+    return backup
 
 
 def _in_common(cursor, project_ids, layers, vectors) -> str:
