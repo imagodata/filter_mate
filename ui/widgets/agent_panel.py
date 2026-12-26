@@ -835,6 +835,7 @@ class AgentPanel(QFrame):
     # « Try it on this project » of the welcome without a model: the agent on FilterMate Cloud
     # (ui/controllers/agent_welcome_cloud.py)
     try_cloud_requested = pyqtSignal()
+    cancel_cloud_requested = pyqtSignal()  # « Cancel » under it, while the browser is waited for
     panels_requested = pyqtSignal()  # « + » of the dock, from the welcome: a duo built without the agent
     tour_requested = pyqtSignal()  # how FilterMate works, told in the thread (ui/controllers/welcome_tour.py)
     feedback_requested = pyqtSignal(str, str)  # a form of the feedback page of the site, and where it was clicked
@@ -1922,7 +1923,7 @@ class AgentPanel(QFrame):
         self.plans_button = QPushButton(page)
         self.plans_button.setObjectName("pushButton_agent_cloud_plans")
         self.plans_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.plans_button.clicked.connect(lambda: self.settings_tab_requested.emit("cloud"))
+        self.plans_button.clicked.connect(self._on_way_out)
         # The setup needs no model: cards of choices in the thread (ui/controllers/setup_wizard.py).
         self.setup_button = QPushButton(_tr("Set up FilterMate, no account needed"), page)
         self.setup_button.setObjectName("pushButton_agent_setup")
@@ -2473,12 +2474,24 @@ class AgentPanel(QFrame):
 
     def set_cloud_words(self, text: str = "", way_out: str = "") -> None:
         """What the account says under « Try it on this project » (signing in, a failure, why it cannot be used yet),
-        and where it leads: ``plans`` (the offers of the Cloud account page), ``account`` (that page, for its billing)
-        or nothing (« Build a duo by hand » is under it, and the button can be clicked again). "" says nothing.
+        and where it leads: ``plans`` (the offers of the Cloud account page), ``account`` (that page, for its billing),
+        ``cancel`` (the browser is no longer waited for) or nothing (« Build a duo by hand » is under it, and the button
+        can be clicked again). "" says nothing.
         Never kept while a model is set up, as ``set_cloud_offer``."""
         self._cloud_words = "" if self._ready else str(text or "").strip()
-        self._cloud_way_out = way_out if way_out in ("plans", "account") and not self._ready else ""
+        self._cloud_way_out = way_out if way_out in ("plans", "account", "cancel") and not self._ready else ""
         self._say_cloud()
+
+    @property
+    def offers_to_try(self) -> bool:
+        """« Try it on this project » is in sight: what the account says goes under it (``set_cloud_words``)."""
+        return not self._ready and self.stack.currentIndex() == _WELCOME_PAGE
+
+    def _on_way_out(self) -> None:
+        if self._cloud_way_out == "cancel":
+            self.cancel_cloud_requested.emit()
+        else:
+            self.settings_tab_requested.emit("cloud")
 
     def _say_cloud(self) -> None:
         if not hasattr(self, "try_button"):
@@ -2487,9 +2500,11 @@ class AgentPanel(QFrame):
         self.offer_label.setVisible(idle and self._cloud_offer)
         self.account_words.setText(breakable(self._cloud_words))
         self.account_words.setVisible(idle and bool(self._cloud_words))
-        self.plans_button.setText(_tr("See the plans") if self._cloud_way_out == "plans" else _tr("Cloud account…"))
-        self.plans_button.setToolTip(_tr("The offers and the billing of your FilterMate Cloud account, in the agent "
-                                         "settings"))
+        cancels = self._cloud_way_out == "cancel"
+        self.plans_button.setText(_tr("Cancel") if cancels else _tr("See the plans") if self._cloud_way_out == "plans"
+                                  else _tr("Cloud account…"))
+        self.plans_button.setToolTip("" if cancels else _tr(
+            "The offers and the billing of your FilterMate Cloud account, in the agent settings"))
         self.plans_button.setVisible(idle and bool(self._cloud_way_out))
 
     def _read_facts(self) -> Facts:
@@ -3364,7 +3379,7 @@ class AgentSettingsDialog(QDialog):
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
                  export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="auto",
                  auto_accent=None, custom_accent=None, color_picker=None, cloud_library=None,
-                 cloud_before_change=None, cloud_changed=None) -> None:
+                 cloud_account=None) -> None:
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
@@ -3449,13 +3464,17 @@ class AgentSettingsDialog(QDialog):
         consent_layout.setSpacing(2)
         consent_layout.addWidget(self.consent)
         consent_layout.addWidget(consent_note)
-        from ...adapters.agent.cloud_account import CloudAccountWidget
-        self.cloud_account = CloudAccountWidget(self.chosen_target, self, cloud_before_change)
+        # The page of the account is the agent's, lent while the settings are open: who opens them takes it back, and a
+        # sign-in under way goes on (AgentChatController._settings_dialog). Without one, the page ends with the settings.
+        if cloud_account is None:
+            from ...adapters.agent.cloud_account import CloudAccountWidget
+            cloud_account = CloudAccountWidget(self.chosen_target, self)
+            self.finished.connect(lambda _result: self.cloud_account.close_account_page())
+        else:
+            cloud_account.lend(self.chosen_target)
+        self.cloud_account = cloud_account
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
-        if cloud_changed:
-            self.cloud_account.account_changed.connect(cloud_changed)
-        self.finished.connect(lambda _result: self.cloud_account.close_account_page())
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
         self.cloud_link.clicked.connect(lambda: self.select_tab('cloud'))
         self.base_url.textChanged.connect(self._on_destination)

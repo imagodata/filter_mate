@@ -5851,6 +5851,56 @@ Dùng Auto?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="195"/>
+        <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
+        <translation>Đã hết thời gian đăng nhập. Nếu bạn đã tạo tài khoản trong lúc đó, tài khoản có thể đã tồn tại: hãy đăng nhập bằng tài khoản ấy.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="615"/>
+        <source>You are signed in to FilterMate Cloud</source>
+        <translation>Bạn đã đăng nhập vào FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="249"/>
+        <source>You are not signed in to FilterMate Cloud</source>
+        <translation>Bạn chưa đăng nhập vào FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="636"/>
+        <source>Return to QGIS to finish signing in</source>
+        <translation>Quay lại QGIS để hoàn tất đăng nhập</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="637"/>
+        <source>QGIS asks for the master password of its authentication database, where your session is kept.</source>
+        <translation>QGIS yêu cầu mật khẩu chính của cơ sở dữ liệu xác thực, nơi lưu phiên của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="230"/>
+        <source>Sign-in cancelled</source>
+        <translation>Đã hủy đăng nhập</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="354"/>
+        <source>QGIS is not waiting for this page</source>
+        <translation>QGIS không chờ trang này</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="262"/>
+        <source>You can close this page and return to QGIS.</source>
+        <translation>Bạn có thể đóng trang này và quay lại QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="350"/>
+        <source>The sign-in was not completed in the browser. Connect again.</source>
+        <translation>Việc đăng nhập chưa hoàn tất trong trình duyệt. Hãy kết nối lại.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="678"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>Không thể kết nối tới FilterMate Cloud. Hãy kiểm tra kết nối rồi thử lại.</translation>
+    </message>
+    <message>
         <source>Haiku optimized for FilterMate</source>
         <translation>Haiku optimized for FilterMate</translation>
     </message>
@@ -5961,10 +6011,6 @@ Dùng Auto?</translation>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
         <translation>Sign-in could not be completed. Check your connection and try again.</translation>
-    </message>
-    <message>
-        <source>Sign-in timed out. Connect again.</source>
-        <translation>Sign-in timed out. Connect again.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
@@ -6109,10 +6155,6 @@ Dùng Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>Your session is being refreshed. Try again in a moment.</source>
-        <translation>Your session is being refreshed. Try again in a moment.</translation>
     </message>
     <message>
         <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>

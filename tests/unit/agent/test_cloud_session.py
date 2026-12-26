@@ -7,7 +7,10 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 
-from core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url
+from core.agent import cloud_session, sign_in_page
+from core.agent.cloud_session import (
+    DEFAULT_URL, SIGN_IN_SECONDS, Discovery, Login, Session, SignInRefused, service_url,
+)
 from core.agent.providers import create_provider
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
@@ -70,6 +73,112 @@ def test_authorization_denial_consumes_only_a_callback_for_the_current_sign_in()
     assert flow.token_form(denial, host) is None
     with pytest.raises(ValueError):
         flow.token_form(denial, host)
+
+
+HOST = '127.0.0.1:49123'
+
+
+def _back(flow, **answer):
+    return '/?' + urlencode({'state': flow.state, **answer})
+
+
+def test_a_sign_in_holds_fifteen_minutes_for_one_return_with_its_own_state(monkeypatch):
+    """Creating an account and confirming its e-mail took more than the 180 s of before."""
+    clock = [1000.0]
+    monkeypatch.setattr(cloud_session.time, 'monotonic', lambda: clock[0])
+    flow, late = Login(discovery(), 49123), Login(discovery(), 49123)
+    assert SIGN_IN_SECONDS == 900
+    clock[0] += 899
+    for target in ('/?state=wrong&code=x', '/?code=x', '/', '/?' + urlencode([('state', flow.state)] * 2 + [('code', 'x')])):
+        with pytest.raises(ValueError) as refused:
+            flow.token_form(target, HOST)
+        assert not isinstance(refused.value, SignInRefused) and not flow.used  # still waited for
+    assert flow.token_form(_back(flow, code='good'), HOST)['code'] == 'good'
+    with pytest.raises(ValueError):
+        flow.token_form(_back(flow, code='good'), HOST)
+    clock[0] += 2
+    with pytest.raises(ValueError):
+        late.token_form(_back(late, code='good'), HOST)
+    late.opened_again()  # its page opened once more in the browser: fifteen minutes again, for the same state
+    assert late.token_form(_back(late, code='good'), HOST)['code'] == 'good'
+
+
+@pytest.mark.parametrize('answer', [
+    {'error': 'server_error'}, {'error': 'temporarily_unavailable', 'error_description': 'x'}, {'error': ''},
+    {'error': 'access_denied', 'code': 'x'}, {}, {'code': ''}, {'code': 'x' * 4097}])
+def test_an_error_of_the_identity_service_ends_the_sign_in_instead_of_being_waited_for(answer):
+    flow = Login(discovery(), 49123)
+    with pytest.raises(SignInRefused):
+        flow.token_form(_back(flow, **answer), HOST)
+    with pytest.raises(ValueError):  # over: a second return, even a good one, brings nothing
+        flow.token_form(_back(flow, code='good'), HOST)
+
+
+def _token(**claims):
+    def part(value):
+        return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b'=').decode()
+    return part({'alg': 'RS256'}) + '.' + part(claims) + '.signature'
+
+
+def _session(now=1000, origin=DEFAULT_URL, access=None, refresh='opaque', expires_in=300):
+    return Session.from_tokens(discovery(origin), {
+        'access_token': access or _token(sub='anna', sid='s1', exp=1300), 'refresh_token': refresh,
+        'token_type': 'Bearer', 'expires_in': expires_in}, now=now)
+
+
+def test_two_sessions_are_of_the_same_account_by_its_identifier_alone():
+    mine = _session()
+    again = _session(access=_token(sub='anna', sid='s2', exp=9000))
+    other = _session(access=_token(sub='bernard', sid='s3', exp=9000))
+    assert mine.same_account(again) and again.same_account(mine)
+    assert not mine.same_account(other)
+    assert not mine.same_account(_session(origin='https://other.example'))  # the same name at another service
+    for unreadable in ('opaque-token', 'a.b', 'a.%%%.c', 'a.' + base64.urlsafe_b64encode(b'[1]').decode() + '.c',
+                       _token(sub=''), _token(sub=7), _token()):
+        unknown = _session(access=unreadable)
+        assert not unknown.same_account(unknown) and not mine.same_account(unknown), unreadable
+    # Closing one closes the other when the service holds them as one session: said only when both are known
+    assert mine.apart_from(again) and not mine.apart_from(_session())
+    assert not mine.apart_from(_session(access='opaque-token')) and not _session(access='opaque-token').apart_from(mine)
+
+
+def test_a_session_is_over_when_its_refresh_token_is_by_the_clock_of_this_computer():
+    refresh = _token(exp=2800)  # half an hour after 1000, by the clock of the service
+    session = _session(refresh=refresh)
+    assert session.expired(now=1500) and not session.over(now=1500)  # renewed at the next request
+    assert not session.over(now=2799) and session.over(now=2800)
+    # A computer an hour late, then an hour early: the same half hour
+    for skew in (-3600, 3600):
+        skewed = _session(now=1000 + skew, refresh=refresh)
+        assert not skewed.over(now=2799 + skew) and skewed.over(now=2800 + skew)
+    for silent in ('opaque', _token(), _token(exp='soon'), _token(exp=True), _token(exp=-1), _token(exp=1 << 60)):
+        assert not _session(refresh=silent).over(now=1e12), silent
+    assert not _session(access='opaque', refresh=refresh).over(now=1e12)
+
+
+def test_the_page_of_the_browser_loads_nothing_and_says_its_words_as_text():
+    raw = sign_in_page.answer('Connecté <b>', ['a & b', '"<script>alert(1)</script>"'], mark='done', language='pt_BR')
+    head, _, body = raw.partition(b'\r\n\r\n')
+    lines = head.decode('ascii').split('\r\n')
+    headers = dict(line.split(': ', 1) for line in lines[1:])
+    assert lines[0] == 'HTTP/1.1 200 OK' and headers['Content-Length'] == str(len(body))
+    assert headers['Cache-Control'] == 'no-store' and headers['Connection'] == 'close'
+    page = body.decode('utf-8')
+    assert '<html lang="pt-BR">' in page and 'class="done"' in page
+    assert 'Connecté &lt;b&gt;' in page and 'a &amp; b' in page and '<script' not in page
+    # Nothing from anywhere: no address, no script, and the browser is told to load none
+    assert not [word for word in ('http:', 'https:', '//', 'url(', '@import', 'src=') if word in page]
+    style = page.split('<style>')[1].split('</style>')[0]
+    digest = base64.b64encode(hashlib.sha256(style.encode('utf-8')).digest()).decode()
+    policy = headers['Content-Security-Policy']
+    assert policy.startswith("default-src 'none'; style-src 'sha256-" + digest + "'") and 'unsafe' not in policy
+    assert '<style' not in page.replace('<style>', '', 1) and ' style=' not in page  # only the one allowed
+
+
+@pytest.mark.parametrize('language', ['', 'x', 'fr"><script>', '<MagicMock>', 'é'])
+def test_a_language_that_is_none_gives_a_page_in_english(language):
+    raw = sign_in_page.answer('Sign-in cancelled', [], language=language, status='400 Bad Request')
+    assert raw.startswith(b'HTTP/1.1 400 Bad Request\r\n') and b'<html lang="en">' in raw and b'class="stopped"' in raw
 
 
 def test_sessions_hide_secrets_and_refuse_another_service_or_token_destination():

@@ -62,6 +62,12 @@ All notable changes to FilterMate will be documented in this file.
   map too, when « Allow attribute values to be sent » is ticked: a map shows its labels.
 - AGENT: that click renews the session of the account first, as a request of the chat does. Some minutes after the last
   request it ended on an error about the session.
+- AGENT, the FilterMate Cloud account: signed in again to the same account, the conversation and what you allowed stay.
+  The sign-in waits fifteen minutes, the time to create an account and to confirm its e-mail; it goes on when the
+  settings are closed, and « Cancel » ends it at any moment, under « Try it on this project » too. The browser says how
+  it ended, in the language of QGIS. « Change account » closes the former session at the service, as « Sign out » does.
+  « Reconnect » is offered as soon as the session is over; without a network, the account speaks of the connection. A
+  request sent while the session is renewed waits for it instead of failing.
 - AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
   plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
   signed in.
