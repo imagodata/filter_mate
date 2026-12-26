@@ -54,7 +54,33 @@ def point_cloud_layer_type():
     return QgsProcessing.SourceType.TypeMapLayer
 
 
-class FilterMateAlgorithm(QgsProcessingAlgorithm):
+class AccountAlgorithm(QgsProcessingAlgorithm):
+    """Algorithm of FilterMate: it runs with an account of FilterMate Cloud (``adapters/agent/account_gate.py``).
+
+    ``canExecute`` is what the toolbox, ``qgis_process`` and the agent ask before a run: they say the reason.
+    ``processing.run`` asks ``checkParameterValues`` only, and says its reason. The steps of a model ask neither:
+    ``prepareAlgorithm`` refuses there. An algorithm with its own version of one of these starts with the one of here.
+    """
+
+    def canExecute(self):
+        from ...adapters.agent.account_gate import algorithms_refusal
+        refusal = algorithms_refusal()
+        return not refusal, refusal
+
+    def checkParameterValues(self, parameters, context):
+        from ...adapters.agent.account_gate import algorithms_refusal
+        refusal = algorithms_refusal()
+        return (False, refusal) if refusal else super().checkParameterValues(parameters, context)
+
+    def prepareAlgorithm(self, parameters, context, feedback):
+        from ...adapters.agent.account_gate import algorithms_refusal
+        refusal = algorithms_refusal()
+        if refusal:
+            raise QgsProcessingException(refusal)
+        return True
+
+
+class FilterMateAlgorithm(AccountAlgorithm):
     """Algorithme FilterMate : fil principal, sortie OUTPUT, rapport d'opération."""
 
     TARGETS = "TARGETS"

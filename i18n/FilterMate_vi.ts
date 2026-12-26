@@ -3120,6 +3120,21 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Đã giữ công thức: {} ({} bước). Hãy chạy từ Lịch sử &gt; Công thức.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>Các thuật toán của FilterMate cần tài khoản FilterMate Cloud. Hãy kết nối tài khoản trong phần AGENT của FilterMate, rồi chạy lại thuật toán.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Công thức cần tài khoản FilterMate Cloud. Hãy kết nối tài khoản, rồi chạy lại công thức.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Chạy xử lý từ AGENT cần tài khoản FilterMate Cloud. Hãy kết nối tài khoản, rồi bắt đầu lại.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Dữ liệu xuất khẩu mặc định: {}</translation>
@@ -8715,6 +8730,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Đối tượng trên raster, SAM và FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Đối tượng trên raster, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Thư mục: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. Mọi thứ khác đều hoạt động mà không cần tài khoản.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT lọc, tạo kiểu và đưa dữ liệu vào từ một câu, với một tài khoản FilterMate Cloud. Các thuật toán Processing của FilterMate cũng cần tài khoản này. Lọc, khám phá, xuất và các bảng của bạn hoạt động mà không cần tài khoản.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

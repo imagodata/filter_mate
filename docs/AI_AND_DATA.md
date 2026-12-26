@@ -5,9 +5,10 @@ segmentation run locally in QGIS; connections to your remote data sources still 
 
 ## In short
 
-- **The agent works with a FilterMate Cloud account.** Filtering, exploring, exporting, favorites and the panels you
-  set up by hand need no account. The service keeps an account, a subscription and a usage ledger. No plugin
-  telemetry.
+- **The agent works with a FilterMate Cloud account.** Its recipes and the Processing algorithms of FilterMate
+  need the account too; running them sends nothing to FilterMate Cloud. Filtering, exploring, exporting, favorites and
+  the panels you set up by hand need no account. The service keeps an account, a subscription and a usage ledger. No
+  plugin telemetry.
 - **The model is one of your plan.** FilterMate Cloud forwards the requests of the agent to Anthropic (Claude). The
   plugin holds no provider key: the key of the provider stays on the server.
 - **Nothing leaves before you agree.** The chat asks for consent the first time you use the service, and asks again

@@ -6,12 +6,14 @@ from pathlib import Path
 
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.analysis import QgsRasterCalculator, QgsRasterCalculatorEntry
-from qgis.core import (QgsProcessingAlgorithm, QgsProcessingException, QgsProcessingParameterBand,
+from qgis.core import (QgsProcessingException, QgsProcessingParameterBand,
                        QgsProcessingParameterExtent, QgsProcessingParameterNumber, QgsProcessingParameterRasterDestination,
                        QgsProcessingParameterRasterLayer, QgsRasterFileWriter, QgsRectangle)
 
+from .common import AccountAlgorithm
 
-class NdviAlgorithm(QgsProcessingAlgorithm):
+
+class NdviAlgorithm(AccountAlgorithm):
     @staticmethod
     def tr(text):
         return QCoreApplication.translate("Processing", text)

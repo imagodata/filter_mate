@@ -3120,6 +3120,21 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
         <translation>Resepti säilytetty: {} ({} vaihetta). Suorita se kohdasta Historia &gt; Reseptit.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>FilterMaten algoritmit vaativat FilterMate Cloud -tilin. Yhdistä se FilterMaten AGENT-osiossa ja suorita algoritmi uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Reseptit vaativat FilterMate Cloud -tilin. Yhdistä se ja suorita resepti uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Käsittelyn suorittaminen AGENT-osiosta vaatii FilterMate Cloud -tilin. Yhdistä se ja aloita uudelleen.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Valmistettu vienti kansio: {}</translation>
@@ -8715,6 +8730,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Kohteet rasterilla, SAM ja FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Kohteet rasterilla, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Kansio: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT suodattaa, tyylittelee ja tuo tietoja lauseesta FilterMate Cloud -tilillä. Kaikki muu toimii ilman tiliä.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT suodattaa, tyylittelee ja tuo tietoja lauseesta FilterMate Cloud -tilillä. Myös FilterMaten Processing-algoritmit vaativat sen. Suodatus, tutkiminen, vienti ja omat paneelisi toimivat ilman tiliä.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>
