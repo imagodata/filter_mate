@@ -111,6 +111,10 @@ class UnitsGauge(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         self.setVisible(False)
 
+    @property
+    def left(self) -> Optional[Balance]:
+        return self._left
+
     def tell(self, left: Optional[Balance], last: str = "", confirmed: bool = True) -> None:
         """``left``: None hides the gauge. ``last``: the words of what the last request cost."""
         self._left = left

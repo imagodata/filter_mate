@@ -78,7 +78,7 @@ class AnthropicProvider:
         optimized = config.haiku_optimized and haiku_optimization.supported(config.model)
         body: Dict[str, Any] = {
             "model": config.model,
-            "max_tokens": min(config.max_tokens, haiku_optimization.MAX_OUTPUT_TOKENS) if optimized else config.max_tokens,
+            "max_tokens": config.max_tokens,
             "stream": True,
             # Caches everything up to the last block, and follows the conversation as it grows.
             "cache_control": {"type": "ephemeral"},

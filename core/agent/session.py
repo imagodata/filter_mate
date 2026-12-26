@@ -200,6 +200,7 @@ class AgentSession:
         self._zip_pending = False
         self._requested_reads: set[str] = set()
         self.usage = Usage()
+        self.written = 0  # tokens of the last answer of the model, its reasoning included
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
         self.rewritten = False
@@ -495,6 +496,7 @@ class AgentSession:
         no result would make every later request invalid. So does an empty turn.
         """
         self.usage = self.usage + turn.usage
+        self.written = turn.usage.output_tokens
         self._turns += 1
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:

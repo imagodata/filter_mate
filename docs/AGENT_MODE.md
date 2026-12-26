@@ -72,8 +72,7 @@ the descriptions of the tools and the skills leave as references, and the servic
 through plain HTTP because the official SDK needs Python 3.10 and third-party packages.
 
 An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
-shortens the tool index and history, compacts tool-result JSON and defaults to low effort with a 4,096-token output
-cap. Enable it in the Model tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
+shortens the tool index and history, compacts tool-result JSON and defaults to low effort. Enable it in the Model tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
@@ -101,8 +100,8 @@ Rules worth keeping:
 - **The session** of the account lives in the QGIS authentication database, which asks for the master password, never in a
   settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
   log of QGIS if the user turns that log on.
-- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 180 s without a
-  byte of the answer), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
+  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
   made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
   not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. Measured on
@@ -126,7 +125,9 @@ Rules worth keeping:
 - **The longest answer** is the one the service announces for the model (`max_output_tokens` of `/v1/me`, `/v1/usage` or
   its public document, kept by `settings.remember_service`), else 16,000 tokens. The reasoning is counted in it: *High* is
   offered from 16,000, *Very high* and *Maximum* from 64,000 (`core/agent/providers/effort.py`). An answer cut by its length
-  offers *Continue* when words of it were kept; cut in its reasoning or in a call, it left nothing to go on from.
+  offers *Continue* when words of it were kept; cut in its reasoning or in a call, it left nothing to go on from. Shorter than
+  announced, it was shortened by the service because the units left do not cover a longer one: the thread says that
+  instead (`_few_units`), without a number the service does not give.
 - **A request too large for the service** (2,000,000 bytes) does not leave: its oldest images of the map are taken out of
   the conversation, one after the other, until it fits, and the thread says so (`AgentSession._build`). The reasoning
   written after an image taken out goes with it: the service takes it back only behind the very messages it followed.

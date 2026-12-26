@@ -171,7 +171,7 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False)
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, output_limit=lambda values: None)
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
         'qgis_capabilities': lambda arguments: {'available': False},
@@ -1013,9 +1013,10 @@ def test_plans_are_not_advised_while_none_is_sold(ctrl_module, controller, monke
     assert asked == [SETTINGS.target] and "closed for now" in controller.panel.show_error.call_args[0][1]
 
 
-def _cut_turn(ctrl_module, *parts):
+def _cut_turn(ctrl_module, *parts, written=0):
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
-    return messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, parts), messages.STOP_MAX_TOKENS)
+    return messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, parts), messages.STOP_MAX_TOKENS,
+                                 messages.Usage(output_tokens=written))
 
 
 def test_an_answer_cut_by_its_length_goes_on_where_it_stopped(ctrl_module, controller):
@@ -1030,6 +1031,26 @@ def test_an_answer_cut_by_its_length_goes_on_where_it_stopped(ctrl_module, contr
     assert label == "Continue"
     go_on()
     assert controller._last_request == "Go on with what is left of the request." and len(transport.starts) == 2
+
+
+@pytest.mark.parametrize("written, limit, asked, left, few", [
+    (2100, 16_000, 16_000, 3, True), (2100, 16_000, 16_000, None, True),  # shortened by the service; never counted yet
+    (16_000, 16_000, 16_000, 3, False),  # its whole length: too long, however few units are left
+    (4096, None, 16_000, 3, False),  # the service does not say its limit, nor shorten an answer
+    (4096, 16_000, 4096, 3, False),  # the conversation asked no more, before the service said it gives more
+    (2100, 16_000, 16_000, 90, False),  # plenty: the budget of the service is what ends
+    (0, 16_000, 16_000, 3, False)])  # not counted
+def test_an_answer_the_units_left_cut_short_says_so(ctrl_module, controller, monkeypatch, written, limit, asked, left, few):
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    balance = importlib.import_module(f"{_PKG}.core.agent.cloud_usage").Balance
+    monkeypatch.setattr(ctrl_module, "output_limit", lambda values: limit)
+    controller.panel.units_gauge.left = None if left is None else balance(100, left)
+    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._engine_asks = asked
+    controller._on_send("tell me everything")
+    transport.starts[0](_cut_turn(ctrl_module, messages.TextPart("Once upon"), written=written))
+    note = controller.panel.add_note.call_args[0][0]
+    assert ("few units are left" in note) is few and ("it was too long" in note) is not few and "stays counted" in note
 
 
 @pytest.mark.parametrize("steps", [0, 1])

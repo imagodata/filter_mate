@@ -43,8 +43,11 @@ All notable changes to FilterMate will be documented in this file.
   meanwhile. A request with too many images of the map leaves the oldest ones out and tells you, instead of being
   refused. No button offers to send again what comes back next month, nor a plan while none is for sale. An answer cut
   because it was too long offers « Continue » when its beginning was kept.
-- AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, and **Reasoning effort** offers only
-  the levels that leave room for an answer.
+- AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, « Haiku optimized for FilterMate »
+  included, and **Reasoning effort** offers only the levels that leave room for an answer. An answer the service made
+  shorter because few units are left says so.
+- AGENT waits up to 8 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
+  stopped before its end.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
   footprint crosses), natural hazards (what a hazard map covers, one scenario at a time) and solar and wind sites

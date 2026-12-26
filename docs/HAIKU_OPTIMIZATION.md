@@ -18,7 +18,7 @@ Ce profil spécialise les requêtes envoyées à un modèle existant ; il ne mod
 - Historique limité à 24 000 caractères avant la compaction entre demandes, contre 60 000 pour le profil distant habituel. La compaction préserve les échanges complets les plus récents et renvoie l'état actuel du projet.
 - Suppression des espaces JSON inutiles dans les résultats d'outils envoyés à l'API, sans réécrire les chaînes, les nombres, les images ou les signatures. L'historique original n'est pas modifié.
 - Effort `low` par défaut, avec priorité à un niveau explicitement choisi par l'utilisateur.
-- Sortie plafonnée à 4 096 tokens par appel, ou moins si la configuration impose déjà une limite plus basse.
+- Réponse aussi longue que le service l'annonce pour ce modèle (`max_output_tokens`), comme hors du profil ; 4 096 tokens tant qu'il ne l'annonce pas.
 - Réutilisation des points de cache existants pour les instructions et les outils.
 
 Les outils de filtrage courants restent proposés dès le départ. Réduire ce noyau peut ajouter des allers-retours et invalider le cache ; ce profil conserve donc le noyau mesuré du projet.

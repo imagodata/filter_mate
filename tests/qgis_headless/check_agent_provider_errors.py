@@ -315,6 +315,16 @@ def main():
     check("the next conversation asks what the service gives", provider.requests[-1]["body"]["max_tokens"] == 8192,
           provider.requests[-1]["body"]["max_tokens"])
 
+    counted, cloud_fixture.usage = cloud_fixture.usage, lambda request_id: counted(request_id).replace(b"870000", b"40000")
+    provider.reset((200, {}, text_turn("ok")), (200, {}, text_turn("Il était une").replace(b'"end_turn"', b'"max_tokens"')))
+    ask()
+    wait(lambda: panel.units_gauge.left is not None and panel.units_gauge.left.left == 4, 15)
+    ask()
+    shoot("answer_cut_by_units", panel)
+    shown = panel.thread.toPlainText().replace("\u200b", "")
+    check("an answer shorter than announced: the units left cut it, not its length", "few units are left" in shown
+          and "it was too long" not in shown and links(panel) == ["Continue"], (shown[-300:], links(panel)))
+
     # --- more images of the map than the service takes ----------------------------------------------------------------
     from qgis.core import QgsProject, QgsRasterLayer
     from filter_mate.core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS, MAX_REQUEST_BYTES
@@ -387,13 +397,20 @@ def main():
         check("French: a lost answer", "comptée" in title and "nouvelle demande" in detail
               and buttons == ["Renvoyer"], (title, detail, buttons))
         panel.input.clear()
+        settings()
+        provider.reset((200, {}, text_turn("Il était une").replace(b'"end_turn"', b'"max_tokens"')))
+        ask()
+        shoot("answer_cut_by_units_fr", panel)
+        shown = panel.thread.toPlainText().replace("\u200b", "")
+        check("French: an answer the units left cut short", "peu d’unités" in shown and links(panel) == ["Continuer"],
+              (shown[-300:], links(panel)))
         title, detail, buttons = error_after("error_too_large_fr", refusal(413, "request_body_too_large"))[0]
         check("French: a request too large", "trop grosse" in title and "images de la carte" in detail, (title, detail))
         panel.input.clear()
     finally:
         QCoreApplication.removeTranslator(translator)
 
-    # --- a slow model: past the 60 s of QGIS, before the 180 s of the plugin ------------------------------------------
+    # --- a slow model: past the 60 s of QGIS, before the timer of the plugin ------------------------------------------
     previous = QgsNetworkAccessManager.timeout()
     slow = SlowProvider(SLOW_SECONDS)
     settings(url=slow.url)

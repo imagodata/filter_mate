@@ -41,11 +41,12 @@ def _asked(values):
 
 
 def test_the_request_asks_what_the_service_announces_for_its_model(fake_qgs_settings):
-    assert _asked(SONNET) == 16_000  # nothing said yet: as before
+    optimized = replace(HAIKU, haiku_optimized=True)
+    assert (_asked(SONNET), _asked(optimized)) == (16_000, 4096)  # nothing said yet: as before
     agent_settings.remember_service(CLOUD, ANNOUNCED)
     assert (_asked(HAIKU), _asked(SONNET)) == (16_000, 8_192)
     assert _asked(replace(SONNET, model="claude-other")) == 16_000  # not named
-    assert _asked(replace(HAIKU, haiku_optimized=True)) == 4096  # the profile asks for short answers
+    assert _asked(optimized) == 16_000  # its low effort keeps the answers short, not a limit that cuts them
     other = replace(SONNET, base_url="https://cloud.example.org")
     assert agent_settings.provider_config(other, stored_session("https://cloud.example.org")).max_tokens == 16_000
 
@@ -77,7 +78,7 @@ def test_only_the_efforts_that_leave_room_for_an_answer_are_offered(fake_qgs_set
     agent_settings.remember_service(CLOUD, ANNOUNCED)
     assert agent_settings.effort_choices(HAIKU) == ("low", "medium", "high")
     assert agent_settings.effort_choices(SONNET) == ("low", "medium")
-    assert agent_settings.effort_choices(replace(HAIKU, haiku_optimized=True)) == ("low", "medium")
+    assert agent_settings.effort_choices(replace(HAIKU, haiku_optimized=True)) == ("low", "medium", "high")
     # A level saved before the service said its limit: the highest one that holds in it.
     assert (agent_settings.read_effort(HAIKU), agent_settings.read_effort(SONNET)) == ("high", "medium")
     assert agent_settings.provider_config(SONNET, stored_session()).effort == "medium"

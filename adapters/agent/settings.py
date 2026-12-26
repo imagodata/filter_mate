@@ -336,15 +336,13 @@ def provider_config(values: AgentSettings, key: Optional[str]) -> ProviderConfig
     optimized = values.optimized_haiku
     effort = read_effort(values)
     return ProviderConfig(model=values.model, base_url=values.target, api_key=session.access_token,
-                          max_tokens=output_limit(values) or MAX_TOKENS, effort=effort if optimized or effort else None,
-                          haiku_optimized=optimized)
+                          max_tokens=output_limit(values) or (haiku_optimization.MAX_OUTPUT_TOKENS if optimized else MAX_TOKENS),
+                          effort=effort if optimized or effort else None, haiku_optimized=optimized)
 
 
 def output_limit(values: AgentSettings) -> Optional[int]:
-    """The longest answer of this model, in tokens: the limit of the service, or the one of the Haiku profile when it is
-    lower; None while the service does not say."""
-    limit = (output_limits(_announced(values.target)) or {}).get(values.model)
-    return min(limit, haiku_optimization.MAX_OUTPUT_TOKENS) if limit and values.optimized_haiku else limit
+    """The longest answer the service gives with this model, in tokens; None while it does not say."""
+    return (output_limits(_announced(values.target)) or {}).get(values.model)
 
 
 def effort_choices(values: AgentSettings) -> Tuple[str, ...]:

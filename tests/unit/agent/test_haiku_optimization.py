@@ -64,7 +64,7 @@ def test_default_effort_and_output_cap_are_opt_in_and_explicit_effort_wins():
     config = ProviderConfig('claude-haiku-5-5')
     plain = body(config)
     assert plain['max_tokens'] == 16000 and 'output_config' not in plain
-    optimized = body(replace(config, haiku_optimized=True))
+    optimized = body(replace(config, haiku_optimized=True, max_tokens=opt.MAX_OUTPUT_TOKENS))
     assert optimized['max_tokens'] == 4096 and optimized['output_config'] == {'effort': 'low'}
     chosen = body(replace(config, haiku_optimized=True, max_tokens=1024, effort='high'))
     assert chosen['max_tokens'] == 1024 and chosen['output_config'] == {'effort': 'high'}

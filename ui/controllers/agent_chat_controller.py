@@ -85,8 +85,9 @@ from ...core.agent.recipes import (
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_QUOTA, ROLE_ASSISTANT, ProviderError, ToolCallPart, ToolResultPart,
 )
+from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
-from ...adapters.agent.settings import effort_choices, read_effort, sales_are_closed, write_effort
+from ...adapters.agent.settings import effort_choices, output_limit, read_effort, sales_are_closed, write_effort
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
@@ -3590,7 +3591,8 @@ class AgentChatController(QObject):
                 self._say(_tr('Connect to FilterMate in the agent settings.'), offer_settings=ACCOUNT_TAB)
                 return None
             from ...adapters.agent.cloud_account import access_token_source, refreshed_secret
-            provider = create_provider(provider_config(values, refreshed_secret(values, key)))
+            config = provider_config(values, refreshed_secret(values, key))
+            provider = create_provider(config)
             provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
             self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
@@ -3614,7 +3616,7 @@ class AgentChatController(QObject):
             limits = replace(limits, max_history_chars=min(limits.max_history_chars, MAX_HISTORY_CHARS))
         session = AgentSession(provider, tools, prompt, limits, core=CORE if index else ())
         self._resume_session(session, values)
-        self._engine_model = values.model
+        self._engine_model, self._engine_asks = values.model, config.max_tokens
         self._engine_context = self._session_context(values)
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
@@ -6224,7 +6226,7 @@ class AgentChatController(QObject):
                     note += " " + _tr("The {} steps before stay, and can be undone.").format(kept)
                 self._offer_to_go_on(note)
                 return
-            title, advice = self._stop_words(outcome.reason, kept)
+            title, advice = self._stop_words(outcome.reason, kept, outcome.reason == REASON_TRUNCATED and self._few_units())
             if outcome.reason == REASON_TRUNCATED and self._answer_begun():
                 self._offer_to_go_on(title)
                 return
@@ -6580,12 +6582,23 @@ class AgentChatController(QObject):
         messages = self._engine.session.messages if self._engine is not None else ()
         return bool(messages) and messages[-1].role == ROLE_ASSISTANT and bool(messages[-1].text.strip())
 
+    def _few_units(self) -> bool:
+        """Whether the last answer was shorter than the service announces and than it was asked: it does so when the
+        units left do not cover a longer one. The end of its own budget of the month shortens them too: not said of
+        an account that had plenty at the last count."""
+        limit, left = output_limit(load_settings()), self.panel.units_gauge.left
+        written = self._engine.session.written if self._engine is not None else 0
+        return bool(limit) and 0 < written < min(limit, self._engine_asks) and (left is None or left.used >= WARNED)
+
     @staticmethod
-    def _stop_words(reason: str, kept: int = 0) -> Tuple[str, str]:
+    def _stop_words(reason: str, kept: int = 0, few_units: bool = False) -> Tuple[str, str]:
         """Why the agent stopped before its answer, and what the user can do, in plain words; ``kept``, the steps
-        done before a refusal, which stay. The limit of steps is no stop of this kind (``_offer_to_go_on``)."""
+        done before a refusal, which stay; ``few_units``, what cut the answer (``_few_units``). The limit of steps is no
+        stop of this kind (``_offer_to_go_on``)."""
         if reason == REASON_TRUNCATED:
-            return (_tr("The answer of the model was cut: it was too long. What was already received stays counted."),
+            return (_tr("The answer of the model was cut: few units are left, and they do not cover a longer one. What was "
+                        "already received stays counted.") if few_units else
+                    _tr("The answer of the model was cut: it was too long. What was already received stays counted."),
                     _tr("What it changed stays and can be undone. Ask again in smaller steps, or with a lower "
                         "reasoning effort."))
         if reason == REASON_REFUSED:
