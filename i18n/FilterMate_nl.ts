@@ -2541,6 +2541,11 @@ Gaat u akkoord?</translation>
         <translation>Panelen voorstellen voor het project</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Plan van de panelen tonen</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Paneel {} lezen</translation>
@@ -3498,6 +3503,26 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Voorgestelde panelen voor dit project</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Plan van de panelen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Bouwen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>De modus Antwoorden wijzigt niets: kies een andere modus en klik dan opnieuw op Bouwen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Bouw deze panelen van het plan: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
@@ -5254,6 +5279,11 @@ Auto gebruiken?</translation>
         <translation>Denkinspanning</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · abonnement {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>Denkinspanning: {}</translation>
@@ -5962,8 +5992,23 @@ Auto gebruiken?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} eenheden beschikbaar van {} · {} gebruikt · {} gereserveerd</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Hebt u uw e-mailadres op een ander apparaat bevestigd? Annuleer en maak opnieuw verbinding.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>De agent is bezig: het account wisselt zodra hij klaar is.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
@@ -6038,6 +6083,26 @@ Auto gebruiken?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Proef: nog {} eenheden van {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Zodra ze op zijn, stopt de agent totdat u een abonnement kiest.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Zodra ze op zijn, stopt de agent totdat nieuwe abonnementen opengaan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Kies een abonnement om met de agent verder te gaan.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6270,10 +6335,6 @@ Auto gebruiken?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8254,6 +8315,11 @@ Auto gebruiken?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Laatste verzoek: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Laatste uitlezing: {}</translation>
     </message>
 </context>
 <context>

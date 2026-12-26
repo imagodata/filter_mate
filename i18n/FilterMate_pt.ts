@@ -2541,6 +2541,11 @@ Você concorda?</translation>
         <translation>A propor painéis para o projeto</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>A mostrar o plano dos painéis</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>A ler o painel {}</translation>
@@ -3498,6 +3503,26 @@ Se escolher Não, estes dados ficam na pasta temporária do QGIS e perder-se-ão
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Painéis propostos para este projeto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Plano dos painéis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Construir</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>O modo Responder não altera nada: escolha outro modo e clique novamente em Construir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Construa estes painéis do plano: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
@@ -5254,6 +5279,11 @@ Usar o Auto?</translation>
         <translation>Esforço de raciocínio</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · plano {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>Esforço de raciocínio: {}</translation>
@@ -5962,8 +5992,23 @@ Usar o Auto?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} unidades disponíveis de {} · {} utilizadas · {} reservadas</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Confirmou o seu e-mail noutro dispositivo? Cancele e volte a ligar-se.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>O agente está a trabalhar: a conta muda quando ele terminar.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
@@ -6038,6 +6083,26 @@ Usar o Auto?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Teste: restam {} unidades de {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Quando se esgotarem, o agente para até escolher um plano.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Quando se esgotarem, o agente para até abrirem as novas subscrições.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Escolha um plano para continuar com o agente.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6270,10 +6335,6 @@ Usar o Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8254,6 +8315,11 @@ Usar o Auto?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Última solicitação: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Última leitura: {}</translation>
     </message>
 </context>
 <context>

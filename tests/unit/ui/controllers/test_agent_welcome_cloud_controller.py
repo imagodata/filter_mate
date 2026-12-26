@@ -81,7 +81,7 @@ class Account:
     """The Cloud account page the welcome reads, signed in, its profile what GET /v1/me answers."""
 
     def __init__(self, status, words="Signed in as a@example.test"):
-        self.account_changed, self.sign_in_cancelled = FakeSignal(), FakeSignal()
+        self.account_changed, self.account_read, self.sign_in_cancelled = FakeSignal(), FakeSignal(), FakeSignal()
         self.login = SimpleNamespace(active=False, trial_units=0, completed=FakeSignal(), failed=FakeSignal(),
                                      cancelled=FakeSignal())
         self.note = SimpleNamespace(text=lambda: words)
@@ -113,7 +113,7 @@ def host(monkeypatch):
     monkeypatch.setattr(welcome_module, "QCoreApplication", words)
     made = SimpleNamespace(store=store, vector=True, sends=[])
     for name in ("welcome_moment", "send_on_cloud", "cloud_origin", "try_cloud", "welcome_cloud", "_on_send",
-                 "_build_engine", "chat_busy"):
+                 "_build_engine", "chat_busy", "_cloud_account_in_use"):
         setattr(made, name, types.MethodType(getattr(Controller, name), made))
     made.has_vector_layer = lambda: made.vector
     made._restart_engine, made._refresh_ready, made._policy = MagicMock(), MagicMock(), MagicMock()
@@ -291,6 +291,64 @@ def test_the_dock_closed_or_another_project_stops_the_welcome(method):
     host = MagicMock()
     getattr(Controller, method)(host)
     host._welcome_cloud.stop.assert_called_once_with()
+
+
+# --- another account signed in to while the agent works --------------------------------------------------------------
+
+@pytest.mark.parametrize("work", ["request", "replay", "look", "building"])
+def test_an_account_at_work_is_never_changed_under_its_conversation(host, work):
+    before_change = types.MethodType(Controller._cloud_before_change, host)
+    host._reset_view = MagicMock()
+    assert host._cloud_account_in_use(CLOUD) is False
+    if work == "request":
+        host._engine = SimpleNamespace(busy=True)
+    elif work == "replay":
+        host._replaying = True
+    elif work == "look":
+        host._look.busy = True
+    else:
+        host._building = True  # its session is being renewed, before the request goes
+    assert host._cloud_account_in_use(CLOUD) is True and before_change(CLOUD) is False
+    host._reset_view.assert_not_called()
+    assert host._cloud_account_in_use(ELSEWHERE) is False and before_change(ELSEWHERE) is True  # not the one at work
+    host._reset_view.assert_not_called()
+
+
+def test_a_request_that_opened_the_settings_lets_them_change_the_account(host):
+    """It waits for them, for the consent or the session: held back, the sign-in would wait for its own end."""
+    host._building = host._settings_open = True
+    host._reset_view, host._cloud_cost = MagicMock(return_value=None), MagicMock()
+    assert host._cloud_account_in_use(CLOUD) is False
+    assert types.MethodType(Controller._cloud_before_change, host)(CLOUD) is True
+    host._reset_view.assert_called_once_with()
+
+
+def test_the_page_of_the_account_asks_the_controller_whether_it_is_in_use(host, monkeypatch):
+    made = MagicMock()
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.agent.cloud_account", SimpleNamespace(CloudAccountWidget=made))
+    assert welcome_module._account_page(host) is made.return_value
+    made.assert_called_once_with(host.cloud_origin, None, host._cloud_before_change, host._cloud_account_in_use)
+    made.return_value.hide.assert_called_once_with()
+
+
+@pytest.mark.parametrize("stopped", [True, False])
+def test_stop_while_the_session_is_renewed_is_said_without_an_error(host, monkeypatch, stopped):
+    """It said « The identity service did not answer. », in red, with the way to the settings."""
+    failure = ValueError("Stopped." if stopped else "The identity service did not answer.")
+    failure.stopped = stopped
+
+    def renewed(_values, _key):
+        raise failure
+    monkeypatch.setitem(sys.modules, f"{_PKG}.adapters.agent.cloud_account",
+                        SimpleNamespace(refreshed_secret=renewed, access_token_source=MagicMock()))
+    monkeypatch.setattr(chat_controller, "read_key", lambda ref: "the session")
+    host.store.values = AgentSettings(model="m", consent=True, consent_target=CLOUD)
+    assert host._build_engine() is None
+    if stopped:
+        host._say.assert_called_once_with("Stopped.")
+    else:
+        host._say.assert_called_once_with("The identity service did not answer.", error=True,
+                                          offer_settings=chat_controller.ACCOUNT_TAB)
 
 
 # --- a Send it again keeps the rules; the layers the duos are made from -------------------------------------------

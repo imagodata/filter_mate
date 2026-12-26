@@ -8,14 +8,17 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import Session, service_url
-from ...core.agent.cloud_usage import output_limits, sales_closed
+from ...core.agent.cloud_usage import (
+    KEPT, Balance, account_models, balance_kept, model_choices, output_limits, plan_of_models, sales_closed,
+)
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
 from ...core.agent.providers.base import ProviderConfig
@@ -180,15 +183,43 @@ def _announced(origin: str) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def remember_service(origin: str, document: Any) -> None:
+def remember_service(origin: str, document: Any, account: str = '') -> None:
     """Keep what the service says of itself in ``document`` (the account, its usage, the public document), for the
-    requests that follow; what it does not say this time stays as it was."""
+    requests that follow; what it does not say this time stays as it was.
+
+    ``account``: the reference of the session it was read with (``GET /v1/me``, ``GET /v1/usage``). The units and the
+    models it says are kept too, with the time of the reading, for that account alone."""
     known = _announced(origin)
-    limits, closed = output_limits(document), sales_closed(document)
+    limits, closed, plans = output_limits(document), sales_closed(document), plan_of_models(document)
     said = dict(known, **({} if limits is None else {'max_output_tokens': {**(output_limits(known) or {}), **limits}}),
-                **({} if closed is None else {'sales_closed': closed}))
+                **({} if closed is None else {'sales_closed': closed}), **({'plan_of_models': plans} if plans else {}))
+    if account and isinstance(document, dict):
+        said['account'] = dict({name: document[name] for name in KEPT if name in document},
+                               ref=account, read_at=int(time.time()))
     if said != known:
         QgsSettings().setValue(_origin_key('cloud_service', origin), json.dumps(said))
+
+
+def _account_kept(values: AgentSettings) -> dict:
+    """What the service last said of the account in use; {} for another one, signed out, or before the first reading."""
+    kept = _announced(values.target).get('account')
+    return kept if values.has_key and isinstance(kept, dict) and kept.get('ref') == values.authcfg else {}
+
+
+def account_units(values: AgentSettings) -> Tuple[Optional[Balance], Optional[int]]:
+    """The units of the account in use at the last reading, and when it was made; (None, None) when they are not known.
+    Nothing is asked: neither of the service, nor of the user (the master password)."""
+    kept = _account_kept(values)
+    left, read_at = balance_kept(kept, time.time()), kept.get('read_at')
+    return (left, read_at if isinstance(read_at, int) else None) if left is not None else (None, None)
+
+
+def models_offered(values: AgentSettings, suggested: Sequence[str]) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """The models to propose for the account in use, and those only another plan gives, as ``(model, plan)``;
+    ``suggested`` while the service said nothing of this account."""
+    plans = _announced(values.target).get('plan_of_models')
+    return model_choices(account_models(_account_kept(values)), plans if isinstance(plans, dict) else {}, suggested,
+                         values.model)
 
 
 def sales_are_closed(origin: str) -> bool:
@@ -311,10 +342,15 @@ def read_key(authcfg: str) -> str:
     return config.config(_KEY_FIELD)
 
 
+def key_store_open() -> bool:
+    """QGIS already has its master password: reading or storing a key asks the user nothing."""
+    manager = QgsApplication.authManager()
+    return manager is not None and not manager.isDisabled() and bool(manager.masterPasswordIsSet())
+
+
 def key_in_reach(authcfg: str) -> str:
     """The stored key when QGIS already has its master password, "" otherwise: the user is never asked for it."""
-    manager = QgsApplication.authManager()
-    if manager is None or manager.isDisabled() or not manager.masterPasswordIsSet():
+    if not key_store_open():
         return ""
     try:
         return read_key(authcfg)

@@ -49,12 +49,31 @@ def _hints(layer: Any) -> ready_duos.Hints:
         return ready_duos.Hints()
 
 
+# What describe_layer says with the fields of a filtered layer (``layer_told``): they are those the filter left
+OF_THE_FILTERED = "read from the features the filter of the layer keeps"
+
+
+def layer_told(layer: Any, project: Any = None, **reading: Any) -> Tuple[Dict[str, str], Dict[str, Any]]:
+    """What describe_layer tells of the fields of a vector layer, from one reading of it (``project_profile``, kept
+    until the layer changes): ``{field: its flaw}`` and ``ready_duos.fits``; ({}, {}) for another layer.
+
+    The fields worth a widget are told of a layer whose values were all read, and of no other (review of
+    26/12/2026): a web service, a layer too big or one the time ran out on would be told to have neither a category
+    nor a number, and a panel takes no row of a web service. Of a filtered layer they come with ``OF_THE_FILTERED``
+    under ``read``: a field of one value there may hold ten without the filter."""
+    from .project_profile import _read_layer
+    read, whole = _read_layer(layer, project, **reading)  # ``reading``: its budget and its clock, for the tests
+    if read is None:
+        return {}, {}
+    fits = ready_duos.fits(read, _hints(layer)) if whole else {}
+    if fits and read.filtered:
+        fits["read"] = OF_THE_FILTERED
+    return profile.flaws(read), fits
+
+
 def layer_fits(layer: Any, project: Any = None) -> Dict[str, Any]:
-    """``ready_duos.fits`` of a vector layer of the project, from the fields ``project_profile`` read of it for its
-    flaws (the same reading, kept until the layer changes); {} for another layer."""
-    from .project_profile import _read_fields
-    read = _read_fields(layer, project)
-    return {} if read is None else ready_duos.fits(read, _hints(layer))
+    """The fields of a vector layer worth a widget (``layer_told``); {} for another layer, or one not read whole."""
+    return layer_told(layer, project)[1]
 
 
 def _keys(layers: Sequence[Any], deadline: float, clock: Callable[[], float],

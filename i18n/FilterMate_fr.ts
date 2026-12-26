@@ -2861,6 +2861,11 @@ Do you agree?</source>
         <translation>Proposition de panneaux pour le projet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Affichage du plan des panneaux</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Lecture du panneau {}</translation>
@@ -3297,6 +3302,26 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Les nouvelles souscriptions sont actuellement fermées.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Essai : il reste {} unités sur {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à ce que vous choisissiez une offre.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à l’ouverture des nouveaux abonnements.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Choisissez une offre pour continuer avec l’agent.</translation>
+    </message>
+    <message>
         <source>The Cloud account page was closed.</source>
         <translation>L’onglet Compte Cloud a été fermé.</translation>
     </message>
@@ -3370,8 +3395,9 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Consommation FilterMate Cloud</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} unités disponibles sur {:.2f} · {:.2f} utilisées · {:.2f} réservées</translation>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} unités disponibles sur {} · {} utilisées · {} réservées</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
@@ -3586,6 +3612,16 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Terminez la connexion dans votre navigateur, puis revenez dans QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Vous avez confirmé votre e-mail sur un autre appareil ? Annulez, puis connectez-vous de nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>L'agent travaille : le compte changera quand il aura fini.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>Le délai de connexion a expiré. Si vous avez créé votre compte entre-temps, il existe peut-être déjà : connectez-vous avec ce compte.</translation>
@@ -3742,6 +3778,11 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Reasoning effort</source>
         <translation>Effort de raisonnement</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · offre {}</translation>
     </message>
     <message>
         <source>Reasoning effort: {}</source>
@@ -6111,6 +6152,26 @@ Utiliser Auto ?</translation>
         <translation>Panneaux proposés pour ce projet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Plan des panneaux</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Construire</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Le mode Répondre ne modifie rien : choisissez un autre mode, puis cliquez de nouveau sur Construire.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Construis ces panneaux du plan : {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Create</source>
         <translation>Créer</translation>
@@ -8051,6 +8112,11 @@ Utiliser Auto ?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Dernière demande : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Dernière lecture : {}</translation>
     </message>
 </context>
 <context>

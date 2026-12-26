@@ -125,7 +125,7 @@ _PANEL = (r"(?<!solar )(?:panneau|panel)\b(?! (?:agent|filtering|exploring|expor
 # tableau de bord », « improve my dashboard »), not one of its parts (« personnalise le titre du panneau Sites ») nor a
 # precise order that starts politely (« aide-moi à ajouter un curseur à mon panneau »): those stay with the skill of
 # the panels. « panneau personnalisé » is the name of a custom panel, not an order to customise one.
-_DESIGN = (r"(?:concev\w*|concois|conception d\w*|design(?:ing|ons)?|imagin\w*|reflechi\w* (?:a|au|aux|sur)|"
+_DESIGN = (r"(?:(?:que|quoi) mettre|what to put|concev\w*|concois|conception d\w*|design(?:ing|ons)?|imagin\w*|reflechi\w* (?:a|au|aux|sur)|"
            r"think(?:ing)? (?:about|through)|discut\w* (?:de|du|des)|discuss\w*|met\w* au point|mise au point (?:de|du|des)|"
            r"work(?:ing)? out|plan(?:ning)?|peaufin\w*|refin\w*|affin(?:e|er|ez|ons)|amelior\w*|improv\w*|repens\w*|"
            r"rethink\w*|revoir|revois|revoyons|revis(?:e|er|ez|ons)|(?<!panneau )(?<!panneaux )personnalis(?:e|er|ez|ons)|"
@@ -144,8 +144,8 @@ _TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS +
 # 26/12/2026 (the discussions of Simon, read in his profile): in 134 discussions the skill of the conversation was
 # never joined. What he typed to be walked through went to the skill that builds at once (« Je veux que tu
 # m'accompagnes dans la création de panels de duos »), and a dashboard asked after a reading of the project got the
-# card of the ready-made ones, which knows nothing of the person. Three more ways to say the panels are worked out
-# with the user, read in one clause each:
+# card of the ready-made ones, which knows nothing of the person. Four more ways to say the panels are worked out
+# with the user, read in one clause each (``_WALKED``, ``_FOR_ME``, ``_READ``, ``_WHICH``):
 # - the user asks to be walked through, or says « let's » (« accompagne-moi », « guide-moi », « construisons »,
 #   « pas à pas »), with no part of a panel between the two (« guide-moi pour ajouter un curseur à mon panneau » is
 #   an order);
@@ -155,38 +155,86 @@ _TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS +
 #   panels for this project », with no reading asked, stays the card of propose_panels.
 _MAKING = (r"(?:cree\w*|creer|creation|creons|fai(?:s|t|re|tes|sons)|construi\w*|construction|mont(?:e|er|ez|ons)|"
            r"elabor\w*|realis\w*|conception|concev\w*|concoi\w*|mise en place|met\w* en place|prepar\w*|propos\w*|"
-           r"sugger\w*|recommand\w*|build\w*|creat\w*|mak(?:e|es|ing)|set(?:ting)? up|design\w*|suggest\w*|"
-           r"recommend\w*|offer\w*)")
+           r"sugger\w*|recommand\w*|donne[rz]?|genere\w*|build\w*|creat\w*|mak(?:e|es|ing)|set(?:ting)? up|design\w*|"
+           r"suggest\w*|recommend\w*|offer\w*|give|generat\w*)")
 _GUIDED = (r"(?:m'accompagn\w*|accompagn\w*[- ](?:moi|nous)|guide[rz]?[- ](?:moi|nous)|(?:me|nous) guid\w*|"
-           r"walk me through|guide me|construisons|creons|faisons|montons|elaborons|preparons|concevons|imaginons|"
-           r"batissons|let(?:'s| us) (?:build|create|make|set up|put together))")
+           r"etre (?:guide|accompagne)e?|un accompagnement|aide[rz]?[- ](?:moi|nous)|m'aide[rz]?|help (?:me|us)(?: to)?|"
+           r"walk me through|take me through|guide me|construisons|creons|faisons|montons|elaborons|preparons|"
+           r"concevons|imaginons|batissons|let(?:'s| us) (?:build|create|make|set up|put together))")
+_WITH_ME = r"(?:avec moi|ensemble|with me|together)"
 _STEPWISE = r"(?:pas a pas|etape par etape|step by step|one step at a time)"
-_MINE = (r"(?:\b(?:selon|suivant|d'apres|en fonction de|adapte\w* a|pense\w* pour|based on|according to|tailored to|"
-         r"fitted to|suited to|made for|that fits?|that suits?)\s+(?:mes|nos|mon|ma|notre|my|our)\s+"
+_MINE = (r"(?:\b(?:selon|suivant|d'apres|en fonction de|adapte\w* a|pense\w* pour|qui repond\w* a|qui convien\w* a|"
+         r"pour|based on|according to|tailored to|fitted to|suited to|adapted to|made for|for|that fits?|that suits?|"
+         r"that meets?)\s+(?:mes|nos|mon|ma|notre|my|our)\s+"
          r"(?:besoins?|metiers?|usages?|activites?|travail|missions?|pratiques?|needs?|job|work|trade|use|role)\b"
-         r"|\bsur[- ]mesure\b|\b(?:tailor|custom)[- ]made\b|\bbespoke\b)")
-_READ_FIRST = (r"(?:analys\w*|etudi\w*|examin\w*|inspect\w*|parcour\w*|analy[sz]\w*|study|look (?:at|into)|"
-               r"go through)")
+         r"|\badapte\w* aux besoins\b|\bsur[- ]mesure\b|\b(?:tailor|custom)[- ]made\b|\bbespoke\b)")
+_READ_FIRST = (r"(?:analys(?:e|es|er|ez|ons)|etudi(?:e|es|er|ez|ons)|examin(?:e|es|er|ez|ons)|inspect(?:e|es|er|ez)?|"
+               r"parcour(?:s|ir|ez)|regarde[rz]?|lis|lire|lisez|explore[rz]?|analy[sz]e|study|read|check|"
+               r"look (?:at|into)|go through|fai(?:s|tes|re) une (?:analyse|etude|lecture)|"
+               r"(?:make|do|run) an? (?:analysis|study))")
 _OF_PROJECT = r"(?:projet|project|donnees|data|couches?|layers?)\b"
-# No part of a panel between the words that walk through and the panel: such a request is a precise order
-_NO_PART = (r"(?:(?!\b(?:ajout\w*|add\w*|curseurs?|sliders?|listes?|lists?|graphiques?|charts?|camemberts?|"
-            r"histogram\w*|compteurs?|widgets?|filtr\w*|filter\w*|titres?|titles?|icones?|icons?)\b)[^.;!?\n])")
 _PANELS_OR_WIDGETS = r"(?:" + _PANELS + r"|widgets?\b)"
-_FITTING = (r"(?:\b" + _GUIDED + r"\b" + _NO_PART + r"{0,60}?" + _PANELS
-            + r"|\b" + _MAKING + r"\b" + _NO_PART + r"{0,40}?" + _PANELS + r"[^.;!?\n]{0,40}?\b" + _STEPWISE + r"\b"
-            + r"|\b" + _STEPWISE + r"\b" + _NO_PART + r"{0,60}?" + _PANELS
-            + r"|" + _PANELS + r"[^.;!?\n]{0,60}?" + _MINE + r"|" + _MINE + r"[^.;!?\n]{0,40}?" + _PANELS
-            # (a request dictated has no full stop: « analyses le projet … classes les layers dans des groupes …
-            # et que tu me proposes des panneaux », 300 characters of it)
-            + r"|\b" + _READ_FIRST + r"\b[^.;!?\n]{0,60}?\b" + _OF_PROJECT + r"[^.;!?\n]{0,300}?\b" + _MAKING
-            + r"\b[^.;!?\n]{0,40}?" + _PANELS_OR_WIDGETS
-            + r"|\b" + _MAKING + r"\b[^.;!?\n]{0,40}?" + _PANELS_OR_WIDGETS + r"[^.;!?\n]{0,60}?\b(?:apres|after|"
-            r"a partir d'|d'apres|from|based on)\b[^.;!?\n]{0,30}?\b(?:analyse|analysis|etude|lecture|reading)\b"
-            r"|\b(?:quels?|which|what)\s+(?:sont les |are the )?(?:bons |meilleurs |right |best )?widgets?\b"
-            r"(?! (?:does|do|a|as|ont|has|have|y a|il y a|are (?:in|on|there)|sont (?:dans|sur))\b)[^.;!?\n]{0,60}?"
-            r"\b(?:pour|for|fit|fits|suit|suits|conviennent|convient|adaptes?|recommand\w*|recommend\w*|conseill\w*|"
-            r"choisir|choose)\b"
-            r"|\b(?:les |the )?(?:bons|meilleurs|right|best) widgets\b)")
+_LINK_WORDS = _FILLER[:-1] + "{0,6}"  # the words of ``_FILLER``, a few: never two of them unbounded in a row
+_GOOD = r"(?:(?:bons|meilleurs|right|best)\s+)?"
+_NOT_ASKED = (r"(?<!\bne )(?<!\bsans )(?<!\bnot )(?<!\bdon't )(?<!\bwithout )(?<!\ba )(?<!\ben )(?<!\binutile de )")
+_MADE = _NOT_ASKED + r"\b" + _MAKING + r"(?:-(?:moi|nous))?\s+(?!pas\b|rien\b|aucun)" + _LINK_WORDS + _GOOD
+# The four ways of ``_FITTING``, each on its own (second review of 26/12/2026: what each one must not take)
+# - walked through. Not a panel that is only resized or cut (« let's make the panel wider », « faisons deux panneaux
+#   de celui-ci »)
+_NOT_RESHAPED = (r"(?!\s+(?:wider|narrower|smaller|bigger|larger|taller|shorter|(?:plus|moins) (?:large|grand|petit|"
+                 r"haut|etroit|compact)s?|de celui|de celle|a partir de celui|from (?:this|that|it)\b|out of))")
+_I_WANT = r"(?:je (?:veux|voudrais|souhaite)|j'aimerais|i (?:want|need|would like)|i'd like)\s+"
+_WALKED = (r"\b" + _GUIDED + r"(?:\s*[:,]\s+" + _I_WANT + r"|\s+)" + _LINK_WORDS + r"(?:" + _STEPWISE + r"\s+)?" + _LINK_WORDS + r"(?:" + _MAKING
+           + r"\s+)?" + _LINK_WORDS + _PANELS + _NOT_RESHAPED
+           + r"|" + _NOT_ASKED + r"\b" + _MAKING + r"\s+" + _WITH_ME + r"\s+" + _LINK_WORDS + _PANELS
+           + r"|" + _MADE + _PANELS + r"\s+" + _WITH_ME + r"\b"
+           + r"|" + _MADE + _PANELS + r"[^.;!?\n]{0,40}?\b" + _STEPWISE + r"\b"
+           + r"|\b" + _STEPWISE + r"\b[,:]?\s+(?:comment )?" + _MADE + _PANELS)
+# - fitted to the person: a panel made or wanted (« un tableau de bord sur mesure »), not one only named (« remove
+#   the custom-made panel ») nor one refused (« je ne veux pas d'un panneau sur mesure »)
+_A_PANEL = r"(?<!\bpas d')(?<!\bplus d')\b(?:un|une|des|a|an|some|quels?|which|what)\s+"
+# The widgets left to choose, with the panel that is made (« un tableau de bord avec les bons widgets ») or on their
+# own (« choisis les bons widgets pour cette couche »): « supprime les bons widgets » chooses nothing
+_WELL_CHOSEN = (r"(?:(?:bons|meilleurs|right|best)\s+widgets?\b|widgets?\s+(?:adaptes?|appropries?|pertinents?|"
+                r"qui conviennent|that (?:fit|suit)|suited|fitted|appropriate|relevant)\b)")
+_FOR_ME = (r"(?:" + _MADE + r"|" + _A_PANEL + r")" + _PANELS + r"[^.;!?\n]{0,60}?(?:" + _MINE + r"|\b" + _WELL_CHOSEN
+           + r")|" + _MINE + r"[^.;!?\n]{0,40}?(?:" + _MADE + r"|" + _A_PANEL + r")" + _PANELS
+           + r"|" + _NOT_ASKED + r"\b(?:chois\w*|choose|pick|select\w*)(?:-(?:moi|nous))?\s+" + _LINK_WORDS + _WELL_CHOSEN)
+# - read first: the reading is an order (« the study of the data », « l'analyse des couches » are nouns), what is
+#   made of it is one too (« la mise en place des panneaux », « what was proposed in the panel » are not), and the
+#   widget is not named with its kind (« fais un widget camembert » is a precise order). Said after the panel, the
+#   reading is that of the project or of nothing named (« from the analysis layer », « d'après l'étude d'impact »
+#   name a layer and a document).
+_AN_ORDER = (r"(?<!\bthe )(?<!\ba )(?<!\ban )(?<!\bmy )(?<!\bour )(?<!\bthis )(?<!l')(?<!d')(?<!\bune )(?<!\bmon )"
+             r"(?<!\bcette )(?<!\bof )(?<!\bde )")
+_THEN_MADE = r"(?<!\bla )(?<!\bthe )(?<!\bwas )(?<!\bwere )(?<!\bbeen )(?<!\bete )" + _MADE
+_KIND = (r"(?:listes?|lists?|graphiques?|charts?|camemberts?|pie|histogramm\w*|histograms?|curseurs?|sliders?|"
+         r"compteurs?|counts?|counters?|barres?|bars?|tables?)\b")
+_NO_KIND = r"(?!\s+(?:(?:de type|en|of type|of kind)\s+)?" + _KIND + r")"
+_THE = r"(?:(?:une?|la|le|les|ton|ta|tes|votre|vos|mon|ma|mes|ce|cette|ces|an?|the|your|my|this|these)\s+|l')?"
+_READ = (r"\b" + _AN_ORDER + _READ_FIRST + r"\b[^.;!?\n]{0,60}?\b" + _OF_PROJECT + r"[^;!?\n]{0,300}?" + _THEN_MADE
+         + _PANELS_OR_WIDGETS + _NO_KIND
+         + r"|" + _MADE + _PANELS_OR_WIDGETS + _NO_KIND + r"[^.;!?\n]{0,60}?\b(?:(?:apres|after|a partir de|d'apres|"
+         r"from|based on)\s+|a partir d')(?:" + _THE + r"(?:analyse|analysis|etude|lecture|study)\b(?:(?:\s+\w+){0,2}?\s+(?:(?:du|de|des|"
+         r"of)\s+|d')" + _THE + _OF_PROJECT + r"|\s*(?:$|[.,;!?]))|(?:reading|analy[sz]ing|studying|avoir (?:lu|"
+         r"analyse|etudie))\s+" + _THE + _OF_PROJECT + r")")
+# - which widgets fit: asked of the data (« quels widgets pour mes données ? »), not of widgets that are there
+#   (« which widgets are for the communes layer? », « quel widget sert pour filtrer ? ») nor of what to do with them
+#   (« quels widgets puis-je supprimer pour alléger mon panneau ? »)
+_WHICH = (r"\b(?:quels?|which|what)\s+(?:sont les |are the |(?:types?|genres?|kinds?) (?:de|of) )?"
+          r"(?:bons |meilleurs |right |best )?widgets?\b"
+          r"(?! (?:does|do (?!you\b)|a|as|ont|has|have|y a|il y a|existe\w*|exist\w*|are (?:in|on|there|used|for)|"
+          r"sont (?:dans|sur)|ser[tv]\w*|serves?)\b)(?![^.;!?\n]*\b(?:formulaires?|saisie|forms?|mnt|dem|rasters?|"
+          r"nuages?|lidar|supprim\w*|retir\w*|enlev\w*|efface\w*|remov\w*|delet\w*|drop)\b)"
+          r"[^.;!?\n]{0,60}?\b(?:pour|for|fit|fits|suit|suits|conviennent|convient|adaptes?|recommand\w*|"
+          r"recommend\w*|conseill\w*|choisir|choose)\b")
+_FITTING = r"(?:" + _WALKED + r"|" + _FOR_ME + r"|" + _READ + r"|" + _WHICH + r")"
+_FITTING_RE = re.compile(_FITTING)
+_DESIGNED_RE = re.compile(_TOGETHER)
+# The rules that say more of a panel than « work it out with me »: where one speaks, the ways of ``_FITTING``
+# do not (« découpe mon panneau en deux selon mes besoins » is split, « faisons un panneau pour le MNT » reads a
+# raster, « relis mon tableau de bord, est-il adapté à mon métier ? » is a review)
+_MORE_PRECISE = frozenset({"panel_split", "panel_coverage", "panel_review"})
 # 26/12/2026: a panel read as it stands and judged before anything changes (describe_module, skills/panel-review):
 # « relis mon panneau », « what's wrong with my dashboard ». A verb that reads or judges with the panel for its object,
 # not one of design (« revois », « améliore » stay with panel-studio) nor a word that only looks like one (« les sites
@@ -218,7 +266,7 @@ _REVIEWED = (r"(?:\b" + _JUDGE_VERB + r"\s+(?:" + _DET_FR + r"|" + _DET_EN + r")
              + r"|\b" + _JUDGE_OF + r"\s+(?:" + _DET_FR + r"|" + _DET_EN + r")?" + _PANELS
              + r"|" + _PANELS + r"[^.;!?\n]{0,60}?\b(?P<judged>" + _JUDGED + r"))")
 _REVIEWED_RE = re.compile(_REVIEWED)
-_TOGETHER_RE = re.compile(_TOGETHER)
+_TOGETHER_RE = re.compile(_TOGETHER + "|" + _FITTING)
 # The same of a panel or a widget its menu named before the words (``NAMED``): « Panneau « Sites » (m1) : qu'en
 # penses-tu ? » has no other word for it. The words of the user are then nothing but the judgment, of « it » at most:
 # « relis la table des parcelles et corrige les codes » after the name of a widget is an order of its own.
@@ -231,9 +279,13 @@ _REVIEW_ALONE = re.compile(
     r"(?:\s+(?:(?:de|dans|avec|sur|with|in|of|about|on)\s+)?(?:it|this|that|them|ca|cela|ceci|le|la|les|"
     r"(?:ce|cet|cette|le|la|this|the|that)\s+(?:panneau|widget|panel|onglet|tab|graphique|chart|liste|list)))?\W*$")
 # What a panel is to hold, said with it: a precise order, built at once
-_PANEL_CONTENT = (r"\b(?:avec|with|contenant|containing|qui (?:montre|affiche|liste|compte)|that (?:shows|lists|counts))\b"
+# (review of 26/12/2026: said after a colon too, « un panneau Sites : une liste des communes et un curseur »; and
+# « avec les bons widgets », « with widgets that fit » name no part: they ask for the choice)
+_PANEL_CONTENT = (r"(?:\b(?:avec|with|contenant|containing|qui (?:montre|affiche|liste|compte)|that (?:shows|lists|counts))\b"
+                  r"|:(?!\s*(?:je|j'|i|quels?|which|what|comment|how)\b))"
                   r"[^.;!?\n]{0,40}\b(?:listes?|lists?|graphiques?|charts?|camemberts?|pie|histogramm\w*|histograms?|"
-                  r"curseurs?|sliders?|compteurs?|counts?|widgets?)\b")
+                  r"curseurs?|sliders?|compteurs?|counts?|(?<!bons )(?<!meilleurs )(?<!right )(?<!best )widgets?"
+                  r"(?! (?:adaptes?|qui conviennent|that (?:fit|suit)|suited|fitted)))\b")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
 _WIDGET_OR_PANEL = r"\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r")"
 _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:photos?|images?|imagery)|"
@@ -429,7 +481,7 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_review", _REVIEWED, "describe_module", skill="panel-review",
        not_words=(r"\b(?:layers? panel|browser panel|processing (?:panel|toolbox)|(?:panneaux?|panels?) (?:electora\w*|"
                   r"d'information|d'entree|de chantier|lumineux|along\b|of the (?:wind|solar|road|farm|street|city|town)))")),
-    _r("panel_studio", r"^[\s\S]*?(?:" + _TOGETHER + r"|" + _FITTING + r")", "", skill="panel-studio", needs="vector",
+    _r("panel_studio", r"^[\s\S]*?(?:" + _TOGETHER + r"|" + _FITTING + r")", "show_plan", skill="panel-studio", needs="vector",
        not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
@@ -884,6 +936,24 @@ def _met(need: str, facts: Facts) -> bool:
     return not need or need in facts.kinds
 
 
+def _studio_placed(clean: str, spoken: List[Tuple[float, Rule]], asked: Sequence[Rule]) -> List[Tuple[float, Rule]]:
+    """``spoken`` with the conversation of the panels where it belongs (review of 26/12/2026).
+
+    A verb of design speaks from the start, as before (``_TOGETHER``). The other ways (``_FITTING``) speak where
+    their words stand, just before the first rule that would make panels at once: what the request asks first keeps
+    its skill (« Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord »). Where a rule that says
+    more of the panel speaks (``_MORE_PRECISE``), they do not."""
+    studio = next((rule for _place, rule in spoken if rule.key == "panel_studio" and rule not in asked), None)
+    if studio is None or _DESIGNED_RE.search(clean) is not None:
+        return spoken
+    others = [(place, rule) for place, rule in spoken if rule is not studio]
+    fitted = _FITTING_RE.search(clean)
+    if fitted is None or any(rule.key in _MORE_PRECISE for _place, rule in others):
+        return others
+    first = min([fitted.start()] + [place for place, rule in others if rule.skill == "modules" and place >= 0])
+    return others + [(first - 0.5, studio)]
+
+
 def _review_place(clean: str, position: int, named: bool) -> float:
     """Where the review of a panel speaks in ``clean``, -1 when it does not (``position``: where its rule matched).
 
@@ -939,6 +1009,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
             position = _review_place(clean, position, bool(named))
         if position >= 0:
             spoken.append((position, rule))
+    spoken = _studio_placed(clean, spoken, asked)
     if (not reading and any(rule.key == "panel_review" for _place, rule in spoken)
             and _REVIEW_QUESTION.search(clean) is not None and "?" not in clean.rstrip(" \t\n?!.…")):
         reading = True  # a review asked as a question, and nothing after it

@@ -189,6 +189,32 @@ def test_a_session_that_ended_keeps_the_recording_from_leaving(monkeypatch):
     panel.close()
 
 
+@pytest.mark.parametrize('ended', [False, True])
+@pytest.mark.parametrize('again', [False, True])
+def test_a_dictation_cancelled_while_its_session_is_renewed_sends_and_says_nothing(monkeypatch, ended, again):
+    """The renewal lets the event loop run: « Cancel » there, then another recording, which goes on."""
+    factory = MagicMock()
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, _capture = _voice(monkeypatch, values, signed_in=True, factory=factory)
+
+    def token():
+        assert panel._speech_state == 'transcribing'
+        voice.toggle()
+        if again:
+            voice.toggle()
+        if ended:
+            raise ValueError('Your Cloud session expired. Sign in again.')
+        return 'token'
+    monkeypatch.setattr(settings_module, 'cloud_account', lambda: ('https://api.filtermate.cloud', token))
+    voice.toggle()
+    voice.toggle()
+    factory.assert_not_called()
+    assert panel._speech_state == ('recording' if again else 'idle') and (voice._capture is not None) is again
+    assert not [call for call in panel.set_status.call_args_list if call.kwargs.get('error')]
+    voice.close()
+    panel.close()
+
+
 def test_a_cloud_without_the_route_offers_the_two_other_ways():
     for error in (base.error_from_response(404, b'{"detail":"Not Found"}'),
                   base.error_from_response(503, b'{"error":{"code":"speech_not_configured"}}')):

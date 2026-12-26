@@ -107,9 +107,12 @@ the panel holds. Since 26/12/2026 it is joined too when the user asks to be walk
 la création de panneaux », « construisons un tableau de bord », « pas à pas »), when the panels must fit the person
 (« selon mes besoins », « sur mesure »), and when they come from a reading of the project (« analyse le projet et
 propose-moi un tableau de bord », « quels widgets pour cette couche ? »): in 134 discussions of a real profile it
-had never been joined. It plans from `widget_fields` of `describe_layer`: the fields each widget is made for, best
-first, as the + button chooses them (`core/modules/ready_duos.fits`: name, chart, values, range, period). « Fais-moi
-un tableau de bord », alone, stays the card of `propose_panels`.
+had never been joined. It plans from `widget_fields` of `describe_layer`: the fields worth a widget, by what they
+hold, best first, as the + button chooses them (`core/modules/ready_duos.fits`: name, categories with their count
+of values, numbers, dates; none for a layer that was not read whole, which the skill then reads field by field).
+It shows its plan with `show_plan`, a card to tick with Build and Dismiss: Build sends the order of the user as
+their next request, and nothing is built in the turn that showed the plan. « Fais-moi un tableau de bord », alone,
+stays the card of `propose_panels`.
 
 `panel-review` judges a panel there is: `describe_module` reads it as it stands (its widgets in the order shown, the
 field and the settings of each, the panel it opens with, and what FilterMate counted in it), the agent says three

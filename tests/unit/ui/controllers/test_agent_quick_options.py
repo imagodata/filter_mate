@@ -107,6 +107,18 @@ def test_the_menu_is_filled_from_the_settings(host, monkeypatch):
     host.panel.save_project_action.setEnabled.assert_called_once()
 
 
+def test_the_menu_has_the_models_of_the_account_and_names_the_plan_of_the_others(host, monkeypatch):
+    """Sonnet was proposed to an account whose plan does not have it, and refused once clicked (audit of 26/12/2026)."""
+    monkeypatch.setattr(chat_controller, "qgis_databases", lambda: [])
+    monkeypatch.setattr(agent_settings, "_announced", lambda origin: {
+        "plan_of_models": {"claude-haiku-5-5": "Essentiel", "claude-sonnet-5-6": "Pro"},
+        "account": {"ref": "key1", "models": ["claude-haiku-5-5"]}})
+    host.panel = SimpleNamespace(fill_options=MagicMock(), save_project_action=MagicMock())
+    Controller._fill_options(host)
+    assert host.panel.fill_options.call_args.args[1] == [("claude-haiku-5-5", True)]
+    assert host.panel.fill_options.call_args.kwargs == {"elsewhere": [("claude-sonnet-5-6", "Pro")]}
+
+
 def test_the_menu_has_the_model_typed_and_none_before_the_agent_is_ready(host, monkeypatch):
     monkeypatch.setattr(chat_controller, "qgis_databases", lambda: [])
     host.panel = SimpleNamespace(fill_options=MagicMock(), save_project_action=MagicMock())
