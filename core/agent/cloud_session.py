@@ -12,6 +12,8 @@ import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 DEFAULT_URL = 'https://filtermate.cloud'
+# How long the browser is waited for: an account to create and its e-mail to confirm take more than a few minutes.
+SIGN_IN_SECONDS = 900
 
 
 def service_url(value: str) -> str:
@@ -53,6 +55,28 @@ class Discovery:
         if urls[1:] != [urls[0] + '/protocol/openid-connect/auth', urls[0] + '/protocol/openid-connect/token']:
             raise ValueError('Unexpected identity endpoints')
         return cls(origin, *urls, client_id)
+
+
+def _claims(token):
+    """What a token of the identity service says of itself; {} when it cannot be read. Read, never checked: it came from
+    the service itself (``Discovery``), and nothing is granted on it."""
+    try:
+        payload = token.split('.')[1]
+        value = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
+    except (IndexError, ValueError, RecursionError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _claim(token, name):
+    value = _claims(token).get(name)
+    return value if isinstance(value, str) else ''
+
+
+def _end(token):
+    """When ``token`` ends, by the clock of the service; None when it does not say."""
+    value = _claims(token).get('exp')
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value < 1 << 40 else None
 
 
 @dataclass(frozen=True)
@@ -108,8 +132,32 @@ class Session:
     def expired(self, now=None):
         return self.expires_at <= (time.time() if now is None else now) + 30
 
+    def over(self, now=None):
+        """Whether it can no longer be renewed, by its own dates; False when they do not say. The service dates its tokens
+        by its own clock: ``expires_at``, the end of the access token by the clock of this computer, tells the two
+        apart."""
+        access, refresh = _end(self.access_token), _end(self.refresh_token)
+        if access is None or refresh is None:
+            return False
+        return self.expires_at + refresh - access <= (time.time() if now is None else now)
+
+    def same_account(self, other):
+        """Whether both are of the same account of the service (``sub``); False when one of them does not say."""
+        account = _claim(self.access_token, 'sub')
+        return bool(account) and self.issuer == other.issuer and account == _claim(other.access_token, 'sub')
+
+    def apart_from(self, other):
+        """Whether the service holds them as two sessions (``sid``), so that one can be closed without the other. Two
+        sign-ins of an account in the same browser are one session for it."""
+        mine, theirs = _claim(self.access_token, 'sid'), _claim(other.access_token, 'sid')
+        return bool(mine) and bool(theirs) and mine != theirs
+
     def discovery(self):
         return Discovery(self.origin, self.issuer, self.issuer + '/protocol/openid-connect/auth', self.token_endpoint, self.client_id)
+
+
+class SignInRefused(ValueError):
+    """The browser came back for this very sign-in (its ``state``) without what ends it: it is over, not waited for."""
 
 
 class Login:
@@ -132,9 +180,18 @@ class Login:
             query['prompt'] = prompt
         return self.discovery.authorization_endpoint + '?' + urlencode(query)
 
+    def opened_again(self):
+        """Its page was opened once more in the browser: the wait starts again, for either page."""
+        self.created_at = time.monotonic()
+
     def token_form(self, target: str, host: str):
-        """Return the token exchange form, or None for a valid authorization denial."""
-        if self.used or time.monotonic() - self.created_at > 180:
+        """Return the token exchange form, or None for a valid authorization denial.
+
+        Raises:
+            SignInRefused: Its own return, with another error or without a usable code: the sign-in is over.
+            ValueError: Not its return (or a second one): the sign-in is still waited for.
+        """
+        if self.used or time.monotonic() - self.created_at > SIGN_IN_SECONDS:
             raise ValueError('Sign-in attempt expired')
         parsed = urlsplit(target)
         if parsed.scheme or parsed.netloc or parsed.path not in ('', '/') or host != urlsplit(self.redirect_uri).netloc:
@@ -143,12 +200,11 @@ class Login:
         states = query.get('state', [])
         if len(states) != 1 or not states[0].isascii() or not secrets.compare_digest(states[0], self.state):
             raise ValueError('Invalid sign-in state')
+        self.used = True
         if query.get('error') == ['access_denied'] and 'code' not in query:
-            self.used = True
             return None
         if 'error' in query or len(query.get('code', [])) != 1 or not 1 <= len(query['code'][0]) <= 4096:
-            raise ValueError('Sign-in was not completed')
-        self.used = True
+            raise SignInRefused('Sign-in was not completed')
         return {'grant_type': 'authorization_code', 'client_id': self.discovery.client_id,
                 'redirect_uri': self.redirect_uri, 'code': query['code'][0], 'code_verifier': self.verifier}
 

@@ -54,7 +54,10 @@ The server's European location does not by itself establish European processing 
 Sign-in opens your system browser with OAuth PKCE. The personal access and refresh tokens stay in the QGIS
 authentication database, bound to the exact service address.
 In **Agent settings → Cloud account**, you can register, sign in, open your identity profile or billing portal,
-and sign out. Account changes take effect immediately. The account screen can copy a support reference for
+and sign out. Account changes take effect immediately: signed in again to the same account, the conversation goes on;
+with another one it is put away, and the former session is closed at the service. QGIS waits fifteen minutes for the
+browser, on `127.0.0.1` alone, whether the settings are open or not, until « Cancel ». The page the browser then shows is
+written by QGIS on this computer and loads nothing from elsewhere. The account screen can copy a support reference for
 requests such as account closure. It uses your verified email for display without adding it to the usage database.
 New account labels are available in French and English. Existing translations are reused in other locales
 where available, with English used for the remaining labels.

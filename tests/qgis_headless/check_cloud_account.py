@@ -1,4 +1,5 @@
 """Real QGIS OAuth/PKCE, account storage and Cloud UI against simulated services."""
+import base64
 import http.server
 import json
 import os
@@ -6,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import threading
+import time
 import types
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import urlopen
@@ -18,6 +20,15 @@ os.environ['FILTERMATE_LOG_DIR'] = profile
 
 from qgis.core import Qgis, QgsApplication  # noqa: E402
 from qgis.PyQt.QtCore import QEventLoop, QTimer, QTranslator  # noqa: E402
+
+
+def token(**claims):
+    """An access or refresh token as the identity service makes them, read for its account and its dates."""
+    return 'head.' + base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b'=').decode() + '.sign'
+
+
+ACCESS = token(sub='tester', sid='one', exp=int(time.time()) + 300)
+PAGE = 'Vous êtes connecté à FilterMate Cloud'
 
 
 def check_library(origin, parent, values, target_of):
@@ -113,7 +124,9 @@ def main():
     package.__path__ = [str(Path(__file__).resolve().parents[2])]
     sys.modules['filter_mate'] = package
     from filter_mate.adapters.agent.cloud_account import CloudLogin, refreshed_secret
-    from filter_mate.adapters.agent.settings import AgentSettings, read_key, store_key, provider_config, target_of, cloud_ref, set_cloud_ref
+    from filter_mate.adapters.agent.settings import (
+        AgentSettings, cloud_ref, key_in_reach, provider_config, read_key, set_cloud_ref, store_key, target_of,
+    )
     from filter_mate.core.agent.cloud_session import Session
     from filter_mate.core.agent.providers import create_provider
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
@@ -129,7 +142,7 @@ def main():
 
         def do_GET(self):
             if self.path == '/v1/me':
-                assert self.headers['Authorization'] == 'Bearer test-personal-access'
+                assert self.headers['Authorization'] == 'Bearer ' + ACCESS
                 self.answer({'email': 'tester@example.test', 'subscription_status': 'none', 'checkout_available': False})
                 return
             issuer = origin + '/auth/realms/filtermate'
@@ -145,7 +158,7 @@ def main():
                 self.send_response(204)
                 self.end_headers()
                 return
-            self.answer({'access_token': 'test-personal-access', 'refresh_token': 'rotated-test-refresh',
+            self.answer({'access_token': ACCESS, 'refresh_token': 'rotated-test-refresh',
                          'expires_in': 300, 'token_type': 'Bearer'})
 
         def answer(self, value):
@@ -161,19 +174,20 @@ def main():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     loop = QEventLoop()
-    result, failures, cancelled = [], [], []
+    result, failures, cancelled, pages = [], [], [], []
     outcome = {'code': 'local-test-code'}
 
-    def browser(url):
+    def browser(url, prompt='create'):
         params = parse_qs(urlsplit(url.toString()).query)
         assert params['code_challenge_method'] == ['S256']
-        assert params['prompt'] == ['create']
+        assert params['prompt'] == [prompt]
         callback = params['redirect_uri'][0] + '/?' + urlencode(dict(outcome, state=params['state'][0]))
 
         def finish():
             try:
                 with urlopen(callback, timeout=5) as response:
                     assert response.status == 200
+                    pages.append(response.read().decode('utf-8'))
             except Exception:
                 failures.append('Loopback callback failed')
         threading.Thread(target=finish, daemon=True).start()
@@ -187,10 +201,17 @@ def main():
     timer.setSingleShot(True)
     timer.timeout.connect(loop.quit)
     timer.start(8000)
+
+    def page_read(count):
+        while len(pages) < count and not failures and timer.isActive():
+            QgsApplication.processEvents()
+        return pages[-1]
+
     try:
         login.start(origin, 'create')
         loop.exec()
         assert result and not failures, failures
+        assert 'Vous n’êtes pas connecté à FilterMate Cloud' in page_read(1)  # nobody said it was kept
         session = Session.load(result[0], origin)
         assert len(captured[0]['code_verifier'][0]) >= 43
         assert captured[0]['code'] == ['local-test-code']
@@ -199,6 +220,7 @@ def main():
         login.start(origin, 'create')
         loop.exec()
         assert cancelled and not failures and not login.active and not login.server.isListening()
+        assert 'Connexion annulée' in page_read(2) and PAGE not in pages[-1]
         assert len(result) == len(captured) == 1
         authcfg = store_key(result[0])
         set_cloud_ref(origin, authcfg)
@@ -206,7 +228,7 @@ def main():
         values = AgentSettings(model='claude-haiku-5-5', base_url=origin, authcfg=authcfg, key_target=target_of(origin),
                                haiku_optimized=True)
         request = create_provider(provider_config(values, result[0])).build_request('Specialized prompt', [], [])
-        assert request.headers['Authorization'] == 'Bearer test-personal-access'
+        assert request.headers['Authorization'] == 'Bearer ' + ACCESS
         assert 'x-api-key' not in request.headers
         expired = Session(session.origin, session.issuer, session.token_endpoint, session.client_id,
                           session.access_token, session.refresh_token, 1)
@@ -227,6 +249,32 @@ def main():
         dialog.cloud_account._connected(result[0])
         assert cloud_ref(origin) and cloud_ref(origin) != authcfg
         current_account = cloud_ref(origin)
+
+        # The same account again, by the browser: the same reference in the authentication database, the page says so
+        outcome = {'code': 'local-test-code'}
+        failures.clear()
+        dialog.cloud_account.login.browser = lambda url: browser(url, 'login')
+        kept, count = read_key(current_account), len(pages)
+        store_key(json.dumps(dict(json.loads(kept), refresh_token='former-refresh')), current_account)
+        timer.start(8000)
+        dialog.cloud_account.connect_button.click()
+        assert PAGE in page_read(count + 1), pages[-1]
+        assert cloud_ref(origin) == current_account and 'former-refresh' not in read_key(current_account)
+        (Path(profile) / 'page.html').write_text(pages[-1], encoding='utf-8')
+        # A session past its own dates is one to open again, before anything is asked
+        over = json.loads(kept)
+        now = int(time.time())
+        over.update(access_token=token(sub='tester', exp=now - 7000), refresh_token=token(exp=now - 5000),
+                    expires_at=now - 7000)
+        store_key(json.dumps(over), current_account)
+        assert key_in_reach(current_account) == json.dumps(over)
+        dialog.cloud_account.destination_changed()
+        dialog.cloud_account._actions()
+        assert dialog.cloud_account.connect_button.text() == 'Se reconnecter', dialog.cloud_account.connect_button.text()
+        store_key(kept, current_account)
+        dialog.cloud_account._expired = False
+        dialog.cloud_account._actions()
+        assert dialog.cloud_account.connect_button.text() == 'Changer de compte'
 
         def leave_browser_open(url):
             loop.quit()

@@ -114,11 +114,17 @@ class FakeLogin(QtCore.QObject):
         super().__init__()
         self.active = False
         self.trial_units = 0
+        self.opened_again = 0
+
+    def open_again(self):
+        self.opened_again += 1
+        return True
 
 
 class FakeAccount(QtCore.QObject):
     """What the welcome reads of ``CloudAccountWidget``: the service is a dict, the browser a flag."""
     account_changed = QtCore.pyqtSignal()
+    sign_in_cancelled = QtCore.pyqtSignal()
 
     def __init__(self, signed_in=False, status=None, words="", expired=False, session_over=False):
         super().__init__()
@@ -172,15 +178,23 @@ class FakeAccount(QtCore.QObject):
         """The browser came back: the widget stored the session and read the account, then said it."""
         self.login.active = False
         self.signed_in, self.expired, self.session_over = True, False, False
+        self.account_changed.emit()
         self._reading()
         self._status, self.read = (dict(status), True) if read else ({}, False)
         self.note.setText(words)
-        self.account_changed.emit()
         self.login.completed.emit("secret")
 
     def cancel(self):
         self.cancels += 1
-        self.login.active = False
+        waited, self.login.active = self.login.active, False
+        if waited:
+            self.sign_in_cancelled.emit()
+
+    def cancel_sign_in(self):
+        self.cancel()
+
+    def take_back(self, _origin):
+        pass
 
     def close_account_page(self):
         self.closed += 1
@@ -193,7 +207,7 @@ class FakeChat:
     def __init__(self, panel, busy=False):
         self.panel = panel
         self.sent, self.destinations, self.refreshed = [], [], 0
-        self.busy, self.shown, self.settings_open, self.requests = busy, True, False, 0
+        self.busy, self.shown, self._settings_open, self.requests = busy, True, False, 0
         self.vector = True  # a vector layer with geometries in the project
         self.during_send = None  # what happens while the settings and the session are waited for
 
@@ -201,7 +215,7 @@ class FakeChat:
         return ORIGIN
 
     def welcome_moment(self):
-        return self.shown, self.cloud_origin(), self.requests, self.settings_open
+        return self.shown, self.cloud_origin(), self.requests, self._settings_open
 
     def has_vector_layer(self):
         return self.vector
@@ -229,7 +243,8 @@ def _wired(account, ready=False, by_hand=True):
     panel = _panel(ready=ready, by_hand=by_hand)
     chat = FakeChat(panel)
     welcome = welcome_module.WelcomeCloud(chat, account_factory=lambda: account)
-    panel.try_cloud_requested.connect(welcome.try_it)  # as the controller wires it
+    panel.try_cloud_requested.connect(welcome.try_it)  # as the controller wires them
+    panel.cancel_cloud_requested.connect(welcome.cancel)
     return panel, chat, welcome
 
 
@@ -390,7 +405,9 @@ def test_signed_out_the_click_starts_the_sign_in_and_sends_nothing():
     QtTest.QTest.mouseClick(panel.try_button, QtCore.Qt.MouseButton.LeftButton)
     assert account.sign_ins == 1 and account.refreshes == 0
     assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
-    assert not panel.account_words.isHidden() and panel.plans_button.isHidden()
+    assert not panel.account_words.isHidden()
+    assert panel.plans_button.isVisible() and panel.plans_button.text() == _tr("Cancel")  # at any moment
+    assert not panel.plans_button.toolTip()
     _settle()
     assert chat.sent == [] and chat.destinations == []  # nothing before the account can be used
 
@@ -493,10 +510,10 @@ def test_a_sign_in_that_fails_says_why_and_the_button_tries_again():
     panel, chat, welcome = _wired(account)
     panel.try_button.click()
     account.login.active = False
-    account.note.setText("Sign-in timed out. Connect again.")
-    account.login.failed.emit("Sign-in timed out. Connect again.")
+    account.note.setText("The browser could not be opened.")
+    account.login.failed.emit("The browser could not be opened.")
     _settle()
-    assert panel.account_words.text() == "Sign-in timed out. Connect again." and chat.sent == []
+    assert panel.account_words.text() == "The browser could not be opened." and chat.sent == []
     panel.try_button.click()
     assert account.sign_ins == 2
 
@@ -573,7 +590,7 @@ def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_accoun
     elif meanwhile == "address changed":
         chat.cloud_origin = lambda: "https://test.example"  # the settings name another address of the service
     else:
-        chat.settings_open = True
+        chat._settings_open = True
     account.finish_sign_in(ACTIVE, SIGNED_IN)
     _settle()
     assert chat.destinations == [] and chat.sent == []
@@ -765,19 +782,129 @@ def test_a_click_while_this_button_reads_the_account_is_the_same_click():
     assert account.refreshes == 1 and chat.sent == [REQUEST]
 
 
-def test_a_sign_in_left_in_the_browser_is_started_again_by_a_click_after_a_while():
+def test_a_sign_in_left_in_the_browser_is_opened_again_by_a_click_after_a_while():
+    """The same sign-in, never another: a second one closed the first tab's way back to QGIS."""
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
     panel.try_button.click()
     panel.try_button.click()  # at once: the browser is waited for
-    assert account.sign_ins == 1 and account.cancels == 0
+    assert account.sign_ins == 1 and account.login.opened_again == 0
     welcome._asked_at -= welcome_module.SIGN_IN_PATIENCE + 1
-    panel.try_button.click()  # the browser was closed, or its page lost: never 180 s of a button that waits
-    assert account.cancels == 1 and account.sign_ins == 2
+    panel.try_button.click()  # the browser was closed, or its page lost
+    panel.try_button.click()  # and again at once: opened once
+    assert account.login.opened_again == 1 and account.cancels == 0 and account.sign_ins == 1
     assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
     account.finish_sign_in(ACTIVE, SIGNED_IN)
     _settle()
     assert chat.sent == [REQUEST]
+
+
+def test_cancel_under_the_button_stops_the_wait_and_sends_nothing():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
+    panel.try_button.click()
+    panel.plans_button.click()
+    assert account.cancels == 1 and tabs == []  # never the settings
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)  # what a browser brings later
+    _settle()
+    assert chat.sent == []
+
+
+def test_a_click_while_the_settings_sign_in_is_waited_for_goes_on_with_it():
+    """« Connect FilterMate » in the settings, closed since, then « Try it on this project »: one sign-in for both."""
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    assert panel.account_words.text() == welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+    panel.try_button.click()
+    assert account.sign_ins == 1 and account.login.opened_again == 0  # its page has just been opened
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [REQUEST]
+
+
+def test_a_sign_in_cancelled_in_the_settings_then_started_there_is_not_the_one_of_the_click():
+    """Review of 2026-12-26: the request of a click cancelled since was sent at the end of the next sign-in."""
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    account.cancel_sign_in()  # its « Cancel » on the page of the account
+    account.sign_in()
+    welcome.settings_closed()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [] and panel.account_words.text() == SIGNED_IN
+
+
+@pytest.mark.parametrize("end", ["cancelled", "signed in", "failed"])
+@pytest.mark.parametrize("in_line", [False, True])
+def test_what_ended_in_the_settings_opened_again_is_no_longer_waited_for_in_the_panel(end, in_line):
+    """Review of 2026-12-26: « Finish signing in in your browser » stayed, with a « Cancel » that cancelled nothing."""
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account, ready=in_line)
+    waiting = welcome_module._tr("Finish signing in in your browser, then return to QGIS.")
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    assert (panel.status.text() if in_line else panel.account_words.text()) == waiting
+    chat._settings_open = True
+    if end == "cancelled":
+        account.cancel_sign_in()
+    elif end == "signed in":
+        account.finish_sign_in(ACTIVE, SIGNED_IN)
+    else:
+        account.login.active = False
+        account.login.failed.emit("The browser could not be opened.")
+    chat._settings_open = False
+    welcome.settings_closed()
+    assert waiting not in (panel.status.text(), panel.account_words.text()) and panel.plans_button.isHidden()
+
+
+def test_the_line_that_says_something_else_since_is_left_as_it_is():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account, ready=True)
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    panel.set_status("Working…")
+    account.cancel_sign_in()
+    welcome.settings_closed()
+    assert panel.status.text() == "Working…"
+
+
+def test_signed_in_the_welcome_says_so_while_the_account_is_read():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    seen = []
+    account.during_read = lambda: seen.append((panel.account_words.text(), panel.plans_button.isHidden(), welcome.busy))
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    assert seen == [("You are signed in to FilterMate Cloud", True, True)] and not welcome.busy
+
+
+def test_without_a_layer_a_sign_in_under_way_can_still_be_cancelled():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    chat.vector = False
+    panel.try_button.click()
+    assert panel.account_words.text() == "Add a vector layer to the project to create a widget."
+    panel.plans_button.click()
+    assert account.cancels == 1
+
+
+def test_the_dock_closed_lets_a_sign_in_of_the_settings_go_on():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account)
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    welcome.stop()  # it sends nothing: only its session is kept
+    assert account.cancels == 0 and account.login.active and not panel.account_words.isHidden()
+    account.finish_sign_in(ACTIVE, SIGNED_IN)
+    _settle()
+    assert chat.sent == [] and panel.account_words.text() == SIGNED_IN
 
 
 @pytest.mark.parametrize("meanwhile", ["stopped", "dock closed", "closed"])

@@ -16,8 +16,15 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
   settings they open), nothing goes and the welcome says why, the trial of the account beside it; once its request
   went, the trial is not promised again; a project without a vector layer with geometries is said before anyone signs
   in;
+- the sign-in itself (2026-12-26), from the real settings: the page the browser gets says how it ended, in the language
+  of QGIS, once it is known; the settings closed while the browser is open, the sign-in goes on, is said under the
+  button and kept; the same account keeps its conversation and its reference in the authentication database, another one
+  closes the session of before at the service; the master password QGIS asks for behind the browser; « Reconnect »
+  before anything failed; « Cancel » under the button, after which nothing is kept; without a network, the page of the
+  account speaks of the connection;
 - with a model set up, the welcome keeps to its requests; no exception.
 """
+import base64
 import faulthandler
 import http.server
 import json
@@ -35,6 +42,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication, QLineEdit
 import qgis.utils
 
 faulthandler.enable()
@@ -122,7 +130,20 @@ def places(name="places"):
 
 # --- FilterMate Cloud, simulated on 127.0.0.1 ------------------------------------------------------------------------
 
-SERVICE = {"profile": {}, "discovery_extra": {}, "asked": []}
+SERVICE = {"profile": {}, "discovery_extra": {}, "asked": [], "account": "bench", "sid": "one", "over": False, "closed": []}
+
+
+def token(**claims):
+    """A token as the identity service makes them, read for its account, its session and its dates."""
+    return "head." + base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode() + ".sign"
+
+
+def tokens(ago=0):
+    """What the identity service answers: five minutes, and half an hour to renew them; ``ago`` seconds before now."""
+    now = int(time.time()) - ago
+    return {"token_type": "Bearer", "expires_in": 300,
+            "access_token": token(sub=SERVICE["account"], sid=SERVICE["sid"], exp=now + 300),
+            "refresh_token": token(exp=now + 1800, account=SERVICE["account"], sid=SERVICE["sid"])}
 
 
 class Cloud(http.server.BaseHTTPRequestHandler):
@@ -132,7 +153,7 @@ class Cloud(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         SERVICE["asked"].append(self.path)
         if self.path == "/v1/me":
-            self.answer(SERVICE["profile"])
+            self.answer(SERVICE["profile"], 401 if SERVICE["over"] else 200)
             return
         issuer = ORIGIN[0] + "/auth/realms/filtermate"
         self.answer(dict({"api_url": ORIGIN[0], "issuer": issuer, "client_id": "filtermate-plugin",
@@ -141,13 +162,14 @@ class Cloud(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         SERVICE["asked"].append(self.path)
-        self.rfile.read(int(self.headers["Content-Length"]))
-        self.answer({"access_token": "bench-access", "refresh_token": "bench-refresh", "expires_in": 300,
-                     "token_type": "Bearer"})
+        form = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+        if self.path.endswith("/logout"):
+            SERVICE["closed"].append(form["refresh_token"][0])
+        self.answer(tokens())
 
-    def answer(self, value):
+    def answer(self, value, status=200):
         data = json.dumps(value).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -155,21 +177,194 @@ class Cloud(http.server.BaseHTTPRequestHandler):
 
 
 ORIGIN = [""]
+PAGES = []  # what the browser showed at each return; None when QGIS did not answer
+
+
+def come_back(url, **answer):
+    """The identity service sends the browser back to the local callback."""
+    params = parse_qs(urlsplit(url.toString()).query)
+    callback = params["redirect_uri"][0] + "/?" + urlencode(dict(answer or {"code": "bench-code"},
+                                                                 state=params["state"][0]))
+
+    def ask():
+        try:
+            with urlopen(callback, timeout=5) as response:
+                PAGES.append(response.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001 - said by the check that waits for the page
+            PAGES.append(None)
+    threading.Thread(target=ask, daemon=True).start()
 
 
 def browser(url):
-    """The browser of the user, who signs in at once: the identity service sends it back to the local callback."""
-    params = parse_qs(urlsplit(url.toString()).query)
-    callback = params["redirect_uri"][0] + "/?" + urlencode({"code": "bench-code", "state": params["state"][0]})
-
-    def come_back():
-        try:
-            with urlopen(callback, timeout=5) as response:
-                response.read()
-        except Exception:  # noqa: BLE001 - said by the check that waits for the session
-            ERRORS.append("the local callback did not answer")
-    threading.Thread(target=come_back, daemon=True).start()
+    """The browser of the user, who signs in at once."""
+    come_back(url)
     return True
+
+
+def check_sign_in(chat, panel, account, settings, shot):
+    """The sign-in from the real settings (``settings(tab)`` opens them) and back, and what its page says."""
+    from filter_mate.adapters.agent.settings import cloud_ref, read_key, store_key
+    origin, opened, before = ORIGIN[0], [], []
+    signed_in, not_signed_in = tr("You are signed in to FilterMate Cloud"), tr("You are not signed in to FilterMate Cloud")
+    finish = tr("Finish signing in in your browser, then return to QGIS.")
+    real_change = account._before_change
+    account._before_change = lambda where: before.append(where) or real_change(where)
+    account.login.browser = lambda url: opened.append(url) or True  # a user who takes the time
+
+    def said():
+        return panel.account_words.text().replace("\u200b", "") if panel.account_words.isVisible() else ""
+
+    def in_settings(step):
+        """The real settings on their Cloud account page, ``step`` done in them, then closed without a word."""
+        done = []
+
+        def act():
+            dialog = QApplication.activeModalWidget()
+            try:
+                step(dialog)
+                done.append(True)
+            except Exception:
+                exception(*sys.exc_info())
+            finally:
+                dialog.reject()
+        QTimer.singleShot(400, act)
+        settings("cloud")
+        settle()
+        return bool(done)
+
+    def connect(dialog):
+        QTest.mouseClick(account.connect_button, Qt.MouseButton.LeftButton)
+        until(lambda: len(opened) > count, 10)
+        shown.append((dialog.cloud_account is account and account.isVisible(), account.note.text(),
+                      account.cancel_button.isVisible(), account.connect_button.text()))
+        shot(name, dialog)
+
+    # The session is over, by its own dates: the button says so before anything is asked
+    ref, shown = cloud_ref(origin), []
+    kept = json.loads(read_key(ref))
+    past = tokens(ago=7200)
+    store_key(json.dumps(dict(kept, access_token=past["access_token"], refresh_token=past["refresh_token"],
+                              expires_at=time.time() - 6900)), ref)
+    asked = len(SERVICE["asked"])
+
+    def look(dialog):
+        until(lambda: account.connect_button.text() == tr("Reconnect"), 3)
+        shown.append((account.connect_button.text(), account.note.text(), account.usage_button.isEnabled()))
+        shot("06_reconnect_before_any_failure.png", dialog)
+    check("the settings open on the page of the account", in_settings(look) and len(shown) == 1, shown)
+    check("a session over: « Reconnect » and why, before anything was asked", shown and shown[0] == (
+        tr("Reconnect"), tr("Your Cloud session expired. Sign in again."), False)
+        and len(SERVICE["asked"]) == asked, (shown, SERVICE["asked"][asked:]))
+
+    # Reconnected to the same account, the settings closed while the browser is open
+    shown, count, name = [], len(opened), "07_settings_while_the_browser_is_open.png"
+    check("the sign-in starts in the settings", in_settings(connect) and shown == [(True, finish, True, tr("Reconnect"))],
+          shown)
+    check("the settings closed, the sign-in goes on, said under the button with its « Cancel »", account.login.active
+          and account.login.server.isListening() and said() == finish and panel.plans_button.isVisible()
+          and panel.plans_button.text() == tr("Cancel"), (account.login.active, said(), panel.plans_button.text()))
+    shot("08_settings_closed_sign_in_goes_on.png")
+    pages = len(PAGES)
+    come_back(opened[-1])
+    check("it ends: the browser says so in the language of QGIS", until(lambda: len(PAGES) > pages, 10)
+          and PAGES[-1] and signed_in in PAGES[-1] and tr("You can close this page and return to QGIS.") in PAGES[-1],
+          PAGES[-1:])
+    until(lambda: account.read, 10)
+    settle(200)
+    if PAGES[-1]:
+        (WORK / "shots" / "page_signed_in.html").write_text(PAGES[-1], encoding="utf-8")
+    check("and the welcome says the account", "bench@example.test" in said(), said())
+    check("the same account: its reference and its conversation stay, nothing is closed at the service",
+          cloud_ref(origin) == ref and before == [] and SERVICE["closed"] == []
+          and json.loads(read_key(ref))["expires_at"] > time.time(), (cloud_ref(origin) == ref, before, SERVICE["closed"]))
+    shot("09_signed_in_after_the_settings.png")
+
+    # Another account: a conversation of its own, the session of before closed at the service
+    former = json.loads(read_key(ref))["refresh_token"]
+    SERVICE.update(account="someone else", sid="two")
+    shown, count, name = [], len(opened), "10_change_account.png"
+    in_settings(connect)
+    check("signed in: the button changes the account", shown and shown[0][3] == tr("Change account"), shown)
+    pages = len(PAGES)
+    come_back(opened[-1])
+    until(lambda: len(PAGES) > pages and account.read, 10)
+    check("another account: another reference, the conversation of before put away", cloud_ref(origin) not in ("", ref)
+          and before == [origin] and not read_key(ref), (cloud_ref(origin) == ref, before))
+    check("and its session closed at the service", until(lambda: SERVICE["closed"], 10)
+          and SERVICE["closed"] == [former], SERVICE["closed"])
+
+    # QGIS asks its master password behind the browser: the page sends back to it, and announces nothing
+    shown, count, name = [], len(opened), "10b_change_account_before_the_password.png"
+    in_settings(connect)
+    manager, pages, ref, asked_by = QgsApplication.authManager(), len(PAGES), cloud_ref(origin), []
+    manager.clearMasterPassword()
+
+    def give_the_password(tries=60):
+        dialog = QApplication.activeModalWidget()
+        field = dialog.findChild(QLineEdit, "leMasterPass") if dialog is not None else None
+        if field is not None and (len(PAGES) > pages or tries == 0):
+            asked_by.append((type(dialog).__name__, account.read))
+            shot("11_the_master_password.png", dialog)
+            field.setText("bench-profile-only")
+            dialog.accept()
+        elif tries:
+            QTimer.singleShot(200, lambda: give_the_password(tries - 1))
+    QTimer.singleShot(200, give_the_password)
+    come_back(opened[-1])
+    check("QGIS asks its master password: the browser sends back to QGIS, without a success",
+          until(lambda: asked_by, 20) and len(PAGES) > pages and PAGES[-1]
+          and tr("Return to QGIS to finish signing in") in PAGES[-1] and signed_in not in PAGES[-1], (asked_by, PAGES[-1:]))
+    check("the password given, the session is kept", until(lambda: account.read, 15) and cloud_ref(origin) == ref
+          and manager.masterPasswordIsSet(), (account.note.text(), cloud_ref(origin) == ref))
+
+    # The service says no: a page that says it, never an empty one
+    shown, count, name = [], len(opened), "11b_change_account_again.png"
+    in_settings(connect)
+    pages, words = len(PAGES), tr("The sign-in was not completed in the browser. Connect again.")
+    come_back(opened[-1], error="server_error")
+    check("an error of the identity service: said in the browser", until(lambda: len(PAGES) > pages, 10)
+          and PAGES[-1] and not_signed_in in PAGES[-1] and words in PAGES[-1], PAGES[-1:])
+    if PAGES[-1]:
+        (WORK / "shots" / "page_not_signed_in.html").write_text(PAGES[-1], encoding="utf-8")
+    settle(200)
+    check("and in QGIS, which waits no more", said() == words and not account.login.active, said())
+    shot("12_the_service_said_no.png")
+
+    # « Try it on this project » finds the session over, then « Cancel » under it
+    SERVICE["over"], now = True, cloud_ref(origin)
+    count = len(opened)
+    QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
+    check("the session refused by the service: signed in again from the welcome", until(lambda: len(opened) > count, 10)
+          and said() == finish and panel.plans_button.text() == tr("Cancel"), (said(), panel.plans_button.text()))
+    shot("13_waiting_with_cancel.png")
+    QTest.mouseClick(panel.plans_button, Qt.MouseButton.LeftButton)
+    settle(200)
+    check("« Cancel »: nothing waits, nothing is said", not account.login.active and not said()
+          and not panel.plans_button.isVisible(), said())
+    pages, exchanged = len(PAGES), SERVICE["asked"].count(
+        "/auth/realms/filtermate/protocol/openid-connect/token")
+    come_back(opened[-1])
+    check("a browser that comes back later finds nobody, and nothing is kept", until(lambda: len(PAGES) > pages, 10)
+          and PAGES[-1] is None and cloud_ref(origin) == now
+          and SERVICE["asked"].count("/auth/realms/filtermate/protocol/openid-connect/token") == exchanged, PAGES[-1:])
+    SERVICE["over"] = False
+    account._before_change = real_change
+
+    def offline(dialog):
+        until(lambda: not account.busy and bool(account.status), 10)
+        SERVER[0].shutdown()
+        SERVER[0].server_close()
+        QTest.mouseClick(account.refresh_button, Qt.MouseButton.LeftButton)
+        until(lambda: not account.busy, 20)
+        shown.append(account.note.text())
+        shot("14_without_a_network.png", dialog)
+    shown = []
+    in_settings(offline)
+    check("without a network, the page speaks of the connection", shown == [tr(
+        "FilterMate Cloud could not be reached. Check your connection, then try again.")], shown)
+
+
+SERVER = []
 
 
 def main():
@@ -268,6 +463,7 @@ def main():
     # --- « Try it on this project » against a simulated FilterMate Cloud ------------------------------------------------
     from filter_mate.adapters.agent.settings import AgentSettings, cloud_ref, load_settings, save_settings
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Cloud)
+    SERVER.append(server)
     ORIGIN[0] = "http://127.0.0.1:" + str(server.server_port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     sent, opened, dialogs = [], [], []
@@ -276,6 +472,7 @@ def main():
     record_send = lambda text, *args, **kwargs: sent.append(text) or True  # noqa: E731 - what the model would be asked
     chat._on_send = record_send
     chat.open_settings = lambda tab="", **kwargs: opened.append(tab) or False
+    real_dialog = chat._settings_dialog
     chat._settings_dialog = lambda tab="", source_draft=None: dialogs.append(tab) or False  # its consent refused
     before = load_settings()
     try:
@@ -305,7 +502,7 @@ def main():
               panel.account_words.isVisible() and bool(panel.account_words.text()), panel.account_words.text())
         check("signed in: the session is in the authentication database",
               until(lambda: bool(cloud_ref(ORIGIN[0])) and not account.login.active, 20),
-              (SERVICE["asked"], ERRORS[-1:] if ERRORS else ""))
+              (SERVICE["asked"], PAGES[-1:], ERRORS[-1:] if ERRORS else ""))
         until(lambda: panel.plans_button.isVisible(), 10)
         values = load_settings()
         check("nothing sent: the settings are not changed", (values.model, values.base_url, values.consent)
@@ -369,6 +566,7 @@ def main():
         check("a trial in the profile: the duos asked, the trial not promised again", not panel.offer_label.isVisible()
               and sent == [request, request], (panel.offer_label.isVisible(), sent))
         shot("05_trial_used.png")
+        check_sign_in(chat, panel, account, real_dialog, shot)
     finally:
         server.shutdown()
         server.server_close()
@@ -379,7 +577,7 @@ def main():
           and not panel.cloud_note.isVisible() and not panel.offer_label.isVisible()
           and not panel.setup_button.isVisible() and not panel.hand_button.isVisible()
           and panel.welcome_title.text() == tr("What should the agent do?"))
-    shot("06_welcome_with_a_model.png")
+    shot("15_welcome_with_a_model.png")
     panel.set_ready(False)
     settle(200)
     check("no exception", not ERRORS, ERRORS[:2])
