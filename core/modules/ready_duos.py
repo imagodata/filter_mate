@@ -54,6 +54,7 @@ COUNTED = 3
 # at each Filter above, on the main thread (as many as a list to choose from reads, ``MOST_PICKED``)
 MOST_AROUND = MOST_PICKED
 FEW = 6  # the values that stand in a list of boxes: the second field of a duo, « open » or the state
+MOST_FITS = 4  # the fields ``fits`` names for a widget: the best ones, a line the model reads
 CARD_FIELDS = 4  # of the card of a feature
 # Numbers no one compares: coordinates, and what a GIS writes of the shape by itself.
 SHAPE_WORDS = ("shape_", "st_area", "st_length", "st_perimeter", "objectid")
@@ -284,6 +285,25 @@ def _is_code(name: str) -> bool:
 
 def _titled(item: profile.FieldProfile) -> str:
     return profile._name(item)
+
+
+def fits(own: profile.LayerProfile, hints: Hints = Hints()) -> Dict[str, Any]:
+    """The fields of a layer each widget of a panel is made for, best first, as the dashboards of « + » choose them
+    (``_Layer``): ``name`` the field its features are known by (what a list to choose from, the results and a card
+    show), ``chart`` its categories (the one the map is coloured by first, then 3 to 8 values, then more), ``values``
+    those of few enough values for boxes to tick (``FEW``), ``range`` its numbers that measure (no code, no
+    coordinate), ``period`` its dates. ``MOST_FITS`` of each; a widget without a field is left out, {} for a layer
+    whose values were not read and that has neither a name nor a date.
+
+    Asked on 26/12/2026 (« choix des bons widgets »): the model chose a field by its name, « + » by its values; this
+    tells the model what « + » knows."""
+    layer = _Layer(own, frozenset(), hints)
+    found = {"name": layer.label.name if layer.label is not None else "",
+             "chart": [item.name for item in layer.kinds],
+             "values": [item.name for item in layer.kinds if item.distinct is not None and item.distinct <= FEW],
+             "range": [item.name for item in layer.numbers],
+             "period": [item.name for item in layer.days]}
+    return {kind: names if kind == "name" else names[:MOST_FITS] for kind, names in found.items() if names}
 
 
 # --- the widgets --------------------------------------------------------------------------------------------------

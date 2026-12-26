@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 19
+  version: 20
   plugin_min: 5.2.0
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
@@ -13,9 +13,8 @@ metadata:
 
 A custom panel (panneau, onglet, tab, module, slider, dashboard) is a control panel
 saved with the QGIS project: a list to choose from, ranges, values, numbers and charts, drawn by FilterMate from a
-description, never code. It works with AGENT turned off. Use it to explore, play with values, follow a
-number or see a distribution. Never use Python to build a window or a panel, and never set EXPLORING in
-its place: a choice "like EXPLORING" is a pick.
+description, never code. It works with AGENT turned off. Never use Python to build a window or a panel, and never
+set EXPLORING in its place: a choice "like EXPLORING" is a pick.
 
 This skill does not set EXPLORING, FILTERING or EXPORTING (see panels), nor order, group or split a panel that is there
 (see panel-design). The widgets of a raster, a point cloud or a photo, and the table of statistics of one field
@@ -32,8 +31,9 @@ a question), or to adjust what the card made; Create is undone like a turn.
 
 ## Method
 
-1. Read the actual layers and fields with describe_layer, field_values for the values a field takes,
-   layer_statistics for the range of a number. Never guess a field or a target layer. A field marked avoid gets no
+1. Read the layers with describe_layer (widget_fields: the fields each widget is made for, best first: start
+   there), field_values for the values of a field, layer_statistics for the range of a number. Never guess a field
+   or a target layer. A field marked avoid gets no
    widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
    after its layer, above FILTERING: the answer says which (module.id, module.title). For a panel of several layers or
@@ -57,8 +57,8 @@ a question), or to adjust what the card made; Create is undone like a turn.
      per the count for each feature of another layer (options.per: that layer); options.look compare sets the
      choice against the whole layer. Figures of the same options.card stand side by side: its text is the
      title the user reads over them ("Key figures"), never a letter;
-   - a chart of the field that matters most: shape bars, columns or pie for the eight most frequent values plus
-     others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
+   - a chart of the field that matters most: shape bars, columns or pie (six values at most) for the eight most frequent values
+     plus others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
      layer the whole filtered layer (stats too). data_expression gives QGIS values instead of a field,
      label_expression the label shown; a histogram keeps numeric class boundaries with labels from another field;
    - a range on the key numeric field (two bounds over a histogram of that field);

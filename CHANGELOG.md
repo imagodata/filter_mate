@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT designs a dashboard from your data and for you**: « walk me through a dashboard », « a dashboard fitted to
+  my needs », « analyse my project and propose panels », « which widgets fit this layer? » now start the
+  conversation that plans before it builds (a brief, a plan, the build, a review) instead of building at once or
+  showing the card of the ready-made dashboards. Read in the discussions of a real profile: that conversation had
+  never started, whatever the words. AGENT now reads, for each layer, the fields each widget is made for, as the
+  + button chooses them (the name for a list to choose from, the categories for a chart, the few values to tick,
+  the numbers for a range, the dates for a period), and plans from them rather than from the name of a field; it
+  says what it read when asked to analyse the project, and weighs the dashboard by who will read it. « Make me a
+  dashboard », with no more words, still shows the card.
+
 - **AGENT reviews a custom panel**: « review my panel Sites », « what's wrong with my dashboard? », or « Ask the
   agent about … » then « what do you think? ». It reads the panel as it stands (its widgets in the order shown, the
   field and the settings of each, the panel it opens with), says in a few lines what it found (a layer gone or that

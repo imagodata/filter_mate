@@ -397,7 +397,9 @@ def _vector_details(layer) -> Dict[str, Any]:
                **({'avoid': flaws[item.name()]} if item.name() in flaws else {})}
               for item in list(layer.fields())[:MAX_FIELDS]]
     count = _safe(lambda: exact_feature_count(layer))  # featureCount() of a filtered GeoPackage can ignore the filter
-    return {'fields': fields, 'feature_count': -1 if count is None else count,
+    fits = _widget_fields(layer)
+    return {'fields': fields, **({'widget_fields': fits} if fits else {}),
+            'feature_count': -1 if count is None else count,
             'subset': _safe(layer.subsetString, '') or '', 'sql_dialect': sql_dialect(layer),
             'geometry_type': _safe(lambda: QgsWkbTypes.displayString(layer.wkbType()), '') or ''}
 
@@ -409,6 +411,17 @@ def _flaws(layer) -> Dict[str, str]:
         from ..modules.project_profile import layer_flaws
         return layer_flaws(layer)
     except Exception:  # nosec B110 - a field not told is described as before
+        return {}
+
+
+def _widget_fields(layer) -> Dict[str, Any]:
+    """The fields of ``layer`` each widget of a panel is made for, best first (``ready_duos.fits``: name, chart, values,
+    range, period), as the dashboards of « + » choose them, for the model to choose them so (26/12/2026); {} when
+    they cannot be told."""
+    try:
+        from ..modules.ready_duos import layer_fits
+        return layer_fits(layer)
+    except Exception:  # nosec B110 - a layer without them is described as before
         return {}
 
 

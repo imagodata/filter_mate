@@ -254,3 +254,40 @@ def test_the_count_of_panels_follows_the_form():
     # A8 of 23/12/2026: the dashboard makes the single panels, one for each duo, then puts them on the page of the window
     assert ready.panel_count(family.duos, ready.DASHBOARD) == ready.panel_count(family.duos, ready.SINGLE) == 3
     assert ready.DASHBOARD in ready.FORMS
+
+
+# --- the fields each widget is made for (``fits``, 26/12/2026) -----------------------------------------------------
+
+
+def test_the_fields_each_widget_is_made_for_are_those_the_duos_take():
+    """What « + » puts in the duos of Lieux: a list by the name, bars of the type, boxes of « ouvert », a range of the
+    note, a period of the update; never the keys."""
+    assert ready.fits(PLACES) == dict(name="nom", chart=["type", "ouvert"], values=["ouvert"], range=["note"],
+                                      period=["maj"])
+    made = [widget for duo in ready.offers(p.ProjectProfile((PLACES,)), keys=dict(l="id"))[0].duos
+            for widget in duo.above + duo.below]
+    for kind, names in ready.fits(PLACES).items():
+        if kind != "name":
+            assert names[0] in [widget.get("field") for widget in made if widget["kind"] == kind]
+
+
+def test_the_field_the_map_is_coloured_by_comes_first_among_the_categories():
+    assert ready.fits(PLACES, ready.Hints(style="ouvert"))["chart"] == ["ouvert", "type"]
+
+
+def test_a_code_a_coordinate_and_a_field_worth_nothing_fit_no_widget():
+    layer = L("c", "Communes", p.POLYGON, 400, BOX, fields=(
+        F("fid", p.INTEGER, technical=True, distinct=400, minimum=1, maximum=400),
+        F("nom", p.TEXT, distinct=400), F("code_insee", p.INTEGER, distinct=400, minimum=31001, maximum=31999),
+        F("x", p.REAL, distinct=400, minimum=0, maximum=9), F("population", p.INTEGER, distinct=390, minimum=12, maximum=9e5),
+        F("photo", p.TEXT, distinct=3, null_share=0.97, values=("a", "b", "c")),
+        F("pays", p.TEXT, **few("France"))))
+    assert ready.fits(layer) == dict(name="nom", range=["population"])
+
+
+def test_no_more_than_the_best_fields_of_each_and_nothing_of_a_layer_not_read():
+    many = L("m", "Mesures", p.POINT, 900, BOX, fields=tuple(
+        F(f"n{rank}", p.REAL, distinct=100 + rank, minimum=0, maximum=9) for rank in range(7)))
+    assert ready.fits(many) == dict(range=["n6", "n5", "n4", "n3"])  # the most values first
+    unread = L("w", "Flux", p.POINT, None, BOX, remote=True, fields=(F("gml_id", p.TEXT, technical=True), F("etat", p.TEXT)))
+    assert ready.fits(unread) == {}
