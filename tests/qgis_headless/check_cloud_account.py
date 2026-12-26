@@ -197,6 +197,7 @@ def check_after(language, translated, origin, values, target_of):
     from dataclasses import replace
     from unittest.mock import patch
     from filter_mate.adapters.agent import speech_settings
+    from filter_mate.adapters.agent.settings import cloud_ref
     from filter_mate.core.agent.messages import ProviderError
     from filter_mate.core.agent.speech import SpeechSettings
     from filter_mate.ui.controllers.agent_error_texts import error_words
@@ -210,7 +211,7 @@ def check_after(language, translated, origin, values, target_of):
 
     QLocale.setDefault(QLocale(language))
     shots = os.environ.get('FM_SHOTS')
-    dialog = AgentSettingsDialog(replace(values, authcfg=cloud_ref_of(origin)), target_of)
+    dialog = AgentSettingsDialog(replace(values, authcfg=cloud_ref(origin)), target_of)
     dialog.select_tab('cloud')
     dialog.resize(560, 720)
     account = dialog.cloud_account
@@ -261,11 +262,6 @@ def check_after(language, translated, origin, values, target_of):
             speech.grab().save(f'{shots}/speech_{language}.png')
         speech.done(0)
     print('PASS the account awaits a payment, is out of service, prices its offers and refuses in ' + language)
-
-
-def cloud_ref_of(origin):
-    from filter_mate.adapters.agent.settings import cloud_ref
-    return cloud_ref(origin)
 
 
 def main():
