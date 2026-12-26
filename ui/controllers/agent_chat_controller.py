@@ -6498,6 +6498,14 @@ class AgentChatController(QObject):
                    "the turn puts them back):\n{}\n\nWhy: {}\n\nDo you agree?").format(
             listed, one_line(str(reason), 300))
 
+    def on_settling(self) -> None:
+        """The answer is in and the panels that filter directly filter now (``TurnCheckpoint.settle``): said, instead of
+        « Thinking… » under an answer already read."""
+        if self._abandoned:
+            return
+        self._set_activity('working')
+        self.panel.set_status(QCoreApplication.translate("Modules", "Filter directly") + "…")
+
     def on_finished(self, outcome: ChatOutcome) -> None:
         generation, abandoned = self._memory_generation, self._abandoned
         if outcome.status != OUTCOME_DONE or self._abandoned:
