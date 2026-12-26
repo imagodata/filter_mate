@@ -619,9 +619,9 @@ and the agent's tools use the same project descriptions, controls and layer driv
   the model has it), **History**, **New** (a new conversation) and the button **⋯**. In a dock too narrow for the words
   of History and New, they keep their icon and their accessible name. The network mark above the line only shows what
   the agent does (it has no menu); **⋯** works during a request.
-- **The menu ⋯** (six entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
+- **The menu ⋯** (seven entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
   Sources tab), **Model** ▸ (the models of FilterMate Cloud, *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
-  in the temporary folder), **Settings…**, **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
+  in the temporary folder), **Settings…**, **Cloud account…** (its tab of the settings), **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
 - **Settings, six tabs**: **Model** (the model, the consent, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
   it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan, units), **Sources** (the catalog, with a search), **Permissions** (expert mode,

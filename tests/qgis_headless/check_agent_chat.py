@@ -3292,8 +3292,8 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     texts = [action.text() for action in panel.more_button.menu().actions() if action.isVisible() and not action.isSeparator()]
     # The work area is the third entry (5.1.4: it replaces a chip on the row): its title says the area, so it is read as such.
     check("menu: the entries, the work area after the model",
-          len(texts) == 6 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [
-              "Sources", "Model", "Save project and layers…", "Settings…", "Help"], texts)
+          len(texts) == 7 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [
+              "Sources", "Model", "Save project and layers…", "Settings…", "Cloud account…", "Help"], texts)
     panel.more_button.menu().aboutToShow.emit()
     check("menu: Save project and layers is off without a layer of the agent in the temporary folder",
           not panel.save_project_action.isEnabled())
