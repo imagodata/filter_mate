@@ -2521,6 +2521,11 @@ Do you agree?</source>
         <translation>プロジェクト用のパネルを提案中</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>パネルの計画を表示中</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>パネル {} を読み取り中</translation>
@@ -3478,6 +3483,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>このプロジェクト用に提案されたパネル</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>パネルの計画</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>構築</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>「回答する」モードでは何も変更されません: 別のモードを選び、もう一度「構築」をクリックしてください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>計画のこれらのパネルを構築してください: {}。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

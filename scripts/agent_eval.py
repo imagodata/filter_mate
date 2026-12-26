@@ -73,6 +73,7 @@ from agent.processing_policy import (  # noqa: E402
     named_layer_destinations, normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem,
     zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
+from agent import plan_card  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
 from agent.tool_index import index_block  # noqa: E402
@@ -1248,6 +1249,8 @@ class SimulatedProject:
                    if args.get('algorithm_id') else {}),
             }, search_offered="search_processing_extensions" in self.offered),
             "ask_user": ask_user,
+            # the card of the plan: the simulated user reads it and clicks nothing, the turn ends there
+            "show_plan": lambda args: plan_card.answer(plan_card.shown(args)),
             "agent_options": agent_options, "turn_off_agent_options": turn_off_agent_options,
             "turn_on_agent_options": turn_on_agent_options,
             "layer_options": layer_options, "set_layer_options": set_layer_options, "set_exploring": set_exploring,

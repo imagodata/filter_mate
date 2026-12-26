@@ -2521,6 +2521,11 @@ Sumasang-ayon ka ba?</translation>
         <translation>Nagmumungkahi ng mga panel para sa proyekto</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Ipinapakita ang plano ng mga panel</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
         <source>Reading the panel {}</source>
         <translation>Binabasa ang panel {}</translation>
@@ -3478,6 +3483,26 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Mga panel na iminungkahi para sa proyektong ito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Plano ng mga panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Buuin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Walang binabago ang mode na Sagutin: pumili ng ibang mode, saka i-click muli ang Buuin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Buuin ang mga panel na ito ng plano: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>

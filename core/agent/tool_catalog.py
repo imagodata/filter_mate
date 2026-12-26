@@ -188,6 +188,7 @@ REMOVE_WIDGET = "remove_widget"
 SET_WIDGET = "set_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 PROPOSE_PANELS = "propose_panels"
+SHOW_PLAN = "show_plan"  # the plan of the panels to build, on a card with Build (core/agent/plan_card.py)
 SPLIT_MODULE = "split_module"
 DESCRIBE_MODULE = "describe_module"
 SHOW_CHART = "show_chart"
@@ -800,6 +801,19 @@ CHAT_ONLY = (
             "additionalProperties": False},
         read_only=True, chat_only=True),
     ToolSpec(
+        name=SHOW_PLAN, title="Show the plan of the panels to build",
+        description=("Show the user the plan of the panels you would build, on a card: they tick the panels they "
+                     "want and click Build, which sends you their order. Creates nothing."),
+        input_schema={"type": "object", "properties": {
+            "panels": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "object", "properties": {
+                "title": {"type": "string", "minLength": 1, "maxLength": module_model.MAX_TITLE},
+                "where": {"type": "string", "maxLength": 80, "description": "Where it opens, in the user's words"},
+                "widgets": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "string", "maxLength": 100},
+                            "description": "One line each, in the user's words: what it is, its field"}},
+                "required": ["title", "widgets"], "additionalProperties": False}}},
+            "required": ["panels"], "additionalProperties": False},
+        read_only=True, chat_only=True),
+    ToolSpec(
         name=SHOW_CHART, title="Draw a chart in the chat",
         description=("Draw a Python chart in the thread (QGIS 3/Qt5 and QGIS 4/Qt6) from a layer as filtered now (FilterMate reads it: never type its "
                      "values) or from rows you give. bar, pie, kpi, treemap: field the categories, aggregate of "
@@ -1232,7 +1246,7 @@ for _name in ("preview_filter", "apply_filter", "cross_filter", "geometry_filter
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
               "create_widget", "remove_widget", "set_widget", "create_module", "set_module", "remove_module", "propose_panels",
-              "split_module", "describe_module"):
+              "split_module", "describe_module", "show_plan"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",

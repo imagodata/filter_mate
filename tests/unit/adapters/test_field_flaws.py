@@ -35,9 +35,12 @@ class Layer:
     fields whose values were read."""
 
     def __init__(self, names, rows, name="Tourisme", count=None):
-        self._fields = Fields(types.SimpleNamespace(name=lambda name=name_: name) for name_ in names)
+        self._fields = Fields(types.SimpleNamespace(name=lambda name=name_: name, type=lambda: 10) for name_ in names)
         self._rows, self._name, self._count = rows, name, count
-        self.subset, self.read = "", []
+        self.subset, self.read, self.editable = "", [], False
+
+    def isEditable(self):  # noqa: N802 - QGIS
+        return self.editable
 
     def id(self):
         return "tourisme_1"
@@ -216,18 +219,88 @@ def test_a_layer_too_big_to_read_has_its_technical_fields_told_by_their_names(re
     assert layer.read == []  # commune_id may link the layer to the communes: nothing read says it is an identifier
 
 
-# --- the fields each widget is made for (``layer_fits``, 26/12/2026) ----------------------------------------------
+# --- the fields worth a widget (``layer_told``, 26/12/2026) -------------------------------------------------------
+
+duos = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
 
 
-def test_the_fields_each_widget_is_made_for_are_read_with_its_flaws_in_one_reading(read_here):
+def _forts(count=40):
+    return Layer(["name", "kind", "state", "country"],
+                 [(f"Fort {n}", ("fort", "tower", "gate", "wall")[n % 4], "open" if n % 2 else "closed", "France")
+                  for n in range(count)])
+
+
+def test_the_fields_worth_a_widget_are_read_with_its_flaws_in_one_reading(read_here):
     """describe_layer tells both (``avoid``, ``widget_fields``): the layer is read once for the two."""
-    duos = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
-    layer = Layer(["name", "kind", "state", "country"],
-                  [(f"Fort {n}", ("fort", "tower", "gate", "wall")[n % 4], "open" if n % 2 else "closed", "France")
-                   for n in range(40)])
-    assert duos.layer_fits(layer, project=object()) == dict(name="name", chart=["kind", "state"],
-                                                            values=["kind", "state"])
+    layer = _forts()
+    assert duos.layer_told(layer, project=object()) == (
+        {"country": profile.CONSTANT}, dict(name="name", categories={"kind": 4, "state": 2}))
     read = list(layer.read)
     assert project_profile.layer_flaws(layer, project=object()) == {"country": profile.CONSTANT}
+    assert duos.layer_fits(layer, project=object()) == dict(name="name", categories={"kind": 4, "state": 2})
     assert layer.read == read  # the reading kept: nothing read again
-    assert duos.layer_fits(object()) == {}  # what is no vector layer
+    assert duos.layer_told(object()) == ({}, {}) and duos.layer_fits(object()) == {}  # what is no vector layer
+
+
+def test_a_layer_not_read_whole_is_told_no_field_worth_a_widget(read_here, monkeypatch):
+    """Review of 26/12/2026: a web service, a layer too big and one the time ran out on were told with a name or a
+    date alone, as if they had neither a category nor a number; and a panel takes no row of a web service."""
+    late = _forts()
+    ticks = iter([0.0, 0.0, 10.0])  # the time is up after the first field
+    flaws, fits = duos.layer_told(late, project=object(), clock=lambda: next(ticks, 10.0))
+    assert fits == {} and late.read == ["name"]  # read once, not once for the flaws and once for the fields
+    big = Layer(["fid", "name", "kind"], [], count=project_profile.FLAW_FEATURES + 1)
+    assert duos.layer_told(big, project=object()) == ({"fid": profile.TECHNICAL}, {})
+    monkeypatch.setattr(project_profile, "_facts", lambda *args, **more: dict(_facts(*args, **more), remote=True))
+    assert duos.layer_told(_forts(), project=object())[1] == {}
+
+
+def test_the_fields_of_a_filtered_layer_are_told_as_those_the_filter_left(read_here):
+    """Review of 26/12/2026: under « kind = 'fort' » the kind has one value and is worth nothing; said of the layer
+    without a word, the model would take it for a layer with no category."""
+    layer = _forts()
+    assert "read" not in duos.layer_fits(layer, project=object())
+    layer.subset = "\"state\" = 'open'"
+    layer._rows = [row for row in layer._rows if row[2] == "open"]
+    assert duos.layer_fits(layer, project=object()) == dict(name="name", categories={"kind": 2},
+                                                            read=duos.OF_THE_FILTERED)
+
+
+def test_a_field_renamed_or_a_layer_edited_is_read_again(read_here):
+    """Review of 26/12/2026: the reading was kept by the count of the fields; a field renamed was told under its old
+    name, which create_widget refuses. And the values typed during an edit have the same count of features."""
+    layer = _forts()
+    duos.layer_fits(layer, project=object())
+    layer._fields[1] = types.SimpleNamespace(name=lambda: "category", type=lambda: 10)
+    assert duos.layer_fits(layer, project=object())["categories"] == {"category": 4, "state": 2}
+    read = len(layer.read)
+    layer.editable = True
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == read + 4  # read again while it is edited...
+    layer.editable = False
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == read + 8  # ... and once more after: what was read before the edit is not kept
+
+
+def test_a_reading_is_forgotten_when_the_data_of_its_layer_changes(read_here, monkeypatch):
+    monkeypatch.setattr(project_profile, "_WATCHED", set())
+    layer = _forts()
+    heard = []
+    layer.dataChanged = layer.editingStopped = types.SimpleNamespace(connect=heard.append)
+    duos.layer_fits(layer, project=object())
+    duos.layer_fits(layer, project=object())
+    assert len(heard) == 2 and len(layer.read) == 4  # watched once, read once
+    heard[0]()
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == 8
+
+
+def test_an_hour_alone_is_no_date_of_a_period():
+    """Review of 26/12/2026: a period on a field of hours is refused by create_widget (``holds_days``)."""
+    from qgis.PyQt.QtCore import QMetaType
+
+    def kind(which):
+        return project_profile._kind(types.SimpleNamespace(type=lambda: which, isNumeric=lambda: False,
+                                                           isDateOrTime=lambda: True))
+    assert kind(QMetaType.Type.QTime) == profile.OTHER
+    assert kind(QMetaType.Type.QDate) == kind(QMetaType.Type.QDateTime) == profile.DATE

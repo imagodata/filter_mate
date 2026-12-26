@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ...core.agent.sql_guard import expression_problem, filter_problem, quoted_identifiers
 try:
@@ -391,38 +391,28 @@ def sql_dialect(layer) -> str:
 def _vector_details(layer) -> Dict[str, Any]:
     from qgis.core import QgsWkbTypes
     stored = _provider_field_names(layer)
-    flaws = _flaws(layer)
+    flaws, fits = _told(layer)
     fields = [{'name': item.name(), 'type': item.typeName(), 'alias': item.alias() or '',
                'filterable': item.name().lower() in stored,
                **({'avoid': flaws[item.name()]} if item.name() in flaws else {})}
               for item in list(layer.fields())[:MAX_FIELDS]]
     count = _safe(lambda: exact_feature_count(layer))  # featureCount() of a filtered GeoPackage can ignore the filter
-    fits = _widget_fields(layer)
     return {'fields': fields, **({'widget_fields': fits} if fits else {}),
             'feature_count': -1 if count is None else count,
             'subset': _safe(layer.subsetString, '') or '', 'sql_dialect': sql_dialect(layer),
             'geometry_type': _safe(lambda: QgsWkbTypes.displayString(layer.wkbType()), '') or ''}
 
 
-def _flaws(layer) -> Dict[str, str]:
-    """The fields of ``layer`` worth no widget (``profile.flaw``: technical, empty, constant, url), as the duos of « + »
-    leave them out, for the model to leave them out too (2026-12-18); {} when they cannot be told in time."""
+def _told(layer) -> Tuple[Dict[str, str], Dict[str, Any]]:
+    """What one reading of ``layer`` tells of its fields (``ready_duos.layer_told``): those worth no widget
+    (``profile.flaw``: technical, empty, constant, url), as the duos of « + » leave them out, for the model to leave
+    them out too (2026-12-18); and those worth one, by what they hold, as the dashboards of « + » choose them, for the
+    model to choose them so (26/12/2026). ({}, {}) when they cannot be told: the layer is described as before."""
     try:
-        from ..modules.project_profile import layer_flaws
-        return layer_flaws(layer)
+        from ..modules.ready_duos import layer_told
+        return layer_told(layer)
     except Exception:  # nosec B110 - a field not told is described as before
-        return {}
-
-
-def _widget_fields(layer) -> Dict[str, Any]:
-    """The fields of ``layer`` each widget of a panel is made for, best first (``ready_duos.fits``: name, chart, values,
-    range, period), as the dashboards of « + » choose them, for the model to choose them so (26/12/2026); {} when
-    they cannot be told."""
-    try:
-        from ..modules.ready_duos import layer_fits
-        return layer_fits(layer)
-    except Exception:  # nosec B110 - a layer without them is described as before
-        return {}
+        return {}, {}
 
 
 def _provider_field_names(layer) -> Set[str]:

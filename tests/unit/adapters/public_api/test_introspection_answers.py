@@ -51,6 +51,31 @@ def test_vector_details_keep_default_field_keys_for_api_clients(monkeypatch):
         {"name": "total", "type": "Real", "alias": "Total", "filterable": False}]
 
 
+def test_vector_details_tell_the_fields_worth_a_widget_and_those_worth_none_from_one_reading(monkeypatch):
+    """Review of 26/12/2026: no test read ``widget_fields`` where describe_layer takes it; and the layer was read
+    once for ``avoid`` and once more for it when the time ran out."""
+    from unittest.mock import MagicMock
+    name, total = MagicMock(), MagicMock()
+    name.name.return_value, name.typeName.return_value, name.alias.return_value = "name", "String", ""
+    total.name.return_value, total.typeName.return_value, total.alias.return_value = "total", "Real", ""
+    layer = MagicMock()
+    layer.fields.return_value = layer.dataProvider.return_value.fields.return_value = [name, total]
+    monkeypatch.setattr(introspection, "exact_feature_count", lambda layer: 10)
+    monkeypatch.setattr(introspection, "sql_dialect", lambda layer: "ogr_sql")
+    readings = []
+    monkeypatch.setattr(introspection, "_told", lambda read: readings.append(read) or (
+        {"total": "constant"}, {"name": "name"}))
+    details = introspection._vector_details(layer)
+    assert details["widget_fields"] == {"name": "name"} and readings == [layer]
+    assert [field.get("avoid") for field in details["fields"]] == [None, "constant"]
+    monkeypatch.setattr(introspection, "_told", lambda read: ({}, {}))
+    assert "widget_fields" not in introspection._vector_details(layer)  # not a key more for a layer not read
+
+
+def test_what_cannot_be_told_of_the_fields_describes_the_layer_as_before():
+    assert introspection._told(object()) == ({}, {})  # the reading is not there (this package), or fails
+
+
 class _Field:
     def __init__(self, name, numeric):
         self._name, self._numeric = name, numeric
