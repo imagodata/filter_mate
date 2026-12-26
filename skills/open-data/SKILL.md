@@ -5,7 +5,6 @@ description: Load files, web services, imagery, population
 metadata:
   version: 19
   plugin_min: 5.1.1
-  audience: chat, mcp
   tools: search_datasets, search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, describe_layer, local_copy, agent_options, turn_on_agent_options
   trust: builtin
 ---

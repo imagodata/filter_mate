@@ -52,8 +52,8 @@ ON_MAIN = re.compile(r"(?:github\.com/imagodata/filter_mate/(?:blob|raw|tree)/(?
                      r"raw\.githubusercontent\.com/imagodata/filter_mate/(?:main|HEAD))/([\w./-]+[\w-])")
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|href)=\"([^\"]+)\"")
 # A path of this repository a page tells the reader to open or to run.
-PATH_SAID = re.compile(r"(?<![\w/.-])((?:scripts|tests|website|docs/superpowers|docs/internal|docs/audits|"
-                       r"filtermate_api/server|filtermate_api/mcp)/[\w./-]*\w)")
+PATH_SAID = re.compile(r"(?<![\w/.-])((?:scripts|tests|website|docs/superpowers|docs/internal|docs/audits)/"
+                       r"[\w./-]*\w)")
 
 
 def _git(folder: Path, *args: str) -> str:

@@ -417,9 +417,8 @@ def _cell(value: Any) -> str:
     return text.replace("|", "\\|")
 
 
-def reference_markdown(settings: Iterable[Setting], with_values: bool = False) -> str:
-    """The reference of every setting, generated from ``config.default.json`` (``scripts/export_config_reference.py``);
-    ``with_values`` adds the value in use (private ones said set or empty), for the MCP resource."""
+def reference_markdown(settings: Iterable[Setting]) -> str:
+    """The reference of every setting, generated from ``config.default.json`` (``scripts/export_config_reference.py``)."""
     lines = ["# FilterMate — settings reference", "",
              "> Generated from `config/config.default.json` by `scripts/export_config_reference.py`: do not edit by "
              "hand. Each setting is edited in the configuration tree of the panel (Settings), or by the AGENT, which "
@@ -431,8 +430,7 @@ def reference_markdown(settings: Iterable[Setting], with_values: bool = False) -
             lines += ["", f"## {item.where.rsplit(' > ', 1)[0]}", "", f"`{item.section}`", ""]
             if item.section_note:
                 lines += [item.section_note, ""]
-            lines += (["| Setting | Value | Default | Allowed | Description |", "|---|---|---|---|---|"] if with_values
-                      else ["| Setting | Default | Allowed | Description |", "|---|---|---|---|"])
+            lines += ["| Setting | Default | Allowed | Description |", "|---|---|---|---|"]
         allowed = ""
         if item.choices is not None:
             allowed = ", ".join(_cell(choice) for choice in item.choices)
@@ -442,7 +440,6 @@ def reference_markdown(settings: Iterable[Setting], with_values: bool = False) -
             allowed = f"{_cell(item.minimum) if item.minimum is not None else ''}–" \
                       f"{_cell(item.maximum) if item.maximum is not None else ''}"
         default = PRIVATE_EMPTY if item.private and item.default in (None, "") else _cell(item.default)
-        value = f" {_cell(item._shown(item.value))} |" if with_values else ""
-        lines.append(f"| `{item.path.rsplit('.', 1)[-1]}` |{value} {default} | {allowed} | "
+        lines.append(f"| `{item.path.rsplit('.', 1)[-1]}` | {default} | {allowed} | "
                      f"{item.description.replace('|', '/')} |")
     return "\n".join(lines).replace("\n\n\n", "\n\n") + "\n"

@@ -472,7 +472,7 @@ def apply_server_subset_wait(layer, subset, timeout_ms=None, *, trusted_restore=
     """Compatibility bool API: await a worker with a responsive Qt event loop.
 
     New async consumers can use ServerSubsetJob directly. Existing task,
-    REST/MCP and Processing callers receive the final completed result.
+    agent and Processing callers receive the final completed result.
     """
     loop = QEventLoop()
     layer_name = layer.name()

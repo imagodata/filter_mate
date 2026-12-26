@@ -41,7 +41,7 @@ def test_every_tool_that_changes_something_has_its_kind():
     """A tool added to the catalogue is put in a kind on purpose, never read as an analysis by default."""
     changing = {tool.name for tool in chat_tools() if not tool.read_only}
     assert changing - set(TOOL_KINDS) - NEUTRAL == set()
-    known = {tool.name for tool in chat_tools()} | {USE_TOOLS, "contact_sheet"}
+    known = {tool.name for tool in chat_tools()} | {USE_TOOLS}
     assert (set(TOOL_KINDS) | NEUTRAL) - known == set()  # and no name of a tool that is gone
     assert not set(TOOL_KINDS) & NEUTRAL
 

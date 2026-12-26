@@ -18,7 +18,3 @@ def test_disabling_local_source_discovery_removes_its_dependent_skill():
     assert 'datasets' not in names({'show_settings_link'})
     with pytest.raises(KeyError):
         load('datasets', {'show_settings_link'})
-
-
-def test_datasets_does_not_tell_external_mcp_clients_to_use_chat_only_settings_links():
-    assert 'datasets' not in names({'agent_options', 'show_settings_link'}, audience='mcp')

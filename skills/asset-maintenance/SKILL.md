@@ -5,7 +5,6 @@ description: network assets: inspection and renewal
 metadata:
   version: 1
   plugin_min: 5.1.3
-  audience: chat, mcp
   tools: list_layers, describe_layer, field_values, sample_features, layer_statistics, find_algorithms, describe_algorithm, run_algorithm, apply_filter, cross_filter, duplicate_layer, join_layers, add_field, set_layer_style, set_labels, export_layers
   trust: builtin
 ---

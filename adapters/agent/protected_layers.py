@@ -2,7 +2,7 @@
 """The layers the user protected from the agent, kept in the project file by their ids.
 
 The agent reads them, uses them as a source, zooms to them, but never changes them (core/agent/permissions.py):
-not in the chat, not in a recipe, not from another application through the MCP server.
+not in the chat, not in a recipe.
 """
 from __future__ import annotations
 

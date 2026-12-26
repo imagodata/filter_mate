@@ -12,6 +12,19 @@ All notable changes to FilterMate will be documented in this file.
 - A widget or a custom panel you make after you undid a turn of AGENT no longer opens in FILTERING, or in another panel,
   because you had placed there one that AGENT had made.
 - Undo of a turn in which AGENT split a panel no longer leaves a widget in two panels when you had changed one of them.
+- AGENT sets how and where a widget of a custom panel shows: ask it to fold a widget, to hide its name, to give more
+  height to a histogram, columns, a pie or a range, to put it in a card with its neighbours, or to move it among the
+  widgets of its panel (« Replie le graphique des usages », « Mets le total en premier »). The widget is not made again:
+  its settings stay. It is moved where the dock shows it, even where widgets were arranged by hand in a layout
+  session, and in the panel: spatial filters apply in the order shown, so a panel whose filters change order has
+  something else to apply at its next Filter (one that filters directly applies it at the end of the request), and
+  AGENT is told. AGENT reads the widgets in the order they are shown and counts a place among them. Where a setting
+  is kept and shows nothing (a name hidden in a panel laid out in groups, where each widget is a card under its name;
+  a fold in a panel laid out in rows), or where a widget cannot move (shown in another section than its panel), AGENT
+  is told so and can say it. It also turns on « Follow the choice » of a panel: the map follows what its last spatial
+  filter chooses; turned off for one panel of a duo, it is off for both, as with the button of the margin. Until now
+  only the menu of a widget and a layout session set them. Each change is undone with the turn, the place of a widget
+  included; widgets you moved since stay where you put them, and the chat says so.
 - AGENT works with a FilterMate Cloud account, and with nothing else: the code of the other AI services (Anthropic,
   Mistral, OpenAI, a local Ollama model) and of a personal API key is gone. The **Provider** tab of its settings is now
   **Model**: a model of FilterMate Cloud, and the agreement to send the data. **⋯ > Model** lists these models. A
@@ -115,12 +128,22 @@ All notable changes to FilterMate will be documented in this file.
   settings of its layers, its favorites and its history, as when FilterMate is open: also when it is stored in a
   database, and when another project is opened before FilterMate is. The copy started with none of them.
 - A new project saved over another one before FilterMate is opened no longer has the settings, the history and the
-  favorites FilterMate kept of the one written over.
+  favorites FilterMate kept of the one written over. Nor does it when it was saved twice and its backup (`.qgs~`) is
+  opened, or when another extension keeps a copy of it at the same time and QGIS refuses that copy.
+- A project saved under another name, FilterMate open, is followed when another extension keeps a copy of it at the same
+  time, or opens a message box then. FilterMate could stay on the first file until the next save: what was set meanwhile
+  went there.
+- A project FilterMate never saw, saved before it is opened over one it shares some layers with, keeps what FilterMate
+  knew of these layers: their settings, their history, their favorites, and the lines ticked in EXPORTING when one of
+  them was to be exported. It had all of it, what is of the layers it does not have included. When the layers of the one
+  are all in the other, it is still taken for the same project: a copy kept aside, brought back.
 - A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a
   row of values more, a longer sentence). It moves when the page gains more than a few rows by it. The right edges of
   the panels of a page meet to the pixel.
 - The window of the panels of a project that kept the size it was first opened with, one column wide, opens on its
-  page as wide as a new one: 70 % of the screen. A size chosen by hand stays, be it that one.
+  page as wide as a new one: 70 % of the screen. A size chosen by hand stays, be it that one; in a project saved before
+  this version too, where a window that was moved, or made narrow by a side, is taken for one sized by hand while its
+  screen is there.
 - A period of a panel shows its two dates in full: the end was cut (« 11 Dec 202 »). In a narrow panel a dash takes the
   place of « until », then the second date goes under the first.
 - The field of AGENT shows on two lines what it says while no request can be sent, and ends it with « … » past them,
@@ -150,8 +173,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
   answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
   filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area
-  moves the layer there; it was refused, or reduced to where the two areas meet. The REST API and the MCP server do the
-  same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
+  moves the layer there; it was refused, or reduced to where the two areas meet. The Unfilter button
+  still takes everything off, and the agent does not cut again a layer it opened.
 - Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
   to. Back on its service, or opened without the copy, the layer read the whole service.
 - AGENT, « Stop » while a layer of a web service is being added over an area: the answer says the layer was not added.
@@ -423,8 +446,10 @@ All notable changes to FilterMate will be documented in this file.
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
   its Undo keeps the pass a move or a split asked of it for the end of the session.
-- The plugin has no MCP server and no REST API of its own any more. The MCP server turned on in an earlier version stays
-  in the settings of QGIS and is not read.
+- The plugin has no MCP server and no REST API of its own any more: other applications no longer drive QGIS through
+  FilterMate, and it opens no port for them. The access token an earlier version kept in the settings of QGIS is removed.
+  A program set up on that server stops reaching it; Processing (`qgis_process` included) and the Python API of the
+  plugin run the same filters and exports. The connectors AGENT connects to (**Sources** tab) stay.
 - The instructions of the agent, the descriptions of its tools and those of its skills are held by FilterMate Cloud: the
   plugin names them by references the service puts back.
 - The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
@@ -1466,18 +1491,9 @@ All notable changes to FilterMate will be documented in this file.
   The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
 - The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
   published vertical datums and dated QGIS checks of all three numerical products.
-- The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
-  `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
-  that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.
-- `filtermate_api` is reorganised; what it does is unchanged. The accessors are in `filtermate_api/accessors/`
-  (`protocol`, `results`, `errors`, `memory`, `qgis`, `main_thread`) and the REST surface in
-  `filtermate_api/server/` (`factory`, `middleware`, `auth`, `routers/`). **A script that starts the REST API
-  from the Python console changes one import**: `from filter_mate.filtermate_api.accessors.qgis import
-  QGISFilterMateAccessor` (formerly `filtermate_api.qgis_accessor`). `filtermate_api.server` (`create_app`,
-  `app`), `filtermate_api.config` and `filtermate_api/mcp/__main__.py` are where they were. No alias is left at the
-  former paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`, `.auth`, `.routers`); the middlewares
-  are imported from `filtermate_api.server.middleware`, and two loggers follow their module
-  (`filtermate_api.accessors.qgis`, `filtermate_api.accessors.main_thread`).
+- `filtermate_api` is reorganised: it holds the tools of AGENT (`agent_tools.py`) and the accessors they call, in
+  `filtermate_api/accessors/` (`protocol`, `results`, `errors`, `qgis`, `main_thread`). No alias is left at the former
+  paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`).
 - `filtermate_core` loses six modules nothing called (about 2,900 lines, with their aliases in `core/`): the two
   `MultiStepFilterOptimizer` (`strategies/multi_step_filter`, `optimization/multi_step_filter`),
   `strategies/progressive_filter`, `optimization/auto_backend_selector`, `services/point_cloud_filter_service` and
@@ -1503,7 +1519,7 @@ All notable changes to FilterMate will be documented in this file.
   scrolls, EXPLORING included. Custom panels lose their own edit button and say why Filter waits while they are
   edited.
 - **BBOX** is a spatial predicate everywhere: the FILTERING tab (ninth choice of the list), custom panels, the
-  Python API, Processing (index 8; the eight others keep theirs), REST, MCP and the agent. It keeps a target whose
+  Python API, Processing (index 8; the eight others keep theirs) and the agent. It keeps a target whose
   bounding box meets the bounding box of one source element, after its buffer, never the box of all of them
   together: the index operator `&&` in PostGIS, a comparison of the boxes feature by feature elsewhere. A
   GeoPackage, a Shapefile or another file is then read whole (GDAL gives a rectangle the features whose shape

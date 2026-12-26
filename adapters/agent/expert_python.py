@@ -4,8 +4,8 @@
 The user turned it on in the settings, read the code in full in a dialog and said yes, each time
 (``ui/controllers/agent_chat_controller.py``): only then does this run. The code runs on the main thread with the
 rights of the user, can read and change anything QGIS and the account can, and is not undone with the turn. It is
-written to the log before it runs. Nothing else of the plugin runs code a model wrote, and the MCP servers never
-offer this (``chat_only``).
+written to the log before it runs. Nothing else of the plugin runs code a model wrote, and a recipe never
+plays this (``chat_only``).
 """
 from __future__ import annotations
 

@@ -5,7 +5,6 @@ description: FilterMate panels: EXPLORING, filtering, export
 metadata:
   version: 6
   plugin_min: 5.1.0
-  audience: chat, mcp
   tools: layer_options, set_layer_options, set_exploring, export_options, set_export_options, list_layers, describe_layer, field_values, cross_filter, select_features, export_layers, ask_user
   trust: builtin
 ---

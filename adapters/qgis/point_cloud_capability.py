@@ -303,7 +303,7 @@ def get_layer_kind(layer: Any) -> Any:
 
 
 def layer_kind_by_class(layer: Any) -> Any:
-    """Kind from the layer class only, ignoring the dock options (Processing, REST API).
+    """Kind from the layer class only, ignoring the dock options (Processing, agent).
 
     Rendered services are RASTER too; target admission checks their capability.
     Vector tiles are VECTOR_TILE, as in :func:`get_layer_kind` (targets only).
@@ -341,7 +341,7 @@ def is_listed_coverage_target(layer: Any, vector_source: bool) -> bool:
 
     Under a vector source, rasters and point clouds also need their option
     ``APP.OPTIONS.CROSS_FILTER.vector_source_raster_targets`` /
-    ``vector_source_point_cloud_targets``. The REST API, Processing and the
+    ``vector_source_point_cloud_targets``. Processing and the
     agent name their targets: these options are not theirs.
     """
     if is_point_cloud_layer(layer):

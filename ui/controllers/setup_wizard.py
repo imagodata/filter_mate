@@ -157,14 +157,10 @@ def project_facts() -> wizard.ProjectFacts:
 
 
 def wait_for_chat(chat: Any) -> bool:
-    """A request runs, or another application is changing the project: said, and nothing is to be done now."""
+    """A request runs: said, and nothing is to be done now."""
     if chat.chat_busy():
         chat._say(QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again."),
                   error=True)
-        return True
-    if getattr(getattr(chat, "_mcp", None), "busy", False):
-        chat._say(QCoreApplication.translate("AgentChat", "Another application is changing the project: try "
-                                             "again in a moment."))
         return True
     return False
 

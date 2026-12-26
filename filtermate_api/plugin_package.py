@@ -2,7 +2,7 @@
 """Names under which the FilterMate plugin package is imported in this process.
 
 Inside QGIS the API is ``<plugin folder>.filtermate_api`` (the folder is not always ``filter_mate``:
-a GitHub zip gives ``filter_mate-main``); launched by uvicorn it is the top-level ``filtermate_api``,
+a GitHub zip gives ``filter_mate-main``); in the tests it is the top-level ``filtermate_api``,
 and the plugin, if QGIS imported it, sits in ``sys.modules`` under its own folder name.
 """
 import sys

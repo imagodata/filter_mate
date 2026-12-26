@@ -103,6 +103,15 @@ def test_the_relay_token_is_removed_from_the_profile(fake_qgs_settings):
     agent_settings.load_settings()  # nothing left: loading again is harmless
 
 
+def test_the_token_of_the_former_mcp_server_is_removed_from_the_profile(fake_qgs_settings):
+    """The plugin had an MCP server until 2026-12-26: its access token is of no use any more."""
+    fake_qgs_settings.update({"filter_mate/agent/mcp_enabled": True, "filter_mate/agent/mcp_port": 17900,
+                              "filter_mate/agent/mcp_token": "token1", "filter_mate/agent/enabled_sources": '["osm_mcp"]'})
+    values = agent_settings.load_settings()
+    assert not [key for key in fake_qgs_settings if key.startswith("filter_mate/agent/mcp_")]
+    assert values.enabled_sources == ("osm_mcp",)  # the connectors of the agent stay
+
+
 def test_view_map_offered_with_values(monkeypatch):
     monkeypatch.setattr(chat_controller, "enabled", lambda sources, ticked: [])
     monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: {})

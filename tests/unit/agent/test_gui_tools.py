@@ -33,7 +33,7 @@ def test_skills_bring_the_visible_tools():
     assert {'qgis_capabilities', 'control_qgis'} <= set(SKILLS['qgis-interface'].tools)
 
 
-def test_gui_tools_are_unlocked_by_their_skills_and_never_exported():
+def test_gui_tools_are_unlocked_by_their_skills_and_are_of_the_chat_alone():
     tools = chat_tools()
     hidden = hidden_tools(tools, SKILLS.values())
     assert set(HIDDEN) <= hidden
@@ -43,10 +43,9 @@ def test_gui_tools_are_unlocked_by_their_skills_and_never_exported():
     assert bringing([tool for tool in tools if tool.name != "flash_features"], SKILLS.values()).get("flash_features") is None
 
 
-def test_processing_models_uses_show_code_without_expert_mode_and_has_no_mcp_export():
+def test_processing_models_uses_show_code_without_expert_mode():
     offered = {tool.name for tool in chat_tools()}
     assert "processing-models" in skill_names(offered)
     assert "processing-models" in skill_names(offered - {"run_pyqgis"})
     assert "processing-models" not in skill_names(offered - {"show_code"})
-    assert "processing-models" not in skill_names(offered, audience="mcp")
     assert set(SKILLS["processing-models"].requires) == {"show_code"}

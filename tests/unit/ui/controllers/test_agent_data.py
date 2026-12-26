@@ -71,12 +71,9 @@ def test_saving_while_a_tool_runs_does_not_open_a_dialog_or_change_providers(dat
     host.panel.set_status.assert_called_once()
 
 
-def test_saving_waits_for_a_filter_job_or_external_tool(data_ui):
+def test_saving_waits_for_a_filter_job(data_ui):
     _, ui, host, store = data_ui
     host._checkpoint = SimpleNamespace(busy=lambda: 'a filter is running')
-    assert ui.save() is False
-    host._checkpoint = SimpleNamespace(busy=lambda: '')
-    host._mcp = SimpleNamespace(busy=True)
     assert ui.save() is False
     store.persist.assert_not_called()
 

@@ -5,7 +5,6 @@ description: rates, densities, shares per area
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: describe_layer, sample_features, layer_statistics, join_layers, add_field, find_algorithms, describe_algorithm, run_algorithm, set_layer_style
   trust: builtin
 ---

@@ -486,19 +486,6 @@ def test_the_link_comes_back_in_the_thread_of_another_project(world, chat):
     assert chat.panel.said == []  # put back: nothing left to offer
 
 
-def test_apply_and_put_back_wait_for_another_application(world, chat):
-    card = _run(world, chat, pick=[("Layout", "Hybrid")])
-    chat._mcp = types.SimpleNamespace(busy=True)
-    card.apply_requested.emit()
-    assert not card.done and world.applied == [] and "Another application" in chat.status[-1]
-    chat._mcp.busy = False
-    card.apply_requested.emit()
-    chat._mcp.busy = True
-    assert chat.wizard.revert() is False and len(world.applied) == 1
-    chat._mcp.busy = False
-    assert chat.wizard.revert() is True
-
-
 def _follow_filtering(world, chat):
     """The panels follow FILTERING turned on or off by a setting, as the dock does."""
     panels = chat._parent_widget._fm_panels

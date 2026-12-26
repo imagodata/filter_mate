@@ -21,8 +21,8 @@ from ...infrastructure.logging import get_logger
 
 logger = get_logger(__name__)
 
-# Expressions are logged clipped: a REST client may send a long subset string
-# (up to the API body cap), which must not flood the log file.
+# Expressions are logged clipped: a script may send a long subset string,
+# which must not flood the log file.
 _LOG_EXPRESSION_CHARS = 200
 
 
@@ -179,10 +179,10 @@ class FilterMatePublicAPI(QObject, IFilterMatePublicAPI, metaclass=_common_metac
             return False
 
     def apply_filter_strict(self, layer_name: str, filter_expr: str, source_plugin: str = 'external') -> bool:
-        """Same application path, with a typed refusal for REST/MCP callers.
+        """Same application path, with a typed refusal for the agent.
 
-        A missing layer still returns False (HTTP 404); a rejected expression
-        raises ValueError with its actual reason (HTTP 400).
+        A missing layer still returns False; a rejected expression
+        raises ValueError with its actual reason.
         """
         return self.apply_filter(layer_name, filter_expr, source_plugin, _raise_on_rejection=True)
 

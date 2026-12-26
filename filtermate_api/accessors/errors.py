@@ -1,4 +1,4 @@
-"""What an accessor raises instead of answering; each surface (REST routes, chat tools) words its own refusal."""
+"""What an accessor raises instead of answering; the tools of the chat word the refusal."""
 
 from __future__ import annotations
 
@@ -9,9 +9,8 @@ class FavoritesUnavailable(RuntimeError):
     P1-API-HARDEN (audit 2026-04-29): the QGIS-side FavoritesService
     can be missing entirely (plugin still booting, project not loaded
     yet, persistence layer offline) or raise ``FavoritesNotInitialized``
-    on access. Routers translate this to ``503 Service Unavailable``
-    with a ``Retry-After`` hint so callers don't get a silent ``[]``
-    that misleads them into "no favorites configured".
+    on access. The tools say so, so that the model does not get a silent
+    ``[]`` that misleads it into "no favorites configured".
     """
 
 
@@ -20,7 +19,7 @@ class FavoriteSaveError(ValueError):
 
 
 class FavoriteNameTakenError(FavoriteSaveError):
-    """A favorite already holds ``name``: pick another name (409)."""
+    """A favorite already holds ``name``: pick another name."""
 
     def __init__(self, name: str):
         super().__init__(f"A favorite named {name!r} already exists")
@@ -28,7 +27,7 @@ class FavoriteNameTakenError(FavoriteSaveError):
 
 
 class NoActiveFilterError(FavoriteSaveError):
-    """No layer is filtered right now: nothing to keep (422)."""
+    """No layer is filtered right now: nothing to keep."""
 
 
 class FilterRejected(ValueError):
@@ -36,11 +35,7 @@ class FilterRejected(ValueError):
 
 
 class LayerProtected(Exception):
-    """The call would change a layer the user protected from the agent: nothing done (HTTP 403).
+    """The call would change a layer the user protected from the agent: nothing done.
 
-    Neither a ValueError nor a FilterRejected: the routes answer those 400 themselves.
+    Neither a ValueError nor a FilterRejected: not a mistake in the arguments.
     """
-
-
-# Header of that 403, which tells it apart from a 403 of the access rules (the MCP server built on the REST API).
-PROTECTED_HEADER = "X-FilterMate-Refusal"

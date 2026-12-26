@@ -2694,7 +2694,7 @@ PANEL_STEPS = [s_panels_setup, s_panels_zones, s_panels_set, s_panels_check, s_p
                s_panels_recipe, s_panels_recipe_check]
 
 
-# --- sources, model and MCP server from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ----------
+# --- sources and model from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ------------------------
 
 OPTIONS = {}
 
@@ -2729,8 +2729,7 @@ def s_options_menu_check():
     chat._on_source_toggled(added[0] if added else '', False)  # and untick it again
     check('options: an untick puts it back', settings.load_settings().enabled_sources ==
           OPTIONS['before'].enabled_sources, str(settings.load_settings().enabled_sources))
-    check('options: the model is in the menu, the MCP server is not', bool(panel.models_menu.actions())
-          and not hasattr(panel, 'mcp_action'), str([action.text() for action in panel.models_menu.actions()]))
+    check('options: the model is in the menu', bool(panel.models_menu.actions()), str([action.text() for action in panel.models_menu.actions()]))
 
 
 OPTION_STEPS = [s_options_menu, s_options_menu_check]
