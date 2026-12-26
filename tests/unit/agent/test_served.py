@@ -148,6 +148,22 @@ def test_the_request_is_named_the_same_each_time():
     assert first.body == again.body and first.headers['X-Request-ID'] == again.headers['X-Request-ID']
 
 
+def test_a_text_weighs_what_it_takes_where_it_stands(monkeypatch):
+    """2026-12-26: a skill was counted without its escapes, and the published copy shortened a conversation at another
+    turn than a copy that holds the words."""
+    texts = served.local_texts()
+    monkeypatch.setattr(served, 'sizes', lambda: {key: served.weight(key, text) for key, text in texts.items()})
+    longer = 0
+    for key, text in texts.items():
+        in_json = key.startswith(('skill.', 't.'))
+        named, words = ({'text': served.token(key)}, {'text': text}) if in_json else (served.token(key), text)
+        if in_json:
+            named, words = (json.dumps(value, ensure_ascii=False) for value in (named, words))
+        assert served.length(named) == len(words), key
+        longer += served.weight(key, text) > len(text)
+    assert longer > len(skills.SKILLS) / 2
+
+
 def test_a_reference_weighs_its_text(monkeypatch):
     monkeypatch.setattr(served, 'sizes', lambda: {'skill.x.0': 9000})
     assert served.length('a {{fm:skill.x.0}} b') == 9004
