@@ -619,10 +619,12 @@ class FilterMateApp:
         if self._variables_manager:
             logger.debug("FilterMate: VariablesPersistenceManager initialized (v4.0 migration)")
 
-        # « Save as »: where the project was saved and the favorites it had, until it is followed (_follow_saved_file)
-        self._saved_file = None
+        # « Save as »: where the project was saved, the favorites it had and the stamp of the file, until it is followed
+        # (_follow_saved_file); and the same of each file saved since: another extension may write one aside
+        self._saved_file, self._saved_since = None, {}
         self.saved_before = None  # [SavedCopy]: saved under another name before FilterMate was opened (filter_mate.py)
         self.PROJECT.projectSaved.connect(self._on_project_saved)
+        self.PROJECT.fileNameChanged.connect(self._on_project_named)
 
         # Session & Flags
         self.project_datasources, self.app_postgresql_temp_schema, self.app_postgresql_temp_schema_setted = {}, 'filter_mate_temp', False
@@ -1194,10 +1196,11 @@ class FilterMateApp:
             except (TypeError, RuntimeError) as e:  # not connected / project deleted
                 logger.debug(f"fileNameChanged slot not disconnected: {e}")
             self._project_filename_slot = None
-        try:
-            self.PROJECT.projectSaved.disconnect(self._on_project_saved)
-        except (AttributeError, TypeError, RuntimeError) as e:  # not connected / project deleted
-            logger.debug(f"projectSaved slot not disconnected: {e}")
+        for said, slot in (("projectSaved", "_on_project_saved"), ("fileNameChanged", "_on_project_named")):
+            try:
+                getattr(self.PROJECT, said).disconnect(getattr(self, slot))
+            except (AttributeError, TypeError, RuntimeError) as e:  # not connected / project deleted
+                logger.debug(f"{said} slot not disconnected: {e}")
 
         # Disconnect dockwidget signals
         if self._dockwidget_signals_connected and self.dockwidget:
@@ -3274,16 +3277,24 @@ class FilterMateApp:
     def _on_project_saved(self):
         """QgsProject.projectSaved: saved in another file than the one bound (« Save as », or a first save), the project is
         followed there on the next turn of the event loop. Not here: QGIS says it before a .qgz is on the disk, and what
-        writes the project aside names it back right after."""
+        writes the project aside names it back right after (_on_project_named)."""
         manager = self._database_manager
         self._saved_file = None
         if getattr(self, '_unloading', False) or not manager or not self.project_uuid or manager.bound_file is None:
             return
         saved = manager.project_file()
         if saved.identity == manager.bound_file.identity:
+            self._saved_since = {}
             return
-        self._saved_file = (saved, self.favorites_manager.file_favorite_ids())
+        self._saved_file = (saved, self.favorites_manager.file_favorite_ids(), saved.stamp)
+        self._saved_since[saved.identity] = self._saved_file
         self._follow_later(0)
+
+    def _on_project_named(self):
+        """QgsProject.fileNameChanged: named back by what wrote it aside as QGIS said it saved, after this extension was
+        told. 2026-12-26: the project saved under another name was not followed then, the file aside took its place."""
+        if self._saved_since:
+            self._saved_file = self._saved_since.get(self._database_manager.project_file().identity, self._saved_file)
 
     def _follow_later(self, delay_ms):
         weak_self = weakref.ref(self)
@@ -3298,7 +3309,7 @@ class FilterMateApp:
         if self._saved_file_written() and self._task_running('filter', 'unfilter', 'reset', 'add_layers', 'remove_layers'):
             self._follow_later(200)
             return
-        _saved, favorite_ids = self._saved_file
+        _saved, favorite_ids, _stamp = self._saved_file
         followed = self._follow_in_database()
         try:
             if followed == "copied":
@@ -3311,10 +3322,12 @@ class FilterMateApp:
 
     def _saved_file_written(self, closed=False) -> bool:
         """Whether QGIS wrote the file it said saved, and the project is still the one of this file (``closed``: it has
-        none any more). QGIS says a .qgz saved before it is on the disk, and when it cannot be."""
-        saved, _favorite_ids = self._saved_file
+        none any more). QGIS says a .qgz saved before it is on the disk, and when it cannot be. Its error may be that of
+        a file written aside meanwhile."""
+        saved, _favorite_ids, stamp = self._saved_file
         return ((closed or self._database_manager.project_file() == saved)  # else written aside, and named back
-                and not self.PROJECT.error() and (not saved.on_disk or os.path.exists(saved.file_name)))
+                and (not saved.on_disk or os.path.exists(saved.file_name))
+                and (not self.PROJECT.error() or saved.written_since(stamp)))
 
     def _follow_in_database(self, closed=False) -> str:
         """Bind FilterMate's database to the file the project was just saved in: a copy keeps the settings of the project,
@@ -3325,9 +3338,9 @@ class FilterMateApp:
         Args:
             closed: The project on screen is another one already (unbind_project).
         """
-        manager, (saved, favorite_ids) = self._database_manager, self._saved_file
+        manager, (saved, favorite_ids, _stamp) = self._database_manager, self._saved_file
         written = self._saved_file_written(closed)
-        self._saved_file = None
+        self._saved_file, self._saved_since = None, {}
         if not written or not self.project_uuid:
             return ""
         first = manager.bound_file

@@ -71,12 +71,21 @@ All notable changes to FilterMate will be documented in this file.
   settings of its layers, its favorites and its history, as when FilterMate is open: also when it is stored in a
   database, and when another project is opened before FilterMate is. The copy started with none of them.
 - A new project saved over another one before FilterMate is opened no longer has the settings, the history and the
-  favorites FilterMate kept of the one written over.
+  favorites FilterMate kept of the one written over. Nor does it when it was saved twice and its backup (`.qgs~`) is
+  opened, or when another extension keeps a copy of it at the same time and QGIS refuses that copy.
+- A project saved under another name, FilterMate open, is followed when another extension keeps a copy of it at the same
+  time. When that extension was told of it after FilterMate, FilterMate stayed on the first file until the next save:
+  what was set meanwhile went there.
+- A project FilterMate never saw, saved before it is opened over one it shares some layers with, keeps what FilterMate
+  knew of these layers: their settings, their history, their favorites. It had all of it, the lines ticked in EXPORTING
+  and what is of the layers it does not have included. With all the layers of the one written over, it is still taken
+  for the same project: a copy kept aside, brought back.
 - A panel of the grid no longer goes from one column to another, and back, as its height changes by a line or two (a
   row of values more, a longer sentence). It moves when the page gains more than a few rows by it. The right edges of
   the panels of a page meet to the pixel.
 - The window of the panels of a project that kept the size it was first opened with, one column wide, opens on its
-  page as wide as a new one: 70 % of the screen. A size chosen by hand stays, be it that one.
+  page as wide as a new one: 70 % of the screen. A size chosen by hand stays, be it that one; in a project saved before
+  this version too, where a window that was moved, or made narrow by a side, is taken for one sized by hand.
 - A period of a panel shows its two dates in full: the end was cut (« 11 Dec 202 »). In a narrow panel a dash takes the
   place of « until », then the second date goes under the first.
 - The field of AGENT shows on two lines what it says while no request can be sent, and ends it with « … » past them,

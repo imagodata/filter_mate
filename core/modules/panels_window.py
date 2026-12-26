@@ -19,6 +19,7 @@ COLUMN_WIDTH = 380  # what a column gets when the window opens the first time
 MIN_WIDTH = 480  # the window opened the first time, with one panel
 HEIGHT_SHARE = 0.8  # of the height of its screen, the first time
 WIDTH_SHARE = 0.9  # at most, of the width of its screen, the first time
+FRAME = (8, 40)  # px: a window manager may count the frame of the window, its border and its title, in where it stands
 # On its page (the grid), the first time (chosen by Simon on 23/12/2026): 70 % of the screen of QGIS, and never
 # narrower than what shows the twelve columns of the page while the screen has them. The window opened 480 px wide
 # before, one column of tiles and the words of its banner cut.
@@ -90,6 +91,22 @@ def _never_sized(width: int, height: int, area: Optional[Rect]) -> bool:
     when it is gone, whose height cannot be read any more. Only of a window not said ``sized``: a user may choose it."""
     return (area is None or height == int(area[3] * HEIGHT_SHARE)) and (
         width == MIN_WIDTH or width % COLUMN_WIDTH == 0)
+
+
+def sized_by_user(geometry: Optional[Sequence[int]], sized: Optional[bool], areas: Sequence[Rect]) -> bool:
+    """Whether the size the project keeps is one the user gave the window. ``sized``: what the project says of it, None
+    in one saved before 26/12/2026: the user did, unless the window has the size it was first opened with
+    (``_never_sized``) and still stands there, in the middle of its screen: narrowed by a side, it is not any more, and
+    one carried elsewhere, or whose screen is gone, may have been narrowed too."""
+    if geometry is None:
+        return False
+    if sized is not None:
+        return sized
+    left, top, width, height = (int(value) for value in geometry[:4])
+    home = next((area for area in areas if _holds(area, left + width // 2, top + height // 2)), None)
+    return home is None or not _never_sized(width, height, home) or any(
+        abs(at - home[side] - (home[side + 2] - long) // 2) > frame
+        for side, (at, long, frame) in enumerate(((left, width, FRAME[0]), (top, height, FRAME[1]))))
 
 
 def placed(geometry: Optional[Sequence[int]], areas: Sequence[Rect], current: int = 0, columns: int = 1,

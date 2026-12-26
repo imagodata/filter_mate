@@ -11,7 +11,10 @@ What it holds (asked by the user on 24/12/2026: « corrige « Enregistrer sous �
 - also when it is closed at once, when it is written over a project known, when QGIS cannot write it (the project that
   was to be written over keeps what it had), and when it is stored in a GeoPackage;
 - also when it is saved before FilterMate is opened in the session, on screen or not by then, be it in a GeoPackage and
-  opened again; and a new project written over one known then starts with nothing of it.
+  opened again; and a new project written over one known then starts with nothing of it;
+- be it saved twice and its backup opened, or saved as another extension writes a file aside, which QGIS may refuse. A
+  project FilterMate never saw, written over one that has layers of it, keeps what is of these layers only;
+- with FilterMate open too, a file another extension writes aside meanwhile does not take the place of the copy.
 """
 import faulthandler
 import json
@@ -413,6 +416,139 @@ def written_over_before_opening(first, before, of_first, quarters):
     nothing_of_it("a new project on screen", of_on_screen, plugin, on_screen)
 
 
+def limits_before_opening(first, before, quarters):
+    """The four limits left on 26/12/2026, but for the one of the panels window (check_panels_window)."""
+    from filter_mate.adapters.project_identity import SavedBeforeOpening
+    project, plugin = QgsProject.instance(), qgis.utils.plugins["filter_mate"]
+    plain, hidden, kept, missing = WORK / "plain.qgs", WORK / "hidden.qgs", WORK / "kept.qgz", WORK / "no such folder"
+
+    def opens(path):
+        require(f"{path.name} opens", project.read(str(path)), project.error())
+        until(lambda: plugin.app.dockwidget.current_layer is not None and idle(), 60)
+        settle(2500)
+        qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
+        settle(800)
+
+    def writes_aside(path, done):
+        """An extension that keeps a copy of what is saved, and names the project back."""
+        def slot():
+            if not busy:
+                busy.append(True)
+                back = project.fileName()
+                done.append(project.write(str(path)))
+                project.setFileName(back)
+                busy.clear()
+        busy = []
+        return slot
+
+    # --- three projects known, with all that is kept of the first one; one that is not -------------------------------
+    for path in (plain, hidden, kept):
+        opens(first)
+        require(f"{path.name} is saved", save_as(path), project.error())
+        settle(800)
+        check(f"{path.name} is known, with what the first one has", held_by(plugin, quarters) == before,
+              held_by(plugin, quarters))
+    row = {path: known_in(plugin.app, path) for path in (plain, kept)}
+    opens(hidden)
+    plugin.app.dockwidget._fm_native.exporting.lines["exporting.styles"].box.click()
+    settle(500)
+    require("one of them is set otherwise", held_by(plugin, quarters) != before)
+    unseen = WORK / "unseen.qgz"
+    shutil.copy(first, unseen)
+
+    # --- a file aside that QGIS refuses, whoever is told first that the project is saved -----------------------------
+    plugin = filtermate_closed()
+    for name in ("said.qgz", "said.qgs"):
+        for aside in ("aside.qgz", "aside.qgs"):
+            for told_first in (True, False):
+                project.read(str(first))
+                refused = []
+                slot = writes_aside(missing / aside, refused)
+                if told_first:
+                    project.projectSaved.connect(slot)
+                watch = SavedBeforeOpening(project)
+                if not told_first:
+                    project.projectSaved.connect(slot)
+                saved, error = save_as(WORK / name), project.error()
+                settle(300)
+                project.projectSaved.disconnect(slot)
+                found = watch.stop()
+                copies = [(copy.first.name, copy.saved.name) for copy in found if copy.kept and copy.first]
+                check(f"{name} saved, {aside} refused, the extension told {'first' if told_first else 'last'}: a copy",
+                      saved and refused == [False] and copies == [(first.name, name)], (saved, refused, error, found))
+
+    # --- the same with FilterMate opened then; a backup opened; a layer in common ------------------------------------
+    refused = []
+    slot = writes_aside(missing / "aside.qgz", refused)
+    project.projectSaved.connect(slot)
+    require("the first one opens", project.read(str(first)), project.error())
+    require("it is saved over one known", save_as(hidden), project.error())
+    print("said by QGIS, the project saved and the file aside refused:", project.error(), flush=True)
+    settle(500)
+    project.projectSaved.disconnect(slot)
+    check("the file aside is refused", refused == [False], refused)
+
+    require("a project is read as a template", project.read(str(first)), project.error())
+    project.setFileName("")
+    settle(300)
+    require("the new one is written over a .qgs known", save_as(plain), project.error())
+    settle(1200)
+    require("and saved again", project.write(), project.error())
+    settle(300)
+    project.clear()
+    plain.write_text("not a project any more", encoding="utf-8")
+    require("the file is not read", not project.read(str(plain)))
+    require("its backup is", project.read(f"{plain}~"), project.error())  # as QgisApp::addProject
+    project.setFileName(str(plain))
+    settle(300)
+    require("and is saved in its place", project.write(), project.error())
+    settle(300)
+
+    require("a project never seen opens", project.read(str(unseen)), project.error())
+    for name in ("Lieux", "Arrets"):
+        project.removeMapLayer(project.mapLayersByName(name)[0].id())
+    settle(300)
+    require("it is written over one known", save_as(kept), project.error())
+    settle(500)
+    app, _dock = filtermate_opens(plugin, quarters, "09_layers_in_common.png")
+    now = held_by(plugin, quarters)
+    check("of the project written over, what is of its layers stays", now["distance"] == before["distance"]
+          and known_in(app, kept) == row[kept], (now, known_in(app, kept), row[kept]))
+    check("and nothing else: no line, no layer to export, no favorite of a layer that is not there",
+          (now["lines"], now["folder"], now["layers"], now["favorites"]) == ([], "", [], {}), now)
+    places = {row[0] for row in rows_of(app, "SELECT DISTINCT layer_id FROM fm_project_layers_properties "
+                                             "WHERE fk_project = ?", app.project_uuid)}
+    check("nor their settings", places and places <= set(project.mapLayers()), (places, list(project.mapLayers())))
+    opens(hidden)
+    check("a file aside refused, the project saved has all the same what the first one had",
+          held_by(plugin, quarters) == before, (held_by(plugin, quarters), before))
+    check("in one row", len(known_in(app, hidden)) == 1 and not project.isDirty(), known_in(app, hidden))
+    opens(plain)
+    now = held_by(plugin, quarters)
+    check("the backup of a new project saved twice has nothing of the project it was written over", (
+        now["lines"], now["folder"], now["layers"], now["favorites"]) == ([], "", [], {})
+        and known_in(app, plain) != row[plain], (now, known_in(app, plain), row[plain]))
+    opens(first)
+    check("and the first one is as it was", held_by(plugin, quarters) == before, held_by(plugin, quarters))
+
+    # --- with FilterMate open, which is told before the extension ----------------------------------------------------
+    for name, folder in (("open.qgz", missing), ("open.qgs", missing), ("open too.qgz", WORK), ("open too.qgs", WORK)):
+        opens(first)
+        of_first, written = app.project_uuid, []
+        slot = writes_aside(folder / "aside.qgz", written)
+        project.projectSaved.connect(slot)
+        saved = save_as(WORK / name)
+        settle(800)
+        project.projectSaved.disconnect(slot)
+        how = "written" if folder == WORK else "refused"
+        check(f"FilterMate open, {name} saved and a file aside {how}: it is bound, with what the first one has",
+              saved and written == [folder == WORK] and app.project_uuid != of_first
+              and known_in(app, WORK / name) == [app.project_uuid] and held_by(plugin, quarters) == before,
+              (saved, written, app.project_uuid == of_first, known_in(app, WORK / name), held_by(plugin, quarters)))
+        check("and the file aside is no project of its own", known_in(app, folder / "aside.qgz") == [],
+              known_in(app, folder / "aside.qgz"))
+
+
 def steps(plugin, dock, layers, shot):
     from unittest import mock
     from qgis.PyQt.QtWidgets import QFileDialog
@@ -687,6 +823,7 @@ def main():
     done = steps(plugin, dock, layers, shot)
     saved_before_opening(*done)
     written_over_before_opening(*done)
+    limits_before_opening(done[0], done[1], done[3])
     check("no exception", not ERRORS, ERRORS[:2])
 
 

@@ -512,11 +512,34 @@ def test_a_size_the_user_chose_is_kept_even_that_of_a_column(panels):
     assert rules.placed(away, [LEFT, RIGHT], 0, grid=True, sized=True)[2] == chosen[2]
 
 
+@pytest.mark.parametrize("panels", (1, 2, 3))
+@pytest.mark.parametrize("area", (LEFT, RIGHT))
+def test_a_project_of_before_does_not_say_who_sized_the_window_its_place_does(panels, area):
+    """26/12/2026: narrowed to the width of a column before that day, it was widened once more."""
+    areas, current = [LEFT, RIGHT], [LEFT, RIGHT].index(area)
+    before = rules.placed(None, areas, current, columns=panels)
+    wide = rules.placed(None, areas, current, grid=True)
+    assert not rules.sized_by_user(None, None, areas)  # never opened
+    assert not rules.sized_by_user(before, None, areas)  # as it was first opened, nobody touched it
+    left, top, width, height = before
+    assert not rules.sized_by_user((left + 8, top + 31, width, height), None, areas)  # within a frame
+    right = wide[0] + wide[2] - width
+    for touched in ((wide[0], top, width, height), (right, top, width, height),  # narrowed by a side
+                    (left - 60, top, width, height), (left, top + 60, width, height),  # carried elsewhere
+                    (left, top, width, height - 1), (left, top, width + 1, height),
+                    (9000, 30, width, height)):  # its screen gone
+        assert rules.sized_by_user(touched, None, areas), touched
+        assert not rules.sized_by_user(touched, False, areas)  # it is known since
+    assert rules.sized_by_user(before, True, areas) and rules.sized_by_user(before, None, [])
+
+
 def test_that_the_user_sized_it_is_said_of_a_size():
     window = {"members": [], "sizes": [], "geometry": [100, 100, 480, 832], "sized": True, "maximized": False,
               "full_screen": False}
-    assert layout.parse(layout.dumps(_state(window))) == (_state(window), 1)
-    for wrong in (False, "yes", 1, None):
+    for sized in (True, False):
+        window["sized"] = sized
+        assert layout.parse(layout.dumps(_state(window))) == (_state(window), 1)
+    for wrong in ("yes", 1, 0, None):
         assert "sized" not in layout.clean(_state(dict(window, sized=wrong)))["window"]
     assert "sized" not in layout.clean(_state({"members": ["module_m1"], "sized": True}))["window"]  # of no size
 

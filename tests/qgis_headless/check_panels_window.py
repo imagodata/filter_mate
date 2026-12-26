@@ -552,7 +552,8 @@ def main():
 
     # On its page, as wide as two columns: the window was opened so before 24/12/2026, and the user may want it so.
     room = QGuiApplication.primaryScreen().availableGeometry()
-    column = [room.x() + 60, room.y() + 40, 760, int(room.height() * 0.8)]
+    high = int(room.height() * 0.8)
+    column = [room.x() + (room.width() - 760) // 2, room.y() + (room.height() - high) // 2, 760, high]
     layout = json.loads(project.readEntry("FilterMate", "ui_layout")[0])
     layout["window"].update(geometry=column, layout="grid")
     layout["window"].pop("sized", None)  # as before 26/12/2026: nothing says who gave it that size
@@ -561,16 +562,24 @@ def main():
     old.writeEntry("FilterMate", "ui_layout", json.dumps(layout))
     require("a project saved with the window as it opened before", old.write(sized_path))
 
-    def opens_sized():
+    narrowed_path = str(WORK / "panels-window-narrowed.qgz")
+    layout["window"]["geometry"] = [room.x() + int(room.width() * 0.15), *column[1:]]  # by its right side
+    old.writeEntry("FilterMate", "ui_layout", json.dumps(layout))
+    require("another one, its window narrowed before 26/12/2026", old.write(narrowed_path))
+
+    def opens_sized(path=sized_path):
         project.clear()
         settle(1200)
-        require("it opens", project.read(sized_path))
+        require("it opens", project.read(path))
         until(lambda: window() is not None and window().isVisible(), 20)
         settle(1200)
         return window().geometry()
 
+    narrow = opens_sized(narrowed_path)
+    check("narrowed by a side before the project said so, it stays so", (narrow.width(), narrow.height())
+          == (column[2], column[3]), (narrow, column))
     wide = opens_sized()
-    check("a size nobody is known to have chosen: it opens as wide as a new one", wide.width() >= 1100, wide)
+    check("where it opened before, of that size: it opens as wide as a new one", wide.width() >= 1100, wide)
     window().resize(column[2], column[3])
     settle(600)
     require("sized by the user, the project is saved", project.write())

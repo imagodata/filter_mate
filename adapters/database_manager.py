@@ -128,6 +128,7 @@ def purge_stale_projects(cursor, keep_project_uuid: Optional[str] = None,
     return len(stale_ids)
 
 
+Kept = Tuple[ProjectFile, list, Optional[SavedCopy]]  # DatabaseManager.follow_saved_before
 MOST_COPIES = 20  # followed at the opening of FilterMate: a script may have written a project per town
 
 
@@ -199,6 +200,37 @@ def copy_project_rows(cursor, source: str, target: str, favorite_ids=()) -> None
     if "fm_favorites_project_files" in present:
         cursor.execute("INSERT INTO fm_favorites_project_files (project_uuid, file_ids, updated_at) "
                        "VALUES (?, ?, datetime())", (target, json.dumps(sorted(set(favorite_ids)))))
+
+
+def keep_only(cursor, project_id: str, layers, names) -> None:
+    """Take off a project what is kept of layers it does not have: their settings, the history of their filters, their
+    favorites. No line of EXPORTING stays ticked, as in a project never seen.
+
+    Args:
+        cursor: Open sqlite3 cursor on the FilterMate database.
+        project_id: Id of the project.
+        layers: The ids of its layers.
+        names: Their names: a favorite is one of a layer of its name too, its layer added again.
+    """
+    for table in ("fm_project_layers_properties", "fm_subset_history"):
+        cursor.execute(f"SELECT DISTINCT layer_id FROM {table} WHERE fk_project = ?", (project_id,))  # nosec B608 - fixed names, values bound
+        cursor.executemany(f"DELETE FROM {table} WHERE fk_project = ? AND layer_id = ?",  # nosec B608 - fixed names, values bound
+                           [(project_id, one) for one, in cursor.fetchall() if one not in layers])
+    if "fm_favorites" in _favorite_tables(cursor):
+        cursor.execute("SELECT * FROM fm_favorites WHERE project_uuid = ?", (project_id,))
+        columns = [column[0] for column in cursor.description]
+        favorites = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        cursor.executemany("DELETE FROM fm_favorites WHERE id = ?", [
+            (one["id"],) for one in favorites if (one.get("layer_id") or one.get("layer_name"))
+            and one.get("layer_id") not in layers and one.get("layer_name") not in names])
+    for (text,) in cursor.execute("SELECT project_settings FROM fm_projects WHERE project_id = ?", (project_id,)).fetchall():
+        try:
+            settings = json.loads(text or "{}")
+        except ValueError:
+            continue
+        if isinstance(settings, dict) and isinstance(settings.get("EXPORTING"), dict):
+            cursor.execute("UPDATE fm_projects SET project_settings = ? WHERE project_id = ?", (
+                json.dumps(dict(settings, EXPORTING=none_ticked(settings["EXPORTING"]))), project_id))
 
 
 class DatabaseManager:
@@ -556,39 +588,48 @@ class DatabaseManager:
 
         Returns:
             ``(first, saved)`` for each file that has now what was kept of ``first``, or nothing when nothing was. The
-            others are left as they were.
+            others are left as they were, but for what is of layers their project does not have (``_kept_there``).
         """
         if self._bound_file is not None or not copies or not os.path.exists(self._db_file_path):
             return []
         conn, on_screen = self.get_connection(), self.project_file().identity
         if conn is None:
             return []
-        followed, written_over = [], []
+        followed, written_over, own = [], [], []
         try:
             with conn:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
-                rows = {place.identity: (place, _rows_of(cur, place.identity)) for copy in copies
+                # Under what name, the rows, and the copy whose layers alone it is of (None: all of it)
+                rows = {place.identity: (place, _rows_of(cur, place.identity), None) for copy in copies
                         for place in (copy.first, copy.saved) if place is not None}
                 held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
                 for copy in copies:
                     place = copy.saved.identity
-                    source = held[place if copy.first is None else copy.first.identity]
-                    held[place] = source if self._goes(cur, copy, rows[place][1], source) else rows[place]
+                    held[place] = self._kept_there(
+                        cur, copy, rows[place], held[place if copy.first is None else copy.first.identity])
                     last.pop(place, None)
                     last[place] = copy
                 kept = [copy for place, copy in last.items() if copy.kept and held[place] is not rows[place]]
                 for copy in sorted(reversed(kept), key=lambda one: one.saved.identity != on_screen)[:MOST_COPIES]:
                     place = copy.saved.identity
-                    first, source = held[place]
+                    first, source, part = held[place]
+                    if source is rows[place][1] and source:
+                        own.append((source, part))
+                        continue
                     for bound, settings in source[:1]:
                         copied = str(uuid.uuid4())
                         cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
                                     (copied, *place, settings))
                         copy_project_rows(cur, bound, copied, self._ids_in_file(
                             cur, bound, favorite_ids if place == on_screen else ()))
+                        if part is not None:
+                            keep_only(cur, copied, part.layers, part.names)
                     written_over += [row[0] for row in rows[place][1]]
                     followed.append((first, copy.saved))
+                for source, part in own:  # once copied from
+                    for bound, _settings in source:
+                        keep_only(cur, bound, part.layers, part.names)
                 delete_projects(cur, written_over, with_favorites=True)
         except Exception as e:  # a database not made yet, or of another time: projects never seen, as before
             logger.warning(f"The projects saved before FilterMate was opened are not followed: {e}")
@@ -598,18 +639,21 @@ class DatabaseManager:
         return followed
 
     @staticmethod
-    def _goes(cur, copy: SavedCopy, written_over: list, source: Tuple[ProjectFile, list]) -> bool:
-        """Whether what is kept under the name of ``copy`` (``written_over``) gives way to ``source``. It stays when it
-        may still be that of the file:
+    def _kept_there(cur, copy: SavedCopy, own: Kept, source: Kept) -> Kept:
+        """What is kept of the project the file of ``copy`` holds now: ``source``, that of the first file, which takes
+        the place of ``own``, what is kept under its name. ``own`` stays when it may still be that of the file:
 
         - the same project under another name, or a file someone else wrote since (``SavedCopy``);
         - set since, in another window of QGIS;
-        - a project FilterMate never opened under its name, that has a layer of it: a file kept aside, brought back.
+        - a project FilterMate never opened under its name, that has the layers of it: a file kept aside, brought back.
+          With some of them only, it may be another project made from the same one, and nothing tells which. A layer is
+          the same by its id: what is of the layers it has stays (26/12/2026: all of it did).
         """
+        written_over = own[1]
         if not written_over:
-            return copy.first is not None or not copy.itself
+            return source if copy.first is not None or not copy.itself else own
         if copy.itself or copy.first is None:
-            return False
+            return own
         ids = [row[0] for row in written_over]
         marks = ",".join("?" * len(ids))
         utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
@@ -620,13 +664,15 @@ class DatabaseManager:
         for table, column, when, since in tables:
             if cur.execute(f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {since} LIMIT 1",  # nosec B608 - fixed names, placeholders only
                            (*ids, int(copy.since))).fetchone():
-                return False
-        first, known = source
+                return own
+        first, known, _part = source
         if known or not first.name:
-            return True
+            return source
         layers = {row[0] for row in cur.execute(
             f"SELECT DISTINCT layer_id FROM fm_project_layers_properties WHERE fk_project IN ({marks})", ids)}  # nosec B608 - placeholders only
-        return bool(layers) and not layers & copy.layers
+        if layers <= copy.layers:  # or none is known: nothing says it is another one
+            return own
+        return (*own[:2], copy) if layers & copy.layers else source
 
     @staticmethod
     def _ids_in_file(cur, project_id: str, favorite_ids) -> Set[str]:
