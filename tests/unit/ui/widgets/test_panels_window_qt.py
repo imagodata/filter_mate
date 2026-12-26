@@ -513,6 +513,43 @@ def test_closed_by_the_user_its_panels_come_back_to_the_dock(setup):
         "page_exploring", "page_module_m1", "page_module_m2", "page_module_m3"]
 
 
+def test_a_window_narrowed_to_the_width_of_a_column_stays_so(setup, monkeypatch):
+    """26/12/2026: a column a panel is what the window opened with before 24/12, when nobody had chosen it: it was
+    widened at each opening. The project says now that the user sized it."""
+    panels, _dock, _main, _remembered = setup
+    monkeypatch.setattr(panels, "_screens", lambda: ([(0, 0, 1920, 1040)], 0))
+    high = int(1040 * 0.8)
+
+    def shown(state):
+        panels.restore_window(None)
+        panels.forget_window()
+        panels.restore_window(state)
+        _flush()
+        return panels._panels_window
+
+    old = {"members": ["module_m1"], "geometry": [700, 100, 760, high], "layout": "grid"}
+    window = shown(old)
+    wide = window.width()
+    assert wide == 1344 and "sized" not in panels.window_state()  # as it opens now: nobody chose that size either
+    window.resize(760, high)
+    _flush()
+    kept = panels.window_state()
+    assert kept["sized"] is True and kept["geometry"][2:] == [760, high]
+    window = shown(kept)
+    assert (window.width(), window.height()) == (760, high)
+    assert panels.window_state()["sized"] is True  # not sized again since: said all the same
+    assert shown(old).width() == wide and "sized" not in panels.window_state()  # another project
+    panels._window_shown = ()  # a move or a resize as it opens: with what size is not known yet
+    panels._keep_window_place()
+    assert "sized" not in panels.window_state()
+    panels.restore_window(None)
+    panels.forget_window()
+    panels.restore_window(dict(kept, members=[]))  # not opened: a step of a layout session put back, then another
+    assert panels._window_memory["sized"] is True
+    panels.restore_window(dict(old, members=[]))
+    assert panels._window_memory["geometry"] == old["geometry"] and "sized" not in panels._window_memory
+
+
 def test_its_layout_is_said_and_put_back(setup):
     panels, _dock, _main, _remembered = setup
     assert panels.window_state() is None  # never used: nothing for the project

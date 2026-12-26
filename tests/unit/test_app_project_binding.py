@@ -431,40 +431,56 @@ class TestSavedBeforeFilterMateIsOpened:
 
     A, B = _file("a.qgz"), _file("b.qgz")
 
-    def _app(self, monkeypatch, on_screen=B, on_disk=("/work/b.qgz",), copied=True, error=""):
+    def _app(self, monkeypatch, followed=None):
         order = []
         package = ModuleType("fm_saved_before_test")
         package.__path__ = []
         room = ModuleType("fm_saved_before_test.ui.layout.stack_room")
-        room.copy_places = lambda *names: order.append(("splitter", *names))
+        room.copy_places = lambda files: order.append(("splitter", files))
         for name in ("ui", "ui.layout"):
             holder = ModuleType(f"fm_saved_before_test.{name}")
             holder.__path__ = []
             monkeypatch.setitem(sys.modules, holder.__name__, holder)
         monkeypatch.setitem(sys.modules, package.__name__, package)
         monkeypatch.setitem(sys.modules, room.__name__, room)
-        manager = SimpleNamespace(project_file=lambda: on_screen, follow_saved_before=lambda *a: order.append(
-            ("database", *a)) or copied)
-        question = SimpleNamespace(follow_saved_file=lambda *a: order.append(("answers", *a)))
+        copies, pairs = ["the copies"], [(self.A, self.B), (self.B, self.A)]
+        manager = SimpleNamespace(follow_saved_before=lambda *a: order.append(("database", *a)) or (
+            pairs if followed is None else pairs[:followed]))
+        question = SimpleNamespace(follow_saved_files=lambda files: order.append(("answers", files)))
         app = SimpleNamespace(
-            _database_manager=manager, saved_before=(self.A, self.B, 7.5), _saved_file=None, order=order,
-            PROJECT=SimpleNamespace(error=lambda: error), _layer_settings_question_service=lambda: question,
+            _database_manager=manager, saved_before=copies, order=order, _layer_settings_question_service=lambda: question,
             favorites_manager=SimpleNamespace(file_favorite_ids=lambda: ["f1"]))
-        path = SimpleNamespace(exists=lambda file: file in on_disk)
-        written = _method("_saved_file_written", os=SimpleNamespace(path=path))
-        app._saved_file_written = lambda: written(app)
         follow = _method("_follow_saved_before", __package__=package.__name__, __name__=package.__name__ + ".app")
         app.follow = lambda: follow(app)
         return app
 
-    def test_the_copy_has_what_is_kept_of_the_first_file_once(self, monkeypatch):
+    def test_the_copies_have_what_is_kept_of_their_first_files_once(self, monkeypatch):
         app = self._app(monkeypatch)
+        copies = app.saved_before
         app.follow()
-        assert app.order == [("database", self.A, self.B, 7.5, ["f1"]), ("answers", "/work/a.qgz", "/work/b.qgz"),
-                             ("splitter", self.A, self.B)]
-        assert app.saved_before is None and app._saved_file is None  # the app follows what is saved from now on
+        assert app.order == [
+            ("database", copies, ["f1"]),
+            ("answers", [("/work/a.qgz", "/work/b.qgz"), ("/work/b.qgz", "/work/a.qgz")]),
+            ("splitter", [(self.A, self.B), (self.B, self.A)])]
+        assert app.saved_before is None  # the app follows what is saved from now on
         app.follow()
         assert len(app.order) == 3
+
+    def test_what_the_database_leaves_is_left(self, monkeypatch):
+        """Opened since in another window, put back by the user…: its answers and its places are its own too."""
+        app = self._app(monkeypatch, followed=1)
+        app.follow()
+        assert app.order[1:] == [("answers", [("/work/a.qgz", "/work/b.qgz")]), ("splitter", [(self.A, self.B)])]
+        app = self._app(monkeypatch, followed=0)
+        app.follow()
+        assert [step[0] for step in app.order] == ["database"]
+
+    @pytest.mark.parametrize("copies", (None, []))
+    def test_nothing_saved_before(self, monkeypatch, copies):
+        app = self._app(monkeypatch)
+        app.saved_before = copies
+        app.follow()
+        assert app.order == []
 
     def test_it_follows_before_the_project_is_bound(self):
         order, manager = [], MagicMock()
@@ -476,22 +492,11 @@ class TestSavedBeforeFilterMateIsOpened:
                 _get_option_value=lambda _value, default: default)(app)
         assert order == ["followed", "bound"]
 
-    def test_a_first_file_never_opened_with_filtermate_gives_nothing(self, monkeypatch):
-        app = self._app(monkeypatch, copied=False)
-        app.follow()
-        assert [step[0] for step in app.order] == ["database"]
-
-    @pytest.mark.parametrize("told", [dict(on_screen=A), dict(on_disk=()), dict(error="disk full")])
-    def test_another_project_on_screen_or_a_file_not_written_is_not_followed(self, monkeypatch, told):
-        app = self._app(monkeypatch, **told)
-        app.follow()
-        assert app.order == [] and app.saved_before is None and app._saved_file is None
-
     def test_an_error_does_not_stop_the_opening(self, monkeypatch):
         app = self._app(monkeypatch)
         app.favorites_manager.file_favorite_ids = MagicMock(side_effect=RuntimeError("no project"))
         app.follow()
-        assert app.order == [] and app._saved_file is None
+        assert app.order == [] and app.saved_before is None
 
 
 @pytest.mark.parametrize("saved, name", [
