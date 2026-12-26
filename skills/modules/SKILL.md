@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 16
+  version: 17
   plugin_min: 5.2.0
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
@@ -84,6 +84,11 @@ a question), or to adjust what the card made; Create is undone like a turn.
    grey: with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
    moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
+6. How and where a widget shows goes in its options too, for any kind: show_title false hides its name, folded
+   true folds it, height gives pixels beyond its own (320 at most, 0 takes them back) to a histogram, columns, a
+   pie or a range. set_widget with these alone, with card ("" takes the widget out of its card) or with
+   position (0 is the top) restyles or moves the widget in place: nothing is chosen nor read again. set_module
+   zoom true: after Filter, the map goes to what the last spatial filter of the panel chose.
 
 ## Limits
 

@@ -547,6 +547,18 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   of no field, is refused what `create_widget` refuses. The choice drawn on the map of a panel is no widget to change;
   a dock that would not save (closed, loading, its objects gone) fails the call. No `module` nor `position`:
   `set_module` and the layout session move panels and widgets.
+- How and where a widget shows (2026-12-26, `core/modules/row_look.py`) goes in `options` for any kind:
+  `show_title` (its name shown or not), `folded`, `height` (pixels beyond its own, 320 at most, `0` takes them back:
+  for a histogram, columns, a pie or a range, as `row_shape.grows` says; another kind is refused before it is made)
+  and, for `set_widget`, `position` (its rank among the widgets of its panel, `0` the top: its schema weighs 1,999
+  of the 2,000 characters a tool may, so the place is an option there; `create_widget` takes its argument `position`
+  and the option too). `set_widget` given these alone, with `card` or a `title`, changes the widget in its place:
+  it is not remade, nothing is chosen nor read again from its layer, and the panel is not asked to filter again,
+  as when its menu or a layout session sets them (`model._SHOWN_KEYS`). Given with the whole of a widget, they are
+  set on the widget once remade; one that no longer draws larger (bars now) is remade without the height, and the
+  answer says so (`note`). The answers name what is not the usual way (`show_title: false`, `folded`, `height`,
+  `card`). `set_module` takes `zoom` (« Follow the choice » of the menu of a panel). The bench plays the same
+  functions on its dictionaries (`scripts/agent_eval_modules.py`).
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
@@ -1788,7 +1800,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-414 cases in French and English (54 shared, 255 with the skills, 71 of the modes and permissions, 34 of coverage; 414
+417 cases in French and English (54 shared, 258 with the skills, 71 of the modes and permissions, 34 of coverage; 417
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

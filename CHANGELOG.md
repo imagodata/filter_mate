@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT sets how and where a widget of a custom panel shows, in its place: ask it to fold a widget, to hide its name, to
+  give more height to a histogram, columns, a pie or a range, to put it in a card with others, or to move it among the
+  widgets of its panel (« Replie le graphique des usages », « Mets le total en premier »). The widget is not made again:
+  what it chose stays, nothing is read again from its layer and the panel is not filtered again. It also turns on
+  « Follow the choice » of a panel, so that the map goes to what its last spatial filter chose after each Filter. Until
+  now only the menu of a widget and a layout session set them. Each change is undone with the turn.
 - AGENT works with a FilterMate Cloud account, and with nothing else: the code of the other AI services (Anthropic,
   Mistral, OpenAI, a local Ollama model) and of a personal API key is gone. The **Provider** tab of its settings is now
   **Model**: a model of FilterMate Cloud, and the agreement to send the data. **⋯ > Model** lists these models. A

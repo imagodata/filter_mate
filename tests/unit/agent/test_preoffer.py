@@ -83,7 +83,15 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
                                   "Mets à jour le widget des types pour n'en garder que trois.",
                                   "Change ce widget en widget de liste.",
                                   "Turn widget m1.w2 into a new widget of kind list.",
-                                  "Ajoute un curseur de population et change le titre du widget de types."])
+                                  "Ajoute un curseur de population et change le titre du widget de types.",
+                                  # 26/12/2026: shown another way, or moved among those of its panel
+                                  "Replie le widget des usages.", "Masque le nom du widget m1.w2.",
+                                  "Déplace le widget m1.w3 tout en haut.", "Fold the widget of types.",
+                                  "Move the count widget to the top of the panel.",
+                                  "Hide the title of widget m1.w2.", "Agrandis le widget de l'histogramme.",
+                                  "Réorganise les widgets du panneau Bâti : les chiffres d'abord.",
+                                  "Mets le widget du total en premier dans le panneau Bâti.",
+                                  "Put the count widget first in the Buildings panel."])
 def test_a_widget_changed_offers_set_widget(text):
     """23/12/2026: a widget is changed in its place, not removed then made again."""
     assert "set_widget" in decide(text).tools
@@ -92,7 +100,10 @@ def test_a_widget_changed_offers_set_widget(text):
 @pytest.mark.parametrize("text", ["Turn population into a widget in a new panel.",
                                   "Transforme la population en widget dans un nouveau panneau.",
                                   "Turn on the widget of population.",
-                                  "Crée un widget de population."])
+                                  "Crée un widget de population.",
+                                  # 26/12/2026: a widget made at a place is made, not moved
+                                  "Mets un widget de population en premier dans le panneau Bâti.",
+                                  "Put a new widget of the types first in the panel."])
 def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
     assert "set_widget" not in decide(text).tools
 

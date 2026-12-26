@@ -4,7 +4,7 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, split, twins
+from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, row_look, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
@@ -57,10 +57,12 @@ WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets alre
                      "or remove a widget first.")
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 HIDDEN_ROW = "{id} is the choice drawn on the map of its panel, not a widget: set_widget does not change it."
-SET_NOTHING = "Give what changes: title alone renames the widget; kind and layer with the settings remake it."
-SET_WHOLE = ("set_widget renames with title alone. To change anything else, give the widget whole as create_widget takes "
-             "it, kind and layer included (missing: {missing}); its place, size and, on the same field, what is chosen "
-             "stay.")
+SET_NOTHING = ("Give what changes: title alone renames the widget; options of its look alone (show_title, folded, "
+               "height, card, position) change how and where it shows; kind and layer with the settings remake it.")
+SET_WHOLE = ("set_widget renames with title alone, and changes how and where the widget shows with the options of its "
+             "look alone (show_title, folded, height, card, position). To change anything else, give the widget whole as "
+             "create_widget takes it, kind and layer included (missing: {missing}); its place, size and, on the same "
+             "field, what is chosen stay.")
 # split_module without parts, on a panel a dock shows whole, or in a project that can take no panel more.
 SPLIT_SMALL = ("The custom panel {title} ({id}) holds {count} widgets: a dock shows about {size} without scrolling, so "
                "FilterMate proposes no split. Nothing was changed; to split it anyway, describe parts.")
@@ -97,6 +99,12 @@ WIDGET_OPTIONS = {
     "spatial": ("mode", "expression", "settings", "filter_source"),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
     "clicked_object": ("engine",), "objects_alike": ("likeness", "near")}
+# How and where any widget shows, beside what it reads (26/12/2026, « plus de personnalisation »): its name shown or
+# not, folded or open, taller, its place among the widgets of its panel (core/modules/row_look.py). set_widget takes
+# them alone, with ``card``: the widget is changed in its place, nothing is chosen nor read again. Its place goes in
+# its options there (its schema has no room for an argument more, test_tool_weight.py); create_widget takes it as its
+# argument ``position``, and there too.
+LOOK_OPTIONS = row_look.LOOK
 # A panel above FILTERING, in the place of EXPLORING (duo filtering): its first widget on a layer tells the agent how
 # FILTERING is made ready for it (skills/panels, « A panel of widgets above FILTERING »)
 FILTERING_NEXT = ("FILTERING under this panel filters from what is chosen in {layer}: that layer becomes its source, "
@@ -117,9 +125,10 @@ def widget_options(kind, given):
         ToolFailure: An option the kind does not take, named with those it takes.
     """
     known = WIDGET_OPTIONS.get(kind, ()) + ("card",)
-    refused = sorted(set(given) - set(known))
+    refused = sorted(set(given) - set(known) - set(LOOK_OPTIONS))
     if refused:
-        raise ToolFailure(f"{kind} takes these options: {', '.join(known)}; not {', '.join(refused)}.")
+        raise ToolFailure(f"{kind} takes these options: {', '.join(known)}; not {', '.join(refused)}. Any widget "
+                          f"takes {', '.join(LOOK_OPTIONS)} too.")
     related = given.get("related")
     if related is not None and (not isinstance(related, dict) or not related.get("layer")
                                 or set(related) - set(RELATED_KEYS)):
@@ -157,6 +166,10 @@ def widget_options(kind, given):
         for holder in (given, related or {}):
             if name in holder and not isinstance(holder[name], list):
                 raise ToolFailure(f"{name} is a list.")
+    try:
+        row_look.checked(given)
+    except WidgetError as exc:
+        raise ToolFailure(str(exc)) from None
     return dict(given)
 
 
@@ -213,10 +226,12 @@ def summary(modules, share_values=True, direct=None):
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
                  **({"icon": word} if (word := icon_choice.word_of(tab.get("icon"))) else {}),
                  auto=(tab.get("auto") if direct is None else direct) is True,
+                 **({"zoom": True} if tab.get("zoom") is True else {}),
                  **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
-             **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
+             **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}),
+             **row_look.told(row))
         for row in model.widget_rows(tab["rows"])]) for tab in modules]
 
 
@@ -455,42 +470,53 @@ class ModuleTools:
         return [module for module in candidates if module["id"] not in before], uppers
 
     def _set_widget(self, modules, module_id, arguments):
-        """``(the panels, whether they are saved, whether the widget is remade)`` once the widget
-        ``arguments["widget_id"]`` of ``module_id`` is changed in its place. A title alone renames it, as its form
-        does; anything else remakes it from the whole of what create_widget takes, through the form's own saving
+        """``(the panels, whether they are saved, whether the widget is remade, a word for the model)`` once the
+        widget ``arguments["widget_id"]`` of ``module_id`` is changed in its place. A title alone renames it, as its
+        form does; the options of its look alone and its place (``row_look.ALONE``, ``row_look.PLACE``) change
+        how and where it shows, as its menu and a layout session do: nothing is chosen nor read again. Anything else
+        remakes it from the whole of what create_widget takes, through the form's own saving
         (``ModulesController.save_widget``): its id, place, size, fold and icon stay, and what it chose when it reads
         the same layer and field. An argument given empty ("", [], {}) is taken as not given. A panel that applies by
         itself is asked its pass, which waits for the end of the turn (``hold``, decision of Simon of 24/12/2026): it
         takes back the condition of the widget as it was and writes the new one, and the Undo of the turn takes both
         back. A rename asks none: it changes no condition."""
         widget_id = arguments["widget_id"]
+        options, place = row_look.place_of(arguments.get("options"))
+        arguments = dict(arguments, options=options) if place is not None else arguments
         given = {key: value for key, value in arguments.items()
                  if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
         if isinstance(given.get("title"), str):
             given["title"] = given["title"].strip()
             if not given["title"]:
                 del given["title"]
-        if not given:
+        if not given and place is None:
             raise ToolFailure(SET_NOTHING)
         old = model.find_row(modules, widget_id)[1]
         if kinds.hidden(old.get("kind")):
             raise ToolFailure(HIDDEN_ROW.format(id=widget_id))
-        if set(given) == {"title"}:
-            return model.with_row(modules, module_id, dict(old, title=given["title"])), False, False
+        if set(given) <= {"title"}:  # renamed, moved among the widgets of its panel, or both
+            row = dict(old, title=given.get("title", old.get("title", "")))
+            return model.with_row(modules, module_id, row, place), False, False, ""
+        if row_look.alone(given):
+            # How it shows, alone: in its place, as its menu does. Nothing is chosen, nothing is read again
+            look = widget_options(old.get("kind"), given["options"])
+            row = row_look.shown(dict(old, title=given.get("title", old.get("title", ""))), look)
+            return model.with_row(modules, module_id, row, place), False, False, ""
         missing = [key for key in ("kind", "layer") if key not in given]
         if missing:
             raise ToolFailure(SET_WHOLE.format(missing=", ".join(missing)))
         controller = getattr(self.dock, "_fm_modules", None)
         if controller is None or True in (getattr(controller, "_closed", False), getattr(controller, "_loading", False)):
             raise ToolFailure("The custom tabs of the dock are unavailable.")  # its save would do nothing
-        options = widget_options(given["kind"], given.get("options") or {})
+        options, look = row_look.apart(widget_options(given["kind"], given.get("options") or {}))
+        row_look.refused_before(given["kind"], look)  # before anything is saved
         description = {**options, **{key: value for key, value in given.items() if key not in ("options", "worth")}}
         description.setdefault("aggregate", "count")  # as create_widget, whose schema gives it
         # What create_widget does not say stays as the form keeps it: the card it stands in (options.card moves it),
         # its title shown or not (shown when it was stored without it, as the form reads it).
         if "card" not in description and old.get("card"):
             description["card"] = old["card"]
-        description["show_title"] = bool(old.get("show_title", True))
+        description["show_title"] = look.pop("show_title", bool(old.get("show_title", True)))
         if "look" not in description and old.get("kind") == given["kind"]:
             # The look chosen stays: « List » of a few short values, which a widget made anew draws side by side
             description["look"] = old.get("look") or ""
@@ -511,8 +537,11 @@ class ModuleTools:
                 raise
             raise ToolFailure("The custom tabs of the dock are unavailable.") from None  # its objects of Qt are gone
         modules = store.read_modules()
-        model.find_row(modules, widget_id)  # saved: a refusal of the project is said
-        return modules, True, True
+        row = model.find_row(modules, widget_id)[1]  # saved: a refusal of the project is said
+        if look or place is not None:  # folded, taller, elsewhere: set on the widget remade, saved with the panels
+            row, left = row_look.remade(row, look)
+            return model.with_row(modules, module_id, row, place), False, True, left
+        return modules, True, True, ""
 
     @staticmethod
     def _reading(old, given):
@@ -684,14 +713,18 @@ class ModuleTools:
             elif name == "create_widget":
                 # A technical field, or web addresses as names or bars, is refused, said why; a field empty for most
                 # features or of one value is taken as asked, and the answer says it (``flaw``)
-                row = rows.create_row(modules, module_id, worth=True, **{
-                    **widget_options(arguments.get("kind"), arguments.get("options") or {}),
-                    **{key: value for key, value in arguments.items()
-                       if key not in ("module", "position", "options", "worth")}})
+                # Its place given as set_widget takes it (options.position) is its argument ``position``
+                given, rank = row_look.place_of(arguments.get("options") or {})
+                rank = arguments.get("position", rank)
+                options, look = row_look.apart(widget_options(arguments.get("kind"), given))
+                row_look.refused_before(arguments.get("kind"), look)  # before its layer is read
+                row = row_look.shown(rows.create_row(modules, module_id, worth=True, **{
+                    **options, **{key: value for key, value in arguments.items()
+                                  if key not in ("module", "position", "options", "worth")}}), look)
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 opened = module_id in roles.explorers(modules)  # with FILTERING under it, before this widget
-                modules = model.with_row(modules, module_id, row, arguments.get("position"))
+                modules = model.with_row(modules, module_id, row, rank)
                 made = row["id"]
                 if row["kind"] == "spatial" and not row.get("targets"):
                     note = NO_TARGETS  # taken, as the form takes it: said, for a model that forgot them
@@ -710,7 +743,7 @@ class ModuleTools:
             elif name == "set_widget":
                 module_id = model.find_row(modules, arguments["widget_id"])[0]["id"]
                 opened = module_id in roles.explorers(modules)
-                modules, saved, remade = self._set_widget(modules, module_id, arguments)
+                modules, saved, remade, left = self._set_widget(modules, module_id, arguments)
                 made = arguments["widget_id"]
                 row = model.find_row(modules, made)[1]
                 if remade:  # renamed, it said all it had to: nothing more is read of its layer
@@ -718,6 +751,7 @@ class ModuleTools:
                         note = NO_TARGETS
                     elif opened and module_id not in roles.explorers(modules):
                         note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
+                    note = " ".join(word for word in (note, left) if word)
                     from ..modules.project_profile import widget_note
                     flaw = widget_note(row)
             elif name == "split_module":

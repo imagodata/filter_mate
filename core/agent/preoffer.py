@@ -154,9 +154,17 @@ _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:p
 # into a pie chart ». The words between the verb and « widget » say neither another clause (« et », « and »), nor a
 # widget made (« into a widget », « crée », « new »), nor one shown (« turn on »): read in the words themselves, a
 # request that also says them elsewhere keeps its other tools (third review of set_widget).
-_WIDGET_CHANGE = (r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour)\w*"
+# 26/12/2026: and a widget shown another way or moved among those of its panel (core/modules/row_look.py): « replie
+# le widget des usages », « move the count widget to the top », « mets le widget du total en premier ». A widget made
+# there (« mets un widget ... en premier ») is not one changed.
+_WIDGET_CHANGE = (r"\b(?:chang|modifi|renomm|renam|transform|edit|updat|remplac|replac|turn|met\w* a jour"
+                  r"|repli|depli|masqu|deplac|remont|descend|agrandi|reorganis|reordonn|fold|unfold|collaps|mov|reorder"
+                  r"|rearrang|enlarg|hid)\w*"
                   r"(?: (?!(?:et|and|puis|then|pour|to|into|en|on|off|new|nouve\w*|cree\w*|creat\w*|ajout\w*|add\w*"
-                  r"|fai\w*|make|build)\b)[\w.']+){0,5}? widgets?\b")
+                  r"|fai\w*|make|build)\b)[\w.']+){0,5}? widgets?\b"
+                  r"|\b(?:met\w*|plac\w*|put|place)(?: (?!(?:et|and|puis|then|un|une|a|an|new|nouve\w*)\b)[\w.']+){0,6}?"
+                  r" widgets?\b[^.;]{0,60}?\b(?:en premier|en dernier|tout en (?:haut|bas)|au debut|a la fin|first|last"
+                  r"|(?:to|at) the (?:top|bottom|end))\b")
 # What a request that only asks to look, compare or advise says: a skill is not joined to it (what a skill brings is
 # for doing the task), except the skills that advise.
 # A question, not an order: only tools that read are offered for it ("Quelle couleur ont les routes ?").

@@ -1068,3 +1068,197 @@ def test_a_panel_of_another_request_keeps_its_icon(dock, rows):  # noqa: F811
     made = run(dock, "create_module", title="Mon panneau")["module"]["id"]
     run(dock, "create_widget", module=made, kind="range", layer="Bâtiments", field="hauteur")  # a new request
     assert icon_of(dock, made) == model.DEFAULT_ICON  # the user's panel, maybe: not changed without being asked
+
+
+# --- how a widget shows, set by the agent (26/12/2026, « plus de personnalisation ») --------------------------------
+
+def test_a_widget_is_made_with_its_name_hidden_folded_and_taller(dock, rows):  # noqa: F811
+    answer = run(dock, "create_widget", module="m1", options={"show_title": False, "folded": True, "height": 120},
+                 **RANGE)
+    row = dock.saved["modules"][0]["rows"][0]
+    assert (row["show_title"], row["collapsed"], row["height"]) == (False, True, 120)
+    # The agent reads what is not the usual way, and only that
+    assert {key: answer["widget"][key] for key in ("show_title", "folded", "height")} == {
+        "show_title": False, "folded": True, "height": 120}
+    plain = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")["widget"]
+    assert {"show_title", "folded", "height", "card"}.isdisjoint(plain)
+
+
+@pytest.mark.parametrize("options, key, value", [
+    ({"folded": True}, "collapsed", True), ({"show_title": False}, "show_title", False),
+    ({"height": 80}, "height", 80), ({"card": "Key figures"}, "card", "Key figures")])
+def test_the_look_of_a_widget_alone_changes_it_in_its_place(dock, rows, monkeypatch, options, key, value):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+    _named(dock, title="Inhabitants")
+    project_profile = importlib.import_module(modules_tools.__name__.rsplit(".", 2)[0] + ".modules.project_profile")
+    read = MagicMock(return_value="a flaw")
+    monkeypatch.setattr(project_profile, "widget_note", read)
+    before = model.find_row(dock.saved["modules"], "m1.w1")[1]
+    answer = run(dock, "set_widget", widget_id="m1.w1", options=options)
+    row = model.find_row(dock.saved["modules"], "m1.w1")[1]
+    assert row[key] == value and row["title"] == "Inhabitants"
+    # Nothing else of it changed: what it reads, what it chose, its place
+    assert {name: item for name, item in row.items() if name != key} == {
+        name: item for name, item in before.items() if name != key}
+    assert [item["id"] for item in dock.saved["modules"][0]["rows"]] == ["m1.w1", "m1.w2"]
+    dock._fm_modules.save_widget.assert_not_called()  # not remade: nothing reread from its layer
+    read.assert_not_called()
+    assert answer["widget"]["id"] == "m1.w1" and "flaw" not in answer
+
+
+def test_the_look_of_a_widget_is_taken_back_and_goes_with_a_new_title(dock, rows):  # noqa: F811
+    run(dock, "create_widget", module="m1", options={"folded": True, "height": 120, "card": "Figures"}, **RANGE)
+    answer = run(dock, "set_widget", widget_id="m1.w1", title="Population",
+                 options={"folded": False, "height": 0, "card": "", "show_title": True})
+    row = dock.saved["modules"][0]["rows"][0]
+    assert {"collapsed", "height", "card"}.isdisjoint(row) and row["show_title"] is True
+    assert row["title"] == "Population" and answer["widget"]["title"] == "Population"
+    assert {"folded", "height", "card"}.isdisjoint(answer["widget"])
+
+
+@pytest.mark.parametrize("options, said", [
+    ({"folded": "yes"}, "folded is true or false"), ({"show_title": 1}, "show_title is true or false"),
+    ({"height": 999}, "height is a whole number"), ({"height": True}, "height is a whole number"),
+    ({"height": -1}, "height is a whole number"), ({"card": 3}, "card is a text"),
+    # What the widget reads is not changed without the whole of it, as before
+    ({"look": "compare"}, "give the widget whole"), ({"folded": True, "look": "compare"}, "give the widget whole")])
+def test_a_look_that_cannot_be_is_refused_and_nothing_changes(dock, rows, options, said):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    before = [dict(tab) for tab in dock.saved["modules"]]
+    with pytest.raises(ToolFailure, match=said):
+        run(dock, "set_widget", widget_id="m1.w1", options=options)
+    assert dock.saved["modules"] == before
+
+
+def test_a_height_is_refused_to_a_widget_that_keeps_the_height_of_what_it_shows(dock, rows):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, minimum=5, maximum=5, low=5, high=5)  # a range of one value, stored so: no histogram to draw
+    with pytest.raises(ToolFailure, match="draws larger"):
+        run(dock, "set_widget", widget_id="m1.w1", options={"height": 80})
+    assert "height" not in dock.saved["modules"][0]["rows"][0]
+    run(dock, "set_widget", widget_id="m1.w1", options={"folded": True})  # its fold is of any widget
+    assert dock.saved["modules"][0]["rows"][0]["collapsed"] is True
+
+
+def test_a_widget_remade_takes_the_look_given_with_it(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _named(dock, show_title=True)
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    answer = run(dock, "set_widget", widget_id="m1.w1",
+                 options={"folded": True, "height": 40, "show_title": False}, **RANGE)
+    description = calls[0][1]
+    # The form takes what it knows of (its name shown or not); the fold and the height are set on the widget remade
+    assert description["show_title"] is False and {"folded", "height"}.isdisjoint(description)
+    row = dock.saved["modules"][0]["rows"][0]
+    assert (row["collapsed"], row["height"], row["show_title"]) == (True, 40, False)
+    assert answer["widget"]["folded"] is True and answer["widget"]["height"] == 40
+
+
+def test_set_module_takes_the_zoom_of_a_panel_and_says_it(dock):  # noqa: F811
+    schema = chat_tool("set_module").input_schema
+    assert schema["properties"]["zoom"]["type"] == "boolean"
+    assert "zoom" not in chat_tool("create_module").input_schema["properties"]  # set once it has a spatial filter
+    assert "zoom" not in run(dock, "set_module", module_id="m1", title="Zones")["module"]
+    assert run(dock, "set_module", module_id="m1", zoom=True)["module"]["zoom"] is True
+    assert dock.saved["modules"][0]["zoom"] is True
+    assert "zoom" not in run(dock, "set_module", module_id="m1", zoom=False)["module"]
+    assert "zoom" not in dock.saved["modules"][0]
+
+
+# --- where a widget stands among those of its panel (26/12/2026) ----------------------------------------------------
+
+def _three(dock):  # noqa: F811 - the fixture
+    for field in ("pop", "area", "density"):
+        run(dock, "create_widget", module="m1", kind="range", layer="communes", field=field)
+    return [row["id"] for row in dock.saved["modules"][0]["rows"]]
+
+
+def order_of(dock):  # noqa: F811 - the fixture
+    return [row["id"] for row in dock.saved["modules"][0]["rows"]]
+
+
+@pytest.mark.parametrize("widget, position, order", [
+    ("m1.w3", 0, ["m1.w3", "m1.w1", "m1.w2"]), ("m1.w1", 2, ["m1.w2", "m1.w3", "m1.w1"]),
+    ("m1.w1", 11, ["m1.w2", "m1.w3", "m1.w1"]),  # beyond the last: last
+    ("m1.w2", 1, ["m1.w1", "m1.w2", "m1.w3"])])  # where it stands: nothing moves
+def test_a_widget_is_moved_among_those_of_its_panel(dock, rows, widget, position, order):  # noqa: F811
+    assert _three(dock) == ["m1.w1", "m1.w2", "m1.w3"]
+    before = {row["id"]: row for row in dock.saved["modules"][0]["rows"]}
+    answer = run(dock, "set_widget", widget_id=widget, options={"position": position})
+    assert order_of(dock) == order
+    assert [row["id"] for row in answer["module"]["rows"]] == order  # the agent reads the order it made
+    assert {row["id"]: row for row in dock.saved["modules"][0]["rows"]} == before  # moved, not changed
+    dock._fm_modules.save_widget.assert_not_called()  # not remade
+    assert answer["widget"]["id"] == widget
+
+
+def test_a_widget_is_moved_renamed_and_folded_in_one_call(dock, rows):  # noqa: F811
+    _three(dock)
+    run(dock, "set_widget", widget_id="m1.w3", title="Density", options={"position": 0, "folded": True})
+    first = dock.saved["modules"][0]["rows"][0]
+    assert (first["id"], first["title"], first["collapsed"]) == ("m1.w3", "Density", True)
+    run(dock, "set_widget", widget_id="m1.w3", title="Per km²", options={"position": 1})  # no look: renamed and moved
+    assert order_of(dock) == ["m1.w1", "m1.w3", "m1.w2"]
+    assert dock.saved["modules"][0]["rows"][1]["title"] == "Per km²"
+
+
+@pytest.mark.parametrize("position", [-1, 12, 1.5, "0", True, None])
+def test_a_place_that_is_not_one_of_a_panel_is_refused(dock, rows, position):  # noqa: F811
+    _three(dock)
+    with pytest.raises(ToolFailure, match="options.position is the place of the widget"):
+        run(dock, "set_widget", widget_id="m1.w3", options={"position": position})
+    assert order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"]
+
+
+def test_a_widget_remade_goes_where_it_is_asked(dock, rows, monkeypatch):  # noqa: F811
+    _three(dock)
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    run(dock, "set_widget", widget_id="m1.w3", options={"position": 0}, **RANGE)
+    assert len(calls) == 1 and "position" not in calls[0][1]  # the form is not told a place: it keeps the widget's
+    assert order_of(dock) == ["m1.w3", "m1.w1", "m1.w2"]
+    assert dock.saved["modules"][0]["rows"][0]["field"] == "pop"
+
+
+def test_create_widget_takes_its_place_as_set_widget_does(dock, rows):  # noqa: F811
+    _three(dock)
+    made = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="rate",
+               options={"position": 0})["widget"]["id"]
+    assert order_of(dock)[0] == made
+    other = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="share", position=1,
+                options={"position": 3})["widget"]["id"]
+    assert order_of(dock)[1] == other  # its own argument first
+
+
+def test_a_widget_remade_that_no_longer_draws_larger_is_remade_without_the_height(dock, rows, monkeypatch):  # noqa: F811
+    run(dock, "create_widget", module="m1", **RANGE)
+    _layer(monkeypatch)
+    calls = _remade(dock)
+    save_widget = dock._fm_modules.save_widget.side_effect
+
+    def one_value(*args, **kwargs):
+        row = save_widget(*args, **kwargs)
+        _named(dock, minimum=5, maximum=5, low=5, high=5)  # stored with one value: no histogram to draw
+        return row
+
+    dock._fm_modules.save_widget.side_effect = one_value
+    answer = run(dock, "set_widget", widget_id="m1.w1", options={"height": 80, "folded": True}, **RANGE)
+    row = dock.saved["modules"][0]["rows"][0]
+    assert len(calls) == 1 and "height" not in row and row["collapsed"] is True  # remade, folded, not taller
+    assert "height was left out" in answer["note"]
+
+
+@pytest.mark.parametrize("name, arguments", [
+    ("create_widget", {"module": "m1", "kind": "values", "layer": "communes", "field": "nom"}),
+    ("set_widget", {"widget_id": "m1.w1", "kind": "values", "layer": "communes", "field": "nom"})])
+def test_a_height_is_refused_to_a_kind_that_never_grows_before_anything_is_made(dock, rows, monkeypatch, name,  # noqa: F811
+                                                                              arguments):
+    run(dock, "create_widget", module="m1", **RANGE)
+    _layer(monkeypatch, field="nom")
+    calls = _remade(dock)
+    before = [dict(tab) for tab in dock.saved["modules"]]
+    with pytest.raises(ToolFailure, match="draws larger"):
+        run(dock, name, options={"height": 80}, **arguments)
+    assert not calls and dock.saved["modules"] == before

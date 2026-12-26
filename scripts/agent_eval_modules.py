@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, roles, split
+from modules import duos, kinds, model, roles, row_look, split
 from modules.errors import WidgetError
 from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
 
@@ -109,10 +109,12 @@ class SimulatedPanels:
         # As adapters/agent/modules_tools.py: a panel that filters by itself opens alone (core/modules/roles.py)
         mates = {**duos.both_ways(model.duos(self.modules)), **dict.fromkeys(roles.explorers(self.modules), duos.FILTERING)}
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
-                     auto=panel.get("auto") is True, **({"duo": mates[panel["id"]]} if panel["id"] in mates else {}),
+                     auto=panel.get("auto") is True, **({"zoom": True} if panel.get("zoom") is True else {}),
+                     **({"duo": mates[panel["id"]]} if panel["id"] in mates else {}),
                      rows=[dict({key: row.get(key, True if key == "on" else "")
                                  for key in ("id", "kind", "title", "layer_name", "on")},
-                                **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
+                                **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}),
+                                **row_look.told(row))
                            for row in panel["rows"]]) for panel in self.modules]
 
     def run(self, name, args):
@@ -162,11 +164,16 @@ class SimulatedPanels:
                 modules, self.project._layer(args["layer"])[0], "top", auto=True)
             if not reference:
                 modules = model.with_duo(model.with_module(modules, panel), panel["id"], duos.FILTERING)
-            row = self._row(args, panel)
+            # How and where it shows (core/modules/row_look.py), as ModuleTools: its place in its options too
+            options, place = row_look.place_of(args.get("options") or {})
+            _kept, look = row_look.apart(options)
+            row_look.checked(look)
+            row_look.refused_before(args.get("kind"), look)
+            row = row_look.shown(self._row(args, panel), look)
             module_id, made = panel["id"], row["id"]
             # A widget that filters other layers by itself: its panel stays where it stands and opens on its own
             # (``summary``); it was moved to the bottom until 21/12/2026
-            self.modules = model.with_row(modules, module_id, row, args.get("position"))
+            self.modules = model.with_row(modules, module_id, row, args.get("position", place))
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:
@@ -174,7 +181,8 @@ class SimulatedPanels:
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
         elif name == "set_widget":
-            # As adapters/agent/modules_tools.py changes a widget in its place: a title alone renames it; else it is
+            # As adapters/agent/modules_tools.py changes a widget in its place: a title alone renames it; the options
+            # of its look alone and its place change how and where it shows (core/modules/row_look.py); else it is
             # remade from all create_widget takes, its id, its card (unless options.card) and its title shown kept,
             # its title too while it shows the same field of the same layer the same way. "" is not given.
             row_id = args["widget_id"]
@@ -182,15 +190,22 @@ class SimulatedPanels:
                 raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             panel, old = model.find_row(self.modules, row_id)
             module_id, made = panel["id"], row_id
+            options, place = row_look.place_of(args.get("options"))
+            args = dict(args, options=options) if place is not None else args
             given = {key: value for key, value in args.items()
                      if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
             if isinstance(given.get("title"), str) and not given["title"].strip():
                 del given["title"]
-            if not given:
-                raise ToolFailure("Give what changes: title alone renames the widget; kind and layer with the "
-                                  "settings remake it.")
-            if set(given) == {"title"}:
-                row = dict(old, title=given["title"].strip())
+            if not given and place is None:
+                raise ToolFailure("Give what changes: title alone renames the widget; options of its look alone "
+                                  "change how and where it shows; kind and layer with the settings remake it.")
+            look = {}
+            if set(given) <= {"title"}:
+                row = dict(old, title=given.get("title", old.get("title", "")).strip())
+            elif row_look.alone(given):
+                row_look.checked(given["options"])
+                row = row_look.shown(dict(old, title=given.get("title", old.get("title", "")).strip()),
+                                     given["options"])
             else:
                 missing = [key for key in ("kind", "layer") if key not in given]
                 if missing:
@@ -201,14 +216,18 @@ class SimulatedPanels:
                 others = dict(panel, rows=[row for row in panel["rows"] if row["id"] != row_id])
                 row = dict(self._row(given, others), id=row_id)
                 card = (given.get("options") or {}).get("card", old.get("card"))
-                row.update(card=card or "", show_title=bool(old.get("show_title", True)))
+                _kept, look = row_look.apart(given.get("options") or {})
+                row_look.checked(look)
+                row_look.refused_before(given["kind"], look)
+                row.update(card=card or "", show_title=look.pop("show_title", bool(old.get("show_title", True))))
                 same = (row.get("layer_id"), row.get("field"), row.get("kind"), row.get("aggregate") or "count") == (
                     old.get("layer_id"), old.get("field"), old.get("kind"), old.get("aggregate") or "count")
                 if "title" in given:
                     row["title"] = given["title"].strip()
                 elif same:
                     row["title"] = old.get("title", "")
-            self.modules = model.with_row(self.modules, module_id, row)
+                row = row_look.remade(row, look)[0]
+            self.modules = model.with_row(self.modules, module_id, row, place)
         elif name == "split_module":
             # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
             panel = self._panel(args["module_id"])

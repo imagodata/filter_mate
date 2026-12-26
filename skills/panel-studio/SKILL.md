@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 1
+  version: 2
   plugin_min: 5.2.0
   tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -64,18 +64,21 @@ layer has another interesting field: propose it in the review.
 ## 4. The review: show, then adjust in place
 
 Say in two or three lines what was made and how to use it, then ask what to adjust, with concrete offers drawn
-from what was built: another field for a chart, bars instead of a pie, a figure more, a shorter title, a widget
-less. One round at a time, until the user says it is right.
+from what was built: another field for a chart, bars instead of a pie, a figure more, a shorter title, another
+order, a taller chart, a widget folded or less. One round at a time, until the user says it is right.
 
 Adjust in place, never by removing and making again (a choice made in a widget would be lost):
-- a widget: set_widget. A title alone renames it; anything else is given whole (kind, layer and its settings):
-  another field, the shape of a chart (bars, columns, pie, histogram), what a figure computes (count, sum, mean,
-  share), the scope it follows (layer, selection, extent), the sort and the lines of the results, the fields of
-  a card, the card a figure stands in with others (options.card);
+- a widget: set_widget. A title alone renames it. Its options alone change how and where it shows, nothing
+  being chosen nor read again: position (0 is the top) moves it among the widgets of its panel, folded true
+  folds it, show_title false hides its name, height (pixels, 320 at most) draws taller a histogram, columns, a
+  pie or a range, card puts it with others under one title ("" takes it out). Anything else is given whole
+  (kind, layer and its settings): another field, the shape of a chart (bars, columns, pie, histogram), what a
+  figure computes (count, sum, mean, share), the scope it follows (layer, selection, extent), the sort and the
+  lines of the results, the fields of a card;
 - a panel: set_module for its title, its icon, its layout (groups: each widget in a titled card; rows: one
-  under the other), its place, the panel it opens with (duo) and its rank among the tabs; split_module only
-  when the user asks to split it; remove_widget and remove_module only for what the user no longer wants.
-No tool moves a widget that exists: settle the order in the plan.
+  under the other), its place, the panel it opens with (duo), its rank among the tabs and zoom (after Filter,
+  the map goes to what its last spatial filter chose); split_module only when the user asks to split it;
+  remove_widget and remove_module only for what the user no longer wants.
 Each change is undone with the turn: say so once.
 
 ## What the user sets themselves
@@ -91,5 +94,5 @@ Say how, never claim you did it:
 - Never interview for a precise order, nor ask more than three questions before a plan.
 - Never build in the turn that wrote the plan when the user asked to design together.
 - Never stack widgets to look complete: a dashboard nobody reads to the end answers nothing.
-- Never promise what no tool does (a colour per widget, a size of tile, another order of widgets already made,
-  a panel put on the dashboard page): say who sets it and where.
+- Never promise what no tool does (a colour per widget, a size of tile, a panel put on the dashboard page): say
+  who sets it and where.
