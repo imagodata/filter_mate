@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- EXPLORING, « Several »: the list offers every feature again after Unfilter. It went on offering only what the filter
+  before had left. It also follows a filter set or taken off by a panel, by AGENT or in QGIS itself; a feature ticked
+  that such a filter hides stays ticked, in the colour of the hidden ones, and the text typed above the list stays. The
+  list of « One » keeps nothing of the filter before either. The first text typed above « Several » is no longer erased,
+  and an expression chosen in « Shown by » changes its rows, as a field does.
 - The count of a filtered GeoPackage layer being edited is right when a feature deleted there is also deleted from the
   file by another layer, or when a script or another plugin deletes features its filter hides, by their ids. They were
   taken off the number of features shown, and with more of them than the filter keeps there was no number at all. When

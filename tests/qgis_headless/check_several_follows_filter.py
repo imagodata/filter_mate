@@ -1,0 +1,443 @@
+"""The list of several features of EXPLORING follows the filter of its layer, in the complete plugin.
+
+Same harness as check_count_distance.py (run by QGIS with --code, FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE).
+
+25/12/2026: after Filter then Unfilter, the list went on offering only what the filter had left. It was read again by
+Filter and by Undo alone, each asking for it.
+
+What it holds:
+
+- after Filter then Unfilter from its menu, the list offers every feature again, those ticked still ticked;
+- a filter set or taken off by the Query Builder of QGIS (``setSubsetString``), or by a custom panel, is followed too;
+- a ticked feature such a filter hides stays ticked, in the colour of the rows the filter hides, and what is chosen is
+  announced to nobody as changed; it takes its colour back with its feature;
+- the text typed above the list stays, and hides the rows read again as it hid those before; on a list cut at its limit
+  it searches the whole layer;
+- another field, or an expression, chosen in « Shown by » is what the rows then say;
+- while « One » is open the list is not read; it is right as soon as « Several » opens;
+- the list of one feature, linked to it, keeps nothing of the filter before either, also after a text was searched;
+- a feature the filter hid, selected on the map right after Unfilter, is ticked in the list.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject,
+    QgsVectorFileWriter, QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QComboBox
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(60, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+NAMES = {"Bastille": "square", "Concorde": "square", "Invalides": "museum", "Louvre": "museum", "Orsay": "museum",
+         "Vosges": "square"}
+MANY = 1500  # more than the list holds without a search (feature_picker_limit)
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the list of several features and the filter of its layer",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
+                     + "\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def written(name, rows):
+    layer = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=name:string(30)&field=kind:string(20)", name,
+                           "memory")
+    features = []
+    for number, (label, kind) in enumerate(rows, 1):
+        item = QgsFeature(layer.fields())
+        item.setAttributes([number, label, kind])
+        x, y = 650000 + 40 * (number % 50), 6860000 + 40 * (number // 50)
+        item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        features.append(item)
+    layer.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding, options.layerName = "GPKG", "UTF-8", name
+    path = str(WORK / (name + ".gpkg"))
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(layer, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    made = QgsVectorLayer(path + "|layername=" + name, name, "ogr")
+    assert made.isValid(), made.error().message()
+    return made
+
+
+def steps(dock, places, many):
+    modules, sections = dock._fm_modules, dock._fm_sections
+    choice, cards = dock._fm_native.choice, dock._fm_native.filtering
+    several = dock.checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection
+    one = dock.mFeaturePickerWidget_exploring_single_selection
+    everything = sorted(NAMES)
+    museums = [name for name in everything if NAMES[name] == "museum"]
+    said = []
+    several.updatingCheckedItemList.connect(lambda *_args: said.append(several.getCheckedFeatureIds()))
+
+    def press(button):
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        settle(300)
+
+    def rows(layer=places):
+        listed = several.list_widgets.get(layer.id())
+        return [listed.item(row) for row in range(listed.count())] if listed is not None else []
+
+    def offered(layer=places):
+        return [item.text() for item in rows(layer) if not item.isHidden()]
+
+    def ticked(layer=places):
+        return sorted(item.text() for item in rows(layer) if item.checkState() == Qt.CheckState.Checked)
+
+    def greyed(layer=places):
+        return sorted(item.text() for item in rows(layer) if item.data(4) == "False")
+
+    def tick(*wanted):
+        listed = several.list_widgets[places.id()]
+        for item in rows():
+            if (item.text() in wanted) != (item.checkState() == Qt.CheckState.Checked):
+                listed.scrollToItem(item)
+                QTest.mouseClick(listed.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                                 listed.visualItemRect(item).center())
+                settle(200)
+
+    def group(name):
+        press(choice.segments(choice.current()).button(name))
+        settle(900)
+
+    def open_list():
+        """The field of the names chosen opens the list under it."""
+        if not several.isVisible():
+            press(choice.several)
+            settle(300)
+
+    def close_list():
+        if several.isVisible():
+            QTest.keyClick(choice.several.popup, Qt.Key.Key_Escape)
+            settle(300)
+
+    def fits(layer=places):
+        """Every row is seen without scrolling."""
+        listed = several.list_widgets[layer.id()]
+        return listed.visualItemRect(listed.item(listed.count() - 1)).bottom() < listed.viewport().height()
+
+    def search(text):
+        """Typed above the list. Erased (the first text typed was, until 26/12/2026), it is typed again."""
+        for turn in range(2):
+            several.filter_le.setText(text)
+            settle(900)
+            if several.filter_le.text() == text:
+                return
+            check("a text typed stays", False, (text, turn))
+
+    def follows(label, expected, layer=places):
+        done = until(lambda: offered(layer) == expected, 6)
+        return check(label, done, (offered(layer)[:12], len(offered(layer)), layer.subsetString()))
+
+    def singles():
+        """What the list of one feature offers, once read."""
+        combo = one.findChild(QComboBox)
+        until(lambda: not one.property("loading") and combo.count() > 0, 5)
+        settle(600)
+        return sorted(text for text in (combo.itemText(row) for row in range(combo.count())) if text in NAMES)
+
+    def query(expression):
+        """As the Query Builder of QGIS."""
+        assert places.setSubsetString(expression), expression
+        settle(500)
+
+    dock.comboBox_filtering_current_layer.setLayer(places)
+    settle(1500)
+    require("the places are the source", dock.current_layer is places, dock.current_layer)
+    group("multiple_selection")
+    open_list()
+    require("the list is shown", several.isVisible(), choice.current())
+    follows("at first, every place", everything)
+
+    # --- Filter, then Unfilter from the menu of its button ---
+    cards.choose_way("replace")
+    tick("Louvre", "Bastille")
+    require("two places ticked", ticked() == ["Bastille", "Louvre"], ticked())
+    close_list()
+    check("Escape closes the list", not several.isVisible())
+    press(dock.pushButton_action_filter)
+    settle(300)
+    until(idle, 60)
+    settle(2500)
+    require("Filter keeps the two places", places.featureCount() == 2, (places.featureCount(), places.subsetString()))
+    open_list()
+    follows("after Filter, the list offers what it left", ["Bastille", "Louvre"])
+    choice.several.popup.grab().save(str(SHOTS / "01_filtered.png"))
+    close_list()
+    dock._unfilter_menu._unfilter([places.id()], None, whole=True)
+    require("Unfilter", until(lambda: not places.subsetString() and idle(), 30), places.subsetString())
+    settle(600)
+    open_list()
+    follows("after Unfilter, the list offers every place again", everything)
+    check("it opens as high as its six rows", fits())
+    check("after Unfilter, the two places are still ticked, no row greyed",
+          ticked() == ["Bastille", "Louvre"] and not greyed(), (ticked(), greyed()))
+    choice.several.popup.grab().save(str(SHOTS / "02_unfiltered.png"))
+
+    # --- the Query Builder of QGIS, the list open ---
+    del said[:]
+    chosen = several.getCheckedFeatureIds()
+    query("\"kind\" = 'museum'")
+    follows("a filter set in QGIS: the list offers the museums, and the place ticked it hides",
+            sorted(museums + ["Bastille"]))
+    check("the place it hides is still ticked, greyed", ticked() == ["Bastille", "Louvre"]
+          and greyed() == ["Bastille"], (ticked(), greyed()))
+    check("what is chosen has not changed, and nobody is told it has",
+          several.getCheckedFeatureIds() == chosen and not said, (several.getCheckedFeatureIds(), chosen, said))
+    choice.several.popup.grab().save(str(SHOTS / "03_hidden_ticked.png"))
+    query("")
+    follows("taken off: every place", everything)
+    check("the place takes its colour back", ticked() == ["Bastille", "Louvre"] and not greyed(), (ticked(), greyed()))
+
+    # --- a text typed above the list ---
+    search("o")
+    typed = [name for name in everything if "o" in name.lower()]
+    check("a text typed hides the others", offered() == typed, offered())
+    query("\"kind\" = 'museum'")
+    follows("typed, and a filter set", [name for name in typed if name in museums])
+    query("")
+    follows("typed, and the filter taken off", typed)
+    check("the text is still there", several.filter_le.text() == "o", several.filter_le.text())
+    several.filter_le.clear()
+    settle(900)
+    follows("the text taken off", everything)
+
+    # --- « Shown by » something else ---
+    shown_by = dock.mFieldExpressionWidget_exploring_multiple_selection
+    capitals = [name.upper() for name in everything]
+    for said_by, expected in (("kind", sorted(NAMES.values())), ('upper("name")', capitals), ("name", everything)):
+        shown_by.setField(said_by)
+        settle(900)
+        follows("shown by " + said_by, expected)
+        check("shown by " + said_by + ", the two places are still ticked",
+              sorted(several.getCheckedFeatureIds()) == sorted(chosen), (several.getCheckedFeatureIds(), chosen))
+
+    # --- a custom panel ---
+    close_list()
+    # ``look``: two short values would stand side by side, as buttons
+    panel = modules.create("Kinds", widget=dict(kind="values", layer=places.id(), field="kind", title="Kinds", look=""))
+    settle(600)
+    from filter_mate.adapters.modules import store
+    held = next(module for module in store.read_modules(QgsProject.instance()) if module["id"] == panel)
+    kinds = modules.tab(panel).control(next(row["id"] for row in held["rows"] if row["kind"] == "values"))
+    require("the panel lists the two kinds", kinds.values is not None and kinds.values.count() == 2, kinds)
+    for index in range(kinds.values.count()):
+        item = kinds.values.item(index)
+        item.setCheckState(Qt.CheckState.Checked if item.data(Qt.ItemDataRole.UserRole) == "square"
+                           else Qt.CheckState.Unchecked)
+    kinds.flush()
+    settle(500)
+    modules.run(panel, "filter")
+    settle(500)
+    until(idle, 30)
+    settle(1500)
+    if check("the panel filters", places.featureCount() == 3, (places.featureCount(), places.subsetString())):
+        if "exploring" in sections._pages:
+            sections.open_section("exploring")
+            settle(900)
+        open_list()
+        squares = [name for name in everything if NAMES[name] == "square"]
+        follows("a panel filtered: the list offers the squares", squares)
+        close_list()
+        dock._unfilter_menu._unfilter([places.id()], None, whole=True)
+        until(lambda: not places.subsetString() and idle(), 30)
+        settle(600)
+        open_list()
+        follows("unfiltered: every place", everything)
+        close_list()
+    modules.delete(panel)
+    settle(900)
+    query("")
+
+    # --- the list closed, then « Several » away ---
+    before = [item.text() for item in rows()]
+    query("\"kind\" = 'square'")
+    check("closed, the list is not read", [item.text() for item in rows()] == before, offered())
+    query("")
+    # Nothing ticked: with the two lists linked, « One » offers only what « Several » has ticked
+    open_list()
+    press(choice.several.popup.buttons[1])  # « None »
+    check("nothing is ticked any more", not ticked(), ticked())
+    query("\"kind\" = 'museum'")
+    search("o")
+    check("the museums with an « o »", offered() == ["Louvre", "Orsay"], offered())
+    several.filter_le.clear()
+    settle(900)
+    close_list()
+    group("single_selection")
+    check("the list of one offers the museums", singles() == museums, singles())
+    query("")
+    check("the filter taken off, the list of one offers every place", singles() == everything,
+          (singles(), one.filterExpression()))
+    before = len(rows())
+    query("\"kind\" = 'museum'")
+    settle(900)
+    check("while « One » is open, the list of several is not read", not several.isVisible() and len(rows()) == before,
+          (several.isVisible(), before, len(rows())))
+    check("the list of one offers the museums again", singles() == museums, singles())
+    query("")
+    check("then every place", singles() == everything, singles())
+    query("\"kind\" = 'museum'")
+    group("multiple_selection")
+    open_list()
+    follows("it is read as « Several » opens", museums)
+    query("")
+    follows("and every place again", everything)
+
+    # --- selected on the map right after the filter went ---
+    key = dock.pushButton_checkable_exploring_selecting
+    if not key.isChecked():
+        key.click()
+    settle(600)
+    query("\"kind\" = 'museum'")
+    places.setSubsetString("")
+    wanted = [feature.id() for feature in places.getFeatures() if feature["name"] in ("Vosges", "Concorde")]
+    places.selectByIds(wanted)  # before the list had the time to be read again
+    settle(1500)
+    check("two places the filter hid, selected on the map, are ticked", ticked() == ["Concorde", "Vosges"],
+          (ticked(), offered()))
+    places.removeSelection()
+    if key.isChecked():
+        key.click()
+    settle(600)
+
+    # --- a layer longer than its list ---
+    assert many.setSubsetString("\"id\" <= 20")
+    dock.comboBox_filtering_current_layer.setLayer(many)
+    settle(2500)
+    group("multiple_selection")
+    open_list()
+    follows("the first rows of a long layer", ["Tree %04d" % number for number in range(1, 21)], many)
+    search("14")
+    check("typed: one row", offered(many) == ["Tree 0014"], offered(many))
+    many.setSubsetString("")
+    matching = ["Tree %04d" % number for number in range(1, MANY + 1) if "14" in "%04d" % number]
+    follows("the filter taken off, the text typed searches the whole layer", matching, many)
+    several.filter_le.clear()
+    settle(1200)
+    check("the text taken off, the first thousand", len(offered(many)) == 1000, len(offered(many)))
+    choice.several.popup.grab().save(str(SHOTS / "04_long.png"))
+    several.setCheckedFeatureIds([5], emit_signal=False)
+    many.setSubsetString("\"id\" <= 20")
+    follows("a filter leaves twenty of them", ["Tree %04d" % number for number in range(1, 21)], many)
+    search("14")
+    many.setSubsetString("\"id\" > 100")
+    follows("a filter that hides the one ticked, a text typed: the layer is searched",
+            [name for name in matching if name > "Tree 0100"], many)
+    check("the one ticked is still ticked", ticked(many) == ["Tree 0005"] and greyed(many) == ["Tree 0005"],
+          (ticked(many), greyed(many)))
+    several.filter_le.clear()
+    settle(1200)
+    check("the text taken off, it is there with the first thousand",
+          len(offered(many)) == 1001 and ticked(many) == ["Tree 0005"], (len(offered(many)), ticked(many)))
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    project = QgsProject.instance()
+    project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
+    places = written("Places", NAMES.items())
+    many = written("Trees", [("Tree %04d" % number, "tree") for number in range(1, MANY + 1)])
+    project.addMapLayers([places, many])
+    qgis.utils.iface.setActiveLayer(places)
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    QTest.qWait(2500)
+    qgis.utils.iface.mainWindow().resize(1580, 960)
+    settle(600)
+    steps(dock, places, many)
+    check("no exception", not ERRORS, ERRORS[:2])
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The recipe exceeded five minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

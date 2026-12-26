@@ -212,6 +212,8 @@ class _Row:
 
 def _selecting_picker(rows_class, rows):
     class Picker(rows_class):
+        KEPT = 257
+
         def __init__(self):
             self._fonts_by_theme = {}
             self.layer = SimpleNamespace(id=lambda: 'layer')
