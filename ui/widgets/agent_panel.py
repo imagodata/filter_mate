@@ -2367,9 +2367,10 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, models) -> None:
+    def fill_options(self, sources, models, elsewhere=()) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
-        is in the settings), ``models`` ``[(name, current)]``."""
+        is in the settings), ``models`` ``[(name, current)]``, ``elsewhere`` ``[(name, plan)]``, those only another plan
+        gives: in sight, greyed."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2393,6 +2394,8 @@ class AgentPanel(QFrame):
                 action.triggered.connect(lambda checked, action=action: action.setChecked(True))
             else:
                 action.triggered.connect(lambda checked, name=name: self.model_chosen.emit(name))
+        for name, plan in elsewhere:
+            self.models_menu.addAction(_tr("{} · {} plan").format(name, plan).replace("&", "&&")).setEnabled(False)
         if self._effort_levels:  # what the button of the row offers, where the model is chosen too
             self.models_menu.addSeparator()
             effort = self.models_menu.addMenu(_tr("Reasoning effort"))
@@ -2876,11 +2879,12 @@ class AgentPanel(QFrame):
         self._fix_tab = offer_settings if isinstance(offer_settings, str) else ""
         self.fix_button.setVisible(bool(offer_settings))
 
-    def set_units(self, left, cost=None) -> str:
+    def set_units(self, left, cost=None, read_at=None) -> str:
         """The units left of the Cloud account (``cloud_usage.Balance``, None hides them) and what the last request cost
-        (``RequestCost``). Returns the words of that cost, "" when it is not known."""
+        (``RequestCost``). ``read_at``: when they were read, for those kept from an earlier reading. Returns the words of
+        that cost, "" when it is not known."""
         words = cost_words(cost, qgis_locale())
-        self.units_gauge.tell(left, words, cost is None or cost.confirmed)
+        self.units_gauge.tell(left, words, cost is None or cost.confirmed, read_at)
         return words
 
     @property
@@ -3419,8 +3423,7 @@ class AgentSettingsDialog(QDialog):
         self.model_label = QLabel(_tr("Model"), self)
         self.model = QComboBox(self)
         self.model.setEditable(True)
-        self.model.addItems(MODEL_SUGGESTIONS)
-        self.model.setEditText(values.model or MODEL_SUGGESTIONS[0])
+        self.model.setEditText(values.model)  # the list follows the account (_fill_models)
         self.base_url = QLineEdit(values.base_url, self)
         self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
@@ -3473,6 +3476,7 @@ class AgentSettingsDialog(QDialog):
         else:
             cloud_account.lend(self.chosen_target)
         self.cloud_account = cloud_account
+        cloud_account.account_read.connect(self._fill_models)
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
@@ -4421,6 +4425,16 @@ class AgentSettingsDialog(QDialog):
     def chosen_custom_sources(self) -> str:
         return custom_to_json(self._custom)
 
+    def _fill_models(self) -> None:
+        """The models of the account signed in to at this address (``settings.models_offered``); the one written stays."""
+        from ...adapters.agent.settings import AgentSettings, cloud_ref, models_offered
+        target, chosen = self.chosen_target(), self.chosen_model()
+        offered, _elsewhere = models_offered(AgentSettings(
+            model=chosen, base_url=target, authcfg=cloud_ref(target), key_target=target), MODEL_SUGGESTIONS)
+        self.model.clear()
+        self.model.addItems(offered)
+        self.model.setEditText(chosen or offered[0])
+
     def _update_haiku_optimization(self, _text: str = "") -> None:
         from ...core.agent.haiku_optimization import supported
         self.haiku_optimized.setEnabled(supported(self.chosen_model()))
@@ -4428,6 +4442,7 @@ class AgentSettingsDialog(QDialog):
     def _on_destination(self, _text: str = "") -> None:
         """A session and a consent are for one server: another one starts without them."""
         self.cloud_account.destination_changed()
+        self._fill_models()
         self.consent.setChecked(self._values.consent and self._values.consent_target == self.chosen_target())
 
     def chosen_target(self) -> str:

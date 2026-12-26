@@ -336,7 +336,12 @@ Rules worth keeping:
   service, read from the tools that answered), and `GET /v1/usage` gives what they cost together. It is read a moment
   after the end, from the event loop (`ui/controllers/agent_cloud_cost.py`), again while a call is still counted
   (*≈* before an estimate), and never renews the session. Beside it, a thin bar and *412 left of 1,500* (the bar alone
-  under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
+  under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. The gauge shows as soon as
+  an account is signed in, before any request: `settings.remember_service` keeps the units and the models of the last reading
+  of the account (its page, *View usage…*, the end of a request) under the reference of its session, and `account_units` gives them
+  back when QGIS opens, with their date in the tooltip (*Last reading: …*). Nothing is asked at the opening: a reading would
+  renew the session, whose store asks for the master password. Units of a period that is over are not shown, nor those of an
+  account last read by an earlier version (its page opened once, or a request, reads them). A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
   thread says what Enter and Ctrl+Shift+Enter do (*Enter: tell the agent now…*); the longer sentence is its tooltip.
 - **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Model tab,
   under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
@@ -716,11 +721,13 @@ and the agent's tools use the same project descriptions, controls and layer driv
   of History and New, they keep their icon and their accessible name. The network mark above the line only shows what
   the agent does (it has no menu); **⋯** works during a request.
 - **The menu ⋯** (seven entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
-  Sources tab), **Model** ▸ (the models of FilterMate Cloud, *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
+  Sources tab), **Model** ▸ (the models of the account, as the service says them, and the model of another plan
+  greyed with its name: `cloud_usage.model_choices`; all those of FilterMate Cloud while the service has not said them; *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
   in the temporary folder), **Settings…**, **Cloud account…** (its tab of the settings), **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
 - **Settings, six tabs**: **Model** (the model, the consent, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
-  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan, units), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan or trial, units: a trial reads
+  what is left of it and what comes after, there and in *View usage…*), **Sources** (the catalog, with a search), **Permissions** (expert mode,
   protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
   (the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and

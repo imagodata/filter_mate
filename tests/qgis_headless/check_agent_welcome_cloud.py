@@ -22,6 +22,9 @@ What it holds (decided 18/12/2026: an account of FilterMate Cloud for the agent,
   closes the session of before at the service; the master password QGIS asks for behind the browser; « Reconnect »
   before anything failed; « Cancel » under the button, after which nothing is kept; without a network, the page of the
   account speaks of the connection;
+- the account signed in has its gauge before any request: the units its page read, then the last ones known, without
+  asking anything, as at the opening of QGIS; gone with the account. The model of another plan is greyed in the menu,
+  with the name of that plan (2026-12-26);
 - with a model set up, the welcome keeps to its requests; no exception.
 """
 import base64
@@ -40,7 +43,7 @@ from urllib.request import urlopen
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QLocale, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QLineEdit
 import qgis.utils
@@ -199,6 +202,40 @@ def browser(url):
     """The browser of the user, who signs in at once."""
     come_back(url)
     return True
+
+
+def check_units(chat, panel, shot):
+    """The gauge of an account on trial that has asked nothing yet, and the models of its plan in the menu."""
+    from dataclasses import replace
+    from filter_mate.adapters.agent import settings
+    gauge, shown = panel.units_gauge, tr("{} left of {}").format(QLocale().toString(24.3, "f", 1), "25")
+    check("signed in: the units of the account, before any request", gauge.isVisible() and gauge.label.text() == shown,
+          (gauge.isVisible(), gauge.label.text()))
+    panel.set_units(None)  # as at the opening of QGIS
+    asked = len(SERVICE["asked"])
+    chat._refresh_ready()
+    settle(200)
+    check("at the opening: the last units known, with the day they were read, nothing asked", gauge.isVisible()
+          and gauge.label.text() == shown and tr("Last reading: {}").split("{}")[0] in gauge.toolTip()
+          and len(SERVICE["asked"]) == asked, (gauge.label.text(), gauge.toolTip(), SERVICE["asked"][asked:]))
+    shot("04b_units_before_any_request.png")
+    before = settings.load_settings()
+    settings.save_settings(replace(before, consent=True, consent_target=ORIGIN[0]))
+    chat._fill_options()
+    entries = [(action.text(), action.isEnabled(), action.isChecked()) for action in panel.models_menu.actions()[:2]]
+    check("the model of the other plan is greyed, with the name of the plan", entries == [
+        ("claude-haiku-5-5", True, True), (tr("{} · {} plan").format("claude-sonnet-5-6", "Pro"), False, False)], entries)
+    panel.models_menu.popup(panel.mapToGlobal(panel.rect().topLeft()))
+    shot("04c_models_of_the_plan.png", panel.models_menu)
+    panel.models_menu.hide()
+    settings.save_settings(before)
+    ref = settings.cloud_ref(ORIGIN[0])
+    settings.set_cloud_ref(ORIGIN[0], "")
+    chat._refresh_ready()
+    check("signed out: no gauge", not gauge.isVisible())
+    settings.set_cloud_ref(ORIGIN[0], ref)
+    chat._refresh_ready()
+    check("signed in again: its units are back", gauge.isVisible() and gauge.label.text() == shown, gauge.label.text())
 
 
 def check_sign_in(chat, panel, account, settings, shot):
@@ -532,7 +569,10 @@ def main():
             (panel.account_words.text(), sent))
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
-                              "checkout_available": True, "trial_units": 25}
+                              "checkout_available": True, "trial_units": 24.3, "trial_limit_micro_usd": 250_000,
+                              "trial_remaining_micro_usd": 243_000, "models": ["claude-haiku-5-5"], "plans": [
+                                  {"code": "essential", "name": "Essentiel", "models": ["claude-haiku-5-5"]},
+                                  {"code": "pro", "name": "Pro", "models": ["claude-haiku-5-5", "claude-sonnet-5-6"]}]}
         chat._on_send = real_send  # the real way of a request: the settings ask for the consent, refused here
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)
@@ -549,6 +589,7 @@ def main():
         check("and the trial of the account, unused", panel.offer_label.isVisible()
               and panel.offer_label.text() == tr("One analysis and one duo free."), panel.offer_label.isVisible())
         shot("04_consent_refused_trial_said.png")
+        check_units(chat, panel, shot)
 
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "active", "plan": "essential",
                               "remaining_units": 12}

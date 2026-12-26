@@ -81,7 +81,7 @@ class Account:
     """The Cloud account page the welcome reads, signed in, its profile what GET /v1/me answers."""
 
     def __init__(self, status, words="Signed in as a@example.test"):
-        self.account_changed, self.sign_in_cancelled = FakeSignal(), FakeSignal()
+        self.account_changed, self.account_read, self.sign_in_cancelled = FakeSignal(), FakeSignal(), FakeSignal()
         self.login = SimpleNamespace(active=False, trial_units=0, completed=FakeSignal(), failed=FakeSignal(),
                                      cancelled=FakeSignal())
         self.note = SimpleNamespace(text=lambda: words)

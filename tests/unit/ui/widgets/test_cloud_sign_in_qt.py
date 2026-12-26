@@ -1002,7 +1002,8 @@ def test_a_sign_in_goes_on_once_the_settings_are_closed_and_its_end_is_kept_and_
     assert turn(lambda: back.done and account.read)
     assert SIGNED_IN in back.page and kept(cloud) is not None
     assert agent.panel.account_words.text().replace("\u200b", "").startswith("Signed in as anna@example.test")
-    assert agent.panel.plans_button.isHidden() and agent.chat.refreshed == [True]
+    assert agent.panel.plans_button.isHidden()
+    assert agent.chat.refreshed == [True, True]  # the session kept, then what the service says of the account
     turn(seconds=0.05)
     assert agent.chat.sent == []  # nobody clicked « Try it on this project »
     assert cloud.alerts == [None]  # the browser is in front: the windows of QGIS ask for attention, once
