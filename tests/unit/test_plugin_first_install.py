@@ -20,7 +20,7 @@ from unittest.mock import MagicMock
 import pytest
 
 _PLUGIN = Path(__file__).resolve().parents[2] / "filter_mate.py"
-_NAMES = ["_first_install", "_note_first_install", "_first_opening", "run"]
+_NAMES = ["_first_install", "_note_first_install", "_first_opening", "_take_saved_before", "run"]
 
 
 class _Settings:
@@ -173,3 +173,18 @@ def test_a_profile_that_cannot_be_read_is_no_first_install(profile):
     assert _Settings.values == {}
     plugin.run()
     plugin._show_whats_new.assert_called_once_with()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("watch, told", (
+    (types.SimpleNamespace(stop=lambda: ("a", "b", 7.5)), ("a", "b", 7.5)),
+    (types.SimpleNamespace(stop=MagicMock(side_effect=ValueError)), None),
+    (None, None)))
+def test_the_app_is_told_before_it_runs_of_what_was_saved_before(profile, watch, told):
+    """« Save as » made before FilterMate is opened (SavedBeforeOpening): once, and whatever it answers."""
+    plugin, seen = profile.plugin(), []
+    app = types.SimpleNamespace(dockwidget=None, run=lambda: seen.append(app.saved_before))
+    plugin.run.__func__.__globals__["FilterMateApp"] = lambda _plugin_dir: app
+    plugin._saved_before = watch
+    plugin.run()
+    assert seen == [told] and plugin._saved_before is None and plugin._take_saved_before() is None

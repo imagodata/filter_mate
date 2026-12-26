@@ -8,7 +8,7 @@ import types
 import pytest
 
 from ..widgets import test_module_tab_qt as support
-from ..widgets.test_module_tab_qt import _APP, PKG, QtCore, QtWidgets
+from ..widgets.test_module_tab_qt import _APP, PKG, QtCore, QtGui, QtWidgets
 
 real_qt = support.real_qt
 pytestmark = pytest.mark.unit
@@ -319,3 +319,29 @@ def test_a_session_opened_on_a_panel_just_opened_leaves_the_handle(room):
     made.changed("module_a", False)  # a widget added at once
     made._again()
     assert made.sections.placed == 0 and made.sizes()[0] == 120 + 40
+
+
+def test_the_places_of_a_project_go_to_the_file_it_was_saved_in_before_the_dock_is_there(saved):
+    """Saved under another name before FilterMate was opened (FilterMateApp._follow_saved_before)."""
+    saved._write()
+    saved.module.copy_places(file("a.qgz"), file("b.qgz"))
+    assert kept(saved, "b.qgz") == kept(saved, "a.qgz") == {"module_a|module_d": 400}
+    saved.module.copy_places(file("c.qgz"), file("b.qgz"))  # nothing to give: those of the file written over go
+    assert kept(saved, "b.qgz") == {} and kept(saved, "a.qgz") == {"module_a|module_d": 400}
+
+
+def test_a_handle_that_is_off_offers_no_drag(room):
+    made = room()
+    opened(made, "module_a", "module_d")
+    handle = made._splitter.handle(1)
+    asked = QtGui.QHelpEvent(QtCore.QEvent.Type.ToolTip, QtCore.QPoint(5, 2), QtCore.QPoint(5, 2))
+    assert not made.eventFilter(handle, asked)
+    handle.setEnabled(False)
+    assert made.eventFilter(handle, asked)
+    fitted = []
+    made.fit = lambda: fitted.append(True)
+    twice = types.SimpleNamespace(type=lambda: QtCore.QEvent.Type.MouseButtonDblClick,
+                                  button=lambda: QtCore.Qt.MouseButton.LeftButton)
+    assert made.eventFilter(handle, twice) and fitted == []  # what a filter hears of a widget that is off
+    handle.setEnabled(True)
+    assert made.eventFilter(handle, twice) and fitted == [True]

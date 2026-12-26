@@ -485,3 +485,25 @@ def test_what_the_zones_kept_of_a_widget_moved_to_another_panel_follows_it_not_w
         "tiles": {"m2.w1": {"span": 2}, "m3.w1": {"span": 1}}, "order": ["m2.w1", "m3.w1"],
         "blocks": ["module_m1"]}
     assert rules.followed(kept, {}) == kept and rules.followed({}, {"a": "b"}) == {}
+
+
+@pytest.mark.parametrize("panels", (1, 2, 3))
+def test_a_window_nobody_sized_opens_on_its_page_as_wide_as_a_new_one(panels):
+    """25/12/2026: a project kept the 480 px, or a column a panel, the window opened with before, one column of tiles."""
+    before = rules.placed(None, [LEFT, RIGHT], 0, columns=panels)
+    first = rules.placed(None, [LEFT, RIGHT], 0, grid=True)
+    assert before[2] < first[2] and rules.placed(before, [LEFT, RIGHT], 0, grid=True) == first
+    assert rules.placed(first, [LEFT, RIGHT], 0, grid=True) == first  # then kept
+    moved = (60, 30, *before[2:])  # carried to a side: its middle stays there, whole on the screen
+    assert rules.placed(moved, [LEFT, RIGHT], 0, grid=True) == (0, 30, first[2], first[3])
+    assert rules.placed(before, [LEFT, RIGHT], 0, columns=panels) == before  # in columns, as it was
+    away = (9000, 30, before[2], 1100)  # opened on a screen this computer does not have
+    assert rules.placed(away, [LEFT, RIGHT], 0, grid=True)[2] == first[2]
+    assert rules.placed(away, [LEFT, RIGHT], 0, columns=panels)[2] == before[2]
+    assert rules.placed((9000, 30, 700, 1100), [LEFT, RIGHT], 0, grid=True)[2] == 700  # sized by the user
+
+
+def test_a_window_the_user_sized_keeps_its_size_on_its_page():
+    high = int(1040 * rules.HEIGHT_SHARE)
+    for size in ((rules.MIN_WIDTH, high - 1), (rules.MIN_WIDTH + 1, high), (700, high), (1900, high)):
+        assert rules.placed((10, 20, *size), [LEFT, RIGHT], 0, grid=True) == (10, 20, *size)

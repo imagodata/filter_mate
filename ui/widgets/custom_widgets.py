@@ -371,7 +371,8 @@ class QgsCheckableComboBoxLayer(QComboBox):
         self._populated_timer = QTimer(self)
         self._populated_timer.setSingleShot(True)
         self._populated_timer.setInterval(0)
-        self._populated_timer.timeout.connect(self.populated.emit)
+        # Never the emit of the signal itself: PyQt calls it, and crashes, once Python has let the widget go
+        self._populated_timer.timeout.connect(self._say_populated)
         # Imported by name: the tests of the panels give ``qgis.PyQt.QtGui`` its real classes, not the package
         self.setModel(QStandardItemModel(self))
         self.setItemDelegate(ItemDelegate(self))
@@ -381,6 +382,9 @@ class QgsCheckableComboBoxLayer(QComboBox):
 
         self.installEventFilter(self)
         self.view().viewport().installEventFilter(self)
+
+    def _say_populated(self):
+        self.populated.emit()
 
     def createMenuContext(self):
         """Create the context menu with selection actions."""

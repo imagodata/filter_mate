@@ -9,7 +9,8 @@ What it holds (asked by the user on 24/12/2026: « corrige « Enregistrer sous �
 - what is set in the copy is the copy's: the first file opens as it was left;
 - a project just saved stays without a change to save, and nothing is asked at its next opening;
 - also when it is closed at once, when it is written over a project known, when QGIS cannot write it (the project that
-  was to be written over keeps what it had), and when it is stored in a GeoPackage.
+  was to be written over keeps what it had), and when it is stored in a GeoPackage;
+- also when it is saved before FilterMate is opened in the session.
 """
 import faulthandler
 import json
@@ -146,6 +147,93 @@ KEYS = ("HAS_PROJECTION_TO_EXPORT", "HAS_STYLES_TO_EXPORT", "HAS_DATATYPE_TO_EXP
 LINES = dict(zip(KEYS, ("projection", "styles", "format", "folder", "zip")))
 
 
+def ticked_in(dock):
+    """The lines of EXPORTING ticked, on screen and in what is kept: said with both when they differ."""
+    options, lines = dock.project_props["EXPORTING"], dock._fm_native.exporting.lines
+    found = {name: (lines["exporting." + name].box.isChecked(), bool(options.get(key))) for key, name in LINES.items()}
+    return [name if all(said) else f"{name} {said}" for name, said in found.items() if any(said)]
+
+
+def held_by(plugin, quarters):
+    """What FilterMate shows of the project on screen."""
+    dock = plugin.app.dockwidget
+    return {"lines": ticked_in(dock), "folder": dock.widgets["EXPORTING"]["OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].text(),
+            "layers": dock._fm_native.exported.names(),
+            "distance": float(dock.PROJECT_LAYERS[quarters]["filtering"].get("buffer_value") or 0),
+            "favorites": {item.name: item.use_count for item in plugin.app.favorites_manager.get_all_favorites()}}
+
+
+def rows_of(app, query, *values):
+    connection = sqlite3.connect(app.db_file_path)
+    try:
+        return connection.execute(query, values).fetchall()
+    finally:
+        connection.close()
+
+
+def known_in(app, path):
+    """The projects the database has for this file."""
+    return [row[0] for row in rows_of(app, "SELECT project_id FROM fm_projects WHERE project_name = ? "
+                                           "AND project_path = ?", Path(path).name, str(Path(path).parent))]
+
+
+def saved_before_opening(first, before, of_first, quarters):
+    """FilterMate is closed; the project ``first`` is opened, saved as another, and FilterMate is opened then."""
+    project, early = QgsProject.instance(), WORK / "early.qgz"
+    project.clear()
+    settle(800)
+    qgis.utils.unloadPlugin("filter_mate")
+    settle(1500)
+    require("the plugin is loaded again", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    settle(1000)
+    require("a project opens without FilterMate", plugin.app is None and project.read(str(first)), project.error())
+    settle(500)
+    require("and is saved as another", project.write(str(early)), project.error())
+    settle(500)
+    qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
+    plugin.run()
+    require("the dock opens then", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    settle(2500)
+    app, dock = plugin.app, plugin.app.dockwidget
+    qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
+    settle(800)
+    if not dock._fm_native.exporting.layers.isVisible():
+        dock._fm_sections.open_section("exporting")
+    settle(800)
+    dock.grab().save(str(SHOTS / "06_before_opening.png"))
+    of_early = app.project_uuid
+    check("saved before FilterMate is opened, the copy holds what the first file held", held_by(plugin, quarters)
+          == before, (held_by(plugin, quarters), before))
+    check("in a row of its own", of_early != of_first and known_in(app, early) == [of_early],
+          (of_early == of_first, known_in(app, early)))
+    check("it opens without a change to save", not project.isDirty())
+    dock._fm_native.exporting.lines["exporting.styles"].box.click()
+    settle(500)
+    require("the first file opens again", project.read(str(first)), project.error())
+    until(lambda: dock.current_layer is not None and idle(), 60)
+    settle(2500)
+    check("what is set in the copy stays in it", app.project_uuid == of_first and held_by(plugin, quarters) == before,
+          (app.project_uuid == of_first, held_by(plugin, quarters)))
+    # What QGIS says, in its order, of a project made from a template and of one written aside by another extension
+    from filter_mate.adapters.project_identity import SavedBeforeOpening
+    watch = SavedBeforeOpening(project)
+    project.read(str(first))
+    project.setFileName("")  # as QgisApp::fileNewFromTemplate
+    project.write(str(WORK / "made.qgz"))
+    check("a project made from a template is no copy of it", watch.stop() is None)
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    project.write(str(WORK / "named.qgz"))
+    project.write(str(WORK / "aside.qgz"))
+    project.setFileName(str(WORK / "named.qgz"))
+    found = watch.stop()
+    check("written aside and named back, it is still a copy", found is not None
+          and [item.name for item in found[:2]] == [first.name, "named.qgz"], found)
+    settle(1500)
+
+
 def steps(plugin, dock, layers, shot):
     from unittest import mock
     from qgis.PyQt.QtWidgets import QFileDialog
@@ -154,10 +242,7 @@ def steps(plugin, dock, layers, shot):
     buffer, distance = dock.pushButton_checkable_filtering_buffer_value, dock.mQgsDoubleSpinBox_filtering_buffer_value
 
     def ticked():
-        options = dock.project_props["EXPORTING"]
-        found = {name: (native.exporting.lines["exporting." + name].box.isChecked(), bool(options.get(key)))
-                 for key, name in LINES.items()}
-        return [name if all(said) else f"{name} {said}" for name, said in found.items() if any(said)]
+        return ticked_in(dock)
 
     def tick(name, path=None):
         with mock.patch.object(QFileDialog, "getExistingDirectory", return_value=str(path or "")), \
@@ -181,26 +266,13 @@ def steps(plugin, dock, layers, shot):
         settle(700)
 
     def held():
-        """What FilterMate shows of the project on screen."""
-        return {"lines": ticked(), "folder": parts["OUTPUT_FOLDER_TO_EXPORT"]["WIDGET"].text(),
-                "layers": native.exported.names(),
-                "distance": float(dock.PROJECT_LAYERS[quarters]["filtering"].get("buffer_value") or 0),
-                "favorites": {item.name: item.use_count for item in favorites.get_all_favorites()}}
+        return held_by(plugin, quarters)
 
     def add_favorite(name):
         return favorites.add_favorite(name, '"id" > 1', layer_name="Lieux", layer_id=places)
 
-    def rows(query, *values):
-        connection = sqlite3.connect(app.db_file_path)
-        try:
-            return connection.execute(query, values).fetchall()
-        finally:
-            connection.close()
-
     def known(path):
-        """The projects the database has for this file."""
-        return [row[0] for row in rows("SELECT project_id FROM fm_projects WHERE project_name = ? AND project_path = ?",
-                                       Path(path).name, str(Path(path).parent))]
+        return known_in(app, path)
 
     def saves(path=None):
         done = project.write(str(path)) if path else project.write()
@@ -394,6 +466,7 @@ def steps(plugin, dock, layers, shot):
     opens(WORK / "back.qgz")
     check("and the file made from it with its own", ticked() == ["projection", "format"], ticked())
     shot("05_back.png")
+    return first, before, of_first, quarters
 
 
 def main():
@@ -432,7 +505,8 @@ def main():
         settle(300)
         dock.grab().save(str(SHOTS / name))
 
-    steps(plugin, dock, layers, shot)
+    done = steps(plugin, dock, layers, shot)
+    saved_before_opening(*done)
     check("no exception", not ERRORS, ERRORS[:2])
 
 

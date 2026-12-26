@@ -850,7 +850,7 @@ class RasterExploringPanel(QWidget):
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
-        self._debounce.timeout.connect(self.selectionChanged.emit)
+        self._debounce.timeout.connect(self._emit_now)
         self._quantity_debounce = QTimer(self)
         self._quantity_debounce.setSingleShot(True)
         self._quantity_debounce.setInterval(DEBOUNCE_MS)

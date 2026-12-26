@@ -11,7 +11,9 @@ name longer than its room is drawn cut with « … » while the keyboard is else
 its tooltip and what is searched read the whole name.
 
 Letters typed to find a layer, and that chose none, leave with the keyboard: « li » stayed in the field, or the name of
-a layer passed on the way, while the source was still the layer before.
+a layer passed on the way, while the source was still the layer before. So they do when another window of QGIS takes the
+keyboard, from the panels window or a dock out of the window of QGIS; not while the user is in another application, who
+comes back to them (25/12/2026).
 """
 from __future__ import annotations
 
@@ -53,6 +55,7 @@ class NameLine(QObject):
         for timer, slot in ((self._chosen, self._start), (self._away, self._left)):
             timer.setSingleShot(True)
             timer.timeout.connect(slot)
+        self._waits = False  # the keyboard left with the window: for another one of QGIS, or another application
         # A line taken in what is found, a whole name typed: that list is still open, and writes the name after this
         combo.activated.connect(lambda _row=None: self._chosen.start(0))
         self._start()
@@ -79,6 +82,25 @@ class NameLine(QObject):
         self._at_start = False
         if now and not self._edit.hasFocus():  # the same name written again: the text did not change
             self._start()
+
+    def _wait(self, on: bool) -> None:
+        """Hears which window has the keyboard, only from when that of the line loses it to when one of QGIS has it."""
+        if on == self._waits:
+            return
+        self._waits, app = on, QApplication.instance()
+        if on:
+            app.focusWindowChanged.connect(self._window_changed)
+        else:
+            app.focusWindowChanged.disconnect(self._window_changed)
+
+    def _window_changed(self, window: Any) -> None:
+        """``window`` has the keyboard, None for that of another application. The line may be in it: ``_left`` looks."""
+        try:
+            if window is not None:
+                self._wait(False)
+                self._away.start(0)
+        except RuntimeError:  # the line went away with the dock
+            pass
 
     def _left(self) -> None:
         """The keyboard is elsewhere: the line says the name the list holds. Not ``editingFinished``: it comes while
@@ -140,8 +162,11 @@ class NameLine(QObject):
                 if event.type() in (QEvent.Type.Resize, QEvent.Type.FontChange, QEvent.Type.StyleChange):
                     self._at_start = False  # Qt places the line as it draws it
                 return event.type() == QEvent.Type.Paint and self._paint()
-            if event.type() == QEvent.Type.FocusOut and event.reason() != Qt.FocusReason.ActiveWindowFocusReason:
-                self._away.start(0)  # another window: the user comes back to the letters they typed
+            if event.type() == QEvent.Type.FocusOut:
+                if event.reason() == Qt.FocusReason.ActiveWindowFocusReason:
+                    self._wait(True)  # Qt says which window has the keyboard after this
+                else:
+                    self._away.start(0)
         except RuntimeError:  # the line went away with the dock
             pass
         return False

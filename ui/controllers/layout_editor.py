@@ -347,7 +347,10 @@ class _OrderList(QListWidget):
     def dropEvent(self, event):  # noqa: N802
         super().dropEvent(event)
         if event.isAccepted():
-            QTimer.singleShot(0, self.order_changed.emit)
+            QTimer.singleShot(0, self._say_order)
+
+    def _say_order(self):
+        self.order_changed.emit()
 
 
 class LayoutEditor(QObject):
@@ -801,6 +804,11 @@ class LayoutEditor(QObject):
         if self._page is not None:  # the session of the page of the panels window: its page too
             snapshot["page"] = copy.deepcopy(self._page)
         return snapshot
+
+    def _snapshot_now(self):
+        """The same, with the page as it is now: between two steps its columns follow the width of the window."""
+        self._page = self._page_now()
+        return self._snapshot()
 
     def _page_now(self):
         """The page of the panels window whose session is open, as it is now (``Board.page_state``); None for another
@@ -1678,10 +1686,9 @@ class LayoutEditor(QObject):
         if not self.edits_window():
             change()
             return
-        before = self._snapshot()
+        before = self._snapshot_now()
         change()
-        self._page = self._page_now()
-        self.history.record(before, self._snapshot())
+        self.history.record(before, self._snapshot_now())
         self._buttons()
 
     def widen(self):
@@ -2650,7 +2657,7 @@ class LayoutEditor(QObject):
             self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.undo_stack and not self._busy():
-            self._restore_snapshot(self.history.undo(self._snapshot()))
+            self._restore_snapshot(self.history.undo(self._snapshot_now()))
 
     def redo(self):
         modules = getattr(self.dock, "_fm_modules", None)
@@ -2658,7 +2665,7 @@ class LayoutEditor(QObject):
             self._rest_steps()
             modules._inline.flush()
         if self.editing and self.history.redo_stack and not self._busy():
-            self._restore_snapshot(self.history.redo(self._snapshot()))
+            self._restore_snapshot(self.history.redo(self._snapshot_now()))
 
     def _rest_steps(self):
         """The heights the arrows of a grip wait to keep (``ModuleTab.rest_steps``), kept now: one step each. Silent

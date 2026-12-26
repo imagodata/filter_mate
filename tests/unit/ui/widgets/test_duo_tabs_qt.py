@@ -952,7 +952,7 @@ def test_the_band_tells_the_head_of_its_block_what_to_make_of_it(band):
     assert band.head() == (words.QUIET, "", "")
     band.say([("module_m1", "w1", "Type = road", "")], words.Said())
     assert band.head() == (words.SHOWN, "", "")
-    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by=("Filters", "Mixed"), held=True)],
                         filtered=True, theirs=True)
     band.say([], theirs)
     assert band.head() == (words.THEIRS, "filtered by « Filters, Mixed »",

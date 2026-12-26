@@ -61,7 +61,7 @@ def _plugin(names):
 class TestUnload:
 
     def test_menu_entries_are_removed_from_the_submenu_they_were_added_to(self):
-        plugin = _plugin(["add_action", "retranslate_actions", "unload"])
+        plugin = _plugin(["add_action", "retranslate_actions", "_take_saved_before", "unload"])
         plugin.add_action(":/icon.png", "FilterMate", MagicMock())
         plugin.add_action(":/reset.png", "Reset", MagicMock())
         plugin.tr = lambda message: "&FiltreMate"  # language changed while QGIS runs
@@ -74,7 +74,7 @@ class TestUnload:
         assert plugin.iface.removePluginVectorMenu.call_count == 2
 
     def test_the_stale_cache_timer_is_stopped(self, processing_catalogue):
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         timer = MagicMock()
         plugin._stale_cache_timer = timer
 
@@ -98,7 +98,7 @@ class TestUnloadLeavesNothingBehind:
 
     def test_the_toolbar_leaves_the_main_window(self):
         """addToolBar() puts it in the main window; removeToolBarIcon() acts on the Plugins toolbar."""
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         toolbar = plugin.toolbar
         plugin.unload()
         plugin.iface.mainWindow.return_value.removeToolBar.assert_called_once_with(toolbar)
@@ -106,7 +106,7 @@ class TestUnloadLeavesNothingBehind:
         assert plugin.toolbar is None
 
     def test_the_translator_is_removed(self):
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         translator = plugin.translator = MagicMock()
         qcore = plugin.unload.__func__.__globals__["QCoreApplication"]
         qcore.reset_mock()
@@ -116,16 +116,25 @@ class TestUnloadLeavesNothingBehind:
 
     def test_the_dependency_check_timer_is_stopped(self):
         """QTimer.singleShot(1500 / 2000, check_and_clear_warnings) could not be canceled."""
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         timer = plugin._dependency_check_timer = MagicMock()
         plugin.unload()
         timer.stop.assert_called_once_with()
         source = ast.unparse(_methods(["_install_message_filter"])[0])
         assert "singleShot" not in source and "clearWidgets" not in source
 
+    @pytest.mark.parametrize("error", (None, ValueError))
+    def test_the_saves_of_the_project_are_no_longer_listened_to(self, error):
+        plugin = _plugin(["_take_saved_before", "unload"])
+        watch = plugin._saved_before = MagicMock()
+        watch.stop.side_effect = error
+        plugin.unload()
+        watch.stop.assert_called_once_with()
+        assert plugin._saved_before is None and plugin.toolbar is None  # unloaded to its end
+
     def test_the_app_is_gone_and_the_dock_released(self):
         """perform_reinitialization skips an unloaded plugin by testing self.app is None."""
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         app = plugin.app = MagicMock()
         app.dockwidget._controller_integration = None
         plugin.unload()
@@ -136,7 +145,7 @@ class TestUnloadLeavesNothingBehind:
     def test_the_sections_apart_come_back_before_the_controllers_are_torn_down(self):
         """2026-11-18: a page put back in the tool box makes the dock update its buttons (select_tabTools_index) and
         emit undoRedoStateRequested; it ran on a dock whose controllers were gone."""
-        plugin = _plugin(["unload"])
+        plugin = _plugin(["_take_saved_before", "unload"])
         app = plugin.app = MagicMock()
         calls = []
         app.dockwidget._controller_integration.teardown.side_effect = lambda: calls.append("teardown")

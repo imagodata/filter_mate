@@ -2,6 +2,7 @@
 """The units left of a FilterMate Cloud account, beside the line that says how the last request went."""
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QRectF, QSize, Qt
@@ -30,13 +31,25 @@ def _rounded(value: float) -> float:
 
 def number(value: float) -> str:
     """Units as the user reads them, in the numbers of QGIS."""
-    locale = QLocale()
     if value <= 0:
         return "0"
     if value < 0.01:
-        return "< " + locale.toString(0.01, "f", 2)
-    shown = _rounded(value)
-    return locale.toString(float(shown), "f", 0 if shown == int(shown) else 1 if shown >= 1 else 2)
+        return "< " + QLocale().toString(0.01, "f", 2)
+    return _written(_rounded(value))
+
+
+def number_left(value: float) -> str:
+    """Units left, rounded down and with a decimal under a hundred: « 99.8 » of 100 after a request of 0.2, where the
+    nearest whole number said that nothing was counted. Never more than there is."""
+    if value < 0.01:
+        return number(value)
+    scale = 100 if value < 1 else 10 if value < 100 else 1
+    # The service counts by 1/10,000 of a unit: rounded there first, as 0.29 * 100 is a little less than 29.
+    return _written(math.floor(round(value * scale, 4)) / scale)
+
+
+def _written(shown: float) -> str:
+    return QLocale().toString(float(shown), "f", 0 if shown == int(shown) else 1 if shown >= 1 else 2)
 
 
 def cost_words(cost: Optional[RequestCost], language: str) -> str:
@@ -104,7 +117,7 @@ class UnitsGauge(QWidget):
         self.setVisible(left is not None)
         if left is None:
             return
-        shown = _tr("{} left of {}").format(number(left.left), number(left.limit))
+        shown = _tr("{} left of {}").format(number_left(left.left), number(left.limit))
         self.label.setText(shown)
         lines = ["FilterMate Cloud · " + shown]
         if last:
