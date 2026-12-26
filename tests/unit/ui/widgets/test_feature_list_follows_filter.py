@@ -60,6 +60,11 @@ class Request:
         return self
 
 
+class Row(dict):
+    def attribute(self, index):
+        return self[("id", "name")[index]]
+
+
 class Layer:
     """``subset``: a kind, or the first and last id its filter lets through."""
 
@@ -107,7 +112,7 @@ def offers(real_qt, monkeypatch):  # noqa: F811
         read.append(layer.subset)
         rows = [row for row in layer.rows if layer.lets_through(row) and (request.ids is None or row[0] in request.ids)
                 and (not request.search or request.search in row[1].lower())]
-        yield from ({"id": row[0], "name": row[1]} for row in rows[:request.limit])
+        yield from (Row(id=row[0], name=row[1]) for row in rows[:request.limit])
 
     def ids(_field, values, _numeric=False):
         request = Request()

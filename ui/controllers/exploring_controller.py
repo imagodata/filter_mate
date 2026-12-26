@@ -2132,7 +2132,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 elif len(qgis_selected) > 1:
                     # Multiple selected - use multiple selection mode
                     features, expression = self.get_exploring_features(qgis_selected, True)
-                    dw._last_multiple_selection_fids = [f.id() for f in qgis_selected]
+                    dw._last_multiple_selection_fids = self._keys_of(qgis_selected)
                     dw._last_multiple_selection_layer_id = dw.current_layer.id()
                     return features, expression
 
@@ -2192,6 +2192,17 @@ class ExploringController(BaseController, LayerSelectionMixin):
         logger.info(f"SINGLE_SELECTION valid feature: id={input_feature.id() if input_feature else 'None'}")  # nosec B608
         return self.get_exploring_features(input_feature, True)
 
+    def _keys_of(self, features) -> list:
+        """What the list of several features knows ``features`` by: their key, or their id in QGIS without one.
+
+        Taken on the map as nothing was ticked, they were kept by their id in QGIS, then read by their key: the next
+        Filter started from other features, on a layer where the two differ (26/12/2026)."""
+        layer = self._dockwidget.current_layer
+        name = self._dockwidget.PROJECT_LAYERS.get(layer.id(), {}).get("infos", {}).get("primary_key_name")
+        index = layer.fields().indexOf(name) if name else -1
+        keys = [feature.attribute(index) if index >= 0 else feature.id() for feature in features]
+        return [key if isinstance(key, (int, float)) else str(key) for key in keys]  # as its rows (_row_from_feature)
+
     def _get_multiple_selection_features(self):
         """
         Handle multiple selection feature retrieval with recovery logic.
@@ -2224,7 +2235,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
             if len(qgis_selected) > 0:
                 logger.info(f"MULTIPLE_SELECTION: Using {len(qgis_selected)} features from QGIS canvas")  # nosec B608
                 features, expression = self.get_exploring_features(qgis_selected, True)
-                dw._last_multiple_selection_fids = [f.id() for f in qgis_selected]
+                dw._last_multiple_selection_fids = self._keys_of(qgis_selected)
                 dw._last_multiple_selection_layer_id = dw.current_layer.id()
                 return features, expression
             else:
