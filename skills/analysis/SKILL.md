@@ -5,7 +5,6 @@ description: Buffers, clips, joins, computed fields
 metadata:
   version: 12
   plugin_min: 5.1.0
-  audience: chat, mcp
   tools: find_algorithms, describe_algorithm, propose_processing, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, list_layers, describe_layer, processing_history, export_layers
   trust: builtin
 ---

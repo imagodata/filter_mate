@@ -533,7 +533,7 @@ class FilterMateApp:
         # HistoryService is available before legacy code instantiates its
         # own. Pre-fix, line 407 created a second HistoryService instance
         # that was invisible to anything reading via get_history_service()
-        # (REST API, FilterMatePublicAPI), splitting undo/redo state.
+        # (FilterMatePublicAPI), splitting undo/redo state.
         if HEXAGONAL_AVAILABLE:
             try:
                 _init_hexagonal_services({
@@ -546,7 +546,7 @@ class FilterMateApp:
 
         # History & Favorites — share the bridge's HistoryService when
         # available so undo/redo state stays consistent across legacy +
-        # REST API + PublicAPI consumers.
+        # PublicAPI consumers.
         self.history_manager = None
         if HEXAGONAL_AVAILABLE:
             try:

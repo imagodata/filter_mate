@@ -5,7 +5,6 @@ description: parcels, built share, land reserves, sale prices
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: list_layers, describe_layer, field_values, sample_features, layer_statistics, find_algorithms, describe_algorithm, run_algorithm, apply_filter, cross_filter
   trust: builtin
 ---

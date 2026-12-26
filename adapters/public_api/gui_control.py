@@ -27,7 +27,7 @@ ATLAS_ACTIONS = ("first", "previous", "next", "last")
 
 
 def _face(iface_obj: Any = None) -> Any:
-    """The QGIS interface, or None without a window (headless, another application)."""
+    """The QGIS interface, or None without a window (headless)."""
     if iface_obj is not None:
         return iface_obj
     try:

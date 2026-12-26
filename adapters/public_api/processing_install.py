@@ -224,7 +224,7 @@ def is_agent_script(algorithm_id: str) -> bool:
 
     With no script recorded, no script of the agent can run: False. Otherwise a check that cannot complete (Processing
     half loaded, a registry going away, the record unreadable) raises, ImportError included: the policy of the chat
-    then asks, and the REST API refuses (fail closed)."""
+    then asks, and the accessor refuses it to any other caller (fail closed)."""
     recorded = _recorded()
     if not recorded:
         return False

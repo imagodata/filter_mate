@@ -5,7 +5,6 @@ description: check the project and available providers for walking service areas
 metadata:
   version: 1
   plugin_min: 5.1.5
-  audience: chat
   risk: read
 ---
 

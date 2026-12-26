@@ -143,10 +143,7 @@ engine.send('/brainstorm')
 assert not records and not engine.busy
 print('PASS actual built-in loader before first request, loaded again when asked again, unavailable/disabled stop', flush=True)
 
-from filter_mate.ui.controllers.agent_mcp_bridge import skill_prompts
-prompts = {prompt.name for prompt in skill_prompts()}
-assert {f'filtermate_{name}' for name in ('telecom-fiber', 'electric-networks', 'water-networks', 'asset-maintenance')} <= prompts
-print('PASS business skills: slash completion, actual loading, MCP prompts; no expert mode or model calls', flush=True)
+print('PASS business skills: slash completion, actual loading; no expert mode or model calls', flush=True)
 assert not project.isDirty() and len(project.mapLayers()) == 1
 out = os.environ.get('FM_SKILL_COMMAND_OUTPUT', '/audit/fm-skill-commands.json')
 Path(out).parent.mkdir(parents=True, exist_ok=True)

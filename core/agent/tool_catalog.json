@@ -1,5 +1,4 @@
 {
- "generated_by": "scripts/export_agent_tools.py",
  "tools": [
   {
    "name": "list_layers",
@@ -49,19 +48,6 @@
       "type": "integer"
      }
     },
-    "type": "object"
-   }
-  },
-  {
-   "name": "filter_status",
-   "title": "Filter status",
-   "description": "Snapshot of the filter session: status, active_filters ({layer name: subset string}), their count, last_applied_at / last_applied_layer / last_applied_source and last_error. Vector subset strings only. filter_state also covers raster and point cloud layers.",
-   "read_only": true,
-   "destructive": false,
-   "idempotent": false,
-   "open_world": false,
-   "input_schema": {
-    "properties": {},
     "type": "object"
    }
   },
@@ -521,12 +507,6 @@
       "minLength": 1,
       "type": "string"
      },
-     "source": {
-      "default": "mcp",
-      "description": "Tag in the FilterMate log",
-      "maxLength": 200,
-      "type": "string"
-     },
      "operator": {
       "anyOf": [
        {
@@ -550,32 +530,6 @@
      "layer_name",
      "expression"
     ],
-    "type": "object"
-   }
-  },
-  {
-   "name": "undo_filter",
-   "title": "Undo the last vector filter",
-   "description": "Undo the last step of the dock's vector filter history (the dock's Undo button). Returns the step rolled back to (layer_name, expression, is_clear) and active_filters. Only steps recorded by the dock itself are undone: nothing done through these tools (apply_filter, cross_filter, geometry_filter, point_cloud_filter, clear_filters, apply_favorite) is, so use clear_filters to revert those. Fails with 'Nothing to undo' when the history is empty. Not idempotent: each call undoes one more step, so after an error or a timeout read filter_state before calling again.",
-   "read_only": false,
-   "destructive": false,
-   "idempotent": false,
-   "open_world": false,
-   "input_schema": {
-    "properties": {},
-    "type": "object"
-   }
-  },
-  {
-   "name": "redo_filter",
-   "title": "Redo the last undone vector filter",
-   "description": "Redo the step undone last in the dock's vector filter history (the dock's Redo button). Same answer and same caution as undo_filter (not idempotent: read filter_state after an error or a timeout). Fails with 'Nothing to redo' when there is nothing to redo.",
-   "read_only": false,
-   "destructive": false,
-   "idempotent": false,
-   "open_world": false,
-   "input_schema": {
-    "properties": {},
     "type": "object"
    }
   },

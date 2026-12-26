@@ -434,8 +434,8 @@ def s14_raster_selection_replay():
     registry().restore_all(project)
 
 
-# --- 15. REST API accessor ------------------------------------------------------
-def s15_rest_api_accessor():
+# --- 15. The accessor of the agent -----------------------------------------------
+def s15_agent_accessor():
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     import types
     accessor = QGISFilterMateAccessor(public_api=types.SimpleNamespace(get_active_filters=lambda: {}), plugin=None)
@@ -790,7 +790,7 @@ for scenario in (s0_predicates, s1_vector_to_raster, s2_vector_to_point_cloud, s
                  s4_raster_to_raster, s5_raster_to_point_cloud, s6_point_cloud_to_vector,
                  s7_point_cloud_to_raster, s8_point_cloud_to_point_cloud, s9_exports, s10_replay_on_reopen, s11_favorites,
                  s12_refilter_and_operators, s13_processing, s14_raster_selection_replay,
-                 s15_rest_api_accessor, s16_undo_keeps_newer_changes, s17_processing_algorithms,
+                 s15_agent_accessor, s16_undo_keeps_newer_changes, s17_processing_algorithms,
                  s18_apply_favorite_headless, s19_models, s20_public_api, s21_rest_accessor_v5,
                  s22_qgis_process_loading, s23_automation_followups):
     only = [name for name in os.environ.get('FM5_ONLY', '').split(',') if name]

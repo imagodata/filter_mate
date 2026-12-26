@@ -28,8 +28,7 @@ DEFAULT_GUIDE_FEATURES = 50
 MAX_GUIDE_FEATURES = 200
 # SAM holds the main thread of QGIS while it draws (about 2 s for each window of 1024 pixels on a CPU). Past
 # this many seconds the run stops between two windows and answers with what it drew. With the window under way
-# (up to 10 s) and the first load of the model, it stays under the 45 s an MCP client waits by default
-# (filtermate_api/mcp/settings.py).
+# (up to 10 s) and the first load of the model, a call ends in less than 45 s.
 BUDGET_SECONDS = 20.0
 # Under this overlap with its footprint, an object is one to look at (docs/SEGMENTATION.md).
 LOW_OVERLAP = 0.5
@@ -235,7 +234,7 @@ def segment_objects(raster: str, guide_layer: str, selected_only: bool = True, l
     # A file, as the outputs of run_algorithm: Redo of the turn opens it again (a memory layer would come back empty).
     path = data_store.new_path("sam_objects.gpkg")
     begin = time.monotonic()
-    # Qt serves events while the windows are drawn: a REST call queued meanwhile is refused, not run nested.
+    # Qt serves events while the windows are drawn: a call queued meanwhile is refused, not run nested.
     with running("segment_objects"):
         results, ok = algorithm.run({
             SegmentFromFeaturesAlgorithm.RASTER: image,
@@ -499,7 +498,7 @@ def similar_objects(raster: str, example_layer: str = '', use_dock_object: bool 
     bounds = QgsGeometry.fromRect(extent)
     begin = time.monotonic()
     found, examined, done, stopped_early = [], 0, 0, False
-    # Qt serves events while the windows are drawn: a REST call queued meanwhile is refused, not run nested.
+    # Qt serves events while the windows are drawn: a call queued meanwhile is refused, not run nested.
     with running("similar_objects"):
         def key_of(window) -> Tuple[float, float, float, int]:
             return (window.x_min, window.y_max, window.cell, window.size)

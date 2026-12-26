@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Each run of a Processing script the agent wrote is asked (decided by Simon, 2026-12-01): by the chat, a recipe and
-another application, alone and in words that say it is a script the agent wrote, with no wider yes to give."""
+"""Each run of a Processing script the agent wrote is asked (decided by Simon, 2026-12-01): by the chat and a
+recipe, alone and in words that say it is a script the agent wrote, with no wider yes to give."""
 import sys
 from types import SimpleNamespace
 
@@ -9,7 +9,6 @@ import pytest
 from .test_agent_chat_lifecycle import (  # noqa: F401
     _PKG, _recipe_tools, controller, ctrl_module, dock,
 )
-from .test_agent_guards import mcp_bridge
 
 pytestmark = pytest.mark.unit
 
@@ -191,19 +190,3 @@ def test_a_recipe_asks_again_a_script_installed_while_its_own_question_waited(ct
     assert ran == []
     first, again = asked
     assert WARNING not in first and WARNING in again
-
-
-def test_another_application_is_asked_it_too(monkeypatch):
-    from core.agent.permissions import ASK, REFUSE, RUN
-    from core.agent.tool_catalog import chat_tools
-
-    run_algorithm = next(tool for tool in chat_tools() if tool.name == "run_algorithm")
-    monkeypatch.setattr(mcp_bridge, "load_settings", lambda: SimpleNamespace(rules={}))
-    monkeypatch.setattr(mcp_bridge, "agent_script", written_by_the_agent)
-    bridge = object.__new__(mcp_bridge.AgentMcpBridge)
-    for posture, mine in (("act", ASK), ("auto", ASK), ("respond", REFUSE), (None, ASK)):
-        bridge._host = SimpleNamespace(_posture=posture)
-        policy = bridge._policy()
-        assert policy.verdict(run_algorithm, MINE) == mine, posture
-    bridge._host = SimpleNamespace(_posture="act")
-    assert bridge._policy().verdict(run_algorithm, BUFFER) == RUN

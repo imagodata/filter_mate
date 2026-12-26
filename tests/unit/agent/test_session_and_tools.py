@@ -17,7 +17,7 @@ from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import CAUSE_FAILED, CHAT_HISTORY_CHARS, AgentLimits, AgentSession, run_exchange
 from core.agent.sql_guard import expression_problem, filter_problem, quoted_identifiers
-from core.agent.tool_catalog import CHAT_ONLY, MCP_ONLY, NOT_IN_CHAT, SETTINGS_TOOLS, SKILL_TOOLS, ToolSpec, chat_tools, load_catalog
+from core.agent.tool_catalog import CHAT_ONLY, SETTINGS_TOOLS, SKILL_TOOLS, ToolSpec, chat_tools, load_catalog
 from core.agent.tool_executor import MAX_RESULT_CHARS, ToolExecutor, ToolFailure, WithImages, bounded_json
 
 pytestmark = pytest.mark.unit
@@ -594,12 +594,6 @@ class TestExecutor:
         assert json.loads(result.content) == {"width": 3} and result.images == (("image/jpeg", "QUJD"),)
         assert self.run(lambda a: {"width": 3}, call("read", name="x")).images == ()
 
-    def test_the_images_of_the_map_are_the_mcp_server_s_alone(self):
-        names = {tool.name for tool in chat_tools()}
-        assert not names & {tool.name for tool in MCP_ONLY}
-        assert all(tool.read_only and tool.open_world and not tool.requires_confirmation for tool in MCP_ONLY)
-        assert {tool.name for tool in MCP_ONLY} == {"map_image", "contact_sheet"}
-
     def test_bad_json_is_explained(self):
         result = self.run(lambda a: 1 / 0, ToolCallPart("c", "read", {}, parse_error="line 1"))
         assert result.is_error and "line 1" in result.content
@@ -675,9 +669,9 @@ class TestCatalog:
         text = json.dumps([tool.input_schema for tool in load_catalog()])
         assert "$ref" not in text and "$defs" not in text
 
-    def test_chat_subset(self):
+    def test_the_chat_has_the_catalog_and_its_own_tools(self):
         names = {tool.name for tool in chat_tools()}
-        assert names == (({tool.name for tool in load_catalog()} - NOT_IN_CHAT) | {tool.name for tool in CHAT_ONLY}
+        assert names == ({tool.name for tool in load_catalog()} | {tool.name for tool in CHAT_ONLY}
                          | {tool.name for tool in SETTINGS_TOOLS + SKILL_TOOLS})
         assert {"describe_layer", "field_values", "preview_filter", "map_context", "layer_statistics",
                 "sample_features", "identify_at", "find_algorithms", "describe_algorithm", "run_algorithm",
