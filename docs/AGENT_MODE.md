@@ -559,15 +559,21 @@ that only when asked, or when the user says what each list filters (`skills/modu
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it
 opens with (`mate`), and `remarks`, what `core/modules/panel_review.py` counted: a layer gone, one that is in the
-project and cannot be read (`store.layer_state`), a spatial filter whose layers to filter are gone or cannot be
-read, a filter turned off, a name shown twice, more widgets or cards open than a dock shows (a card of several
-widgets is one; with the split `split_module` would make, when there is one), a widget named by its field; nine
-at most, then counted. A remark is a fact, true of any panel it is said of: the order
+project and cannot be read (`store.layer_state`; the layer of the widget, and the other one it reads: the one a
+figure is counted per, the related one of a record or of a list of results), a spatial filter whose layers to
+filter are gone or cannot be read, a filter turned off, a name shown twice (the name the panel writes: the title,
+else the field, else the layer, whatever the kind), more widgets or cards open than a dock shows (a card of
+several widgets is one; with the split `split_module` would make, when there is one), a widget named by its
+field; nine at most, then counted. A remark is a fact, true of any panel it is said of: the order
 of the widgets and a count that is missing are none (the panels FilterMate proposes get no remark). Its words are held by the published plugin; what to do of it is said by the skill `panel-review`,
 which FilterMate Cloud serves: read once, three findings at most, one change at a time with `ask_user`, in place.
 The pre-offer joins it (`panel_review`) to a verb that reads or judges with the panel for its object, where it is
-asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
-wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`, which
+asked in the request (what is asked before it keeps its skill; first of all when what stands before it asks for
+nothing: what was done, what is finished, where, `_ONLY_STATED`), or alone after the name « Ask the agent about … »
+wrote or an id typed (« Relis m1.w3 »), when the words of the user are nothing but the judgment, said as one says
+it (who is asked, what is to come of it, the politeness: `_REVIEW_ALONE`). A panel of QGIS or of the world (a sign,
+a board on a road) is no custom panel: read of the panel that is judged (`_reviewed`), never of the whole request,
+and what the user calls their own is custom whatever follows it; a verb of design stays with `panel-studio`, which
 is joined too to a user who asks to be walked through, to panels that must fit them, and to panels or widgets
 drawn from a reading of the project (26/12/2026; each of the four ways has its guards in `core/agent/preoffer.py`:
 `_WALKED`, `_FOR_ME`, `_READ`, `_WHICH`, and the conversation speaks where its words stand, after what is asked

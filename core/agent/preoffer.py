@@ -240,29 +240,41 @@ _MORE_PRECISE = frozenset({"panel_split", "panel_coverage", "panel_review"})
 # not one of design (« revois », « améliore » stay with panel-studio) nor a word that only looks like one (« les sites
 # critiques dans le panneau », « un état critique panneau par panneau », « évalue la surface des panneaux »): the
 # panel follows the verb with its article.
-_DET_FR = r"(?:(?:tous |toutes )?(?:le|la|les|mon|ma|mes|ce|cet|cette|ces|notre|nos|votre|vos|un|une)\s+|l')"
+# Follow-up of 26/12/2026: the few words French puts before the noun (« mon nouveau panneau », « mes deux panneaux »);
+# the name of the panel comes after it.
+_BEFORE_NOUN = (r"(?:(?:nouveaux?|nouvel|premiers?|derniers?|anciens?|autres?|petits?|grands?|deux|trois|quatre|cinq|"
+                r"six|\d{1,2})\s+)?")
+_DET_FR = (r"(?:(?:(?:tous |toutes )?(?:le|la|les|mon|ma|mes|ce|cet|cette|ces|notre|nos|votre|vos|un|une)\s+|l')"
+           + _BEFORE_NOUN + r")")
 # Review of the correction (26/12/2026): any word before « panel » made a review of « the exploring panel », « the
 # photovoltaic panels », « the wind farm panels », and took their skill. The name of the panel stands there only after
-# a possessive (« my Sites panel »); after any article, « custom » alone.
+# a possessive (« my Sites panel », « my “Sites” panel »: two words at most); after any article, « custom » alone.
+_QUOTE, _UNQUOTE = r"(?:[\"“”„«»']\s?)?", r"(?:\s?[\"“”„«»'])?"
 _DET_EN = (r"(?:(?:all (?:of )?)?(?:my|our)\s+(?:(?!(?:and|or|then|of|in|on|for|to|with|from|at|by|is|are|solar|"
-           r"photovoltaic|pv|wind|farm|electrical|traffic|road|sign|roof)\b)[\w-]+\s+){0,2}"
+           r"photovoltaic|pv|wind|farm|electrical|traffic|road|sign|roof)\b)" + _QUOTE + r"[\w-]+" + _UNQUOTE
+           + r"\s+){0,2}"
            r"|(?:(?:all (?:of )?)?(?:the|your|this|that|these|a|an)\s+|all\s+)(?:custom\s+)?)")
 _JUDGE_VERB = (r"(?:reli(?:s|t|sez)|relire|critique[rz]?|audite[rz]?|evalue[rz]?|evaluate|passe[rz]? en revue|review|"
                r"assess)(?:-(?:moi|nous))?")
+# « Relis bien mon panneau », « review my panel carefully » said before it
+_JUDGE_HOW = r"(?:\s+(?:bien|vite|attentivement|soigneusement|rapidement|donc|d'abord|encore|aussi|carefully|quickly|briefly|first|again))?"
 # The same asked with a word that already holds the « of »: the article may be in it (« que penses-tu du panneau »)
 _JUDGE_OF = (r"(?:(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche) (?:dans|avec|sur)|what(?:'s| is) wrong (?:with|in)|"
-             r"que (?:penses-tu|pensez-vous) (?:de|du|des)|(?:ton|votre) avis sur|what do you think (?:of|about)|"
-             r"your opinion (?:on|of|about)|(?:any )?feedback on|"
+             r"que (?:penses-tu|pensez-vous) (?:de|du|des)|qu'est-ce que (?:tu penses|vous pensez) (?:de|du|des)|"
+             r"(?:tu penses|vous pensez) quoi (?:de|du|des)|(?:ton|votre|un) avis sur|what do you think (?:of|about)|"
+             r"your (?:opinion|thoughts|take) (?:on|of|about)|(?:any )?(?:feedback|thoughts) on|"
              r"(?:fais|fait|faire|faites)(?:-moi)? (?:la |une )?(?:revue|relecture|critique) (?:de|du|des)|"
              r"(?:un|an) audit (?:de|du|des|of)|que (?:changerais-tu|changeriez-vous) (?:a|au|aux|dans)|"
              r"qu'ameliore(?:rais-tu|riez-vous) (?:a|au|aux|dans)|what would you (?:improve|change) (?:in|on|about))")
 # ... and said after the panel (« Mon panneau Sites : qu'en penses-tu ? »). What is wrong « with » something else is
 # not said of the panel (« ce qui ne va pas avec la couche communes »).
-_JUDGED = (r"(?:qu'en (?:penses-tu|pensez-vous)|(?:ton|votre) avis\b|what do you think|your opinion|"
+_JUDGED = (r"(?:qu'en (?:penses-tu|pensez-vous)|(?:tu en penses|vous en pensez) quoi|"
+           r"qu'est-ce que (?:tu en penses|vous en pensez)|(?:ton|votre) avis\b|what do you think|"
+           r"your (?:opinion|thoughts)|any thoughts|"
            r"(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche)(?! (?:avec|dans|sur) )|what(?:'s| is) wrong(?! (?:with|in) )|"
            r"que changerais-tu|qu'ameliorerais-tu|what would you (?:improve|change)|"
            r"(?:relis|relisez|critique|critiquez|audite|evalue)-(?:le|la|les)\b|(?:review|assess|critique) (?:it|this|them)\b)")
-_REVIEWED = (r"(?:\b" + _JUDGE_VERB + r"\s+(?:" + _DET_FR + r"|" + _DET_EN + r")" + _PANELS
+_REVIEWED = (r"(?:\b" + _JUDGE_VERB + _JUDGE_HOW + r"\s+(?:" + _DET_FR + r"|" + _DET_EN + r")" + _PANELS
              + r"|\b" + _JUDGE_OF + r"\s+(?:" + _DET_FR + r"|" + _DET_EN + r")?" + _PANELS
              + r"|" + _PANELS + r"[^.;!?\n]{0,60}?\b(?P<judged>" + _JUDGED + r"))")
 _REVIEWED_RE = re.compile(_REVIEWED)
@@ -270,14 +282,52 @@ _TOGETHER_RE = re.compile(_TOGETHER + "|" + _FITTING)
 # The same of a panel or a widget its menu named before the words (``NAMED``): « Panneau « Sites » (m1) : qu'en
 # penses-tu ? » has no other word for it. The words of the user are then nothing but the judgment, of « it » at most:
 # « relis la table des parcelles et corrige les codes » after the name of a widget is an order of its own.
+# Follow-up of 26/12/2026: said as one says it (« relis-le stp », « donne-moi ton avis », « peux-tu le relire ? »,
+# « review it and tell me what to fix », « tu en penses quoi ? »), all of them read as an order to change the panel
+# before. In pieces: who is asked, the judgment, of what (« it », or an id typed: « Relis m1.w3 »), where, what is to
+# come of it, the politeness. Nothing else: an order that holds a word that judges is still an order.
+_ASKS = (r"(?:peux-tu|pouvez-vous|tu peux|vous pouvez|can you|could you|please|stp|svp|merci de|dis-moi|dites-moi|"
+         r"donne-moi|donnez-moi|fais-moi|faites-moi|tell me|give me)")
+_ASK_FIRST = r"(?:" + _ASKS + r"\s+)?"
+_AN_ID = r"m[1-9]\d{0,3}(?:\.w[1-9]\d{0,3})?"
+_ITSELF = (r"(?:it|this|that|them|ca|cela|ceci|le|la|les|" + _AN_ID + r"(?:(?:\s*,\s*|\s+(?:et|and)\s+)" + _AN_ID + r"){0,5}|"
+           r"(?:ce|cet|cette|le|la|this|the|that)\s+(?:panneau|widget|panel|onglet|tab|graphique|chart|liste|list))")
+_JUDGMENT = (r"(?:(?:(?:le|la|les)\s+)?" + _JUDGE_VERB + r"(?:-(?:le|la|les))?|qu'en (?:penses-tu|pensez-vous)|"
+             r"que (?:penses-tu|pensez-vous)|qu'est-ce que (?:tu en penses|vous en pensez|tu penses|vous pensez)|"
+             r"(?:tu en penses|vous en pensez|tu penses|vous pensez) quoi|(?:ton|votre|un) avis|what do you think|"
+             r"your (?:opinion|thoughts)|(?:any )?(?:feedback|thoughts)|(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche)|"
+             r"what(?:'s| is) wrong|que (?:changerais-tu|changeriez-vous)|qu'ameliore(?:rais-tu|riez-vous)|"
+             r"what would you (?:improve|change)|une? (?:revue|relecture|critique)|a review)")
 _REVIEW_ALONE = re.compile(
-    r"^\W*(?:(?:peux-tu|pouvez-vous|tu peux|can you|could you|please|stp|svp|merci de)\s+)?(?:" + _JUDGE_VERB
-    + r"(?:-(?:le|la|les))?|qu'en (?:penses-tu|pensez-vous)|que (?:penses-tu|pensez-vous)|(?:ton|votre|un) avis|"
-    r"what do you think|your opinion|(?:any )?feedback|(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche)|"
-    r"what(?:'s| is) wrong|que changerais-tu|qu'ameliorerais-tu|what would you (?:improve|change)|"
-    r"une? (?:revue|relecture|critique)|a review)"
-    r"(?:\s+(?:(?:de|dans|avec|sur|with|in|of|about|on)\s+)?(?:it|this|that|them|ca|cela|ceci|le|la|les|"
-    r"(?:ce|cet|cette|le|la|this|the|that)\s+(?:panneau|widget|panel|onglet|tab|graphique|chart|liste|list)))?\W*$")
+    r"^\W*" + _ASK_FIRST + _JUDGMENT
+    + r"(?:\s+(?:(?:de|du|dans|avec|sur|with|in|of|about|on)\s+)?" + _ITSELF + r")?"
+    r"(?:\s+(?:ici|here|la-dessus|en premier|d'abord|first))?"
+    r"(?:\s*,?\s*(?:(?:et|and)\s+)?(?:dis-moi|dites-moi|tell me)\s+(?:quoi|ce qu'il faut|what to|what (?:i|we) should)"
+    r"\s+(?:changer|corriger|ameliorer|change|fix|improve))?"
+    r"(?:\s*,?\s*(?:sans rien (?:changer|modifier|toucher)|ne (?:change|modifie|touche) rien|change nothing|"
+    r"(?:don't|do not) change anything|without changing (?:anything|it)))?"
+    r"(?:\s*,?\s*(?:stp|svp|s'il te plait|s'il vous plait|please|merci|thanks|thank you))?\W*$")
+# Follow-up of 26/12/2026: what stands before the words that judge and asks for nothing. What was done (« J'ai coloré
+# les communes, maintenant relis mon panneau »), what is finished, what is felt (« Trop de widgets : relis mon
+# panneau »), where (« Dans mon panneau Sites, dis-moi ce qui cloche »: the panel and its name, two words at most):
+# the review is then all that is asked, and speaks first. One clause, no comma in it: « J'ai ajouté une couche,
+# colore-la et relis mon panneau » asks first.
+_SAID = r"[^.;!?\n,:]{0,200}"
+_STATED = (r"(?:(?:j'ai|je viens d[e']|on a|nous avons|i have|i've|i just|we have|we've)\s+(?!besoin|envie|to\b|need)"
+           + _SAID + r"|" + _SAID + r"\b(?:est|sont|is|are) (?:fini|termine|pret|fait|done|finished|ready)" + _SAID
+           + r"|(?:trop de|too many|too much)\b" + _SAID
+           + r"|(?:dans|sur|pour|in|on|for|about)\s+(?:" + _DET_FR + r"|" + _DET_EN + r")" + _PANELS + r"(?:\s+[^\s.;!?,:]+){0,2})")
+_ONLY_STATED = re.compile(r"^\W*" + _STATED + r"\W*(?:(?:maintenant|now|puis|ensuite|then|et|and|donc|so|alors)\W+)?"
+                          r"(?:" + _ASKS + r"\s*)?\W*$")
+# Follow-up of 26/12/2026: a panel of QGIS or of the world (a sign, a board on a road) is no custom panel. Read of
+# the panel the words judge, not of the whole request: « Relis mon panneau Sites, il compte les panneaux
+# d'information » is a review, and so is that of a panel named « Panneaux électoraux ». What is the user's own is
+# custom whatever follows it (« mon panneau de chantiers », « my panel of the roads »).
+_PANELS_RE = re.compile(_PANELS)
+_OF_QGIS = re.compile(r"\b(?:layers?|browser|processing|toolbox)\s+$")
+_OF_THE_WORLD = re.compile(r"\s+(?:electora\w*|d'information|d'entree|de chantiers?\b|lumineux|along\b|"
+                           r"of the (?:wind|solar|road|farm|street|city|town)s?\b)")
+_OWN = re.compile(r"\b(?:mon|ma|mes|notre|nos|my|our)\s+(?:[^\s.;!?,:]+\s+){0,2}$")
 # What a panel is to hold, said with it: a precise order, built at once
 # (review of 26/12/2026: said after a colon too, « un panneau Sites : une liste des communes et un curseur »; and
 # « avec les bons widgets », « with widgets that fit » name no part: they ask for the choice)
@@ -331,7 +381,8 @@ _QUESTION = re.compile(r"^\W*(?:quel(?:le)?s?|combien(?! d'habitants)|pourquoi|c
 # the whole request: « Qu'est-ce qui est à moins de 500 m des écoles ? Sélectionne-les » is an order, and these
 # starts are not those of ``_QUESTION``, which wants_filtered_zip reads too.
 _REVIEW_QUESTION = re.compile(r"^\W*(?:qu'est-ce qu[ie']|qu'en pense[sz]|que pense[sz]|que changer(?:ais|iez)|"
-                              r"qu'ameliorer(?:ais|iez)|(?:ton|votre) avis)")
+                              r"qu'ameliorer(?:ais|iez)|(?:tu|vous) (?:en )?pense[sz] quoi|(?:ton|votre|un) avis|"
+                              r"any (?:thoughts|feedback))")
 _ASKING = (r"\?\s*$|"
            r"\b(?:ne (?:change|modifie|touche|fais|fait|lance|charge|cree|remplace|supprime|calcule)\w* (?:rien|pas)|sans (?:rien )?(?:modifier|changer|"
            r"toucher|creer|charger|ajouter|telecharger|calculer|executer|lancer)|n'(?:ajoute|active|installe|execute|applique)\w* (?:rien|aucune?|pas)|"
@@ -476,11 +527,9 @@ RULES: Tuple[Rule, ...] = (
     _r("widget_named", _WIDGET_ID, "set_widget remove_widget", skill="modules", needs="layer"),
     _r("panel_named", _PANEL_NAMED, "set_module create_widget set_widget remove_module", skill="modules", needs="layer"),
     # 26/12/2026: a panel there is, read and judged (above ``_REVIEWED``). It speaks where its words that judge
-    # stand (``_review_place``): « Crée un panneau Zones, puis relis-le » makes first. A panel of the world (a sign, a
-    # board on a road) is no custom panel.
-    _r("panel_review", _REVIEWED, "describe_module", skill="panel-review",
-       not_words=(r"\b(?:layers? panel|browser panel|processing (?:panel|toolbox)|(?:panneaux?|panels?) (?:electora\w*|"
-                  r"d'information|d'entree|de chantier|lumineux|along\b|of the (?:wind|solar|road|farm|street|city|town)))")),
+    # stand (``_review_place``): « Crée un panneau Zones, puis relis-le » makes first. A panel of QGIS or of the world
+    # (a sign, a board on a road) is no custom panel: ``_reviewed`` reads it of the panel that is judged.
+    _r("panel_review", _REVIEWED, "describe_module", skill="panel-review"),
     _r("panel_studio", r"^[\s\S]*?(?:" + _TOGETHER + r"|" + _FITTING + r")", "show_plan", skill="panel-studio", needs="vector",
        not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
@@ -954,24 +1003,48 @@ def _studio_placed(clean: str, spoken: List[Tuple[float, Rule]], asked: Sequence
     return others + [(first - 0.5, studio)]
 
 
+def _reviewed(clean: str):
+    """The first words of ``clean`` that judge a custom panel (a match of ``_REVIEWED_RE``), None when none do."""
+    for match in _REVIEWED_RE.finditer(clean):
+        if match.group("judged") is not None:
+            word = _PANELS_RE.match(clean, match.start())
+        else:
+            word = None
+            for word in _PANELS_RE.finditer(clean, match.start(), match.end()):
+                pass  # the last one: the panel the verb judges, after its name in English
+        if word is None:
+            continue
+        before = clean[max(0, word.start() - 60):word.start()]
+        if _OF_QGIS.search(before) is not None:
+            continue
+        if _OF_THE_WORLD.match(clean, word.end()) is not None and _OWN.search(before) is None:
+            continue
+        return match
+    return None
+
+
 def _review_place(clean: str, position: int, named: bool) -> float:
     """Where the review of a panel speaks in ``clean``, -1 when it does not (``position``: where its rule matched).
 
     Where it is asked, so that what is asked before it keeps its skill: « Crée un panneau Zones avec une liste, puis
     relis-le » makes the panel first, « Ajoute les bâtiments depuis OSM puis relis mon panneau » adds them first.
-    Said after its panel (« Mon tableau de bord, qu'en penses-tu ? »), it speaks just before the rules that speak at
-    the word « panneau » itself, which name nothing to do. At the start when a design comes after it, since
-    panel_studio speaks from the start: « relis mon tableau de bord et améliore-le » reads first. And of a panel or a
-    widget its menu named (``named``), when the words of the user are nothing but the judgment (``_REVIEW_ALONE``).
+    Before everything (-0.5) when nothing is asked before it (``_ONLY_STATED``): « Le style des couches est fini.
+    Relis mon panneau Sites ». Said after its panel (« Mon tableau de bord, qu'en penses-tu ? »), it speaks at the
+    word « panneau »: its rule stands in ``RULES`` before those that speak there and name nothing to do. At the start
+    when a design comes after it, since panel_studio speaks from the start: « Stp, relis mon tableau de bord et
+    améliore-le » reads first. And of a panel or a widget its menu named (``named``), when the words of the user are
+    nothing but the judgment (``_REVIEW_ALONE``).
     """
     if position < 0:
         return 0 if named and _REVIEW_ALONE.match(clean) is not None else -1
-    match = _REVIEWED_RE.search(clean)
+    match = _reviewed(clean)
     if match is None:
-        return position
-    place = match.start() - 0.5 if match.group("judged") is not None else match.start()
+        return -1
+    judged = match.group("judged") is not None
+    if _ONLY_STATED.match(clean[:match.start("judged") if judged else match.start()]) is not None:
+        return -0.5
     design = _TOGETHER_RE.search(clean)
-    return 0 if design is not None and place <= design.start() else max(place, 0)
+    return 0 if design is not None and match.start() <= design.start() else match.start()
 
 
 def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Collection[str] = (),
@@ -1007,7 +1080,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
         if rule.key == "panel_review" and rule not in asked:
             position = _review_place(clean, position, bool(named))
-        if position >= 0:
+        if position > -1:  # the review may speak before everything
             spoken.append((position, rule))
     spoken = _studio_placed(clean, spoken, asked)
     if (not reading and any(rule.key == "panel_review" for _place, rule in spoken)

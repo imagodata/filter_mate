@@ -135,6 +135,39 @@ def test_the_skill_asks_for_nothing_the_other_skills_or_the_panels_gainsay():
     # The review comes first in the request: read before the rest
     "Relis mon panneau Sites et colore les communes par population",
     "Passe en revue le panneau Sites et découpe-le en deux panneaux",
+    # Follow-up of 26/12/2026. Said as one says it after the name its menu wrote: who is asked, the pronoun before
+    # the verb, what is to come of it, the politeness
+    "Panneau « Sites » (m1) : relis-le et dis-moi quoi changer", "Panneau « Sites » (m1) : critique-le sans rien changer",
+    "Panneau « Sites » (m1) : donne-moi ton avis", "Panneau « Sites » (m1) : ton avis stp",
+    "Panneau « Sites » (m1) : relis-le stp", "Panneau « Sites » (m1) : relis-le s'il te plaît",
+    "Panneau « Sites » (m1) : dis-moi ce qui ne va pas", "Panneau « Sites » (m1) : dis-moi ce qui cloche",
+    "Panneau « Sites » (m1) : peux-tu le relire ?", "Panel “Sites” (m1): review it and tell me what to fix",
+    "Panel “Sites” (m1): review it, change nothing", "Panel “Sites” (m1): tell me what's wrong",
+    "Panneau « Sites » (m1) : que changerais-tu en premier ?", "Panel “Sites” (m1): what is wrong here?",
+    "Panel “Sites” (m1): what would you change here?", "Panneau « Sites » (m1) : tu en penses quoi ?",
+    "Panneau « Sites » (m1) : fais-moi une critique", "Panel “Sites” (m1): any thoughts?",
+    "Panel “Sites” (m1): give me feedback", "Widget « Usages » (m1.w3) : relis-le stp",
+    # ... an id typed, of one widget or of several
+    "Relis m1.w3 s'il te plaît", "Que penses-tu de m1.w3 ?", "Relis m1.w3 et m1.w4",
+    # ... nothing is asked before it: what was done, what is finished, what is felt, where
+    "Dans mon panneau Sites, dis-moi ce qui cloche", "Dans le panneau Sites, critique-le",
+    "Le style des couches est fini. Relis mon panneau Sites",
+    "J'ai coloré les communes, maintenant relis mon panneau Sites", "J'ai fait un panneau avec un widget, relis-le",
+    "Trop de widgets : relis mon panneau Sites", "Le panneau est fait, relis-le",
+    "Mon panneau Sites est terminé, tu en penses quoi ?",
+    # ... the panel of the user, whatever it holds or is named, and a panel of the world named beside it
+    "Critique mon panneau de chantiers", "Relis mon panneau Sites, il compte les panneaux d'information",
+    "Relis le panneau Sites, il compte les panneaux d'information",
+    "Relis mon panneau « Panneaux électoraux »", "Review my panel along with the map", "Review my panel of the roads",
+    "What's wrong with my panel of the towns?", "Review the panels of the wind farm, then review my dashboard",
+    # ... the common ways: a longer question, an opinion asked for, a name quoted, a word before the noun, an adverb
+    "Qu'est-ce que tu penses de mon panneau Sites ?", "Donne-moi un avis sur mon panneau Sites",
+    "review my “Sites” panel", "Relis mon nouveau panneau", "Relis mes deux panneaux", "Relis bien mon panneau Sites",
+    "Relis l'autre panneau",
+    # ... two words before « panel », and a name that starts as a word left out (« for », « or »)
+    "Review my old Sites panel", "Review my Forest panel", "Review my Orders panel",
+    # ... not at the start, and before a design: read first
+    "Stp, relis mon tableau de bord et améliore-le",
 ])
 def test_a_request_that_judges_a_panel_there_is_reads_it_with_the_skill(text):
     found = offer(text)
@@ -148,6 +181,9 @@ def test_a_request_that_judges_a_panel_there_is_reads_it_with_the_skill(text):
     "Qu’est-ce qui ne va pas dans mon tableau de bord ?", "Que pensez-vous de mon tableau de bord ?",
     "Que changerais-tu dans mon panneau Sites ?", "Qu'améliorerais-tu dans mon panneau Sites ?",
     "Ton avis sur mon panneau Sites ?",
+    # Follow-up of 26/12/2026: the ways added to the review
+    "Qu'est-ce que tu penses de mon panneau Sites ?", "Panneau « Sites » (m1) : tu en penses quoi ?",
+    "Panel “Sites” (m1): any thoughts?", "Que penses-tu de m1.w3 ?", "Un avis sur mon panneau Sites ?",
 ])
 def test_a_question_reads_and_is_offered_nothing_that_changes(text):
     found = offer(text)
@@ -192,6 +228,12 @@ def test_in_the_mode_that_only_answers_it_reads_without_the_skill():
     ("Widget « X » (m1.w3) : passe en revue les valeurs et enlève les doublons", "modules"),
     ("Panneau « Sites » (m1) : ajoute un camembert des types puis relis les titres", "modules"),
     ("Widget “Usages” (m1.w3): change its field to nature and review this", "editing"),
+    # Follow-up of 26/12/2026: what may follow the judgment is what is to come of it, not another order
+    ("Panneau « Sites » (m1) : relis-le et corrige les titres", "modules"),
+    ("Panel “Sites” (m1): review it and add a slider", "modules"),
+    ("Widget « X » (m1.w3) : fais-moi une critique des valeurs", "modules"),
+    ("Panneau « Sites » (m1) : donne-moi la liste des widgets", "modules"),
+    ("Dans le panneau Sites, ajoute un avis de travaux", "modules"),  # a notice, not an opinion
 ])
 def test_a_request_that_designs_or_makes_is_not_a_review(text, skill):
     found = offer(text)
@@ -205,12 +247,38 @@ def test_a_request_that_designs_or_makes_is_not_a_review(text, skill):
     ("Ajoute un widget à mon panneau Sites et relis-le", "modules"),
     ("Améliore mon tableau de bord puis relis-le", "panel-studio"),
     ("Panneau « Sites » (m1) : crée un panneau Zones à côté, ton avis m'intéresse", "modules"),
+    # Follow-up of 26/12/2026: what stands before the review asks for something, whatever it starts with
+    ("J'ai ajouté une couche, colore-la en rouge et relis mon panneau", "cartography"),
+    ("J'ai besoin d'un curseur sur la population dans mon panneau Sites, puis relis-le", "modules"),
+    ("Dans mon panneau Sites, ajoute un curseur puis dis-moi ce qui cloche", "modules"),
+    ("I have to add a slider to my panel, then review it", "modules"),
+    ("Colore les communes puis relis mon panneau Sites", "cartography"),
+    ("Dans mon panneau Sites ajoute un curseur et dis-moi ce qui cloche", "modules"),  # more than where: an order
 ])
 def test_a_review_asked_after_something_else_leaves_it_its_skill(text, skill):
     """Review of 26/12/2026: the rule spoke from the start of any request, and one skill is joined: the request that
     makes a panel lost the skill that makes it (« It makes no panel », says panel-review). The panel is still read."""
     found = offer(text, Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act"))
     assert found.skills == (skill,) and DESCRIBE_MODULE in found.tools, found
+
+
+@pytest.mark.parametrize("text, place", [
+    ("Relis mon panneau Sites", 0),
+    ("Ajoute les bâtiments depuis OSM puis relis mon panneau", 37),  # where it is asked
+    ("Mon tableau de bord, qu'en penses-tu ?", 4),  # at the word of the panel it is said of
+    ("Stp, relis mon tableau de bord et améliore-le", 0),  # a design after it speaks from the start: read first
+    ("Dans mon panneau Sites, dis-moi ce qui cloche", -0.5),  # nothing asked before it: before everything
+    ("Le style des couches est fini. Relis mon panneau Sites", -0.5),
+    ("Trop de widgets : relis mon panneau Sites", -0.5),
+    ("Évalue les panneaux d'information", -1),  # a panel of the world: it does not speak
+    ("Review my processing panel", -1),
+])
+def test_where_the_review_speaks(text, place):
+    """Follow-up of 26/12/2026: the review of the correction removed each of these places and no test fell."""
+    from core.agent import preoffer
+    clean = preoffer.plain(text)
+    rule = next(rule for rule in preoffer.RULES if rule.key == "panel_review")
+    assert preoffer._review_place(clean, preoffer._hit(rule, clean, text, ""), False) == place
 
 
 def test_what_is_wrong_with_something_else_is_not_said_of_the_panel():
@@ -234,6 +302,12 @@ def test_what_is_wrong_with_something_else_is_not_said_of_the_panel():
     "Review the FILTERING panel", "What do you think of the agent panel?", "Review the attribute form panel",
     "Review the solar farm panels", "Assess the electrical panels of each building",
     "Review these traffic panels and count them", "Evaluate the average panel area",
+    # Follow-up of 26/12/2026: read of the panel that is judged. A panel of QGIS under a possessive, one named after
+    # the judgment, the panels of the world with a word before the noun, three words before « panel »
+    "Review my processing panel", "Review my layers panel", "The layers panel: what do you think?",
+    "My browser panel: what's wrong?", "Évalue les deux panneaux d'entrée de ville",
+    "Les panneaux lumineux de la ville : qu'en penses-tu ?", "Passe en revue les panneaux de chantier",
+    "Review my big blue Sites panel",
 ])
 def test_what_only_looks_like_a_review_of_a_panel_reads_none(text):
     found = offer(text)

@@ -4,6 +4,18 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
+  « review it please », « give me your opinion », « tell me what is wrong », « can you review it? », « review it and
+  tell me what to fix », « any thoughts? »; these were read as an order to change the panel. A widget named by its
+  id (« review m1.w3 »), « what do you think of my Sites panel? » in its longer French form, « my new panel », « my
+  two panels », a name in quotation marks (« my “Sites” panel »). When what comes before asks for nothing (« I
+  coloured the towns, now review my Sites panel », « In my Sites panel, tell me what is wrong »), the review is no
+  longer set behind it. A panel of yours is reviewed whatever it is about or is named (« my panel of the roads », a
+  panel named « Election signs »), and when signs of the world are named in the same request.
+- What AGENT remarks of a panel it reviews follows the name the panel shows, for every kind of widget: two figures
+  without a title of one layer show the same name, and a figure of a field without a title is named by that field;
+  nothing was said of either. It now also says when the other layer of a widget is no longer in the project or
+  cannot be read: the layer a figure is counted per, the related layer of a record or of a list of results.
 - **AGENT shows the plan of a dashboard on a card**: when it works a dashboard out with you, the plan it proposes is
   no longer lines in the thread only. Each panel is a line to tick with its widgets under it, then « Build » and
   « Dismiss ». Build sends your order as your next request, with the panels ticked (« Build these panels of the plan:
