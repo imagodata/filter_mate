@@ -216,11 +216,11 @@ def check_units(chat, panel, shot):
     chat._refresh_ready()
     settle(200)
     check("at the opening: the last units known, with the day they were read, nothing asked", gauge.isVisible()
-          and gauge.label.text() == shown and tr("Last reading: {}").split("{}")[0] in gauge.toolTip()
-          and len(SERVICE["asked"]) == asked, (gauge.label.text(), gauge.toolTip(), SERVICE["asked"][asked:]))
+          and gauge.label.text() == shown and tr("Last reading: {}").split("{}")[0] in gauge.accessibleDescription()
+          and len(SERVICE["asked"]) == asked, (gauge.label.text(), gauge.accessibleDescription(), SERVICE["asked"][asked:]))
     shot("04b_units_before_any_request.png")
     before = settings.load_settings()
-    settings.save_settings(replace(before, consent=True, consent_target=ORIGIN[0]))
+    settings.save_settings(replace(before, consent=True, consent_target=before.target))
     chat._fill_options()
     entries = [(action.text(), action.isEnabled(), action.isChecked()) for action in panel.models_menu.actions()[:2]]
     check("the model of the other plan is greyed, with the name of the plan", entries == [
@@ -571,8 +571,10 @@ def main():
         SERVICE["profile"] = {"email": "bench@example.test", "subscription_status": "none",
                               "checkout_available": True, "trial_units": 24.3, "trial_limit_micro_usd": 250_000,
                               "trial_remaining_micro_usd": 243_000, "models": ["claude-haiku-5-5"], "plans": [
-                                  {"code": "essential", "name": "Essentiel", "models": ["claude-haiku-5-5"]},
-                                  {"code": "pro", "name": "Pro", "models": ["claude-haiku-5-5", "claude-sonnet-5-6"]}]}
+                                  {"code": "essential", "name": "Essentiel", "monthly_eur_cents_ex_tax": 900,
+                                   "models": ["claude-haiku-5-5"]},
+                                  {"code": "pro", "name": "Pro", "monthly_eur_cents_ex_tax": 2900,
+                                   "models": ["claude-haiku-5-5", "claude-sonnet-5-6"]}]}
         chat._on_send = real_send  # the real way of a request: the settings ask for the consent, refused here
         QTest.mouseClick(panel.try_button, Qt.MouseButton.LeftButton)
         settle(300)

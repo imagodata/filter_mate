@@ -134,8 +134,9 @@ def check_words(language, translated, origin, values, target_of):
     QLocale.setDefault(QLocale(language))
     written, shots = QLocale().toString, os.environ.get('FM_SHOTS')
     haiku, sonnet = 'claude-haiku-5-5', 'claude-sonnet-5-6'
-    plans = [{'code': 'essential', 'name': 'Essentiel', 'models': [haiku]},
-             {'code': 'pro', 'name': 'Pro', 'models': [haiku, sonnet, 'claude-sonnet-5-5']}]
+    plans = [{'code': 'essential', 'name': 'Essentiel', 'monthly_eur_cents_ex_tax': 900, 'models': [haiku]},
+             {'code': 'pro', 'name': 'Pro', 'monthly_eur_cents_ex_tax': 2900,
+              'models': [haiku, sonnet, 'claude-sonnet-5-5']}]
     trial = {'email': 'tester@example.test', 'subscription_status': 'none', 'plan': None, 'checkout_available': False,
              'limit_micro_usd': 0, 'spent_micro_usd': 0, 'reserved_micro_usd': 0, 'remaining_micro_usd': 0,
              'period_ends_at': None, 'trial_limit_micro_usd': 250_000, 'trial_remaining_micro_usd': 243_000,
@@ -181,7 +182,7 @@ def check_words(language, translated, origin, values, target_of):
     assert tr('Last reading: {}').split('{}')[0] in said, said
 
     essential = dict(trial, subscription_status='active', plan='essential', remaining_units=412.5,
-                     limit_micro_usd=5_000_000, remaining_micro_usd=4_125_000, period_ends_at=int(time.time()) + 9_000)
+                     limit_micro_usd=5_000_000, remaining_micro_usd=4_125_000, period_ends_at=int(time.time()) + 90_000)
     with patch.object(account, '_account_request', return_value=essential):
         assert account.refresh() is True, account.note.text()
     assert account.note.text().splitlines()[1] == tr('Subscription: {} · {} units remaining').format('Essentiel', '412')
