@@ -7,7 +7,7 @@ way in QGIS is tests/qgis_headless/check_several_follows_filter.py."""
 import pytest
 
 from .test_feature_list_follows_filter import (  # noqa: F401 - offers and canvas are fixtures
-    MUSEUMS, NAMES, TREES, canvas, chosen, click, greyed, offers, shown, ticked)
+    MUSEUMS, NAMES, PLACES, TREES, canvas, chosen, click, greyed, offers, shown, ticked)
 from .test_linked_list_of_one_qt import Places, linked  # noqa: F401 - linked is a fixture
 from .test_module_tab_qt import real_qt  # noqa: F401 - real_qt is a fixture
 from .test_step_lets_ticks_go_qt import steps  # noqa: F401 - steps is a fixture
@@ -161,6 +161,17 @@ def test_two_filters_that_hide_them_are_undone_and_done_again(steps):  # noqa: F
             assert ticked(at.several) == there and still_the_choice(at, 1, 2)
 
 
+def test_a_step_back_to_a_filter_another_one_followed(steps):  # noqa: F811
+    """The second one hides them too, then goes: the first had hidden them all the same."""
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.filtered("4-5")
+    at.filtered("")
+    assert ticked(at.several) == TWO
+    at.filtered("museum", step=True)
+    assert not ticked(at.several) and still_the_choice(at, 1, 2) and not at.told
+
+
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
 def test_one_deleted_since_does_not_stop_redo(steps, provider):  # noqa: F811
     layer = Places(provider=provider)
@@ -247,6 +258,14 @@ def test_a_list_that_offers_what_the_filter_hides_ticks_them_greyed(steps):  # n
     at.several.reads = None
     at.several.read_again()
     assert not chosen(at.several) and [told[0] for told in at.several.said] == [[]]  # another choice: said, as before
+
+
+def test_one_deleted_is_not_offered_with_what_the_filter_hides(steps):  # noqa: F811
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.several.reads = lambda _layer: Places(PLACES[1:])
+    at.several.read_again()
+    assert ticked(at.several) == ["Concorde"] and shown(at.several) == NAMES[1:]
 
 
 def test_a_custom_expression_linked_to_the_list_gives_them_back_too(steps):  # noqa: F811
