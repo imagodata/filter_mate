@@ -26624,98 +26624,98 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentEditCommits</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="101"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="101"/>
         <source>A memory layer stays in memory after saving its edits. Save project and layers to keep it after closing QGIS.</source>
         <translation>Paměťová vrstva zůstává v paměti po uložení úprav. Uložte projekt a vrstvy, aby se zachoval po uzavření QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="24"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="27"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="30"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="41"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="45"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="47"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="50"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="24"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="27"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="30"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="41"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="45"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="47"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="50"/>
         <source>The transaction group could not be verified. Use QGIS to save these edits.</source>
         <translation>Skupina transakcí nebyla ověřena. Použijte QGIS k ukládání těchto úprav.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="85"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="85"/>
         <source>Layer edits are still pending.</source>
         <translation>Změny vrstvy stále čekají.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Layer edits</source>
         <translation>Úpravy vrstev</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Save the layer edits?</source>
         <translation>Uložit úpravy vrstev?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Save layer edits</source>
         <translation>Uložit úpravy vrstev</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Keep pending</source>
         <translation>Ponechat změny neuložené</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="93"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="93"/>
         <source>Checking and saving the layer edits…</source>
         <translation>Zkontrolování a uložení úprav vrstvy...</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="94"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="94"/>
         <source>Edits remain pending unless saved or discarded in QGIS. A new edit needs a new confirmation.</source>
         <translation>Úpravy zůstávají v očekávání, pokud nejsou uloženy nebo vyřazeny v QGIS. Nová úprava potřebuje nové potvrzení.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="96"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="96"/>
         <source>Saved edits can no longer be undone from the agent chat.</source>
         <translation>Uložené úpravy již nelze vrátit zpět z chatu agenta.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="97"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="97"/>
         <source>Save all pending changes to the data source, including any manual edits on the listed layers?</source>
         <translation>Uložit všechny neuložené změny do zdroje dat, včetně ručních úprav uvedených vrstev?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="99"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="99"/>
         <source>These layers share a QGIS transaction. They are saved together.</source>
         <translation>Tyto vrstvy sdílejí transakci QGIS. Jsou zachráněni společně.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="130"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="130"/>
         <source>The conversation changed or a request is running. Ask for a new confirmation.</source>
         <translation>Rozhovory se změnily nebo žádost probíhá. Požádejte o nové potvrzení.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="133"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="133"/>
         <source>The layers changed since this confirmation. Review them and ask again.</source>
         <translation>Složky se změnily od tohoto potvrzení. Zkontrolujte je a zeptejte se znovu.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="136"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="136"/>
         <source>A listed layer is protected from the agent. Save its edits directly in QGIS.</source>
         <translation>Na seznamu je vrstva chráněna před agentem. Uložte její úpravy přímo do QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="147"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="147"/>
         <source>QGIS refused to save the edits.</source>
         <translation>QGIS odmítl uložit úpravy.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="163"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="163"/>
         <source>Layer edits saved: {}</source>
         <translation>Úpravy vrstev uloženy: {}</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="152"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="152"/>
         <source>The layer edits were not fully saved. Review their state in QGIS.</source>
         <translation>Úpravy vrstev nebyly uloženy úplně. Zkontrolujte jejich stav v QGIS.</translation>
     </message>
@@ -26723,18 +26723,18 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentExports</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="13"/>
+        <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
         <translation>Vyberte domnělý složku exportního agenta</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="20"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="20"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
         <translation>Vyberte existující složku mimo profily QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Export folder</source>
         <translation>Složka exportu</translation>
     </message>

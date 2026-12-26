@@ -27,7 +27,7 @@ SETTINGS = "settings"  # open the settings: what is wrong is there, sending agai
 DOWNLOAD = "download"  # open the Provider tab, which downloads a model into Ollama
 
 # What FilterMate Cloud answers when it and this copy differ: a text it does not hold, instructions not its own, a
-# route closed to this version (filtermate_cloud/agent_texts.py and app.py of the service).
+# route closed to this version.
 CLOUD_MISMATCH = frozenset(("agent_text_unknown", "agent_instructions_required", "plugin_update_required"))
 
 # The wait of the plugin when the transport does not say (core/agent: adapters/agent/qt_transport.IDLE_TIMEOUT_MS).

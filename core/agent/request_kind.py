@@ -5,7 +5,7 @@ Decided on 25/12/2026: the service keeps, for each request, an identifier and a 
 from what the agent did, not from what the user wrote, so it is the same in every language: the tools that answered
 without an error each have a kind, and the request takes the first of ``KINDS`` among them. It only moves up as the
 request goes on, so its last call to the model carries the kind of the whole. The service holds the reference list, in
-the same order (filtermate_cloud/kinds.py) and reads a kind it does not know as ``other``.
+the same order and reads a kind it does not know as ``other``.
 """
 from __future__ import annotations
 

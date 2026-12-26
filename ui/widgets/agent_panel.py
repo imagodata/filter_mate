@@ -3415,7 +3415,7 @@ class AgentPanel(QFrame):
 
 def _key_page(preset: str) -> Optional[str]:
     """Where the user makes a key for ``preset``; None for none (FilterMate Cloud, Ollama), and in the plugin of
-    FilterMate Cloud, which has no other provider (model_list.py stays in the repository)."""
+    FilterMate Cloud, which has no other provider (model_list.py is not in its zip)."""
     try:
         from ...core.agent.providers.model_list import KEY_PAGES
     except ImportError:

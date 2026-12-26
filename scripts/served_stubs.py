@@ -9,7 +9,8 @@ from the repository, on the copy ``scripts/prepare_plugin_zip.sh --cloud`` is ab
 
 In the copy:
 
-- what stays in the repository, out of the plugin of FilterMate Cloud, is removed (``OUT_OF_CLOUD``);
+- what stays in the repository, out of the plugin of FilterMate Cloud, is removed (``OUT_OF_CLOUD``), and so are the
+  private parts of the pages (``PRIVATE_PART``);
 - the instructions of the chat, of Haiku and of the look at the map, the descriptions of the tools and of their
   arguments (core/agent/**.py, core/agent/tool_catalog.json) and the instructions of the skills of
   FilterMate (skills/<name>/SKILL.md, after the header) become ``{{fm:<key>}}``, the keys of
@@ -67,6 +68,20 @@ OUT_OF_CLOUD = (
     # The MCP server built into the plugin, for another application of this computer.
     "core/agent/mcp_server.py", "adapters/agent/native_mcp.py", "ui/controllers/agent_mcp_bridge.py",
 )
+
+
+# In a page (.md), what stands between ``<!--private-->`` and ``<!--/private-->`` is said of this repository only: it is
+# cut from the plugin of FilterMate Cloud and from the public repository (scripts/public_copy.py).
+PRIVATE_PART = re.compile(r"<!--\s*private\s*-->.*?<!--\s*/private\s*-->", re.DOTALL)
+PRIVATE_MARK = re.compile(r"<!--\s*/?private\s*-->")
+
+
+def public_text(text: str) -> str:
+    """``text`` without its private parts."""
+    out = PRIVATE_PART.sub("", text)
+    if PRIVATE_MARK.search(out):
+        raise ValueError("a private part is opened or closed alone")
+    return re.sub(r"\n{3,}", "\n\n", out).rstrip("\n") + "\n" if out != text else text
 
 
 def _import_agent(root: Path):
@@ -203,6 +218,21 @@ def leave_out(build: Path) -> List[str]:
     return removed
 
 
+def cut_private_parts(build: Path) -> List[str]:
+    """Rewrites the pages of ``build`` without their private parts; their paths."""
+    cut = []
+    for path in sorted(build.rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        try:
+            public = public_text(text)
+        except ValueError as exc:
+            raise SystemExit(f"  ERROR: {path.relative_to(build)}: {exc}") from None
+        if public != text:
+            path.write_text(public, encoding="utf-8")
+            cut.append(str(path.relative_to(build)))
+    return cut
+
+
 def stub(build: Path) -> Dict[str, Any]:
     """Name the texts in ``build`` and write served_sizes.json; what was named."""
     package = _import_agent(ROOT)
@@ -307,20 +337,29 @@ def _pieces(text: str) -> Set[str]:
     return {sentence for sentence in sentences if len(sentence) >= PIECE}
 
 
+def _sentences(texts: Dict[str, str]) -> Dict[str, List[Tuple[str, str]]]:
+    """The sentences of each text, as they are and as JSON writes them; a text too short to have one is left out."""
+    return {key: [(sentence, json.dumps(sentence, ensure_ascii=False)[1:-1]) for sentence in found]
+            for key, text in texts.items() if (found := _pieces(text))}
+
+
+def _repeated(content: str, sentences: Dict[str, List[Tuple[str, str]]]) -> List[str]:
+    """The keys of the texts ``content`` repeats: half of their sentences at least. One sentence of a skill in a message
+    of a tool, a link the change log gives too, are not the skill."""
+    return sorted(key for key, held in sentences.items()
+                  if 2 * sum(plain in content or (escaped != plain and escaped in content)
+                             for plain, escaped in held) >= len(held))
+
+
 def _left_in_words(build: Path, texts: Dict[str, str]) -> Dict[str, List[str]]:
-    """The files of ``build`` that repeat a text, with the keys of those texts: half of its sentences at least. One
-    sentence of a skill in a message of a tool, a link the change log gives too, are not the skill."""
-    pieces = {key: found for key, text in texts.items() if (found := _pieces(text))}
+    """The files of ``build`` that repeat a text, with the keys of those texts."""
+    sentences = _sentences(texts)
     found: Dict[str, List[str]] = {}
     for path in sorted(build.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in READ:
-            continue
-        content = path.read_text(encoding="utf-8", errors="replace")
-        keys = sorted(key for key, sentences in pieces.items()
-                      if 2 * sum(sentence in content or json.dumps(sentence, ensure_ascii=False)[1:-1] in content
-                                 for sentence in sentences) >= len(sentences))
-        if keys:
-            found[str(path.relative_to(build))] = keys
+        if path.is_file() and path.suffix.lower() in READ:
+            keys = _repeated(path.read_text(encoding="utf-8", errors="replace"), sentences)
+            if keys:
+                found[str(path.relative_to(build))] = keys
     return found
 
 
@@ -379,6 +418,7 @@ def main(argv=None) -> int:
         return 2
     removed = leave_out(build)
     print(f"  {len(removed)} paths left in the repository: {', '.join(removed)}")
+    print(f"  Private parts cut from {', '.join(cut_private_parts(build)) or 'no page'}")
     report = stub(build)
     named = sum(len(lines) for lines in report["python"].values())
     print(f"  {named} texts named in {len(report['python'])} Python files, {report['catalog']} in tool_catalog.json, "
