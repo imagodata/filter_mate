@@ -367,10 +367,39 @@ def board():
                            sections=sections)
 
 
-def test_the_dashboard_form_is_the_page_only_and_the_agent_does_not_offer_it(board):
+def test_the_dashboard_form_is_of_the_page_and_of_a_card_whose_window_takes_panels(board):
+    """26/12/2026 (« et dashboard aussi »): the card of the agent offers the form where the panels window can take
+    its panels; until then the page of « + » alone had it. « Above FILTERING » stays of the page."""
     controller = board.module
     assert [key for key, _text in controller.forms()] == ["above", "duo", "apart", "single", "dashboard"]
     assert [key for key, _text in controller.forms(above=False)] == ["duo", "apart", "single"]
+    assert [key for key, _text in controller.forms(above=False, dashboard=True)] == [
+        "duo", "apart", "single", "dashboard"]
+    assert [key for key, _text in controller.forms(dashboard=False)] == ["above", "duo", "apart", "single"]
+    assert dict(controller.forms(above=False, dashboard=True))["dashboard"] == dict(controller.forms())["dashboard"]
+
+
+def test_the_panels_of_a_card_made_as_a_dashboard_go_to_the_window_and_none_opens_in_the_dock(board):
+    stayed, shown = board.module.placed(board.panels, [dict(id="m2"), dict(id="m3")], ["m2", "m3"], "dashboard")
+    assert (stayed, shown) == ([], [])
+    assert board.said == [("window", "module_m2"), ("window", "module_m3"), ("raise", "module_m2", True)]
+    assert board.states == {}
+
+
+def test_a_panel_of_a_card_the_window_does_not_take_opens_in_the_dock_and_says_so(board):
+    board.refuse.add("module_m3")
+    stayed, shown = board.module.placed(board.panels, [dict(id="m2"), dict(id="m3")], ["m2", "m3"], "dashboard")
+    assert (stayed, shown) == (["m3"], ["m3"])
+    assert list(board.states) == ["m3"] and board.states["m3"][1] is True
+    board.panels.tab = lambda module_id: 1 / 0  # a panel that cannot say so fails nothing
+    assert board.module.placed(board.panels, [dict(id="m3")], ["m3"], "dashboard") == (["m3"], ["m3"])
+
+
+@pytest.mark.parametrize("form", ["duo", "apart", "single"])
+def test_the_panels_of_a_card_made_in_another_form_stay_in_the_dock(board, form):
+    made = [dict(id="m2"), dict(id="m3")]
+    assert board.module.placed(board.panels, made, ["m2"], form) == (["m2", "m3"], ["m2"])
+    assert board.said == [], "the window is not asked"
 
 
 def test_the_panels_go_to_the_page_of_the_window_which_shows_the_first_one(board):

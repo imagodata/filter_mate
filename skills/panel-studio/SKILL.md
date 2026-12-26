@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.2.0
   tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -51,7 +51,7 @@ End the turn there, with one question in words: build it, change something, or s
 the turn that wrote the plan. An answer clicked in ask_user chooses between designs; the order to build is the
 user's own words. A change asked in words changes the plan: write only what changed, and ask again. When the
 user would rather pick ready-made dashboards than discuss, propose_panels shows the card of those the project
-can have.
+can have; its form Dashboard, when the card has it, puts them on the page of the panels window.
 
 ## 3. The build: the plan, nothing more
 
@@ -91,8 +91,9 @@ Each change is undone with the turn: say so once.
 ## What the user sets themselves
 
 Say how, never claim you did it:
-- the dashboard page: a panel goes there from its menu (Placement, then Dashboard), or from the + button with
-  the form Dashboard; on the page, "Edit the page" moves and sizes its tiles and shows the map among them;
+- the dashboard page: a panel goes there from its menu (Placement, then Dashboard), from the + button or from
+  the card of propose_panels with the form Dashboard; on the page, "Edit the page" moves and sizes its tiles
+  and shows the map among them;
 - colours: charts and lists take those of the layer's symbology; restyle the layer to change them;
 - two panels side by side in QGIS: a right-click on the tab of one, then open it in its own panel.
 
@@ -101,5 +102,5 @@ Say how, never claim you did it:
 - Never interview for a precise order, nor ask more than three questions before a plan.
 - Never build in the turn that wrote the plan when the user asked to design together.
 - Never stack widgets to look complete: a dashboard nobody reads to the end answers nothing.
-- Never promise what no tool does (a colour per widget, a size of tile, a panel put on the dashboard page): say
-  who sets it and where.
+- Never promise what no tool does (a colour per widget, a size of tile, a panel you built put on the dashboard
+  page): say who sets it and where.
