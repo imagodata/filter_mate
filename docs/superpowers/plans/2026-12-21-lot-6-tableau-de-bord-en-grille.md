@@ -1071,7 +1071,7 @@ l'archive validée, fusionnées au fur et à mesure.
     celui qu'il scinde, comme sa description le dit : leurs onglets allaient en dernier.
   Contrôles ajoutés au banc `check_panel_spatial_filter` (`FM_ONLY=turn`). Aucune chaîne nouvelle, aucune description
   d'outil changée.
-- **#PRNUM** (la perte de travail relevée par la #243) : l'Annuler d'un tour de l'agent garde les panneaux que l'utilisateur
+- **#246** (la perte de travail relevée par la #243) : l'Annuler d'un tour de l'agent garde les panneaux que l'utilisateur
   a faits pendant ce tour.
   - Le tour comparait les panneaux de son premier appel à sa fin : ce que l'utilisateur créait, remplissait ou fusionnait
     entre deux appels comptait pour lui, et son Annuler le supprimait sans rien dire. L'enregistreur coupe maintenant à
@@ -1302,14 +1302,14 @@ Suites encore à faire :
   pas : il n'en a pas besoin, celle du panneau scindé retire la condition (vérifié, un test) ; une couche que l'agent
   défiltre (`clear_filters`) n'est plus annoncée filtrée par son panneau, qui dit « Les couches ne portent plus ce
   filtre » (vérifié au banc) : seul son bouton Défiltrer reste allumé, et il sert, il remet le panneau au net.
-- relevés par les relectures de la #243 (la #PRNUM fait le premier, le panneau créé pendant un tour), laissés : un glisser
+- relevés par les relectures de la #243 (la #246 fait le premier, le panneau créé pendant un tour), laissés : un glisser
   d'onglet dans une rangée garde toute cette rangée comme l'utilisateur l'a mise, même les onglets qu'il n'a pas touchés
   (deviner lesquels remettre déplacerait les siens) ; quand le tour a aussi changé un panneau, l'ordre gardé n'est pas dit
   à part (il y faudrait une phrase nouvelle, pour ce que l'utilisateur vient de faire) ; `position` n'agit ni sur l'ordre
   dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la rangée place selon celle
   du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et `window` de la disposition ne
   sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en dernier.
-- relevés par la #PRNUM, laissés : un panneau neuf prend le premier identifiant libre, donc celui d'un panneau que le tour
+- relevés par la #246, laissés : un panneau neuf prend le premier identifiant libre, donc celui d'un panneau que le tour
   vient de supprimer (ou qu'il supprime après). Si c'est l'utilisateur qui le crée, ou s'il change celui que l'agent a créé
   ainsi, l'Annuler garde le sien et le nomme, et **l'autre ne revient pas**. Il faudrait qu'un panneau neuf ne prenne jamais
   un identifiant que l'historique de l'agent peut rendre (`model.make_module`, appelé par la création, la copie, les duos
