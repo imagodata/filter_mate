@@ -362,6 +362,23 @@ def test_what_is_taken_on_the_map_is_kept_as_the_list_knows_it(dock, fields, kep
     assert dock._last_multiple_selection_fids == kept
 
 
+def test_a_key_the_list_could_not_hold_is_kept_as_its_row_has_it(dock):
+    """NULL, of a feature added since: kept as QGIS gives it, it is no member of a set, and the list stayed empty."""
+    class Null:
+        __hash__ = None
+
+        def __str__(self):
+            return 'NULL'
+    layer = dock.current_layer
+    layer.names, layer.selected = ['pk'], [12, 13, 14]
+    for fid, key in ((12, 7), (13, Null()), (14, 1.5)):
+        layer.features[fid].attribute = lambda _index, key=key: key
+
+    dock.get_current_features()
+
+    assert dock._last_multiple_selection_fids == [7, 'NULL', 1.5]
+
+
 class _Shapefile(_Layer):
     """Its key is no id of QGIS: one more. OGR answers an id with its feature even when the filter hides it."""
 
@@ -371,27 +388,30 @@ class _Shapefile(_Layer):
         for fid, feature in self.features.items():
             feature.attribute = lambda _index, key=fid + shift: key
         self.names, self.hidden, self.providerType = ['pk'], hidden, lambda: provider
+        self.subsetString = lambda: 'a filter' if hidden else ''
 
     def of_keys(self, keys):
         return [feature for fid, feature in self.features.items()
                 if feature.attribute(0) in keys and fid not in self.hidden]
 
 
-@pytest.mark.parametrize('made, ids, copies', [
-    pytest.param({}, [1, 2], 0, id='all shown'),
-    pytest.param({'hidden': (1, 2)}, [1, 2], 1, id='all hidden, by Exclude'),
-    pytest.param({'hidden': (1,)}, [1, 2], 1, id='one hidden'),
-    pytest.param({'hidden': (1, 2), 'provider': 'postgres'}, [], 0, id='a database gives none of them'),
-    pytest.param({'hidden': (2, 3), 'shift': 0}, [2, 3], 0, id='the key is the id'),
+@pytest.mark.parametrize('made, copy, ids, asked', [
+    pytest.param({}, True, [1, 2], 0, id='all shown'),
+    pytest.param({'hidden': (1, 2)}, True, [1, 2], 1, id='all hidden, by Exclude'),
+    pytest.param({'hidden': (1,)}, True, [1, 2], 1, id='one hidden'),
+    pytest.param({'hidden': (1,)}, False, [2], 1, id='being edited: no copy'),
+    pytest.param({'hidden': (1, 2), 'provider': 'postgres'}, True, [], 0, id='a database gives none of them'),
+    pytest.param({'hidden': (2, 3), 'shift': 0}, True, [2, 3], 0, id='the key is the id'),
 ])
-def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, ids, copies):
+def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, copy, ids, asked):
     """The next Filter started from the features beside: those whose id in QGIS was the key of the ones chosen."""
-    layer, opened = _Shapefile(**made), []
+    layer, copies = _Shapefile(**made), []
     choice = types.ModuleType(f'{PACKAGE}.adapters.native_filter.choice')
     choice.key_expression = lambda name, keys, _numeric: (name, tuple(keys))
     choice.features_matching = lambda read, expression: read.of_keys(expression[1])
-    whole = types.ModuleType(f'{PACKAGE}.adapters.qgis.whole_layer')
-    whole.whole_copy = lambda _layer: opened.append(True) or _Shapefile()
+    whole = types.ModuleType(f'{PACKAGE}.ui.controllers.whole_choices')
+    whole.whole_choices = lambda _dock: SimpleNamespace(
+        without_filter=lambda _layer: copies.append(True) or (_Shapefile() if copy else None))
     parent = types.ModuleType(f'{PACKAGE}.adapters.native_filter')
     parent.__path__ = []
     for module in (parent, choice, whole):
@@ -401,4 +421,4 @@ def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, i
 
     features, _expression = dock._fallback_get_current_features()
 
-    assert [feature.id() for feature in features] == ids and len(opened) == copies
+    assert [feature.id() for feature in features] == ids and len(copies) == asked

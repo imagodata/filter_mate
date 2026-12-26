@@ -186,3 +186,17 @@ def test_a_step_waits_for_the_list_of_its_layer(lists):
     lists.follower.let_go(lists.layer)
     lists.follower.let_go(lists.layer)
     lists.follower._dock._exploring_ctrl.forget_ticks.assert_called_once_with({"1"})
+
+
+def test_the_copy_without_the_filter_is_kept_until_the_layer_is_edited(lists, monkeypatch):
+    """The band asks for what « Exclude » hid each time it is written: the file was opened again each time."""
+    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
+    made, layer, follower = [], lists.layer, lists.follower
+    monkeypatch.setattr(whole, "whole_copy", lambda _layer: made.append(object()) or made[-1])
+    layer.providerType, layer.isEditable, follower._follow_layer = lambda: "ogr", lambda: False, MagicMock()
+    for name in ("without_filter", "_copy"):
+        setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
+    assert follower.without_filter(layer) is follower.without_filter(layer) is made[0] and len(made) == 1
+    follower._follow_layer.assert_called_once_with(layer)  # its changes are heard: another copy then
+    layer.isEditable = lambda: True
+    assert follower.without_filter(layer) is None

@@ -589,9 +589,12 @@ def steps(dock, places, many):
     two = ["Bastille", "Concorde"]
 
     def ticked_again(label):
-        """What is shown is what is used, in the field that opens the list too."""
-        check(label, ticked() == two == used() and not greyed() and choice.several.text() == ", ".join(two),
-              (ticked(), used(), greyed(), choice.several.text()))
+        """What is shown is what is used, in the field that opens the list and in the band too."""
+        def said():
+            return dock._fm_native.extras()._strip.caption()
+        named = until(lambda: all(name in said() for name in two), 5)
+        check(label, ticked() == two == used() and not greyed() and choice.several.text() == ", ".join(two) and named,
+              (ticked(), used(), greyed(), choice.several.text(), said()))
 
     ticked_again("shown again by Undo, the two are ticked again")
     one_offers("« One » offers these two", two)

@@ -67,6 +67,23 @@ def test_so_does_a_list_that_is_closed(steps, provider, gesture, subset, read): 
     assert at.several.read == read and ticked(at.several) == (TWO if read else [])
 
 
+def test_a_closed_list_is_asked_once_for_a_filter(steps):  # noqa: F811
+    """Followed again for anything else (a word of FILTERING, a panel), the layer was read each time."""
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.several.hide()
+    at.dock._exploring_ctrl.exploring_link_widgets = lambda: None  # it reads the layer too, as before
+    layer.subset, layer.given = "3-5", 0
+    asked = []
+    rows_of = at.dock._exploring_ctrl._expression_of_rows
+    at.dock._exploring_ctrl._expression_of_rows = lambda *args: asked.append(layer.subset) or rows_of(*args)
+    for subset in ("3-5", "3-5", "", ""):
+        layer.subset = subset
+        at.follower.follow()
+    assert asked == ["3-5", ""] and ticked(at.several) == TWO
+
+
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
 @pytest.mark.parametrize("gesture, left", [(lambda several: click(several, "Louvre"), ["Louvre"]),
                                            (lambda several: several.deselect_all("De-select All"), [])])
@@ -103,7 +120,8 @@ def test_a_service_is_not_asked_for_them_while_the_filter_hides_them(steps):  # 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
 def test_the_ones_still_hidden_stay_ticked_greyed(steps, provider):  # noqa: F811
-    """A filter shows one of the two: Filter starts from both still, and Redo leaves both, as the Filter had."""
+    """A filter shows one of the two: the other one is still chosen, as a row a panel hides, and Redo leaves both, as
+    the Filter had."""
     at = steps(Places(provider=provider), [1, 4], "multiple_selection")
     at.filtered("2-3")
     for _turn in range(2):
@@ -115,6 +133,25 @@ def test_the_ones_still_hidden_stay_ticked_greyed(steps, provider):  # noqa: F81
     at.filtered("", step=True)
     assert ticked(at.several) == ["Bastille", "Louvre"] and not greyed(at.several) and still_the_choice(at, 1, 4)
     assert not at.told and not at.several.said
+
+
+def test_a_custom_expression_leaves_out_what_it_does_not_keep(steps):  # noqa: F811
+    """Of the two chosen, the filter shows both: the one left out by the expression is no row the filter hides."""
+    at = steps(Places(), [4, 5], "multiple_selection")
+    at.filtered("square")
+    at.several.list_widgets["places"].setFilterExpression("louvre")
+    at.filtered("museum")
+    assert ticked(at.several) == ["Louvre"] == shown(at.several)
+
+
+def test_two_filters_that_hide_them_are_undone_and_done_again(steps):  # noqa: F811
+    at = steps(Places(), [1, 2], "multiple_selection")
+    at.filtered("museum")
+    at.filtered("4-5")
+    for _turn in range(2):
+        for subset, there in (("museum", []), ("", TWO), ("museum", []), ("4-5", [])):
+            at.filtered(subset, step=True)
+            assert ticked(at.several) == there and still_the_choice(at, 1, 2)
 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])

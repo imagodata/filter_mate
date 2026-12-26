@@ -2200,7 +2200,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
         layer = self._dockwidget.current_layer
         name = self._dockwidget.PROJECT_LAYERS.get(layer.id(), {}).get("infos", {}).get("primary_key_name")
         index = layer.fields().indexOf(name) if name else -1
-        return [feature.attribute(index) if index >= 0 else feature.id() for feature in features]
+        keys = [feature.attribute(index) if index >= 0 else feature.id() for feature in features]
+        return [key if isinstance(key, (int, float)) else str(key) for key in keys]  # as its rows (_row_from_feature)
 
     def _get_multiple_selection_features(self):
         """

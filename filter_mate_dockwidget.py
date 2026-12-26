@@ -4436,13 +4436,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """The features of ``keys``, those the filter of a file hides too, as OGR answers an id: « Exclude » hides what
         it was made from, and the next Filter starts from it again (26/12/2026)."""
         from .adapters.native_filter.choice import features_matching, key_expression
-        from .adapters.qgis.whole_layer import whole_copy
-        infos = self.PROJECT_LAYERS[self.current_layer.id()]["infos"]
+        from .ui.controllers.whole_choices import whole_choices
+        layer, whole = self.current_layer, whole_choices(self)
+        infos = self.PROJECT_LAYERS[layer.id()]["infos"]
         expression = key_expression(infos["primary_key_name"], keys, infos.get("primary_key_is_numeric", True))
-        found = features_matching(self._choice_layer(), expression)
-        hides = len(found) < len(keys) and self.current_layer.providerType() == "ogr"
-        whole = whole_copy(self.current_layer) if hides else None
-        return features_matching(whole, expression) if whole is not None else found
+        hides = whole is not None and layer.subsetString() and layer.providerType() == "ogr"
+        return features_matching((whole.without_filter(layer) if hides else None) or self._choice_layer(), expression)
 
     def get_current_features(self, use_cache: bool = True) -> tuple:
         """Get selected features based on active exploring groupbox.

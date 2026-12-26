@@ -54,6 +54,7 @@ class WholeChoices(QObject):
         self._heard: Dict[str, Any] = {}  # {layer id: the layer whose filter is heard}
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
+        self._asked: Any = None  # (layer id, its filter, what is chosen) the closed list was last asked about
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
         self._timer = QTimer(self)
@@ -111,6 +112,11 @@ class WholeChoices(QObject):
         """What is read for ``layer`` holds features its filter hides."""
         return self.of(layer) is not layer
 
+    def without_filter(self, layer: Any) -> Any:
+        """The copy of ``layer`` without its filter, kept from one reading to the next: the band asks for what is chosen
+        each time it is written. None for a layer being edited (``wanted``), or that cannot be copied."""
+        return None if layer.isEditable() else self._copy(layer)
+
     def _copy(self, layer: Any) -> Any:
         # The features of a memory layer are handed over to its copy: another copy once they may have changed.
         state = layer.subsetString() if layer.providerType() == "memory" else None
@@ -143,6 +149,7 @@ class WholeChoices(QObject):
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
+        self._asked = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             kept.clear()
 
@@ -227,10 +234,16 @@ class WholeChoices(QObject):
     def _shows_choice_again(self, several: Any) -> bool:
         """The filter shows what « Exclude » had hidden, all that is chosen: the field of the closed list said « Nothing
         chosen », while Filter started from it. Not of a web service: it is asked for nothing here, and Filter starts
-        from the ticked rows alone there."""
+        from the ticked rows alone there. Asked once for a filter."""
         controller = self._dock._exploring_ctrl
-        return (controller is not None and several.hidesChoice()
-                and bool(controller._expression_of_rows(several, several.currentSelectedFeatures())[1]))
+        if controller is None or not several.hidesChoice():
+            return False
+        rows = several.currentSelectedFeatures()
+        asked = (several.layer.id(), several.layer.subsetString() or "", [str(row[1]) for row in rows])
+        if asked == self._asked:
+            return False
+        self._asked = asked
+        return bool(controller._expression_of_rows(several, rows)[1])
 
     # --- after Undo and Redo ----------------------------------------------------------------------
 

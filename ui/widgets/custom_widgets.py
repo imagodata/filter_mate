@@ -1198,8 +1198,10 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
     def _hidden_still(self, list_widget, sought, read):
         """The rows of ``sought`` the filter of the layer hides while it shows others of them, among ``read``: they stay
         ticked, greyed, as those a panel hides (``_rows_to_keep``); else the ones shown were all that was left of the
-        choice. None when it hides them all: the list holds what a Filter left."""
-        if not self.layer.subsetString() or self._read_layer() is not self.layer:
+        choice. None when it hides them all: the list holds what a Filter left. Nor when an expression of the link may
+        be what leaves them out: it offers what it keeps, no more."""
+        subset, link, whole = self._reads_with(list_widget)
+        if not subset or link or whole:
             return []
         still = [fid for fid in sought if str(fid) not in read]
         if len(still) == len(sought):
