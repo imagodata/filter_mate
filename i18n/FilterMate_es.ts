@@ -3601,11 +3601,6 @@ Si elige No, estos datos permanecen en la carpeta temporal de QGIS y se perderá
         <translation>Ajustes de las fuentes…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Servidor MCP del complemento</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Configurar FilterMate con el agente…</translation>
@@ -4965,11 +4960,6 @@ Use Auto?</source>
         <translation type="vanished">Esta acción se ejecuta sin volver a preguntar hasta que inicie una nueva conversación, abra otro proyecto o cambie el nivel de autonomía.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Cuando el agente pregunta, «Sí, para esta conversación» permite que esa acción se ejecute sin volver a preguntar, hasta una nueva conversación, otro proyecto u otro nivel. El código Python del modo experto se pregunta en cada ejecución. Las demás aplicaciones (MCP) se preguntan siempre, como en el nivel Estándar.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Sí, para esta conversación</translation>
@@ -4978,11 +4968,6 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>CAPAS PROTEGIDAS DEL AGENTE (ESTE PROYECTO)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">El agente las lee y las usa como fuente, pero nunca las cambia: ni filtro, ni estilo, ni edición, ni campo, ni unión, ni nuevo nombre, ni eliminación, sea cual sea el nivel, también en una receta y para otras aplicaciones. Se guarda en el proyecto.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Según el nivel</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">De forma predeterminada, cada herramienta sigue el nivel de la pestaña Autonomía. Una excepción vale solo para esa herramienta: Nunca además la oculta al agente y la rechaza en las recetas y ante otras aplicaciones; Permitir siempre no supera el nivel Asesor, y el código Python se sigue leyendo y confirmando en cada ejecución.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Primer atributo: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Novedades de FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate ahora trabaja con capas ráster y de nubes de puntos.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; se adapta a la capa actual: rango de valores y clases de un ráster, clases, elevación y atributos de una nube de puntos LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relaciona esa selección con capas de cualquier tipo, con los predicados y el búfer habituales: parcelas dentro de un rango de elevación, puntos LiDAR bajo los edificios, un MDT recortado a un municipio.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; escribe los ráster (GeoTIFF, COG) y las nubes de puntos (LAZ, COPC) filtrados.&lt;/li&gt;&lt;li&gt;Algoritmos y modelos de Processing, qgis_process, API de Python y REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

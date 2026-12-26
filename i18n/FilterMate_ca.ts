@@ -3601,11 +3601,6 @@ Si trieu No, aquestes dades es mantenen a la carpeta temporal de QGIS i es perdr
         <translation>Configuració de les fonts…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Servidor MCP del connector</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Configurar FilterMate amb l'agent…</translation>
@@ -4965,11 +4960,6 @@ Vols utilitzar Auto?</translation>
         <translation type="vanished">Aquesta acció s'executa sense tornar a preguntar fins que comenceu una conversa nova, obriu un altre projecte o canvieu el nivell d'autonomia.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Quan l'agent pregunta, «Sí, per a aquesta conversa» deixa que aquesta acció s'executi sense tornar a preguntar, fins a una conversa nova, un altre projecte o un altre nivell. El codi Python del mode expert es pregunta a cada execució. Les altres aplicacions (MCP) sempre es pregunten, com al nivell Estàndard.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Sí, per a aquesta conversa</translation>
@@ -4978,11 +4968,6 @@ Vols utilitzar Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>CAPES PROTEGIDES DE L'AGENT (AQUEST PROJECTE)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">L'agent les llegeix i les fa servir com a font, però no les canvia mai: ni filtre, ni estil, ni edició, ni camp, ni unió, ni nom nou, ni eliminació, sigui quin sigui el nivell, també en una recepta i per a altres aplicacions. Es desa al projecte.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Vols utilitzar Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Segons el nivell</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Per defecte cada eina segueix el nivell de la pestanya Autonomia. Una excepció val només per a aquesta eina: Mai també l'amaga a l'agent i la refusa a les receptes i a altres aplicacions; Permet sempre no supera el nivell Assessor, i el codi Python continua llegint-se i confirmant-se a cada execució.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Primer atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Novetats de FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate ara funciona amb capes ràster i de núvols de punts.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; s'adapta a la capa actual: interval de valors i classes d'un ràster, classes, elevació i atributs d'un núvol de punts LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relaciona aquesta selecció amb capes de qualsevol tipus, amb els predicats i la zona d'influència habituals: parcel·les dins d'un interval d'elevació, punts LiDAR sota els edificis, un MDT retallat a un municipi.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; escriu els ràsters (GeoTIFF, COG) i els núvols de punts (LAZ, COPC) filtrats.&lt;/li&gt;&lt;li&gt;Algorismes i models de Processing, qgis_process, API de Python i REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

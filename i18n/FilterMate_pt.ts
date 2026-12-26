@@ -3601,11 +3601,6 @@ Se escolher Não, estes dados ficam na pasta temporária do QGIS e perder-se-ão
         <translation>Definições das fontes…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Servidor MCP do plugin</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Configurar o FilterMate com o agente…</translation>
@@ -4965,11 +4960,6 @@ Usar o Auto?</translation>
         <translation type="vanished">Esta ação é executada sem perguntar de novo até você iniciar uma nova conversa, abrir outro projeto ou mudar o nível de autonomia.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Quando o agente pergunta, “Sim, para esta conversa” permite que essa ação seja executada sem perguntar de novo, até uma nova conversa, outro projeto ou outro nível. O código Python do modo especialista é perguntado a cada execução. Os outros aplicativos (MCP) são sempre perguntados, como no nível Padrão.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Sim, para esta conversa</translation>
@@ -4978,11 +4968,6 @@ Usar o Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>CAMADAS PROTEGIDAS DO AGENTE (ESTE PROJETO)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">O agente as lê e as usa como fonte, mas nunca as altera: nenhum filtro, estilo, edição, campo, junção, novo nome ou remoção, em qualquer nível, também em uma receita e para outros aplicativos. Salvo no projeto.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Usar o Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Conforme o nível</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Por padrão, cada ferramenta segue o nível da aba Autonomia. Uma exceção vale só para aquela ferramenta: Nunca também a oculta do agente e a recusa nas receitas e para outros aplicativos; Sempre permitir não ultrapassa o nível Consultor, e o código Python continua sendo lido e confirmado a cada execução.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Primeiro atributo: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Novidades do FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;O FilterMate agora funciona com camadas raster e de nuvens de pontos.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapta-se à camada atual: intervalo de valores e classes de um raster, classes, elevação e atributos de uma nuvem de pontos LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relaciona essa seleção com camadas de qualquer tipo, com os predicados e o buffer habituais: parcelas num intervalo de elevação, pontos LiDAR sob os edifícios, um MDT recortado por um município.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; grava os rasters (GeoTIFF, COG) e as nuvens de pontos (LAZ, COPC) filtrados.&lt;/li&gt;&lt;li&gt;Algoritmos e modelos do Processing, qgis_process, APIs Python e REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

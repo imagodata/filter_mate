@@ -3601,11 +3601,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Ρυθμίσεις πηγών…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Διακομιστής MCP του πρόσθετου</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Ρύθμιση του FilterMate με τον πράκτορα…</translation>
@@ -4965,11 +4960,6 @@ Use Auto?</source>
         <translation type="vanished">Αυτή η ενέργεια εκτελείται χωρίς να ρωτήσει ξανά, μέχρι να ξεκινήσετε νέα συζήτηση, να ανοίξετε άλλο έργο ή να αλλάξετε το επίπεδο αυτονομίας.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλο επίπεδο. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι άλλες εφαρμογές (MCP) ερωτώνται πάντα, όπως στο επίπεδο Στάνταρ.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ναι, για αυτή τη συζήτηση</translation>
@@ -4978,11 +4968,6 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>ΕΠΙΠΕΔΑ ΠΡΟΣΤΑΤΕΥΜΕΝΑ ΑΠΟ ΤΟΝ ΠΡΑΚΤΟΡΑ (ΑΥΤΟ ΤΟ ΕΡΓΟ)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιοδήποτε επίπεδο, και σε μια συνταγή και για άλλες εφαρμογές. Αποθηκεύεται στο έργο.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Όπως λέει το επίπεδο</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Από προεπιλογή κάθε εργαλείο ακολουθεί το επίπεδο της καρτέλας Αυτονομία. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές και σε άλλες εφαρμογές· το Να επιτρέπεται πάντα δεν ξεπερνά το επίπεδο Σύμβουλος, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Τι νέο υπάρχει στο FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;Το FilterMate λειτουργεί πλέον με επίπεδα ράστερ και νέφους σημείων.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; προσαρμόζεται στο τρέχον επίπεδο: εύρος τιμών και κλάσεις ενός ράστερ, κλάσεις, υψόμετρο και ιδιότητες ενός νέφους σημείων LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; συσχετίζει αυτή την επιλογή με επίπεδα κάθε τύπου, με τα συνήθη κατηγορήματα και τη ζώνη επιρροής: αγροτεμάχια εντός εύρους υψομέτρου, σημεία LiDAR κάτω από κτίρια, ένα ΨΜΕ αποκομμένο στα όρια ενός δήμου.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; γράφει τα φιλτραρισμένα ράστερ (GeoTIFF, COG) και νέφη σημείων (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Αλγόριθμοι και μοντέλα Processing, qgis_process, API Python και REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

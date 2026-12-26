@@ -3601,11 +3601,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Cài đặt nguồn…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Máy chủ MCP của plugin</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Thiết lập FilterMate với tác tử…</translation>
@@ -4965,11 +4960,6 @@ Dùng Auto?</translation>
         <translation type="vanished">Hành động này chạy mà không hỏi lại cho đến khi bạn bắt đầu cuộc trò chuyện mới, mở dự án khác hoặc đổi mức tự chủ.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Khi tác tử hỏi, “Có, cho cuộc trò chuyện này” cho phép hành động đó chạy mà không hỏi lại, cho đến cuộc trò chuyện mới, dự án khác hoặc mức khác. Mã Python của chế độ chuyên gia được hỏi ở mỗi lần chạy. Các ứng dụng khác (MCP) luôn được hỏi, như ở mức Tiêu chuẩn.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Có, cho cuộc trò chuyện này</translation>
@@ -4978,11 +4968,6 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>CÁC LỚP ĐƯỢC BẢO VỆ KHỎI TÁC TỬ (DỰ ÁN NÀY)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Tác tử đọc chúng và dùng làm nguồn, nhưng không bao giờ thay đổi chúng: không lọc, không kiểu hiển thị, không chỉnh sửa, không trường, không nối, không đổi tên hay xóa, ở bất kỳ mức nào, cả trong công thức và cho các ứng dụng khác. Được lưu trong dự án.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Dùng Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Theo cấp độ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Theo mặc định, mỗi công cụ theo cấp độ của tab Tự chủ. Ngoại lệ chỉ áp dụng cho công cụ đó: Không bao giờ còn ẩn nó khỏi tác nhân và từ chối trong công thức cũng như với ứng dụng khác; Luôn cho phép không vượt quá cấp Cố vấn, và mã Python vẫn được đọc và xác nhận ở mỗi lần chạy.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Thuoc tinh dau tien: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Có gì mới trong FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate giờ đây hoạt động với các lớp raster và đám mây điểm.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; thích ứng với lớp hiện tại: khoảng giá trị và các lớp phân loại của raster, các lớp phân loại, độ cao và thuộc tính của đám mây điểm LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; liên kết vùng chọn đó với các lớp thuộc mọi loại, bằng các vị từ và vùng đệm quen thuộc: các thửa đất trong một khoảng độ cao, các điểm LiDAR bên dưới tòa nhà, một DTM được cắt theo một xã.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; ghi các raster (GeoTIFF, COG) và đám mây điểm (LAZ, COPC) đã lọc.&lt;/li&gt;&lt;li&gt;Các thuật toán và mô hình Processing, qgis_process, API Python và REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

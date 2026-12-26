@@ -3601,11 +3601,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>소스 설정…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>플러그인의 MCP 서버</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>에이전트로 FilterMate 설정…</translation>
@@ -4965,11 +4960,6 @@ Auto를 사용하시겠습니까?</translation>
         <translation type="vanished">이 작업은 새 대화를 시작하거나, 다른 프로젝트를 열거나, 자율성 수준을 변경할 때까지 다시 묻지 않고 실행됩니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">에이전트가 확인을 요청할 때 “예, 이 대화에서는 허용”를 선택하면 새 대화, 다른 프로젝트 또는 다른 수준이 되기 전까지 해당 작업이 다시 묻지 않고 실행됩니다. 전문가 모드의 Python 코드는 실행할 때마다 확인합니다. 다른 애플리케이션(MCP)은 표준 수준과 마찬가지로 항상 확인합니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>예, 이 대화에서는 허용</translation>
@@ -4978,11 +4968,6 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>에이전트로부터 보호된 레이어(이 프로젝트)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">에이전트는 이를 읽고 소스로 사용하지만 절대 변경하지 않습니다. 필터, 스타일, 편집, 필드, 조인, 새 이름, 제거 모두 어떤 수준에서도, 레시피에서도, 다른 애플리케이션에서도 하지 않습니다. 프로젝트에 저장됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">수준에 따름</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">기본적으로 각 도구는 자율성 탭의 수준을 따릅니다. 예외는 해당 도구에만 적용됩니다. 안 함은 에이전트에게서도 도구를 숨기고 레시피와 다른 애플리케이션에서의 사용을 거부합니다. 항상 허용은 어드바이저 수준을 넘지 않으며, Python 코드는 실행할 때마다 계속 읽고 확인합니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>FilterMate 5의 새로운 기능</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;이제 FilterMate가 래스터 및 포인트 클라우드 레이어를 지원합니다.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; 는 현재 레이어에 맞춰 바뀝니다: 래스터의 값 범위와 클래스, LiDAR 포인트 클라우드의 클래스, 고도, 속성.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; 는 그 선택을 평소의 공간 조건과 버퍼로 모든 유형의 레이어와 연결합니다: 고도 범위 안의 필지, 건물 아래의 LiDAR 포인트, 시군구 경계로 자른 DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; 는 필터링된 래스터(GeoTIFF, COG)와 포인트 클라우드(LAZ, COPC)를 저장합니다.&lt;/li&gt;&lt;li&gt;Processing 알고리즘과 모델, qgis_process, Python 및 REST API.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

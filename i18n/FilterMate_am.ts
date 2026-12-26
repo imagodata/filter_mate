@@ -3601,11 +3601,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>የምንጭ ቅንብሮች…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>የፕለጊኑ MCP አገልጋይ</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMateን በወኪሉ አዋቅር…</translation>
@@ -4965,11 +4960,6 @@ Auto ይጠቀም?</translation>
         <translation type="vanished">ይህ ድርጊት አዲስ ውይይት እስኪጀምሩ፣ ሌላ ፕሮጀክት እስኪከፍቱ ወይም የራስ-ገዝነት ደረጃውን እስኪቀይሩ ድረስ እንደገና ሳይጠይቅ ይሠራል።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">ወኪሉ ሲጠይቅ፣ «አዎ፣ ለዚህ ውይይት» ያ ድርጊት እስከ አዲስ ውይይት፣ ሌላ ፕሮጀክት ወይም ሌላ ደረጃ ድረስ እንደገና ሳይጠይቅ እንዲሠራ ያደርገዋል። የባለሙያ ሁነታ Python ኮድ በእያንዳንዱ ሩጫ ይጠየቃል። ሌሎች መተግበሪያዎች (MCP) እንደ መደበኛ ደረጃ ሁልጊዜ ይጠየቃሉ።</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>አዎ፣ ለዚህ ውይይት</translation>
@@ -4978,11 +4968,6 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>ከወኪሉ የተጠበቁ ንብርብሮች (ይህ ፕሮጀክት)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">ወኪሉ ያነባቸዋል እንደ ምንጭም ይጠቀምባቸዋል፣ ነገር ግን በፍጹም አይቀይራቸውም፦ ማጣሪያ፣ ቅጥ፣ አርትዖት፣ መስክ፣ ማጣመር፣ አዲስ ስም ወይም ማስወገድ የለም፣ በማንኛውም ደረጃ፣ በምግብ አዘገጃጀት ውስጥም ለሌሎች መተግበሪያዎችም። በፕሮጀክቱ ውስጥ ይቀመጣል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">ደረጃው እንደሚለው</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">በነባሪ እያንዳንዱ መሣሪያ የራስ ገዝነት ትርን ደረጃ ይከተላል። ልዩነት ለዚያ መሣሪያ ብቻ ይሠራል፦ «በጭራሽ» ከወኪሉ ደግሞ ይደብቀዋል፣ በአዘገጃጀቶችና ለሌሎች መተግበሪያዎችም ይከለክለዋል፤ «ሁልጊዜ ፍቀድ» ከአማካሪ ደረጃ አያልፍም፣ የPython ኮድም በእያንዳንዱ ሩጫ ይነበባል ይረጋገጣልም።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>በFilterMate 5 ውስጥ ያሉ አዳዲስ ነገሮች</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate አሁን ከራስተር እና ከነጥብ ደመና ንብርብሮች ጋር ይሰራል።&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; ከአሁኑ ንብርብር ጋር ይስማማል፦ የራስተር የእሴት ክልል እና ክፍሎች፣ የLiDAR ነጥብ ደመና ክፍሎች፣ ከፍታ እና ባህሪያት።&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; ያንን ምርጫ ከማንኛውም ዓይነት ንብርብሮች ጋር በተለመዱት ቅድመ ሁኔታዎች እና ቋት ያገናኛል፦ በከፍታ ክልል ውስጥ ያሉ መሬቶች፣ በሕንፃዎች ስር ያሉ የLiDAR ነጥቦች፣ በማዘጋጃ ቤት የተቆረጠ DTM።&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; የተጣሩ ራስተሮችን (GeoTIFF, COG) እና የነጥብ ደመናዎችን (LAZ, COPC) ይጽፋል።&lt;/li&gt;&lt;li&gt;የProcessing አልጎሪዝሞች እና ሞዴሎች፣ qgis_process፣ Python እና REST APIዎች።&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

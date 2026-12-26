@@ -3601,11 +3601,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Setările surselor…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Serverul MCP al pluginului</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Configurare FilterMate cu agentul…</translation>
@@ -4965,11 +4960,6 @@ Utilizați Auto?</translation>
         <translation type="vanished">Această acțiune rulează fără să mai întrebe până când începeți o conversație nouă, deschideți alt proiect sau schimbați nivelul de autonomie.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt nivel. Pentru codul Python al modului expert se întreabă la fiecare rulare. Pentru celelalte aplicații (MCP) se întreabă întotdeauna, ca la nivelul Standard.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Da, pentru această conversație</translation>
@@ -4978,11 +4968,6 @@ Utilizați Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>STRATURI PROTEJATE DE AGENT (ACEST PROIECT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de nivel, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Utilizați Auto?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Conform nivelului</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Implicit, fiecare instrument urmează nivelul din fila Autonomie. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește nivelul Consilier, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Primul atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Noutăți în FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate lucrează acum cu straturi raster și nor de puncte.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; se adaptează stratului curent: intervalul de valori și clasele unui raster, clasele, altitudinea și atributele unui nor de puncte LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; leagă această selecție de straturi de orice tip, cu predicatele și zona tampon obișnuite: parcele într-un interval de altitudine, puncte LiDAR sub clădiri, un MDT decupat după o comună.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; scrie rasterele (GeoTIFF, COG) și norii de puncte (LAZ, COPC) filtrați.&lt;/li&gt;&lt;li&gt;Algoritmi și modele Processing, qgis_process, API-uri Python și REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

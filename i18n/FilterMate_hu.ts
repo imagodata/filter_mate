@@ -3601,11 +3601,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Forrásbeállítások…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>A bővítmény MCP-kiszolgálója</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMate beállítása az ügynökkel…</translation>
@@ -4965,11 +4960,6 @@ Használja az Autót?</translation>
         <translation type="vanished">Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy az önállósági szintet nem módosítja.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik szintig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A többi alkalmazást (MCP) mindig megkérdezi, ahogy a Szokásos szinten.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Igen, ehhez a beszélgetéshez</translation>
@@ -4978,11 +4968,6 @@ Használja az Autót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>AZ ÜGYNÖK ELŐL VÉDETT RÉTEGEK (EZ A PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely szinten, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Használja az Autót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">A szint szerint</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Alapértelmezés szerint minden eszköz az Autonómia lap szintjét követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Tanácsadó szintet, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Első attribútum: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>A FilterMate 5 újdonságai</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A FilterMate mostantól raszter- és pontfelhőrétegekkel is működik.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; az aktuális réteghez igazodik: egy raszter értéktartománya és osztályai, egy LiDAR-pontfelhő osztályai, magassága és attribútumai.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; ezt a kijelölést bármilyen típusú réteghez kapcsolja a szokásos predikátumokkal és pufferrel: egy magassági tartományba eső parcellák, épületek alatti LiDAR-pontok, egy településre vágott DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; kiírja a szűrt rasztereket (GeoTIFF, COG) és pontfelhőket (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing-algoritmusok és -modellek, qgis_process, Python- és REST API-k.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

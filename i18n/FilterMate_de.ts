@@ -3601,11 +3601,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <translation>Quelleneinstellungen…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>MCP-Server des Plugins</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMate mit dem Agenten einrichten…</translation>
@@ -4965,11 +4960,6 @@ Auto verwenden?</translation>
         <translation type="vanished">Diese Aktion wird ohne erneute Rückfrage ausgeführt, bis Sie eine neue Unterhaltung beginnen, ein anderes Projekt öffnen oder die Autonomiestufe ändern.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Wenn der Agent fragt, lässt „Ja, für diese Unterhaltung“ diese Aktion ohne erneute Rückfrage laufen, bis zu einer neuen Unterhaltung, einem anderen Projekt oder einer anderen Stufe. Python-Code des Expertenmodus wird bei jeder Ausführung erfragt. Andere Anwendungen (MCP) werden immer wie bei der Stufe Standard erfragt.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ja, für diese Unterhaltung</translation>
@@ -4978,11 +4968,6 @@ Auto verwenden?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>VOR DEM AGENTEN GESCHÜTZTE LAYER (DIESES PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Der Agent liest sie und nutzt sie als Quelle, ändert sie aber nie: kein Filter, kein Stil, keine Bearbeitung, kein Feld, keine Verknüpfung, kein neuer Name und kein Entfernen, auf jeder Stufe, auch in einem Rezept und für andere Anwendungen. Im Projekt gespeichert.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -4998,11 +4983,6 @@ Auto verwenden?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Wie die Stufe sagt</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Standardmäßig folgt jedes Werkzeug der Stufe aus dem Tab Autonomie. Eine Ausnahme gilt nur für dieses Werkzeug: Nie blendet es zusätzlich für den Agenten aus und lehnt es in Rezepten und für andere Anwendungen ab; Immer erlauben geht nicht über die Stufe Berater hinaus, und Python-Code wird weiterhin bei jeder Ausführung gelesen und bestätigt.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -13323,11 +13303,6 @@ Erstes Attribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Neu in FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate arbeitet jetzt mit Raster- und Punktwolkenebenen.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; passt sich der aktuellen Ebene an: Wertebereich und Klassen eines Rasters, Klassen, Höhe und Attribute einer LiDAR-Punktwolke.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; verknüpft diese Auswahl mit Ebenen jeder Art, mit den üblichen Prädikaten und dem Puffer: Flurstücke in einem Höhenbereich, LiDAR-Punkte unter Gebäuden, ein auf eine Gemeinde zugeschnittenes DGM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; schreibt gefilterte Raster (GeoTIFF, COG) und Punktwolken (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing-Algorithmen und -Modelle, qgis_process, Python- und REST-APIs.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

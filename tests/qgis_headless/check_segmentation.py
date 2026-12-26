@@ -685,7 +685,7 @@ def test_agent_objects(layer):
             guides.dataProvider().deleteFeatures([f.id() for f in guides.getFeatures() if f["name"] == "field"])
 
         check("more guide features than the limit: refused, select fewer",
-              *refused("at most 1 are taken", layer.name(), "footprints", limit=1))
+              *refused("the most taken in one call", layer.name(), "footprints", limit=1))
         check("a line frames no object", *refused("neither points nor polygons", layer.name(), "roads"))
         check("the guide as raster: refused", *refused("is not a raster layer", "footprints", "footprints"))
         check("an unknown raster: refused", *refused("not found", "ghost", "footprints"))
