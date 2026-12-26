@@ -2446,6 +2446,11 @@ Do you agree?</source>
         <translation>プロジェクト用のパネルを提案中</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>パネル {} を読み取り中</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>レシピを保存しました: {}</translation>
@@ -8277,6 +8282,11 @@ Auto を使用しますか?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>カスタムパネルを並べ替える・分ける</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>カスタムパネルを見直す</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

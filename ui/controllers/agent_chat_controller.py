@@ -111,6 +111,7 @@ from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CHECK_DATASET_FILE, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
+    DESCRIBE_MODULE,
     PROPOSE_PANELS,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
@@ -2208,6 +2209,7 @@ class AgentChatController(QObject):
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
         handlers[PROPOSE_PANELS] = self._propose_panels_tool
+        handlers[DESCRIBE_MODULE] = lambda arguments: self._describe_module_tool(arguments, values.send_values)
         handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
         handlers['propose_service_area'] = self._propose_service_area_tool
@@ -2876,6 +2878,12 @@ class AgentChatController(QObject):
         from ...adapters.agent.modules_tools import ModuleTools
         return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
+
+    def _describe_module_tool(self, arguments, share_values=True):
+        """describe_module: a custom panel read as it stands, with what FilterMate remarks of it; nothing changes."""
+        from ...adapters.agent.modules_tools import ModuleTools
+        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).describe(
+            arguments, share_values)
 
     # --- recipes ----------------------------------------------------------------
 
@@ -4541,6 +4549,7 @@ class AgentChatController(QObject):
                                               args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
+            DESCRIBE_MODULE: lambda: _tr("Reading the panel {}").format(self._panel_title(args.get("module_id", ""))),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
             RUN_RECIPE: lambda: _tr("Recipe: {}").format(self._recipe_name(str(args.get("recipe_id", "")))),
@@ -5556,6 +5565,17 @@ class AgentChatController(QObject):
         """The name of a database connection a model named by its id, as the user knows it."""
         identifier = str(identifier).strip().lower()
         return one_line(next((source.title for source in qgis_databases() if source.id == identifier), identifier), 100)
+
+    def _panel_title(self, module_id) -> str:
+        """The title of a custom panel a model named by its id, as the user knows it; what the model gave when no
+        panel bears it."""
+        given = str(module_id).strip()
+        try:
+            from ...adapters.modules.store import read_modules
+            return one_line(next((tab["title"] for tab in read_modules() if tab["id"] == given and tab["title"]),
+                                 given), 60)
+        except Exception:  # noqa: BLE001 - a label of the thread is never worth a failure
+            return one_line(given, 60)
 
     def _basemap_label(self, platform: str, short: bool = False) -> str:
         """What the user reads of the basemap a model named: one of their own by its title and its server."""

@@ -2446,6 +2446,11 @@ Rozimisiz?</translation>
         <translation>Loyiha uchun panellar taklif qilinmoqda</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>{} paneli o‘qilmoqda</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Retsept saqlandi: {}</translation>
@@ -8277,6 +8282,11 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Maxsus panellarni tartiblash yoki bo‘lish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Maxsus panelni ko‘rib chiqish</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

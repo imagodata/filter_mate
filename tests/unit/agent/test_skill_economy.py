@@ -19,11 +19,12 @@ def test_the_list_load_skill_sends_stays_short():
     2,199 characters of summaries before this tranche, 1,606 now, and a description of load_skill of 2,331, 1,738; each
     line is paid in every request. 26/12/2026: nine skills more (five trades of a territory in one line, data quality,
     indicators, spatial statistics, the design of panels with the user) for 372 characters, 2,057 and 2,189: the room
-    is raised by that much and no more."""
+    is raised by that much and no more. The same day, the review of a panel there is (panel-review): its line of 52
+    characters, 2,109 and 2,241; the room is raised by those 52."""
     from core.agent.tool_catalog import chat_tools
     offered = {tool.name for tool in chat_tools()} - {"run_pyqgis"}
-    assert len(sk.skill_list(offered, None, None)) < 2075
-    assert len(skill_tool(offered).description) < 2225
+    assert len(sk.skill_list(offered, None, None)) < 2127
+    assert len(skill_tool(offered).description) < 2277
 
 
 @pytest.mark.parametrize("name", sorted(CHAT))
@@ -48,7 +49,9 @@ def test_no_skill_sends_to_another_for_its_common_task():
     domain trace, a relief map, a model of a chain the user said yes to)."""
     # panel-studio: a conversation that ends in a build; the kinds of widgets and their options stay in modules, which
     # it would repeat (8,000 characters), and its build comes turns after its brief
-    allowed = {"open-data", "basemaps", "workflows", "asset-maintenance", "find-skills", "cartography", "panel-studio"}
+    # panel-review: a widget the user asks to add at the end of a review, the rare case; it reads and retouches
+    allowed = {"open-data", "basemaps", "workflows", "asset-maintenance", "find-skills", "cartography", "panel-studio",
+               "panel-review"}
     chain = re.compile(r"\b[Ll]oad (?:the )?(?:skill )?(?:[a-z-]+ skill|skill [a-z-]+|styles|layouts|charts|brainstorm|cartography)\b")
     for name, skill in CHAT.items():
         if name not in allowed:

@@ -2446,6 +2446,11 @@ Do you agree?</source>
         <translation>प्रोजेक्ट के लिए पैनल सुझाए जा रहे हैं</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>पैनल {} पढ़ा जा रहा है</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>रेसिपी सहेजी गई: {}</translation>
@@ -8277,6 +8282,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>अपने कस्टम पैनल सजाएँ या बाँटें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>कस्टम पैनल की समीक्षा करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

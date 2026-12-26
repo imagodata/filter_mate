@@ -21,7 +21,7 @@ CONNECTORS, OWN = "connectors", "own"
 FAMILIES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("data", ("open-data", "openstreetmap", "datasets", "data-quality", "editing", "forms", "deliver")),
     ("map", ("cartography", "styles", "designer", "basemaps", "terrain", "charts", "cartograms", "projections", "layouts")),
-    ("panels", ("panels", "modules", "panel-studio", "panel-widgets", "panel-design")),
+    ("panels", ("panels", "modules", "panel-studio", "panel-review", "panel-widgets", "panel-design")),
     ("analysis", ("analysis", "workflows", "indicators", "spatial-statistics", "network-analysis", "raster-objects",
                   "imagery-analysis", "bathymetry")),
     ("networks", ("electric-networks", "telecom-fiber", "water-networks", "asset-maintenance")),
@@ -67,6 +67,7 @@ def titles() -> Dict[str, str]:
         "open-data": _tr("Bring data in: files, services, imagery"),
         "openstreetmap": _tr("Bring in what OpenStreetMap maps"),
         "panel-design": _tr("Arrange or split your custom panels"),
+        "panel-review": _tr("Review a custom panel"),
         "panel-studio": _tr("Design panels and dashboards together"),
         "panel-widgets": _tr("Widgets for images, point clouds and statistics"),
         "panels": _tr("Set up EXPLORING, FILTERING and EXPORTING"),

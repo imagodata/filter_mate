@@ -2446,6 +2446,11 @@ Do you agree?</source>
         <translation>ለፕሮጀክቱ ፓነሎችን በማቅረብ ላይ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>ፓነል {} በማንበብ ላይ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>ሬሲፒ ተቀምጧል፦ {}</translation>
@@ -8277,6 +8282,11 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>ብጁ ፓነሎችዎን ማደራጀት ወይም መክፈል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>ብጁ ፓነልን መገምገም</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

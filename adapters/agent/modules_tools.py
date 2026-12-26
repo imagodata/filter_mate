@@ -4,7 +4,8 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, row_look, split, twins
+from ...core.modules import (duos, icon_choice, icons, kinds, model, panel_layout, panel_review, profile, roles, row_look,
+                             split, twins)
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
@@ -720,6 +721,43 @@ class ModuleTools:
         said = [other if model.widget_rows(other["rows"]) else dict(other, icon="") for other in modules]
         icon = icon_choice.panel_icon(tab, tab["icon"], icon_choice.siblings(said, module_id))
         return modules if icon == tab["icon"] else model.changed_module(modules, module_id, icon=icon)
+
+    def describe(self, arguments, share_values=True):
+        """describe_module (26/12/2026): a custom panel as it stands, and what FilterMate remarks of it
+        (core/modules/panel_review.py): its widgets in the order they are shown, each with its field and its settings,
+        the panel it opens with. Nothing is written: read during a layout session too.
+
+        Raises:
+            ToolFailure: No panel of that id or title; a project of a newer format, whose panels this version does
+                not read (told as the tools that write tell it, not as a project without a panel).
+        """
+        modules = store.read_modules()
+        if not modules and not store.writable():
+            raise ToolFailure(NEWER_FORMAT)
+        module_id = self._panel(modules, arguments.get("module_id", arguments.get("module", "")))
+        read = as_read(self.dock, modules)
+        told = {tab["id"]: tab for tab in summary(read, share_values, self._direct())}
+        tab = next(tab for tab in read if tab["id"] == module_id)
+        mate = next((other for other in read if other["id"] == told[module_id].get("duo")), None)
+        states = {store.GONE: set(), store.UNREAD: set()}
+        targets = {store.GONE: {}, store.UNREAD: {}}
+        for row in model.widget_rows(tab["rows"]):
+            try:
+                state = store.layer_state(row)
+                if state:
+                    states[state].add(row["id"])
+                for target in row.get("targets") or ():
+                    state = store.layer_state(target)
+                    if state:
+                        targets[state][row["id"]] = targets[state].get(row["id"], 0) + 1
+            except Exception:  # noqa: BLE001 - a layer that cannot be asked for is not said gone
+                logger.debug("describe_module: the layer of %s was not read", row.get("id"), exc_info=True)
+        answer = {"module": panel_review.with_fields(told[module_id], tab)}
+        if mate is not None:
+            answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
+        answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD],
+                                                 targets[store.GONE], targets[store.UNREAD])
+        return answer
 
     def run(self, name, arguments, share_values=True):
         # 22/12/2026: a panel the agent makes without naming its icon takes the one of its subject, its title first

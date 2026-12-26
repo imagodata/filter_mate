@@ -173,6 +173,11 @@ def _card(tab: Mapping[str, Any], row_id: Any) -> Sequence[str]:
     return ()
 
 
+def card_of(tab: Mapping[str, Any], row_id: Any) -> Sequence[str]:
+    """The widgets that share the card of ``row_id`` in ``tab``, in their order; () for a widget in none (``_card``)."""
+    return _card(tab, row_id)
+
+
 def names(tab: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether ``row`` shows its name or not as its ``show_title`` says, where it stands in ``tab``: in a card it
     names, alone or with others, or in a panel laid out in rows. A count and statistics always show it, and so does
