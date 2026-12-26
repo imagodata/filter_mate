@@ -20,6 +20,14 @@ All notable changes to FilterMate will be documented in this file.
   times for each of them.
 - A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
   undone then redone, or its edits are saved. The guess of the planner was said until another filter.
+- EXPLORING, the two lists linked: « One » offers the features ticked in « Several » as they are now. Features unticked
+  one by one stayed the only ones it offered; those ticked by a click did not count there. When a filter hides all that
+  is ticked, it offers what the filter leaves instead of nothing; features whose rows a Filter or an Undo took away no
+  longer count as ticked. With a web service, it stays open when several features are ticked: it closed again, and these
+  were selected on the map in place of the one chosen.
+- EXPLORING, « Select » on: several features selected on the map stay selected. They fell to one when the list of « One »
+  was read again. With the two lists linked, a feature chosen in « One » is let go once others are ticked in « Several »:
+  « One » showed one of these, while the map and Filter kept the first.
 - EXPLORING, « Several »: the list offers every feature again after Unfilter. It went on offering only what the filter
   before had left. It also follows a filter set or taken off by a panel, by AGENT or in QGIS itself; a feature ticked
   that such a filter hides stays ticked, in the colour of the hidden ones, and the text typed above the list stays. The

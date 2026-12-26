@@ -1134,6 +1134,30 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             return current_selected_features if len(current_selected_features) > 0 else False
         return False
 
+    def stillTicked(self):
+        """``currentSelectedFeatures`` without the ones whose row is gone: after a Filter of FilterMate and an Undo the
+        list holds what they left, while the choice made before is kept as it was. A list still to be read, cut at its
+        limit or searched may lack a row that is chosen: the choice is then taken as it is."""
+        chosen = self.currentSelectedFeatures()
+        if chosen is False:
+            return False
+        listed = self.list_widgets[self.layer.id()]
+        if (listed.getSubsetString() == (self.layer.subsetString() or '')
+                and not listed.isTruncated() and not listed.getSearchText()):
+            ticked = {str(fid) for fid in self.getCheckedFeatureIds()}
+            chosen = [row for row in chosen if str(row[1]) in ticked]
+        return chosen or False
+
+    def letThrough(self, rows) -> int:
+        """How many of ``rows`` the filter of the layer lets through, as this list was read; 0 when it was read with a
+        filter the layer no longer has."""
+        listed = self.list_widgets[self.layer.id()]
+        if listed.getSubsetString() != (self.layer.subsetString() or ''):
+            return 0
+        items = [listed.item(index) for index in range(listed.count())]
+        hidden = {str(item.data(3)) for item in items if item.data(4) == "False"}
+        return sum(str(row[1]) not in hidden for row in rows)
+
     def currentVisibleFeatures(self):
         """The features the text typed above the list lets through; False when it holds none back, and when the rows
         were read with a filter the layer no longer has."""
@@ -2519,7 +2543,13 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         """
         self._selection_revision = getattr(self, '_selection_revision', 0) + 1
         self._pending_select_all = None
-        self._desired_checked_ids = self.getCheckedFeatureIds()
+        checked = self.checkedItems()
+        self._desired_checked_ids = [row[1] for row in checked]
+        # 2026-12-26: read by the list of one feature, linked to this one, and by « Several » as it opens. A click did
+        # not write it: rows unticked one by one stayed the choice there. In the order announced below, that a web
+        # service is not asked for the same rows twice.
+        self.list_widgets[self.layer.id()].setSelectedFeaturesList([[str(fid), fid, True]
+                                                                    for fid in self._desired_checked_ids])
         import time
 
         # FIX 2026-01-18 v16: Debounce protection for rapid changes (except for forced emits)
@@ -2540,12 +2570,10 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             # Check sync protection timestamp
             protection_until = getattr(self._dockwidget_ref, '_sync_protection_until', 0)
             if protection_until > time.time():
-                checked = self.checkedItems()
-                if not checked or len(checked) == 0:
+                if not checked:
                     logger.info(f"🔔 _emit_checked_items_update: SKIPPED empty during protection (until {protection_until:.2f})")
                     return
 
-        checked = self.checkedItems()
         logger.info(f"🔔 _emit_checked_items_update: {len(checked)} items (force_emit={force_emit})")
 
         # Update items_le display text
@@ -2780,9 +2808,6 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                     fonts = fonts or self.font_by_state
                     self._style_row(item, fonts)  # no longer bold
 
-        # Clear selected_features_list in the wrapper
-        list_widget.setSelectedFeaturesList([])
-
         # FIX 2026-01-18 v15: Force emit to bypass sync protection (explicit user action)
         self._emit_checked_items_update(force_emit=True)
 
@@ -2802,9 +2827,6 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             item.setData(6, self.font_by_state[state][0])
             item.setData(9, QBrush(self.font_by_state[state][1]))
             item.setData(4, "True" if in_layer else "False")
-            stored = list_widget.getSelectedFeaturesList() or []  # read back by « Several » and the sync of the map
-            list_widget.setSelectedFeaturesList([entry for entry in stored if not (
-                isinstance(entry, (list, tuple)) and len(entry) > 1 and entry[1] == fid)])
             self._emit_checked_items_update(force_emit=True)  # an explicit gesture of the user, as deselect_all
             return True
         return False
@@ -2873,6 +2895,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
                     item = list_widget.item(i)
                     if item:
                         item.setCheckState(Qt.CheckState.Unchecked)
+                list_widget.setSelectedFeaturesList([])
                 self.items_le.clear()
                 self._selection_revision, self._desired_checked_ids = getattr(self, '_selection_revision', 0) + 1, []
             return 0

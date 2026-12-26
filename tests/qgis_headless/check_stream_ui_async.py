@@ -10,6 +10,7 @@ FM_STREAM_HEARTBEAT_BUDGET. Network-origin and result checks are unconditional.
 import importlib
 import faulthandler
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -338,6 +339,43 @@ def check_review_fixes(dock, remote, local, service):
         picker.deselect_all('De-select All')   # as the user: no later list delivery re-checks the 15 rows
         remote.removeSelection()
         settle_filter()
+
+    # O1: rows ticked by hand, then the list of one feature opened: it stays open, limited to them, and none is read.
+    quiet()
+    single = dock.widgets['EXPLORING']['SINGLE_SELECTION_FEATURES']['WIDGET']
+    report(set_group(dock, 'multiple_selection'), 'O1 multiple selection active')
+    rows = picker.list_widgets[remote.id()]
+    wait_until(lambda: rows.count() == 25, 20)
+
+    def click(*wanted):
+        for item in (rows.item(index) for index in range(rows.count())):
+            if (item.data(3) in wanted) != (item.checkState() == Qt.CheckState.Checked):
+                item.setCheckState(Qt.CheckState.Checked if item.data(3) in wanted else Qt.CheckState.Unchecked)
+                picker._emit_checked_items_update(force_emit=True)   # as a click does
+        quiet()
+
+    def opened(*wanted):
+        dock._last_single_selection_fid = None
+        remembered = remote.selectedFeatureIds()
+        there = set_group(dock, 'single_selection')
+        drain(1)
+        quiet()
+        keys = {int(key) for key in re.findall(r'\d+', single.filterExpression())}
+        print('O1 group={} filter={!r} selected={} before={}'.format(
+            dock.current_exploring_groupbox, single.filterExpression(), remote.selectedFeatureIds(), remembered),
+            flush=True)
+        return there and dock.current_exploring_groupbox == 'single_selection' and keys == set(wanted) \
+            and remote.selectedFeatureIds() == remembered
+
+    ids = sorted(rows.item(index).data(3) for index in range(rows.count()))[:3]
+    click(*ids)
+    report(opened(*ids), 'O1 three rows ticked: the list of one feature stays open and offers them')
+    report(set_group(dock, 'multiple_selection'), 'O1 multiple selection active again')
+    click()
+    report(opened(), 'O1 unticked one by one: it offers every feature')
+    picker.deselect_all('De-select All')
+    remote.removeSelection()
+    settle_filter()
 
     # M1: a debounced pick of the feature a Filter click is waiting for does not drop that filter.
     quiet()
