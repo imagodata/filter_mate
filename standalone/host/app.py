@@ -49,6 +49,27 @@ def prepare_environment(options) -> str:
     return profile
 
 
+def unlock_keyring(manager) -> bool:
+    """Give the application's own master password to the authentication ``manager``; whether it took it.
+
+    QGIS reads ``QGIS_AUTH_PASSWORD_FILE`` only once its database holds the hash of a master password, so never at the
+    first launch of a profile. The first password was then asked for, through a box that is not installed here: none was
+    ever kept, and no account could be signed in (2026-12-26). Set here, it is kept from the first launch on.
+    """
+    path = os.environ.get("QGIS_AUTH_PASSWORD_FILE", "")
+    if not path or manager is None or manager.isDisabled():
+        return False
+    if manager.masterPasswordIsSet():
+        return True
+    try:
+        with open(path, encoding="utf-8") as handle:
+            password = handle.readline().strip()
+    except OSError:
+        return False
+    # Checked against the hash of the database when it has one: a profile of another password stays closed.
+    return bool(password) and bool(manager.setMasterPassword(password, True))
+
+
 def display_problem() -> str:
     """A sentence when no window can be opened here, "" otherwise."""
     if not sys.platform.startswith("linux") or os.environ.get("QT_QPA_PLATFORM"):
@@ -248,6 +269,7 @@ def main(argv=None) -> int:
     if hasattr(app, "setDesktopFileName"):
         app.setDesktopFileName("filtermate")
     app.initQgis()
+    unlock_keyring(QgsApplication.authManager())
     if not translated_by_qgis:
         _install_translators(app, locale)
     tell_qgis_the_locale(locale)

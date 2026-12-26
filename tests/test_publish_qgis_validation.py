@@ -8,6 +8,7 @@ Python 3.8 grammar and unscoped Qt enums in the Python files of the archive.
 import configparser
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -199,6 +200,26 @@ def test_a_text_of_the_agent_in_words_in_the_zip_is_found(cloud_copy, tmp_path):
         assert publish_qgis.check_cloud_copy(archive) == []
         assert any("in words" in problem or "holds words of" in problem
                    for problem in publish_qgis.check_agent_texts(archive))
+
+
+def test_no_file_of_the_plugin_says_a_word_of_the_inside():
+    """Only the release read them, on the finished zip: a comment written since stopped it on the day itself."""
+    root = SCRIPTS.parent
+    script = (SCRIPTS / "prepare_plugin_zip.sh").read_text(encoding="utf-8")
+    left_out = ("tests/", "scripts/", "website/", "docs/", "knowledge/", "standalone/", ".github/")
+    assert all(f"='{folder[:-1]}'" in script or f"='/{folder[:-1]}'" in script for folder in left_out)
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=False)
+    if listed.returncode:
+        pytest.skip("not a git checkout")
+    names = [name for name in listed.stdout.decode("utf-8").split("\0")
+             if name.endswith((".py", ".md", ".json", ".txt", ".ui", ".svg", ".html", ".qss"))
+             and not name.startswith((*left_out, "."))
+             and name not in ("CLAUDE.md", "CONTRIBUTING.md") and (root / name).is_file()]
+    assert len(names) > 500, "the files of the plugin were not found"
+    # Between <!--private--> and <!--/private-->, the build takes the text out (served_stubs.cut_private_parts).
+    kept = {name: re.sub(rb"<!--private-->.*?<!--/private-->", lambda cut: b"\n" * cut.group(0).count(b"\n"),
+                         (root / name).read_bytes(), flags=re.DOTALL) for name in names}
+    assert [problem for name, content in kept.items() for problem in publish_qgis.private_words(name, content)] == []
 
 
 def test_the_texts_are_looked_for_in_a_zip_that_has_its_shape(tmp_path, monkeypatch):

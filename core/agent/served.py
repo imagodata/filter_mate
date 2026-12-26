@@ -120,7 +120,7 @@ def holds_reference(text: Any) -> bool:
 
 @lru_cache(maxsize=1)
 def sizes() -> Dict[str, int]:
-    """The length of each text the published plugin names (``served_sizes.json``); empty in a copy that holds them."""
+    """The ``weight`` of each text the published plugin names (``served_sizes.json``); empty in a copy that holds them."""
     if not STUBBED:
         return {}
     try:
@@ -128,6 +128,13 @@ def sizes() -> Dict[str, int]:
     except (OSError, ValueError):
         return {}
     return {str(key): int(size) for key, size in value.items() if isinstance(size, int)} if isinstance(value, dict) else {}
+
+
+def weight(key: str, text: str) -> int:
+    """Characters ``text`` takes where it stands: a skill in the JSON answer of load_skill and a description in the
+    JSON of its tool, their quotes and line breaks escaped. What ``served_sizes.json`` says of each text, so that a
+    conversation is shortened at the same turn in the published copy as in one that holds the words."""
+    return len(escaped(text) if key.startswith((SKILL_PREFIX, TEXT_PREFIX)) else text)
 
 
 def length(text: str) -> int:

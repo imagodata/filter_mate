@@ -12,7 +12,7 @@ from typing import Optional, Tuple
 from ..haiku_optimization import DEFAULT_EFFORT
 
 LEVELS = ('low', 'medium', 'high', 'xhigh', 'max')
-_MODELS = {'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'}  # filtermate_cloud/plans.py of the service
+_MODELS = {'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6'}  # those the plans of FilterMate Cloud sell
 
 
 def effort_levels(model: str) -> Tuple[str, ...]:
