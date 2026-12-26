@@ -18,8 +18,9 @@ class Counted(NamedTuple):
     Attributes:
         count: What it selects or shows, as the user reads it: « 1 200 », or the area a raster keeps, « 12.0 % ».
         total: What it has without the choice or without its filter; "" when it is not known.
-        by: The panel that filtered it, when it is not one of those the band is about; "" otherwise. In the band of
-            a block of the panels window, the other blocks that filtered it, as the window names them.
+        by: The panels that filtered it, when it is not one of those the band is about; none otherwise. In the band
+            of a block of the panels window, the other blocks that filtered it, as the window names them. Each name by
+            itself: « Shops, 2026 » is one panel, not two (25/12/2026).
         held: It holds a filter the band can remove: its line of the list of layers has a cross.
         also: The panels the band is about filtered it too, besides those of ``by`` (a block of the panels window):
             « kept, also by « Sites » ».
@@ -29,7 +30,7 @@ class Counted(NamedTuple):
     name: str
     count: str
     total: str = ""
-    by: str = ""
+    by: Tuple[str, ...] = ()
     held: bool = False
     also: bool = False
 
@@ -134,8 +135,7 @@ FILTERED_BY = "filtered by « {panel} »"
 
 def filtered_by(said: Said) -> str:
     """The panels that filtered the layers of ``said``, each once, in the order they are named: « Filters, Mixed »."""
-    names = [name for layer in said.layers for name in layer.by.split(", ") if name]
-    return ", ".join(dict.fromkeys(names))
+    return ", ".join(dict.fromkeys(name for layer in said.layers for name in layer.by if name))
 
 
 def head(said: Said, chosen: bool = False, relation: bool = False) -> str:
@@ -162,6 +162,6 @@ def sentence(said: Said, translate: Callable[[str], str] = str) -> str:
         words = WORDS[(said.state if index == 0 else "", bool(layer.total))]
         part = _said(translate, words, count=layer.count, total=layer.total, layer=layer.name)
         if layer.by:  # filtered by another panel: it is named (chosen by the user on 18/12/2026)
-            part = _said(translate, ALSO if layer.also else BY, said=part, panel=layer.by)
+            part = _said(translate, ALSO if layer.also else BY, said=part, panel=", ".join(layer.by))
         parts.append(part)
     return " · ".join(parts)

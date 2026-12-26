@@ -243,7 +243,7 @@ def main():
           and not chat._settings_cards and not hasattr(chat, "offer_setup_once"),
           (panel.stack.currentIndex(), said[:200], len(chat._settings_cards)))
     check("the welcome has the link of the setup", panel.setup_button.isVisible()
-          and panel.setup_button.text() == tr("AgentPanel", "Set up FilterMate, no model needed"),
+          and panel.setup_button.text() == tr("AgentPanel", "Set up FilterMate, no account needed"),
           (panel.setup_button.isVisible(), panel.setup_button.text()))
     hint = tr("AgentPanel", "Connect to FilterMate Cloud to start")
     check("without an account the line is disabled and says what to do", not panel.input.isEnabled()

@@ -500,10 +500,10 @@ def test_a_block_other_blocks_filtered_shows_no_band_they_are_named_beside_its_t
     Mixed » »."""
     window = _fill(blocked)
     criteria = blocked.criteria
-    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Roads, Notes", held=True)],
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by=("Roads", "Notes"), held=True)],
                         filtered=True, theirs=True)
     criteria.kept = {"module_m4": theirs, "module_m5": theirs,
-                     "module_m2": words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Notes",
+                     "module_m2": words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by=("Notes",),
                                                                          held=True, also=True)], filtered=True)}
     _said(window)
     own, read, other = (window.block_of(key) for key in ("module_m1", "module_m3", "module_m5"))

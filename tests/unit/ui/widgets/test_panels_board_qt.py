@@ -802,13 +802,13 @@ def test_at_rest_the_head_of_a_panel_is_its_name_on_one_line_its_band_comes_with
 def test_a_panel_other_blocks_filtered_names_them_beside_its_name_and_the_banner_says_once_what_they_keep(boarded):
     window, board = boarded.window, boarded.board
     words = importlib.import_module(PKG + ".core.modules.band_words")
-    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by=("Filters", "Mixed"), held=True)],
                         filtered=True, theirs=True)
     least = grid.least_of(grid.HEAD)[1]
     for key in KEYS[1:]:
         _band_said(boarded, key, figures=theirs)
     _band_said(boarded, KEYS[0], CHOICE, words.told(words.KEPT, [words.Counted(
-        "L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True))
+        "L", "places", "12", "48", by=("Mixed",), held=True, also=True)], filtered=True))
     board.refresh_banner()
     for key in KEYS[1:]:
         head = board.head(key)
@@ -933,7 +933,7 @@ def test_filtered_by_takes_no_room_from_the_buttons_of_the_margin_of_a_head(boar
                    and board.head("module_m1").inline.indexOf(margin) >= 0)
     head = board.head("module_m1")
     rows, least = board.shown_cells[grid.head_of("module_m1")][3], window.block_of("module_m1").minimumSizeHint()
-    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by="Filters, Mixed", held=True)],
+    theirs = words.told(words.KEPT, [words.Counted("L", "places", "12", "48", by=("Filters", "Mixed"), held=True)],
                         filtered=True, theirs=True)
     _band_said(boarded, "module_m1", figures=theirs)
     head = board.head("module_m1")
@@ -1282,6 +1282,79 @@ def test_a_tile_follows_what_its_control_asks_for(boarded):
     _flush()
     assert board._cells[row_id][3] == before
     _assert_placed(boarded)
+
+
+def test_a_tile_keeps_its_column_for_a_few_lines_more_beside_it_not_for_another_page(boarded, monkeypatch):
+    """25/12/2026: the page laid out again for a line more in a list is told where its tiles stand (``grid.steady``);
+    not once one is folded, asks for many rows more, or when the page is reset."""
+    board, told = boarded.board, []
+    steady = grid.steady
+    monkeypatch.setattr(grid, "steady", lambda lay, stood: told.append(dict(stood or {})) or steady(lay, stood))
+    lent = next(item for item in board._lent.values() if not item.grows and not item.frame.figure)
+    natural, cells = lent.control.sizeHint().height(), dict(board._cells)
+
+    def asks(rows):
+        told.clear()
+        lent.control.setMinimumHeight(natural + rows * grid.ROW if rows else 0)
+        _flush()
+        return told[0]
+
+    assert asks(1) == cells
+    now = dict(board._cells)
+    assert now[lent.row_id][3] == cells[lent.row_id][3] + 1
+    assert asks(2) == now
+    assert asks(2 + grid.LOW + 1) == {}  # many rows at once
+    asks(0)
+    told.clear()
+    board.adjusted()  # Reset, another project
+    assert told[0] == {}
+    told.clear()
+    board.lay_out()
+    assert told[0] == board._cells
+    monkeypatch.setattr(lent.holder, "isCollapsed", lambda: True, raising=False)
+    told.clear()
+    board.sync()
+    _flush()
+    assert told[0] == {}
+
+
+def test_a_narrow_page_is_told_where_its_tiles_stand_in_as_many_columns(boarded, monkeypatch):
+    window, board, told = boarded.window, boarded.board, []
+    flowed = grid.flowed
+    monkeypatch.setattr(grid, "flowed", lambda items, columns, names=None, rows=None, stood=None: told.append(
+        (columns, dict(stood or {}))) or flowed(items, columns, names, rows, stood))
+    window.resize(900, 700)
+    _flush()
+    assert board.shown_columns == grid.HALF and told[0] == (grid.HALF, {})
+    told.clear()
+    board.lay_out()
+    assert (grid.HALF, board.shown_cells) in told
+    told.clear()
+    board.window.set_grid(grid.written(board._cells), by_user=True)  # by the user: each tile where it lands
+    _flush()
+    assert told and all(stood == {} for _columns, stood in told)
+
+
+def test_tiles_end_at_the_same_pixel_and_what_they_hold_is_as_wide_in_every_column(boarded):
+    window, board, seen, own = boarded.window, boarded.board, set(), {}
+    for more in range(13):
+        window.resize(1300 + more, 700)
+        _flush()
+        _assert_placed(boarded)
+        width, wide = board.page_width(), {}
+        for name, cell in board.shown_cells.items():
+            if name not in board._lent or board._lent[name].frame.property("fm_joined") in ("first", "middle"):
+                continue
+            frame, spare = board._lent[name].frame, grid.spare_of(cell, width, board.shown_columns)
+            seen.add(spare)
+            margins = frame.layout().contentsMargins()
+            wide.setdefault((cell[2], frame.figure), set()).add(frame.width() - margins.left() - margins.right())
+            own.setdefault(name, set()).add((spare, margins.right() - spare))
+        assert all(len(widths) == 1 for widths in wide.values()), (more, wide)
+    assert seen == {0, 1}
+    # Its margin has the pixel more while it is spare, and gives it back
+    assert any(len(found) == 2 for found in own.values()), own
+    assert all(len({margin for _spare, margin in found}) == 1 for found in own.values()), own
 
 
 def test_a_chart_read_after_the_page_followed_its_panels_is_shown_whole(boarded):
@@ -2068,6 +2141,30 @@ def test_alt_arrows_move_a_tile_alt_shift_arrows_size_it(boarded):
     assert board._cells == before
 
 
+def test_undo_puts_back_a_page_laid_out_by_itself_with_the_columns_its_tiles_had_kept(boarded, monkeypatch):
+    """25/12/2026 (review): a tile that had kept its column went where it lands anew, once a move was undone."""
+    board = boarded.board
+    monkeypatch.setattr(grid, "steady", lambda lay, stood: dict(stood) if stood else lay(None))
+    anew = dict(board._cells)
+    board._auto_cells = before = grid.stepped(anew, "m3.w1", 1, 0)
+    board.lay_out()
+    assert board._cells == before != anew
+    _edit(boarded)
+    start = board.page_state()
+    board.key("m3.w3", "move", -1, 0)
+    _flush()
+    assert boarded.window.is_set() and len(boarded.dock._fm_layout_editor.history.undo_stack) == 1
+    board.page_undo()
+    assert board._cells == before and not boarded.window.is_set()
+    board.page_redo()
+    assert board._cells != before
+    board.page_undo()
+    assert board._cells == before
+    # The columns kept are no change of their own: steps are compared
+    board._auto_cells = {}
+    assert board.page_state() == start and start != {**start, "map": 1}
+
+
 def test_reset_in_edit_is_a_step_and_the_page_is_moved_only_at_twelve_columns(boarded):
     board, window = boarded.board, boarded.window
     _edit(boarded)
@@ -2465,6 +2562,40 @@ def test_a_tile_moved_is_a_step_of_the_session_and_discard_puts_back_the_page_an
     assert asked == ["Discard the changes made to Zones, Second?"]
     assert not editor.editing and not board.editing and board.active
     assert _rows_of(state, "m2") == ["m2.w1", "m2.w2"] and not window.grid_items and board._cells == start
+
+
+def test_a_step_is_undone_to_the_columns_the_tiles_had_just_before_it(paged, monkeypatch):
+    """25/12/2026 (second review): the page of the last step was put back, with the columns of then: between two steps
+    they follow the width of the window and what the tiles hold."""
+    editor, board = paged.editor, paged.board
+    monkeypatch.setattr(grid, "steady", lambda lay, stood: dict(stood) if stood else lay(None))
+
+    def stands(cells):
+        board._auto_cells = cells
+        board.lay_out()
+        return dict(board._cells)
+
+    _edit(paged)
+    since = stands(grid.stepped(dict(board._cells), "m2.w1", 1, 0))
+    assert board._cells == since != editor._page["stood"].cells
+    board.key("m1.w1", "size", 1, 0)
+    _flush()
+    assert board.window.is_set() and len(editor.history.undo_stack) == 1
+    moved = dict(board._cells)
+    editor.undo()
+    assert board._cells == since and not board.window.is_set()
+    later = stands(grid.stepped(since, "m2.w1", 1, 0))
+    editor.redo()
+    assert board._cells == moved
+    editor.undo()
+    assert board._cells == later != since
+    # A step that leaves the page laid out by itself (the width of the map), undone once its columns changed again
+    editor.step_page(lambda: board.window.set_map_width(300, by_user=True))
+    last = stands(since)
+    editor.undo()
+    assert board._cells == later
+    editor.redo()
+    assert board._cells == last == since
 
 
 def test_the_menu_of_a_tile_changes_its_type_and_moves_it_while_the_page_is_edited(paged, monkeypatch):

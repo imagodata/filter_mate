@@ -115,7 +115,17 @@ class SearchableJsonView(QtWidgets.QWidget):
         if event.type() == QtCore.QEvent.Type.LanguageChange and hasattr(self, "_search_input"):
             self._say_search()
             if hasattr(self, "_json_view"):
+                self._say_names()
                 self._json_view.viewport().update()  # the names of the first levels (labels.py)
+
+    def _say_names(self):
+        """The names of the first levels as a screen reader says them, in the language just chosen. No setting changes:
+        the dock, which follows each row to write config.json, does not hear of it."""
+        blocked = self._source_model.blockSignals(True)
+        try:
+            labels.say(self._source_model)
+        finally:
+            self._source_model.blockSignals(blocked)
 
     def _connect_signals(self):
         """Connect signal handlers."""

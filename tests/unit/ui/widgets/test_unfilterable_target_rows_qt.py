@@ -8,6 +8,7 @@ PyQt5 for the import only (the root conftest mocks Qt for the other tests). Skip
 (the CI test job has none).
 """
 import ast
+import gc
 import importlib
 import os
 import pathlib
@@ -78,6 +79,21 @@ def targets():
     yield combo
     combo._populated_timer.stop()  # run by the events of a later test, its signal of a stand-in ended the program
     combo.deleteLater()
+
+
+def test_a_list_let_go_while_it_waits_to_say_it_is_filled_says_nothing():
+    """25/12/2026: its timer called the emit of a widget Python had let go, and Python crashed: at any test after."""
+    combo = widgets.QgsCheckableComboBoxLayer()
+    combo.addItem(QtGui.QIcon(), "roads", {"layer_id": "roads", "layer_geometry_type": "GeometryType.Line"})
+    said = []
+    combo.populated.connect(lambda: said.append(True))
+    _APP.processEvents()
+    assert said == [True]
+    combo.addItem(QtGui.QIcon(), "rails", {"layer_id": "rails", "layer_geometry_type": "GeometryType.Line"})
+    combo.deleteLater()
+    del combo
+    gc.collect()
+    _APP.processEvents()
 
 
 def _greyed(combo):

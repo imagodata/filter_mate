@@ -5166,8 +5166,8 @@ Ativar o servidor MCP?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>Configurar o FilterMate, sem modelo</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>Configurar o FilterMate, sem conta</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

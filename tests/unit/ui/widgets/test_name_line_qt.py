@@ -339,6 +339,41 @@ def test_another_window_leaves_the_letters(source):
     assert _line._away.isActive()
 
 
+def test_another_window_of_qgis_takes_the_letters_away(source):
+    """A dock out of the window of QGIS (25/12/2026): a click on the map, and « zzz » stayed over the source layer."""
+    combo, line, _other = source
+    typed(combo, "zzz")
+    combo.completer().popup().hide()
+    lost = QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason)
+    combo.hasFocus = lambda: False  # the window that has the keyboard is another one: none offscreen
+    try:
+        APP.sendEvent(combo, lost)
+        APP.sendEvent(combo, lost)  # said again: heard once
+        APP.focusWindowChanged.emit(None)  # another application
+        settled()
+        assert combo.currentText() == "zzz" and line._waits
+        window = QtGui.QWindow()
+        APP.focusWindowChanged.emit(window)
+        settled()
+        assert combo.currentText() == LONG and combo.currentIndex() == 0 and not line._waits
+        typed(combo, "yyy")
+        APP.focusWindowChanged.emit(window)  # no longer heard
+        assert not line._away.isActive()
+    finally:
+        del combo.hasFocus
+
+
+def test_back_in_its_window_the_line_keeps_its_letters(source):
+    combo, line, _other = source
+    typed(combo, "zzz")
+    APP.sendEvent(combo, QtGui.QFocusEvent(QtCore.QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason))
+    APP.focusWindowChanged.emit(None)
+    combo.setFocus()
+    APP.focusWindowChanged.emit(combo.window().windowHandle() or QtGui.QWindow())
+    settled()
+    assert combo.hasFocus() and combo.currentText() == "zzz" and not line._waits
+
+
 def test_a_whole_name_typed_takes_its_layer(source):
     combo, _line, other = source
     typed(combo, "Haies")
@@ -491,7 +526,9 @@ def test_the_tooltip_of_a_list_of_layers_gives_their_whole_names(names, said):
 def test_an_empty_list_has_its_tooltip_followed_too():
     """PyQt takes an empty list for false: opened on an empty project, the dock never followed the source layer."""
     combo = QtWidgets.QComboBox()
-    lists = [types.SimpleNamespace(tip=None, checkedItemsChanged=None) for _ in range(2)]
+    heard = []
+    lists = [types.SimpleNamespace(tip=None, checkedItemsChanged=types.SimpleNamespace(connect=heard.append))
+             for _ in range(2)]
     dock = types.SimpleNamespace(
         comboBox_filtering_current_layer=combo, checkableComboBoxLayer_filtering_layers_to_filter=lists[0],
         checkableComboBoxLayer_exporting_layers=lists[1], mFieldExpressionWidget_exploring_single_selection=None,
@@ -500,6 +537,9 @@ def test_an_empty_list_has_its_tooltip_followed_too():
     dock._update_combo_tooltip = lambda which: _dock_method("_update_combo_tooltip")(dock, which)
     _dock_method("_setup_truncation_tooltips")(dock)
     assert combo.toolTip() == "No layer selected" and [each.tip for each in lists] == [len, len]
+    # A slot there is taken for the one of the dock, never connected then: the layers ticked in EXPORTING were kept in
+    # the project no more, and none was when it was opened again (check_save_as.py, 25/12/2026)
+    assert heard == []
     combo.addItem(LONG)
     assert combo.toolTip() == LONG
     combo.deleteLater()

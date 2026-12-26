@@ -3515,7 +3515,7 @@ def shown_sections():
         log(traceback.format_exc())
 
 
-# setup: "Set up FilterMate, no model needed" in AGENT: cards of choices. The first one asks which sections and data
+# setup: "Set up FilterMate, no account needed" in AGENT: cards of choices. The first one asks which sections and data
 # are used: EXPORTING, rasters and point clouds are unticked. The card of the tools of EXPLORING loses two buttons.
 # The others are answered as they are (the sections all in the FilterMate panel), Apply: the dock, still in one
 # piece, keeps what is used; EXPORTING and its Export button are gone, the rail of EXPLORING is shorter.

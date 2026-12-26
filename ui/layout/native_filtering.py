@@ -499,7 +499,8 @@ class FilteringCards(QObject):
             model.dataChanged.connect(self._changed)
         self._of(TARGETS).centroidsChanged.connect(self._changed)
         self._of(BY_EXPRESSION).activated.connect(self._changed)
-        # An expression of distance edited while it is active: the band waits again (Checkpoint, 19/12/2026)
+        # An expression of distance edited while it is active: the band waits again (Checkpoint, 19/12/2026). It is the
+        # signal the dock connects, and the one of this button that says it: changeSignalState keeps its own apart.
         self._of(BY_EXPRESSION).changed.connect(self._changed)
 
     # --- on and off ---------------------------------------------------------------------------

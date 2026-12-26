@@ -5166,8 +5166,8 @@ Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>Nastavit FilterMate, bez modelu</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>Nastavit FilterMate, bez účtu</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

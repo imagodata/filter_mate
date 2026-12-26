@@ -5166,8 +5166,8 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>Määritä FilterMate, ilman mallia</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>Määritä FilterMate, ilman tiliä</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

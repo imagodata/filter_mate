@@ -5166,8 +5166,8 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>A FilterMate beállítása, modell nélkül</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>A FilterMate beállítása, fiók nélkül</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>
