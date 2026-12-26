@@ -109,11 +109,14 @@ Neither other prompt met the rule (+0.02, at most 4 of 40 buildings losing more 
 took 8 windows of about 1.8 s each under QGIS for Windows. The BD TOPO footprint is not the roof seen from above:
 a low `sam_iou` points at a building to look at, it does not prove a change.
 
+The algorithms of FilterMate run with a FilterMate Cloud account, signed in once in AGENT ([AUTOMATION.md](AUTOMATION.md)):
+
 ```python
 processing.run("filtermate:segment_from_features", {
     "RASTER": ortho, "FEATURES": footprints, "OUTPUT": "memory:"})
 ```
 
+<!--private-->
 ## Classes of an orthophoto, without a click
 
 *Find the buildings, pools or other classes of an orthophoto (FLAIR)* (`filtermate:detect_classes`) reads a raster, or an
@@ -124,14 +127,14 @@ deciduous or coniferous trees, brushwood. The output is a polygon layer in the C
 
 **The model file is not downloaded yet**: it is hosted nowhere. Everything else is ready: once `flair_model.BASE_URL` holds the HTTPS
 folder of the file, the panel offers *Install FLAIR (125 MB)…*, asks first, checks the SHA-256 and keeps the file in the profile. Until
-then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made <!--private-->by
-`scripts/flair_hub_export_onnx.py` <!--/private-->from FLAIR-HUB) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
+then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
+`scripts/flair_hub_export_onnx.py` from FLAIR-HUB) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
 is the one of SAM.
 
 The raster is drawn as on the map, in tiles of 512 pixels of 20 cm whose middle 384 are kept. One run takes 16 km² at most. Touching
 buildings come out as one object. A raster in degrees is refused. Past 0.5 m a pixel the run warns: the model was trained at 0.2 m.
 
-Measured 2026-12-16 (<!--private-->`scripts/flair_weights_bench.py`, <!--/private-->rule written before the run), three zones of 1 km² of the BD ORTHO:
+Measured 2026-12-16 (`scripts/flair_weights_bench.py`, rule written before the run), three zones of 1 km² of the BD ORTHO:
 
 | | FLAIR-INC (U-Net) | FLAIR-HUB (kept) |
 |---|---|---|
@@ -159,6 +162,10 @@ from the least area on. Where the raster has no data there is no class.
 processing.run("filtermate:detect_classes", {
     "RASTER": ortho, "CLASSES": [0, 2], "EXTENT": None, "MIN_AREA": 20, "OUTPUT": "memory:"})
 ```
+
+The published plugin leaves this search out while its model is hosted nowhere (`CLASS_DETECTION` of
+`core/agent/served.py`): no algorithm, no `detect_objects`, no list of classes in the dock.
+<!--/private-->
 
 ## Terrain, buildings and trees of a point cloud, without a model
 
@@ -191,6 +198,8 @@ from photographs is refused when its points have no return number; written as la
 and the heights must be in true metres (Web Mercator is refused). One run takes 4 km² at most, and 60 million points at most without
 classes: PDAL takes 5.5 GB of memory then, and QGIS up to 3 GB after it. The cells are on the multiples of 0.5 m; those of the MNT of IGN
 are half a cell away. PDAL 2.4 or later is needed. The filter of the layer is not used: every point of the file is read.
+
+This algorithm needs the account too:
 
 ```python
 processing.run("filtermate:terrain_buildings_trees", {
@@ -227,8 +236,10 @@ The AGENT section<!--private-->, and in the repository the REST API and the MCP 
   bright roof kept beside them; lowering the thresholds to 0.6 and 0.75 found no more pools and kept three times
   as many roofs, so the thresholds stayed.
 
+<!--private-->
 - **By class.** `detect_objects` runs `filtermate:detect_classes` on the area given or the visible map, 3 km² at most in one
   call, and adds the objects as a layer, one colour a class. It runs in the background: QGIS stays usable, Stop ends it.
+<!--/private-->
 
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
 and says how far it went<!--private-->, and other changes from the API are refused meanwhile<!--/private-->. Only the objects that select in the

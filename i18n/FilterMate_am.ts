@@ -3120,6 +3120,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>ሬሲፒው ተጠብቋል: {} ({} ደረጃዎች)። ከታሪክ &gt; ሬሲፒዎች አሂደው።</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>የFilterMate አልጎሪዝሞች የFilterMate Cloud መለያ ያስፈልጋቸዋል። በFilterMate የAGENT ክፍል ውስጥ ያገናኙት፣ ከዚያ አልጎሪዝሙን እንደገና ያሂዱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>ሬሲፒዎች የFilterMate Cloud መለያ ያስፈልጋቸዋል። ያገናኙት፣ ከዚያ ሬሲፒውን እንደገና ያሂዱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>ከAGENT ሂደት ለማሄድ የFilterMate Cloud መለያ ያስፈልጋል። ያገናኙት፣ ከዚያ እንደገና ይጀምሩ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>ነባሪ የኤክስፖርት አቃፊ: {}</translation>
@@ -8715,6 +8730,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>በራስተር ላይ ያሉ ነገሮች፣ SAM እና FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>በራስተር ላይ ያሉ ነገሮች፣ SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT በ FilterMate Cloud መለያ ከአንድ ዓረፍተ ነገር ያጣራል፣ ስታይል ይሰጣል እና ውሂብ ያመጣል። ሌላው ሁሉ ያለ መለያ ይሠራል።</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT በ FilterMate Cloud መለያ ከአንድ ዓረፍተ ነገር ያጣራል፣ ስታይል ይሰጣል እና ውሂብ ያመጣል። የFilterMate የProcessing አልጎሪዝሞችም ይህ መለያ ያስፈልጋቸዋል። ማጣራት፣ ማሰስ፣ ወደ ውጭ መላክ እና ፓነሎችዎ ያለ መለያ ይሠራሉ።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

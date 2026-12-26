@@ -703,7 +703,8 @@ and the agent's tools use the same project descriptions, controls and layer driv
 ## Recipes
 
 A recipe keeps the changes of one request of the agent under a name, and runs them again later **without any model**:
-nothing is sent, nothing is paid, and it works with no provider set up. `core/agent/recipes.py` (plain Python),
+nothing is sent, nothing is paid, and it works with no provider set up. In the published plugin a run needs a FilterMate
+Cloud account, signed in, and nothing more (`adapters/agent/account_gate.py`). `core/agent/recipes.py` (plain Python),
 `adapters/agent/recipes_store.py`, and the tab **Recipes** of the History of the panel.
 
 - What is kept: the calls of the request that changed something and succeeded, in order, each with the arguments the

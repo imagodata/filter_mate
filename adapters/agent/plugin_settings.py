@@ -15,8 +15,8 @@ from ...core.agent.settings_reference import (
 from ...core.agent import settings_profile, skills
 from ...core.agent.performance import summary as performance_summary
 from ...core.agent.tool_catalog import (
-    APPLY_SETTINGS_PROFILE, CHANGE_SETTINGS, DESCRIBE_SETTINGS, DIAGNOSE_PERFORMANCE, EXPORT_SETTINGS_PROFILE, GET_SETTING,
-    LOAD_SKILL)
+    APPLY_SETTINGS_PROFILE, CHANGE_SETTINGS, DESCRIBE_SETTINGS, DIAGNOSE_PERFORMANCE, DISABLED_TOOLS, EXPORT_SETTINGS_PROFILE,
+    GET_SETTING, LOAD_SKILL)
 from ...core.agent.tool_executor import ToolFailure
 
 logger = logging.getLogger("FilterMate")
@@ -357,7 +357,10 @@ def skill_loader(offered: Optional[set], approve: Optional[SkillApprover] = None
                                           f"not from FilterMate). Go on without it; do not ask for it again.")
                     remember(skill)
             # The skill the user was asked about, not one read again by name while the question was open.
-            return skills.answer(skill, offered, audience)
+            answer = skills.answer(skill, offered, audience)
+            # Its instructions are the same everywhere: a tool this version leaves out is named beside them.
+            left_out = sorted(DISABLED_TOOLS.intersection(skill.tools))
+            return dict(answer, not_in_this_version=left_out) if left_out else answer
         except KeyError:
             raise ToolFailure(f"No skill {name!r}: {', '.join(skills.names(offered, audience))}.") from None
     return load_skill

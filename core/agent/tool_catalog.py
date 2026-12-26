@@ -26,6 +26,7 @@ else:
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_REQUEST_SCHEMA
+from .served import CLASS_DETECTION
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -179,8 +180,10 @@ REMOVE_NOTE = "remove_project_note"
 VIEW_MAP = "view_map"
 OPEN_LAYOUT = "open_layout"
 OPEN_MODEL = "open_model"
-# The model designer integration is unstable: never expose it through the agent or its settings in 5.1.3.
-DISABLED_TOOLS = frozenset({OPEN_MODEL})
+DETECT_OBJECTS = "detect_objects"
+# Never offered by the agent nor listed in its settings: the integration of the model designer is unstable (5.1.3), and the
+# search by class waits for its model in the published plugin (served.CLASS_DETECTION).
+DISABLED_TOOLS = frozenset({OPEN_MODEL} if CLASS_DETECTION else {OPEN_MODEL, DETECT_OBJECTS})
 FLASH_FEATURES = "flash_features"
 SET_ACTIVE_LAYER = "set_active_layer"
 SHOW_MESSAGE = "show_message"

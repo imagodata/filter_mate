@@ -3120,6 +3120,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Receta conservada: {} ({} pasos). Ejecútala desde Historial &gt; Recetas.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>Los algoritmos de FilterMate necesitan una cuenta de FilterMate Cloud. Conéctela en la sección AGENT de FilterMate y vuelva a ejecutar el algoritmo.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Las recetas necesitan una cuenta de FilterMate Cloud. Conéctela y vuelva a ejecutar la receta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Ejecutar un procesamiento desde AGENT necesita una cuenta de FilterMate Cloud. Conéctela y vuelva a empezar.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Carpeta de exportación por defecto: {}</translation>
@@ -8715,6 +8730,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objetos en un ráster, SAM y FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Objetos en un ráster, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Carpeta: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT filtra, da estilo y trae datos a partir de una frase, con una cuenta de FilterMate Cloud. Todo lo demás funciona sin cuenta.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT filtra, da estilo y trae datos a partir de una frase, con una cuenta de FilterMate Cloud. Los algoritmos de FilterMate en Processing también la necesitan. Filtrar, explorar, exportar y sus paneles funcionan sin cuenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

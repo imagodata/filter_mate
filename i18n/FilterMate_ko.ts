@@ -3120,6 +3120,21 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>레시피를 보관했습니다: {} ({} 단계). 기록 &gt; 레시피에서 실행하세요.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>FilterMate 알고리즘에는 FilterMate Cloud 계정이 필요합니다. FilterMate의 AGENT 섹션에서 연결한 다음 알고리즘을 다시 실행하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>레시피에는 FilterMate Cloud 계정이 필요합니다. 연결한 다음 레시피를 다시 실행하세요.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>AGENT에서 처리를 실행하려면 FilterMate Cloud 계정이 필요합니다. 연결한 다음 다시 시작하세요.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>기본 수출 폴더: {}</translation>
@@ -8715,6 +8730,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>래스터 위의 객체, SAM과 FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>래스터 위의 객체, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Folder: {6}</source>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT는 FilterMate Cloud 계정으로 문장에서 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. 나머지는 모두 계정 없이 작동합니다.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT는 FilterMate Cloud 계정으로 문장에서 필터링하고, 스타일을 지정하고, 데이터를 가져옵니다. FilterMate의 Processing 알고리즘에도 이 계정이 필요합니다. 필터링, 탐색, 내보내기와 직접 만든 패널은 계정 없이 작동합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

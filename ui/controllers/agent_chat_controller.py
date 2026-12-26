@@ -27,6 +27,7 @@ from ...adapters.agent.settings import (
 from ...adapters.agent import conversation_store, request_log_store, session_store, transcript_store
 from ...adapters.agent.memory_store import change_memory, memory_path, project_sources, read_memory, source_signature
 from ...adapters.agent.project_notes_store import read_notes, write_notes
+from ...adapters.agent.account_gate import recipes_refusal
 from ...adapters.agent.recipes_store import approve_live, live_approved, read_recipes, write_recipes
 from ...adapters.agent import plugin_settings
 from ...adapters.agent.plugin_settings import settings_handlers
@@ -407,6 +408,7 @@ class AgentChatController(QObject):
         # as a turn of its own once that request ended well; forgotten when it fails or stops, or the conversation or
         # the project changes first.
         self._recipe_after = None
+        self._live_refused = False  # a live recipe that waits for an account was said (_run_live)
         # Live recipes: the source layers followed (layer id -> (layer, slot)), the ones saved since the last run, and
         # a timer that lets a burst of saves end, and waits while something else works.
         self._live_sources = {}
@@ -1333,6 +1335,7 @@ class AgentChatController(QObject):
         self._request_calls, self._last_steps, self._last_steps_request = [], [], ""
         self._live_timer.stop()  # a save asked for on closing must not run a recipe on the next project
         self._live_pending.clear()
+        self._live_refused = False  # said once for each project
         self._follow_sources([])
         if self._engine is not None:
             self._engine.cancel()
@@ -3325,6 +3328,14 @@ class AgentChatController(QObject):
         if not due:
             self._live_pending.clear()
             return
+        refusal = recipes_refusal()
+        if refusal:  # signed out since the recipe was made live: said once, not at each save
+            self._live_pending.clear()
+            if not self._live_refused:
+                self._live_refused = True
+                self._say(refusal, error=True, offer_settings=True)
+            return
+        self._live_refused = False
         for recipe in due:
             if self._live_busy() or self._editing(recipe):
                 self._live_tries += 1
@@ -3344,6 +3355,9 @@ class AgentChatController(QObject):
 
     def _on_live_toggled(self, recipe_id: str, on: bool) -> None:
         """The user turned a recipe live, or no longer: kept in the project, approved on this computer."""
+        if on and self._recipes_closed():
+            self._refresh_recipes()  # the button goes back to what the recipe is
+            return
         try:
             recipes = with_live(read_recipes(), recipe_id, on)
         except RecipeError as exc:
@@ -3433,7 +3447,7 @@ class AgentChatController(QObject):
         undoable ones of ``LIVE_TOOLS``), at the usual level whatever the chosen one, and asks nothing: a step that
         would ask stops it.
         """
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy() or self._mcp.busy or self._recipes_closed():
             return False
         recipe = find_recipe(read_recipes(), recipe_id)
         if recipe is None or (live and not self._armed(recipe)):
@@ -3445,8 +3459,15 @@ class AgentChatController(QObject):
             return run_collection_recipe(self, recipe)
         return self._run_steps(recipe, live=live)
 
+    def _recipes_closed(self) -> bool:
+        """Whether recipes wait for an account of FilterMate Cloud here (``account_gate``): said, with the way to it."""
+        refusal = recipes_refusal()
+        if refusal:
+            self._say(refusal, error=True, offer_settings=True)
+        return bool(refusal)
+
     def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy() or self._mcp.busy or self._recipes_closed():
             return False
         busy = self._checkpoint.busy()
         if busy:
@@ -3765,7 +3786,7 @@ class AgentChatController(QObject):
             self._known_tools = {tool.name for tool in tools} | {USE_TOOLS}
             handlers = dict(handlers, **{USE_TOOLS: use_tools_handler(
                 later, offer, known=self._known_tools, refused=unavailable, skills=hidden,
-                everything={tool.name for tool in chat_tools()})})
+                everything={tool.name for tool in chat_tools()} - DISABLED_TOOLS)})
 
         def offer_family(skill_name: str):
             """The tools the skill ``skill_name`` brings, offered now; their names, none when already there."""

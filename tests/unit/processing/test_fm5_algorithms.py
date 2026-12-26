@@ -291,6 +291,75 @@ class TestDetectClasses:
         assert len(algorithm.class_names()) == len(flair.CLASSES)  # the index chosen is the class of the model
 
 
+class TestAccount:
+    """2026-12-26: in the published plugin, the algorithms run with an account of FilterMate Cloud."""
+
+    NAMES = ("batch_filter", "class_detection", "cross_filter", "layer_operations", "ndvi", "point_cloud_terrain", "segmentation")
+
+    def _gate(self, monkeypatch, refusal):
+        for name in (".adapters.agent", ".core.agent"):
+            package = types.ModuleType(_PKG + name)
+            package.__path__ = [str(_ROOT / name[1:].replace(".", "/"))]
+            monkeypatch.setitem(sys.modules, _PKG + name, package)
+        gate = types.ModuleType(_PKG + ".adapters.agent.account_gate")
+        gate.algorithms_refusal = lambda: refusal
+        analysis = types.ModuleType("qgis.analysis")  # the raster calculator of filtermate:ndvi
+        analysis.QgsRasterCalculator = analysis.QgsRasterCalculatorEntry = object
+        monkeypatch.setitem(sys.modules, "qgis.analysis", analysis)
+        for name in ("QgsRasterFileWriter", "QgsRectangle"):
+            monkeypatch.setattr(sys.modules["qgis.core"], name, object, raising=False)
+        monkeypatch.setitem(sys.modules, gate.__name__, gate)
+
+    def _classes(self):
+        base = importlib.import_module(f"{_PKG}.processing.algorithms.common").AccountAlgorithm
+        found = {}
+        for stem in {path.stem for path in (_ROOT / "processing" / "algorithms").glob("*_algorithm*.py")}:
+            module = importlib.import_module(f"{_PKG}.processing.algorithms.{stem}")
+            found.update({name: kind for name, kind in vars(module).items()
+                          if isinstance(kind, type) and name.endswith("Algorithm") and issubclass(kind, _Algorithm)
+                          and not name.startswith("Qgs") and name not in ("FilterMateAlgorithm", "AccountAlgorithm")})
+        return base, found
+
+    def test_every_algorithm_refuses_without_an_account(self, load, monkeypatch):
+        load()
+        self._gate(monkeypatch, "an account, please")
+        base, classes = self._classes()
+        assert len(classes) == 13
+        refused = sys.modules["qgis.core"].QgsProcessingException
+        for name, kind in classes.items():
+            assert issubclass(kind, base), name
+            algorithm = kind()
+            algorithm.initAlgorithm()
+            assert algorithm.canExecute() == (False, "an account, please"), name
+            assert algorithm.checkParameterValues({}, _Context()) == (False, "an account, please"), name
+            # What a model and processing.run call, whatever the parameters: before anything is read.
+            with pytest.raises(refused, match="an account, please"):
+                algorithm.prepareAlgorithm({}, _Context(), _Feedback())
+
+    def test_they_are_open_with_one(self, load, monkeypatch):
+        load()
+        self._gate(monkeypatch, "")
+        _, classes = self._classes()
+        assert all(kind().canExecute() == (True, "") for kind in classes.values())
+        assert classes["ClearFiltersAlgorithm"]().prepareAlgorithm({}, _Context(), _Feedback()) is True
+
+    @pytest.mark.parametrize("offered", [True, False])
+    def test_the_search_by_class_is_not_in_the_toolbox_of_the_published_plugin(self, load, monkeypatch, offered):
+        load()
+        self._gate(monkeypatch, "")
+        core = sys.modules["qgis.core"]
+        added = []
+        core.QgsProcessingProvider.addAlgorithm = lambda _self, algorithm: added.append(algorithm.name())
+        core.QgsApplication.processingRegistry = lambda: types.SimpleNamespace(
+            providerById=lambda name: None, providerAdded=types.SimpleNamespace(connect=lambda slot: None))
+        monkeypatch.setattr(sys.modules["qgis.utils"], "iface", object(), raising=False)
+        served = importlib.import_module(f"{_PKG}.core.agent.served")
+        monkeypatch.setattr(served, "CLASS_DETECTION", offered)
+        provider = importlib.import_module(f"{_PKG}.processing.provider")
+        provider.FilterMateProcessingProvider().loadAlgorithms()
+        assert ("detect_classes" in added) is offered and len(added) == (13 if offered else 12)
+
+
 class TestTerrainBuildingsTrees:
     def _algorithm(self, load):
         load()
