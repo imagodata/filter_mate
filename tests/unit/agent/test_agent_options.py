@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""The options of the agent the user or the agent turns on or off: sources, MCP server, model."""
+"""The options of the agent the user or the agent turns on or off: sources, connectors, model."""
 import pytest
 
-from core.agent.agent_options import PROVIDER, Change, apply_change, options_view, plan_off, plan_on
+from core.agent.agent_options import Change, apply_change, options_view, plan_off, plan_on
 from core.agent.open_data import (
     KIND_DATABASE, KIND_DATAGOUV, KIND_ELEVATION, KIND_GEOCODER, KIND_POPULATION, KIND_STAC, KIND_WFS, KIND_XYZ)
 from core.agent.sources import KIND_MCP, Source, source_group
@@ -22,17 +22,16 @@ def test_groups_follow_the_sources_tab(kind, group):
 
 
 def test_options_view():
-    view = options_view(SOURCES, ("datagouv",), False)
-    assert view["provider"] == "FilterMate Cloud" and view["providers"] == ["FilterMate Cloud"]
+    view = options_view(SOURCES, ("datagouv",))
+    assert list(view) == ["sources"]
     assert view["sources"][0] == {"id": "datagouv", "title": "data.gouv.fr", "group": "open_data", "on": True,
                                   'kind': KIND_DATAGOUV, 'origin': 'user', 'description': ''}
-    assert view["mcp_server"] is False
 
 
 def test_disabled_bundled_sources_explain_coverage_without_exposing_endpoints_or_enabling_them():
     from core.agent.sources import all_sources
     sources = all_sources(())
-    view = options_view(sources, (), False)
+    view = options_view(sources, ())
     rows = {row['id']: row for row in view['sources']}
     assert rows['ign_wfs']['on'] is False and rows['ign_wfs']['kind'] == KIND_WFS
     assert 'France' in rows['ign_wfs']['description'] and rows['ign_wfs']['origin'] == 'official'
@@ -43,43 +42,36 @@ def test_disabled_bundled_sources_explain_coverage_without_exposing_endpoints_or
 def test_custom_source_notes_and_database_connection_details_remain_local():
     source = Source('private', 'Company data', KIND_DATABASE, 'postgres://user:secret@host/db',
                     note='private note with a credential')
-    view = options_view([source], (), False)
+    view = options_view([source], ())
     assert view['sources'][0]['description'] == ''
     assert 'secret' not in str(view) and 'private note' not in str(view)
 
 
 def test_off_lists_what_was_on():
-    change, answer = plan_off(SOURCES, ("datagouv", "osm_tiles"), ["datagouv", "mcp_osm"], None)
+    change, answer = plan_off(SOURCES, ("datagouv", "osm_tiles"), ["datagouv", "mcp_osm"])
     assert change.sources_off == ("datagouv",) and answer == {"turned_off": ["datagouv"], "already": ["mcp_osm"]}
 
 
 def test_already_on_is_not_asked():
-    change, answer = plan_on(SOURCES, ("datagouv",), ["datagouv", "mcp_osm"], None, "")
+    change, answer = plan_on(SOURCES, ("datagouv",), ["datagouv", "mcp_osm"])
     assert change.sources_on == ("mcp_osm",) and answer["already"] == ["datagouv"]
-    nothing, _ = plan_on(SOURCES, ("datagouv",), ["datagouv"], None, "")
+    nothing, _ = plan_on(SOURCES, ("datagouv",), ["datagouv"])
     assert nothing == Change()
 
 
 def test_unknown_source_is_refused():
     with pytest.raises(ValueError, match="gone"):
-        plan_off(SOURCES, (), ["gone"], None)
+        plan_off(SOURCES, (), ["gone"])
     with pytest.raises(ValueError, match="gone"):
-        plan_on(SOURCES, (), ["gone"], None, "")
+        plan_on(SOURCES, (), ["gone"])
 
 
-def test_filtermate_cloud_is_the_only_provider():
-    """The schema of the tool still has ``provider``: another one is refused, the Cloud is on already."""
-    with pytest.raises(ValueError, match="openai · gpt-x"):
-        plan_on(SOURCES, (), [], None, "openai · gpt-x")
-    change, answer = plan_on(SOURCES, (), [], None, PROVIDER)
-    assert change == Change() and answer["already"] == [PROVIDER]
-
-
-def test_the_mcp_server_way_is_checked():
-    with pytest.raises(ValueError):
-        plan_off(SOURCES, (), [], True)
-    change, _ = plan_on(SOURCES, (), [], True, "")
-    assert change.mcp_server is True
+@pytest.mark.parametrize("name", ["turn_on_agent_options", "turn_off_agent_options"])
+def test_the_tools_take_sources_and_nothing_else(name):
+    """One service, no server of the plugin: neither is an option any more (2026-12-26)."""
+    from core.agent.tool_catalog import chat_tools
+    schema = next(tool for tool in chat_tools() if tool.name == name).input_schema
+    assert list(schema["properties"]) == schema["required"] == ["sources"]
 
 
 def test_apply_change_keeps_the_order():
@@ -137,4 +129,4 @@ def test_allowed_always_still_asks_to_turn_on():
     turn_on = next(tool for tool in chat_tools() if tool.name == "turn_on_agent_options")
     policy = PermissionPolicy("autonomous")
     policy.rules = {"turn_on_agent_options": "allow"}
-    assert policy.verdict(turn_on, {"mcp_server": True}) == ASK
+    assert policy.verdict(turn_on, {"sources": ["datagouv"]}) == ASK

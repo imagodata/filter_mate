@@ -96,7 +96,6 @@ exclude = [
     "/i18n/*.ts",
     "/i18n/*.pro",
     "/config/backups",
-    "/skills/export",
     "/standalone/docker",
 ]
 
@@ -130,4 +129,4 @@ include = [
     "/standalone",
     "/ui",
 ]
-exclude = ["__pycache__", "*.py[cod]", "*.log", "*.bak", "*.backup", "*.orig", "/config/backups", "/skills/export"]
+exclude = ["__pycache__", "*.py[cod]", "*.log", "*.bak", "*.backup", "*.orig", "/config/backups"]

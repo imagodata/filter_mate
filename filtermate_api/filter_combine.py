@@ -82,16 +82,3 @@ def work_area(accessor, layer_name: str) -> str:
     except FilterRejected:  # a busy QGIS is said as such: without its area, the filter would be asked of the whole service
         return ""
     return found if isinstance(found, str) else ""
-
-
-def current_filter(accessor, layer_name: str) -> str:
-    """The subset string the layer shows now: read on the layer, else what FilterMate applied."""
-    from .accessors import FilterRejected
-    from .accessors.main_thread import QGISBusy
-    try:
-        details = accessor.describe_layer(layer_name)
-    except (FilterRejected, QGISBusy):
-        details = None
-    if details is not None:
-        return details.subset or ""
-    return (accessor.get_active_filters() or {}).get(layer_name, "")

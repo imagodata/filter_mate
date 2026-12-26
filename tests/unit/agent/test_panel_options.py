@@ -133,7 +133,7 @@ def test_two_layers_of_one_name_are_named_as_such():
 
 def test_the_chat_offers_the_tools_of_the_panels():
     from core.agent.tool_catalog import chat_tools
-    from filtermate_api.accessors import InMemoryAccessor
+    from tests.memory_accessor import InMemoryAccessor
     from filtermate_api.agent_tools import build_handlers
     names = {"layer_options", "set_layer_options", "export_options", "set_export_options"}
     assert names <= {tool.name for tool in chat_tools()}
@@ -194,7 +194,8 @@ def test_a_change_keeps_only_the_keys_the_turn_changed():
 def _cross_handler(follow_panel=None, follows=True):
     """The cross_filter handler on an accessor that records what the panel is asked to show; ``follows``: what the
     panel answers (True, False, or an exception it raises)."""
-    from filtermate_api.accessors import InMemoryAccessor, LayerSummary
+    from filtermate_api.accessors import LayerSummary
+    from tests.memory_accessor import InMemoryAccessor
     from filtermate_api.agent_tools import build_handlers
 
     class Recording(InMemoryAccessor):
@@ -232,9 +233,9 @@ def test_only_the_targets_filtered_go_to_the_panel():
 
 
 @pytest.mark.parametrize("follow_panel", [None, False])
-def test_a_recipe_or_another_application_never_moves_the_panel(follow_panel):
+def test_a_recipe_never_moves_the_panel(follow_panel):
     """2026-11-29: a live recipe runs by itself; its cross filter must not change the layer under the user's hands
-    (recipes and the MCP server of the plugin build their handlers without follow_panel)."""
+    (recipes build their handlers without follow_panel)."""
     handler, accessor = _cross_handler(follow_panel)
     answer = handler(dict(CROSS))
     assert answer["filtered"] == ["Batiments"] and accessor.followed == [] and "shown_in_panel" not in answer

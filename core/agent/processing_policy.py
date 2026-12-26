@@ -23,6 +23,7 @@ import math
 import re
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
+from . import notes
 from .json_schema import coerced, validate
 
 # The providers whose algorithms run inside QGIS, in code FilterMate knows: QGIS itself, and FilterMate. A model runs
@@ -132,9 +133,7 @@ def processing_run_findings(result):
         return []
     if result.get("status") == "no_recorded_run":
         return ["There is no recorded Processing run for the requested layer.",
-                "A Processing report for this layer is unavailable. Ask the user for one reference to the existing "
-                "report: the original output layer of a recorded run, its run ID or a previously exported report. "
-                "Recomputing would create a new run. Exporting the imported layer cannot recover the old report."]
+                notes.NO_REPORT]
     if not result.get("run_id"):
         return []
     findings = []
@@ -176,11 +175,9 @@ def processing_run_findings(result):
                 if check.get("status") == "mismatch":
                     findings.append("The trace records a discrepancy in the NDVI pixel check.")
                 if count < checked:
-                    findings.append("This check does not diagnose why pixels are invalid. Report the cause as unknown "
-                                    "unless another recorded observation establishes it.")
+                    findings.append(notes.CAUSE_UNKNOWN)
     if result.get("report_export"):
-        findings.append("If asked how to share or export this report, end with these steps for the requested format. "
-                        + PROCESSING_REPORT_NOTE)
+        findings.append(f"{notes.REPORT_STEPS} {PROCESSING_REPORT_NOTE}")
     return findings
 
 

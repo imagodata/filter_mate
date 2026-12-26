@@ -350,11 +350,6 @@ Do you agree?</source>
 Egyetért?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>A bővítmény MCP-kiszolgálója: a számítógép más alkalmazásai ekkor az eszközeivel irányíthatják a FilterMate-et és a QGIS-t.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>elküldi a(z) {} címre, amit az ügynök kér</translation>
@@ -609,16 +604,6 @@ Egyetért?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Az ingyenes keret elérése megújult: küldje el újra a kérését.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Egy másik alkalmazás módosítja a projektet: próbálja újra egy pillanat múlva.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Másik alkalmazás: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ A szerkesztési pufferben maradnak, amíg nem menti a réteg szerkesztéseit, é
         <translation>Keresés itt: {}, hely: {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>A térkép képe elküldve</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{} kontaktlapja elküldve</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Keresés itt: {}, erre: {}</translation>
@@ -1455,11 +1430,6 @@ A szerkesztési pufferben maradnak, amíg nem menti a réteg szerkesztéseit, é
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Ez a kérés: {} token olvasva (ebből {} a gyorsítótárból), {} írva</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Az MCP-kiszolgálót nem sikerült elindítani: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <translation>A jegyzet ezen a számítógépen, az ügynök beállításainak Memória lapján marad. Az érintett projektek kéréseivel együtt elküldjük a FilterMate Cloud szolgáltatásnak.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Engedélyezés</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Ne őrizze meg</translation>
@@ -3636,11 +3601,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Forrásbeállítások…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>A bővítmény MCP-kiszolgálója</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMate beállítása az ügynökkel…</translation>
@@ -3661,11 +3621,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Minden futtatás megmutatja a teljes kódot, és előbb rákérdez. A kód az Ön jogaival fut: módosíthatja az adatait és fájljait, és a kör visszavonása nem hozza vissza. Python-olvasóknak.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>A már beállított alkalmazásokat újra be kell állítani.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Kérje meg az ügynököt a rétegei szűrésére</translation>
@@ -3676,34 +3631,9 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Vissza a beszélgetéshez</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>A Claude Code vagy egy másik MCP-kliens ezen a számítógépen ekkor szűrheti a rétegeit, a FilterMate megnyitása után, a panel szabályai szerint: ugyanazok a források, ugyanazok a megerősítések, és a szűrők itt visszavonhatók. Ez az alkalmazás a beolvasottakat a saját MI-szolgáltatójának küldi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">A kezdéshez csatlakoztasson egy MI-szolgáltatót. Az Ön jóváhagyása nélkül semmi nem kerül elküldésre.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Másolva a hozzáférési tokennel: tartsa titokban. Mentse el ezeket a beállításokat, hogy érvénybe lépjenek.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Másolás Claude Desktophoz</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>A Claude Code parancs másolása</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>A konfiguráció másolása</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Elfogadom, hogy ezeket az adatokat elküldik ennek a szolgáltatónak</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Engedélyezés, hogy a számítógép más alkalmazásai vezéreljék a FilterMate-et (MCP-kiszolgáló)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Az ügynök módja: a Kérdezz válaszol és semmit sem módosít, a Terv leírja a lépéseket és várja a jóváhagyását, a Cselekvés elvégzi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Új hozzáférési token</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Új beszélgetés</translation>
@@ -3831,14 +3751,9 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Csak a kérés által igényelt eszközök felkínálása (az ügynök hozzáadja a többit)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Könnyebb kérések: a szűrő, olvasó és megjelenítő eszközök mindig elérhetők; a többit az ügynök egy-egy soros listában látja, és hozzáadja azokat, amelyekre egy kérésnek szüksége van. A többi alkalmazás mindig minden eszközt megkap.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Könnyebb kérések: a szűrő és olvasó eszközök mindig elérhetők; a Processing, a stílusok, a nyomtatási elrendezések, a szerkesztés, a SAM és a nyílt adatok eszközei akkor jönnek, amikor az ügynök betölti az adott feladat készségét. A többi alkalmazás mindig minden eszközt megkap.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Könnyebb kérések: a szűrő, olvasó és megjelenítő eszközök mindig elérhetők; a többit az ügynök egy-egy soros listában látja, és hozzáadja azokat, amelyekre egy kérésnek szüksége van.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>{} · élő</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Új token: a beállítások mentése után lép érvénybe.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Nyílt adatplatformok</translation>
@@ -3902,9 +3812,9 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Beállítások megnyitása</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Amit a „Ne kérdezzen többé” kártyáról engedélyezett: az ügynök kérdés nélkül megteszi, minden beszélgetésben, csak a csevegésben (a receptek és más alkalmazások továbbra is rákérdeznek). Törölje egy sor jelölését, hogy újra rákérdezzenek.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Amit a „Ne kérdezzen többé” kártyáról engedélyezett: az ügynök kérdés nélkül megteszi, minden beszélgetésben, csak a csevegésben (a receptek továbbra is rákérdeznek). Törölje egy sor jelölését, hogy újra rákérdezzenek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Használja az Autót?</translation>
         <translation>Az ügynöktől védett rétegek</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP-kiszolgáló</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3974,6 @@ Használja az Autót?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Stílusok, feliratok, QGIS-térképtémák és nyomtatási elrendezések, együtt megtervezve. Az ügynök más eszközökkel indul újra. Írja be a /ideas, /styles, /layout vagy /themes parancsot a csevegősorba egy szerkeszthető kéréshez.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Az MCP-kiszolgáló lehetővé teszi, hogy a számítógép más alkalmazásai a FilterMate eszközeivel vezéreljék a QGIS-t a Cselekvés mód keretein belül: ugyanazok a források, védett rétegek és megerősítések. Csak a hozzáférési tokennel rendelkező alkalmazás csatlakozhat. Ez az alkalmazás elküldi, amit olvas, a saját AI-szolgáltatójának.
-
-Bekapcsolja az MCP-kiszolgálót?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Elfelejti az egyik projektről a másikra megőrzött összes jegyzetet?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Tesztelés…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Az MCP-kiszolgálót nem sikerült elindítani: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Az ügynök az itt bejelölt forrásokban kereshet. A keresései, és amit az ügynök egy összekötőnek átad, elküldésre kerülnek nekik; a belőlük hozzáadott réteg a kiszolgálóikról kerül beolvasásra.</translation>
@@ -4350,11 +4236,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Az ügynök a kérését, a rétegei és mezői nevét, a szűrőkifejezéseit és az eszközei eredményeit elküldi az itt kiválasztott szolgáltatónak, annak feltételei szerint. Az alábbi beállítás nélkül az ügynök nem olvassa a mezői értékeit; a szűrőiben és kedvenceiben már szereplő értékek továbbra is elküldésre kerülnek. A beszélgetést ezen a számítógépen őrizzük projektenként, amíg újat nem kezd.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Az mcp-remote-on keresztül, amelyhez Node.js szükséges: a Claude Desktop a helyi kiszolgálókat programként indítja el.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation type="vanished">Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy az önállósági szintet nem módosítja.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik szintig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A többi alkalmazást (MCP) mindig megkérdezi, ahogy a Szokásos szinten.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Igen, ehhez a beszélgetéshez</translation>
@@ -5087,11 +4963,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>AZ ÜGYNÖK ELŐL VÉDETT RÉTEGEK (EZ A PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely szinten, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">A szint szerint</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Alapértelmezés szerint minden eszköz az Autonómia lap szintjét követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Tanácsadó szintet, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A mód szerint</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Alapértelmezés szerint minden eszköz a csevegés sora alatt választott módot követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Válasz módot, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Alapértelmezés szerint minden eszköz a csevegés sora alatt választott módot követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben; a Mindig engedélyez nem lépi túl a Válasz módot, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely módban, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely módban, receptben sem. A projektben tárolva.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>A csevegés sora alatt választott mód mondja meg, mit tehet az ügynök: Válasz, Javaslat, Cselekvés vagy Auto. Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik módig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A receptek és a többi alkalmazás (MCP) mindig kérdez, mielőtt kifelé csatlakozna.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>A csevegés sora alatt választott mód mondja meg, mit tehet az ügynök: Válasz, Javaslat, Cselekvés vagy Auto. Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik módig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A receptek mindig kérdeznek, mielőtt kifelé csatlakoznának.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Első attribútum: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>A FilterMate 5 újdonságai</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A FilterMate mostantól raszter- és pontfelhőrétegekkel is működik.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; az aktuális réteghez igazodik: egy raszter értéktartománya és osztályai, egy LiDAR-pontfelhő osztályai, magassága és attribútumai.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; ezt a kijelölést bármilyen típusú réteghez kapcsolja a szokásos predikátumokkal és pufferrel: egy magassági tartományba eső parcellák, épületek alatti LiDAR-pontok, egy településre vágott DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; kiírja a szűrt rasztereket (GeoTIFF, COG) és pontfelhőket (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing-algoritmusok és -modellek, qgis_process, Python- és REST API-k.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

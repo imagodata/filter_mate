@@ -350,11 +350,6 @@ Do you agree?</source>
 Er du enig?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Pluginets MCP-server: andre programmer på denne computer kan så styre FilterMate og QGIS med dens værktøjer.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sender det, agenten beder om, til {}</translation>
@@ -609,16 +604,6 @@ Er du enig?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Adgangen til den gratis kvote er blevet fornyet: send din anmodning igen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Et andet program ændrer projektet: prøv igen om et øjeblik.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Andet program: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ De bliver i redigeringsbufferen, indtil du gemmer lagets redigeringer, og fortry
         <translation>Søger i {} efter stedet {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Billede af kortet sendt</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Kontaktark for {} sendt</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Søger i {} efter {}</translation>
@@ -1455,11 +1430,6 @@ De bliver i redigeringsbufferen, indtil du gemmer lagets redigeringer, og fortry
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Denne anmodning: {} tokens læst (heraf {} fra cachen), {} skrevet</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP-serveren kunne ikke starte: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Accepterer du dem alle? Nej udfører ingen af dem.</translation>
         <translation>En note gemmes på denne computer under fanen Hukommelse i agentens indstillinger. Den sendes til FilterMate Cloud med forespørgsler om projekter, den vedrører.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Tillad</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Gem ikke</translation>
@@ -3636,11 +3601,6 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Kildeindstillinger…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Pluginets MCP-server</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Sæt FilterMate op med agenten…</translation>
@@ -3661,11 +3621,6 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Hver kørsel viser dig hele koden og spørger dig først. Koden kører med dine rettigheder: den kan ændre dine data og filer, og fortryd af runden tager det ikke tilbage. For dem, der læser Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Programmer, der allerede er sat op, skal sættes op igen.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Bed agenten om at filtrere dine lag</translation>
@@ -3676,34 +3631,9 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Tilbage til samtalen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code eller en anden MCP-klient på denne computer kan så filtrere dine lag, når FilterMate er åbnet, efter reglerne i dette panel: samme kilder, samme bekræftelser, og filtre kan fortrydes her. Programmet sender det, det læser, til sin egen AI-udbyder.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Tilslut en AI-udbyder for at starte. Intet sendes, før du accepterer.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Kopieret, med adgangstokenet: hold det for dig selv. Gem disse indstillinger, for at det træder i kraft.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Kopiér til Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Kopiér Claude Code-kommandoen</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Kopiér konfigurationen</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Jeg accepterer, at disse data sendes til denne udbyder</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Lad andre programmer på denne computer styre FilterMate (MCP-server)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Agentens tilstand: Spørg svarer og ændrer intet, Planlæg skriver trinene og venter på din accept, Udfør gør det.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Nyt adgangstoken</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Ny samtale</translation>
@@ -3831,14 +3751,9 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Tilbyd kun de værktøjer, en forespørgsel har brug for (agenten tilføjer de andre)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lettere forespørgsler: værktøjerne der filtrerer, læser og viser, tilbydes altid; agenten ser de andre på én linje hver og tilføjer dem, en forespørgsel har brug for. Andre programmer får altid alle værktøjer.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lettere forespørgsler: værktøjerne der filtrerer og læser, tilbydes altid; dem til Processing, stilarter, layouts, redigering, SAM og åbne data kommer, når agenten indlæser færdigheden for den opgave. Andre programmer får altid alle værktøjer.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lettere forespørgsler: værktøjerne der filtrerer, læser og viser, tilbydes altid; agenten ser de andre på én linje hver og tilføjer dem, en forespørgsel har brug for.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>{} · levende</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Nyt token: det træder i kraft, når disse indstillinger er gemt.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Platforme med åbne data</translation>
@@ -3902,9 +3812,9 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Åbn indstillingerne</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Det, du har tilladt fra et kort med “Spørg aldrig igen”: agenten gør det uden at spørge, i alle samtaler, kun i chatten (opskrifter og andre programmer spørger stadig). Fjern markeringen af en linje for at blive spurgt igen.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Det, du har tilladt fra et kort med “Spørg aldrig igen”: agenten gør det uden at spørge, i alle samtaler, kun i chatten (opskrifter spørger stadig). Fjern markeringen af en linje for at blive spurgt igen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Bruge Auto?</translation>
         <translation>Lag beskyttet mod agenten</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP-server</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3974,6 @@ Bruge Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Typografier, etiketter, QGIS-korttemaer og printlayouts, designet sammen. Agenten starter forfra med andre værktøjer. Skriv /ideas, /styles, /layout eller /themes i chatlinjen for at få en redigerbar forespørgsel.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>MCP-serveren lader andre programmer på denne computer styre QGIS med FilterMates værktøjer inden for rammerne af tilstanden Udfør: de samme kilder, beskyttede lag og bekræftelser. Kun et program, der har adgangstokenet, kan oprette forbindelse. Programmet sender det, det læser, til sin egen AI-udbyder.
-
-Slå MCP-serveren til?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ Slå MCP-serveren til?</translation>
         <translation>Glem alle noter, der er gemt fra ét projekt til det næste?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ Slå MCP-serveren til?</translation>
         <translation>Tester…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP-serveren kunne ikke starte: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Agenten kan søge i de kilder, der er afkrydset her. Dine søgninger, og det agenten sender til en forbindelse, sendes til dem; et lag, der tilføjes fra dem, læses fra deres servere.</translation>
@@ -4350,11 +4236,6 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agenten sender din anmodning, navnene på dine lag og felter, dine filteruttryk og resultaterne af sine værktøjer til den udbyder, der er valgt her, efter udbyderens vilkår. Uden indstillingen nedenfor læser agenten ikke værdierne i dine felter; værdier, der allerede står i dine filtre og favoritter, sendes stadig. Samtalen gemmes på denne computer for hvert projekt, indtil du starter en ny.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Via mcp-remote, som kræver Node.js: Claude Desktop starter lokale servere som programmer.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ Slå MCP-serveren til?</translation>
         <translation type="vanished">Denne handling kører uden at spørge igen, indtil du starter en ny samtale, åbner et andet projekt eller ændrer niveauet for autonomi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Når agenten spørger, lader ”Ja, for denne samtale” den handling køre uden at spørge igen, indtil en ny samtale, et andet projekt eller et andet niveau. Python-kode i ekspertilstand spørges der om ved hver kørsel. Andre programmer (MCP) spørges der altid om, som på niveauet Standard.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ja, for denne samtale</translation>
@@ -5087,11 +4963,6 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>LAG BESKYTTET MOD AGENTEN (DETTE PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agenten læser dem og bruger dem som kilde, men ændrer dem aldrig: intet filter, ingen stil, redigering, felt, sammenkædning, nyt navn eller fjernelse, uanset niveau, også i en opskrift og for andre programmer. Gemt i projektet.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ Slå MCP-serveren til?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Som niveauet siger</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Som standard følger hvert værktøj niveauet i fanen Autonomi. En undtagelse gælder kun for det værktøj: Aldrig skjuler det også for agenten og afviser det i opskrifter og over for andre programmer; Tillad altid går ikke ud over niveauet Rådgiver, og Python-kode læses og bekræftes stadig ved hver kørsel.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ Slå MCP-serveren til?</translation>
         <translation>Som tilstanden siger</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Som standard følger hvert værktøj den tilstand, der er valgt under chatlinjen. En undtagelse gælder kun for det værktøj: Aldrig skjuler det også for agenten og afviser det i opskrifter og over for andre programmer; Tillad altid går ikke ud over tilstanden Svar, og Python-kode læses og bekræftes stadig ved hver kørsel.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Som standard følger hvert værktøj den tilstand, der er valgt under chatlinjen. En undtagelse gælder kun for det værktøj: Aldrig skjuler det også for agenten og afviser det i opskrifter; Tillad altid går ikke ud over tilstanden Svar, og Python-kode læses og bekræftes stadig ved hver kørsel.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agenten læser dem og bruger dem som kilde, men ændrer dem aldrig: intet filter, ingen stil, redigering, felt, sammenkædning, nyt navn eller fjernelse, uanset tilstand, også i en opskrift og for andre programmer. Gemt i projektet.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agenten læser dem og bruger dem som kilde, men ændrer dem aldrig: intet filter, ingen stil, redigering, felt, sammenkædning, nyt navn eller fjernelse, uanset tilstand, også i en opskrift. Gemt i projektet.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Tilstanden, der er valgt under chatlinjen, siger, hvad agenten må gøre: Svar, Foreslå, Udfør eller Auto. Når agenten spørger, lader ”Ja, for denne samtale” den handling køre uden at spørge igen, indtil en ny samtale, et andet projekt eller en anden tilstand. Python-kode i ekspertilstand spørges der om ved hver kørsel. Opskrifter og andre programmer (MCP) spørger altid, før de går udenfor.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Tilstanden, der er valgt under chatlinjen, siger, hvad agenten må gøre: Svar, Foreslå, Udfør eller Auto. Når agenten spørger, lader ”Ja, for denne samtale” den handling køre uden at spørge igen, indtil en ny samtale, et andet projekt eller en anden tilstand. Python-kode i ekspertilstand spørges der om ved hver kørsel. Opskrifter spørger altid, før de går udenfor.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Foerste attribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Nyheder i FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate arbejder nu med raster- og punktskylag.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; tilpasser sig det aktuelle lag: værdiinterval og klasser for et raster, klasser, højde og attributter for en LiDAR-punktsky.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relaterer markeringen til lag af enhver type med de sædvanlige prædikater og buffer: matrikler inden for et højdeinterval, LiDAR-punkter under bygninger, en DTM klippet til en kommune.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; skriver filtrerede rastere (GeoTIFF, COG) og punktskyer (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing-algoritmer og -modeller, qgis_process, Python- og REST-API'er.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

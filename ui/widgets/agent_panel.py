@@ -26,10 +26,10 @@ try:
 except ImportError:  # Qt5 keeps actions in QtWidgets
     from qgis.PyQt.QtWidgets import QActionGroup
 from qgis.PyQt.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QMenu,
     QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-    QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QStyle,
+    QScrollArea, QSizePolicy, QStackedWidget, QStyle,
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -55,13 +55,11 @@ from ...core.agent.memory import (
     ADD, EDIT, MAX_NOTES, MAX_SOURCE_NOTES, MAX_USER_NOTES, REMOVE, SCOPE_SOURCE, SCOPE_USER, Memory, Note,
     chosen as memory_chosen,
 )
-from ...core.agent.mcp_shared import EXTERNAL_MARK
 from ...core.agent.open_data import (
     KIND_CKAN, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS, KIND_WFS, KIND_WMS,
     KIND_WMTS, KIND_XYZ,
 )
 from ...core.agent.project_notes import MAX_NOTE_CHARS
-from ...core.agent.served import CLOUD_ONLY
 from ...core.agent.sources import (
     KIND_MCP, KIND_STAC, MAX_CUSTOM, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, ORIGIN_USER, SOURCE_GROUPS, all_sources,
     custom_from_json, source_group,
@@ -733,7 +731,7 @@ def ask_plain(parent, title: str, text: str) -> bool:
     box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
     box.setDefaultButton(QMessageBox.StandardButton.No)
     box.show()
-    box.raise_()  # the question can come from another application, the one in front
+    box.raise_()
     box.activateWindow()
     answer = box.exec()
     box.deleteLater()
@@ -1044,7 +1042,7 @@ class AgentPanel(QFrame):
         self.microphone_button.setAccessibleName(_tr('Dictate with the microphone'))
 
         # The menu of the button "\u22ef" (5.1.4): seven entries, two levels. What the row under the line holds (mode,
-        # effort, History, New conversation) and what the settings hold (the export folder, the MCP server, the
+        # effort, History, New conversation) and what the settings hold (the export folder, the
         # microphone, the Designer workspace, the recipes of the History) is not repeated here. The network mark above
         # it only shows what the agent does: no menu of its own.
         menu = _MultiSelectMenu(self)
@@ -1710,8 +1708,7 @@ class AgentPanel(QFrame):
                                                     items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
         self.open_conversation_button.setAccessibleName(self.open_conversation_button._full)
         step = items[0].data(_STEP_ROLE) if items else None
-        typed_here = (bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
-                      and not str(items[0].data(_TURN_ROLE) or "").startswith(EXTERNAL_MARK))
+        typed_here = bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
         self.resend_button.setEnabled(typed_here and not self._working)
         self.step_button.setEnabled(step is not None and not self._working)
         # A turn undone is no longer on the map; while the agent works, the map is changing under the comparison.
@@ -3364,8 +3361,7 @@ class AgentPanel(QFrame):
 class AgentSettingsDialog(QDialog):
     """The model, the account and what may leave this machine."""
 
-    def __init__(self, values, target_of, parent=None, tester=None, mcp_error="",
-                 project_layers=(), tools=(), databases=(), memory=None, memory_error="",
+    def __init__(self, values, target_of, parent=None, tester=None, project_layers=(), tools=(), databases=(), memory=None, memory_error="",
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
                  export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="auto",
                  auto_accent=None, custom_accent=None, color_picker=None, cloud_library=None,
@@ -3373,8 +3369,7 @@ class AgentSettingsDialog(QDialog):
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
-        # path or None), the microphone (``microphone_setup`` opens its own dialog). ``confirm(title, text)``
-        # answers the question asked before the MCP server is turned on (a check answers it without a window).
+        # path or None), the microphone (``microphone_setup`` opens its own dialog).
         self._designer_before = bool(designer)
         self._followup_before = followup if followup in ("push", "queue") else "push"
         # The accent color: its mode, what ``auto`` follows now as (``#rrggbb``, ``qgis`` or ``system``) or None when
@@ -3491,7 +3486,7 @@ class AgentSettingsDialog(QDialog):
         self.tool_families.setChecked(values.tool_families)
         self.tool_families.setToolTip(_tr(
             "Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line "
-            "list of the others and adds those a request needs. Other applications always get every tool."))
+            "list of the others and adds those a request needs."))
         general_layout.addWidget(self.tool_families)
         self.designer_workspace = QCheckBox(_tr("Advanced Designer workspace"), self)
         self.designer_workspace.setObjectName("checkBox_agent_designer")
@@ -3538,8 +3533,6 @@ class AgentSettingsDialog(QDialog):
         self._tab_pages["integrations"] = self._build_applications(values)
         self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
         self.tabs.currentChanged.connect(self._settings_tab_changed)
-        if mcp_error and self.mcp_enabled is not None:
-            self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
         layout.addWidget(buttons)
@@ -3583,8 +3576,7 @@ class AgentSettingsDialog(QDialog):
         note = QLabel(_tr('The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act '
                           'or Auto. When the agent asks, "Yes for this conversation" lets that action run without '
                           "asking again, until a new conversation, another project or another mode. Python code of "
-                          "the expert mode is asked at every run. Recipes and other applications (MCP) always ask "
-                          "before reaching outside."), page)
+                          "the expert mode is asked at every run. Recipes always ask before reaching outside."), page)
         note.setObjectName("label_agent_settings_note")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -3606,7 +3598,7 @@ class AgentSettingsDialog(QDialog):
             item.setCheckState(Qt.CheckState.Checked if protected else Qt.CheckState.Unchecked)
         protected_note = QLabel(_tr("The agent reads them and uses them as a source, but never changes them: no "
                                     "filter, style, edit, field, join, new name or removal, whatever the mode, in a "
-                                    "recipe too, and for other applications. Kept in the project."), page)
+                                    "recipe too. Kept in the project."), page)
         protected_note.setObjectName("label_agent_settings_sub")
         protected_note.setWordWrap(True)
         for widget in (protected_title, self.protected_layers, protected_note):
@@ -3655,8 +3647,7 @@ class AgentSettingsDialog(QDialog):
 
     def _build_standing(self, page, layout, values) -> None:
         """What the user allowed from a card with "Never ask again": listed here, each one ticked, to untick (it is
-        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes and the MCP server of the
-        plugin never read these."""
+        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes never read these."""
         keys = list(getattr(values, "standing_keys", []) or [])
         self._standing_title_label = QLabel(_tr("NEVER ASK AGAIN"), page)
         self._standing_title_label.setObjectName("label_agent_settings_heading")
@@ -3671,8 +3662,8 @@ class AgentSettingsDialog(QDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
         self._standing_note = QLabel(_tr("What you allowed from a card with \u201cNever ask again\u201d: the agent does it "
-                                         "without asking, in every conversation, in the chat only (recipes and other "
-                                         "applications still ask). Untick one to be asked again."), page)
+                                         "without asking, in every conversation, in the chat only (recipes still ask). "
+                                         "Untick one to be asked again."), page)
         self._standing_note.setObjectName("label_agent_settings_sub")
         self._standing_note.setWordWrap(True)
         for widget in (self._standing_title_label, self.standing_list, self._standing_note):
@@ -3700,9 +3691,9 @@ class AgentSettingsDialog(QDialog):
         self.tool_rules_toggle.setStyleSheet("QToolButton { border: none; font-weight: 600; text-align: left;"
                                              " min-width: 0; max-width: 4000px; }")
         hint = QLabel(_tr("By default each tool follows the mode picked under the line of the chat. An exception holds "
-                          "for that tool alone: Never also hides it from the agent and refuses it in recipes and to "
-                          "other applications; Always allow does not go past the Answer mode, and Python code is "
-                          "still read and confirmed at every run."), page)
+                          "for that tool alone: Never also hides it from the agent and refuses it in recipes; "
+                          "Always allow does not go past the Answer mode, and Python code is still read and "
+                          "confirmed at every run."), page)
         hint.setObjectName("label_agent_settings_note")
         hint.setWordWrap(True)
         self.tool_filter = QLineEdit(page)
@@ -4030,14 +4021,9 @@ class AgentSettingsDialog(QDialog):
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
 
     def _build_applications(self, values) -> QWidget:
-        """The MCP server of the plugin (off by default, and only ever reachable from this computer), then the
-        microphone. The plugin of FilterMate Cloud has no MCP server of its own: the microphone alone."""
-        self._mcp_token = self._mcp_token_start = values.mcp_token
+        """The microphone."""
         page = QWidget(self)
         layout = QVBoxLayout(page)
-        self.mcp_enabled = None
-        if not CLOUD_ONLY:
-            self._build_mcp(page, layout, values)
         mic_title = QLabel(_tr("MICROPHONE"), page)
         mic_title.setObjectName("label_agent_settings_heading")
         mic_note = QLabel(_tr("Dictate a request instead of typing it: choose the service that transcribes it."), page)
@@ -4052,105 +4038,6 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         return page
-
-    def _build_mcp(self, page, layout, values) -> None:
-        """The MCP server of the plugin, above the microphone (core/agent/mcp_server.py, in the repository only)."""
-        from ...core.agent.mcp_server import claude_code_command, claude_desktop_config, client_config
-        hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
-                          "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
-                          "filters can be undone here. That application sends what it reads to its own AI provider."), page)
-        hint.setWordWrap(True)
-        self.mcp_enabled = QCheckBox(_tr("Let other applications on this computer drive FilterMate (MCP server)"), page)
-        self.mcp_enabled.setChecked(values.mcp_enabled)
-        self.mcp_enabled.toggled.connect(self._on_mcp_toggled)
-        self.mcp_enabled.clicked.connect(self._confirm_mcp)  # a click of the user, not the state read from the settings
-        self.mcp_port = QSpinBox(page)
-        self.mcp_port.setRange(1024, 65535)
-        self.mcp_port.setValue(values.mcp_port)
-        self.mcp_address = QLabel(page)
-        self.mcp_address.setTextFormat(Qt.TextFormat.PlainText)
-        self.mcp_address.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.mcp_port.valueChanged.connect(self._refresh_mcp_address)
-        self.copy_config_button = QPushButton(_tr("Copy the configuration"), page)
-        self.copy_config_button.setObjectName("pushButton_agent_mcp_copy_config")
-        self.copy_config_button.clicked.connect(lambda: self._copy_mcp(client_config))
-        self.copy_desktop_button = QPushButton(_tr("Copy for Claude Desktop"), page)
-        self.copy_desktop_button.setObjectName("pushButton_agent_mcp_copy_desktop")
-        self.copy_desktop_button.setToolTip(_tr("Through mcp-remote, which needs Node.js: Claude Desktop starts local servers "
-                                                "as programs."))
-        self.copy_desktop_button.clicked.connect(lambda: self._copy_mcp(claude_desktop_config))
-        self.copy_command_button = QPushButton(_tr("Copy the Claude Code command"), page)
-        self.copy_command_button.setObjectName("pushButton_agent_mcp_copy_command")
-        self.copy_command_button.clicked.connect(lambda: self._copy_mcp(claude_code_command))
-        self.new_token_button = QPushButton(_tr("New access token"), page)
-        self.new_token_button.setObjectName("pushButton_agent_mcp_new_token")
-        self.new_token_button.setToolTip(_tr("Applications already set up will have to be set up again."))
-        self.new_token_button.clicked.connect(self._on_new_mcp_token)
-        self.mcp_result = QLabel(page)
-        self.mcp_result.setTextFormat(Qt.TextFormat.PlainText)
-        self.mcp_result.setWordWrap(True)
-        form = QFormLayout()
-        form.addRow(_tr("Port"), self.mcp_port)
-        form.addRow(_tr("Address"), self.mcp_address)
-        row = QHBoxLayout()
-        row.addWidget(self.copy_config_button)
-        row.addWidget(self.copy_desktop_button)
-        row.addWidget(self.copy_command_button)
-        row.addWidget(self.new_token_button)
-        row.addStretch(1)
-        line = QFrame(page)
-        line.setObjectName("frame_agent_settings_line")
-        line.setFixedHeight(1)
-        layout.addWidget(hint)
-        layout.addWidget(self.mcp_enabled)
-        layout.addLayout(form)
-        layout.addLayout(row)
-        layout.addWidget(self.mcp_result)
-        layout.addSpacing(10)
-        layout.addWidget(line)
-        self._refresh_mcp_address()
-        self._on_mcp_toggled(values.mcp_enabled)
-
-    def _refresh_mcp_address(self, _value: int = 0) -> None:
-        from ...core.agent.mcp_server import server_url
-        self.mcp_address.setText(server_url(self.mcp_port.value()))
-
-    def _confirm_mcp(self, on: bool) -> None:
-        """Turned on by the user: told what it lets other applications do; a refusal leaves it off."""
-        if on and not self._confirm(_tr("MCP server"), _tr(
-                "The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, "
-                "within the limits of the Act mode: the same sources, protected layers and confirmations. Only an "
-                "application that has the access token can connect. That application sends what it reads to its own "
-                "AI provider.\n\nTurn the MCP server on?")):
-            self.mcp_enabled.setChecked(False)
-            self._mcp_token = self._mcp_token_start  # the token the click made is not kept
-
-    def _on_mcp_toggled(self, on: bool) -> None:
-        from ...core.agent.mcp_server import new_token
-        if on and not self._mcp_token:
-            self._mcp_token = new_token()
-        for widget in (self.mcp_port, self.copy_config_button, self.copy_desktop_button, self.copy_command_button,
-                       self.new_token_button):
-            widget.setEnabled(on)
-
-    def _on_new_mcp_token(self) -> None:
-        from ...core.agent.mcp_server import new_token
-        self._mcp_token = new_token()
-        self.mcp_result.setText(_tr("New token: it applies once these settings are saved."))
-
-    def _copy_mcp(self, text_for) -> None:
-        QApplication.clipboard().setText(text_for(self.mcp_port.value(), self._mcp_token))
-        self.mcp_result.setText(_tr("Copied, with the access token: keep it to yourself. Save these settings for it to apply."))
-
-    def chosen_mcp_token(self) -> str:
-        return self._mcp_token
-
-    def chosen_mcp(self, values) -> Tuple[bool, int, str]:
-        """The MCP server as set here (on, its port, its token); as ``values`` holds it in the plugin of FilterMate
-        Cloud, which shows no such setting."""
-        if self.mcp_enabled is None:
-            return values.mcp_enabled, values.mcp_port, values.mcp_token
-        return self.mcp_enabled.isChecked(), self.mcp_port.value(), self._mcp_token
 
     def chosen_designer(self) -> bool:
         return self.designer_workspace.isChecked()

@@ -350,11 +350,6 @@ Do you agree?</source>
 Rozimisiz?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Plaginning MCP serveri: shunda bu kompyuterdagi boshqa ilovalar uning vositalari bilan FilterMate va QGIS'ni boshqara oladi.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>agent so'raganini {} manziliga yuboradi</translation>
@@ -609,16 +604,6 @@ Rozimisiz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Bepul kvotaga kirish yangilandi: so'rovingizni qayta yuboring.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Boshqa ilova loyihani o'zgartirmoqda: birozdan so'ng qayta urinib ko'ring.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Boshqa ilova: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Qatlam tahrirlarini saqlamaguningizcha ular tahrir buferida qoladi, navbatni bek
         <translation>{} da {} joyi qidirilmoqda</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Xarita tasviri yuborildi</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{} uchun kontakt varaqasi yuborildi</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>{} da {} qidirilmoqda</translation>
@@ -1455,11 +1430,6 @@ Qatlam tahrirlarini saqlamaguningizcha ular tahrir buferida qoladi, navbatni bek
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Ushbu so'rov: {} token o'qildi (shundan {} tasi keshdan), {} yozildi</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP serverini ishga tushirib bo'lmadi: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Hammasiga rozimisiz? Yo‘q tanlansa, hech biri bajarilmaydi.</translation>
         <translation>Qayd shu kompyuterda, agent sozlamalarining Xotira bo'limida saqlanadi. U tegishli loyihalarning so'rovlari bilan FilterMate Cloud xizmatiga yuboriladi.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Ruxsat berish</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Saqlamaslik</translation>
@@ -3636,11 +3601,6 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Manba sozlamalari…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Plaginning MCP serveri</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>FilterMate'ni agent yordamida sozlash…</translation>
@@ -3661,11 +3621,6 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Har bir ishga tushirish sizga butun kodni ko'rsatadi va avval so'raydi. Kod sizning huquqlaringiz bilan ishlaydi: ma'lumotlaringiz va fayllaringizni o'zgartirishi mumkin, navbatni bekor qilish esa uni qaytarmaydi. Python o'qiydiganlar uchun.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Allaqachon sozlangan ilovalarni qayta sozlash kerak bo'ladi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Agentdan qatlamlaringizni filtrlashni so'rang</translation>
@@ -3676,34 +3631,9 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Suhbatga qaytish</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>FilterMate ochilgandan so'ng, bu kompyuterdagi Claude Code yoki boshqa MCP mijozi ushbu panel qoidalariga muvofiq qatlamlaringizni filtrlay oladi: bir xil manbalar, bir xil tasdiqlashlar, filtrlarni shu yerda bekor qilish mumkin. Bu ilova o'qiganini o'zining sun'iy intellekt ta'minotchisiga yuboradi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Boshlash uchun sun'iy intellekt ta'minotchisini ulang. Roziligingizsiz hech narsa yuborilmaydi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Kirish tokeni bilan nusxalandi: uni o'zingizda saqlang. Qo'llanishi uchun ushbu sozlamalarni saqlang.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Claude Desktop uchun nusxalash</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Claude Code buyrug'ini nusxalash</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Konfiguratsiyani nusxalash</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Bu ma'lumotlarni ushbu ta'minotchiga yuborishga roziman</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Bu kompyuterdagi boshqa ilovalarga FilterMate'ni boshqarishga ruxsat berish (MCP serveri)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Agent rejimi: So'rash javob beradi va hech narsani o'zgartirmaydi, Reja qadamlarni yozib roziligingizni kutadi, Bajarish ishni bajaradi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Yangi kirish tokeni</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Yangi suhbat</translation>
@@ -3831,14 +3751,9 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Faqat so'rovga kerak vositalarni taklif qilish (qolganlarini agent qo'shadi)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Yengilroq so'rovlar: filtrlovchi, o'qiydigan va ko'rsatadigan vositalar doim taklif qilinadi; agent qolganlarini har birini bir qatorda ko'radi va so'rovga kerak bo'lganlarini qo'shadi. Boshqa ilovalar doim barcha vositalarni oladi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Yengilroq so'rovlar: filtrlovchi va o'qiydigan vositalar doim taklif qilinadi; Processing, uslublar, maketlar, tahrirlash, SAM va ochiq ma'lumotlar vositalari esa agent o'sha vazifaning ko'nikmasini yuklaganda keladi. Boshqa ilovalar doim barcha vositalarni oladi.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Yengilroq so'rovlar: filtrlovchi, o'qiydigan va ko'rsatadigan vositalar doim taklif qilinadi; agent qolganlarini har birini bir qatorda ko'radi va so'rovga kerak bo'lganlarini qo'shadi.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>{} · jonli</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Yangi token: ushbu sozlamalar saqlangach qo'llanadi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Ochiq ma'lumotlar platformalari</translation>
@@ -3902,9 +3812,9 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Sozlamalarni ochish</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>“Boshqa so'ramaslik” tugmali kartadan ruxsat bergan narsalaringiz: agent buni so'ramasdan, barcha suhbatlarda, faqat chatda bajaradi (retseptlar va boshqa ilovalar baribir so'raydi). Yana so'ralishi uchun qatordagi belgini olib tashlang.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>“Boshqa so'ramaslik” tugmali kartadan ruxsat bergan narsalaringiz: agent buni so'ramasdan, barcha suhbatlarda, faqat chatda bajaradi (retseptlar baribir so'raydi). Yana so'ralishi uchun qatordagi belgini olib tashlang.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>Agentdan himoyalangan qatlamlar</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP serveri</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3974,6 @@ Auto rejimi ishlatilsinmi?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Uslublar, yorliqlar, QGIS xarita mavzulari va chop etish maketlari birgalikda ishlab chiqilgan. Agent boshqa vositalar bilan qaytadan boshlaydi. Tahrirlanadigan so'rov uchun chat qatoriga /ideas, /styles, /layout yoki /themes yozing.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>MCP serveri bu kompyuterdagi boshqa ilovalarga QGIS dasturini FilterMate vositalari bilan boshqarishga imkon beradi, Bajarish rejimi chegarasida: bir xil manbalar, himoyalangan qatlamlar va tasdiqlar. Faqat kirish tokeniga ega ilova ulanishi mumkin. Bu ilova o'qiganini o'z AI provayderiga yuboradi.
-
-MCP serveri yoqilsinmi?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Loyihadan loyihaga saqlangan barcha eslatmalar unutilsinmi?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Sinalmoqda…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP serverini ishga tushirib bo'lmadi: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Agent shu yerda belgilangan manbalarda qidira oladi. Qidiruvlaringiz va agent konnektorga uzatgani ularga yuboriladi; ulardan qo'shilgan qatlam ularning serverlaridan o'qiladi.</translation>
@@ -4350,11 +4236,6 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agent so'rovingizni, qatlam va maydonlaringiz nomlarini, filtr ifodalaringizni va vositalari natijalarini shu yerda tanlangan ta'minotchiga, uning shartlariga muvofiq yuboradi. Quyidagi variantsiz agent maydonlaringiz qiymatlarini o'qimaydi; filtr va sevimlilaringizda allaqachon yozilgan qiymatlar baribir yuboriladi. Suhbat yangisini boshlamaguningizcha har bir loyiha uchun shu kompyuterda saqlanadi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Node.js talab qiladigan mcp-remote orqali: Claude Desktop lokal serverlarni dastur sifatida ishga tushiradi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ MCP serveri yoqilsinmi?</translation>
         <translation type="vanished">Bu amal yangi suhbat boshlamaguningizcha, boshqa loyihani ochmaguningizcha yoki mustaqillik darajasini oʻzgartirmaguningizcha qayta soʻramasdan bajariladi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Agent soʻraganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa darajagacha qayta soʻramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda soʻraladi. Boshqa ilovalar (MCP) har doim Standart darajasidagidek soʻraladi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ha, shu suhbat uchun</translation>
@@ -5087,11 +4963,6 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>AGENTDAN HIMOYALANGAN QATLAMLAR (USHBU LOYIHA)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agent ularni o‘qiydi va manba sifatida ishlatadi, lekin hech qachon o‘zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o‘chirish yo‘q, har qanday darajada, retseptda ham, boshqa ilovalar uchun ham. Loyihada saqlanadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Daraja bo'yicha</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Odatda har bir vosita Avtonomlik yorlig'idagi darajaga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda va boshqa ilovalar uchun rad etadi; Doim ruxsat berish Maslahatchi darajasidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Rejim bo'yicha</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Odatda har bir vosita chat qatori ostida tanlangan rejimga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda va boshqa ilovalar uchun rad etadi; Doim ruxsat berish Javob berish rejimidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Odatda har bir vosita chat qatori ostida tanlangan rejimga amal qiladi. Istisno faqat shu vositaga tegishli: Hech qachon uni agentdan ham yashiradi, retseptlarda rad etadi; Doim ruxsat berish Javob berish rejimidan oshmaydi, Python kodi esa har bir ishga tushirishda baribir o'qiladi va tasdiqlanadi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent ularni o'qiydi va manba sifatida ishlatadi, lekin hech qachon o'zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o'chirish yo'q, har qanday rejimda, retseptda ham, boshqa ilovalar uchun ham. Loyihada saqlanadi.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agent ularni o'qiydi va manba sifatida ishlatadi, lekin hech qachon o'zgartirmaydi: filtr, uslub, tahrir, maydon, birlashtirish, yangi nom yoki o'chirish yo'q, har qanday rejimda, retseptda ham. Loyihada saqlanadi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Chat qatori ostida tanlangan rejim agent nima qila olishini belgilaydi: Javob berish, Taklif qilish, Bajarish yoki Avto. Agent so'raganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa rejimgacha qayta so'ramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda so'raladi. Retseptlar va boshqa ilovalar (MCP) tashqariga chiqishdan oldin har doim so'raydi.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Chat qatori ostida tanlangan rejim agent nima qila olishini belgilaydi: Javob berish, Taklif qilish, Bajarish yoki Avto. Agent so'raganda “Ha, shu suhbat uchun” tugmasi bu amalning yangi suhbat, boshqa loyiha yoki boshqa rejimgacha qayta so'ramasdan bajarilishiga imkon beradi. Mutaxassis rejimidagi Python kodi har bir ishga tushirishda so'raladi. Retseptlar tashqariga chiqishdan oldin har doim so'raydi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Birinchi atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>FilterMate 5 dagi yangiliklar</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate endi raster va nuqtalar buluti qatlamlari bilan ishlaydi.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; joriy qatlamga moslashadi: rasterning qiymatlar oralig'i va sinflari, LiDAR nuqtalar bulutining sinflari, balandligi va atributlari.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; bu tanlovni odatiy predikatlar va bufer yordamida istalgan turdagi qatlamlar bilan bog'laydi: balandlik oralig'idagi uchastkalar, binolar ostidagi LiDAR nuqtalari, tuman chegarasi bo'yicha qirqilgan DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; filtrlangan rasterlarni (GeoTIFF, COG) va nuqtalar bulutlarini (LAZ, COPC) yozadi.&lt;/li&gt;&lt;li&gt;Processing algoritmlari va modellari, qgis_process, Python va REST API'lari.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

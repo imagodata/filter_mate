@@ -8,7 +8,7 @@ What it holds (audit of 2026-12-06):
 - E4: the actions the editor froze stay disabled whatever business code does meanwhile (the dock enabling every
   widget, the Unfilter menu after a filter changed, Compare after a pin), and Done gives them the state their own
   rules give then, not the one kept at the start of the session;
-- E3: the operations of scripts, REST, MCP and the agent wait while the panel they act for is edited, said why;
+- E3: the operations of scripts and the agent wait while the panel they act for is edited, said why;
   the agent leaves the custom tabs alone during any session. A custom tab's runner and EXPORTING are not held by
   an edit of FILTERING.
 """
@@ -180,7 +180,7 @@ def main():
         refused = ""
     except QGISBusy as error:
         refused = str(error)
-    check("a filter of REST, MCP or the agent waits too, said why", "FILTERING" in refused, refused)
+    check("a filter of a script or the agent waits too, said why", "FILTERING" in refused, refused)
     check("its filter is not applied", source.subsetString() == "\"name\" <> ''", source.subsetString())
     reason = getattr(operations, "editing_reason", lambda _panel: "missing")("exporting")
     check("an edit of FILTERING does not hold EXPORTING", reason == "", reason)

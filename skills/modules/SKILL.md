@@ -3,9 +3,8 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 16
+  version: 18
   plugin_min: 5.2.0
-  audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
 ---
@@ -27,7 +26,8 @@ dashboard", "set up my project"), build nothing yet: call propose_panels (never
 unasked, nor for a panel the project already has). The user
 sees a card of the dashboards this project can have, those of the + button (pairs of panels: above what
 is chosen, below what filters), ticks the ones they want, chooses their form on it (a duo, a panel above and one
-below, a single panel) and creates them with its Create button. After the card, one sentence that asks which one
+below, a single panel, or Dashboard when the card has it: single panels on the page of the panels window) and
+creates them with its Create button. After the card, one sentence that asks which one
 they want. Build with the tools below only what the user describes (a layer, a field,
 a question), or to adjust what the card made; Create is undone like a turn.
 
@@ -85,6 +85,15 @@ a question), or to adjust what the card made; Create is undone like a turn.
    grey: with no field named, start with that one. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed,
    moved or deleted from its menu. For a chart in the thread, a
    file or a page, use the skill charts.
+6. How and where a widget shows goes in its options too: folded true folds it (a card folds: any widget laid
+   out in groups, a figure anywhere; a card of several with its first one), show_title false hides its name
+   (laid out in rows, or in a named card; never a figure's), height gives pixels beyond its own (320 at
+   most, 0 takes them back) to a histogram, columns, a pie or a range. set_widget with these alone, with card
+   ("" takes the widget out) or position (0 is the top of what the panel shows) restyles or moves the widget
+   without remaking it: its settings stay; drawn again, it drops a value clicked and not filtered yet.
+   Spatial filters apply in the order shown: moving one changes the next Filter. The note of the answer
+   says what is kept and shows nothing, or did not move: tell the user, or change the layout. set_module zoom true: the map follows what the last spatial filter of the panel
+   chooses, as it is chosen and after Filter; a duo follows while either panel says so.
 
 ## Limits
 

@@ -350,11 +350,6 @@ Do you agree?</source>
 Adakah anda bersetuju?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Pelayan MCP pemalam: aplikasi lain pada komputer ini kemudian boleh mengawal FilterMate dan QGIS dengan alatnya.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>menghantar apa yang diminta oleh ejen ke {}</translation>
@@ -609,16 +604,6 @@ Adakah anda bersetuju?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Akses kepada kuota percuma telah diperbaharui: hantar semula permintaan anda.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Aplikasi lain sedang mengubah projek: cuba lagi sebentar nanti.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Aplikasi lain: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Ciri kekal dalam penimbal suntingan sehingga anda menyimpan suntingan lapisan, d
         <translation>Mencari di {} untuk tempat {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Imej peta dihantar</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Helaian kontak {} dihantar</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Mencari di {} untuk {}</translation>
@@ -1455,11 +1430,6 @@ Ciri kekal dalam penimbal suntingan sehingga anda menyimpan suntingan lapisan, d
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Permintaan ini: {} token dibaca ({} daripada cache), {} ditulis</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Pelayan MCP tidak dapat dimulakan: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Adakah anda bersetuju dengan semuanya? Tidak bermaksud tiada yang dijalankan.</t
         <translation>Nota disimpan pada komputer ini, dalam tab Memori pada tetapan ejen. Nota dihantar kepada FilterMate Cloud bersama permintaan projek yang berkaitan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Benarkan</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Jangan simpan</translation>
@@ -3636,11 +3601,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Tetapan sumber…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Pelayan MCP pemalam</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Sediakan FilterMate dengan ejen…</translation>
@@ -3661,11 +3621,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Setiap larian menunjukkan seluruh kod dan bertanya kepada anda dahulu. Kod berjalan dengan hak anda: ia boleh mengubah data dan fail anda, dan membatalkan giliran tidak mengembalikannya. Untuk yang membaca Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Aplikasi yang sudah disediakan perlu disediakan semula.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Minta ejen menapis lapisan anda</translation>
@@ -3676,34 +3631,9 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Kembali ke perbualan</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code atau klien MCP lain pada komputer ini kemudian boleh menapis lapisan anda, setelah FilterMate dibuka, mengikut peraturan panel ini: sumber yang sama, pengesahan yang sama, dan tapisan boleh dibuat asal di sini. Aplikasi itu menghantar apa yang dibacanya kepada pembekal AI-nya sendiri.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Sambungkan pembekal AI untuk bermula. Tiada apa dihantar sebelum anda bersetuju.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Disalin, bersama token akses: simpan untuk diri anda sendiri. Simpan tetapan ini supaya ia berkuat kuasa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Salin untuk Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Salin arahan Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Salin konfigurasi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Saya bersetuju menghantar data ini kepada pembekal ini</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Benarkan aplikasi lain pada komputer ini mengawal FilterMate (pelayan MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Mod ejen: Tanya menjawab dan tidak mengubah apa-apa, Rancang menulis langkah-langkah dan menunggu persetujuan anda, Laksana melakukannya.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Token akses baharu</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Perbualan baharu</translation>
@@ -3831,14 +3751,9 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Tawarkan hanya alat yang diperlukan sesuatu permintaan (ejen menambah yang lain)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Permintaan lebih ringan: alat yang menapis, membaca dan memaparkan sentiasa ditawarkan; ejen melihat yang lain dalam satu baris setiap satu dan menambah yang diperlukan oleh sesuatu permintaan. Aplikasi lain sentiasa mendapat semua alat.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Permintaan lebih ringan: alat yang menapis dan membaca sentiasa ditawarkan; alat Processing, gaya, susun atur, penyuntingan, SAM dan data terbuka datang apabila ejen memuatkan kemahiran tugas itu. Aplikasi lain sentiasa mendapat semua alat.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Permintaan lebih ringan: alat yang menapis, membaca dan memaparkan sentiasa ditawarkan; ejen melihat yang lain dalam satu baris setiap satu dan menambah yang diperlukan oleh sesuatu permintaan.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>{} · langsung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Token baharu: ia berkuat kuasa selepas tetapan ini disimpan.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Platform data terbuka</translation>
@@ -3902,9 +3812,9 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Buka tetapan</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Apa yang anda benarkan daripada kad dengan “Jangan tanya lagi”: ejen melakukannya tanpa bertanya, dalam setiap perbualan, dalam sembang sahaja (resipi dan aplikasi lain masih bertanya). Nyahtanda satu baris untuk ditanya semula.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Apa yang anda benarkan daripada kad dengan “Jangan tanya lagi”: ejen melakukannya tanpa bertanya, dalam setiap perbualan, dalam sembang sahaja (resipi masih bertanya). Nyahtanda satu baris untuk ditanya semula.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Gunakan Auto?</translation>
         <translation>Lapisan yang dilindungi daripada ejen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Pelayan MCP</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3974,6 @@ Gunakan Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Gaya, label, tema peta QGIS dan reka letak cetakan, direka bentuk bersama. Ejen bermula semula dengan alat lain. Taip /ideas, /styles, /layout atau /themes pada baris sembang untuk permintaan yang boleh diedit.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Pelayan MCP membolehkan aplikasi lain pada komputer ini mengawal QGIS dengan alat FilterMate, dalam had mod Laksana: sumber, lapisan terlindung dan pengesahan yang sama. Hanya aplikasi yang mempunyai token akses boleh menyambung. Aplikasi itu menghantar apa yang dibacanya kepada pembekal AI miliknya sendiri.
-
-Hidupkan pelayan MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ Hidupkan pelayan MCP?</translation>
         <translation>Lupakan semua nota yang disimpan dari satu projek ke projek seterusnya?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ Hidupkan pelayan MCP?</translation>
         <translation>Sedang menguji…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Pelayan MCP tidak dapat dimulakan: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Ejen boleh mencari dalam sumber yang ditandakan di sini. Carian anda, dan apa yang diteruskan ejen kepada penyambung, dihantar kepada sumber tersebut; lapisan yang ditambah daripadanya dibaca dari pelayan mereka.</translation>
@@ -4350,11 +4236,6 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Ejen menghantar permintaan anda, nama lapisan dan medan anda, ungkapan tapisan anda serta hasil alatnya kepada pembekal yang dipilih di sini, mengikut syarat pembekal itu. Tanpa pilihan di bawah, ejen tidak membaca nilai medan anda; nilai yang sudah tertulis dalam tapisan dan kegemaran anda tetap dihantar. Perbualan disimpan pada komputer ini bagi setiap projek, sehingga anda memulakan yang baharu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Melalui mcp-remote, yang memerlukan Node.js: Claude Desktop memulakan pelayan tempatan sebagai program.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ Hidupkan pelayan MCP?</translation>
         <translation type="vanished">Tindakan ini dijalankan tanpa bertanya lagi sehingga anda memulakan perbualan baharu, membuka projek lain atau menukar tahap autonomi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Apabila ejen bertanya, “Ya, untuk perbualan ini” membolehkan tindakan itu dijalankan tanpa bertanya lagi, sehingga perbualan baharu, projek lain atau tahap lain. Kod Python mod pakar ditanya pada setiap larian. Aplikasi lain (MCP) sentiasa ditanya, seperti pada tahap Standard.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ya, untuk perbualan ini</translation>
@@ -5087,11 +4963,6 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>LAPISAN DILINDUNGI DARIPADA EJEN (PROJEK INI)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Ejen membacanya dan menggunakannya sebagai sumber, tetapi tidak pernah mengubahnya: tiada penapis, gaya, suntingan, medan, cantuman, nama baharu atau pembuangan, pada sebarang tahap, juga dalam resipi dan untuk aplikasi lain. Disimpan dalam projek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Mengikut tahap</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Secara lalai setiap alat mengikut tahap tab Autonomi. Pengecualian hanya terpakai untuk alat itu: Jangan sekali-kali turut menyembunyikannya daripada ejen dan menolaknya dalam resipi serta untuk aplikasi lain; Sentiasa benarkan tidak melepasi tahap Penasihat, dan kod Python tetap dibaca dan disahkan pada setiap larian.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ Hidupkan pelayan MCP?</translation>
         <translation>Mengikut mod</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Secara lalai setiap alat mengikut mod yang dipilih di bawah baris sembang. Pengecualian hanya terpakai untuk alat itu: Jangan sekali-kali turut menyembunyikannya daripada ejen dan menolaknya dalam resipi serta untuk aplikasi lain; Sentiasa benarkan tidak melepasi mod Jawab, dan kod Python tetap dibaca dan disahkan pada setiap larian.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Secara lalai setiap alat mengikut mod yang dipilih di bawah baris sembang. Pengecualian hanya terpakai untuk alat itu: Jangan sekali-kali turut menyembunyikannya daripada ejen dan menolaknya dalam resipi; Sentiasa benarkan tidak melepasi mod Jawab, dan kod Python tetap dibaca dan disahkan pada setiap larian.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Ejen membacanya dan menggunakannya sebagai sumber, tetapi tidak pernah mengubahnya: tiada penapis, gaya, suntingan, medan, cantuman, nama baharu atau pembuangan, dalam sebarang mod, juga dalam resipi dan untuk aplikasi lain. Disimpan dalam projek.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Ejen membacanya dan menggunakannya sebagai sumber, tetapi tidak pernah mengubahnya: tiada penapis, gaya, suntingan, medan, cantuman, nama baharu atau pembuangan, dalam sebarang mod, juga dalam resipi. Disimpan dalam projek.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Mod yang dipilih di bawah baris sembang menentukan perkara yang boleh dilakukan ejen: Jawab, Cadangkan, Laksana atau Auto. Apabila ejen bertanya, “Ya, untuk perbualan ini” membolehkan tindakan itu dijalankan tanpa bertanya lagi, sehingga perbualan baharu, projek lain atau mod lain. Kod Python mod pakar ditanya pada setiap larian. Resipi dan aplikasi lain (MCP) sentiasa bertanya sebelum mencapai ke luar.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Mod yang dipilih di bawah baris sembang menentukan perkara yang boleh dilakukan ejen: Jawab, Cadangkan, Laksana atau Auto. Apabila ejen bertanya, “Ya, untuk perbualan ini” membolehkan tindakan itu dijalankan tanpa bertanya lagi, sehingga perbualan baharu, projek lain atau mod lain. Kod Python mod pakar ditanya pada setiap larian. Resipi sentiasa bertanya sebelum mencapai ke luar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Atribut pertama: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Apa yang baharu dalam FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate kini berfungsi dengan lapisan raster dan awan titik.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; menyesuaikan diri dengan lapisan semasa: julat nilai dan kelas sesuatu raster, kelas, ketinggian dan atribut sesuatu awan titik LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; mengaitkan pemilihan itu dengan lapisan apa jua jenis, dengan predikat dan penimbal yang biasa: lot tanah dalam julat ketinggian, titik LiDAR di bawah bangunan, DTM yang dipotong mengikut sempadan majlis perbandaran.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; menulis raster (GeoTIFF, COG) dan awan titik (LAZ, COPC) yang ditapis.&lt;/li&gt;&lt;li&gt;Algoritma dan model Processing, qgis_process, API Python dan REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

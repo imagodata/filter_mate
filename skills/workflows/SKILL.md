@@ -3,9 +3,8 @@ name: workflows
 title: Chain the steps of a request
 description: Multi-step tasks and recipes
 metadata:
-  version: 15
+  version: 16
   plugin_min: 5.1.1
-  audience: chat, mcp
   tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_datasets, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing_map, propose_processing, propose_processing_chain, processing_history, run_recipe
   trust: builtin
 ---
@@ -103,7 +102,7 @@ the values to choose when the user gives none.
 
 "Add the cycle paths of Toulouse and keep those over 2 km."
 
-1. In the chat, search_datasets on an enabled platform. In MCP, use search_open_data. Then add_layer (the user confirms it unless the chat is in Auto) or
+1. search_datasets on an enabled platform, then add_layer (the user confirms it unless the chat is in Auto) or
    add_service_layer.
 2. describe_layer on the new layer: its fields and values are not those you expect. Then filter it as any layer.
 

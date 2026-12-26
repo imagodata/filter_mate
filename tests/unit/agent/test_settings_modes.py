@@ -79,7 +79,7 @@ def test_the_chat_gives_its_policy_the_sources_its_handlers_accept(monkeypatch):
     host._policy = chat_controller.PermissionPolicy()
     tools_and_handlers = chat_controller.AgentChatController.tools_and_handlers
     tools_and_handlers(host, agent_settings.AgentSettings(), for_chat=False)
-    assert host._policy.sources is None  # a recipe, another application: none
+    assert host._policy.sources is None  # a recipe: none
     tools_and_handlers(host, agent_settings.AgentSettings())
     assert host._policy.sources == {"osm_tiles": "xyz", "overpass_fr": "overpass", "db_parcels_a1b2c3": "database",
                                     "data.example.org": "wfs"}

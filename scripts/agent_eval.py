@@ -1104,7 +1104,7 @@ class SimulatedProject:
             from agent.agent_options import options_view
             from agent.sources import all_sources
             sources = [source for source in all_sources(()) if source.id in ('datagouv', 'osm_mcp', 'web_search')]
-            return options_view(sources, self.enabled_sources, False)
+            return options_view(sources, self.enabled_sources)
 
         def turn_off_agent_options(args):
             return {"turned_off": list(args.get("sources") or []), "already": [], "applies": "after this request"}
@@ -1923,7 +1923,7 @@ def run_case(case: Dict[str, Any], provider, transport, prompt: str = "", famili
             kinds=frozenset(layer["kind"] for layer in project.layers.values()), layers=len(project.layers),
             sources=frozenset(source.id for source in active) if posture else frozenset({"*"}), posture=posture or "act")
         joinable = {name: len(skill.body) for name, skill in SKILLS.items()
-                    if skill.trust == "builtin" and "chat" in skill.audience and set(skill.requires) <= offered and not os.environ.get("FM_NOSKILL")}
+                    if skill.trust == "builtin" and set(skill.requires) <= offered and not os.environ.get("FM_NOSKILL")}
         beforehand_offer = (preoffer.decide(case["prompt"], facts, hidden, skills=joinable, weigh=tool_weight)
                             if beforehand else preoffer.Offer())
         early = [hidden.pop(name) for name in beforehand_offer.tools if name in hidden]

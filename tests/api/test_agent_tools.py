@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""The read routes added for the agent, the chat tools on an accessor, and catalog / MCP agreement."""
+"""The tools of the chat on an accessor, and the catalog that describes them."""
 from __future__ import annotations
 
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -15,8 +15,9 @@ from core.agent.tool_catalog import (
 from core.agent.tool_executor import ToolExecutor
 from filtermate_api.accessors import (
     AddedCatalogueLayer, CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
-    InMemoryAccessor, LayerDetails, LayerSummary, MapContext, OperationResult, PlacesResult,
+    LayerDetails, LayerSummary, MapContext, OperationResult, PlacesResult,
 )
+from tests.memory_accessor import InMemoryAccessor
 from filtermate_api.agent_tools import build_handlers
 from filtermate_api.accessors.main_thread import QGISBusy
 
@@ -438,9 +439,11 @@ class TestHandlers:
 
     def test_apply_filter_is_tagged_and_applied(self, api):
         accessor, root = api
+        tags, apply_filter = [], accessor.apply_filter
+        accessor.apply_filter = lambda layer, expression, source: tags.append(source) or apply_filter(layer, expression, source)
         error, answer = run(accessor, root, "apply_filter", layer_name="communes", expression="a = 1", source="spoof")
         assert not error and answer["active_filters"] == {"communes": "a = 1"}
-        assert accessor._last_applied_source == "agent_chat"
+        assert tags == ["agent_chat"]
 
     def test_apply_filter_says_the_total_when_the_layer_had_no_filter(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=12))
@@ -837,7 +840,7 @@ class TestHandlers:
         assert accessor.calls == [("open_data", {"query": scope["dataset_id"], "platform": "datagouv", "limit": 1,
                                                 "area": scope["area"], "resource_url": scope["resource_url"], "extra_domains": ""})]
 
-    def test_embedded_mcp_describes_the_shared_catalogue_tool(self):
+    def test_a_recipe_reads_the_shared_catalogue_tool_as_it_is(self):
         tool = next(spec for spec in chat_tools(chat_descriptions=False) if spec.name == "search_open_data")
         shared = next(spec for spec in load_catalog() if spec.name == tool.name)
         assert tool.description == shared.description and tool.input_schema == shared.input_schema
@@ -1188,288 +1191,84 @@ class TestHandlers:
         assert failed and fragment in message
 
 
-@pytest.fixture
-def make_client():
-    from fastapi.testclient import TestClient
-    from filtermate_api.config import APIConfig
-    from filtermate_api.server import create_app
-    return lambda accessor: TestClient(create_app(APIConfig(), accessor=accessor), base_url="http://127.0.0.1")
+def test_the_paths_of_a_layout_export_are_relative(tmp_path, monkeypatch):
+    from filtermate_api.accessors import LayoutExport
+
+    def export_layout(name, folder, **options):
+        target = Path(folder) / "Atlas"
+        return LayoutExport(name=name, path=str(target), sources_file=str(target / "filtermate-sources.json"),
+                            note="Atlas note", atlas=True, files=2, pages=2)
+
+    accessor = Accessor()
+    monkeypatch.setattr(accessor, "export_layout", export_layout)
+    error, result = run(accessor, tmp_path, "export_layout", name="Atlas", atlas=True)
+    assert not error
+    assert result["path"] == "Atlas" and result["sources_file"] == str(Path("Atlas") / "filtermate-sources.json")
+    assert result["note"] == "Atlas note" and result["files"] == result["pages"] == 2
 
 
-class TestRoutes:
-    def test_details_keep_default_field_keys_for_rest_clients(self, make_client):
-        fields = [{"name": "name", "type": "String", "alias": "", "filterable": True},
-                  {"name": "total", "type": "Real", "alias": "Total", "filterable": False}]
-        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", fields=fields))
-        client = make_client(accessor)
-        response = client.get("/layers/details", params={"layer": "communes"})
-        assert response.status_code == 200 and response.json()["fields"] == fields
+class TestCatalogueReplacement:
+    """A layer added in place of an earlier catalogue dataset (``fallback_from``)."""
 
-    def test_details(self, client):
-        response = client.get("/layers/details", params={"layer": "communes"})
-        assert response.status_code == 200 and response.json()["layer_kind"] == "vector"
-        assert client.get("/layers/details", params={"layer": "absent"}).status_code == 404
+    URL = "https://example.org/stops.geojson"
 
-    def test_details_by_id_is_not_shadowed(self, client):
-        assert client.get("/layers/details", params={"layer": "L1"}).json()["name"] == "communes"
+    def _add(self, accessor, root, **arguments):
+        tools = chat_tools()
+        result = ToolExecutor(tools, build_handlers(accessor, root, allow_remote_sources=True)).execute(
+            ToolCallPart("c", "add_layer", dict({"source": self.URL}, **arguments)))
+        return result.is_error, result.content
 
-    def test_field_values(self, client):
-        response = client.get("/layers/field-values", params={"layer": "communes", "field": "nom"})
-        assert response.status_code == 200 and response.json()["field"] == "nom"
-        assert client.get("/layers/field-values", params={"layer": "x", "field": "y"}).status_code == 404
-
-    def test_crs_route(self, client):
-        assert client.post("/map/crs", json={"crs": "EPSG:2154"}).json()["crs"] == "EPSG:2154"
-        assert client.post("/map/crs", json={"crs": "nope"}).status_code == 400
-        assert client.post("/map/crs", json={"crs": ""}).status_code == 422
-
-    def test_field_and_join_routes(self, client):
-        response = client.post("/layers/fields", json={"layer": "communes", "name": "d", "type": "decimal"})
-        assert response.status_code == 200 and response.json()["field"] == "d"
-        assert client.post("/layers/fields", json={"layer": "communes", "name": "d", "type": "float"}).status_code == 422
-        assert client.post("/layers/fields", json={"layer": "nope", "name": "d"}).status_code == 400
-        assert client.post("/layers/join", json={"layer": "communes", "join_layer": "communes", "target_field": "a",
-                                                 "join_field": "a"}).status_code == 400
-        assert client.post("/layers/join", json={"layer": "communes", "target_field": "a"}).status_code == 422
-
-    def test_official_style_routes(self, client):
-        response = client.post("/layers/style/presets", json={})
-        assert response.status_code == 200 and response.json()["presets"]
-        assert client.post("/layers/style/presets", json={"layer": "communes"}).json()["presets"][0]["table"] == \
-            "communes"
-        assert client.post("/layers/style/presets", json={"layer": "nope"}).status_code == 400
-        response = client.post("/layers/style/preset", json={"layer": "communes", "preset": "ign/bdtopo/classique",
-                                                             "variant": "gris"})
-        assert response.status_code == 200 and response.json()["preset"] == "ign/bdtopo/classique"
-        assert client.post("/layers/style/preset", json={"layer": "communes", "preset": "ign/bdtopo/classique",
-                                                         "variant": "sepia"}).status_code == 422
-        assert client.post("/layers/style/preset", json={"layer": "communes", "preset": "plan"}).status_code == 400
-
-    def test_form_and_relation_routes(self, client):
-        response = client.post("/layers/form", json={"layer": "communes", "fields": [
-            {"field": "type", "widget": "value_map", "values": ["A", {"value": "B", "label": "Bâti"}]}]})
-        assert response.status_code == 200 and response.json()["fields"][0]["field"] == "type"
-        assert client.post("/layers/form", json={"layer": "communes", "fields": []}).status_code == 422
-        assert client.post("/layers/form", json={"layer": "communes", "fields": [
-            {"field": "a", "widget": "slider"}]}).status_code == 422
-        assert client.post("/layers/form", json={"layer": "nope", "fields": [{"field": "a"}]}).status_code == 400
-        added = client.post("/project/relations", json={"action": "add", "parent_layer": "communes",
-                                                        "parent_field": "insee", "child_layer": "communes",
-                                                        "child_field": "parent"})
-        assert added.status_code == 200 and added.json()["relation"]["strength"] == "association"
-        assert client.post("/project/relations", json={"action": "list"}).json()["relations"]
-        assert client.post("/project/relations", json={"action": "drop"}).status_code == 422
-        assert client.post("/project/relations", json={"action": "remove", "name": "nope"}).status_code == 400
-
-    def test_bookmark_route(self, client):
-        assert client.post("/map/bookmarks", json={"action": "add", "name": "A"}).json()["bookmarks"] == ["A"]
-        assert client.post("/map/bookmarks", json={"action": "zoom", "name": "B"}).status_code == 400
-        assert client.post("/map/bookmarks", json={"action": "go"}).status_code == 422
-
-    def test_layer_tree_routes(self, client):
-        assert client.post("/layers/group", json={"layers": ["communes"], "group": "Base"}).json()["moved"] == ["communes"]
-        assert client.post("/layers/group", json={"layers": ["nope"]}).status_code == 400
-        assert client.post("/layers/group", json={"layers": []}).status_code == 422
-        assert client.post("/layers/rename", json={"layer": "communes", "name": "C"}).json()["previous"] == "communes"
-        assert client.post("/layers/rename", json={"layer": "communes", "name": ""}).status_code == 422
-        assert client.post("/map/themes", json={"action": "save", "name": "A"}).json()["themes"] == ["A"]
-        assert client.post("/map/themes", json={"action": "apply", "name": "B"}).status_code == 400
-        assert client.post("/map/themes", json={"action": "erase", "name": "A"}).status_code == 422
-
-    def test_layout_routes(self, client):
-        response = client.post("/layouts", json={"name": "Carte", "page": "A3", "orientation": "portrait"})
-        assert response.status_code == 200 and response.json()["page"] == "A3"
-        assert client.post("/layouts", json={"name": "Carte", "page": "B0"}).status_code == 422
-        assert client.post("/layouts", json={"name": ""}).status_code == 422
-        assert client.post("/layouts/export", json={"name": "Carte", "subfolder": "../x"}).status_code == 422
-        assert client.post("/layouts/export", json={"name": "Carte", "dpi": 1000}).status_code == 422
-        assert client.post("/layouts/export", json={"name": "Carte", "format": "tif"}).status_code == 200
-        assert client.post("/layouts/export", json={"name": "Carte", "format": "bmp"}).status_code == 422
-        atlas = client.post("/layouts/export", json={"name": "Carte", "atlas": True}).json()
-        assert atlas["atlas"] and atlas["pages"] == 3 and atlas["path"] == "Carte_atlas"
-        assert client.get("/layouts/details", params={"name": "Carte"}).json()["pages"][0]["width_mm"] == 297.0
-        response = client.post("/layouts/atlas", json={"layout": "Carte", "coverage_layer": "communes",
-                                                       "filter": "\"pop\" > 10"})
-        assert response.status_code == 200 and response.json()["atlas"] is True
-        assert client.post("/layouts/atlas", json={"layout": "Carte", "coverage_layer": "nope"}).status_code == 400
-        assert client.post("/layouts/atlas", json={"layout": "Carte", "margin": 900}).status_code == 422
-        edited = client.post("/layouts/edit", json={"layout": "Carte", "changes": [
-            {"do": "add_table", "layer": "communes", "columns": ["nom"], "max_rows": 10}]})
-        assert edited.status_code == 200 and edited.json()["done"][0]["do"] == "add_table"
-        assert client.post("/layouts/edit", json={"layout": "Carte", "changes": [{"do": "nope"}]}).status_code == 422
-        assert client.post("/layouts/edit", json={"layout": "Carte", "changes": [
-            {"do": "add_text", "text": "a", "font": 3}]}).status_code == 422
-        assert client.post("/layouts", json={"name": "T", "template": "Modèle"}).status_code == 200
-
-    def test_layout_manifest_path_is_relative_for_rest_and_chat(self, make_client, tmp_path, monkeypatch):
-        from filtermate_api.accessors import LayoutExport
-
-        def export_layout(name, folder, **options):
-            target = Path(folder) / "Atlas"
-            return LayoutExport(name=name, path=str(target), sources_file=str(target / "filtermate-sources.json"),
-                                note="Atlas note", atlas=True, files=2, pages=2)
-
-        accessor = Accessor()
-        monkeypatch.setattr(accessor, "export_layout", export_layout)
-        response = make_client(accessor).post("/layouts/export", json={"name": "Atlas", "atlas": True})
-        assert response.status_code == 200
-        error, chat = run(accessor, tmp_path, "export_layout", name="Atlas", atlas=True)
-        assert not error
-        for result in (response.json(), chat):
-            assert result["path"] == "Atlas" and result["sources_file"] == str(Path("Atlas") / "filtermate-sources.json")
-            assert result["note"] == "Atlas note" and result["files"] == result["pages"] == 2
-
-    def test_edit_routes(self, client):
-        response = client.post("/layers/features/update", json={"layer": "communes", "values": {"a": 1}, "expression": "true"})
-        assert response.status_code == 200 and response.json()["changed"] == 1
-        assert client.post("/layers/features/update", json={"layer": "communes"}).status_code == 400
-        assert client.post("/layers/features/delete", json={"layer": "communes", "expression": "true"}).json()["deleted"] == 1
-        response = client.post("/layers/features/add", json={"layer": "communes", "features": [{"wkt": "POINT(1 2)"}]})
-        assert response.status_code == 200 and response.json()["added"] == 1
-        assert client.post("/layers/features/add", json={"layer": "communes", "features": []}).status_code == 422
-        assert client.post("/layers/features/add", json={"layer": "communes", "features": [{"x": 1}]}).status_code == 422
-
-    def test_style_routes(self, client):
-        response = client.post("/layers/style", json={"layer": "communes", "mode": "categorized", "field": "nom"})
-        assert response.status_code == 200 and response.json()["field"] == "nom"
-        assert client.post("/layers/style", json={"layer": "communes", "mode": "x"}).status_code == 422
-        assert client.post("/layers/style", json={"layer": "nope", "mode": "single"}).status_code == 400
-        # 2026-11-12: NaN / Infinity (sent as JSON literals) and an inverted range are refused
-        for body in ('{"layer": "dem", "mode": "gray", "minimum": NaN, "maximum": 10}',
-                     '{"layer": "dem", "mode": "gray", "minimum": 0, "maximum": Infinity}',
-                     '{"layer": "dem", "mode": "gray", "opacity": NaN}',
-                     '{"layer": "dem", "mode": "gray", "minimum": 10, "maximum": 2}',
-                     '{"layer": "dem", "mode": "gray", "minimum": 5, "maximum": 5}'):
-            response = client.post("/layers/style", content=body, headers={"Content-Type": "application/json"})
-            assert response.status_code == 422, body
-        response = client.post("/layers/labels", json={"layer": "communes", "field": "nom", "size": 9})
-        assert response.status_code == 200 and response.json()["labels"] is True
-        assert client.post("/layers/labels", json={"layer": "communes", "size": 100}).status_code == 422
-        response = client.post("/layers/style", json={"layer": "communes", "mode": "dot_density", "field": "pop",
-                                                      "per_dot": 50})
-        assert response.status_code == 200 and response.json()["mode"] == "dot_density"
-        assert client.post("/layers/style", json={"layer": "communes", "mode": "graduated", "field": "pop",
-                                                  "center": 0}).status_code == 200
-        response = client.post("/layers/labels", json={"layer": "communes", "field": "nom", "background": "white",
-                                                       "callouts": True, "wrap": 20, "placement": "free"})
-        assert response.status_code == 200 and response.json()["placement"] == "free"
-        for body in ({"layer": "communes", "visible_from_scale": 1000, "visible_to_scale": 5000},
-                     {"layer": "communes", "priority": 11}, {"layer": "communes", "placement": "spiral"}):
-            assert client.post("/layers/labels", json=body).status_code == 422, body
-
-    def test_processing_routes(self, client):
-        response = client.get("/processing/algorithms", params={"query": "buffer"})
-        assert response.status_code == 200 and response.json()["algorithms"][0]["id"] == "native:buffer"
-        assert client.get("/processing/algorithms", params={"query": ""}).status_code == 422
-        assert client.get("/processing/algorithm", params={"id": "native:buffer"}).json()["name"] == "Buffer"
-        assert client.get("/processing/algorithm", params={"id": "gdal:x"}).status_code == 400
-        response = client.post("/processing/run", json={"algorithm_id": "native:buffer", "parameters": {"INPUT": "communes"}})
-        assert response.status_code == 200 and response.json()["layers"][0]["layer_kind"] == "vector"
-        assert client.post("/processing/run", json={"algorithm_id": "native:buffer", "other": 1}).status_code == 422
-
-    def test_statistics_sample_identify(self, client):
-        response = client.post("/layers/statistics", json={"layer": "communes", "field": "pop", "group_by": "dept"})
-        assert response.status_code == 200 and response.json()["group_by"] == "dept"
-        assert client.post("/layers/statistics", json={"layer": "x"}).status_code == 404
-        assert client.post("/layers/statistics", json={"layer": "communes", "measure": "volume"}).status_code == 422
-        assert client.post("/layers/statistics", json={"layer": "communes", "other": 1}).status_code == 422
-        response = client.post("/layers/sample", json={"layer": "communes", "limit": 2, "fields": ["nom"]})
-        assert response.status_code == 200 and response.json()["layer_name"] == "communes"
-        assert client.post("/layers/sample", json={"layer": "x"}).status_code == 404
-        assert client.post("/layers/sample", json={"layer": "communes", "limit": 21}).status_code == 422
-        response = client.post("/map/identify", json={"x": 1.5, "y": 43.6, "crs": "EPSG:4326"})
-        assert response.status_code == 200 and response.json()["crs"] == "EPSG:4326"
-        assert client.post("/map/identify", json={"x": 1e10, "y": 0}).status_code == 422
-        assert client.post("/map/identify", json={"x": 0, "y": 0, "layers": ["x"]}).status_code in (400, 404, 409, 422)
-
-    @pytest.mark.parametrize("limit", [0, 201])
-    def test_field_values_limit(self, client, limit):
-        params = {"layer": "communes", "field": "nom", "limit": limit}
-        assert client.get("/layers/field-values", params=params).status_code == 422
-
-    def test_preview(self, client):
-        response = client.post("/filters/preview", json={"layer_name": "communes", "expression": "a = 1"})
-        assert response.status_code == 200 and response.json()["valid"] is True
-        assert client.post("/filters/preview", json={"layer_name": "x", "expression": "a"}).status_code == 404
-        assert client.post("/filters/preview", json={"layer_name": "communes", "expression": ""}).status_code == 422
-
-    def test_driving_routes(self, client):
-        assert client.post("/map/zoom", json={"layer": "communes"}).status_code == 200
-        assert client.post("/map/zoom", json={"layer": "absent"}).status_code == 400
-        assert client.post("/layers/select", json={"layer": "communes", "expression": '"a"=1'}).json()["selected_count"] == 3
-        assert client.post("/layers/visibility", json={"layers": ["communes"], "visible": True}).json()["done"] == ["communes"]
-        added = client.post("/layers/add", json={"source": "/data/a.gpkg", "name": "a"})
-        assert added.status_code == 200 and added.json()["name"] == "a"
-        assert "replacement_source" not in added.json()
-        assert client.post("/layers/add", json={"source": "/data/a.gpkg", "kind": "cube"}).status_code == 422
-        assert client.post("/open-data/search", json={"query": "communes"}).json()["count"] == 0
-        assert client.post("/open-data/search", json={"query": ""}).status_code == 422
-        assert client.get("/open-data/search", params={"query": "x"}).status_code == 405  # a page cannot trigger it
-        assert client.post("/layers/remove", json={"layers": ["a"]}).json()["done"] == ["a"]
-        assert client.post("/layers/add-service", json={"platform": "ign_wfs", "typename": "A:b"}).json()["provider_type"] == "WFS"
-        assert client.post("/open-data/imagery", json={"bbox": [1, 2, 3, 4]}).status_code == 200
-        assert client.post("/open-data/imagery", json={"bbox": [1, 2]}).status_code == 422
-
-    def test_map_context(self, client):
-        response = client.get("/map/context")
-        assert response.status_code == 200 and response.json()["available"] is False
-
-    @pytest.mark.parametrize("route, request_body", [
-        ("/layers/add", {"source": "https://example.org/stops.geojson"}),
-        ("/layers/add-service", {"platform": "ign_wfs", "typename": "stops"}),
-    ])
-    def test_acquisition_routes_require_catalogue_evidence_for_a_replacement(self, client, route, request_body):
-        reference = {"platform": "datagouv", "id": "earlier-stops", "bbox": [4, 47, 5, 48]}
-        response = client.post(route, json=dict(request_body, fallback_from=reference))
-        assert response.status_code == 400 and "catalogue results" in response.json()["detail"]
-        response = client.post(route, json=dict(request_body, fallback_from=dict(reference, bbox=[4, 47])))
-        assert response.status_code == 422
-
-    def test_file_replacement_route_returns_observed_source_evidence(self, make_client):
-        accessor = Accessor()
+    def test_the_evidence_of_the_source_reaches_the_model(self, tmp_path):
+        accessor, asked = Accessor(), []
         source = {"id": "replacement", "catalogue_fallback": {"reference": {"id": "earlier", "platform": "datagouv"}}}
-        accessor.add_layer = lambda *_args, **_kwargs: AddedCatalogueLayer("L2", "replacement", "ogr", replacement_source=source)
-        response = make_client(accessor).post("/layers/add", json={
-            "source": "https://example.org/stops.geojson", "fallback_from": {"platform": "datagouv", "id": "earlier"},
-        })
-        assert response.status_code == 200 and response.json()["replacement_source"] == source
 
-    def test_scoped_open_data_route(self, make_client):
-        from filtermate_api.accessors.results import OpenDataResult
+        def add_layer(*_args, **kwargs):
+            asked.append(kwargs.get("fallback_from"))
+            return AddedCatalogueLayer("L2", "replacement", "ogr", replacement_source=source)
 
-        bbox = [4.9985, 47.238, 5.033, 47.269]
-        query = "BDTOPO_V3:batiment"
-        observation = {"status": "sample_readable", "features_read": 1}
-        accessor = Accessor(open_data=OpenDataResult("ign_wfs", query, [{"id": query, "availability": observation}], 1))
-        client = make_client(accessor)
-        payload = {"query": query, "platform": "ign_wfs", "area": bbox}
-        response = client.post("/open-data/search", json=payload)
-        assert response.status_code == 200 and response.json()["datasets"][0]["availability"] == observation
-        assert accessor.calls[-1][1]["area"] == bbox
-        assert client.post("/open-data/search", json=dict(payload, area=[4.9985, 47.238])).status_code == 422
-        file_url = "https://example.org/stops.geojson"
-        assert client.post("/open-data/search", json=dict(payload, platform="datagouv", query="stops",
-                                                          resource_url=file_url)).status_code == 200
-        assert accessor.calls[-1][1]["resource_url"] == file_url
+        accessor.add_layer = add_layer
+        reference = {"platform": "datagouv", "id": "earlier"}
+        error, content = self._add(accessor, tmp_path, fallback_from=reference)
+        assert not error, content
+        assert json.loads(content)["replacement_source"] == source and asked == [reference]
 
-    def test_imagery_route_accepts_up_to_two_assets_for_a_check(self, client):
-        box = [4.94, 47.26, 4.96, 47.28]
-        urls = [f'https://example.org/{band}.tif' for band in ('red', 'nir', 'blue')]
-        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls[:2]}).status_code == 200
-        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls}).status_code == 422
+    def test_without_catalogue_results_it_is_refused(self, tmp_path):
+        reference = {"platform": "datagouv", "id": "earlier", "bbox": [4, 47, 5, 48]}
+        error, content = self._add(Accessor(), tmp_path, fallback_from=reference)
+        assert error and "catalogue results" in content
+        error, content = self._add(Accessor(), tmp_path, fallback_from=dict(reference, bbox=[4, 47]))
+        assert error and "Invalid arguments" in content
 
-    def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
-        measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},
-                    "lidar": {"unit": "points", "kept": None, "of": 9}}
-        client = make_client(Accessor(cross_filter=CrossFilterResult(filtered=["dem", "lidar"], measures=measures)))
-        response = client.post("/filters/cross", json={"source_layer": "communes", "target_layers": ["dem", "lidar"]})
-        assert response.status_code == 200, response.text
-        assert response.json()["measures"] == measures and response.json()["kept"] == {}
 
-    def test_rejection_is_a_400(self, make_client):
-        client = make_client(Accessor(preview=FilterRejected("not a vector layer")))
-        response = client.post("/filters/preview", json={"layer_name": "mnt", "expression": "a"})
-        assert response.status_code == 400 and "not a vector layer" in response.text
+class TestFavoriteTools:
+    def test_listed_then_applied(self, accessor, tmp_path):
+        error, answer = run(accessor, tmp_path, "list_favorites")
+        assert not error
+        assert [row["favorite_id"] for row in answer["favorites"]] == ["fav-communes-large", "fav-roads-major", "fav-orphan"]
+        error, answer = run(accessor, tmp_path, "apply_favorite", favorite_id="fav-communes-large")
+        assert not error and answer["step"]["layer_name"] == "communes"
+        assert answer["active_filters"] == {"communes": '"population" > 10000'}
+
+    @pytest.mark.parametrize("favorite_id", ["no-such-id", "fav-orphan"])
+    def test_one_that_is_unknown_or_has_no_layer_is_not_found(self, accessor, tmp_path, favorite_id):
+        assert run(accessor, tmp_path, "apply_favorite", favorite_id=favorite_id) == (True, "Favorite not found.")
+
+
+class TestPanelTools:
+    def test_layer_options_set_then_read(self, accessor, tmp_path):
+        error, answer = run(accessor, tmp_path, "set_layer_options",
+                            layers=[{"layer": "communes", "exploring": {"is_tracking": True}}])
+        assert not error and answer["changed"][0]["layer_name"] == "communes"
+        error, answer = run(accessor, tmp_path, "layer_options", layer="communes")
+        assert not error and answer["exploring"] == {"is_tracking": True}
+
+    def test_export_options_set_then_read(self, accessor, tmp_path):
+        assert run(accessor, tmp_path, "set_export_options", changes={"batch_zip": True})[0] is False
+        assert run(accessor, tmp_path, "export_options")[1]["batch_zip"] is True
+
+    def test_map_context_says_nothing_of_the_panels(self, accessor):
+        context = asdict(accessor.map_context())
+        assert "panel_layers" not in context and "export_panel" not in context
 
 
 def test_details_serialize_nested_values():
@@ -1478,55 +1277,118 @@ def test_details_serialize_nested_values():
     assert replace(details, name="m").bands[0]["classes"][0]["label"] == "x"
 
 
-def test_catalog_agrees_with_the_mcp_server():
-    """Fails when a tool changes in filtermate_api/mcp/server.py and scripts/export_agent_tools.py was not run."""
-    pytest.importorskip("mcp")
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("export_agent_tools", ROOT / "scripts" / "export_agent_tools.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-
-    def shape(schema):
-        """What a change in a tool alters, without what depends on the pydantic version."""
-        return {"required": sorted(schema.get("required", [])), "properties": sorted(schema.get("properties", {})),
-                "descriptions": {name: item.get("description") for name, item in schema.get("properties", {}).items()}}
-
-    fresh = {entry["name"]: entry for entry in module.catalog_entries()}
-    stored = {tool.name: tool for tool in load_catalog()}
-    assert set(fresh) == set(stored)
-    for name, tool in stored.items():
-        assert fresh[name]["description"] == tool.description, name
-        assert shape(fresh[name]["input_schema"]) == shape(tool.input_schema), name
-        assert (fresh[name]["read_only"], fresh[name]["destructive"], fresh[name]["idempotent"]) == (
-            tool.read_only, tool.destructive, tool.idempotent), name
+CATALOG = ROOT / "core" / "agent" / "tool_catalog.json"
+ENTRY_KEYS = ["name", "title", "description", "read_only", "destructive", "idempotent", "open_world", "input_schema"]
 
 
-class TestRestFiltersArePlainClauses:
-    """REST and the stdio MCP server, which relays to it, take the filters the chat takes."""
+def _keywords(schema, path, names=False):
+    """``(path, keyword)`` of every keyword of a schema. The keys of ``properties`` are names of arguments, not keywords
+    ("title" is one of them)."""
+    if isinstance(schema, dict):
+        for key, value in schema.items():
+            if not names:
+                yield path, key
+            yield from _keywords(value, f"{path}.{key}", not names and key == "properties")
+    elif isinstance(schema, list):
+        for item in schema:
+            yield from _keywords(item, path + "[]")
 
-    @pytest.mark.parametrize("route", ["/filters/apply", "/filters/preview"])
+
+class TestCatalogFile:
+    """tool_catalog.json is written by hand: what a slip of the hand would break."""
+
+    def test_the_layout_of_the_file(self):
+        text = CATALOG.read_text(encoding="utf-8")
+        payload = json.loads(text)
+        assert list(payload) == ["tools"]
+        assert text == json.dumps(payload, ensure_ascii=False, indent=1) + "\n"
+
+    def test_every_entry(self):
+        entries = json.loads(CATALOG.read_text(encoding="utf-8"))["tools"]
+        names = [entry["name"] for entry in entries]
+        assert len(set(names)) == len(names) > 0
+        for entry in entries:
+            name = entry["name"]
+            assert list(entry) == ENTRY_KEYS, name
+            assert entry["title"].strip() and entry["description"].strip(), name
+            assert "\n" not in entry["description"], name
+            assert all(isinstance(entry[key], bool) for key in ENTRY_KEYS[3:7]), name
+            schema = entry["input_schema"]
+            assert schema["type"] == "object", name
+            assert set(schema.get("required", [])) <= set(schema["properties"]), name
+            for argument, item in schema["properties"].items():
+                if "description" in item:
+                    assert item["description"].strip(), (name, argument)
+            found = [(path, key) for path, key in _keywords(schema, name) if key in ("$ref", "$defs", "title")]
+            assert not found, found
+
+    @pytest.mark.parametrize("tool", ["cross_filter", "geometry_filter"])
+    def test_the_predicates_are_those_of_filtermate(self, tool):
+        from filtermate_core.domain.filter_options import PREDICATE_LABELS
+        schema = next(spec for spec in load_catalog() if spec.name == tool).input_schema
+        assert schema["properties"]["predicates"]["items"]["enum"] == list(PREDICATE_LABELS)
+
+    def test_the_other_lists_are_those_of_filtermate(self):
+        """What the accessors accept, as the Python API and Processing read it (core/domain/api_requests.py)."""
+        from core.domain import api_requests as requests
+
+        def listed(tool, *path):
+            schema = next(spec for spec in load_catalog() if spec.name == tool).input_schema["properties"]
+            for key in path:
+                schema = schema[key]
+                schema = schema.get("anyOf", [schema])[0]
+            return schema["enum"]
+
+        operators = {operator for operator in requests.OPERATORS if operator}
+        for tool in ("cross_filter", "geometry_filter", "point_cloud_filter"):
+            assert set(listed(tool, "operator")) == operators, tool
+        assert set(listed("apply_filter", "operator")) == operators | {""}
+        raster = ("raster_selection", "properties")
+        assert listed("cross_filter", *raster, "mode") == list(requests.RASTER_SELECTION_MODES)
+        assert listed("cross_filter", *raster, "derivative") == list(requests.RASTER_DERIVATIVES)
+        assert listed("export_layers", "vector_format") == list(requests.VECTOR_EXPORT_FORMATS)
+        assert listed("export_layers", "raster_format") == list(requests.RASTER_EXPORT_FORMATS)
+        assert listed("export_layers", "point_cloud_format") == list(requests.POINT_CLOUD_EXPORT_FORMATS)
+        assert listed("export_layers", "styles") == list(requests.STYLE_EXPORT_FORMATS)
+
+    @pytest.mark.parametrize("tool, arguments", [
+        ("cross_filter", {"source_layer": "a", "target_layers": []}),
+        ("cross_filter", {"source_layer": "a", "target_layers": ["b"], "predicates": ["Nearby"]}),
+        ("cross_filter", {"source_layer": "a", "target_layers": ["b"], "operator": "XOR"}),
+        ("cross_filter", {"source_layer": "a", "target_layers": ["b"], "coverage_min": 150}),
+        ("cross_filter", {"source_layer": "a", "target_layers": ["b"], "centroid_targets": ["b"] * 51}),
+        ("geometry_filter", {"crs": "EPSG:2154", "target_layers": ["b"]}),
+        ("geometry_filter", {"wkt": "POINT(0 0)", "target_layers": ["b"]}),
+        ("geometry_filter", {"wkt": "POINT(0 0)", "crs": "EPSG:2154", "target_layers": ["b"], "buffer": 1e8}),
+        ("point_cloud_filter", {"layers": ["p"], "criteria": {"return_number": 0}}),
+        ("clear_filters", {"layers": []}),
+        ("export_layers", {"layers": ["a"], "raster_format": "PNG"}),
+        ("export_layers", {"layers": ["a"], "styles": "lyrx"}),
+        ("export_layers", {"layers": ["a"], "package_name": "x" * 101}),
+    ])
+    def test_arguments_out_of_bounds_never_reach_the_accessor(self, api, tool, arguments):
+        accessor, root = api
+        error, message = run(accessor, root, tool, **arguments)
+        assert error and "Invalid arguments" in message
+        assert not accessor.calls
+
+
+class TestFiltersArePlainClauses:
+    @pytest.mark.parametrize("tool", ["apply_filter", "preview_filter"])
     @pytest.mark.parametrize("expression", [
         "1=1; DROP TABLE communes", "\"pop\" > (SELECT max(pop) FROM x)", "$$; DROP TABLE x; $$",
         "E'\\x27; DROP TABLE x'", "pg_sleep(10) IS NULL", "\"pop\" > 1 -- comment", "$area > 1e6",
     ])
-    def test_refused_before_qgis(self, route, expression, make_client):
-        calls = []
+    def test_refused_before_qgis(self, tmp_path, tool, expression):
+        accessor = Accessor()
+        error, message = run(accessor, tmp_path, tool, layer_name="communes", expression=expression)
+        assert error and "plain WHERE clause" in message
+        assert not accessor._active and not accessor.calls
 
-        class Watching(Accessor):
-            def apply_filter(self, *args, **kwargs):
-                calls.append(args)
-                return True
-
-            def preview_filter(self, *args, **kwargs):
-                calls.append(args)
-                return None
-
-        response = make_client(Watching()).post(route, json={"layer_name": "communes", "expression": expression})
-        assert response.status_code == 400 and "plain WHERE clause" in response.json()["detail"] and not calls
-
-    def test_a_plain_filter_passes(self, make_client):
-        response = make_client(Accessor()).post("/filters/apply", json={"layer_name": "communes", "expression": '"pop" > 1000 AND "nom" LIKE \'A%\''})
-        assert response.status_code != 400, response.text
+    def test_a_plain_filter_passes(self, tmp_path):
+        error, answer = run(Accessor(), tmp_path, "apply_filter", layer_name="communes",
+                            expression='"pop" > 1000 AND "nom" LIKE \'A%\'')
+        assert not error, answer
 
 
 class TestLayerListing:
@@ -1596,13 +1458,6 @@ class TestCombinedFilters:
         assert not error and answer["expression"] == "NOT (\n\"class\" = 'major'\n)"
         assert accessor._active["communes"] == answer["expression"]
 
-    def test_rest_and_not_on_an_unfiltered_layer_excludes(self, make_client):
-        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", subset=""))
-        response = make_client(accessor).post("/filters/apply", json={
-            "layer_name": "communes", "expression": "\"class\" = 'major'", "operator": "AND NOT"})
-        assert response.status_code == 200, response.text
-        assert response.json()["expression"] == "NOT (\n\"class\" = 'major'\n)"
-
     def test_the_chat_narrows_a_filtered_layer(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", subset='"pop" > 10'))
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="\"dept\" = '31'",
@@ -1615,7 +1470,7 @@ class TestCombinedFilters:
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="\"dept\" = '31'")
         assert not error and answer["replaced_filter"] == '"pop" > 10' and answer["expression"] == "\"dept\" = '31'"
 
-    def test_a_replacement_stays_in_the_work_area_of_a_web_service_layer(self, tmp_path, make_client):
+    def test_a_replacement_stays_in_the_work_area_of_a_web_service_layer(self, tmp_path):
         """2026-12-25: a cross filter wrote a list of keys over the cut; the next filter was asked of the whole service."""
         area = "intersects_bbox($geometry, geom_from_wkt('POLYGON((0 0, 10 0, 10 20, 0 20, 0 0))'))"
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="WFS", subset='"id" IN (1, 2)'))
@@ -1623,43 +1478,9 @@ class TestCombinedFilters:
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="\"dept\" = '31'")
         assert not error and answer["expression"] == f"(\"dept\" = '31') AND {area}"
         assert accessor._active["communes"] == answer["expression"] and answer["replaced_filter"] == '"id" IN (1, 2)'
-        response = make_client(accessor).post("/filters/apply", json={"layer_name": "communes", "expression": "\"dept\" = '31'"})
-        assert response.status_code == 200 and response.json()["expression"] == answer["expression"], response.text
-
-    def test_rest_combines_and_checks_only_the_new_condition(self, make_client):
-        accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", subset='"pop" > 10'))
-        response = make_client(accessor).post("/filters/apply", json={
-            "layer_name": "communes", "expression": "\"dept\" = '31'", "operator": "AND"})
-        assert response.status_code == 200, response.text
-        body = response.json()
-        assert body["expression"] == "(\"pop\" > 10) AND (\"dept\" = '31')" and body["replaced_filter"] == ""
-        refused = make_client(accessor).post("/filters/apply", json={
-            "layer_name": "communes", "expression": "1=1; DROP TABLE x", "operator": "AND"})
-        assert refused.status_code == 400
 
 
 class TestSaveFavoriteTool:
-    def test_native_mcp_saves_favorites_without_exposing_chat_only_tools(self, tmp_path):
-        from core.agent.mcp_server import McpProtocol, RequestHead
-        accessor = Accessor()
-        accessor.apply_filter("communes", '"pop" > 10', source="test")
-        tools = tuple(tool for tool in chat_tools() if not tool.chat_only)
-        executor = ToolExecutor(tools, build_handlers(accessor, tmp_path))
-        protocol = McpProtocol(lambda: tools, lambda spec, arguments, client: executor.execute(
-            ToolCallPart("mcp", spec.name, arguments)), "FilterMate", "test")
-
-        def request(method, params):
-            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-            return json.loads(protocol.handle(RequestHead("POST", "/mcp", {}, 0, len(body)), body).body)["result"]
-
-        listed = {tool["name"] for tool in request("tools/list", {})["tools"]}
-        assert "save_favorite" in listed
-        assert not ({"open_layout", "preview_atlas", "flash_features", "set_active_layer", "show_message"} & listed)
-        result = request("tools/call", {"name": "save_favorite", "arguments": {"name": "Kept externally"}})
-        assert not result["isError"]
-        saved = json.loads(result["content"][0]["text"])["favorite"]
-        assert saved["name"] == "Kept externally" and saved["expression"] == '"pop" > 10'
-
     def test_saves_the_active_filter_under_a_name(self, tmp_path):
         accessor = Accessor()
         accessor.apply_filter("communes", '"pop" > 10', source="test")

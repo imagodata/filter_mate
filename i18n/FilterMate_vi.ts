@@ -350,11 +350,6 @@ Do you agree?</source>
 Quý vị có đồng ý không?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Máy chủ MCP của plugin: khi đó các ứng dụng khác trên máy tính này có thể điều khiển FilterMate và QGIS bằng các công cụ của nó.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>gửi những gì tác tử yêu cầu đến {}</translation>
@@ -609,16 +604,6 @@ Quý vị có đồng ý không?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Quyền truy cập hạn mức miễn phí đã được gia hạn: hãy gửi lại yêu cầu của bạn.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Một ứng dụng khác đang thay đổi dự án: hãy thử lại sau giây lát.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Ứng dụng khác: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Chúng vẫn ở trong bộ đệm chỉnh sửa cho đến khi bạn lưu các 
         <translation>Đang tìm kiếm trên {}: địa điểm {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Đã gửi ảnh bản đồ</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Đã gửi bảng ảnh của {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Đang tìm kiếm trên {}: {}</translation>
@@ -1455,11 +1430,6 @@ Chúng vẫn ở trong bộ đệm chỉnh sửa cho đến khi bạn lưu các 
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Yêu cầu này: đã đọc {} token (trong đó {} từ bộ nhớ đệm), đã ghi {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Không thể khởi động máy chủ MCP: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <translation>Ghi chú được giữ trên máy tính này, trong thẻ Trí nhớ ở phần cài đặt tác tử. Ghi chú được gửi tới FilterMate Cloud cùng yêu cầu của các dự án liên quan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Cho phép</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Không giữ</translation>
@@ -3636,11 +3601,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Cài đặt nguồn…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Máy chủ MCP của plugin</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Thiết lập FilterMate với tác tử…</translation>
@@ -3661,11 +3621,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Mỗi lần chạy đều cho bạn xem toàn bộ mã và hỏi bạn trước. Mã chạy với quyền của bạn: nó có thể thay đổi dữ liệu và tệp của bạn, và hoàn tác lượt này không khôi phục được. Dành cho người đọc được Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Các ứng dụng đã thiết lập sẽ phải thiết lập lại.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Nhờ tác tử lọc các lớp của bạn</translation>
@@ -3676,34 +3631,9 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Quay lại cuộc trò chuyện</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code hoặc một ứng dụng khách MCP khác trên máy tính này khi đó có thể lọc các lớp của bạn, sau khi FilterMate đã mở, theo quy tắc của bảng này: cùng nguồn, cùng xác nhận, và bộ lọc có thể được hoàn tác tại đây. Ứng dụng đó gửi những gì nó đọc được đến nhà cung cấp AI của riêng nó.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Hãy kết nối một nhà cung cấp AI để bắt đầu. Không có gì được gửi đi khi bạn chưa đồng ý.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Đã sao chép, kèm mã thông báo truy cập: hãy giữ kín. Hãy lưu các cài đặt này để áp dụng.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Sao chép cho Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Sao chép lệnh Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Sao chép cấu hình</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Tôi đồng ý gửi dữ liệu này đến nhà cung cấp này</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Cho phép các ứng dụng khác trên máy tính này điều khiển FilterMate (máy chủ MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Chế độ của tác tử: Hỏi chỉ trả lời và không thay đổi gì, Lập kế hoạch viết các bước và chờ bạn đồng ý, Thực hiện làm việc đó.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Mã thông báo truy cập mới</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Cuộc trò chuyện mới</translation>
@@ -3831,14 +3751,9 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Chỉ cung cấp các công cụ mà yêu cầu cần (tác tử bổ sung phần còn lại)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Yêu cầu nhẹ hơn: các công cụ lọc, đọc và hiển thị luôn được cung cấp; tác tử thấy các công cụ còn lại trong một dòng cho mỗi công cụ và bổ sung những công cụ mà yêu cầu cần. Các ứng dụng khác luôn nhận được mọi công cụ.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Yêu cầu nhẹ hơn: các công cụ lọc và đọc luôn được cung cấp; các công cụ Processing, kiểu, bố cục, chỉnh sửa, SAM và dữ liệu mở sẽ có khi tác tử tải kỹ năng của tác vụ đó. Các ứng dụng khác luôn nhận được mọi công cụ.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Yêu cầu nhẹ hơn: các công cụ lọc, đọc và hiển thị luôn được cung cấp; tác tử thấy các công cụ còn lại trong một dòng cho mỗi công cụ và bổ sung những công cụ mà yêu cầu cần.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>{} · trực tiếp</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Mã thông báo mới: có hiệu lực sau khi lưu các cài đặt này.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Nền tảng dữ liệu mở</translation>
@@ -3902,9 +3812,9 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Mở cài đặt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức và các ứng dụng khác vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Những gì bạn đã cho phép từ một thẻ bằng “Không hỏi lại nữa”: tác tử thực hiện mà không hỏi, trong mọi cuộc trò chuyện, chỉ trong khung chat (công thức vẫn hỏi). Bỏ chọn một dòng để được hỏi lại.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Dùng Auto?</translation>
         <translation>Lớp được bảo vệ khỏi tác tử</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Máy chủ MCP</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MICROPHONE</translation>
@@ -4069,15 +3974,6 @@ Dùng Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Kiểu dáng, nhãn, chủ đề bản đồ QGIS và bố cục in, được thiết kế cùng nhau. Tác tử bắt đầu lại với các công cụ khác. Gõ /ideas, /styles, /layout hoặc /themes trong dòng trò chuyện để có một yêu cầu có thể chỉnh sửa.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Máy chủ MCP cho phép các ứng dụng khác trên máy tính này điều khiển QGIS bằng các công cụ của FilterMate, trong giới hạn của chế độ Thực hiện: cùng các nguồn, lớp được bảo vệ và xác nhận. Chỉ ứng dụng có mã thông báo truy cập mới có thể kết nối. Ứng dụng đó gửi những gì nó đọc được đến nhà cung cấp AI của riêng nó.
-
-Bật máy chủ MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ Bật máy chủ MCP?</translation>
         <translation>Quên mọi ghi chú được giữ từ dự án này sang dự án khác?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Cổng</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ Bật máy chủ MCP?</translation>
         <translation>Đang kiểm tra…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Không thể khởi động máy chủ MCP: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Tác tử có thể tìm kiếm trong các nguồn được đánh dấu ở đây. Các tìm kiếm của bạn, và những gì tác tử chuyển cho một trình kết nối, sẽ được gửi đến các nguồn đó; lớp được thêm từ chúng được đọc từ máy chủ của chúng.</translation>
@@ -4350,11 +4236,6 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Tác tử gửi yêu cầu của bạn, tên các lớp và trường, biểu thức bộ lọc cùng kết quả của các công cụ đến nhà cung cấp được chọn ở đây, theo điều khoản của nhà cung cấp đó. Nếu không bật tùy chọn bên dưới, tác tử không đọc giá trị của các trường; những giá trị đã có trong bộ lọc và mục yêu thích của bạn vẫn được gửi. Cuộc trò chuyện được lưu trên máy tính này theo từng dự án, cho đến khi bạn bắt đầu cuộc mới.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Qua mcp-remote, cần Node.js: Claude Desktop khởi chạy các máy chủ cục bộ như chương trình.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ Bật máy chủ MCP?</translation>
         <translation type="vanished">Hành động này chạy mà không hỏi lại cho đến khi bạn bắt đầu cuộc trò chuyện mới, mở dự án khác hoặc đổi mức tự chủ.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Khi tác tử hỏi, “Có, cho cuộc trò chuyện này” cho phép hành động đó chạy mà không hỏi lại, cho đến cuộc trò chuyện mới, dự án khác hoặc mức khác. Mã Python của chế độ chuyên gia được hỏi ở mỗi lần chạy. Các ứng dụng khác (MCP) luôn được hỏi, như ở mức Tiêu chuẩn.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Có, cho cuộc trò chuyện này</translation>
@@ -5087,11 +4963,6 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>CÁC LỚP ĐƯỢC BẢO VỆ KHỎI TÁC TỬ (DỰ ÁN NÀY)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Tác tử đọc chúng và dùng làm nguồn, nhưng không bao giờ thay đổi chúng: không lọc, không kiểu hiển thị, không chỉnh sửa, không trường, không nối, không đổi tên hay xóa, ở bất kỳ mức nào, cả trong công thức và cho các ứng dụng khác. Được lưu trong dự án.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Theo cấp độ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Theo mặc định, mỗi công cụ theo cấp độ của tab Tự chủ. Ngoại lệ chỉ áp dụng cho công cụ đó: Không bao giờ còn ẩn nó khỏi tác nhân và từ chối trong công thức cũng như với ứng dụng khác; Luôn cho phép không vượt quá cấp Cố vấn, và mã Python vẫn được đọc và xác nhận ở mỗi lần chạy.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ Bật máy chủ MCP?</translation>
         <translation>Theo chế độ</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Theo mặc định, mỗi công cụ theo chế độ được chọn dưới dòng trò chuyện. Ngoại lệ chỉ áp dụng cho công cụ đó: Không bao giờ còn ẩn nó khỏi tác tử và từ chối trong công thức cũng như với ứng dụng khác; Luôn cho phép không vượt quá chế độ Trả lời, và mã Python vẫn được đọc và xác nhận ở mỗi lần chạy.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Theo mặc định, mỗi công cụ theo chế độ được chọn dưới dòng trò chuyện. Ngoại lệ chỉ áp dụng cho công cụ đó: Không bao giờ còn ẩn nó khỏi tác tử và từ chối trong công thức; Luôn cho phép không vượt quá chế độ Trả lời, và mã Python vẫn được đọc và xác nhận ở mỗi lần chạy.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Tác tử đọc chúng và dùng làm nguồn, nhưng không bao giờ thay đổi chúng: không lọc, không kiểu hiển thị, không chỉnh sửa, không trường, không nối, không đổi tên hay xóa, ở bất kỳ chế độ nào, cả trong công thức và cho các ứng dụng khác. Được lưu trong dự án.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Tác tử đọc chúng và dùng làm nguồn, nhưng không bao giờ thay đổi chúng: không lọc, không kiểu hiển thị, không chỉnh sửa, không trường, không nối, không đổi tên hay xóa, ở bất kỳ chế độ nào, cả trong công thức. Được lưu trong dự án.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Chế độ được chọn dưới dòng trò chuyện cho biết tác tử có thể làm gì: Trả lời, Đề xuất, Thực hiện hoặc Tự động. Khi tác tử hỏi, “Có, cho cuộc trò chuyện này” cho phép hành động đó chạy mà không hỏi lại, cho đến cuộc trò chuyện mới, dự án khác hoặc chế độ khác. Mã Python của chế độ chuyên gia được hỏi ở mỗi lần chạy. Công thức và các ứng dụng khác (MCP) luôn hỏi trước khi truy cập ra bên ngoài.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Chế độ được chọn dưới dòng trò chuyện cho biết tác tử có thể làm gì: Trả lời, Đề xuất, Thực hiện hoặc Tự động. Khi tác tử hỏi, “Có, cho cuộc trò chuyện này” cho phép hành động đó chạy mà không hỏi lại, cho đến cuộc trò chuyện mới, dự án khác hoặc chế độ khác. Mã Python của chế độ chuyên gia được hỏi ở mỗi lần chạy. Công thức luôn hỏi trước khi truy cập ra bên ngoài.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Thuoc tinh dau tien: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Có gì mới trong FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate giờ đây hoạt động với các lớp raster và đám mây điểm.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; thích ứng với lớp hiện tại: khoảng giá trị và các lớp phân loại của raster, các lớp phân loại, độ cao và thuộc tính của đám mây điểm LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; liên kết vùng chọn đó với các lớp thuộc mọi loại, bằng các vị từ và vùng đệm quen thuộc: các thửa đất trong một khoảng độ cao, các điểm LiDAR bên dưới tòa nhà, một DTM được cắt theo một xã.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; ghi các raster (GeoTIFF, COG) và đám mây điểm (LAZ, COPC) đã lọc.&lt;/li&gt;&lt;li&gt;Các thuật toán và mô hình Processing, qgis_process, API Python và REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

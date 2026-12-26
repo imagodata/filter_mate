@@ -8,9 +8,9 @@ The helper has two paths:
    harness (``pragma: no cover`` markers in the source).
 
 Tests below cover (1) and the wiring on the accessor side: that
-``QGISFilterMateAccessor.apply_filter`` and the undo/redo path now
-route through the helper rather than calling ``setSubsetString``
-straight from the worker thread.
+``QGISFilterMateAccessor.apply_filter``
+goes through the helper rather than calling ``setSubsetString``
+straight from a worker thread.
 """
 
 from __future__ import annotations
@@ -19,10 +19,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-pytest.importorskip("fastapi")
-
-from filtermate_api.accessors import main_thread  # noqa: E402
-from filtermate_api.accessors.main_thread import run_on_main_thread  # noqa: E402
+from filtermate_api.accessors import main_thread
+from filtermate_api.accessors.main_thread import run_on_main_thread
 
 
 # ---------------------------------------------------------------------------
@@ -127,59 +125,6 @@ class TestAccessorRoutesThroughDispatcher:
 
         ok = accessor.apply_filter("Layer", "expr", "test")
         assert ok is False
-        assert "returned False" in (accessor._last_error or "")
-
-    def test_reapply_previous_filters_inline_skips_missing_layer(self):
-        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
-
-        # Project with one resolvable layer and one missing layer.
-        layer = MagicMock()
-        layer.name.return_value = "Resolved"
-        layer.setSubsetString.return_value = True
-
-        project = MagicMock()
-        project.mapLayer.side_effect = lambda lid: layer if lid == "ok" else None
-
-        result = QGISFilterMateAccessor._reapply_previous_filters_inline(
-            project,
-            [("missing", "x"), ("ok", "field='value'")],
-        )
-        name, expr, is_clear = result
-        # Only the resolved layer counts — and its subset was applied.
-        assert name == "Resolved"
-        assert expr == "field='value'"
-        assert is_clear is False
-        layer.setSubsetString.assert_called_once_with("field='value'")
-
-    def test_reapply_previous_filters_inline_reports_partial_failure(self):
-        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
-        from filtermate_api.accessors import FilterRejected
-
-        bad = MagicMock()
-        bad.setSubsetString.side_effect = RuntimeError("locked")
-        good = MagicMock()
-        good.name.return_value = "Good"
-
-        project = MagicMock()
-        project.mapLayer.side_effect = lambda lid: bad if lid == "bad" else good
-
-        with pytest.raises(FilterRejected, match='locked'):
-            QGISFilterMateAccessor._reapply_previous_filters_inline(
-                project,
-                [("bad", "fail-here"), ("good", "succeed-here")],
-            )
-        # Other layers can restore, but the operation cannot claim success.
-        good.setSubsetString.assert_called_once_with('succeed-here')
-
-    def test_reapply_previous_filters_inline_empty_list_returns_clear(self):
-        from filtermate_api.accessors.qgis import QGISFilterMateAccessor
-
-        project = MagicMock()
-        result = QGISFilterMateAccessor._reapply_previous_filters_inline(
-            project, []
-        )
-        assert result == ("", "", True)
-
 
 # ---------------------------------------------------------------------------
 # Queued call past its timeout (audit 2026-10): dropped, never run late

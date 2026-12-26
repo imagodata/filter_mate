@@ -1,25 +1,16 @@
 """
-QGIS-backed FilterMateAccessor — issue #45.
+QGIS-backed FilterMateAccessor: the tools of the chat on the running plugin (issue #45).
 
-Bridges the standalone REST API to the running FilterMate QGIS plugin
-by delegating each accessor method to:
+Each method delegates to:
 
-* :class:`FilterMatePublicAPI` for ``apply_filter`` / ``get_active_filters``
-  (the contract documented at #13).
-* :class:`HistoryService` (the same instance shared with the legacy plugin
-  via ``adapters.app_bridge.get_history_service`` after #41 M4) for the
-  undo/redo stack.
-* :class:`FavoritesService` (mounted on the plugin's ``FilterMateApp``,
-  ``plugin.app``) for favorite listing and apply.
-* ``adapters.public_api.operations`` for the FilterMate 5 operations
-  (the same code as the Python API and the Processing algorithms).
-* ``QgsProject.instance().mapLayers()`` for the layer enumeration.
+* :class:`FilterMatePublicAPI` for ``apply_filter`` / ``get_active_filters``;
+* :class:`FavoritesService` (on the plugin's ``FilterMateApp``, ``plugin.app``) for the favorites;
+* ``adapters.public_api`` for the operations (the same code as the Python API and the Processing algorithms);
+* ``QgsProject.instance()`` for the layers.
 
-The class is import-light: no Qt/QGIS imports at module top-level so it
-can be loaded under the headless test harness. QGIS only enters the
-picture when methods run, always on the Qt main thread
-(:func:`run_on_main_thread`), and any QGIS access is wrapped in a defensive
-try/except so a misconfigured plugin doesn't bring the API down.
+No Qt nor QGIS import at the top, so that the tests load it without QGIS. The methods run on the Qt main thread
+(:func:`run_on_main_thread`), and a read of QGIS that may fail in an unusual project is wrapped in a defensive
+try/except.
 """
 
 from __future__ import annotations
@@ -27,7 +18,6 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from .errors import (
@@ -55,7 +45,6 @@ from .results import (
     FieldValues,
     FilteredLayer,
     FilterPreview,
-    FilterStatus,
     HistoryStep,
     IdentifyResult,
     ImagerySearchResult,
@@ -98,7 +87,7 @@ def _plugin_module(name: str):
     """Import a module of the FilterMate plugin, whatever way the API package was loaded.
 
     Inside the plugin the API is ``filter_mate.filtermate_api`` (relative
-    import); launched by uvicorn it is the top-level ``filtermate_api``.
+    import); in the tests it is the top-level ``filtermate_api``.
     """
     import importlib
     from ..plugin_package import plugin_package_names
@@ -177,9 +166,8 @@ def _project_protection():
 def _refuse_protected(tool: str, arguments: Dict[str, Any]) -> None:
     """Raise :class:`LayerProtected` when the call ``tool(arguments)`` would change a layer the user protected.
 
-    Main thread. The rule of the chat and of the MCP server of the plugin (``core/agent/permissions.py``), with the
-    arguments of the chat tool: a REST client or the MCP server built on this API changes no protected layer either.
-    Protected layers that cannot be read refuse the change.
+    Main thread. The rule of the chat (``core/agent/permissions.py``) with the arguments of its tool, checked once more
+    where the change is made: a caller that did not ask the policy changes no protected layer either. Protected layers that cannot be read refuse the change.
     """
     if not changes_layers(tool, arguments):
         return
@@ -209,22 +197,11 @@ def _refuse_agent_script(algorithm_id: str) -> None:
         raise FilterRejected(AGENT_SCRIPT_REFUSED.format(repr(str(algorithm_id))))
 
 
-def _shown_name(reference: str) -> str:
-    """The name of the layer ``reference`` designates by its id; ``reference`` itself otherwise. Main thread."""
-    try:
-        from qgis.core import QgsProject
-        layer = QgsProject.instance().mapLayer(reference)
-        name = layer.name() if layer is not None else reference
-    except Exception:  # what the status shows, never a reason to fail
-        return reference
-    return name if isinstance(name, str) else reference
-
-
 def _safe(callable_, default):
     """Call ``callable_()`` and return ``default`` on any exception.
 
     Used to wrap QGIS accessors that might fail when the project is in
-    an unusual state — the REST API should never 500 because a layer
+    an unusual state — a tool should not fail because a layer
     has no CRS or a fields() call exploded.
     """
     try:
@@ -233,7 +210,7 @@ def _safe(callable_, default):
         return default
 
 
-# What a REST client reads instead of an unexpected exception's text (paths of
+# What the caller reads instead of an unexpected exception's text (paths of
 # the cache, SQL, module names); the operation logged it in the QGIS log.
 INTERNAL_ERROR = "unexpected error in QGIS: see the FilterMate log"
 
@@ -273,31 +250,19 @@ class QGISFilterMateAccessor:
             public_api=plugin.get_public_api(),
             plugin=plugin,
         )
-        app = create_app(config=APIConfig.load(), accessor=accessor)
-        # ... start uvicorn in a QThread, see #45 acceptance criteria.
 
     The ``plugin`` argument exposes the plugin singleton so the bridge
-    can reach ``history_manager`` and ``favorites_manager`` — these live
-    on its application object (``plugin.app``, a ``FilterMateApp``) and
-    aren't on the public API surface today (#13 EPIC scoped them out),
-    but the bridge is plugin-internal so reaching in is fine.
+    can reach ``favorites_manager``, which lives on its application
+    object (``plugin.app``, a ``FilterMateApp``) and is not on the public
+    API surface.
 
-    Every method that touches QGIS (project, layers, history, favorites)
-    runs its whole body on the Qt main thread: uvicorn calls the routes
-    from a pool of worker threads, concurrently.
+    Every method that touches QGIS (project, layers, favorites) runs its
+    whole body on the Qt main thread.
     """
 
     def __init__(self, public_api, plugin):
         self._public_api = public_api
         self._plugin = plugin
-        # Track last-apply metadata locally so /filters/status can report
-        # ``last_applied_at`` / ``last_applied_source``. The PublicAPI
-        # doesn't expose this — it emits a Qt signal we can't easily tap
-        # from outside Qt's event loop.
-        self._last_applied_at: Optional[str] = None
-        self._last_applied_layer: Optional[str] = None
-        self._last_applied_source: Optional[str] = None
-        self._last_error: Optional[str] = None
 
     def _app_attribute(self, name: str):
         """``name`` of the plugin's application (``plugin.app``), or of the plugin itself."""
@@ -460,9 +425,8 @@ class QGISFilterMateAccessor:
         """Run an algorithm; a script the agent wrote (or a model with such a step) only when ``agent_scripts_asked``.
 
         Decided by Simon on 2026-12-01: such a script runs with the user's rights, so it runs from the Processing
-        toolbox, or from the chat (and the MCP server of the plugin), whose policy asks the user before each run and
-        says so here. A REST client, and the MCP server built on this API, are refused it; what cannot be told is
-        refused too. Checked on the main thread, in the same call as the run.
+        toolbox, or from the chat, whose policy asks the user before each run and says so here. Any other caller is
+        refused it; what cannot be told is refused too. Checked on the main thread, in the same call as the run.
         """
         def call():
             if not agent_scripts_asked:
@@ -931,10 +895,7 @@ class QGISFilterMateAccessor:
         except ValueError as exc:
             return CrossFilterResult(error=str(exc))
         _report_busy(report)
-        result = self._cross_result(report)
-        if not result.error:
-            self._mark_applied(source_layer, "rest_api:cross")
-        return result
+        return self._cross_result(report)
 
     @staticmethod
     def _cross_result(report) -> CrossFilterResult:
@@ -958,11 +919,6 @@ class QGISFilterMateAccessor:
                                package=getattr(report, "package", "") or None,
                                tables=dict(getattr(report, "tables", {})), styles=dict(getattr(report, "styles", {})))
 
-    def _mark_applied(self, layer: str, source: str) -> None:
-        self._last_applied_at = datetime.now(timezone.utc).isoformat()
-        self._last_applied_layer = layer
-        self._last_applied_source = source
-
     def cross_filter_by_geometry(self, wkt: str, crs: str, target_layers: List[str], predicates: List[str],
                                  buffer: float = 0.0, coverage_min: float = 0.0,
                                  operator: Optional[str] = None) -> CrossFilterResult:
@@ -984,10 +940,7 @@ class QGISFilterMateAccessor:
                                                      predicates=tuple(predicates) or ("Intersect",), buffer=buffer,
                                                      coverage_min=coverage_min, operator=operator)
         _report_busy(report)
-        result = self._cross_result(report)
-        if not result.error:
-            self._mark_applied("geometry", "rest_api:geometry")
-        return result
+        return self._cross_result(report)
 
     def filter_point_clouds(self, layers: List[str], criteria: Dict,
                             operator: Optional[str] = None) -> OperationResult:
@@ -1005,8 +958,6 @@ class QGISFilterMateAccessor:
         except ValueError as exc:  # invalid criteria
             return OperationResult(error=str(exc))
         _report_busy(report)
-        if report.done:
-            self._mark_applied(report.done_names[0], "rest_api:point_cloud")
         return self._operation_result(report)
 
     def clear_filters(self, layers: List[str]) -> OperationResult:
@@ -1018,12 +969,10 @@ class QGISFilterMateAccessor:
         except ImportError as exc:
             return OperationResult(error=_unavailable(exc))
         _refuse_protected("clear_filters", {"layers": list(layers)})  # none: every layer
-        # The tool of the agent, the REST route and the MCP server come here: a web service layer keeps the work area it was
+        # The tool of the agent comes here: a web service layer keeps the work area it was
         # added over (2026-12-25). The Unfilter of the dock does not.
         report = operations.clear_filters(layers, keep_work_area=True)
         _report_busy(report)
-        if report.done:
-            self._mark_applied(report.done_names[0], "rest_api:clear")
         return replace(self._operation_result(report), notes=dict(report.details.get("notes") or {}))
 
     def export_layers(self, layers: List[str], folder: str, vector_format: str, raster_format: str,
@@ -1069,12 +1018,8 @@ class QGISFilterMateAccessor:
     # ------------------------------------------------------------------
 
     def apply_filter(self, layer_name: str, expression: str, source: str) -> bool:
-        # P0-B (audit 2026-04-29): ``PublicAPI.apply_filter`` ultimately
-        # calls ``QgsVectorLayer.setSubsetString`` which is not
-        # thread-safe outside the Qt main thread. ``uvicorn`` runs us
-        # on a worker, so we marshal the call through the main-thread
-        # dispatcher; under the headless test harness this is a no-op
-        # inline call. Refused (QGISBusy) while a FilterMate operation or
+        # ``PublicAPI.apply_filter`` ends in ``QgsVectorLayer.setSubsetString``, which is not thread-safe outside
+        # the Qt main thread (audit 2026-04-29). Refused (QGISBusy) while a FilterMate operation or
         # filter task runs: its own subsets would land over this one.
         callback = self._public_api.apply_filter
         # Older plugin adapters keep their bool contract. The strict method
@@ -1085,50 +1030,18 @@ class QGISFilterMateAccessor:
         def call():  # a layer the user protected from the agent is refused first, on the main thread too
             _refuse_protected("apply_filter", {"layer_name": layer_name})
             _unless_editing("filtering")
-            done = _unless_busy(callback, layer_name=layer_name, filter_expr=expression, source_plugin=source)
-            return done, _shown_name(layer_name) if done else layer_name
+            return _unless_busy(callback, layer_name=layer_name, filter_expr=expression, source_plugin=source)
 
         try:
-            ok, shown = run_on_main_thread(call)
+            return run_on_main_thread(call)
         except ValueError as exc:
-            self._last_error = str(exc)
             raise FilterRejected(str(exc)) from None
-        if ok:
-            self._last_applied_at = datetime.now(timezone.utc).isoformat()
-            self._last_applied_layer = shown  # the chat applies by id: the status shows the name
-            self._last_applied_source = source
-            self._last_error = None
-        else:
-            self._last_error = f"apply_filter({layer_name!r}) returned False"
-        return ok
 
     def get_active_filters(self) -> Dict[str, str]:
         return run_on_main_thread(self._active_filters_main_thread)
 
     def _active_filters_main_thread(self) -> Dict[str, str]:
         return _safe(self._public_api.get_active_filters, {}) or {}
-
-    def get_filter_status(self) -> FilterStatus:
-        active = self.get_active_filters()
-        return FilterStatus(
-            status="error" if self._last_error else ("completed" if active else "idle"),
-            active_filters=active,
-            active_filters_count=len(active),
-            last_applied_at=self._last_applied_at,
-            last_applied_layer=self._last_applied_layer,
-            last_applied_source=self._last_applied_source,
-            last_error=self._last_error,
-        )
-
-    # ------------------------------------------------------------------
-    # Undo / redo — delegated to the shared HistoryService
-    # ------------------------------------------------------------------
-
-    def undo_filter(self) -> Optional[HistoryStep]:
-        return self._step_via_history("undo")
-
-    def redo_filter(self) -> Optional[HistoryStep]:
-        return self._step_via_history("redo")
 
     # ------------------------------------------------------------------
     # Favorites — delegated to FavoritesService
@@ -1138,7 +1051,7 @@ class QGISFilterMateAccessor:
         favorites_service = self._app_attribute("favorites_manager")
         if favorites_service is None:
             # P1-API-HARDEN: surface "not ready" distinctly from "no
-            # favorites" so the router can answer 503 instead of [].
+            # favorites" so that the tool says so instead of listing none.
             raise FavoritesUnavailable(
                 "FavoritesService not mounted on the plugin application"
             )
@@ -1241,130 +1154,11 @@ class QGISFilterMateAccessor:
         if report.error or not report.done:
             return None
         layer_name = getattr(entry, "layer_name", "") or report.done_names[0]
-        self._mark_applied(layer_name, f"favorite:{favorite_id}")
         return HistoryStep(layer_name=layer_name, expression=getattr(entry, "expression", "") or "")
 
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
-
-    def _step_via_history(self, direction: str) -> Optional[HistoryStep]:
-        """Undo / redo one step of the HistoryService shared with the dock, on the main thread.
-
-        The dock's vector filter history: neither ``apply_filter`` nor the
-        FilterMate 5 operations record anything in it.
-        """
-        return run_on_main_thread(_unless_busy, self._step_via_history_inline, direction)
-
-    def _step_via_history_inline(self, direction: str) -> Optional[HistoryStep]:
-        """Run HistoryService.undo/redo (main thread) and re-apply the resulting
-        entry's previous filters back to QGIS layers.
-
-        The history is shared with the dock (its buttons, its change
-        callbacks): it is only ever touched on the main thread. Returns a
-        :class:`HistoryStep` describing the layer most affected by the
-        operation, or ``None`` when the stack is empty.
-        """
-        _unless_editing("filtering")  # the dock's Undo and Redo are held as well while FILTERING is rearranged
-        svc = self._app_attribute("history_manager")
-        action = getattr(svc, direction, None) if svc is not None else None
-        peek = getattr(svc, 'peek_' + direction) if callable(getattr(type(svc), 'peek_' + direction, None)) else None
-        entry = peek() if peek is not None else (action() if action is not None else None)
-        if entry is None:
-            return None
-
-        try:
-            from qgis.core import QgsProject
-            project = QgsProject.instance()
-        except ImportError:
-            project = None
-
-        previous_filters = getattr(entry, "previous_filters", ()) or ()
-        if direction == 'redo':
-            layer_ids = getattr(entry, 'layer_ids', ())
-            if isinstance(layer_ids, (list, tuple)) and layer_ids:
-                metadata = getattr(entry, 'get_metadata_value', lambda key: {})('remote_layers') or {}
-                metadata = metadata if isinstance(metadata, dict) else {}
-                previous_filters = [(layer_id, (getattr(entry, 'expression', '') or '') if index == 0 else
-                                     (metadata.get(layer_id, {}).get('expression', '') if isinstance(metadata.get(layer_id), dict) else ''))
-                                    for index, layer_id in enumerate(layer_ids)]
-        try:
-            touched = [layer_id for layer_id, _subset in previous_filters]
-            if touched:  # the step sets the filters of these layers again: a protected one is refused
-                _refuse_protected("clear_filters", {"layers": touched})
-            target_layer_name, target_expression, target_is_clear = self._reapply_previous_filters_inline(project, previous_filters)
-        except (FilterRejected, LayerProtected) as exc:
-            if peek is None:
-                inverse = getattr(svc, 'redo' if direction == 'undo' else 'undo', None)
-                if callable(inverse):
-                    inverse()
-            self._last_error = str(exc)
-            raise
-        if peek is not None:
-            action()
-        refresh = self._app_attribute("update_undo_redo_buttons")
-        if callable(refresh):  # H2: the dock shows Undo and Redo as this step left them
-            try:
-                refresh()
-            except Exception:  # noqa: BLE001 - the step is done; the buttons follow at the next refresh
-                logger.debug("Undo / Redo buttons of the dock not refreshed after an API step", exc_info=True)
-
-        # If we couldn't reach any layer (no project / layer ids missing),
-        # fall back to the entry's own metadata so the API still answers.
-        if not target_layer_name:
-            target_expression = getattr(entry, "expression", "") or ""
-            target_is_clear = not target_expression
-            target_layer_name = (
-                getattr(entry, "layer_ids", ("",))[0]
-                if getattr(entry, "layer_ids", None)
-                else ""
-            )
-
-        return HistoryStep(
-            layer_name=target_layer_name,
-            expression=target_expression,
-            is_clear=target_is_clear,
-        )
-
-    @staticmethod
-    def _reapply_previous_filters_inline(project, previous_filters):
-        """Apply ``previous_filters`` to project layers — main-thread only.
-
-        Returns ``(layer_name, expression, is_clear)`` for the *last*
-        layer successfully written. Missing layers are skipped; provider
-        failures are reported and prevent committing the history move.
-        """
-        target_layer_name = ""
-        target_expression = ""
-        target_is_clear = True
-        failures = []
-
-        for layer_id, prev_subset in previous_filters:
-            layer = project.mapLayer(layer_id) if project is not None else None
-            if layer is None:
-                continue
-            try:
-                provider = getattr(layer, 'providerType', lambda: None)()
-                capability = _plugin_module('filtermate_core.domain.source_capability').classify_layer(layer) if isinstance(provider, str) else None
-                if capability is not None and capability.requires_server_translation:
-                    restored = _plugin_module('adapters.undo_redo_handler')._restore_history_subset(layer, prev_subset or '', failures)
-                else:  # QGIS-free accessor doubles / older in-memory clients
-                    restored = layer.setSubsetString(prev_subset or '')
-                if not restored:
-                    if not failures:
-                        from_message = _safe(lambda: layer.error().message(), '') or _safe(layer.name, layer_id)
-                        failures.append(from_message if isinstance(from_message, str) else layer_id)
-                    continue
-            except (ValueError, RuntimeError) as exc:
-                failures.append(str(exc))
-                continue
-            target_layer_name = _safe(layer.name, layer_id)
-            target_expression = prev_subset or ""
-            target_is_clear = not target_expression
-
-        if failures:
-            raise FilterRejected('; '.join(failures))
-        return target_layer_name, target_expression, target_is_clear
 
     @staticmethod
     def _favorite_from(entry: Any) -> Favorite:
@@ -1378,9 +1172,7 @@ class QGISFilterMateAccessor:
         )
 
 
-# Map QgsWkbTypes.GeometryType ints to the names the API exposes. Kept in
-# this module rather than a domain enum because the REST contract is
-# string-based (no need to leak QGIS enum values to clients).
+# Map QgsWkbTypes.GeometryType ints to the names the agent reads.
 _GEOMETRY_TYPE_NAMES: Dict[int, str] = {
     0: "Point",
     1: "LineString",

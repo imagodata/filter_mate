@@ -3,9 +3,8 @@ name: open-data
 title: Bring data in: files, services, imagery
 description: Load files, web services, imagery, population
 metadata:
-  version: 19
+  version: 20
   plugin_min: 5.1.1
-  audience: chat, mcp
   tools: search_datasets, search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, describe_layer, local_copy, agent_options, turn_on_agent_options
   trust: builtin
 ---
@@ -35,7 +34,7 @@ named mcp_..., from the next turn on.
 
 ## Open data
 
-1. In the chat, use search_datasets to find datasets by keywords. In MCP, call search_open_data with keywords.
+1. Use search_datasets to find datasets by keywords.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.

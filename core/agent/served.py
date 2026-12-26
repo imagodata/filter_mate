@@ -13,6 +13,8 @@ version lacks never reach it). The kinds:
 - ``system.chat.<digest>``, ``system.haiku.<digest>``: the instructions of the chat (system_prompt.py,
   haiku_optimization.py);
 - ``system.look.1.<digest>`` to ``system.look.3.<digest>``: those of the look at the map, around its two blanks;
+- ``system.note.<digest>``: what joins the instructions of a turn that calls for it (notes.IN_INSTRUCTIONS);
+- ``note.<digest>``: what the plugin tells the model beside the answers of its tools (notes.BESIDE_ANSWERS);
 - ``skill.<name>.<digest>``: the instructions of a skill of FilterMate (skills/<name>/SKILL.md, after its header);
 - ``t.<digest>``: a description of a tool, or of one of its arguments, named by its own text.
 
@@ -21,7 +23,9 @@ Where the service reads a reference, and nowhere else (the same rules on both si
 - in the instructions (system), the ``system.*`` ones; they must open with one of ``openers()``;
 - a description of a tool or of an argument that is a ``t.*`` reference whole;
 - in the answer of load_skill, the ``skill.<name>.*`` of the skill that very call asked for (the latest call with the
-  id of the answer).
+  id of the answer);
+- in a text of a message that holds answers of tools, the ``note.*`` ones (since 26/12/2026). The next request of the
+  user may follow in that same message once it is sent (anthropic_messages._wire_messages): their words are broken too.
 
 A ``{{fm:`` that is not one of ours (a name of the configuration, a skill of the user, what a connector says) leaves
 broken (``neutral``): the service never puts a text, nor refuses a request, for words that are not the plugin's.
@@ -56,6 +60,8 @@ LOOK_BLANKS = ("@HOW@", "@LANGUAGE@")
 # The instructions a request may start with.
 OPENING_KINDS = (SYSTEM_CHAT, SYSTEM_HAIKU, LOOK_KINDS[0])
 SYSTEM_PREFIX = "system."
+SYSTEM_NOTE = "system.note"
+NOTE_PREFIX = "note."
 SKILL_PREFIX = "skill."
 TEXT_PREFIX = "t."
 # The format of the texts the server is given (``bundle``); a change of its form, not of a text, raises it.
@@ -64,8 +70,7 @@ SIZES_PATH = Path(__file__).with_name("served_sizes.json")
 # The plugin as published: the texts are references, their sizes written beside them.
 STUBBED = SIZES_PATH.exists()
 # The plugin as published goes with an account (decided on 18/12/2026): the recipes and the algorithms ask for it
-# (adapters/agent/account_gate.py), and it has no MCP server of its own (its code is not in the zip,
-# scripts/served_stubs.py). A copy of the repository keeps both open.
+# (adapters/agent/account_gate.py). A copy of the repository keeps them open.
 CLOUD_ONLY = STUBBED
 # The search by class on an orthophoto (FLAIR: filtermate:detect_classes, detect_objects, "Find in the view"). Its model
 # is hosted nowhere yet (flair_model.BASE_URL): the published plugin does not offer what cannot run (26/12/2026).
@@ -93,6 +98,10 @@ def system_key(kind: str, text: str) -> str:
 
 def skill_key(name: str, text: str) -> str:
     return f"{SKILL_PREFIX}{name}.{_digest(text, 16)}"
+
+
+def note_key(text: str) -> str:
+    return NOTE_PREFIX + _digest(text, 16)
 
 
 def of_skill(key: str, name: str) -> bool:
@@ -173,12 +182,12 @@ def descriptions(node: Any) -> List[str]:
 
 
 def static_tools() -> List[Any]:
-    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools, the
-    tools of the MCP server and the one of the look at the map. load_skill is left out: it lists the skills at run
+    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools and
+    the one of the look at the map. load_skill is left out: it lists the skills at run
     time (tool_catalog.skill_tool)."""
     from . import look_turn
-    from .tool_catalog import MCP_ONLY, USE_TOOLS_TOOL, chat_tools, load_catalog
-    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + list(MCP_ONLY) + [look_turn.propose_tool()]
+    from .tool_catalog import USE_TOOLS_TOOL, chat_tools, load_catalog
+    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + [look_turn.propose_tool()]
     return [tool for tool in found if tool.name != LOAD_SKILL]
 
 
@@ -188,6 +197,15 @@ def _system_texts() -> Dict[str, str]:
     texts = {SYSTEM_CHAT: system_prompt.SYSTEM_PROMPT, SYSTEM_HAIKU: haiku_optimization.SYSTEM_PROMPT}
     texts.update(zip(LOOK_KINDS, look_pieces(look_turn.LOOK_PROMPT)))
     return {kind: text for kind, text in texts.items() if text and not holds_reference(text)}
+
+
+@lru_cache(maxsize=1)
+def _note_texts() -> Dict[str, str]:
+    """The notes of the chat this copy holds (notes.py), by key."""
+    from . import notes
+    found = [(system_key(SYSTEM_NOTE, text), text) for text in notes.IN_INSTRUCTIONS]
+    found += [(note_key(text), text) for text in notes.BESIDE_ANSWERS]
+    return {key: text for key, text in found if not holds_reference(text)}
 
 
 @lru_cache(maxsize=1)
@@ -202,6 +220,7 @@ def _skill_texts() -> Dict[str, str]:
 def local_texts() -> Dict[str, str]:
     """The texts this copy holds, by key; empty in the published plugin, whose texts are references already."""
     texts = {system_key(kind, text): text for kind, text in _system_texts().items()}
+    texts.update(_note_texts())
     texts.update((skill_key(name, text), text) for name, text in _skill_texts().items())
     for tool in static_tools():
         for text in (tool.description, *descriptions(tool.input_schema)):
@@ -223,7 +242,13 @@ def _named_by_text() -> Dict[str, str]:
 
 def _system_swaps() -> List[Tuple[str, str]]:
     found = [(text, token(system_key(kind, text))) for kind, text in _system_texts().items()]
+    found += [(text, token(key)) for key, text in _note_texts().items() if key.startswith(SYSTEM_PREFIX)]
     return sorted(found, key=lambda pair: -len(pair[0]))  # the longest first: no text is cut by a shorter one
+
+
+def _note_swaps() -> List[Tuple[str, str]]:
+    found = [(text, token(key)) for key, text in _note_texts().items() if key.startswith(NOTE_PREFIX)]
+    return sorted(found, key=lambda pair: -len(pair[0]))
 
 
 def _ours(prefix_test) -> Any:
@@ -237,6 +262,19 @@ def tokenized_system(system: str) -> str:
     for text, reference in _system_swaps():
         system = system.replace(text, reference)
     return system
+
+
+def tokenized_note(text: str) -> str:
+    """A text the plugin wrote beside answers of tools: its notes named, every other "{{fm:" broken. A note only an
+    earlier version had (a conversation of then, opened again) is taken out: the finding it went with stays. One the
+    published plugin named, opened again in a copy that holds the words, stays."""
+    known = {key for key in (*sizes(), *_note_texts()) if key.startswith(NOTE_PREFIX)}
+    text = TOKEN_PATTERN.sub(lambda match: "" if match.group(1).startswith(NOTE_PREFIX) and match.group(1) not in known
+                             else match.group(0), text)
+    text = neutral(text, known.__contains__)
+    for words, reference in _note_swaps():
+        text = text.replace(words, reference)
+    return text
 
 
 def _tokenized_text(text: str) -> str:
@@ -264,16 +302,22 @@ def _asked_skill(call: Any) -> Optional[str]:
 
 def tokenized_messages(messages: Sequence[Any]) -> List[Any]:
     """``messages`` with the instructions of a skill of FilterMate named in each answer of load_skill that asked for
-    it, and every other "{{fm:" of the answers of load_skill broken. An answer is the one of the latest call with its
-    id: an id may come back in a later turn."""
-    from .messages import Message, ToolCallPart, ToolResultPart
+    it, and the notes beside answers of tools (``tokenized_note``); every other "{{fm:" of the answers of load_skill
+    and of the texts of the user's side broken. An answer is the one of the latest call with its id: an id may come
+    back in a later turn."""
+    from .messages import ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
     skills = _skill_texts()
     latest: Dict[str, Any] = {}
     out = []
     for message in messages:
         parts, changed = [], False
+        beside_answers = any(isinstance(part, ToolResultPart) for part in message.parts)
         for part in message.parts:
-            if isinstance(part, ToolCallPart):
+            if isinstance(part, TextPart) and message.role == ROLE_USER:
+                text = tokenized_note(part.text) if beside_answers else neutral(part.text)
+                if text != part.text:
+                    part, changed = replace(part, text=text), True
+            elif isinstance(part, ToolCallPart):
                 latest[part.call_id] = part
             elif isinstance(part, ToolResultPart):
                 call = latest.get(part.call_id)

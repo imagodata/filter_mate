@@ -350,11 +350,6 @@ Do you agree?</source>
 Sunteți de acord?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Serverul MCP al pluginului: alte aplicații de pe acest calculator pot atunci controla FilterMate și QGIS cu instrumentele sale.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>trimite către {} ceea ce cere agentul</translation>
@@ -609,16 +604,6 @@ Sunteți de acord?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Accesul la cota gratuită a fost reînnoit: trimiteți din nou cererea.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>O altă aplicație modifică proiectul: încercați din nou peste un moment.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Altă aplicație: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Rămân în memoria de editare până când salvați editările stratului, iar a
         <translation>Căutare pe {} după locul {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Imaginea hărții a fost trimisă</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Planșa de contact a {} a fost trimisă</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Căutare pe {} după {}</translation>
@@ -1455,11 +1430,6 @@ Rămân în memoria de editare până când salvați editările stratului, iar a
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Această cerere: {} tokeni citiți (dintre care {} din memoria cache), {} scriși</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Serverul MCP nu a putut porni: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Sunteți de acord cu toate? Nu: nu se execută niciuna.</translation>
         <translation>O notă este păstrată pe acest calculator, în fila Memorie din setările agentului. Este trimisă către FilterMate Cloud împreună cu cererile proiectelor pe care le privește.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Permite</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Nu păstra</translation>
@@ -3636,11 +3601,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Setările surselor…</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Serverul MCP al pluginului</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
         <source>Set FilterMate up with the agent…</source>
         <translation>Configurare FilterMate cu agentul…</translation>
@@ -3661,11 +3621,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Fiecare rulare vă arată tot codul și vă întreabă mai întâi. Codul rulează cu drepturile dumneavoastră: vă poate modifica datele și fișierele, iar anularea rundei nu îl desface. Pentru cei care citesc Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Aplicațiile deja configurate vor trebui configurate din nou.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Cereți agentului să vă filtreze straturile</translation>
@@ -3676,34 +3631,9 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Înapoi la conversație</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code sau un alt client MCP de pe acest calculator poate apoi să vă filtreze straturile, după deschiderea FilterMate, conform regulilor acestui panou: aceleași surse, aceleași confirmări, iar filtrele pot fi anulate aici. Acea aplicație trimite ce citește propriului furnizor de IA.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Conectați un furnizor de IA pentru a începe. Nimic nu este trimis fără acordul dvs.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Copiat, cu tokenul de acces: păstrați-l pentru dvs. Salvați aceste setări pentru ca tokenul să se aplice.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Copiază pentru Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Copiază comanda Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Copiază configurația</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3664,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Sunt de acord să trimit aceste date acestui furnizor</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Permite altor aplicații de pe acest calculator să controleze FilterMate (server MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3801,11 +3726,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Modul agentului: Întreabă răspunde și nu schimbă nimic, Planifică scrie pașii și așteaptă acordul dvs., Acționează o face.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Token de acces nou</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Conversație nouă</translation>
@@ -3831,14 +3751,9 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Oferirea doar a instrumentelor de care are nevoie o cerere (agentul le adaugă pe celelalte)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Cereri mai ușoare: instrumentele care filtrează, citesc și afișează sunt oferite mereu; agentul le vede pe celelalte câte pe un rând și le adaugă pe cele de care are nevoie o cerere. Celelalte aplicații primesc mereu toate instrumentele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Cereri mai ușoare: instrumentele care filtrează și citesc sunt oferite mereu; cele pentru Processing, stiluri, machete, editare, SAM și date deschise vin atunci când agentul încarcă abilitatea sarcinii respective. Celelalte aplicații primesc mereu toate instrumentele.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Cereri mai ușoare: instrumentele care filtrează, citesc și afișează sunt oferite mereu; agentul le vede pe celelalte câte pe un rând și le adaugă pe cele de care are nevoie o cerere.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3886,11 +3801,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>{} · vie</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Token nou: se aplică după salvarea acestor setări.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
         <source>Open data platforms</source>
         <translation>Platforme de date deschise</translation>
@@ -3902,9 +3812,9 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Deschide setările</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ce ați permis dintr-un card cu „Nu mai întreba”: agentul face asta fără să întrebe, în toate conversațiile, doar în chat (rețetele și celelalte aplicații întreabă în continuare). Debifați un rând pentru a fi întrebat din nou.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Ce ați permis dintr-un card cu „Nu mai întreba”: agentul face asta fără să întrebe, în toate conversațiile, doar în chat (rețetele întreabă în continuare). Debifați un rând pentru a fi întrebat din nou.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
@@ -4001,11 +3911,6 @@ Utilizați Auto?</translation>
         <translation>Straturi protejate de agent</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Server MCP</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MICROFON</translation>
@@ -4069,15 +3974,6 @@ Utilizați Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Stiluri, etichete, teme de hartă QGIS și machete de tipărire, concepute împreună. Agentul pornește din nou cu alte instrumente. Tastați /ideas, /styles, /layout sau /themes în linia chatului pentru o cerere editabilă.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Serverul MCP permite altor aplicații de pe acest calculator să controleze QGIS cu instrumentele FilterMate, în limitele modului Acționează: aceleași surse, aceleași straturi protejate și aceleași confirmări. Doar o aplicație care are tokenul de acces se poate conecta. Această aplicație trimite ce citește propriului furnizor de AI.
-
-Activați serverul MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4136,6 @@ Activați serverul MCP?</translation>
         <translation>Uitați toate notele păstrate de la un proiect la altul?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4228,6 @@ Activați serverul MCP?</translation>
         <translation>Se testează…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Serverul MCP nu a putut porni: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Agentul poate căuta în sursele bifate aici. Căutările dvs. și ceea ce agentul transmite unui conector le sunt trimise; un strat adăugat din ele este citit de pe serverele lor.</translation>
@@ -4350,11 +4236,6 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agentul trimite cererea dvs., numele straturilor și câmpurilor, expresiile de filtru și rezultatele instrumentelor sale furnizorului ales aici, conform condițiilor acelui furnizor. Fără opțiunea de mai jos, agentul nu citește valorile câmpurilor dvs.; valorile deja scrise în filtre și favorite sunt totuși trimise. Conversația este păstrată pe acest calculator pentru fiecare proiect, până începeți una nouă.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Prin mcp-remote, care necesită Node.js: Claude Desktop pornește serverele locale ca programe.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5074,11 +4955,6 @@ Activați serverul MCP?</translation>
         <translation type="vanished">Această acțiune rulează fără să mai întrebe până când începeți o conversație nouă, deschideți alt proiect sau schimbați nivelul de autonomie.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt nivel. Pentru codul Python al modului expert se întreabă la fiecare rulare. Pentru celelalte aplicații (MCP) se întreabă întotdeauna, ca la nivelul Standard.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Da, pentru această conversație</translation>
@@ -5087,11 +4963,6 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>STRATURI PROTEJATE DE AGENT (ACEST PROIECT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de nivel, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5107,11 +4978,6 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Conform nivelului</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Implicit, fiecare instrument urmează nivelul din fila Autonomie. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește nivelul Consilier, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5365,19 +5231,19 @@ Activați serverul MCP?</translation>
         <translation>Conform modului</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Implicit, fiecare instrument urmează modul ales sub linia de chat. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete și pentru alte aplicații; Permite mereu nu depășește modul Răspunde, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Implicit, fiecare instrument urmează modul ales sub linia de chat. O excepție se aplică doar acelui instrument: Niciodată îl ascunde și de agent și îl refuză în rețete; Permite mereu nu depășește modul Răspunde, iar codul Python este citit și confirmat în continuare la fiecare rulare.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de mod, nici într-o rețetă, nici pentru alte aplicații. Salvat în proiect.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agentul le citește și le folosește ca sursă, dar nu le modifică niciodată: niciun filtru, stil, editare, câmp, îmbinare, nume nou sau eliminare, indiferent de mod, nici într-o rețetă. Salvat în proiect.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Modul ales sub linia de chat spune ce poate face agentul: Răspunde, Propune, Acționează sau Auto. Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt mod. Pentru codul Python al modului expert se întreabă la fiecare rulare. Rețetele și celelalte aplicații (MCP) întreabă întotdeauna înainte de a ieși în exterior.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Modul ales sub linia de chat spune ce poate face agentul: Răspunde, Propune, Acționează sau Auto. Când agentul întreabă, „Da, pentru această conversație” lasă acțiunea să ruleze fără a mai întreba, până la o conversație nouă, alt proiect sau alt mod. Pentru codul Python al modului expert se întreabă la fiecare rulare. Rețetele întreabă întotdeauna înainte de a ieși în exterior.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -13442,11 +13308,6 @@ Primul atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Noutăți în FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate lucrează acum cu straturi raster și nor de puncte.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; se adaptează stratului curent: intervalul de valori și clasele unui raster, clasele, altitudinea și atributele unui nor de puncte LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; leagă această selecție de straturi de orice tip, cu predicatele și zona tampon obișnuite: parcele într-un interval de altitudine, puncte LiDAR sub clădiri, un MDT decupat după o comună.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; scrie rasterele (GeoTIFF, COG) și norii de puncte (LAZ, COPC) filtrați.&lt;/li&gt;&lt;li&gt;Algoritmi și modele Processing, qgis_process, API-uri Python și REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>

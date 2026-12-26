@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The layer list a model reads: only the layers it asks for, and long filters cut to what it needs.
 
-Shared by the chat tools and the MCP server; plain Python, no QGIS.
+Plain Python, no QGIS.
 """
 from __future__ import annotations
 

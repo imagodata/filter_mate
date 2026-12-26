@@ -23,8 +23,8 @@ from ...core.agent.postures import RESPOND
 from ...core.agent.tool_catalog import CREATE_MODULE
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules import model, ready_duos
-from ...core.agent.mcp_shared import NO_UNDO_POINT
-from .ready_duos import forms as duo_forms, show_made, words as duo_words
+from ...core.agent.shown_text import NO_UNDO_POINT
+from .ready_duos import forms as duo_forms, placed, show_made, words as duo_words
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -71,16 +71,41 @@ def propose(chat, arguments):
     # An offer that would make nothing without its guessed links is for « + », where they are confirmed
     offers = [offer for offer in adapter.offers(current=layer.id() if layer is not None else "", limit=limit)
               if offer.made()]
+    board = bool(offers) and _window_takes(chat._parent_widget)
     if offers:
-        _show(chat, offers)
-    return modules_tools.offers_answer(offers, duo_words)  # the titles the card shows, to speak of them
+        _show(chat, offers, board)
+    return modules_tools.offers_answer(offers, duo_words, board)  # the titles the card shows, to speak of them
 
 
-def _show(chat, proposals):
+def _window_takes(dock):
+    """Whether panels made now can go to the panels window (``SectionPanels.can_open_window``): there is a window
+    or a main window to put one on, and the dock keeps a section when they leave it."""
+    sections = getattr(dock, "_fm_panels", None)
+    try:
+        return sections is not None and bool(sections.can_open_window())
+    except Exception:  # noqa: BLE001 - a card is shown whatever the window says
+        logger.debug("Agent: the panels window could not be asked whether it takes panels", exc_info=True)
+        return False
+
+
+def _place(dock, made, uppers, form):
+    """``(the panels that are in the dock, the first ones to open there)`` once those made as « Dashboard » are on
+    the page of the panels window, as « + » puts them there (``ready_duos.placed``)."""
+    controller = getattr(dock, "_fm_modules", None)
+    if form == ready_duos.DASHBOARD and getattr(controller, "_dock", None) is not None:
+        try:  # the panels are made: one the window does not take is no failure of Create
+            return placed(controller, made, uppers, form)
+        except Exception:  # noqa: BLE001
+            logger.exception("Agent: the panels made from a card did not go to the panels window")
+    return [module["id"] for module in made], list(uppers)
+
+
+def _show(chat, proposals, board=False):
     texts = {"heading": _tr("Panels proposed for this project"), "create": _tr("Create"), "dismiss": _tr("Dismiss"),
              # A duo, a panel above and one below, or a single one: the choice of « + », without « Above FILTERING »,
-             # which only the page sets FILTERING for (ReadyDuos._ready_filtering)
-             "forms": duo_forms(above=False)}
+             # which only the page sets FILTERING for (ReadyDuos._ready_filtering). « Dashboard » where the panels
+             # window can take them (26/12/2026): chosen on the card, the window is one the user asked for
+             "forms": duo_forms(above=False, dashboard=board)}
     shown = [(offer.named(duo_words), offer.reason(duo_words), " · ".join(_duo_line(duo) for duo in offer.made()))
              for offer in proposals]
     chat._flush_answer()
@@ -110,7 +135,8 @@ def _open(dock, made, uppers, form):
 
 def _create(chat, card, chosen, generation):
     """Create on the card: the panels of the offers ticked, in the form chosen on it (a duo, a panel above and one
-    below, a single one), all or none, as a step of the history of its own (undoable); the first ones open."""
+    below, a single one, or single ones put on the page of the panels window), all or none, as a step of the history
+    of its own (undoable); the first ones open."""
     if card.done:
         return
     if generation != chat._memory_generation:
@@ -119,7 +145,7 @@ def _create(chat, card, chosen, generation):
     if chat._posture == RESPOND:
         card.say(_tr("The Answer mode changes nothing: choose another mode, then click Create again."))
         return
-    if chat.chat_busy() or chat._mcp.busy:
+    if chat.chat_busy():
         card.say(_tr("Wait for the end of the request, then click Create again."))
         return
     busy = TurnCheckpoint.busy()
@@ -137,7 +163,8 @@ def _create(chat, card, chosen, generation):
         chat._say(NO_UNDO_POINT, error=True)
         return
     made, uppers, error, form = [], [], "", card.form()
-    form = form if form in (ready_duos.DUO, ready_duos.APART, ready_duos.SINGLE) else ready_duos.DUO
+    form = form if form in (ready_duos.DUO, ready_duos.APART, ready_duos.SINGLE,
+                            ready_duos.DASHBOARD) else ready_duos.DUO
     try:
         made, uppers = modules_tools.ModuleTools(chat._parent_widget, chat._protection).create_offered(
             chosen, QgsProject.instance().mapLayers(), duo_words, form)
@@ -159,10 +186,16 @@ def _create(chat, card, chosen, generation):
         item["turn"] = checkpoint.recorded[0]
     chat._action_cards.append((action, item))
     card.finish(_tr("Created: {}. Undoing the step takes them back.").format(titles))
-    _open(chat._parent_widget, made, uppers, form)
+    # « Dashboard »: on the page of the panels window, which comes to the front on them
+    stayed, shown = _place(chat._parent_widget, made, uppers, form)
+    if shown:  # those the window did not take open in the dock, as the panels of the other forms
+        _open(chat._parent_widget, made, shown, form)
     said = {ready_duos.DUO: "in duos (upper, lower) that open together",
             ready_duos.APART: "an upper and a lower one each chosen on its own, no duo",
-            ready_duos.SINGLE: "each a single panel"}[form]
+            ready_duos.SINGLE: "each a single panel",
+            ready_duos.DASHBOARD: "each a single panel, on the Dashboard page of the panels window"}[form]
+    if form == ready_duos.DASHBOARD and stayed:
+        said += f" (not {', '.join(stayed)}: the window could not take them, they stay in the dock)"
     chat._settings_outcomes.append(f"panels created by the user from the card, {said}: " + ", ".join(
         f"{module['id']} ({module['title']}, {module['place']})" for module in made))
     chat._save_transcript()

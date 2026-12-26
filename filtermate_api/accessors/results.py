@@ -8,11 +8,8 @@ from typing import Any, Dict, List, Optional
 
 @dataclass(frozen=True)
 class LayerSummary:
-    """Lightweight projection of a QGIS layer for API consumers.
-
-    Mirrors the subset of LayerInfo that REST clients care about — kept
-    intentionally small so the response payload stays predictable across
-    schema migrations.
+    """Lightweight projection of a QGIS layer for the agent: the subset of LayerInfo it
+    needs, kept small.
     """
     layer_id: str
     name: str
@@ -114,11 +111,7 @@ class FilteredLayer:
 
 @dataclass(frozen=True)
 class HistoryStep:
-    """One entry in the undo/redo stack — what an undo/redo response carries.
-
-    Issue #33. Not the full HistoryService entry shape — clients only
-    need to know *which* layer is now in *which* state.
-    """
+    """Which layer a step left in which state: what applying a favorite answers."""
     layer_name: str
     expression: str  # "" when the step is "filter cleared"
     is_clear: bool = False
@@ -126,31 +119,12 @@ class HistoryStep:
 
 @dataclass(frozen=True)
 class Favorite:
-    """Stored filter preset surfaced to API consumers (issue #32)."""
+    """Stored filter preset of the user."""
     favorite_id: str
     name: str
     description: str = ""
     layer_name: str = ""
     expression: str = ""
-
-
-@dataclass(frozen=True)
-class FilterStatus:
-    """Snapshot of the FilterMate session's filter state.
-
-    Issue #31. The current PublicAPI is synchronous (apply returns when
-    the filter is materialized) so ``status`` is always ``"idle"`` or
-    ``"completed"``. The async ``"pending"`` / ``"running"`` states are
-    reserved for the future task-based variant — keeping them in the
-    enum stops a contract change when async lands.
-    """
-    status: str  # "idle" | "completed" | "pending" | "running" | "error"
-    active_filters: Dict[str, str] = field(default_factory=dict)
-    active_filters_count: int = 0
-    last_applied_at: Optional[str] = None  # ISO-8601 UTC, None when idle
-    last_applied_layer: Optional[str] = None
-    last_applied_source: Optional[str] = None
-    last_error: Optional[str] = None
 
 
 @dataclass(frozen=True)

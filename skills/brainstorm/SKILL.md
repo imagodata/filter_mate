@@ -5,7 +5,6 @@ description: compare options with the user
 metadata:
   version: 1
   plugin_min: 5.1.3
-  audience: chat
   tools: ask_user, describe_layer, map_context, agent_options, qgis_capabilities, show_settings_link
   requires: ask_user
   trust: builtin

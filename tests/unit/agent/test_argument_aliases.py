@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""One argument under two names, and the arguments the chat does not list (2026-11-29).
+"""One argument under two names, and an argument no tool lists (2026-11-29).
 
 apply_filter and preview_filter name their layer ``layer_name`` where the other tools say ``layer``: a call that
 says ``layer`` cost a turn ("$.layer_name: required"). It runs now, handed under the documented name to everything
-that reads it. ``source`` of apply_filter is the tag of a REST or stdio MCP caller: the handlers of the plugin never
-read it, so the chat no longer lists it, and still takes a call that gives one.
+that reads it. ``source`` of apply_filter was the tag of a REST or stdio MCP caller, which the plugin no longer has: a
+call that still gives one runs.
 """
 import json
 
@@ -18,7 +18,7 @@ from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession, run_exchange
 from core.agent.tool_catalog import (
-    ARGUMENT_ALIASES, NOT_IN_CHAT_ARGUMENTS, alias_conflicts, chat_tools, documented_arguments, load_catalog,
+    ARGUMENT_ALIASES, alias_conflicts, chat_tools, documented_arguments, load_catalog,
 )
 from core.agent.tool_executor import ToolExecutor
 from core.agent.tool_schema import for_model
@@ -64,28 +64,16 @@ class FakeTransport:
 
 
 class TestSourceOfApplyFilter:
-    def test_the_chat_does_not_list_it_and_the_catalog_of_the_stdio_server_keeps_it(self):
-        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
-        assert stored.input_schema["properties"]["source"]["default"] == "mcp"  # REST and stdio MCP: a real tag
+    def test_apply_filter_takes_no_label_of_who_filters(self):
+        """``source``: the label the REST API and the stdio server wrote on a filter; the chat never listed it."""
         offered = chat_tool("apply_filter")
         assert list(offered.input_schema["properties"]) == ["layer_name", "expression", "operator"]
-        assert offered.input_schema["required"] == stored.input_schema["required"] == ["layer_name", "expression"]
-        assert offered.description == stored.description
-        assert "source" in stored.input_schema["properties"]  # the catalog read again is whole: nothing was changed in place
-
-    def test_no_argument_left_out_is_required_and_each_one_exists(self):
-        stored = {tool.name: tool for tool in load_catalog()}
-        for name, left_out in NOT_IN_CHAT_ARGUMENTS.items():
-            schema = stored[name].input_schema
-            assert set(left_out) <= set(schema["properties"]), name
-            assert not set(left_out) & set(schema.get("required", ())), name
+        assert offered.input_schema["required"] == ["layer_name", "expression"]
 
     def test_the_other_tools_are_the_catalog_as_it_is(self):
         offered = {tool.name: tool for tool in chat_tools()}
         embedded = {tool.name: tool for tool in chat_tools(chat_descriptions=False)}
         for tool in load_catalog():
-            if tool.name not in offered or tool.name in NOT_IN_CHAT_ARGUMENTS:
-                continue
             actual = offered[tool.name].input_schema
             if tool.name == "export_layers":
                 shared = embedded[tool.name].input_schema
@@ -108,14 +96,6 @@ class TestSourceOfApplyFilter:
         assert seen[1][1] == {"layer_name": "communes", "expression": EXPRESSION, "operator": None}
         # Nothing checks a tag nobody reads any more: a null a model writes for it no longer costs a turn.
         assert validate(dict(given, source=None), chat_tool("apply_filter").input_schema) == []
-        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
-        assert validate(dict(given, source=None), stored.input_schema) == ["$.source: expected string"]
-
-    def test_it_weighs_less_for_the_model(self):
-        stored = next(tool for tool in load_catalog() if tool.name == "apply_filter")
-        saved = len(json.dumps(for_model(stored.input_schema))) - len(json.dumps(for_model(
-            chat_tool("apply_filter").input_schema)))
-        assert saved > 80, saved
 
 
 class TestLayerIsLayerName:
@@ -188,7 +168,7 @@ class TestLayerIsLayerName:
 
     def test_the_executor_alone_still_asks_for_the_documented_name(self):
         """Renamed where the calls of a model turn are handed (the session), not in the executor: another way in (a
-        recipe, another application) that validates a call before its guards must not see it turn valid after them."""
+        recipe) that validates a call before its guards must not see it turn valid after them."""
         seen = []
         result = executor(seen).execute(ToolCallPart("c1", "apply_filter", {"layer": "communes", "expression": EXPRESSION}))
         assert result.is_error and "$.layer_name: required" in result.content and seen == []

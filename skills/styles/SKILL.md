@@ -5,7 +5,6 @@ description: finished styles from a palette, icons
 metadata:
   version: 3
   plugin_min: 5.1.2
-  audience: chat, mcp
   tools: design_style, list_palettes, describe_layer, field_values, layer_statistics, set_labels, set_layer_style, map_context
   trust: builtin
 ---

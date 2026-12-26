@@ -11,7 +11,7 @@ In the copy:
 
 - what stays in the repository, out of the plugin of FilterMate Cloud, is removed (``OUT_OF_CLOUD``), and so are the
   private parts of the pages (``PRIVATE_PART``);
-- the instructions of the chat, of Haiku and of the look at the map, the descriptions of the tools and of their
+- the instructions of the chat, of Haiku and of the look at the map, the notes of the chat (core/agent/notes.py), the descriptions of the tools and of their
   arguments (core/agent/**.py, core/agent/tool_catalog.json) and the instructions of the skills of
   FilterMate (skills/<name>/SKILL.md, after the header) become ``{{fm:<key>}}``, the keys of
   scripts/export_agent_texts.py;
@@ -54,16 +54,12 @@ ANYWHERE = 40
 PIECE = 48
 # The files of the copy read for those pieces (pictures, translations and fonts hold no text of the agent).
 READ = (".py", ".json", ".md", ".txt", ".ui", ".qml", ".html", ".js", ".yaml", ".yml", ".toml", ".cfg", ".csv")
-# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns). The plugin
-# imports none of them when core/agent/served_sizes.json is there (core/agent/served.py, ``CLOUD_ONLY``).
+# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns).
 OUT_OF_CLOUD = (
-    # The REST API and the MCP server that run outside QGIS (the MCP server also declares every tool in words).
-    "filtermate_api/server", "filtermate_api/mcp", "filtermate_api/run_api.py", "filtermate_api/__main__.py",
+    # For who works on this repository.
     "filtermate_api/README.md",
     # The eval cases of the skills (scripts/agent_eval.py).
     "skills/*/evals.json",
-    # The MCP server built into the plugin, for another application of this computer.
-    "core/agent/mcp_server.py", "adapters/agent/native_mcp.py", "ui/controllers/agent_mcp_bridge.py",
 )
 
 
@@ -282,7 +278,7 @@ def probe(root: Path) -> Dict[str, Any]:
     """What the copy ``root`` sends to FilterMate Cloud, and what it still holds in words (run in a process of its own:
     the copy and the repository are both the package ``agent``)."""
     _import_agent(root)
-    from agent import chat_setup, haiku_optimization, look_turn, served, skills  # noqa: F401
+    from agent import chat_setup, haiku_optimization, look_turn, notes, served, skills  # noqa: F401
     from agent.messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
     from agent.providers import create_provider
     from agent.providers.base import ProviderConfig
@@ -302,10 +298,14 @@ def probe(root: Path) -> Dict[str, Any]:
         call = ToolCallPart(f"call_{number}", "load_skill", {"name": name})
         messages += [Message(ROLE_ASSISTANT, (call,)),
                      Message(ROLE_USER, (ToolResultPart(call.call_id, bounded_json(answer, MAX_SKILL_RESULT_CHARS)),))]
+    call = ToolCallPart("call_notes", "list_layers", {})
+    messages += [Message(ROLE_ASSISTANT, (call,)),
+                 Message(ROLE_USER, (ToolResultPart(call.call_id, "{}"), TextPart("\n".join(notes.BESIDE_ANSWERS))))]
     tools = list(chat_tools()) + [USE_TOOLS_TOOL]
     bodies = {}
     for haiku in (False, True):
-        system = chat_setup.chat_instructions((), available=tools, haiku_optimized=haiku)
+        system = "\n".join([chat_setup.chat_instructions((), available=tools, haiku_optimized=haiku),
+                            *notes.IN_INSTRUCTIONS])
         bodies[f"chat haiku={haiku}"] = cloud(haiku).build_request(system, messages, tools).body.decode("utf-8")
     for language, image in (("fr", False), ("en", True)):
         bodies[f"look {language}"] = cloud(False).build_request(look_turn.look_prompt(language, image), [],
@@ -315,7 +315,7 @@ def probe(root: Path) -> Dict[str, Any]:
         words += [text for text in served.descriptions(tool.input_schema) if not served.holds_reference(text)]
     return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "bodies": bodies,
             "texts": served.local_texts() if not served.STUBBED else {},
-            "instructions": sorted(served._system_texts()), "skills": sorted(served._skill_texts()),
+            "instructions": sorted([*served._system_texts(), *served._note_texts()]), "skills": sorted(served._skill_texts()),
             "descriptions": sorted(set(words)), "sizes": served.sizes()}
 
 
