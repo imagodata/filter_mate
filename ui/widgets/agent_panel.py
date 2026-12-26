@@ -91,7 +91,7 @@ HISTORY_PROJECT, HISTORY_ALL, HISTORY_CONVERSATIONS, HISTORY_RECIPES = 0, 1, 2, 
 _CONVERSATION_ROLE = int(Qt.ItemDataRole.UserRole) + 20
 _RECIPE_ROLE = int(Qt.ItemDataRole.UserRole) + 30
 
-# The models of FilterMate Cloud (filtermate_cloud/plans.py of the service): what the settings and the menu propose. The
+# The models of FilterMate Cloud (those the service has): what the settings and the menu propose. The
 # user can type another.
 MODEL_SUGGESTIONS = ("claude-haiku-5-5", "claude-sonnet-5-6")
 MAX_REQUEST_CHARS = 4000  # what the history keeps of a request (adapters/agent/turn_checkpoint.MAX_LABEL)
