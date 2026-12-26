@@ -4,13 +4,14 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icon_choice, icons, kinds, model, profile, roles, split, twins
+from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
 from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
+from ..public_api.panel_options import tab_order
 
 logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
@@ -191,6 +192,19 @@ def offer_layers(offer):
     return {name for name in found if name}
 
 
+def as_shown(dock, modules):
+    """The panels as the agent reads them and counts ``position``: those of a rail in the order of their tabs, which the
+    layout of the dock keeps beside them, each rail in the places of its own."""
+    order = tab_order(dock)
+    if order is None:
+        return modules
+    panels = {model.section_key(tab["id"]): tab for tab in modules}
+    keys = list(panels)
+    for line in order.values():
+        keys = panel_layout.in_turn(keys, line)
+    return [panels[key] for key in keys]
+
+
 def summary(modules, share_values=True, direct=None):
     """What the agent is told of the panels. ``direct``: « Filter directly » of the dock, what each panel does (its own
     ``auto`` otherwise)."""
@@ -285,6 +299,16 @@ class ModuleTools:
                 raise ToolFailure("The custom tabs could not be saved in this project.")
         except model.ModuleError as exc:
             raise ToolFailure(str(exc)) from None
+
+    def _move_tabs(self, modules):
+        """The tabs of the panels in the order of ``modules``: the layout of the dock keeps its own, and « put this
+        panel first » moved nothing there. The panels are saved: a tab that cannot move fails no call."""
+        follow = getattr(getattr(self.dock, "_fm_layout_editor", None), "tabs_follow", None)
+        try:
+            if callable(follow):
+                follow([model.section_key(tab["id"]) for tab in modules])
+        except Exception:  # noqa: BLE001
+            logger.warning("The tabs of the panels were not put in their order", exc_info=True)
 
     def _ask_passes(self, before, *names):
         """The panels ``names`` that apply by themselves take back what the call took away from them, then write it
@@ -644,6 +668,8 @@ class ModuleTools:
                     if beside:
                         modules = model.with_duo(modules, module_id, beside)
             elif name == "set_module":
+                if "position" in arguments:
+                    modules = as_shown(self.dock, modules)  # the list the agent read
                 modules = model.changed_module(modules, module_id, **{
                     key: value for key, value in arguments.items() if key not in ("module_id", "duo", "auto")})
                 if "duo" in arguments:
@@ -695,6 +721,7 @@ class ModuleTools:
                     from ..modules.project_profile import widget_note
                     flaw = widget_note(row)
             elif name == "split_module":
+                modules = as_shown(self.dock, modules)
                 found = self._split(modules, module_id, arguments.get("parts"))
                 modules, created = split.made(modules, module_id, found, self.words)
                 # Nothing applied yet by the panels it adds, as a panel made in the dock (ModulesController.split)
@@ -713,11 +740,13 @@ class ModuleTools:
                 saved, modules = saved and picked == modules, picked
             if not saved:
                 self._save(modules)
+            if created or name == "set_module" and "position" in arguments:  # those split off go after their panel
+                self._move_tabs(modules)
             if name in ("remove_widget", "split_module"):
                 self._ask_passes(before, module_id, *(created or ()))
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
-        descriptions = summary(modules, share_values, self._direct())
+        descriptions = summary(as_shown(self.dock, modules), share_values, self._direct())
         answer = {"modules": descriptions}
         if name != "remove_module":
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)

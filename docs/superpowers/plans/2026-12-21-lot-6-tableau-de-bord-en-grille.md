@@ -1053,6 +1053,24 @@ l'archive validée, fusionnées au fur et à mesure.
   éditions enregistrées) ; des relectures jamais faites quand l'état de nombreux fichiers prend à lui seul 0,3 s ; le
   nombre exact d'une grande table remplacé par celui de ses `fid` quand son fichier n'est plus là ; le second essai
   dépensé par une transaction. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#243** (ce que les relectures de la #227 avaient laissé) : l'Annuler et le Rétablir d'un tour de l'agent rendent les
+  panneaux dans leur ordre, onglets compris.
+  - L'ordre des onglets est celui de la disposition (`rails` de `ui_layout`), pas celui de la liste des panneaux : un
+    glisser d'onglet n'écrit que lui. Un panneau rendu par Annuler revenait donc en dernier onglet, quel que soit son
+    rang dans le projet. Le tour note maintenant l'ordre des onglets autour de chacun de ses appels (effet `("tabs", …)`
+    de `turn_effects`, `LayoutEditor.tab_order`) et le remet après les panneaux, tous ses pas à la fois (`tabs_back`).
+  - Dans la liste, les panneaux étaient remis à leur rang un par un : deux d'entre eux échangeaient leurs places quand un
+    troisième manquait encore ou n'était pas encore parti. Ils le sont d'un coup (`panel_layout.back_in_order`, le même
+    calcul pour la liste et pour les onglets).
+  - Les onglets que l'utilisateur a glissés, pendant le tour ou depuis, gardent leur ordre, et celui qui revient se place
+    après celui qu'il suivait ; un panneau qu'il a créé depuis, même sous l'identifiant libéré par une suppression, reste
+    à sa place. Rétablir juste après rend les onglets tels qu'Annuler les avait trouvés (`turn_effects._TABS_FOUND`).
+  - `set_module` avec `position` déplace l'onglet (il ne changeait que la liste). L'agent lit les panneaux d'un rail dans
+    l'ordre de leurs onglets, dans la requête et dans les réponses, et `position` compte dans cette liste
+    (`modules_tools.as_shown`) ; ceux de FilterMate ne bougent pas. Les panneaux que `split_module` détache vont après
+    celui qu'il scinde, comme sa description le dit : leurs onglets allaient en dernier.
+  Contrôles ajoutés au banc `check_panel_spatial_filter` (`FM_ONLY=turn`). Aucune chaîne nouvelle, aucune description
+  d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1240,15 +1258,29 @@ Suites encore à faire :
   (elle l'est : la réponse est arrivée) ; une passe que l'utilisateur demande pendant l'attente la prolonge et entre dans
   le tour (la séparer demanderait d'enregistrer le tour avant ses propres passes) ; un seul `_turn_open` pour tous les
   `TurnCheckpoint` (jamais deux à la fois : `chat_busy`, `_mcp.busy`).
-- relevés par les relectures de la #227, laissés : quand deux pas ont changé ce que demande un même panneau, sa passe
-  compte pour le second : « revenir avant » celui-ci rend le panneau comme le premier l'avait laissé, avec son ancien
-  filtre et « à appliquer », jusqu'à sa prochaine passe (la lancer tout seul est à confirmer) ; il en va de même des
-  panneaux qui écrivent une même couche, et d'une couche qu'un pas suivant a filtrée aussi (une couche n'a qu'un état par
-  pas) ; une opération du dock au milieu du tour garde sa place dans l'historique, et « revenir avant » elle ne connaît
-  pas les passes (rare : il faut agir au dock pendant la réponse) ; un panneau créé par une scission puis supprimé avant
-  sa passe ne la joue pas, comme avant ; après deux scissions dans un tour, revenir puis Rétablir peut rendre les mêmes
-  panneaux dans un autre ordre, comme avant (leur contenu est exact) ; une couche que l'agent défiltre
-  (`clear_filters`) reste annoncée filtrée par le panneau qui la filtrait, comme avant.
+- relevés par les relectures de la #227, relus un à un le 26/12/2026 (la #243 en fait un) et **laissés pour ces
+  raisons** : quand deux pas ont changé ce que demande un même panneau, sa passe compte pour le second : « revenir
+  avant » celui-ci rend le panneau comme le premier l'avait laissé, avec son ancien filtre et « à appliquer », jusqu'à sa
+  prochaine passe, et il en va de même des panneaux qui écrivent une même couche, et d'une couche qu'un pas suivant a
+  filtrée aussi (relancer la passe tout seul est **à confirmer** par Simon) ; une opération du dock au milieu du tour ne
+  connaît pas les passes (il faut agir au dock pendant la réponse ; panneaux et couches restent d'accord entre eux, sauf
+  si cette opération a écrit la même couche) ; un panneau créé par une scission puis supprimé avant sa passe ne la joue
+  pas : il n'en a pas besoin, celle du panneau scindé retire la condition (vérifié, un test) ; une couche que l'agent
+  défiltre (`clear_filters`) n'est plus annoncée filtrée par son panneau, qui dit « Les couches ne portent plus ce
+  filtre » (vérifié au banc) : seul son bouton Défiltrer reste allumé, et il sert, il remet le panneau au net.
+- relevés par les relectures de la #243 : **perte de travail, plus ancienne, à faire en premier** : un panneau que
+  l'utilisateur crée pendant un tour de l'agent, entre deux appels sur les panneaux, compte pour le tour, et son Annuler
+  le supprime sans rien dire ; il en va de même de ce qu'il change alors dans un autre. Un premier essai, par
+  identifiants, cassait la fusion et la scission faites au même moment (retiré) : il faut raisonner par intervalle entre
+  deux appels (tous les panneaux dont l'ensemble de lignes change dans un intervalle sont à l'utilisateur), et y
+  accorder `turn_passes.in_their_steps`, qui remplace l'état « après » d'un pas par la photo d'avant les passes. Laissés
+  : un glisser d'onglet dans une rangée garde toute cette rangée comme l'utilisateur l'a mise, même les onglets qu'il
+  n'a pas touchés (deviner lesquels remettre déplacerait les siens) ; quand le tour a aussi changé un panneau, l'ordre
+  gardé n'est pas dit à part (il y faudrait une phrase nouvelle, pour ce que l'utilisateur vient de faire) ; `position`
+  n'agit ni sur l'ordre dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la
+  rangée place selon celle du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et
+  `window` de la disposition ne sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en
+  dernier.
 - relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #220 en fait quatre) et **laissés pour ces
   raisons** : un filtre `SELECT` / `WITH`, `UNION` ou `random()` ne dit pas de nombre dans le bandeau (comme dans les
   couches à filtrer : le compter comme QGIS le lit n'est pas sûr) ; un GeoPackage non local (`/vsizip/`, `/vsicurl/`)

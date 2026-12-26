@@ -791,6 +791,39 @@ class LayoutEditor(QObject):
             self._capture_window(state, panels)
         return state
 
+    def tab_order(self):
+        """``{"top" or "bottom": the sections of that rail in their order}``, those of FilterMate and the panels. It is
+        kept beside the panels, whose own order in the project is not that of their tabs once one was dragged."""
+        sections = self.dock._fm_sections
+        return {"top": list(sections.top_rail.sections()), "bottom": list(sections.bottom_rail.sections())}
+
+    def tabs_back(self, here, changes, kept=()):
+        """The tabs as changes of the agent taken back, or made again, one after the other leave them (``tab_order`` for
+        each: ``here`` before the panels came back or went, ``(was, wanted)`` of each change); those the user moved
+        since stay (``panel_layout.back_in_order``, ``kept`` too)."""
+        pages = self.dock._fm_sections._pages
+        self._set_tabs({zone: panel_layout.back_in_order(
+            here[zone], [(was[zone], wanted[zone]) for was, wanted in changes],
+            [key for key in REGISTRY.keys(stack=zone) if key in pages], kept) for zone in ("top", "bottom")})
+
+    def tabs_follow(self, names):
+        """The tabs of the panels ``names`` in that order, each in its rail; the others, of FilterMate, do not move."""
+        self._set_tabs({zone: panel_layout.in_turn(line, names) for zone, line in self.tab_order().items()})
+
+    def _set_tabs(self, order):
+        if self.closed or self.editing or self._project_changing:
+            return
+        # What the project keeps of a section this FilterMate does not have goes last, as in ``capture``. So does a
+        # panel gone: the next one made takes its id, and took its place
+        rails = {zone: line + [key for key in self._state["rails"][zone]
+                               if key not in line and REGISTRY.get(key) is None] for zone, line in order.items()}
+        if order == self.tab_order() and rails == self._state["rails"]:
+            return  # saved so too: a panel that came back last is at its place in no layout
+        state = self.capture()
+        state["rails"] = rails
+        self._record(state)
+        self._apply()
+
     @staticmethod
     def _capture_window(state, panels):
         """The panels window as it is, kept beside the panels of QGIS (ui/layout/section_panels.window_state)."""
