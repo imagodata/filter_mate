@@ -88,7 +88,7 @@ def linked(offers, monkeypatch):  # noqa: F811
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
     space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsExpression": Text}
-    names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart")
+    names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart", "forget_ticks")
     found = [node for node in controller.body if getattr(node, "name", "") in names]
     assert len(found) == len(names)
     exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
@@ -114,6 +114,7 @@ def linked(offers, monkeypatch):  # noqa: F811
                 None, '"id" IN (%s)' % ", ".join(str(row[1]) for row in items)))
         for name in names:
             setattr(link, name, MethodType(space[name], link))
+        dock._exploring_ctrl = link
 
         def offered():
             link.exploring_link_widgets()

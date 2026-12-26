@@ -781,6 +781,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
             self._remote_selection_result = (signature, features, result_expression)
             return features, result_expression
 
+        # Asked for while the view is held (after a Filter, an Undo or a Redo), the answer does not move it either
+        held = getattr(dw, '_suppress_tracking_zoom', False)
+
         def deliver(result):
             if self._remote_ui_revision() != ui_revision:
                 return
@@ -791,7 +794,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
             self._remote_selection_pending = None
             props = dw.PROJECT_LAYERS.get(layer.id())
             if props is not None:
-                self.handle_exploring_features_result(features, result_expression, props, True)
+                still = getattr(dw, '_suppress_tracking_zoom', False)
+                dw._suppress_tracking_zoom = still or held
+                try:
+                    self.handle_exploring_features_result(features, result_expression, props, True)
+                finally:
+                    dw._suppress_tracking_zoom = still
 
         self._remote_selection_pending = signature
         self._remote_selection_waiting = True
@@ -2867,11 +2875,14 @@ class ExploringController(BaseController, LayerSelectionMixin):
             if target != current_groupbox:
                 logger.info(f"handle_exploring_features_result: {feature_count} features from the widgets, "
                             f"{current_groupbox} -> {target}")
-                try:
+                held, dw._configuring_groupbox = getattr(dw, '_configuring_groupbox', False), True
+                try:  # the group opens for these features: it does not announce what was ticked there before
                     dw._force_exploring_groupbox_exclusive(target)
                     self._configure_groupbox(target)
                 except Exception as e:
                     logger.warning(f"Auto-switch to {target} failed: {e}")
+                finally:
+                    dw._configuring_groupbox = held
 
         # Link widgets if is_linking is enabled
         if layer_props.get("exploring", {}).get("is_linking", False):
@@ -3941,6 +3952,29 @@ class ExploringController(BaseController, LayerSelectionMixin):
         with SignalBlocker(picker):
             picker.deselect_all('De-select All')
         dw._update_exploring_buttons_state()
+
+    def forget_ticks(self, gone) -> None:
+        """The rows ``gone`` of the list of several features are no longer chosen: Undo or Redo hid them, and the list
+        let them go (ui/controllers/whole_choices.py, ``let_go``). While « Several » is in use, what is selected on
+        the map follows, without a zoom; else it is the choice of another group, and « One » alone is linked again."""
+        dw = self._dockwidget
+        layer, several = dw.current_layer, dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+        left = [row[1] for row in several.currentSelectedFeatures() or [] if str(row[1]) not in gone]
+        several.setCheckedFeatureIds(left, emit_signal=False)
+        if getattr(dw, '_last_multiple_selection_layer_id', None) == layer.id():
+            kept = [fid for fid in dw._last_multiple_selection_fids or [] if str(fid) not in gone]
+            dw._last_multiple_selection_fids = kept or None
+        cache = getattr(dw, '_exploring_cache', None)
+        if cache is not None:
+            cache.invalidate(layer.id(), 'multiple_selection')
+        if dw.current_exploring_groupbox != 'multiple_selection':
+            self.exploring_link_widgets()  # now: the follower of the lists does it a moment later
+            return
+        still, dw._suppress_tracking_zoom = getattr(dw, '_suppress_tracking_zoom', False), True
+        try:
+            self.exploring_features_changed(several.checkedItems(), True)
+        finally:
+            dw._suppress_tracking_zoom = still
 
     def _sync_single_selection_from_qgis(self, selected_features, selected_count) -> None:
         """

@@ -605,3 +605,18 @@ def test_an_untransformable_zoom_extent_does_not_raise(monkeypatch):
     monkeypatch.setitem(env.controller._zoom_canvas_to.__func__.__globals__, 'QgsCoordinateTransform', transform)
     assert env.controller._queue_remote_zoom(env.controller._remote_zoom_request()) is True
     env.canvas.zoomToFeatureExtent.assert_not_called()
+
+
+# --- after a Filter, an Undo or a Redo, « Follow » does not move the map ---------------------------------
+
+@pytest.mark.parametrize('held', [True, False])
+def test_an_answer_asked_for_while_the_view_is_held_does_not_move_it(monkeypatch, held):
+    env = _setup(monkeypatch, mode='multiple_selection', checked=[('n', 1), ('m', 2)])
+    seen = []
+    env.controller.handle_exploring_features_result.side_effect = lambda *_args: seen.append(
+        env.dock._suppress_tracking_zoom)
+    env.dock._suppress_tracking_zoom = held
+    env.controller._remote_features()
+    env.dock._suppress_tracking_zoom = False  # let go before the service answers
+    env.submit.call_args.args[5](([Feature(1), Feature(2)], '"id" IN (1, 2)'))
+    assert seen == [held] and env.dock._suppress_tracking_zoom is False

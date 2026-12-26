@@ -19,6 +19,12 @@ All notable changes to FilterMate will be documented in this file.
   is ticked, it offers what the filter leaves instead of nothing; features whose rows a Filter or an Undo took away no
   longer count as ticked. With a web service, it stays open when several features are ticked: it closed again, and these
   were selected on the map in place of the one chosen.
+- EXPLORING, « Several » opened again: the features ticked there are the choice again, on the map too with « Select »,
+  and the view goes to them with « Follow ». The map kept the feature chosen in « One » meanwhile.
+- EXPLORING: features ticked in « Several » that Undo or Redo of FILTERING hides are no longer chosen. Nothing showed
+  them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
+  offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
+  from.
 - EXPLORING, « Select » on: several features selected on the map stay selected. They fell to one when the list of « One »
   was read again. With the two lists linked, a feature chosen in « One » is let go once others are ticked in « Several »:
   « One » showed one of these, while the map and Filter kept the first.
