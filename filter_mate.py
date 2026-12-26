@@ -2135,8 +2135,8 @@ class FilterMate:
         return self._public_api
 
     def _take_saved_before(self):
-        """``(first, saved, since)``: the project was saved under another name before FilterMate was opened; None. Once:
-        the app follows the project from now on."""
+        """The files saved under another name before FilterMate was opened (``SavedCopy``); None when they are not known.
+        Once: the app follows the project from now on."""
         watch, self._saved_before = getattr(self, '_saved_before', None), None
         try:
             return watch.stop() if watch is not None else None

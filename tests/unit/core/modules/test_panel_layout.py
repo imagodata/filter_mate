@@ -1,5 +1,6 @@
 """Visual moves never change the definition or functional ownership of a widget."""
 import json
+import random
 
 import pytest
 
@@ -32,6 +33,41 @@ def test_bad_duplicates_are_removed_once_across_rows_and_panel_groups():
     assert state["rails"] == {"top": ["exploring"], "bottom": ["filtering"]}
     assert state["rows"] == {"a": ["x"], "b": ["y"]}
     assert state["panels"] == [["a"], ["b"]]
+
+
+def _names(text):
+    return text.split()
+
+
+def test_changes_taken_back_then_made_again_give_the_orders_they_had():
+    """Whatever each step removes, makes and moves; nothing the user made since is lost or said twice."""
+    draw = random.Random(227)
+    for _ in range(300):
+        orders = [draw.sample("ABCDEF", draw.randint(1, 6)) for _ in range(draw.randint(2, 4))]
+        steps = list(zip(orders, orders[1:]))
+        undone = [(after, before) for before, after in reversed(steps)]
+        assert layout.back_in_order(orders[-1], undone, sorted(orders[0])) == orders[0]
+        assert layout.back_in_order(orders[0], steps, sorted(orders[-1])) == orders[-1]
+        theirs = list(orders[-1])
+        theirs.insert(draw.randint(0, len(theirs)), "U")
+        draw.shuffle(theirs)
+        assert sorted(layout.back_in_order(theirs, undone, orders[0] + ["U"])) == sorted(orders[0] + ["U"])
+
+
+@pytest.mark.parametrize("here, was, wanted, present, found", [
+    ("B X", "B X", "A B X", "A B X", "A B X"),
+    ("B X U", "B X", "A B X", "A B U X", "A B X U"),  # U, of the user, after the one it followed
+    ("X B", "B X", "A B X", "A B X", "A X B"),  # moved by the user: their order, A before what it stood before
+    ("A N B", "A N B", "A B", "A B N", "A N B"),  # N, made by the change, stays though it is taken back
+    ("B X A", "B X", "A B X", "A B X", "B X A"),  # another A, made since under the freed id: where it is
+    ("A B", "B A", "B A", "A B C", "A B C"),  # one that nothing placed: after the one before it in ``present``
+])
+def test_the_names_the_user_moved_or_made_since_keep_their_place(here, was, wanted, present, found):
+    assert layout.back_in_order(_names(here), [(_names(was), _names(wanted))], _names(present)) == _names(found)
+
+
+def test_names_take_their_turn_and_leave_the_others_in_place():
+    assert layout.in_turn(_names("f A e B C"), _names("C Z A B")) == _names("f C e A B")
 
 
 def test_new_tabs_follow_the_saved_order_without_forcing_custom_tabs_to_the_end():

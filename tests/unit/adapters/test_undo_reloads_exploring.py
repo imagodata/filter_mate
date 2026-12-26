@@ -80,10 +80,23 @@ def test_the_handler_reloads_the_widgets_of_exploring_without_zooming():
     dock._suppress_tracking_zoom = False
     seen = []
     dock._reload_exploration_widgets.side_effect = lambda *_a: seen.append(dock._suppress_tracking_zoom)
+    for name in ("step_taken", "let_go"):
+        getattr(dock._fm_whole, name).side_effect = lambda which, name=name: seen.append((name, which is layer))
     props = {"communes": {"exploring": {}}}
     handler = module.FilterResultHandler(get_dockwidget_callback=lambda: dock,
                                          get_project_layers_callback=lambda: props)
     handler.reload_exploring_after_history_step(layer)
     dock._reload_exploration_widgets.assert_called_once_with(layer, props["communes"])
-    assert seen == [True] and dock._suppress_tracking_zoom is False
+    # The rows ticked that go as its lists are read are no longer chosen (26/12/2026)
+    assert seen == [("step_taken", True), True, ("let_go", True)] and dock._suppress_tracking_zoom is False
     dock._update_exploring_buttons_state.assert_called_once_with()
+
+
+def test_a_list_deleted_meanwhile_does_not_undo_the_step():
+    module = _handler_module()
+    layer, dock = MagicMock(), MagicMock(_suppress_tracking_zoom=False)
+    layer.id.return_value = "communes"
+    dock._fm_whole.let_go.side_effect = RuntimeError("wrapped C/C++ object has been deleted")
+    module.FilterResultHandler(get_dockwidget_callback=lambda: dock, get_project_layers_callback=lambda: {
+        "communes": {"exploring": {}}}).reload_exploring_after_history_step(layer)
+    assert dock._suppress_tracking_zoom is False

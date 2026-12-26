@@ -458,6 +458,16 @@ def running_dock():
     return None if dock_problem(dock) else dock
 
 
+def tab_order(dock) -> Optional[Dict[str, Any]]:
+    """The order of the tabs of the dock (``LayoutEditor.tab_order``); None without a dock that keeps one."""
+    try:
+        order = getattr(getattr(dock, "_fm_layout_editor", None), "tab_order", None)
+        shown = order() if callable(order) else None
+    except Exception:  # noqa: BLE001 - a dock being closed: what is said or done of the panels never fails for it
+        return None
+    return shown if isinstance(shown, dict) else None
+
+
 def layer_state(dock, layer_id: str) -> Any:
     """The options of a layer an agent may set, as stored (layers by id); None without the panel or the layer."""
     if dock_problem(dock):

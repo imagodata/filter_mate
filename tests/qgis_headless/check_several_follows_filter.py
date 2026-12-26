@@ -483,6 +483,113 @@ def steps(dock, places, many):
     press(choice.several.popup.buttons[1])  # « None »
     query("")
 
+    # --- « Several » opened again: what is ticked there is the choice again, on the map too (26/12/2026) ---
+    def selected():
+        ids = set(places.selectedFeatureIds())
+        return sorted(feature["name"] for feature in places.getFeatures() if feature.id() in ids)
+
+    def used():
+        """What Filter would start from."""
+        return sorted(feature["name"] for feature in dock.get_current_features()[0])
+
+    def choose(name):
+        singles()
+        one.setFeature(next(feature.id() for feature in places.getFeatures() if feature["name"] == name))
+        settle(900)
+
+    def leave_and_return():
+        for layer in (many, places):
+            close_list()
+            dock.comboBox_filtering_current_layer.setLayer(layer)
+            settle(2500)
+        open_list()
+
+    if not key.isChecked():
+        key.click()
+    settle(600)
+    tick("Bastille", "Vosges")
+    close_list()
+    group("single_selection")
+    choose("Bastille")
+    check("one of the two chosen in « One »: alone on the map", selected() == ["Bastille"] == used(),
+          (selected(), used()))
+    group("multiple_selection")
+    check("« Several » again: the two ticked are on the map, and used", selected() == ["Bastille", "Vosges"] == used(),
+          (selected(), used()))
+    open_list()
+    check("its list open, nothing changed", ticked() == ["Bastille", "Vosges"] == selected(), (ticked(), selected()))
+    press(choice.several.popup.buttons[1])  # « None »
+    close_list()
+    group("single_selection")
+    choose("Louvre")
+    group("multiple_selection")
+    check("nothing ticked in « Several »: the map stays as « One » left it", selected() == ["Louvre"], selected())
+    places.removeSelection()
+    settle(900)
+
+    # --- the rows ticked that Undo or Redo hides are no longer chosen, wherever the choice is read (26/12/2026) ---
+    open_list()
+    tick("Louvre", "Orsay")
+    act("filter")
+    act("undo_filter")
+    check("filtered and undone: the two museums are still chosen", ticked() == ["Louvre", "Orsay"] == used(),
+          (ticked(), used()))
+    tick("Bastille", "Concorde")
+    act("redo_filter")
+    check("Redo hides the two ticked: nothing is chosen, on the map either",
+          not ticked() and not used() and not selected(), (ticked(), used(), selected()))
+    act("undo_filter")
+    check("undone again: they do not come back", not ticked() and not used() and not selected(),
+          (ticked(), used(), selected()))
+    leave_and_return()
+    check("nor when the layer is left and opened again", not ticked() and not used() and not selected(),
+          (ticked(), used(), selected()))
+    tick("Bastille", "Concorde")
+    act("redo_filter")
+    leave_and_return()
+    act("undo_filter")
+    check("nor when it was left while they were hidden", not ticked() and not used() and not selected(),
+          (ticked(), used(), selected()))
+    tick("Bastille", "Louvre")
+    act("redo_filter")
+    check("Redo hides one of the two ticked: the other one is chosen",
+          ticked() == ["Louvre"] == used() == selected(), (ticked(), used(), selected()))
+    act("undo_filter")
+    check("undone again: that one alone", ticked() == ["Louvre"] == used(), (ticked(), used()))
+    tick("Bastille", "Concorde")
+    act("redo_filter")
+    close_list()
+    group("single_selection")
+    check("Redo hides the two ticked: « One » offers the two museums", singles() == ["Louvre", "Orsay"], singles())
+    query("")
+    check("the filter taken off in QGIS while « One » is open: every place", singles() == everything, singles())
+    choose("Louvre")
+    check("one of them chosen there: on the map, and used", selected() == ["Louvre"] == used(), (selected(), used()))
+    group("multiple_selection")
+    open_list()
+    check("« Several » again: nothing is ticked", not ticked(), ticked())
+    places.removeSelection()
+    settle(900)
+
+    # --- « Exclude » hides what it was made from, which stays the choice: the next Filter starts from it again ---
+    cards.choose_way("exclude")
+    tick("Bastille", "Concorde")
+    act("filter")
+    left = [name for name in everything if name not in ("Bastille", "Concorde")]
+    follows("excluded: the others", left)
+    kept = list(dock._last_multiple_selection_fids or [])
+    check("the two are still what was chosen", len(kept) == 2, kept)
+    act("undo_filter")
+    follows("undone: every place", everything)
+    check("after Undo too", list(dock._last_multiple_selection_fids or []) == kept, dock._last_multiple_selection_fids)
+    cards.choose_way("replace")
+    tick("Vosges")
+    press(choice.several.popup.buttons[1])  # « None »
+    if key.isChecked():
+        key.click()
+    settle(600)
+    query("")
+
     # --- a layer longer than its list ---
     assert many.setSubsetString("\"id\" <= 20")
     dock.comboBox_filtering_current_layer.setLayer(many)

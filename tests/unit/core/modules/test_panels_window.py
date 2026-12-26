@@ -503,6 +503,24 @@ def test_a_window_nobody_sized_opens_on_its_page_as_wide_as_a_new_one(panels):
     assert rules.placed((9000, 30, 700, 1100), [LEFT, RIGHT], 0, grid=True)[2] == 700  # sized by the user
 
 
+@pytest.mark.parametrize("panels", (1, 2, 3))
+def test_a_size_the_user_chose_is_kept_even_that_of_a_column(panels):
+    """26/12/2026: narrowed to the width it opened with before, it was widened again at each opening."""
+    chosen = rules.placed(None, [LEFT, RIGHT], 0, columns=panels)
+    assert rules.placed(chosen, [LEFT, RIGHT], 0, grid=True, sized=True) == chosen
+    away = (9000, 30, chosen[2], 900)
+    assert rules.placed(away, [LEFT, RIGHT], 0, grid=True, sized=True)[2] == chosen[2]
+
+
+def test_that_the_user_sized_it_is_said_of_a_size():
+    window = {"members": [], "sizes": [], "geometry": [100, 100, 480, 832], "sized": True, "maximized": False,
+              "full_screen": False}
+    assert layout.parse(layout.dumps(_state(window))) == (_state(window), 1)
+    for wrong in (False, "yes", 1, None):
+        assert "sized" not in layout.clean(_state(dict(window, sized=wrong)))["window"]
+    assert "sized" not in layout.clean(_state({"members": ["module_m1"], "sized": True}))["window"]  # of no size
+
+
 def test_a_window_the_user_sized_keeps_its_size_on_its_page():
     high = int(1040 * rules.HEIGHT_SHARE)
     for size in ((rules.MIN_WIDTH, high - 1), (rules.MIN_WIDTH + 1, high), (700, high), (1900, high)):

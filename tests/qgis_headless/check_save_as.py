@@ -10,12 +10,14 @@ What it holds (asked by the user on 24/12/2026: « corrige « Enregistrer sous �
 - a project just saved stays without a change to save, and nothing is asked at its next opening;
 - also when it is closed at once, when it is written over a project known, when QGIS cannot write it (the project that
   was to be written over keeps what it had), and when it is stored in a GeoPackage;
-- also when it is saved before FilterMate is opened in the session.
+- also when it is saved before FilterMate is opened in the session, on screen or not by then, be it in a GeoPackage and
+  opened again; and a new project written over one known then starts with nothing of it.
 """
 import faulthandler
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import sys
 import time
@@ -29,7 +31,7 @@ from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
 faulthandler.enable()
-faulthandler.dump_traceback_later(45, repeat=True)
+faulthandler.dump_traceback_later(45, repeat=True)  # only of a bench that is stuck: see check()
 sys.dont_write_bytecode = True
 WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
 SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
@@ -45,6 +47,8 @@ def save_report():
 
 
 def check(label, condition, detail=""):
+    # Started again: with Python 3.13, reading the stack of a thread that runs may crash (three times on 26/12/2026)
+    faulthandler.dump_traceback_later(45, repeat=True)
     RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
     with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
         stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
@@ -177,32 +181,50 @@ def known_in(app, path):
                                            "AND project_path = ?", Path(path).name, str(Path(path).parent))]
 
 
-def saved_before_opening(first, before, of_first, quarters):
-    """FilterMate is closed; the project ``first`` is opened, saved as another, and FilterMate is opened then."""
-    project, early = QgsProject.instance(), WORK / "early.qgz"
-    project.clear()
+def filtermate_closed():
+    """The plugin as at the start of QGIS: loaded, its panel not opened."""
+    QgsProject.instance().clear()
     settle(800)
     qgis.utils.unloadPlugin("filter_mate")
     settle(1500)
     require("the plugin is loaded again", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
-    plugin = qgis.utils.plugins["filter_mate"]
     settle(1000)
-    require("a project opens without FilterMate", plugin.app is None and project.read(str(first)), project.error())
-    settle(500)
-    require("and is saved as another", project.write(str(early)), project.error())
-    settle(500)
+    require("FilterMate is not opened", qgis.utils.plugins["filter_mate"].app is None)
+    return qgis.utils.plugins["filter_mate"]
+
+
+def filtermate_opens(plugin, quarters, picture):
+    project = QgsProject.instance()
     qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
     plugin.run()
     require("the dock opens then", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
                                                  and plugin.app.dockwidget.widgets_initialized and idle()))
     settle(2500)
-    app, dock = plugin.app, plugin.app.dockwidget
+    dock = plugin.app.dockwidget
     qgis.utils.iface.setActiveLayer(project.mapLayer(quarters))
     settle(800)
     if not dock._fm_native.exporting.layers.isVisible():
         dock._fm_sections.open_section("exporting")
     settle(800)
-    dock.grab().save(str(SHOTS / "06_before_opening.png"))
+    dock.grab().save(str(SHOTS / picture))
+    return plugin.app, dock
+
+
+def save_as(path):
+    """As QgisApp::fileSaveAs: the name first, which QgsProject.write(path) does not say before QGIS 4."""
+    QgsProject.instance().setFileName(str(path))
+    return QgsProject.instance().write()
+
+
+def saved_before_opening(first, before, of_first, quarters):
+    """FilterMate is closed; the project ``first`` is opened, saved as another, and FilterMate is opened then."""
+    project, early = QgsProject.instance(), WORK / "early.qgz"
+    plugin = filtermate_closed()
+    require("a project opens without FilterMate", project.read(str(first)), project.error())
+    settle(500)
+    require("and is saved as another", project.write(str(early)), project.error())
+    settle(500)
+    app, dock = filtermate_opens(plugin, quarters, "06_before_opening.png")
     of_early = app.project_uuid
     check("saved before FilterMate is opened, the copy holds what the first file held", held_by(plugin, quarters)
           == before, (held_by(plugin, quarters), before))
@@ -221,17 +243,174 @@ def saved_before_opening(first, before, of_first, quarters):
     watch = SavedBeforeOpening(project)
     project.read(str(first))
     project.setFileName("")  # as QgisApp::fileNewFromTemplate
-    project.write(str(WORK / "made.qgz"))
-    check("a project made from a template is no copy of it", watch.stop() is None)
+    save_as(WORK / "made.qgz")
+    check("a project made from a template is no copy of it", [copy.first.name for copy in watch.stop()] == [""])
     project.read(str(first))
     watch = SavedBeforeOpening(project)
     project.write(str(WORK / "named.qgz"))
+    settle(300)
     project.write(str(WORK / "aside.qgz"))
     project.setFileName(str(WORK / "named.qgz"))
+    settle(300)
     found = watch.stop()
-    check("written aside and named back, it is still a copy", found is not None
-          and [item.name for item in found[:2]] == [first.name, "named.qgz"], found)
+    check("written aside and named back, it is still a copy, the other one none",
+          [(copy.first.name, copy.saved.name) for copy in found if copy.kept] == [(first.name, "named.qgz")], found)
+    project.setFileName("")
+    watch = SavedBeforeOpening(project)
+    save_as(WORK / "at the question.qgz")  # « Save the current project? », Yes, then the other one is read
+    project.read(str(first))
+    settle(300)
+    found = watch.stop()
+    check("saved at the question QGIS asks before it opens another one, it is known", [
+        (copy.first.name, copy.saved.name, copy.kept) for copy in found] == [("", "at the question.qgz", True)], found)
+    broken = WORK / "broken.qgs"
+    require("a .qgs", project.write(str(broken)), project.error())
+    shutil.copy(broken, f"{broken}~")
+    broken.write_text("not a project any more", encoding="utf-8")
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("the file is not read", not project.read(str(broken)))
+    require("its backup is", project.read(f"{broken}~"), project.error())  # as QgisApp::addProject
+    project.setFileName(str(broken))
+    settle(300)
+    require("and is saved in its place", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("the backup of a file QGIS cannot read, saved in its place, is no other project", found == [], found)
+    # A .qm of one message, for the languages this QGIS may say it speaks
+    qm = bytes.fromhex("3cb86418caef9c95cd211cbf60a1bddd" "4200000008" "0000000000000000" "6900000001" "01")
+    for name in {"en", "en_US", "fr", QgsApplication.locale(), str(QSettings().value("locale/userLocale", "en"))}:
+        (WORK / f"spoken_{name}.qm").write_bytes(qm)
+    project.read(str(first))
+    require("a .qgs beside its translation", project.write(str(WORK / "spoken.qgs")), project.error())
+    said, watch = [], SavedBeforeOpening(project)
+    project.projectSaved.connect(lambda: said.append(Path(project.fileName()).name))
+    require("it opens", project.read(str(WORK / "spoken.qgs")), project.error())
+    settle(300)
+    found = watch.stop()
+    check("QGIS writes the translated one as it reads it", len(said) == 1 and said[0].startswith("spoken_"), said)
+    check("which is the same project", [(copy.first.name, copy.itself, copy.kept) for copy in found]
+          == [("spoken.qgs", True, True)], found)
+    # A file QGIS cannot read: the empty project has its name
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    (WORK / "lost.qgz").write_text("not a project any more", encoding="utf-8")
+    require("another one is not read", not project.read(str(WORK / "lost.qgz")))
+    settle(300)
+    check("the project has its name all the same", Path(project.fileName()).name == "lost.qgz", project.fileName())
+    require("it is made again there", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("made again under its name, it is no other project", found == [], found)
+    (WORK / "lost too.qgz").write_text("not a project any more", encoding="utf-8")
+    require("one more is not read", not project.read(str(WORK / "lost too.qgz")) and project.error())
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154", "New", "memory"))
+    check("a new project is one to save as soon as it has a layer", project.isDirty() and bool(project.error()))
+    require("a new project is saved after that", save_as(WORK / "after an error.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("the error of the file not read says nothing of it", [copy.first.name for copy in found] == [""], found)
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    project.setDirty(True)
+    require("QGIS cannot save a new one", not save_as(WORK / "no such folder" / "new.qgz") and project.error())
+    settle(300)
+    print("said to be saved all the same:", not project.isDirty(), flush=True)
+    require("it is saved elsewhere", save_as(WORK / "after a refusal.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("nor does that of a save", [(copy.first.name, copy.saved.name) for copy in found]
+          == [("", "after a refusal.qgz")], found)
+    watch = SavedBeforeOpening(project)
+    require("QGIS cannot save it", not save_as(WORK / "no such folder" / "again.qgz"))
+    settle(300)
+    project.clear()
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154", "New", "memory"))
+    check("the project closed leaves its error to the next one", project.isDirty() and bool(project.error()))
+    require("another new one is saved", save_as(WORK / "after a refusal too.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("nor does it of a project made since", [(copy.first.name, copy.saved.name) for copy in found]
+          == [("", "after a refusal too.qgz")], found)
+    # Stored in a database, written over by someone else
+    town = f"geopackage:{WORK / 'Lieux.gpkg'}?projectName=town"
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("stored in a GeoPackage", save_as(town), project.error())
+    settle(1200)  # QGIS says when to the second
+    require("and again", project.write(), project.error())
+    settle(300)
+    copy = watch._copies[-1]
+    check("when it was written there is known", len(copy.after or ()) == 1 and copy.after != copy.before,
+          (copy.before, copy.after))
+    project.clear()
+    settle(1200)
+    other = QgsProject()
+    require("someone else saves it", other.write(town), other.error())
+    require("it opens", project.read(town), project.error())
+    settle(300)
+    found = watch.stop()
+    check("it is said so", [copy.first and copy.first.name for copy in found] == [first.name, None], found)
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("a copy", save_as(WORK / "again and again.qgz"), project.error())
+    settle(300)
+    require("opened again", project.read(str(WORK / "again and again.qgz")), project.error())
+    require("saved in place", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("is nobody else's", [copy.first and copy.first.name for copy in found] == [first.name], found)
     settle(1500)
+
+
+def written_over_before_opening(first, before, of_first, quarters):
+    """FilterMate is closed; projects are written over those it knows, new ones and copies, then left or not."""
+    project, app = QgsProject.instance(), qgis.utils.plugins["filter_mate"].app
+    over, on_screen = WORK / "again.qgz", WORK / "quick.qgz"
+    town = f"geopackage:{WORK / 'Quartiers.gpkg'}?projectName=early"
+    of_over, of_on_screen = known_in(app, over), known_in(app, on_screen)
+    require("two projects known", len(of_over) == len(of_on_screen) == 1, (of_over, of_on_screen))
+
+    def new_one(path):
+        """As QgisApp::fileNewFromTemplate, then « Save as » and Yes."""
+        require("a project is read as a template", project.read(str(first)), project.error())
+        project.setFileName("")
+        settle(400)
+        require("the new one is written over a project known", save_as(path), project.error())
+        settle(400)
+
+    def nothing_of_it(name, was, plugin, path):
+        now, row = held_by(plugin, quarters), known_in(plugin.app, path)
+        check(f"{name}, it has none of the lines, the layers, the favorites of the project it was written over",
+              now["lines"] == [] and now["folder"] == "" and now["layers"] == [] and "of the copy" not in
+              now["favorites"], now)
+        check(f"{name}, its row is its own", len(row) == 1 and row != was, (row, was))
+
+    plugin = filtermate_closed()
+    new_one(over)
+    require("a project known opens", project.read(str(first)), project.error())
+    settle(400)
+    require("and is stored in a GeoPackage", project.write(town), project.error())
+    settle(400)
+    require("another one opens", project.read(str(WORK / "found.qgz")), project.error())
+    settle(400)
+    require("then the one in the GeoPackage again", project.read(town), project.error())
+    settle(400)
+    app, dock = filtermate_opens(plugin, quarters, "07_geopackage_before.png")
+    check("stored in a GeoPackage and opened again before FilterMate is, it holds what the first file held",
+          held_by(plugin, quarters) == before, (held_by(plugin, quarters), before))
+    check("in a row of its own too", app.project_uuid != of_first and not project.isDirty(), app.project_uuid)
+    require("the new one opens", project.read(str(over)), project.error())
+    until(lambda: dock.current_layer is not None and idle(), 60)
+    settle(2500)
+    nothing_of_it("a new project left before FilterMate is opened", of_over, plugin, over)
+
+    plugin = filtermate_closed()
+    new_one(on_screen)
+    filtermate_opens(plugin, quarters, "08_new_over_known.png")
+    nothing_of_it("a new project on screen", of_on_screen, plugin, on_screen)
 
 
 def steps(plugin, dock, layers, shot):
@@ -507,6 +686,7 @@ def main():
 
     done = steps(plugin, dock, layers, shot)
     saved_before_opening(*done)
+    written_over_before_opening(*done)
     check("no exception", not ERRORS, ERRORS[:2])
 
 
