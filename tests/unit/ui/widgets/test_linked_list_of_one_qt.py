@@ -30,11 +30,19 @@ class Request:
     Flag = SimpleNamespace(NoGeometry=1)
 
     def __init__(self):
-        self.text, self.limit, self.light = "", None, []
+        self.text, self.limit, self.light, self.ids = "", None, [], None
 
     def setFilterExpression(self, text):  # noqa: N802 - QGIS name
         self.text = text
         return self
+
+    def setFilterFids(self, ids):  # noqa: N802 - QGIS name
+        self.ids = ids
+        return self
+
+    def setSubsetOfAttributes(self, indexes):  # noqa: N802 - QGIS name
+        assert indexes == [0]  # the key alone
+        self.light.append("no field")
 
     def setFlags(self, flags):  # noqa: N802 - QGIS name
         self.light.append(flags)
@@ -47,7 +55,8 @@ class Request:
 
 
 class Places(Layer):
-    """Counts the rows it gives. ``selected``: the ids in QGIS of what is selected on the map, hidden or not."""
+    """Counts the rows it gives. ``selected``: the ids in QGIS of what is selected on the map, hidden or not, as a file
+    gives a feature asked by its id."""
     given, selected = 0, ()
 
     def selectedFeatureIds(self):  # noqa: N802 - QGIS name
@@ -68,7 +77,8 @@ class Places(Layer):
     def getFeatures(self, request):  # noqa: N802 - QGIS name
         assert self.provider != "WFS", "a web service is not read to link two lists"
         assert request.light == [1, "no field"]
-        found = self.kept(request.text)[:request.limit]
+        found = self.kept(request.text)[:request.limit] if request.ids is None else [
+            self.feature(fid) for fid in request.ids]
         self.given += len(found)
         return iter(found)
 

@@ -120,6 +120,28 @@ def test_read_choice_refuses_an_unknown_mode(choice):
         choice.read_choice(_Layer(), {}, "all", "", [1])
 
 
+@pytest.mark.parametrize("infos, fields", [({"primary_key_name": "nom"}, [1]), ({"primary_key_name": "gone"}, []),
+                                           ({}, [])])
+def test_what_is_selected_on_the_map_is_read_for_its_key_alone(choice, monkeypatch, infos, fields):
+    asked = []
+
+    class ById(_Request):
+        Flag = SimpleNamespace(NoGeometry="no geometry")
+
+        def setFilterFids(self, ids):
+            asked.append(ids)
+            return self
+
+        def setFlags(self, flags):
+            asked.append(flags)
+
+        def setSubsetOfAttributes(self, indexes):
+            asked.append(indexes)
+    monkeypatch.setattr(choice, "QgsFeatureRequest", ById)
+    assert len(choice.read_for_key(_Layer(), infos, [7, 8])) == 1
+    assert asked == [[7, 8], "no geometry", fields]  # the fields last: the flags would forget them
+
+
 def test_read_choice_keys_read_the_features(choice):
     infos = {"primary_key_name": "code", "primary_key_is_numeric": True}
     layer = _Layer()
