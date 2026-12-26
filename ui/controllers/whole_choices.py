@@ -126,33 +126,41 @@ class WholeChoices(QObject):
         """``(how many, the names of the first ones)`` of what Filter starts from again while no row of « Several » is
         ticked and the filter of the layer hides all of it: the field said « Nothing chosen » (26/12/2026).
 
-        What the dock keeps, else what is selected on the map, as Filter: QGIS leaves what a filter hides selected. The
-        layer answers, once for a choice and a filter, not the list: its rows may be cut at a limit, searched, or not
-        read since. Read where Filter reads them (``without_filter``); nowhere for a web service or a database,
-        where it does not start from them."""
-        from ...adapters.native_filter.choice import keys_let_through
+        What the dock keeps, else what is selected on the map while « Several » is in use, as Filter: QGIS leaves what
+        a filter hides selected. The layer answers, once for a choice and a filter, not the list: its rows may be cut
+        at a limit, searched, or not read since. Read where Filter reads them (``without_filter``); nowhere for a web
+        service or a database, where it does not start from them. Asked each time the band is written: without a
+        choice nothing is opened nor read."""
+        from ...adapters.native_filter.choice import keys_let_through, read_for_key
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         from ..widgets.check_field import HIDDEN_NAMES
         dock, several = self._dock, self._several()
         layer = dock.current_layer
         if several.layer is not layer or not counts_cheaply(layer):
             return 0, []
-        beyond = self.without_filter(layer)
-        if beyond is None or several.getCheckedFeatureIds():
-            return 0, []
         kept = dock._last_multiple_selection_fids if dock._last_multiple_selection_layer_id == layer.id() else None
-        chosen = kept or sorted(layer.selectedFeatureIds())
-        if not chosen:
+        on_map = [] if kept or dock.current_exploring_groupbox != "multiple_selection" else sorted(
+            layer.selectedFeatureIds())
+        if not (kept or on_map) or several.getCheckedFeatureIds():
             return 0, []
-        asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(), bool(kept),
-                 [str(key) for key in chosen])
+        beyond = self.without_filter(layer)
+        if beyond is None:
+            return 0, []
+        # The keys as texts and the ids in QGIS as numbers: one is never taken for the other.
+        asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(),
+                 [str(key) for key in kept or ()], on_map)
         if self._beyond is None or self._beyond[0] != asked:
-            kept = kept or dock._exploring_ctrl._keys_of(layer.selectedFeatures())
-            infos, count, names = dock.PROJECT_LAYERS[layer.id()]["infos"], 0, []
-            if not keys_let_through(layer, infos, kept, at_most=1)[1]:
-                count = keys_let_through(beyond, infos, kept, at_most=len(kept))[1]
-                names = [str(row[0]) for row in several.rowsOf(kept[:HIDDEN_NAMES], beyond)]
-            self._beyond = (asked, (count, names))
+            infos, answer = dock.PROJECT_LAYERS[layer.id()]["infos"], (0, [])
+            # One of the map first: it is shown most often, and a selection of thousands is not read to learn it.
+            tries = [kept] if kept else (dock._exploring_ctrl._keys_of(read_for_key(layer, infos, ids))
+                                         for ids in (on_map[:1], on_map))
+            for keys in tries:
+                if keys_let_through(layer, infos, keys, at_most=1)[1]:
+                    break
+            else:
+                answer = (keys_let_through(beyond, infos, keys, at_most=len(keys))[1],
+                          [str(row[0]) for row in several.rowsOf(keys[:HIDDEN_NAMES], beyond)])
+            self._beyond = (asked, answer)
         return self._beyond[1]
 
     def _copy(self, layer: Any) -> Any:

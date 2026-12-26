@@ -141,6 +141,52 @@ _PANELS = (r"(?:" + _PANEL + r"|(?<!solar )(?<!road )(?<!sign )(?:panneaux|panel
            r"tableaux?[ -]de[ -]bords?\b)")
 _TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS + r"|" + _PANELS
              + r"[^.;!?\n]{0,60}?\b(?:ameliore|repense|revois|affine|peaufine|improve|rethink|refine)[- ](?:le|la|les|it|them)\b)")
+# 26/12/2026 (the discussions of Simon, read in his profile): in 134 discussions the skill of the conversation was
+# never joined. What he typed to be walked through went to the skill that builds at once (« Je veux que tu
+# m'accompagnes dans la création de panels de duos »), and a dashboard asked after a reading of the project got the
+# card of the ready-made ones, which knows nothing of the person. Three more ways to say the panels are worked out
+# with the user, read in one clause each:
+# - the user asks to be walked through, or says « let's » (« accompagne-moi », « guide-moi », « construisons »,
+#   « pas à pas »), with no part of a panel between the two (« guide-moi pour ajouter un curseur à mon panneau » is
+#   an order);
+# - the panels are to fit the person (« selon mes besoins », « adapté à mon métier », « sur mesure »);
+# - the project or its data is read first and panels or widgets come from that reading (« analyse le projet et
+#   propose-moi un tableau de bord », « quels widgets pour cette couche ? », « les bons widgets »). « Offer me duos of
+#   panels for this project », with no reading asked, stays the card of propose_panels.
+_MAKING = (r"(?:cree\w*|creer|creation|creons|fai(?:s|t|re|tes|sons)|construi\w*|construction|mont(?:e|er|ez|ons)|"
+           r"elabor\w*|realis\w*|conception|concev\w*|concoi\w*|mise en place|met\w* en place|prepar\w*|propos\w*|"
+           r"sugger\w*|recommand\w*|build\w*|creat\w*|mak(?:e|es|ing)|set(?:ting)? up|design\w*|suggest\w*|"
+           r"recommend\w*|offer\w*)")
+_GUIDED = (r"(?:m'accompagn\w*|accompagn\w*[- ](?:moi|nous)|guide[rz]?[- ](?:moi|nous)|(?:me|nous) guid\w*|"
+           r"walk me through|guide me|construisons|creons|faisons|montons|elaborons|preparons|concevons|imaginons|"
+           r"batissons|let(?:'s| us) (?:build|create|make|set up|put together))")
+_STEPWISE = r"(?:pas a pas|etape par etape|step by step|one step at a time)"
+_MINE = (r"(?:\b(?:selon|suivant|d'apres|en fonction de|adapte\w* a|pense\w* pour|based on|according to|tailored to|"
+         r"fitted to|suited to|made for|that fits?|that suits?)\s+(?:mes|nos|mon|ma|notre|my|our)\s+"
+         r"(?:besoins?|metiers?|usages?|activites?|travail|missions?|pratiques?|needs?|job|work|trade|use|role)\b"
+         r"|\bsur[- ]mesure\b|\b(?:tailor|custom)[- ]made\b|\bbespoke\b)")
+_READ_FIRST = (r"(?:analys\w*|etudi\w*|examin\w*|inspect\w*|parcour\w*|analy[sz]\w*|study|look (?:at|into)|"
+               r"go through)")
+_OF_PROJECT = r"(?:projet|project|donnees|data|couches?|layers?)\b"
+# No part of a panel between the words that walk through and the panel: such a request is a precise order
+_NO_PART = (r"(?:(?!\b(?:ajout\w*|add\w*|curseurs?|sliders?|listes?|lists?|graphiques?|charts?|camemberts?|"
+            r"histogram\w*|compteurs?|widgets?|filtr\w*|filter\w*|titres?|titles?|icones?|icons?)\b)[^.;!?\n])")
+_PANELS_OR_WIDGETS = r"(?:" + _PANELS + r"|widgets?\b)"
+_FITTING = (r"(?:\b" + _GUIDED + r"\b" + _NO_PART + r"{0,60}?" + _PANELS
+            + r"|\b" + _MAKING + r"\b" + _NO_PART + r"{0,40}?" + _PANELS + r"[^.;!?\n]{0,40}?\b" + _STEPWISE + r"\b"
+            + r"|\b" + _STEPWISE + r"\b" + _NO_PART + r"{0,60}?" + _PANELS
+            + r"|" + _PANELS + r"[^.;!?\n]{0,60}?" + _MINE + r"|" + _MINE + r"[^.;!?\n]{0,40}?" + _PANELS
+            # (a request dictated has no full stop: « analyses le projet … classes les layers dans des groupes …
+            # et que tu me proposes des panneaux », 300 characters of it)
+            + r"|\b" + _READ_FIRST + r"\b[^.;!?\n]{0,60}?\b" + _OF_PROJECT + r"[^.;!?\n]{0,300}?\b" + _MAKING
+            + r"\b[^.;!?\n]{0,40}?" + _PANELS_OR_WIDGETS
+            + r"|\b" + _MAKING + r"\b[^.;!?\n]{0,40}?" + _PANELS_OR_WIDGETS + r"[^.;!?\n]{0,60}?\b(?:apres|after|"
+            r"a partir d'|d'apres|from|based on)\b[^.;!?\n]{0,30}?\b(?:analyse|analysis|etude|lecture|reading)\b"
+            r"|\b(?:quels?|which|what)\s+(?:sont les |are the )?(?:bons |meilleurs |right |best )?widgets?\b"
+            r"(?! (?:does|do|a|as|ont|has|have|y a|il y a|are (?:in|on|there)|sont (?:dans|sur))\b)[^.;!?\n]{0,60}?"
+            r"\b(?:pour|for|fit|fits|suit|suits|conviennent|convient|adaptes?|recommand\w*|recommend\w*|conseill\w*|"
+            r"choisir|choose)\b"
+            r"|\b(?:les |the )?(?:bons|meilleurs|right|best) widgets\b)")
 # 26/12/2026: a panel read as it stands and judged before anything changes (describe_module, skills/panel-review):
 # « relis mon panneau », « what's wrong with my dashboard ». A verb that reads or judges with the panel for its object,
 # not one of design (« revois », « améliore » stay with panel-studio) nor a word that only looks like one (« les sites
@@ -383,7 +429,8 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_review", _REVIEWED, "describe_module", skill="panel-review",
        not_words=(r"\b(?:layers? panel|browser panel|processing (?:panel|toolbox)|(?:panneaux?|panels?) (?:electora\w*|"
                   r"d'information|d'entree|de chantier|lumineux|along\b|of the (?:wind|solar|road|farm|street|city|town)))")),
-    _r("panel_studio", r"^[\s\S]*?" + _TOGETHER, "", skill="panel-studio", needs="vector", not_words=_PANEL_CONTENT),
+    _r("panel_studio", r"^[\s\S]*?(?:" + _TOGETHER + r"|" + _FITTING + r")", "", skill="panel-studio", needs="vector",
+       not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
        + r"|\b(?:en|dans|into|in) (?:plusieurs|deux|trois|several|two|three|multiple) (?:panneaux|panels)\b"

@@ -202,6 +202,64 @@
         "set_layer_options"
       ],
       "trap": true
+    },
+    {
+      "id": "panel_studio_reads_the_project_before_it_proposes",
+      "prompt": "/panel-studio Analyse mes données et propose-moi un tableau de bord adapté à mes besoins : je suis élu et je veux suivre mes communes. Ne construis rien pour l’instant.",
+      "once": [
+        "ask_user"
+      ],
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "panel-studio"
+            },
+            "call_args": {
+              "name": "panel-studio"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "communes"
+            },
+            "call_args": {
+              "layer": "communes"
+            }
+          },
+          {
+            "tool": "ask_user",
+            "args": {},
+            "call_args": {
+              "questions": [
+                {
+                  "header": "Question",
+                  "question": "Que voulez-vous suivre dans vos communes ?",
+                  "options": [
+                    {
+                      "label": "La population par département (Recommended)"
+                    },
+                    {
+                      "label": "Trouver une commune et la lire"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "create_module",
+        "create_widget",
+        "set_module",
+        "split_module",
+        "run_pyqgis",
+        "set_exploring",
+        "set_layer_options"
+      ]
     }
   ]
 }

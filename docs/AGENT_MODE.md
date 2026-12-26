@@ -567,7 +567,11 @@ of the widgets and a count that is missing are none (the panels FilterMate propo
 which FilterMate Cloud serves: read once, three findings at most, one change at a time with `ask_user`, in place.
 The pre-offer joins it (`panel_review`) to a verb that reads or judges with the panel for its object, where it is
 asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
-wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`. In
+wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`, which
+is joined too to a user who asks to be walked through, to panels that must fit them, and to panels or widgets
+drawn from a reading of the project (26/12/2026). `describe_layer` tells of a vector layer whose values were read
+the fields each widget of a panel is made for, best first (`widget_fields`: name, chart, values, range, period), as
+the + button chooses them: the same reading as `avoid`, kept until the layer changes. In
 English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
 asked as a question, and nothing after it, is offered nothing that changes.
 
@@ -1881,7 +1885,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-422 cases in French and English (54 shared, 263 with the skills, 71 of the modes and permissions, 34 of coverage; 422
+423 cases in French and English (54 shared, 264 with the skills, 71 of the modes and permissions, 34 of coverage; 423
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.
