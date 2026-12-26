@@ -111,14 +111,18 @@ def _app():
     for name in ("save_project_variables", "_disconnect_all_signals", "_disconnect_layer_store_slots", "cleanup"):
         setattr(app, name, types.MethodType(namespace[name], app))
     app._project_filename_slot = lambda: app.save_project_variables()
+    project.projectSaved = _Signal()
+    app._on_project_named, app._on_project_saved = MagicMock(), MagicMock()
     project.fileNameChanged.connect(app._project_filename_slot)
+    project.fileNameChanged.connect(app._on_project_named)
+    project.projectSaved.connect(app._on_project_saved)
     return app, project
 
 
 def test_the_unloaded_app_no_longer_saves_on_file_name_changes():
     app, project = _app()
     app.cleanup()
-    assert project.fileNameChanged.slots == []
+    assert project.fileNameChanged.slots == project.projectSaved.slots == []
     app.save_project_variables()  # a late call: nothing saved
     app._database_manager.save_project_variables.assert_not_called()
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The whole test suite with every optional dependency the tests import, so that no test module is skipped
-# without a word. The system python3 has no PyQt, GDAL, mcp nor fastapi: there, about 620 tests skip and the
+# without a word. The system python3 has no PyQt nor GDAL: there, about 620 tests skip and the
 # suite still passes (the tool catalog left stale by #365 went through that way).
 #
 #   scripts/full_suite.sh [pytest arguments]        e.g. scripts/full_suite.sh -x
 #
-# 1. A uv venv (FM_TEST_VENV, default ~/.cache/filter_mate/test-venv) with requirements-test*.txt, PyQt5, PyQt6 and
+# 1. A uv venv (FM_TEST_VENV, default ~/.cache/filter_mate/test-venv) with requirements-test.txt, PyQt5, PyQt6 and
 #    Pillow: everything but GDAL, which pip cannot build without the system library.
 # 2. The test files that skipped for GDAL, again in the qgis/qgis Docker image (FM_GDAL_IMAGE, default
 #    qgis/qgis:stable). FM_SKIP_DOCKER=1 leaves them out and fails, so that a partial run never looks whole.
@@ -29,7 +29,7 @@ trap 'rm -rf "$OUT"' EXIT
 if [ ! -x "$VENV/bin/python" ]; then
     uv venv -q -p 3.12 "$VENV"
 fi
-VIRTUAL_ENV="$VENV" uv pip install -q -r requirements-test.txt -r requirements-test-api.txt PyQt5 PyQt6 Pillow
+VIRTUAL_ENV="$VENV" uv pip install -q -r requirements-test.txt PyQt5 PyQt6 Pillow
 
 status=0
 echo "== 1. venv $VENV"

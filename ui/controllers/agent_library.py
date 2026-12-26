@@ -415,12 +415,11 @@ class LibraryDialog(QDialog):
                    ({"left_out": line}, origins.get(line.trust, "")))
         self.skills = skills.all_skills()
         for skill in sorted(self.skills.values(), key=lambda skill: agent_skill_names.rank(skill.name)):
-            if "chat" in skill.audience:
-                origin = origins.get(skill.trust, _tr("FilterMate"))
-                keywords = " ".join((f"/{skill.name}", skill.summary, *(_tr(item.capability) for item in skill.resources),
-                                     *(algorithm for item in skill.resources for algorithm in item.algorithms)))
-                append("skill", _skill_title(skill), origin, f"{keywords} {agent_skill_names.family(skill.name)}",
-                       ({"skill": skill.name}, origin))
+            origin = origins.get(skill.trust, _tr("FilterMate"))
+            keywords = " ".join((f"/{skill.name}", skill.summary, *(_tr(item.capability) for item in skill.resources),
+                                 *(algorithm for item in skill.resources for algorithm in item.algorithms)))
+            append("skill", _skill_title(skill), origin, f"{keywords} {agent_skill_names.family(skill.name)}",
+                   ({"skill": skill.name}, origin))
         if not kind or kind == "model":
             origins = {"project": _tr("Project model"), "model": _tr("Profile model"),
                        "filtermate_models": _tr("Session model")}

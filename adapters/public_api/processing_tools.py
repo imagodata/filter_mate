@@ -1201,7 +1201,7 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
         output_paths.extend(_prepare_model_outputs(algorithm, disk))
     feedback = _feedback_class()()
     # Held from the reprojection to metres on: it waits in the event loop as the run does, where a call queued
-    # meanwhile (a REST request) would otherwise run nested.
+    # meanwhile would otherwise run nested.
     _RUNNING.append(RUNNING_LABEL)
     try:
         measured, reprojected = _measure_in_metres(algorithm, values, context, feedback)

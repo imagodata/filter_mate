@@ -10,7 +10,7 @@ from core.agent.tool_catalog import skill_tool
 
 pytestmark = pytest.mark.unit
 
-CHAT = {name: skill for name, skill in sk.SKILLS.items() if "chat" in skill.audience and skill.trust == "builtin"}
+CHAT = {name: skill for name, skill in sk.SKILLS.items() if skill.trust == "builtin"}
 
 
 def test_the_list_load_skill_sends_stays_short():
@@ -22,7 +22,7 @@ def test_the_list_load_skill_sends_stays_short():
     is raised by that much and no more."""
     from core.agent.tool_catalog import chat_tools
     offered = {tool.name for tool in chat_tools()} - {"run_pyqgis"}
-    assert len(sk.skill_list(offered, None, "chat", None)) < 2075
+    assert len(sk.skill_list(offered, None, None)) < 2075
     assert len(skill_tool(offered).description) < 2225
 
 

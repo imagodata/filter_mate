@@ -5,7 +5,6 @@ description: protected areas, wetlands, impact of a project
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: list_layers, describe_layer, field_values, layer_statistics, find_algorithms, describe_algorithm, run_algorithm, cross_filter
   trust: builtin
 ---

@@ -29,7 +29,7 @@ def names():
 
 
 def test_every_skill_of_the_chat_has_its_title_and_its_family(names):
-    chat = {name: skill for name, skill in names.skills.SKILLS.items() if "chat" in skill.audience}
+    chat = dict(names.skills.SKILLS)
     assert names.titles() == {name: skill.title for name, skill in chat.items()}
     placed = [name for _key, listed in names.FAMILIES for name in listed]
     assert sorted(placed) == sorted(chat)  # each once

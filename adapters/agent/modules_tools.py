@@ -4,14 +4,14 @@ import logging
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
-from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, split, twins
+from ...core.modules import duos, icon_choice, icons, kinds, model, panel_layout, profile, roles, row_look, split, twins
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
 from ...core.modules import choosers
 from ...core.modules.spatial import MAX_EXPRESSION, MODES, SETTING_KEYS, fits as setting_fits, is_display_expression
 from ..modules import rows, runner, store, twins_store
-from ..public_api.panel_options import tab_order
+from ..public_api.panel_options import row_lines, tab_order
 
 logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
@@ -57,10 +57,12 @@ WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets alre
                      "or remove a widget first.")
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 HIDDEN_ROW = "{id} is the choice drawn on the map of its panel, not a widget: set_widget does not change it."
-SET_NOTHING = "Give what changes: title alone renames the widget; kind and layer with the settings remake it."
-SET_WHOLE = ("set_widget renames with title alone. To change anything else, give the widget whole as create_widget takes "
-             "it, kind and layer included (missing: {missing}); its place, size and, on the same field, what is chosen "
-             "stay.")
+SET_NOTHING = ("Give what changes: title alone renames the widget; options of its look alone (show_title, folded, "
+               "height, card, position) change how and where it shows; kind and layer with the settings remake it.")
+SET_WHOLE = ("set_widget renames with title alone, and changes how and where the widget shows with the options of its "
+             "look alone (show_title, folded, height, card, position). To change anything else, give the widget whole as "
+             "create_widget takes it, kind and layer included (missing: {missing}); its place, size and, on the same "
+             "field, what is chosen stay.")
 # split_module without parts, on a panel a dock shows whole, or in a project that can take no panel more.
 SPLIT_SMALL = ("The custom panel {title} ({id}) holds {count} widgets: a dock shows about {size} without scrolling, so "
                "FilterMate proposes no split. Nothing was changed; to split it anyway, describe parts.")
@@ -97,6 +99,12 @@ WIDGET_OPTIONS = {
     "spatial": ("mode", "expression", "settings", "filter_source"),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
     "clicked_object": ("engine",), "objects_alike": ("likeness", "near")}
+# How and where any widget shows, beside what it reads (26/12/2026, « plus de personnalisation »): its name shown or
+# not, folded or open, taller, its place among the widgets of its panel (core/modules/row_look.py). set_widget takes
+# them alone, with ``card``: the widget is changed in its place, nothing is chosen nor read again. Its place goes in
+# its options there (its schema has no room for an argument more, test_tool_weight.py); create_widget takes it as its
+# argument ``position``, and there too.
+LOOK_OPTIONS = row_look.LOOK
 # A panel above FILTERING, in the place of EXPLORING (duo filtering): its first widget on a layer tells the agent how
 # FILTERING is made ready for it (skills/panels, « A panel of widgets above FILTERING »)
 FILTERING_NEXT = ("FILTERING under this panel filters from what is chosen in {layer}: that layer becomes its source, "
@@ -117,9 +125,10 @@ def widget_options(kind, given):
         ToolFailure: An option the kind does not take, named with those it takes.
     """
     known = WIDGET_OPTIONS.get(kind, ()) + ("card",)
-    refused = sorted(set(given) - set(known))
+    refused = sorted(set(given) - set(known) - set(LOOK_OPTIONS))
     if refused:
-        raise ToolFailure(f"{kind} takes these options: {', '.join(known)}; not {', '.join(refused)}.")
+        raise ToolFailure(f"{kind} takes these options: {', '.join(known)}; not {', '.join(refused)}. Any widget "
+                          f"takes {', '.join(LOOK_OPTIONS)} and {row_look.PLACE} too.")
     related = given.get("related")
     if related is not None and (not isinstance(related, dict) or not related.get("layer")
                                 or set(related) - set(RELATED_KEYS)):
@@ -157,6 +166,10 @@ def widget_options(kind, given):
         for holder in (given, related or {}):
             if name in holder and not isinstance(holder[name], list):
                 raise ToolFailure(f"{name} is a list.")
+    try:
+        row_look.checked(given)
+    except WidgetError as exc:
+        raise ToolFailure(str(exc)) from None
     return dict(given)
 
 
@@ -205,18 +218,41 @@ def as_shown(dock, modules):
     return [panels[key] for key in keys]
 
 
+def as_read(dock, modules):
+    """``as_shown``, and the widgets of each panel in the order they are shown in it: what the agent reads, and counts
+    ``options.position`` from (``ModuleTools._rank``). The layout of the dock keeps that order beside the panels once
+    a widget was moved (a session, set_widget with a position: ``LayoutEditor.place_row``). Never saved as such: a
+    session moves a widget on screen only, the agent moves it in the project too (its pass follows the order shown,
+    ``ModulesController._displayed_order``; what the panel is said to apply, the order of the project)."""
+    modules = as_shown(dock, modules)
+    lines = row_lines(dock)
+    if lines is None:
+        return modules
+    out = []
+    for tab in modules:
+        by_id = {row["id"]: row for row in tab["rows"]}
+        shown = [name for name in lines.get(model.section_key(tab["id"]), ()) if name in by_id]
+        out.append(dict(tab, rows=[by_id[name] for name in panel_layout.in_turn(list(by_id), shown)])
+                   if shown else tab)
+    return out
+
+
 def summary(modules, share_values=True, direct=None):
     """What the agent is told of the panels. ``direct``: « Filter directly » of the dock, what each panel does (its own
     ``auto`` otherwise)."""
     # A panel that filters by itself opens alone, whatever link the project keeps for it (core/modules/roles.py)
     mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(roles.explorers(modules), duos.FILTERING)}
+    # The map follows the choice of a duo when either of its panels says so (PanelActions.follows)
+    follow = {tab["id"] for tab in modules if tab.get("zoom") is True}
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
                  **({"icon": word} if (word := icon_choice.word_of(tab.get("icon"))) else {}),
                  auto=(tab.get("auto") if direct is None else direct) is True,
+                 **({"zoom": True} if {tab["id"], mates.get(tab["id"])} & follow else {}),
                  **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
-             **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
+             **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}),
+             **row_look.told(row, tab))
         for row in model.widget_rows(tab["rows"])]) for tab in modules]
 
 
@@ -309,6 +345,64 @@ class ModuleTools:
                 follow([model.section_key(tab["id"]) for tab in modules])
         except Exception:  # noqa: BLE001
             logger.warning("The tabs of the panels were not put in their order", exc_info=True)
+
+    def _read_line(self, modules, module_id):
+        """The ids of the widgets of the panel ``module_id`` in the order the agent reads them (``as_read``)."""
+        panel = next(tab for tab in as_read(self.dock, modules) if tab["id"] == module_id)
+        return [row["id"] for row in model.widget_rows(panel["rows"])]
+
+    def _can_place(self, widget_id=None):
+        """Whether the dock can show the widget elsewhere among those of its panel now (any widget about to be made
+        when none is named): ``LayoutEditor.can_place``. True without a dock that keeps a layout: the panel shows the
+        order of its rows."""
+        can = getattr(getattr(self.dock, "_fm_layout_editor", None), "can_place", None)
+        if not callable(can) or row_lines(self.dock) is None:
+            return True
+        try:
+            return can(widget_id) is True
+        except Exception:  # noqa: BLE001
+            logger.warning("Whether the widget %s can be moved is not known", widget_id, exc_info=True)
+            return False
+
+    def _rank(self, modules, module_id, widget_id, place, read):
+        """Where the widget goes among the rows of its panel in the project, to stand at ``place`` among those the
+        agent read (``read``); None when no place is asked, and when the dock cannot show it there now (shown in
+        another section, busy): it then stays where it is in the project too, and ``_placed`` says it. The same rank
+        where nobody arranged the panel by hand."""
+        if place is None or not self._can_place(widget_id if widget_id in read else None):
+            return None
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        kept = [row["id"] for row in model.widget_rows(tab["rows"])]
+        return panel_layout.beside(kept, read, widget_id, place)
+
+    def _placed(self, module_id, widget_id, place, read):
+        """The widget at ``place`` among those the agent read (``read``), where the layout of the dock shows it; a
+        word for the model when it does not stand there ("" otherwise, and without a dock that keeps a layout: the
+        panel shows the order of its rows). The panels are saved: it fails no call."""
+        editor = getattr(self.dock, "_fm_layout_editor", None)
+        lines = row_lines(self.dock)
+        if place is None or lines is None or not callable(getattr(editor, "place_row", None)):
+            return ""
+        host = model.section_key(module_id)
+        try:
+            line = list(lines.get(host, ()))
+            if widget_id not in line or not editor.place_row(
+                    widget_id, panel_layout.beside(line, read, widget_id, place)):
+                return row_look.NOT_MOVED
+            on_page = getattr(editor, "on_page", None)
+            return row_look.ON_PAGE if callable(on_page) and on_page(host) else ""
+        except Exception:  # noqa: BLE001
+            logger.warning("The widget %s was not put at its place", widget_id, exc_info=True)
+            return row_look.NOT_MOVED
+
+    @staticmethod
+    def _applies_otherwise(before, modules, module_id):
+        """Whether the panel ``module_id`` applies something else than in ``before`` (``apply_plan.settings``)."""
+        try:
+            was, now = (next(tab for tab in panels if tab["id"] == module_id) for panels in (before, modules))
+            return settings(was) != settings(now)
+        except Exception:  # noqa: BLE001 - a word for the model: it fails no call
+            return False
 
     def _ask_passes(self, before, *names):
         """The panels ``names`` that apply by themselves take back what the call took away from them, then write it
@@ -455,42 +549,59 @@ class ModuleTools:
         return [module for module in candidates if module["id"] not in before], uppers
 
     def _set_widget(self, modules, module_id, arguments):
-        """``(the panels, whether they are saved, whether the widget is remade)`` once the widget
-        ``arguments["widget_id"]`` of ``module_id`` is changed in its place. A title alone renames it, as its form
-        does; anything else remakes it from the whole of what create_widget takes, through the form's own saving
+        """``(the panels, whether they are saved, whether the widget is remade, a word for the model, the place asked
+        or None, the look asked)`` once the widget ``arguments["widget_id"]`` of ``module_id`` is changed in its
+        place. A title alone renames it, as its form does; the options of its look alone and its place
+        (``row_look.ALONE``, ``row_look.PLACE``) change how and where it shows, as its menu and a layout session do:
+        its settings stay. Its place is given in the project (``_rank``) and, once the panels are saved, in the
+        layout of the dock (``_placed``): spatial filters moved apply in their new order. Anything else
+        remakes it from the whole of what create_widget takes, through the form's own saving
         (``ModulesController.save_widget``): its id, place, size, fold and icon stay, and what it chose when it reads
         the same layer and field. An argument given empty ("", [], {}) is taken as not given. A panel that applies by
         itself is asked its pass, which waits for the end of the turn (``hold``, decision of Simon of 24/12/2026): it
         takes back the condition of the widget as it was and writes the new one, and the Undo of the turn takes both
         back. A rename asks none: it changes no condition."""
         widget_id = arguments["widget_id"]
+        options, place = row_look.place_of(arguments.get("options"))
+        arguments = dict(arguments, options=options) if "options" in arguments else arguments  # as said: no null
         given = {key: value for key, value in arguments.items()
                  if key != "widget_id" and value is not None and value != "" and value != [] and value != {}}
         if isinstance(given.get("title"), str):
             given["title"] = given["title"].strip()
             if not given["title"]:
                 del given["title"]
-        if not given:
+        if not given and place is None:
             raise ToolFailure(SET_NOTHING)
         old = model.find_row(modules, widget_id)[1]
         if kinds.hidden(old.get("kind")):
             raise ToolFailure(HIDDEN_ROW.format(id=widget_id))
-        if set(given) == {"title"}:
-            return model.with_row(modules, module_id, dict(old, title=given["title"])), False, False
+        rank = self._rank(modules, module_id, widget_id, place, self._read_line(modules, module_id))
+        named = {"title": given["title"]} if "title" in given else {}  # a row without one keeps none
+        if set(given) <= {"title"}:  # renamed, moved among the widgets of its panel, or both
+            return model.with_row(modules, module_id, dict(old, **named), rank), False, False, "", place, {}
+        if row_look.alone(given):
+            # How it shows, alone: in its place, as its menu does. Its settings stay
+            if kinds.get(old.get("kind")) is None:
+                raise ToolFailure(row_look.UNKNOWN_KIND)
+            look = widget_options(old.get("kind"), given["options"])
+            row = row_look.shown(dict(old, **named), look)
+            return model.with_row(modules, module_id, row, rank), False, False, "", place, look
         missing = [key for key in ("kind", "layer") if key not in given]
         if missing:
             raise ToolFailure(SET_WHOLE.format(missing=", ".join(missing)))
         controller = getattr(self.dock, "_fm_modules", None)
         if controller is None or True in (getattr(controller, "_closed", False), getattr(controller, "_loading", False)):
             raise ToolFailure("The custom tabs of the dock are unavailable.")  # its save would do nothing
-        options = widget_options(given["kind"], given.get("options") or {})
+        options, look = row_look.apart(widget_options(given["kind"], given.get("options") or {}))
+        row_look.refused_before(given["kind"], look)  # before anything is saved
+        asked = dict(look)
         description = {**options, **{key: value for key, value in given.items() if key not in ("options", "worth")}}
         description.setdefault("aggregate", "count")  # as create_widget, whose schema gives it
         # What create_widget does not say stays as the form keeps it: the card it stands in (options.card moves it),
         # its title shown or not (shown when it was stored without it, as the form reads it).
         if "card" not in description and old.get("card"):
             description["card"] = old["card"]
-        description["show_title"] = bool(old.get("show_title", True))
+        description["show_title"] = look.pop("show_title", bool(old.get("show_title", True)))
         if "look" not in description and old.get("kind") == given["kind"]:
             # The look chosen stays: « List » of a few short values, which a widget made anew draws side by side
             description["look"] = old.get("look") or ""
@@ -511,8 +622,11 @@ class ModuleTools:
                 raise
             raise ToolFailure("The custom tabs of the dock are unavailable.") from None  # its objects of Qt are gone
         modules = store.read_modules()
-        model.find_row(modules, widget_id)  # saved: a refusal of the project is said
-        return modules, True, True
+        row = model.find_row(modules, widget_id)[1]  # saved: a refusal of the project is said
+        if look or rank is not None:  # folded, taller, elsewhere: set on the widget remade, saved with the panels
+            row, left = row_look.remade(row, look)
+            return model.with_row(modules, module_id, row, rank), False, True, left, place, asked
+        return modules, True, True, "", place, asked
 
     @staticmethod
     def _reading(old, given):
@@ -575,13 +689,14 @@ class ModuleTools:
             logger.exception("Agent: the panel %s made for a widget could not be opened", module_id)
 
     @staticmethod
-    def _split(modules, module_id, parts):
-        """The split of a panel: the ``parts`` the model describes, else the one FilterMate proposes, in the order of
-        the panel (the dock proposes it in the order it shows, ``ModulesController.split_proposal``)."""
+    def _split(modules, module_id, parts, order=None):
+        """The split of a panel: the ``parts`` the model describes, else the one FilterMate proposes, in the order
+        the agent reads its widgets (``order``: the one the dock shows them in, as it proposes it itself,
+        ``ModulesController.split_proposal``; None: the order of the panel)."""
         tab = next(tab for tab in modules if tab["id"] == module_id)
         if parts is not None:
             return split.chosen(tab, parts)
-        found = split.proposal(tab, room=model.MAX_MODULES - len(modules))
+        found = split.proposal(tab, order, room=model.MAX_MODULES - len(modules))
         held = len(model.widget_rows(tab["rows"]))
         if found is None and held >= split.SPLIT_FROM and len(modules) >= model.MAX_MODULES:
             raise ToolFailure(SPLIT_FULL)
@@ -612,7 +727,7 @@ class ModuleTools:
             arguments = dict(arguments, icon=icon_choice.title_icon(arguments.get("title"), model.DEFAULT_ICON))
         modules = before = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
-        new_panel, place = False, ""
+        new_panel, place, rank, read, look = False, "", None, (), {}
         if name == "create_widget" and not module_id:
             # No panel named: the one the widgets of this request went to (whatever the dock shows meanwhile), else
             # the custom panel open, else a new one named after the layer (2026-12-13: the widgets live in the
@@ -678,20 +793,32 @@ class ModuleTools:
                     panel = next(tab for tab in modules if tab["id"] == module_id)
                     if beside == duos.FILTERING and roles.filters(panel):
                         note = OWN_FILTER_KEPT.format(title=panel["title"], id=module_id)
+                mate = duos.both_ways(model.duos(modules)).get(module_id)  # the one it stands with once the call is done
+                if arguments.get("zoom") is False and any(tab["id"] == mate for tab in modules):
+                    # Neither panel of the duo moves the map any more, as its button of the margin leaves them: the
+                    # map follows while either says so (PanelActions.follows)
+                    modules = model.changed_module(modules, mate, zoom=False)
             elif name == "remove_module":
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
                 # A technical field, or web addresses as names or bars, is refused, said why; a field empty for most
                 # features or of one value is taken as asked, and the answer says it (``flaw``)
-                row = rows.create_row(modules, module_id, worth=True, **{
-                    **widget_options(arguments.get("kind"), arguments.get("options") or {}),
-                    **{key: value for key, value in arguments.items()
-                       if key not in ("module", "position", "options", "worth")}})
+                # Its place given as set_widget takes it (options.position) is its argument ``position``
+                given, rank = row_look.place_of(arguments.get("options") or {})
+                if arguments.get("position") is not None:
+                    rank = arguments["position"]
+                read = self._read_line(modules, module_id)
+                options, look = row_look.apart(widget_options(arguments.get("kind"), given))
+                row_look.refused_before(arguments.get("kind"), look)  # before its layer is read
+                row = row_look.shown(rows.create_row(modules, module_id, worth=True, **{
+                    **options, **{key: value for key, value in arguments.items()
+                                  if key not in ("module", "position", "options", "worth")}}), look)
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 opened = module_id in roles.explorers(modules)  # with FILTERING under it, before this widget
-                modules = model.with_row(modules, module_id, row, arguments.get("position"))
+                modules = model.with_row(modules, module_id, row,
+                                         self._rank(modules, module_id, row["id"], rank, read))
                 made = row["id"]
                 if row["kind"] == "spatial" and not row.get("targets"):
                     note = NO_TARGETS  # taken, as the form takes it: said, for a model that forgot them
@@ -710,7 +837,8 @@ class ModuleTools:
             elif name == "set_widget":
                 module_id = model.find_row(modules, arguments["widget_id"])[0]["id"]
                 opened = module_id in roles.explorers(modules)
-                modules, saved, remade = self._set_widget(modules, module_id, arguments)
+                read = self._read_line(modules, module_id)
+                modules, saved, remade, left, rank, look = self._set_widget(modules, module_id, arguments)
                 made = arguments["widget_id"]
                 row = model.find_row(modules, made)[1]
                 if remade:  # renamed, it said all it had to: nothing more is read of its layer
@@ -720,9 +848,11 @@ class ModuleTools:
                         note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
                     from ..modules.project_profile import widget_note
                     flaw = widget_note(row)
+                note = " ".join(word for word in (note, left) if word)
             elif name == "split_module":
                 modules = as_shown(self.dock, modules)
-                found = self._split(modules, module_id, arguments.get("parts"))
+                found = self._split(modules, module_id, arguments.get("parts"),
+                                    self._read_line(modules, module_id))
                 modules, created = split.made(modules, module_id, found, self.words)
                 # Nothing applied yet by the panels it adds, as a panel made in the dock (ModulesController.split)
                 modules = [dict(tab, applied_settings=settings(dict(tab, rows=[]))) if tab["id"] in created else tab
@@ -742,11 +872,26 @@ class ModuleTools:
                 self._save(modules)
             if created or name == "set_module" and "position" in arguments:  # those split off go after their panel
                 self._move_tabs(modules)
-            if name in ("remove_widget", "split_module"):
+            if name in ("create_widget", "set_widget"):
+                # Its place among the widgets shown, once the panel holds it: the layout of the dock keeps it. Then
+                # what of its look is kept and shows nothing where it stands now (a card joins neighbours)
+                moved = self._placed(module_id, made, rank, read)
+                if name == "set_widget" and not remade and rank is not None and self._applies_otherwise(
+                        before, modules, module_id):
+                    # Spatial filters apply in the order shown, each from what the one above left: said, and its
+                    # pass asked below
+                    moved = " ".join(word for word in (moved, row_look.STEPS_MOVED) if word)
+                panel = next(tab for tab in as_read(self.dock, modules) if tab["id"] == module_id)
+                unseen = row_look.unseen(panel, next(row for row in panel["rows"] if row["id"] == made), look)
+                note = " ".join(word for word in (note, moved, unseen) if word)
+            if name in ("remove_widget", "split_module") or name == "set_widget" and not remade:
+                # A widget changed in its place asks its pass too: it does nothing while the panel applies the same
+                # (a card given to a list may put it under the one above; a spatial filter moved changes the order of
+                # the steps)
                 self._ask_passes(before, module_id, *(created or ()))
         except (WidgetError, model.ModuleError, ValueError) as exc:
             raise ToolFailure(str(exc)) from None
-        descriptions = summary(as_shown(self.dock, modules), share_values, self._direct())
+        descriptions = summary(as_read(self.dock, modules), share_values, self._direct())
         answer = {"modules": descriptions}
         if name != "remove_module":
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)

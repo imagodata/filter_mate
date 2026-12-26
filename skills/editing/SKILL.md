@@ -5,7 +5,6 @@ description: change, delete or add features in the data
 metadata:
   version: 2
   plugin_min: 5.1.0
-  audience: chat, mcp
   tools: update_features, delete_features, add_features, select_features, preview_filter, field_values, apply_filter
   trust: builtin
 ---

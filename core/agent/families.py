@@ -5,8 +5,7 @@ Plain Python. An option of the agent (on by default): fewer tools in each reques
 (``CORE``, use_tools and load_skill among them) is offered at once; every other tool of the plugin, find_place
 too, is listed in the index of the instructions and comes when use_tools adds it, with a skill of the plugin that
 names it (when the chat can load it), or when the model calls it (offered and run in the same turn,
-``ChatEngine``). A skill from elsewhere unlocks nothing (its tools are ignored, ``skills.set_extra``). Other
-applications (MCP) always get every tool.
+``ChatEngine``). A skill from elsewhere unlocks nothing (its tools are ignored, ``skills.set_extra``).
 """
 from __future__ import annotations
 
@@ -32,12 +31,12 @@ ALWAYS = CORE  # deprecated name
 def bringing(tools: Sequence[ToolSpec], skills: Iterable[Skill]) -> Dict[str, List[str]]:
     """The tools offered later (``hidden_tools``), each with the names of the skills that bring it.
 
-    Only a skill the chat can load counts: written for the chat, with the tools it requires offered. 2026-11-13: a
-    tool named by a skill of another application alone, or by pyqgis without the expert mode, was hidden for good."""
+    Only a skill the chat can load counts: with the tools it requires offered. 2026-11-13: a tool named by pyqgis
+    without the expert mode was hidden for good."""
     names = {tool.name for tool in tools}
     found: Dict[str, List[str]] = {}
     for skill in skills:
-        if skill.trust == "builtin" and "chat" in skill.audience and set(skill.requires) <= names:
+        if skill.trust == "builtin" and set(skill.requires) <= names:
             for name in sorted((set(skill.tools) | set(skill.requires)) & (names - CORE)):
                 found.setdefault(name, []).append(skill.name)
     return found

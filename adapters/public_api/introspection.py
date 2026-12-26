@@ -135,7 +135,7 @@ def _service_read(layer, expression: str = '', cap: Optional[int] = None, second
     in the area, read bounded in a worker (``service_area.read``), and say when the area holds more than they read.
 
     The read waits in an event loop: it holds the busy guard meanwhile (``operations.running``), so that a call queued
-    then (a REST ``remove_layers``) is refused instead of running nested and removing the layer under it.
+    then (a ``remove_layers``) is refused instead of running nested and removing the layer under it.
 
     Raises:
         ValueError: A layer with virtual or joined fields, FilterMate busy with another operation, a service this QGIS
