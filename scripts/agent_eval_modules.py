@@ -6,7 +6,8 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, roles, row_look, split
+from modules import duos, kinds, model, roles, row_look, row_shape, split
+from modules.apply_plan import settings
 from modules.errors import WidgetError
 from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
 
@@ -124,6 +125,14 @@ class SimulatedPanels:
         panel, row = model.find_row(self.modules, row_id)
         return row_look.unseen(panel, row, look)
 
+    def _applies_otherwise(self, was, module_id):
+        """Whether the panel applies something else than in ``was`` (``apply_plan.settings``), as ModuleTools."""
+        try:
+            before, now = (next(tab for tab in panels if tab["id"] == module_id) for panels in (was, self.modules))
+            return settings(before) != settings(now)
+        except Exception:  # noqa: BLE001 - a word for the model
+            return False
+
     @staticmethod
     def _card_said(options):
         if "card" in options and not isinstance(options["card"], str):
@@ -156,14 +165,14 @@ class SimulatedPanels:
             module_id = self._panel(args["module_id"])["id"]
             self.modules = model.changed_module(self.modules, module_id, **{
                 key: value for key, value in args.items() if key not in ("module_id", "duo")})
-            mate = duos.both_ways(model.duos(self.modules)).get(module_id)
-            if args.get("zoom") is False and any(panel["id"] == mate for panel in self.modules):
-                self.modules = model.changed_module(self.modules, mate, zoom=False)  # neither panel of the duo
             if "duo" in args:  # as ModuleTools: the panel it opens with, FILTERING, or "" for none
                 beside = str(args["duo"] or "").strip()
                 if beside:
                     beside = duos.FILTERING if beside.casefold() == duos.FILTERING else self._panel(beside)["id"]
                 self.modules = model.with_duo(self.modules, module_id, beside)
+            mate = duos.both_ways(model.duos(self.modules)).get(module_id)  # the one it stands with now
+            if args.get("zoom") is False and any(panel["id"] == mate for panel in self.modules):
+                self.modules = model.changed_module(self.modules, mate, zoom=False)  # neither panel of the duo
         elif name == "remove_module":
             panel = self._panel(args["module_id"])
             if panel.get("applied"):
@@ -222,7 +231,7 @@ class SimulatedPanels:
                 raise ToolFailure("Give what changes: title alone renames the widget; options of its look alone "
                                   "(show_title, folded, height, card, position) change how and where it shows; kind "
                                   "and layer with the settings remake it.")
-            look = {}
+            look, left, was = {}, "", self.modules
             named = {"title": given["title"].strip()} if "title" in given else {}  # a row without one keeps none
             if set(given) <= {"title"}:
                 row = dict(old, **named)
@@ -249,17 +258,23 @@ class SimulatedPanels:
                 self._card_said(given.get("options") or {})
                 row_look.refused_before(given["kind"], look)
                 row.update(card=card or "", show_title=look.pop("show_title", bool(old.get("show_title", True))))
-                # Its fold and its size stay, as the form's own saving keeps them (ModulesController.save_widget)
-                row.update({key: old[key] for key in ("collapsed", "height") if key in old})
+                # Its fold stays, and its size while it draws larger with it, as the form's own saving keeps them
+                # (ModulesController.save_widget)
+                row.update({key: old[key] for key in ("collapsed", "height")
+                            if old.get(key) and (key == "collapsed" or row_shape.grows(row))})
                 same = (row.get("layer_id"), row.get("field"), row.get("kind"), row.get("aggregate") or "count") == (
                     old.get("layer_id"), old.get("field"), old.get("kind"), old.get("aggregate") or "count")
                 if "title" in given:
                     row["title"] = given["title"].strip()
                 elif same:
                     row["title"] = old.get("title", "")
-                row = row_look.remade(row, look)[0]
+                row, left = row_look.remade(row, look)
             self.modules = model.with_row(self.modules, module_id, row, place)
-            note = self._unseen(module_id, row_id, look)
+            moved = ""
+            if place is not None and (set(given) <= {"title"} or row_look.alone(given)) and self._applies_otherwise(
+                    was, module_id):
+                moved = row_look.STEPS_MOVED  # as ModuleTools: spatial filters apply in the order shown
+            note = " ".join(word for word in (left, moved, self._unseen(module_id, row_id, look)) if word)
         elif name == "split_module":
             # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
             panel = self._panel(args["module_id"])

@@ -553,20 +553,30 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   and, for `set_widget`, `position` (its rank among the widgets of its panel, `0` the top: its schema weighs 1,999
   of the 2,000 characters a tool may, so the place is an option there; `create_widget` takes its argument `position`
   and the option too). `set_widget` given these alone, with `card` or a `title`, changes the widget in its place:
-  it is not remade, its settings and what its panel applied stay (`model._SHOWN_KEYS`); the dock draws it again, so a
+  it is not remade and its settings stay (`model._SHOWN_KEYS`); the dock draws it again, so a
   value clicked in a chart and not filtered yet is dropped, as when it is renamed. Given with the whole of a widget,
   they are set on the widget once remade; one that no longer draws larger (bars now) is remade without the height,
   and the answer says so (`note`).
-  - The place is kept by the layout of the dock, as the one a layout session gives (`LayoutEditor.place_row`): the
-    dock shows the widgets as its layout places them, whatever the order of the rows of the panel in the project
-    once one was moved, and that order is the one of the steps of the panel (`apply_plan.settings`), which a move on
-    screen must not change. The agent reads the widgets in the order they are shown (`modules_tools.as_read`). The
-    turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`): undone, the widgets go
-    back in line unless the user moved some since (`panel_layout.back_in_line`). Without a dock (the bench), the
+  - The place is given twice (second review of 26/12/2026). On screen, by the layout of the dock, as the one a
+    layout session gives (`LayoutEditor.place_row`): the dock shows the widgets as its layout places them, whatever
+    the order of the rows of the panel in the project once a session moved one. In the project too
+    (`ModuleTools._rank`): the pass of a panel runs in the order shown (`ModulesController._displayed_order`), while
+    what the panel is said to apply follows the order of its rows (`apply_plan.settings`). Moved in both, spatial
+    filters that change order leave the panel with something else to apply, a panel that applies by itself is asked
+    its pass, and the answer says it (`row_look.STEPS_MOVED`). A session still moves on screen only. The rank is
+    counted among the widgets the agent reads, in the order they are shown (`modules_tools.as_read`,
+    `panel_layout.beside`): a row of FILTERING placed in the panel, or a widget of the panel shown elsewhere, shifts
+    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so; on the
+    page of the panels window, which arranges its tiles itself, the note says that the widget may not stand there
+    where asked. Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
+    The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
+    included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
+    left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
     panel keeps the place.
   - Not every setting shows everywhere (`row_look.names`, `row_look.folds`): laid out in groups, each widget is a
     card under its name, and only a card folds; a card of several widgets folds with its first one; a count and
-    statistics always show their name. What is asked is kept, the `note` of the answer says what shows nothing
+    statistics always show their name. A card joins the neighbours that name it in a panel laid out in groups only,
+    never a spatial filter that has its button in the margin; a widget alone in a card it names hides its name there. What is asked is kept, the `note` of the answer says what shows nothing
     where the widget stands (`row_look.unseen`), and the answers name only what shows and is not the usual way of
     its kind (`show_title`, `folded`, `height`, `card`: `row_look.told`).
   - `set_module` takes `zoom` (« Follow the choice » of the menu of a panel: the map follows what the last spatial

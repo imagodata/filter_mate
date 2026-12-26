@@ -165,6 +165,17 @@ def test_a_line_put_in_order_keeps_the_other_panels_and_what_this_version_does_n
     assert state["rows"]["module_m1"][0] == "m1.w2"  # the layout given is left as it was
 
 
+def test_a_line_put_in_order_stores_no_other_line_and_keeps_a_row_lent_for_now():
+    """Second review of 26/12/2026: every line was stored, without the rows lent for now (the source layer at the
+    top of EXPLORING is no row of FILTERING meanwhile), which then came back last in their section."""
+    state = dict(layout.empty(), rows={"filtering": ["filtering.source", "filtering.buffer"]})
+    out = layout.with_line(state, "module_m1", ["m1.w3", "m1.w1", "m1.w2"], OWNERS)  # OWNERS: the source is lent
+    assert out["rows"] == {"filtering": ["filtering.source", "filtering.buffer"],
+                           "module_m1": ["m1.w3", "m1.w1", "m1.w2"]}
+    back = dict(OWNERS, filtering=["filtering.source", "filtering.buffer"])
+    assert layout.placements(out, back)["filtering"] == ["filtering.source", "filtering.buffer"]
+
+
 @pytest.mark.parametrize("host, line", [
     ("module_m1", ["m1.w1"]),  # one of its rows left out
     ("module_m1", ["m1.w1", "m1.w2", "m1.w3", "m2.w1"]),  # one of another panel
@@ -175,17 +186,41 @@ def test_a_line_that_is_not_the_rows_of_the_panel_is_refused(host, line):
         layout.with_line(layout.empty(), host, line, OWNERS)
 
 
-@pytest.mark.parametrize("now, left, wanted, found", [
-    ("c a b", "c a b", "a b c", "a b c"),  # a move taken back
-    ("a b c", "a b c", "c a b", "c a b"),  # and made again
-    ("a b", "n a b", "a b", None),  # the widget made first is gone with its panel as it was: nothing to move
-    ("a b n", "a b", "n a b", "n a b"),  # made again, it came last: back to the place the call gave it
-    ("c a", "c a", "c b a", None),  # one removed from the middle that is not back
-    ("c a b", "c a", "c b a", "c b a"),  # back, last: to its place
-    ("a c b", "c a b", "a b c", None),  # moved by the user since: as they put them
-    ("c a b u", "c a b", "a b c", "a b c u"),  # one of theirs made since stays after
-    ("c b", "c a b", "a b c", "b c"),  # one deleted since
-    ("a b c", "c a b", "a b c", None),  # already so
+@pytest.mark.parametrize("now, wanted, found", [
+    ("c a b", "a b c", "a b c"),  # a move taken back
+    ("a b c", "c a b", "c a b"),  # and made again
+    ("a b", "a b", None),  # the widget made first is gone with its panel as it was: nothing to move
+    ("a b n", "n a b", "n a b"),  # made again, it came last: back to the place the call gave it
+    ("c a", "c b a", None),  # one removed from the middle that is not back
+    ("c a b", "c b a", "c b a"),  # back, last: to its place
+    ("c a b u", "a b c", "a b u c"),  # one of theirs made since stays after the one it follows
+    ("c u a b", "a b c", "a b c u"),  # placed by the user after the one that moves back: it follows it
+    ("u c a b", "a b c", "u a b c"),  # placed first by the user: first
+    ("c b", "a b c", "b c"),  # one deleted since
+    ("a b c", "a b c", None),  # already so
+    ("b a", "", None),  # a panel gone that the turn made again: nothing is known of its order
 ])
-def test_the_widgets_of_a_panel_go_back_in_line_unless_the_user_moved_them(now, left, wanted, found):
-    assert layout.back_in_line(_names(now), _names(left), _names(wanted)) == (found and _names(found))
+def test_the_widgets_of_a_panel_go_back_in_line(now, wanted, found):
+    assert layout.back_in_line(_names(now), _names(wanted)) == (found and _names(found))
+
+
+@pytest.mark.parametrize("now, left, stands", [
+    ("c a b", "c a b", True), ("a c b", "c a b", False),  # moved by the user since: they stay as they put them
+    ("c a b u", "c a b", True), ("c b", "c a b", True),  # one of theirs made since, one deleted since: no move
+    ("a b", "n a b", True), ("a b c", "", True)])
+def test_whether_the_widgets_stand_as_a_move_left_them(now, left, stands):
+    assert layout.stands(_names(now), _names(left)) is stands
+
+
+@pytest.mark.parametrize("line, read, name, rank, index", [
+    ("a b c", "a b c", "c", 0, 0), ("a b c", "a b c", "a", 2, 2), ("a b c", "a b c", "b", 1, 1),
+    ("a b c", "a b c", "a", 9, 2),  # beyond the last: last
+    ("a b c", "a b c", "n", 1, 1), ("a b c", "a b c", "n", 3, 3),  # one made: among those read
+    # A row of another panel stands first in the line the dock shows: the rank is among those the agent read
+    ("x a b c", "a b c", "a", 1, 2), ("x a b c", "a b c", "c", 0, 1),
+    # One of its own is shown elsewhere (the line lacks it): beside the nearest one read that the line holds
+    ("b c", "a b c", "c", 1, 0), ("b c", "a b c", "c", 0, 0), ("b", "a b c", "b", 2, 0),
+    # The project keeps another order than the one shown and read: before the one that follows it there
+    ("c a b", "a b c", "a", 1, 0), ("c a b", "a b c", "b", 0, 1)])
+def test_where_a_widget_goes_to_stand_at_a_rank_among_those_read(line, read, name, rank, index):
+    assert layout.beside(_names(line), _names(read), name, rank) == index

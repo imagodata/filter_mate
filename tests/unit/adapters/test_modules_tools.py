@@ -1112,18 +1112,19 @@ def test_a_card_of_several_widgets_folds_with_its_first_one(dock, rows):  # noqa
 
 
 def test_what_shows_is_said_of_where_the_widget_stands_once_moved(dock, rows):  # noqa: F811
-    """A card joins neighbours: a widget given a card and moved next to it in one call shares it, and its name hides
-    there; left apart from it, it is a card of its own under its name."""
+    """A card joins neighbours: a widget given a card is a card of its own while it stands apart, where its name hides
+    and it folds; moved next to the others of the card in one call, it folds with the first of them, and the note
+    says which."""
     _three(dock)
     _named(dock, "m1.w1", card="Figures")
-    apart = run(dock, "set_widget", widget_id="m1.w3", options={"card": "Figures", "show_title": False})
-    assert "show_title is kept and shows nothing yet" in apart["note"] and "show_title" not in apart["widget"]
-    beside = run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "show_title": False})
-    assert "note" not in beside and beside["widget"]["show_title"] is False
+    apart = run(dock, "set_widget", widget_id="m1.w3", options={"card": "Figures", "show_title": False, "folded": True})
+    assert "note" not in apart and apart["widget"]["show_title"] is False and apart["widget"]["folded"] is True
+    beside = run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "folded": True})
+    assert "folds with its first one, m1.w1" in beside["note"] and "folded" not in beside["widget"]
     lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]})  # shown otherwise than stored: apart again
-    assert "show_title" not in run(dock, "set_module", module_id="m1", title="Zones")["module"]["rows"][2]
-    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "show_title": False})
-    assert lines["module_m1"] == ["m1.w1", "m1.w3", "m1.w2"]
+    assert run(dock, "set_module", module_id="m1", title="Zones")["module"]["rows"][2]["folded"] is True
+    again = run(dock, "set_widget", widget_id="m1.w3", options={"position": 1, "folded": True})
+    assert "folds with its first one, m1.w1" in again["note"] and lines["module_m1"] == ["m1.w1", "m1.w3", "m1.w2"]
 
 
 def test_a_widget_of_a_kind_unknown_here_is_kept_as_it_is(dock, rows):  # noqa: F811
@@ -1243,6 +1244,18 @@ def test_the_map_follows_a_duo_while_either_panel_says_so(dock):  # noqa: F811
     assert not [tab for tab in dock.saved["modules"] if "zoom" in tab]
 
 
+def test_the_zoom_turned_off_with_a_duo_given_is_that_of_the_new_duo(dock):  # noqa: F811
+    """Second review of 26/12/2026: the other half was read before the duo was changed, so the panel left lost its
+    zoom and the one joined kept it, the answer still saying the map followed."""
+    left = run(dock, "create_module", title="Détail", duo="m1")["module"]["id"]
+    joined = run(dock, "create_module", title="Carte", place="top")["module"]["id"]
+    for name in (left, joined):
+        run(dock, "set_module", module_id=name, zoom=True)
+    answer = {tab["id"]: tab for tab in run(dock, "set_module", module_id="m1", zoom=False, duo=joined)["modules"]}
+    assert "zoom" not in answer["m1"] and "zoom" not in answer[joined] and answer[left]["zoom"] is True
+    assert answer["m1"]["duo"] == joined
+
+
 # --- where a widget stands among those of its panel (26/12/2026) ----------------------------------------------------
 
 def _three(dock):  # noqa: F811 - the fixture
@@ -1280,38 +1293,87 @@ def test_a_widget_is_moved_renamed_and_folded_in_one_call(dock, rows):  # noqa: 
     assert dock.saved["modules"][0]["rows"][1]["title"] == "Per km²"
 
 
-def _layout(dock, lines, takes=True):  # noqa: F811 - the fixture
+def _layout(dock, lines, takes=True, page=False):  # noqa: F811 - the fixture
     """A layout editor that keeps where the widgets are shown: ``lines`` of each panel, as a session left them."""
     def place_row(row_id, index):
         line = lines[model.section_key(row_id.split(".")[0])]
         if takes:
-            line[:] = [name for name in line if name != row_id]  # one just made is shown last until it is placed
+            line[:] = [name for name in line if name != row_id]
             line.insert(index, row_id)
         return takes
-    dock._fm_layout_editor.row_lines = lambda: {host: list(line) for host, line in lines.items()}
+
+    def row_lines():
+        shown = {host: list(line) for host, line in lines.items()}
+        elsewhere = {name for line in shown.values() for name in line}
+        for tab in dock.saved["modules"]:  # one just made is shown last in its panel until it is placed
+            line = shown.setdefault(model.section_key(tab["id"]), [])
+            line.extend(row["id"] for row in tab["rows"] if row["id"] not in elsewhere)
+        return shown
+
+    dock._fm_layout_editor.row_lines = row_lines
     dock._fm_layout_editor.place_row = place_row
+    dock._fm_layout_editor.can_place = lambda row_id=None: takes and (
+        row_id is None or row_id in lines.get(model.section_key(row_id.split(".")[0]), ()))
+    dock._fm_layout_editor.on_page = lambda host: page
     return lines
 
 
-def test_the_layout_of_the_dock_keeps_the_place_of_a_widget_and_the_panel_its_steps(dock, rows):  # noqa: F811
+def test_the_agent_moves_a_widget_where_the_dock_shows_it_and_in_the_panel(dock, rows):  # noqa: F811
     """Review of 26/12/2026: the dock shows the widgets as its layout places them, whatever the order of the rows of
     the panel once one was moved in a session; the agent moved rows no one saw move, and read an order no one saw.
-    Its move is the one of a session: the layout keeps it, and the steps of the panel keep their order."""
+    Second review: the pass of a panel follows the order shown, so the agent moves the widget in both, counted among
+    those it reads; what the panel is said to apply then changes with the order of its steps."""
     _three(dock)
     lines = _layout(dock, {"module_m1": ["m1.w2", "m1.w3", "m1.w1"]})  # as the user arranged them
     read = run(dock, "set_module", module_id="m1", title="Zones")["module"]["rows"]
     assert [row["id"] for row in read] == ["m1.w2", "m1.w3", "m1.w1"]  # what is shown, not what is stored
-    dock._fm_modules.save.reset_mock()
     answer = run(dock, "set_widget", widget_id="m1.w1", options={"position": 0})
     assert lines["module_m1"] == ["m1.w1", "m1.w2", "m1.w3"]
     assert [row["id"] for row in answer["module"]["rows"]] == ["m1.w1", "m1.w2", "m1.w3"]
-    assert order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"] and "note" not in answer  # the panel as it was
-    dock._fm_modules.save.assert_not_called()  # moved only: nothing of the panel to save
+    assert order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"] and "note" not in answer  # before the one that follows it
     run(dock, "set_widget", widget_id="m1.w3", title="Density", options={"position": 0, "folded": True})
-    assert lines["module_m1"] == ["m1.w3", "m1.w1", "m1.w2"] and order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"]
-    assert dock.saved["modules"][0]["rows"][2]["collapsed"] is True
+    assert lines["module_m1"] == order_of(dock) == ["m1.w3", "m1.w1", "m1.w2"]
+    assert dock.saved["modules"][0]["rows"][0]["collapsed"] is True
     made = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="rate", position=1)
-    assert lines["module_m1"] == ["m1.w3", "m1.w4", "m1.w1", "m1.w2"] and made["widget"]["id"] == "m1.w4"
+    assert lines["module_m1"] == order_of(dock) == ["m1.w3", "m1.w4", "m1.w1", "m1.w2"]
+    assert made["widget"]["id"] == "m1.w4" and "note" not in made
+
+
+def test_a_place_is_counted_among_the_widgets_the_agent_reads(dock, rows):  # noqa: F811
+    """Second review of 26/12/2026: a row of FILTERING placed first in the panel by a session, or a widget of the
+    panel shown elsewhere, shifted the rank asked: nothing moved, and nothing was said."""
+    _three(dock)
+    lines = _layout(dock, {"module_m1": ["filtering.buffer", "m1.w1", "m1.w2", "m1.w3"]})
+    answer = run(dock, "set_widget", widget_id="m1.w1", options={"position": 1})
+    assert lines["module_m1"] == ["filtering.buffer", "m1.w2", "m1.w1", "m1.w3"] and "note" not in answer
+    assert [row["id"] for row in answer["module"]["rows"]] == order_of(dock) == ["m1.w2", "m1.w1", "m1.w3"]
+    lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w3"], "filtering": ["m1.w2"]})  # m1.w2 shown in FILTERING
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})
+    assert lines["module_m1"] == ["m1.w3", "m1.w1"] and order_of(dock) == ["m1.w3", "m1.w2", "m1.w1"]
+    elsewhere = run(dock, "set_widget", widget_id="m1.w2", options={"position": 0})  # no place to give it there
+    assert "The widget is not moved" in elsewhere["note"] and lines["filtering"] == ["m1.w2"]
+    assert order_of(dock) == ["m1.w3", "m1.w2", "m1.w1"]  # nor in the panel
+
+
+def test_spatial_filters_moved_are_said_to_apply_in_another_order(dock, rows, monkeypatch):  # noqa: F811
+    """Second review of 26/12/2026: the pass of a panel runs its spatial filters in the order shown. Moved, they
+    give another result at the next Filter: the model is told, and the panel that applies by itself is asked."""
+    _three(dock)
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})  # ranges: no order
+    monkeypatch.setattr(modules_tools, "settings", lambda tab: [row["id"] for row in tab["rows"]])
+    answer = run(dock, "set_widget", widget_id="m1.w3", options={"position": 2})
+    assert "apply in the order shown" in answer["note"]
+    dock._fm_modules.ask_moved.assert_called()
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"position": 2})  # there already
+    assert "note" not in run(dock, "create_widget", module="m1", position=0, **RANGE)  # one made says what it is
+
+
+def test_a_widget_moved_on_the_page_of_the_panels_window_is_said(dock, rows):  # noqa: F811
+    _three(dock)
+    _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, page=True)
+    answer = run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})
+    assert "page of the panels window" in answer["note"] and order_of(dock)[0] == "m1.w3"
+    assert "note" not in run(dock, "set_widget", widget_id="m1.w3", options={"folded": True})  # not moved: not said
 
 
 def test_a_widget_the_layout_cannot_move_is_said_and_the_rest_is_done(dock, rows):  # noqa: F811
@@ -1319,7 +1381,10 @@ def test_a_widget_the_layout_cannot_move_is_said_and_the_rest_is_done(dock, rows
     lines = _layout(dock, {"module_m1": ["m1.w1", "m1.w2", "m1.w3"]}, takes=False)
     answer = run(dock, "set_widget", widget_id="m1.w3", title="Density", options={"position": 0})
     assert "The widget is not moved" in answer["note"] and lines["module_m1"][0] == "m1.w1"
+    assert order_of(dock) == ["m1.w1", "m1.w2", "m1.w3"]  # nor in the panel: what is shown and what applies agree
     assert dock.saved["modules"][0]["rows"][2]["title"] == "Density"  # renamed all the same
+    made = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="rate", position=0)
+    assert "The widget is not moved" in made["note"] and order_of(dock)[-1] == made["widget"]["id"]
     dock._fm_layout_editor.place_row = MagicMock(side_effect=RuntimeError("wrapped C/C++ object deleted"))
     assert "The widget is not moved" in run(dock, "set_widget", widget_id="m1.w3", options={"position": 0})["note"]
 
@@ -1350,6 +1415,9 @@ def test_create_widget_takes_its_place_as_set_widget_does(dock, rows):  # noqa: 
     other = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="share", position=1,
                 options={"position": 3})["widget"]["id"]
     assert order_of(dock)[1] == other  # its own argument first
+    third = run(dock, "create_widget", module="m1", kind="range", layer="communes", field="part", position=None,
+                options={"position": 0})["widget"]["id"]
+    assert order_of(dock)[0] == third  # a position given null is not given (second review of 26/12/2026)
 
 
 def test_a_widget_remade_that_no_longer_draws_larger_is_remade_without_the_height(dock, rows, monkeypatch):  # noqa: F811

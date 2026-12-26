@@ -34,10 +34,12 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   panels, and a panel that comes back came last. Applied after the panels, the tabs the user moved since left where they
   are;
 * ``("rows", "", before, after, panel)``: the widgets shown in a panel, in their order (``LayoutEditor.row_lines``, as
-  JSON), around the calls of such a turn that moved some (set_widget, create_widget with a position) or removed one:
-  their place is kept by the layout of the dock, as the one a session gives, and the panel in the project does not
-  change. Applied after the panels and their tabs, and only while they stand as the turn left them: moved by the user
-  since, they stay (``panel_layout.back_in_line``). A widget made after the others is the panels' effect alone;
+  JSON), around the calls of such a turn that moved some (set_widget, create_widget with a position), removed one, or
+  removed the panel (``after`` empty: it comes back with its widgets where a session or an earlier turn had put
+  them): their place is kept by the layout of the dock, as the one a session gives, beside the order of the rows of
+  the panel in the project, which the panels' effect gives back. Applied after the panels and their tabs, and only
+  while they stand as the turn left them: moved by the user since, or in a panel left as the user has it, they stay
+  and it is said (``LayoutEditor.rows_back``). A widget made after the others is the panels' effect alone;
 * ``("direct", "", before, after)``: « Filter directly » of the dock (``adapters/modules/store.direct``), on or off, a
   turn whose create_module or set_module asked it (``auto``): one option for every panel, kept beside them in the
   project. Applied after the panels, undone or again (the option writes them too), once for several steps, only while
@@ -856,9 +858,13 @@ class EffectsRecorder:
         """The widgets shown in a panel a call left otherwise: moved, or removed (it comes back where it was shown,
         not last). One made after the others moves none: the panels say it."""
         before, after = self._rows_at_call, _row_lines()
-        for host in sorted(set(before or ()) & set(after or ())):
-            was, now = list(before[host]), list(after[host])
-            if now[:len(was)] == was:
+        if before is None or after is None:
+            return
+        for host in sorted(before):
+            # A panel gone keeps the order it showed: back with the turn undone, it would show the order of its rows
+            # in the project, not the one a session gave them
+            was, now = list(before[host]), list(after.get(host, ()))
+            if now[:len(was)] == was or host not in after and len(was) < 2:
                 continue
             last = next((at for at in range(len(self._rows) - 1, -1, -1) if self._rows[at][0] == host), None)
             if last is not None and self._rows[last][2] == was:
@@ -1268,6 +1274,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
         ordered.append(("tabs", "", tabs_now, tabs))
     # Then the widgets in their order in each panel, once the panels hold them again
     ordered.extend(effect for effect in (reversed(effects) if undo else effects) if effect[0] == "rows")
+    rows_left = False  # the widgets of a panel stayed as the user has them: said once, and the others still go back
     for effect in ordered:
         kind, layer_id = effect[0], effect[1]
         if presence is not None and (kind in ("added", "removed")) != presence:
@@ -1516,13 +1523,21 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             elif kind == "rows":
                 import json
                 from ..public_api.panel_options import running_dock
+                from ...core.modules.model import section_key
                 back = getattr(getattr(running_dock(), "_fm_layout_editor", None), "rows_back", None)
                 label = _modules_label()
-                if not callable(back) or label in left and label not in done:
+                if not callable(back) or label in left and label not in done and not rows_left:
                     continue  # the panels could not be put back (a layout edited): nor their widgets in their order
+                if effect[4] in {section_key(name) for name in stayed}:
+                    continue  # a panel left as the user has it keeps its widgets where they are
                 was, to = (json.loads(text) for text in ((effect[3], effect[2]) if undo else (effect[2], effect[3])))
-                if back(effect[4], was, to) and label not in done:
+                found = back(effect[4], was, to)
+                if found == "back" and label not in done:
                     done.append(label)
+                elif found == "left" and label not in done and label not in left:
+                    # Moved by the user since, or a layout session is open: they stay, and it is said (as the tabs)
+                    left.append(label)
+                    rows_left = True
             elif kind == "direct":
                 from ..modules import store
                 from ...core.modules import model

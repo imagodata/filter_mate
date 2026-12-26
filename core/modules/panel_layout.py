@@ -235,6 +235,9 @@ def _placed(out: dict, rows: Mapping[str, list], owners: Mapping[str, Sequence[s
 def with_line(layout: Mapping[str, Any], host: str, line: Sequence[str],
               owners: Mapping[str, Sequence[str]]) -> dict:
     """``layout`` with the rows it places in ``host`` in the order of ``line``: the same rows, none added or sent away.
+    Only the line of ``host`` is kept: the other panels and sections stay as they are stored or not, so a row lent
+    for now (``owners`` leaves it out: the source layer at the top of EXPLORING) keeps its place in its own section
+    (second review of 26/12/2026: ``moved_row`` stores every line, without those rows).
 
     Raises:
         LayoutError: ``line`` is not the rows placed there.
@@ -243,17 +246,40 @@ def with_line(layout: Mapping[str, Any], host: str, line: Sequence[str],
     rows = placements(out, owners)
     if host not in rows or sorted(rows[host]) != sorted(line):
         raise LayoutError("The rows of this panel are no longer those to put in order.")
-    rows[host] = list(line)
-    return _placed(out, rows, owners)
+    known = {row for names in owners.values() for row in names}
+    stored = out.setdefault("rows", {})
+    # Keep unrecognized future placements, as ``_placed``
+    stored[host] = list(line) + [name for name in stored.get(host, []) if name not in known]
+    return out
 
 
-def back_in_line(now: Sequence[str], left: Sequence[str], wanted: Sequence[str]) -> Optional[list]:
+def beside(line: Sequence[str], read: Sequence[str], name: str, rank: int) -> int:
+    """Where ``name`` goes in ``line`` without it, to stand at ``rank`` among ``read`` without it: before the nearest
+    one read after it that the line holds, else after the nearest one before it. ``read``: the widgets of a panel as
+    the agent is told them; ``line``: the rows of the same panel elsewhere (in its project, or as the dock shows them,
+    where a row of another panel may stand and one of its own be missing, placed elsewhere by a session)."""
+    others = [other for other in read if other != name]
+    rest = [other for other in line if other != name]
+    rank = max(0, min(rank, len(others)))
+    for other in others[rank:]:
+        if other in rest:
+            return rest.index(other)
+    for other in reversed(others[:rank]):
+        if other in rest:
+            return rest.index(other) + 1
+    return 0 if rank == 0 else len(rest)
+
+
+def stands(now: Sequence[str], left: Sequence[str]) -> bool:
+    """Whether the rows a move left as ``left`` stand so in ``now``: not moved by the user since. A row gone, or come
+    since, changes nothing to that."""
+    return [name for name in now if name in left] == [name for name in left if name in now]
+
+
+def back_in_line(now: Sequence[str], wanted: Sequence[str]) -> Optional[list]:
     """The rows shown in a panel, ``now``, as a move taken back or made again leaves them: those of ``wanted`` in its
-    order, then the others (made since). None when they are so already, and when the user moved since one of those the
-    move left as ``left``: they stay as the user put them. A row gone, or come since, changes nothing to that."""
-    if [name for name in now if name in left] != [name for name in left if name in now]:
-        return None
-    line = [name for name in wanted if name in now] + [name for name in now if name not in wanted]
+    order, each of the others (made or placed since) after the one it follows now. None when they are so already."""
+    line = among([name for name in wanted if name in now], now)
     return None if line == list(now) else line
 
 

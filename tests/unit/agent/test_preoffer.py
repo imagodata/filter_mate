@@ -97,7 +97,10 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
                                   "Mets le widget du total en haut du panneau.",
                                   "Place le widget des usages en bas.", "Put the count widget on top.",
                                   "Make the histogram widget taller.", "Enlève le titre du widget m1.w2.",
-                                  "Échange les deux widgets.", "Inverse l'ordre des widgets."])
+                                  "Échange les deux widgets.", "Inverse l'ordre des widgets.",
+                                  # Second review of 26/12/2026
+                                  "Make the widget bigger.", "Resize the histogram widget.",
+                                  "Supprime le nom du widget m1.w2.", "Monte le widget du total."])
 def test_a_widget_changed_offers_set_widget(text):
     """23/12/2026: a widget is changed in its place, not removed then made again."""
     assert "set_widget" in decide(text).tools
@@ -112,7 +115,11 @@ def test_a_widget_changed_offers_set_widget(text):
                                   "Put a new widget of the types first in the panel.",
                                   # Review of 26/12/2026
                                   "Mets trois widgets dans le panneau, le total en premier.",
-                                  "Moving average of the widget counts.", "Folder with widgets."])
+                                  "Moving average of the widget counts.", "Folder with widgets.",
+                                  # Second review of 26/12/2026: taller than something is not a widget made taller
+                                  "Crée un widget sur les bâtiments plus hauts que 10 m.",
+                                  "Make a widget of the buildings taller than 20 m.",
+                                  "Montre le widget des usages."])
 def test_a_widget_made_or_shown_does_not_offer_set_widget(text):
     assert "set_widget" not in decide(text).tools
 
@@ -127,6 +134,17 @@ def test_a_widget_on_a_raster_keeps_its_skill_when_the_request_also_shows_one_an
     """Review of 26/12/2026: the words of a widget moved or folded silenced the rule of the widgets on a raster or a
     point cloud, whose requests went to the skill of the vector panels, or to the terrain."""
     assert decide(text).skills == ("panel-widgets",)
+
+
+@pytest.mark.parametrize("text", [
+    "Déplace le widget du MNT tout en haut du panneau.",
+    "Masque le nom du widget des altitudes du MNT.",
+    "Fold the widget of the raster values in my panel."])
+def test_a_widget_of_a_raster_only_shown_another_way_is_changed_not_made(text):
+    """Second review of 26/12/2026: with no widget made in the request, these went to create_widget and the skill of
+    the widgets on a raster, which says nothing of a fold, a name or a place."""
+    decided = decide(text)
+    assert decided.tools[0] == "set_widget" and decided.skills == ("modules",)
 
 
 @pytest.mark.parametrize("text, kept", [

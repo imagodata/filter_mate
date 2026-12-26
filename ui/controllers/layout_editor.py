@@ -830,11 +830,11 @@ class LayoutEditor(QObject):
         return {host: list(names) for host, names in self.positions().items()}
 
     def place_row(self, row_id, index):
-        """A widget at ``index`` among those shown in its panel, outside any session (the agent: set_widget and
-        create_widget with a position), as Move up and Move down of a session leave it: the layout keeps its place,
-        the panel in the project does not change. False when it is shown elsewhere than in its panel, or cannot move
-        now."""
-        if self.closed or self.editing or self._project_changing or self._busy() or row_id not in self.rows:
+        """A widget at ``index`` among the rows shown in its panel, outside any session (the agent: set_widget and
+        create_widget with a position), as Move up and Move down of a session leave it: the layout keeps its place.
+        True when it stands there, already or now; False when it is shown elsewhere than in its panel, or cannot move
+        now (a session open, the dock busy)."""
+        if self.closed or row_id not in self.rows:
             return False
         host = self.host_of(row_id)
         if host is None or host != self.rows[row_id].owner:
@@ -842,17 +842,47 @@ class LayoutEditor(QObject):
         line = list(self.positions()[host])
         line.remove(row_id)
         line.insert(max(0, min(index, len(line))), row_id)
+        if line == self.positions()[host]:
+            return True  # there already (made at its place in a panel nobody arranged): nothing to keep
+        if self.editing or self._project_changing or self._busy():
+            return False
         return self._set_line(host, line)
+
+    def can_place(self, row_id=None):
+        """Whether ``place_row`` can move a widget now, shown in its own panel (any widget of a panel when none is
+        named: one about to be made)."""
+        if self.closed or self.editing or self._project_changing or self._busy():
+            return False
+        return row_id is None or row_id in self.rows and self.host_of(row_id) == self.rows[row_id].owner
+
+    ROWS_BACK, ROWS_LEFT = "back", "left"
 
     def rows_back(self, host, left, wanted):
         """The widgets shown in ``host`` as a move of the agent taken back, or made again, leaves them (``wanted``),
-        while those it moved stand as it left them (``left``): moved by the user since, they stay
-        (``panel_layout.back_in_line``). True when some moved."""
-        if self.closed or self.editing or self._project_changing or host not in self.hosts:
-            return False
+        while those it moved stand as it left them (``left``). ``ROWS_BACK`` when some moved; ``ROWS_LEFT`` when they
+        are not as wanted and stay: moved by the user since (``panel_layout.stands``), or a session is open; "" when
+        there is nothing to do (so already, the panel gone)."""
+        if self.closed or host not in self.hosts:
+            return ""
         shown = self.positions()[host]
-        line = panel_layout.back_in_line(shown, left, wanted)
-        return line is not None and self._set_line(host, line) and self.positions()[host] != shown
+        line = panel_layout.back_in_line(shown, wanted)
+        if line is None:
+            return ""
+        if self.editing or self._project_changing or not panel_layout.stands(shown, left):
+            return self.ROWS_LEFT
+        return self.ROWS_BACK if self._set_line(host, line) and self.positions()[host] != shown else self.ROWS_LEFT
+
+    def on_page(self, host):
+        """Whether ``host`` is shown on the page of tiles of the panels window, which arranges its tiles itself: a
+        widget placed in its panel may not stand there where it was asked."""
+        board = self._page_board()
+        return board is not None and host in getattr(board.window, "members", ())
+
+    def _page_board(self):
+        """The page of the panels window while it shows its tiles; None otherwise."""
+        window = getattr(getattr(self.dock, "_fm_panels", None), "_panels_window", None)
+        board = getattr(window, "board", None)
+        return board if board is not None and getattr(board, "active", False) is True else None
 
     def _set_line(self, host, line):
         """The rows shown in ``host`` in the order ``line``, kept by the layout; False when it could not be."""
@@ -873,6 +903,9 @@ class LayoutEditor(QObject):
             return False
         self._record(state)
         self._apply()
+        board = self._page_board()
+        if board is not None and not self._window and getattr(board, "gesture", None) is None:
+            self._quietly(board.decide)  # the page follows the rows of its panels: ``_apply`` tells it in a session
         return True
 
     @staticmethod

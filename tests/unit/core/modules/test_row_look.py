@@ -112,8 +112,9 @@ def test_the_agent_reads_only_what_is_not_the_usual_way():
     assert row_look.told(RANGE, tab(RANGE)) == {}
     assert row_look.told(dict(RANGE, show_title=True, collapsed=False, height=0, card=""), tab(RANGE)) == {}
     made = dict(RANGE, show_title=False, collapsed=True, height=80, card="Figures")
-    # In a card of its own, laid out in groups: under its name, and it folds
-    assert row_look.told(made, tab(made, layout="groups")) == {"folded": True, "height": 80, "card": "Figures"}
+    # In a card it names, laid out in groups: the card is under its own name, the widget hides its own; it folds
+    assert row_look.told(made, tab(made, layout="groups")) == {
+        "show_title": False, "folded": True, "height": 80, "card": "Figures"}
     # Laid out in rows: its name hides, and only figures fold
     assert row_look.told(made, tab(made)) == {"show_title": False, "height": 80, "card": "Figures"}
 
@@ -137,9 +138,25 @@ def test_what_shows_of_a_name_and_of_a_fold_where_the_widget_stands():
     assert [row_look.names(groups, one) for one in (first, second, alone, count)] == [True, True, False, False]
     assert [row_look.names(lines, one) for one in (first, second, alone, count)] == [True, True, True, False]
     assert [row_look.folds(groups, one) for one in (first, second, alone, count)] == [True, False, True, True]
-    assert [row_look.folds(lines, one) for one in (first, second, alone, count)] == [True, False, False, True]
-    apart = tab(first, alone, second)  # the same card named by two widgets that are not neighbours: two cards
-    assert row_look.names(apart, second) and not row_look.folds(apart, second)
+    # Laid out in rows no card joins them (ModuleTab._show_as_is): only the figures fold (second review of 26/12)
+    assert [row_look.folds(lines, one) for one in (first, second, alone, count)] == [False, False, False, True]
+    # The same card named by two widgets that are not neighbours: two cards, each of one widget, that folds
+    apart = tab(first, alone, second, layout="groups")
+    assert row_look.names(apart, second) and row_look.folds(apart, second)
+
+
+def test_a_card_joins_only_the_widgets_without_a_button_in_a_panel_laid_out_in_groups():
+    """Second review of 26/12/2026: a widget alone in a card it names hides its name there, and a spatial filter
+    with a button in the margin stands in no card (``SharedCards._may_join``)."""
+    solo = dict(RANGE, id="m1.w1", card="Solo")
+    assert row_look.names(tab(solo, layout="groups"), solo) and row_look.folds(tab(solo, layout="groups"), solo)
+    assert row_look.unseen(tab(solo, layout="groups"), solo, {"show_title": False, "folded": True}) == ""
+    first, second = (row(id=name, kind="spatial", card="Steps") for name in ("m1.w1", "m1.w2"))
+    series = tab(first, second, layout="groups")  # nothing but spatial filters: each has its button
+    assert not row_look.names(series, second) and row_look.folds(series, second)  # a card of its own, under its name
+    off = row(id="m1.w2", kind="spatial", card="Figures", on=False)  # turned off: it keeps its button
+    mixed = tab(dict(RANGE, id="m1.w1", card="Figures"), off, dict(RANGE, id="m1.w3", card="Figures"), layout="groups")
+    assert row_look.folds(mixed, mixed["rows"][2])  # the first of its own card: the filter between them parts them
 
 
 @pytest.mark.parametrize("layout, one, look, word", [
@@ -147,7 +164,8 @@ def test_what_shows_of_a_name_and_of_a_fold_where_the_widget_stands():
     ("groups", "m1.w3", {"show_title": True}, "laid out in groups"),  # either way, nothing shows of it
     ("groups", "m1.w4", {"show_title": False}, "always show their name"),
     ("rows", "m1.w3", {"folded": True}, "laid out in rows"),
-    ("rows", "m1.w2", {"folded": True}, "folds with its first one, m1.w1: fold that one"),
+    ("rows", "m1.w2", {"folded": True}, "laid out in rows"),  # no card joins widgets there
+    ("groups", "m1.w2", {"folded": True}, "folds with its first one, m1.w1: fold that one"),
     ("groups", "m1.w2", {"folded": True, "show_title": False}, "folds with its first one, m1.w1"),
     ("rows", "m1.w3", {"folded": False}, ""),  # unfolded: as it shows already
     ("rows", "m1.w3", {"show_title": False, "height": 80, "card": "x"}, ""),

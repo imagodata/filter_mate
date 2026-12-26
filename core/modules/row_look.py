@@ -11,8 +11,9 @@ applied (``model._SHOWN_KEYS``): set_widget takes them alone, and the widget kee
 Not all of them show everywhere (review of 26/12/2026): laid out in groups, each widget is a card under its name,
 and only a card folds; a card of several widgets folds with its first one. What is asked is kept all the same, for
 the day the panel is laid out otherwise, and the model is told what shows nothing where the widget stands
-(``unseen``); it reads back only what shows (``told``). The place of a widget is kept by the layout of the dock
-where there is one (``LayoutEditor.place_row``), as the one a session gives; the panel keeps it otherwise.
+(``unseen``); it reads back only what shows (``told``). The place of a widget is given where the dock shows it
+(``LayoutEditor.place_row``, as the one a session gives) and in the panel, whose pass runs in the order shown:
+spatial filters moved apply otherwise, and the model is told (``STEPS_MOVED``).
 
 The bench of the agent plays them on its dictionaries with the same functions (``scripts/agent_eval_modules.py``).
 """
@@ -39,12 +40,17 @@ GROWING = ("chart", row_shape.RANGE)  # the kinds one of which may draw larger: 
 NAME_ALWAYS = "A count and statistics always show their name: show_title changes nothing of this widget."
 NAME_KEPT = ("show_title is kept and shows nothing yet: laid out in groups, each widget of this panel is a card under "
              "its name. It shows once the panel is laid out in rows (set_module, layout rows) or the widget stands in "
-             "a card with others (options.card).")
+             "a card that is named (options.card).")
 FOLD_KEPT = ("folded is kept and shows nothing yet: laid out in rows, only a count or statistics fold. It shows once "
              "the panel is laid out in groups (set_module, layout groups).")
 FOLD_CARD = "folded is kept and shows nothing: a card of several widgets folds with its first one, "
 NOT_MOVED = ("The widget is not moved: it is shown in another panel or section than its own, where a layout session "
              "placed it, or the dock is busy.")
+STEPS_MOVED = ("The spatial filters of this panel apply in the order shown, each from what the one above left: this "
+               "move changes what the panel filters at its next Filter (by itself, at the end of this turn, when it "
+               "filters directly).")
+ON_PAGE = ("This panel is on the page of the panels window, which arranges its tiles itself: the widget stands "
+           "where asked in the dock and in columns, maybe not on the page.")
 UNKNOWN_KIND = ("This widget is of a kind this version of FilterMate does not know: it is kept as it is, and only "
                 "its place can be changed.")
 
@@ -153,18 +159,25 @@ def remade(row: Mapping[str, Any], look: Mapping[str, Any]) -> Tuple[Dict[str, A
 
 
 def _card(tab: Mapping[str, Any], row_id: Any) -> Sequence[str]:
-    """The widgets of the card ``row_id`` shares with others in ``tab``, in their order; () for a widget alone. The
-    rows of ``tab`` in the order they are shown: a card joins neighbours."""
-    for _name, ids in model.shared_cards(model.widget_rows(tab.get("rows", ()))):
-        if row_id in ids and len(ids) > 1:
+    """The widgets of the card ``row_id`` stands in, in ``tab`` as it is shown, in their order; () for a widget in no
+    card. The rows of ``tab`` in the order they are shown: a card joins neighbours. Only a panel laid out in groups
+    joins them (in rows each widget stands apart, ``ModuleTab._show_as_is``), and only the widgets without a button
+    in its margin (``SharedCards._may_join``); a widget alone in a card it names stands in it too."""
+    if model.layout_of(tab) != model.DEFAULT_LAYOUT:
+        return ()
+    rows = model.widget_rows(tab.get("rows", ()))
+    keyed = model.keyed(rows)
+    for _name, ids in model.shared_cards([dict(row, card="") if row["id"] in keyed else row for row in rows]):
+        if row_id in ids:
             return ids
     return ()
 
 
 def names(tab: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    """Whether ``row`` shows its name or not as its ``show_title`` says, where it stands in ``tab``: in a card with
-    others, or in a panel laid out in rows. A count and statistics always show it, and so does any widget of a panel
-    laid out in groups, a card under its name (``ui/widgets/module_tab._style_rows``, ``shared_card``)."""
+    """Whether ``row`` shows its name or not as its ``show_title`` says, where it stands in ``tab``: in a card it
+    names, alone or with others, or in a panel laid out in rows. A count and statistics always show it, and so does
+    any other widget of a panel laid out in groups, a card under its name (``ui/widgets/module_tab._style_rows``,
+    ``shared_card``)."""
     if kinds.shows_only(row.get("kind")):
         return False
     return bool(_card(tab, row.get("id"))) or model.layout_of(tab) != model.DEFAULT_LAYOUT

@@ -69,14 +69,15 @@ order, a taller chart, a widget folded or less. One round at a time, until the u
 
 Adjust in place, never by removing and making again (a choice made in a widget would be lost):
 - a widget: set_widget. A title alone renames it. Its options alone change how and where it shows without
-  remaking it (its settings and what the panel applied stay; it is drawn again, so a value clicked there and
-  not filtered yet is dropped): position (0 is the top) moves it among the widgets its panel shows, folded
-  true folds it, show_title false hides its name, height (pixels, 320 at most) draws taller a histogram,
-  columns, a pie or a range, card names the card it shares with its neighbours of the same card (move it next
-  to them first; "" takes it out; a list under another one in a card only lists what that one chose). Not all
-  of it shows everywhere: laid out in groups each widget is a card under its name, that folds; laid out in
-  rows a name hides and only figures fold; a card of several widgets folds with its first one. The note of
-  the answer says what is kept and shows nothing: say it, or offer the other layout. Anything else is given whole
+  remaking it (its settings stay; it is drawn again, so a value clicked there and not filtered yet is dropped;
+  spatial filters apply in the order shown, so one moved changes what the panel filters next): position (0 is
+  the top) moves it among the widgets its panel shows, folded true folds it, show_title false hides its name,
+  height (pixels, 320 at most) draws taller a histogram, columns, a pie or a range, card names the card it
+  shares, laid out in groups, with its neighbours of the same card (move it next to them first; "" takes it
+  out; a list under another one in a card only lists what that one chose). Not all of it shows everywhere:
+  laid out in groups each widget is a card under its name, that folds; laid out in rows a name hides and only
+  figures fold; a card of several widgets folds with its first one. The note of the answer says what is kept
+  and shows nothing, or what did not move: say it, or offer the other layout. Anything else is given whole
   (kind, layer and its settings): another field, the shape of a chart (bars, columns, pie, histogram), what a
   figure computes (count, sum, mean, share), the scope it follows (layer, selection, extent), the sort and the
   lines of the results, the fields of a card;
