@@ -3751,14 +3751,9 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Tilbyd kun de værktøjer, en forespørgsel har brug for (agenten tilføjer de andre)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lettere forespørgsler: værktøjerne der filtrerer, læser og viser, tilbydes altid; agenten ser de andre på én linje hver og tilføjer dem, en forespørgsel har brug for. Andre programmer får altid alle værktøjer.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lettere forespørgsler: værktøjerne der filtrerer og læser, tilbydes altid; dem til Processing, stilarter, layouts, redigering, SAM og åbne data kommer, når agenten indlæser færdigheden for den opgave. Andre programmer får altid alle værktøjer.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lettere forespørgsler: værktøjerne der filtrerer, læser og viser, tilbydes altid; agenten ser de andre på én linje hver og tilføjer dem, en forespørgsel har brug for.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Hvis du vælger Nej, bliver dataene i QGIS' midlertidige mappe og går tabt, nå
         <translation>Åbn indstillingerne</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Det, du har tilladt fra et kort med “Spørg aldrig igen”: agenten gør det uden at spørge, i alle samtaler, kun i chatten (opskrifter og andre programmer spørger stadig). Fjern markeringen af en linje for at blive spurgt igen.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Det, du har tilladt fra et kort med “Spørg aldrig igen”: agenten gør det uden at spørge, i alle samtaler, kun i chatten (opskrifter spørger stadig). Fjern markeringen af en linje for at blive spurgt igen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

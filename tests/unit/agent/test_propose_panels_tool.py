@@ -2,8 +2,8 @@
 """propose_panels in the catalog of the chat (2026-12-13): a light reading tool of the custom panels.
 
 It reads the project and shows a card, so it runs in the four modes, Respond included, as every tool that only reads;
-it comes with the skill of the custom panels and is listed in the index meanwhile; no other application gets it (the
-card is the chat's), and no recipe keeps it.
+it comes with the skill of the custom panels and is listed in the index meanwhile; no recipe keeps it (the card is the
+chat's).
 """
 import json
 

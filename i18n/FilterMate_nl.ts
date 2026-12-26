@@ -3751,14 +3751,9 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <translation>Alleen de hulpmiddelen aanbieden die een verzoek nodig heeft (de agent voegt de rest toe)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lichtere verzoeken: de hulpmiddelen die filteren, lezen en tonen worden altijd aangeboden; de agent ziet de andere elk op één regel en voegt toe wat een verzoek nodig heeft. Andere toepassingen krijgen altijd alle hulpmiddelen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lichtere verzoeken: de hulpmiddelen die filteren en lezen worden altijd aangeboden; die voor Processing, stijlen, lay-outs, bewerken, SAM en open data komen erbij wanneer de agent de vaardigheid van die taak laadt. Andere toepassingen krijgen altijd alle hulpmiddelen.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lichtere verzoeken: de hulpmiddelen die filteren, lezen en tonen worden altijd aangeboden; de agent ziet de andere elk op één regel en voegt toe wat een verzoek nodig heeft.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <translation>Instellingen openen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Wat u hebt toegestaan via een kaart met “Niet meer vragen”: de agent doet het zonder te vragen, in elk gesprek, alleen in de chat (recepten en andere toepassingen vragen nog steeds). Vink een regel uit om opnieuw gevraagd te worden.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Wat u hebt toegestaan via een kaart met “Niet meer vragen”: de agent doet het zonder te vragen, in elk gesprek, alleen in de chat (recepten vragen nog steeds). Vink een regel uit om opnieuw gevraagd te worden.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

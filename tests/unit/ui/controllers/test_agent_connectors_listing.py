@@ -130,7 +130,7 @@ def test_the_database_tools_come_with_a_ticked_connection_in_the_chat_only(plugi
     assert offered() == set()  # nothing ticked: the model is not even told the tools exist
     ticked = dict(enabled_sources=("datagouv", listed[0].id))
     assert offered(**ticked) == wanted
-    assert offered(for_chat=False, **ticked) == set()  # another application holds a key of FilterMate, not the databases
+    assert offered(for_chat=False, **ticked) == set()  # a recipe is not given the databases
     # A database ticked alone opens no platform, and does not open the web to add_layer.
     seen = {}
     monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: seen.update(kwargs) or {})
@@ -204,8 +204,8 @@ def test_connector_tools_stay_out_of_the_index(plugin_tools):
 
 
 def test_only_a_request_of_the_chat_moves_the_panel_after_a_cross_filter(plugin_tools, monkeypatch):
-    """2026-11-29: the panel shows the source of a cross filter of the chat; a recipe (live or not) and another
-    application through the MCP server build their handlers with for_chat False, and leave the panel alone."""
+    """2026-11-29: the panel shows the source of a cross filter of the chat; a recipe (live or not) builds its
+    handlers with for_chat False, and leaves the panel alone."""
     seen = []
     monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: seen.append(kwargs) or {})
     run(_Host(), values())
