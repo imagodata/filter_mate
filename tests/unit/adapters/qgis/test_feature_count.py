@@ -37,7 +37,8 @@ def gpkg(tmp_path):
 
 class _Layer:
     def __init__(self, source, subset="", count=930, provider="ogr", storage="GPKG", modified=False, edits=0,
-                 transaction=None, told=None):
+                 transaction=None, told=None, deleted=(), key="fid"):
+        self._deleted, self._key = set(deleted), key
         self._told, self._transaction = count - edits if told is None else told, transaction
         self._source, self._subset, self._count = source, subset, count
         self._provider, self._storage, self._modified = provider, storage, modified
@@ -46,8 +47,13 @@ class _Layer:
         return self._provider
 
     def dataProvider(self):
+        fields = types.SimpleNamespace(at=lambda index: types.SimpleNamespace(name=lambda: [self._key][index]))
         return types.SimpleNamespace(storageType=lambda: self._storage, featureCount=lambda: self._told,
-                                     transaction=lambda: self._transaction)
+                                     transaction=lambda: self._transaction, fields=lambda: fields,
+                                     pkAttributeIndexes=lambda: [0] if self._key else [])
+
+    def editBuffer(self):
+        return types.SimpleNamespace(deletedFeatureIds=lambda: set(self._deleted)) if self._modified else None
 
     def source(self):
         return self._source + (f"|subset={self._subset}" if self._subset else "")
@@ -69,7 +75,7 @@ class _FakeGdal:
     def __init__(self, features=7, fails=False, raises=False):
         self.features, self.fails, self.raises = features, fails, raises
         self.opened, self.filters, self.ignored, self.options, self.option_log = [], [], [], {}, []
-        self.error = 0
+        self.error, self.given = 0, None  # given: the features deleted in the edits that the file still gives
 
     def PushErrorHandler(self, name):
         pass
@@ -104,7 +110,7 @@ class _FakeGdal:
 
     def SetAttributeFilter(self, subset):
         self.filters.append(subset)
-        self.left = self.features
+        self.left = self.features if self.given is None or '" IN (' not in subset else self.given
         return 0
 
     def GetLayerDefn(self):
@@ -449,12 +455,134 @@ def test_a_filtered_layer_being_edited_adds_its_edits_to_the_count_of_its_file(c
 @pytest.mark.parametrize("given", [
     dict(transaction=object()),  # the provider counts the edits on its own connection
     dict(told=-1), dict(count=-1),  # not known
-    dict(count=930, edits=-8),  # more taken off than the filter keeps: features it hides, deleted by a script
+    dict(count=930, edits=-8),  # more taken off than the filter keeps: features it hides, not looked for
 ])
 def test_edits_that_cannot_be_told_give_no_number(counts, gpkg, fake_gdal, given):
     assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 7
     layer = _Layer(f"{gpkg}|layername=commune", "fid < 8", modified=True, **given)
     assert counts.exact_feature_count(layer) is None and counts.counted_before(layer) is None
+
+
+def _deleting(gpkg, *deleted, added=0, subset="fid < 8", told=930, **more):
+    """A layer whose edits delete the features ``deleted``; QGIS says ``told`` of its file: 930, or what its filter
+    keeps."""
+    edits = added - len(deleted)
+    return _Layer(f"{gpkg}|layername=commune", subset, told + edits, modified=True, told=told, deleted=deleted, **more)
+
+
+def test_a_feature_deleted_that_the_file_does_not_give_is_not_taken_off(counts, gpkg, fake_gdal):
+    """Hidden by the filter and deleted by its id: QGIS deletes it too, and shows as many as before. So for one another
+    layer deleted from the file (left by #190). Read by the ids, once for them and for the file."""
+    fake_gdal.given = 1
+    for _look in range(2):
+        assert counts.exact_feature_count(_deleting(gpkg, 3, 900, added=2)) == 7 + 2 - 1
+        assert counts.counted_before(_deleting(gpkg, 3, 900, added=2)) == 7 + 2 - 1
+    assert fake_gdal.filters == ["fid < 8", '"fid" IN (3,900) AND (fid < 8\n)'] and "population" in fake_gdal.ignored
+    fake_gdal.given = 0
+    assert counts.counted_before(_deleting(gpkg, 901, 900)) == 7 and len(fake_gdal.filters) == 3, "other ids"
+    fake_gdal.given = 2
+    os.utime(gpkg, ns=(1, 1))
+    assert counts.exact_feature_count(_deleting(gpkg, 901, 900)) == 5 and len(fake_gdal.filters) == 5, "another file"
+    assert counts.exact_feature_count(_deleting(gpkg, added=2)) == 9 and len(fake_gdal.filters) == 5, "none deleted"
+
+
+def test_a_limit_takes_the_count_of_what_has_no_edits(counts):
+    """A source that has no edits to put back: what it says, not « unknown » (four tests of the callers, 25/12/2026)."""
+    source = types.SimpleNamespace(featureCount=lambda: 12)
+    assert counts._at_most(source) == 12 and counts.features_to_read(source) == 12
+
+
+@pytest.mark.parametrize("hidden", [6, 7, 8, 100])
+def test_more_features_deleted_than_the_filter_keeps(counts, gpkg, fake_gdal, hidden):
+    """A small file: QGIS counts it under its filter, and says -1, then -93 (second look at the follow-ups of #190)."""
+    fake_gdal.given = 0
+    layer = _deleting(gpkg, *range(900, 900 + hidden), told=7)
+    assert layer.featureCount() == 7 - hidden and counts.exact_feature_count(layer) == counts.counted_before(layer) == 7
+    assert counts.count_up_to(layer, 6) == 7 and counts.count_up_to(layer, 500) == 7, "a limit is not passed by them"
+    os.utime(gpkg, ns=(1, 1))
+    fake_gdal.fails = True
+    assert counts.features_to_read(layer) == 7, "not read: never fewer than are shown"
+    assert counts.count_up_to(_deleting(gpkg, 900, added=5, told=-1), 500) == -1, "its edits alone are no count"
+
+
+@pytest.mark.parametrize("subset", ["\"nature\" = 'Speed limit; a'", "fid IN (SELECT id FROM other)", "fid < 8 -- few"])
+def test_the_features_deleted_are_looked_for_under_any_condition(counts, gpkg, fake_gdal, subset):
+    """The spatial filters of FilterMate and its long lists of keys hold a query."""
+    fake_gdal.given = 0
+    assert counts.exact_feature_count(_deleting(gpkg, 900, subset=subset, key='a"b')) == 7
+    assert fake_gdal.filters == [subset, f'"a""b" IN (900) AND ({subset}\n)']
+
+
+def test_no_number_when_the_features_deleted_cannot_be_looked_for(counts, gpkg, fake_gdal, monkeypatch):
+    """Exact or not said (decision of 24/12/2026). A file locked for a moment is asked again a minute later, not at each
+    feature deleted; one read in time then has its number back."""
+    now = [100.0]
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 7
+    fake_gdal.fails, fake_gdal.given = True, 0
+    assert counts.exact_feature_count(_deleting(gpkg, 900)) is None and len(fake_gdal.filters) == 2
+    fake_gdal.fails = False
+    now[0] += counts.RETRY_AFTER - 1
+    assert counts.counted_before(_deleting(gpkg, 900, 901)) is None and len(fake_gdal.filters) == 2
+    now[0] += 1
+    assert counts.counted_before(_deleting(gpkg, 900, 901)) == 7 and len(fake_gdal.filters) == 3
+    assert counts.exact_feature_count(_deleting(gpkg, 900, key="")) is None, "its key is not known"
+
+
+def test_the_features_deleted_are_looked_for_within_the_time_given(counts, gpkg, fake_gdal, monkeypatch):
+    now, budgets = [100.0], []
+    monkeypatch.setattr(counts, "_clock", lambda: now[0])
+    assert counts.exact_feature_count(_Layer(f"{gpkg}|layername=commune", "fid < 8")) == 7
+    real = counts._read_count
+    monkeypatch.setattr(counts, "_read_count", lambda *args: budgets.append(args[4]) or real(*args))
+    fake_gdal.given = 0
+    assert counts.exact_feature_count(_deleting(gpkg, 900), 0) is None and not budgets
+    fake_gdal.fails = True
+    assert counts.exact_feature_count(_deleting(gpkg, 900), 0.01) is None and budgets == [0.01]
+    fake_gdal.fails = False
+    assert counts.exact_feature_count(_deleting(gpkg, 900), 5.0) == 7, "not remembered: it was given less time"
+    assert budgets == [0.01, counts.DELETED_BUDGET]
+
+
+def test_nothing_is_looked_for_without_a_count_of_the_file(counts, gpkg, fake_gdal):
+    """Each feature deleted opened the file again, for a number that was not known (review of the follow-ups)."""
+    fake_gdal.fails = True
+    for fid in range(900, 904):
+        assert counts.exact_feature_count(_deleting(gpkg, *range(900, fid + 1)), 0.3) is None
+    assert fake_gdal.filters == ["fid < 8"]
+    layer = _deleting(gpkg, 900, subset="random() > 0")
+    assert counts.exact_feature_count(layer) is None and len(fake_gdal.filters) == 1
+
+
+def test_too_many_features_deleted_are_not_looked_for(counts, gpkg, fake_gdal, monkeypatch):
+    monkeypatch.setattr(counts, "DELETED_MOST", 3)
+    fake_gdal.given = 0
+    assert counts.exact_feature_count(_deleting(gpkg, 900, 901, 902)) == 7
+    assert counts.exact_feature_count(_deleting(gpkg, 900, 901, 902, 903, added=1)) is None
+    layer = _deleting(gpkg, 900, 901, 902, 903)
+    layer.editBuffer = lambda: pytest.fail("copied")
+    assert counts.counted_before(layer) is None and len(fake_gdal.filters) == 2
+
+
+def test_what_is_kept_of_the_features_deleted_is_bounded_the_last_used_first(counts, gpkg, fake_gdal):
+    fake_gdal.given = 0
+    for fid in range(900, 900 + counts.DELETED_KEPT + 5):
+        counts.exact_feature_count(_deleting(gpkg, 1, 2))  # looked at each turn
+        counts.exact_feature_count(_deleting(gpkg, fid))
+    assert len(counts._DELETED) == counts.DELETED_KEPT
+    assert fake_gdal.filters.count('"fid" IN (1,2) AND (fid < 8\n)') == 1
+
+
+def test_the_features_deleted_from_a_file_in_memory_are_looked_for_once(counts, fake_gdal):
+    """No state of such a file is told: the count of its provider stands for it."""
+    def missing(told, subset="fid < 8", table="commune"):
+        layer = _Layer(f"/vsimem/a.gpkg|layername={table}", subset, told - 1, modified=True, told=told, deleted=(9,))
+        return counts._not_given(layer, 1.0)
+    fake_gdal.given, fake_gdal.VSIStatL = 0, lambda *_args: object()
+    assert missing(930) == missing(930) == 1 and len(fake_gdal.filters) == 1
+    fake_gdal.given = 1
+    assert missing(929) == missing(930, "fid < 10") == missing(930, table="other") == 0 and len(fake_gdal.filters) == 4
+    assert missing(930, "") == 0 and len(fake_gdal.filters) == 4, "no filter: nothing hidden"
 
 
 def test_a_count_that_gave_nothing_is_not_tried_again_at_each_edit(counts, gpkg, fake_gdal):
@@ -482,6 +610,8 @@ def test_what_a_count_kept_while_edited_answers_to(counts, gpkg):
     assert before == counts.edited_state(_Layer(source, "fid < 8", modified=True)) and before is not True
     os.utime(gpkg, ns=(1, 1))
     assert counts.edited_state(_Layer(source, "fid < 8", modified=True)) != before
+    one, other = (_Layer(source, "fid < 8", 929, modified=True, deleted=(fid,)) for fid in (3, 900))
+    assert counts.edited_state(one) != counts.edited_state(other), "as many deleted, not the same ones"
 
 
 def test_whether_a_filtered_layer_was_read_for_its_file_as_it_is(counts, gpkg, fake_gdal):

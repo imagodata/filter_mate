@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The count of a filtered GeoPackage layer being edited is right when a feature deleted there is also deleted from the
+  file by another layer, or when a script or another plugin deletes features its filter hides, by their ids. They were
+  taken off the number of features shown, and with more of them than the filter keeps there was no number at all. When
+  the file cannot be read for it, no number is said until the edits are saved or a minute later.
 - Custom panels are easier to use without the mouse. Tab goes down a panel in the order it is shown, then to its
   footer, also after a widget was changed, moved, or opened in the panels window: it used to jump to another part of the
   dock halfway. A Chart widget takes the keyboard: the arrows go from bar to bar, Space selects as a click does,

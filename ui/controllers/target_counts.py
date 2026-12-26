@@ -90,7 +90,8 @@ class ShownCounts:
                 if left <= 0:
                     found[layer.id()] = None  # at the next look
                     continue
-                counts = told is not None and told >= 0
+                # Under 0 while edited: more features deleted than its filter keeps, some of them hidden by it
+                counts = told is not None and (told >= 0 or bool(state[2]))
                 number = exact_feature_count(layer, left) if counts else None
                 more = number is None and counts and (not again or may_be_view(layer))
                 retry = time.monotonic() + RETRY_AFTER if more else None

@@ -540,6 +540,22 @@ def test_a_layer_edited_again_after_a_save_is_counted_again(monkeypatch):
     assert [shown.of([layer])["a"] for _look in range(2)] == [41, 41] and len(reads) == 2
 
 
+def test_a_layer_with_more_features_deleted_than_its_filter_keeps_is_counted(monkeypatch):
+    """QGIS takes off the ones the filter hides too, and says -93: the layer had no number (review of the follow-ups of
+    #190). One whose provider does not know (-1) is not asked."""
+    targets = importlib.import_module(f"{_PKG}.ui.controllers.target_counts")
+    feature_count = importlib.import_module(f"{_PKG}.adapters.qgis.feature_count")
+    probe = importlib.import_module(f"{_PKG}.adapters.qgis.source_capability_probe")
+    edited = types.SimpleNamespace(state=("file", frozenset(range(100))))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: -93)
+    monkeypatch.setattr(feature_count, "edited_state", lambda layer: edited.state)
+    monkeypatch.setattr(feature_count, "exact_feature_count", lambda layer, budget=None: 7)
+    layer = types.SimpleNamespace(id=lambda: "a", source=lambda: "a.gpkg", isModified=lambda: True)
+    assert targets.ShownCounts().of([layer]) == {"a": 7}
+    edited.state = False
+    assert targets.ShownCounts().of([layer]) == {"a": None}
+
+
 def test_a_word_says_what_it_does_to_the_filter_there_is():
     phrase = native_filtering.FilteringCards.phrase
     assert phrase("refine", filtered=False) == phrase("replace", filtered=False) != phrase("replace")

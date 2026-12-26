@@ -122,17 +122,26 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None, again: bool 
             return count
         if read_by_qgis(layer):  # QGIS reads it, its subset included: its count is right
             return _known(layer.featureCount())
-        edited, edits = layer.isModified(), _buffered(layer)  # the file does not hold them yet
-        path, table, index = source_parts(layer.source())
+        edits = _buffered(layer)  # the file does not hold them yet
+        allowed = COUNT_BUDGET if budget is None else budget
+        counted = None if edits is None else count_in_file(layer, allowed)
     except (RuntimeError, AttributeError):  # a layer deleted meanwhile
         return None
-    if edits is None or path is None or _QUERY.match(subset) or _NO_NUMBER.search(subset):
+    return None if counted is None else shown_count(layer, counted, edits, allowed)
+
+
+def count_in_file(layer: Any, allowed: float) -> Optional[int]:
+    """The features the file of a filtered GeoPackage ``layer`` keeps under its subset, its edits left out: read within
+    ``allowed`` seconds, or found in the cache; None when they are not known. For ``exact_feature_count``, and for who
+    keeps the number of a file of ``/vsimem/``."""
+    subset, edited = layer.subsetString() or '', layer.isModified()
+    path, table, index = source_parts(layer.source())
+    if path is None or _QUERY.match(subset) or _NO_NUMBER.search(subset):
         return None
     key = _cache_key(path, table, index, subset)
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
-        return _known(_CACHE[key] + edits)
-    allowed = COUNT_BUDGET if budget is None else budget
+        return _CACHE[key]
     if edited and key is not None and _SPENT.get(key, -1.0) >= allowed:
         return None  # each edit would read it again, for as long and for nothing: the file is the same
     count = _read_count(path, table, index, subset, allowed)
@@ -144,14 +153,14 @@ def exact_feature_count(layer: Any, budget: Optional[float] = None, again: bool 
         _CACHE[key] = count
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
-    return None if count is None else _known(count + edits)
+    return count
 
 
 def counted_before(layer: Any) -> Optional[int]:
     """What ``exact_feature_count`` counted of a filtered GeoPackage layer for its file as it is now, its edits added
-    (``_buffered``), without reading anything; None when it counted nothing then, and for any other layer. For a
-    caller that does not read the file
-    again at each call: ``featureCount()`` of such a layer can leave its subset out."""
+    (``shown_count``), without counting its file again; None when it counted nothing then, and for any other layer. For
+    a caller that does not read the file again at each call: ``featureCount()`` of such a layer can leave its subset
+    out."""
     table = _counted_table(layer, edited=True)
     key = _cache_key(*table) if table is not None else None
     count = _CACHE.get(key) if key is not None else None
@@ -165,7 +174,7 @@ def counted_before(layer: Any) -> Optional[int]:
         _CACHE.move_to_end(key)
     except KeyError:  # dropped meanwhile by a count of another thread
         pass
-    return None if edits is None else _known(count + edits)
+    return None if edits is None else shown_count(layer, count, edits)
 
 
 def read_by_qgis(layer: Any) -> bool:
@@ -344,26 +353,92 @@ def _edits(layer: Any, count: int, told: int) -> Optional[int]:
 
 
 def _buffered(layer: Any) -> Optional[int]:
-    """What the edits of a filtered ``layer`` add to the features its file keeps under its subset (``_edits``); 0 when
-    it has none, None when it is not known.
+    """What the edits of a filtered ``layer`` add to its features, as QGIS counts them (``_edits``): those added less
+    those deleted, whatever its filter; 0 when it has none, None when it is not known. Nothing is read."""
+    if not layer.isModified():
+        return 0
+    count, told = layer.featureCount(), _known(layer.dataProvider().featureCount())
+    if told is None or not isinstance(count, int):
+        return None
+    return _edits(layer, count, told)  # ``count`` is under 0 when more of them are deleted than the filter keeps
+
+
+def shown_count(layer: Any, counted: int, edits: int, budget: Optional[float] = None) -> Optional[int]:
+    """What a filtered GeoPackage ``layer`` shows, ``counted`` being what its file keeps under its subset and ``edits``
+    what its edits add to it (``_buffered``); None when it is not known.
 
     QGIS shows a feature added out of the subset, and still shows one changed to fall out of it, until they are saved:
     what is shown is the count of the file, more the features added, less those deleted (checked in QGIS 3.28, 3.44
-    and 4.4, 24/12/2026). A feature the subset hides, deleted by its id (a script only), is taken off all the same, as
-    in the count of QGIS."""
-    if not layer.isModified():
+    and 4.4, 24/12/2026) that the file gives (``_not_given``)."""
+    try:
+        missing = _not_given(layer, DELETED_BUDGET if budget is None else budget) if layer.isModified() else 0
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile
+        return None
+    return None if missing is None else _known(counted + edits + missing)
+
+
+def _deleted(layer: Any) -> frozenset:
+    """The ids of the features the edits of ``layer`` delete."""
+    buffer = layer.editBuffer() if hasattr(layer, 'editBuffer') else None
+    ids = buffer.deletedFeatureIds() if buffer is not None else ()
+    return frozenset(ids) if isinstance(ids, (set, frozenset, list, tuple)) else frozenset()
+
+
+def _not_given(layer: Any, budget: float) -> Optional[int]:
+    """Of the features the edits of a filtered GeoPackage ``layer`` delete, those its file does not give under its
+    subset: nothing to take off its count. One the subset hides, deleted by its id (a script, another plugin, or
+    selected by its id: QGIS keeps it, where a filter set empties the selection), or one another layer or another
+    program deleted from the file meanwhile.
+
+    Read by their ids, once for the file as it is and these ids (``told``, the count of its provider, stands for a file
+    of ``/vsimem/``, which has no state), within ``budget`` seconds, ``DELETED_BUDGET`` at most. None when it cannot be
+    told (a file locked, a subset too long to read or that is more than a condition, more than ``DELETED_MOST`` of
+    them): the number is exact or not said. It is not tried again at each feature deleted, but ``RETRY_AFTER`` seconds
+    later."""
+    provider, subset = layer.dataProvider(), layer.subsetString() or ''
+    told = provider.featureCount()
+    if told - layer.featureCount() > DELETED_MOST:  # not even copied
+        return None
+    ids = _deleted(layer)
+    if not ids or not subset.strip():
         return 0
-    count, told = _known(layer.featureCount()), _known(layer.dataProvider().featureCount())
-    return None if count is None or told is None else _edits(layer, count, told)
+    path, table, index = source_parts(layer.source())
+    names = [provider.fields().at(at).name() for at in provider.pkAttributeIndexes()]
+    if path is None or len(names) != 1 or len(ids) > DELETED_MOST:
+        return None
+    state = _cache_key(path, table, index, subset) or (path, told, table, index, subset)
+    found = _DELETED.pop((state, ids), None)
+    if found is None:
+        allowed = min(budget, DELETED_BUDGET)
+        if allowed <= 0 or _clock() < _NOT_TOLD.get(state, 0.0):
+            return None
+        column = names[0].replace('"', '""')
+        given = _read_count(path, table, index, f'"{column}" IN ({",".join(map(str, sorted(ids)))}) AND ({subset}\n)',
+                            allowed)
+        if given is None:
+            if allowed == DELETED_BUDGET:
+                _keep(_NOT_TOLD, state, _clock() + RETRY_AFTER)
+            return None
+        found = len(ids) - given
+    _keep(_DELETED, (state, ids), found)
+    return found
+
+
+def _keep(kept: 'OrderedDict[tuple, Any]', key: tuple, value: Any) -> None:
+    """``value`` for ``key``, the last of the ``DELETED_KEPT`` that ``kept`` holds."""
+    kept[key] = value
+    while len(kept) > DELETED_KEPT:
+        kept.popitem(last=False)
 
 
 def edited_state(layer: Any) -> Any:
     """What a count of ``layer`` answers to beside its filter and its own count, for who keeps one: False when it has no
-    edits, else its file as it is when it is counted there (a filtered GeoPackage), True for any other. Saved then
-    edited again between two looks, its filter keeps other features while its own count is the same."""
+    edits, else its file as it is and the features deleted when it is counted there (a filtered GeoPackage), True for
+    any other. Saved then edited again between two looks, its filter keeps other features while its own count is the
+    same; so does one deleted in the place of another that its filter hides (``_not_given``)."""
     if not layer.isModified():
         return False
-    return file_state(layer) or True
+    return (file_state(layer), _deleted(layer)) if _counted_table(layer, edited=True) is not None else True
 
 
 def file_state(layer: Any) -> Optional[tuple]:
@@ -384,6 +459,12 @@ def was_read(layer: Any, budget: float) -> bool:
 # {what was counted, for its file as it is: the longest budget a count that gave nothing had}
 _SPENT: 'OrderedDict[tuple, float]' = OrderedDict()
 _NOT_TRIED = object()  # no time to read anything: nothing to remember
+DELETED_BUDGET = 0.25  # seconds to look in the file for the features the edits of a layer delete
+DELETED_MOST = 50_000  # of them, past which they are not looked for
+DELETED_KEPT = 32
+# {(the file as it is and the filter, the ids the edits delete): how many of them the file does not give}
+_DELETED: 'OrderedDict[tuple, int]' = OrderedDict()
+_NOT_TOLD: 'OrderedDict[tuple, float]' = OrderedDict()  # {the file as it is and the filter: when to try again}
 
 
 def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
@@ -512,7 +593,7 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
     count = exact_feature_count(layer, budget)
     if count is None:
         try:
-            count = layer.featureCount()
+            count = _at_most(layer)
         except (RuntimeError, AttributeError):
             return -1
         if isinstance(count, int) and count > 0 and estimated_count(layer):
@@ -520,11 +601,22 @@ def features_to_read(layer: Any, budget: Optional[float] = None) -> int:
     return count if isinstance(count, int) else -1
 
 
+def _at_most(layer: Any) -> Any:
+    """``layer.featureCount()``, the features the edits of a filtered layer delete put back: QGIS takes off one its
+    filter hides too, and could say fewer than are shown. -1 when its provider does not know: its edits alone. What has
+    no edits says its own count."""
+    count, modified = layer.featureCount(), getattr(layer, 'isModified', None)
+    if isinstance(count, int) and modified is not None and modified() and (layer.subsetString() or '').strip():
+        return -1 if _known(layer.dataProvider().featureCount()) is None else count + len(_deleted(layer))
+    return count
+
+
 def count_up_to(layer: Any, most: int, budget: Optional[float] = None, exact: bool = False) -> int:
     """Whether reading ``layer`` goes through more than ``most`` features, for a reading of the main thread that only
     this count keeps under that limit: a number over ``most`` when it does, -1 when it is not known.
 
-    ``layer.featureCount()`` when it is within ``most``: never under the real count, but what PostgreSQL only guesses.
+    ``layer.featureCount()`` when it is within ``most`` (``_at_most``): never under the real count, but what PostgreSQL
+    only guesses.
     Over it, ``features_to_read``: that of a filtered GeoPackage can be the count of its whole table. ``exact``: the
     number itself serves, a filtered GeoPackage is counted within ``most`` too (``budget``, as for the rest of it).
 
@@ -536,7 +628,7 @@ def count_up_to(layer: Any, most: int, budget: Optional[float] = None, exact: bo
     """
     try:
         if not estimated_count(layer):
-            count = -1 if exact else layer.featureCount()
+            count = -1 if exact else _at_most(layer)
             return count if isinstance(count, int) and 0 <= count <= most else features_to_read(layer, budget)
         told = None if (layer.subsetString() or '').strip() else exact_feature_count(layer)
         if told is not None and told > most:

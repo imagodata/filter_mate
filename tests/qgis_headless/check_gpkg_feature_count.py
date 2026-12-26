@@ -173,6 +173,76 @@ def band(work, add):
         gdal.Unlink("/vsimem/usual.gpkg")
 
 
+def deleted_not_given(work, told_and_shown, holes):
+    """The features deleted in the edits that the file does not give under the filter (left by #190): hidden by the
+    filter, or deleted from the file by another layer meanwhile. ``holes``, filtered, keeps « population » <= 5000."""
+    kept = [feature.id() for feature in holes.getFeatures()]
+    clean = told_and_shown()
+    subset = holes.subsetString()
+    holes.selectByIds(kept[:2])
+    emptied = holes.setSubsetString("") and holes.setSubsetString(subset)
+    print(f"INFO 2 features selected, then a filter set ({emptied}): {holes.selectedFeatureCount()} still selected")
+    holes.selectByIds([kept[0], 900, 901])  # QGIS keeps the ids its filter hides
+    picked = holes.selectedFeatureCount()
+    holes.startEditing()
+    done = holes.deleteSelectedFeatures()
+    looks = [told_and_shown() for _look in range(2)]
+    check("a selection made by ids, the filter hides 2 of 3, deleted: what QGIS shows", picked == 3 and not
+          {900, 901, 902} & set(kept) and looks == [(clean[0] - 1,) * 2] * 2,
+          (picked, done, clean, looks, holes.editBuffer().deletedFeatureIds()))
+    holes.deleteFeature(902)
+    looks = told_and_shown()
+    check("a hidden feature deleted by its id: what QGIS shows", looks == (clean[0] - 1,) * 2, looks)
+    started = time.perf_counter()
+    holes.deleteFeatures(list(range(1000, 9000)))
+    took = time.perf_counter() - started
+    started = time.perf_counter()
+    first = told_and_shown()[0]
+    print(f"INFO 8 000 hidden ones deleted in {took:.3f} s, counted and shown in {time.perf_counter() - started:.3f} s")
+    started = time.perf_counter()
+    again = exact_feature_count_of(holes)
+    print(f"INFO then counted again in {(time.perf_counter() - started) * 1000:.1f} ms")
+    check("8 000 hidden features deleted at once: what QGIS shows", first == again == clean[0] - 1, (first, again))
+    holes.rollBack()
+    check("then taken back", told_and_shown() == clean, told_and_shown())
+    # The same feature deleted here, not saved, and in the file by another layer
+    holes.startEditing()
+    holes.deleteFeature(kept[1])
+    before = told_and_shown()
+    other = QgsVectorLayer(holes.source().split("|subset=")[0], "other", "ogr")
+    other.startEditing()
+    other.deleteFeature(kept[1])
+    saved = other.commitChanges()
+    after = told_and_shown()
+    check("a feature deleted here and by another layer in the file: taken off once", saved and before == after
+          == (clean[0] - 1,) * 2, (saved, before, after))
+    holes.rollBack()
+    print(f"INFO taken back here, gone from the file: told and shown {told_and_shown()}")
+    # A small table, which QGIS counts under its filter: with more hidden features deleted than kept, it says under 0.
+    # Under a condition, and under the filters FilterMate writes, with a query in them (the r-tree, a long list of keys)
+    path = make_gpkg(os.path.join(work, "small.gpkg"), "voie", 500)
+    keys = ",".join(str(fid) for fid in range(1, 51))
+    for name, subset in (
+            ("a condition", '"population" <= 5000'), ("a comment after it", '"population" <= 5000 -- few'),
+            ("a list of keys", f"\"fid\" IN (SELECT value FROM json_each('[{keys}]'))"),
+            ("the r-tree", '"fid" IN (SELECT id FROM "rtree_voie_geom" WHERE maxx <= 600050)')):
+        small = QgsVectorLayer(path, "small", "ogr")
+        applied = small.setSubsetString(subset)
+        small.startEditing()
+        small.deleteFeatures(list(range(200, 300)))
+        hidden = exact_feature_count_of(small), sum(1 for _feature in small.getFeatures())
+        small.deleteFeature(3)
+        both = exact_feature_count_of(small), sum(1 for _feature in small.getFeatures())
+        check(f"100 hidden features deleted, then a shown one, under {name}: what QGIS shows",
+              applied and hidden == (50, 50) and both == (49, 49), (applied, small.featureCount(), hidden, both))
+        small.rollBack()
+
+
+def exact_feature_count_of(layer):
+    from filter_mate.adapters.qgis.feature_count import exact_feature_count
+    return exact_feature_count(layer)
+
+
 def main(work):
     from filter_mate.adapters.public_api import introspection
     from filter_mate.core.agent.messages import ToolCallPart
@@ -497,6 +567,7 @@ def main(work):
         saved = holes.commitChanges()
         check("then once saved: what falls out of the filter is gone", saved and told_and_shown() == (39, 39),
               (saved, told_and_shown()))
+        deleted_not_given(work, told_and_shown, holes)
         holes.setSubsetString("")
     # A row of counts missing, or NULL, for the table: QGIS falls back on its fids, so the table is counted.
     for label, statement in (("no row", "DELETE FROM gpkg_ogr_contents WHERE table_name = 'voie'"),
