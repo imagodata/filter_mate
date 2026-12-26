@@ -4,13 +4,15 @@ The widget is the real one, on a layer that stands for QGIS. The whole way in QG
 tests/qgis_headless/check_several_follows_filter.py."""
 import importlib
 import sys
+import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 
-from .test_module_tab_qt import PKG, QtCore, real_qt  # noqa: F401 - real_qt is a fixture
+from .test_module_tab_qt import BINDING, PKG, QtCore, real_qt  # noqa: F401 - real_qt is a fixture
 
+QTest = importlib.import_module(BINDING + ".QtTest").QTest
 pytestmark = pytest.mark.unit
 Checked = QtCore.Qt.CheckState.Checked
 PLACES = [(1, "Bastille", "square"), (2, "Concorde", "square"), (3, "Invalides", "museum"), (4, "Louvre", "museum"),
@@ -488,6 +490,75 @@ def test_a_list_a_service_cannot_read_says_it_once(offers, monkeypatch, refusal)
     widget.follow_filter()
     assert len(said) == 1
     assert widget.currentVisibleFeatures() is False  # its rows are those of the filter before
+
+
+# --- what is chosen: read by the list of one feature, linked to this one, and by « Several » as it opens ---
+
+def chosen(widget):
+    return [row[1] for row in widget.currentSelectedFeatures() or []]
+
+
+def click(widget, *names):
+    listed = widget.list_widgets["places"]
+    for item in [item for item in rows(widget) if item.text() in names]:
+        QTest.mouseClick(listed.viewport(), QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier,
+                         listed.visualItemRect(item).center())
+
+
+def test_what_is_chosen_is_what_is_ticked_click_after_click(offers):
+    """2026-12-26: a click was not kept. The rows unticked one by one stayed what « One » offered, until « None »."""
+    widget = offers(Layer())
+    widget.resize(300, 400)
+    widget.show()
+    assert widget.currentSelectedFeatures() is False
+    click(widget, "Bastille", "Louvre", "Orsay")
+    assert ticked(widget) == ["Bastille", "Louvre", "Orsay"] and chosen(widget) == [1, 4, 5]
+    click(widget, "Louvre")
+    assert chosen(widget) == [1, 5]
+    click(widget, "Bastille", "Orsay")
+    assert not ticked(widget) and widget.currentSelectedFeatures() is False
+
+
+def test_features_selected_on_the_map_then_unticked_are_no_longer_chosen(offers):
+    widget = offers(Layer(), ticked=[2, 4, 6])
+    widget.resize(300, 400)
+    widget.show()
+    assert chosen(widget) == [2, 4, 6]
+    # Just after the map, an empty list is not announced: it would empty the selection being made there
+    widget.setDockwidgetRef(SimpleNamespace(_syncing_from_qgis=False, _sync_protection_until=time.time() + 60))
+    click(widget, "Concorde")
+    assert chosen(widget) == [4, 6]
+    assert widget.uncheck_feature(4) and chosen(widget) == [6]  # its cross, in the band of the duo
+    del widget.said[:]
+    widget._last_emit_time = 0
+    click(widget, "Vosges")
+    assert widget.currentSelectedFeatures() is False and not widget.said
+
+
+def test_all_and_none_are_what_is_chosen_too(offers):
+    layer = Layer()
+    widget = offers(layer, ticked=[1])
+    layer.subset = "museum"
+    widget.follow_filter()
+    widget.select_all("Select All (subset)")
+    assert chosen(widget) == [1, 3, 4, 5]
+    widget.deselect_all("De-select All (subset)")
+    assert ticked(widget) == ["Bastille"] and chosen(widget) == [1]  # still ticked, though the filter hides it
+    widget.deselect_all("De-select All")
+    assert widget.currentSelectedFeatures() is False
+    widget.setCheckedFeatureIds([4], emit_signal=False)
+    widget.setCheckedFeatureIds([], emit_signal=False)
+    assert widget.currentSelectedFeatures() is False
+
+
+def test_what_is_chosen_is_kept_in_the_order_announced(offers):
+    """A web service is asked for the rows announced; the same ones in another order would be asked again."""
+    widget = offers(Layer([(1, "Vosges", "square"), (2, "Bastille", "square"), (3, "Louvre", "museum")]))
+    widget.setSortOrder("DESC")
+    while widget.asked:
+        widget.asked.pop(0)()
+    widget.select_all("Select All")
+    assert [row[1] for row in widget.said[-1][0]] == chosen(widget) == [2, 3, 1]
 
 
 def test_the_list_says_that_it_is_shown(offers):
