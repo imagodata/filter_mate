@@ -95,6 +95,15 @@ class _Editor(QDialog):
         self.error.setText(text)
         self.error.setVisible(bool(text))
 
+    def setVisible(self, visible):  # noqa: N802
+        """In place, folded as a plain widget is: a QDialog of Qt 6.8 (QGIS 4.4) never shown yet does not keep that it
+        was hidden, and Qt shows it a moment after it is put in a page on screen: every widget of a panel had its
+        settings unfolded."""
+        if self._embedded and not visible:
+            QWidget.setVisible(self, False)
+        else:
+            super().setVisible(visible)
+
     def showEvent(self, event):  # noqa: N802
         from ..styles.editor_style import style_editor
         style_editor(self)

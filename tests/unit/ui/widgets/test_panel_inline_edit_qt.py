@@ -257,6 +257,46 @@ def test_an_edited_panel_shows_one_form_at_a_time(inline_panel, monkeypatch):
     assert tab._open_form is None and not tab.control("m1.w2").isHidden()
 
 
+def test_the_settings_stay_folded_in_a_panel_on_screen(inline_panel, monkeypatch):
+    """A QDialog of Qt 6.8 put in the layout of a page on screen, then hidden, was shown by Qt a moment later: every
+    widget of the panel had its settings unfolded in QGIS 4.4. Hidden as a plain widget is, it stays so. The Qt of the
+    tests has it right either way: how it is hidden is what is looked at here, tests/qgis_headless/
+    check_panel_inline_edit.py sees it stay hidden."""
+    editor, ctrl, _state, _project, _dock, _entries, dialogs = inline_panel
+    folded = []
+
+    class Plain(QtWidgets.QWidget):
+        def setVisible(self, visible):  # noqa: N802 - called on a form, as QWidget.setVisible(form, False)
+            if isinstance(self, dialogs.WidgetEditor):
+                folded.append((self, visible))
+            QtWidgets.QWidget.setVisible(self, visible)
+    monkeypatch.setattr(dialogs, "QWidget", Plain)
+    page = ctrl.tab("m1")
+    page.window().show()
+    page.show()
+    QtWidgets.QApplication.processEvents()
+    assert page.isVisible() and editor.begin_panel("module_m1")
+    first, second = (ctrl._inline.form(name) for name in ("m1.w1", "m1.w2"))
+    QtWidgets.QApplication.processEvents()
+    assert first.isHidden() and second.isHidden() and {id(form) for form, _shown in folded} == {id(first), id(second)}
+    for opened, other in ((second, first), (first, second)):
+        page.open_form("m1.w1" if opened is first else "m1.w2")
+        QtWidgets.QApplication.processEvents()
+        assert opened.isVisible() and other.isHidden()
+    assert not any(shown for _form, shown in folded)
+    page.window().hide()
+
+
+def test_an_editor_with_its_own_window_hides_as_a_dialog(inline_panel, monkeypatch):
+    dialogs, plain = inline_panel[-1], Mock()
+    window = dialogs._Editor("Alone", None)
+    monkeypatch.setattr(dialogs, "QWidget", plain)
+    window.show()
+    window.hide()
+    assert window.isWindow() and window.isHidden() and not plain.setVisible.called
+    window.deleteLater()
+
+
 def test_the_only_widget_of_a_panel_shows_its_settings_at_once():
     tab_module = sys.modules[PKG + ".ui.widgets.module_tab"]
     model, kinds = sys.modules[PKG + ".core.modules.model"], sys.modules[PKG + ".core.modules.kinds"]
