@@ -1159,6 +1159,11 @@ Run it?</source>
         <translation>回答せずに閉じる</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{}（推奨）</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>これらはすべてのプロジェクトに適用されます。このターンを元に戻すと以前の値に戻ります。</translation>

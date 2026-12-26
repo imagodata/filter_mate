@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- In the questions AGENT asks you on a card, the choice it recommends is now marked in your language (it was
+  « (Recommended) » in every language), and the mark no longer counts in the 60 characters of a choice.
 - Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
   « review it please », « give me your opinion », « tell me what is wrong », « can you review it? », « review it and
   tell me what to fix », « any thoughts? »; these were read as an order to change the panel. A widget named by its

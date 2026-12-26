@@ -1159,6 +1159,11 @@ Run it?</source>
         <translation>إغلاق دون رد</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (موصى به)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>تبقى سارية لجميع المشاريع؛ التراجع عن الدور يعيدها كما كانت.</translation>

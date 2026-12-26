@@ -1159,6 +1159,11 @@ Run it?</source>
         <translation>不回答并关闭</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{}（推荐）</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>这些设置对所有项目生效；撤销本轮操作会将其恢复原样。</translation>

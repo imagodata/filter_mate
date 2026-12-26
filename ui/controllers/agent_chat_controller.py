@@ -2784,7 +2784,7 @@ class AgentChatController(QObject):
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         texts = {"other": _tr("Other"), "answer": _tr("Answer"), "no_answer": _tr("No answer"),
-                 "close": _tr("Close without answering")}
+                 "close": _tr("Close without answering"), "recommended": _tr("{} (recommended)")}
         try:
             self._show_agent()  # a question nobody sees would hold the turn until Stop
             card = self.panel.add_question_card(texts, questions)

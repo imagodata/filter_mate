@@ -1159,6 +1159,11 @@ Jo zaženem?</translation>
         <translation>Zapri brez odgovora</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (priporočeno)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Veljajo za vse projekte; razveljavitev kroga jih povrne.</translation>

@@ -1159,6 +1159,11 @@ Uitvoeren?</translation>
         <translation>Sluiten zonder te antwoorden</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (aanbevolen)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Ze gelden voor alle projecten; als u de beurt ongedaan maakt, worden ze teruggezet.</translation>

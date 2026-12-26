@@ -17,6 +17,9 @@ MAX_OPTIONS = 4
 MAX_QUESTION = 300
 MAX_HEADER = 12
 MAX_LABEL = 60
+# How ask_user asks the model to mark the choice it would make (core/agent/tool_catalog.py): at the end of its label.
+# It is no part of the 60 characters of a choice; the card says it in the language of the user.
+RECOMMENDED = " (Recommended)"
 MAX_DESCRIPTION = 200
 MAX_OTHER = 1000  # the free text of "Other": a data, never an instruction
 
@@ -33,6 +36,12 @@ class Option:
     selected: bool = False  # ticked when the card opens (the setup shows the settings as they are)
     drawing: str = ""  # the drawing beside its label (ui/widgets/layout_icons.py): the setup only, never a model
 
+    def shown(self, recommended: str = "") -> str:
+        """The label as the user reads it: the mark of the recommended choice as ``recommended`` words it ("{}" for
+        the choice), the label as written without one."""
+        name = _unmarked(self.label)
+        return self.label if name == self.label or "{}" not in recommended else recommended.replace("{}", name)
+
 
 @dataclass(frozen=True)
 class Question:
@@ -48,6 +57,20 @@ def _clean(value: Any, limit: int) -> str:
     """``value`` as one line the user reads as the model wrote it: blanks in single spaces, nothing invisible."""
     text = "".join(char for char in str(value) if unicodedata.category(char) != "Cf" or char in _KEPT_FORMAT)
     return " ".join(text.split())[:limit].strip()
+
+
+def _unmarked(label: str) -> str:
+    """``label`` without the mark of the recommended choice at its end, whatever its case; a mark alone is a label."""
+    if label.casefold().endswith(RECOMMENDED.casefold()):
+        return label[:-len(RECOMMENDED)].rstrip() or label
+    return label
+
+
+def _label(value: Any) -> str:
+    """The label of a choice: 60 characters at most, the mark of the recommended one kept beside them."""
+    text = _clean(value, MAX_LABEL + len(RECOMMENDED))
+    name = _unmarked(text)
+    return text if name != text and len(name) <= MAX_LABEL else text[:MAX_LABEL].strip()
 
 
 def parse_questions(value: Any) -> List[Question]:
@@ -81,7 +104,7 @@ def parse_questions(value: Any) -> List[Question]:
         for index, raw in enumerate(raw_options):
             if not isinstance(raw, dict):
                 raise ValueError(f"{where}.options[{index}]: an option is an object")
-            label = _clean(raw.get("label", ""), MAX_LABEL)
+            label = _label(raw.get("label", ""))
             if not label:
                 raise ValueError(f"{where}.options[{index}].label: required")
             if label.casefold() in labels:

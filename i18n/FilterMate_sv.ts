@@ -1159,6 +1159,11 @@ Köra den?</translation>
         <translation>Stäng utan att svara</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (rekommenderas)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>De gäller för alla projekt; om rundan ångras återställs de.</translation>

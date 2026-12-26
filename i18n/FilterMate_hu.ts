@@ -1159,6 +1159,11 @@ Futtatja?</translation>
         <translation>Bezárás válasz nélkül</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (ajánlott)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Minden projektre érvényesek; a kör visszavonása visszaállítja őket.</translation>
