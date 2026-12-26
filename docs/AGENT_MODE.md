@@ -547,6 +547,43 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
   of no field, is refused what `create_widget` refuses. The choice drawn on the map of a panel is no widget to change;
   a dock that would not save (closed, loading, its objects gone) fails the call. No `module` nor `position`:
   `set_module` and the layout session move panels and widgets.
+- How and where a widget shows (2026-12-26, `core/modules/row_look.py`) goes in `options` for any kind:
+  `show_title` (its name shown or not), `folded`, `height` (pixels beyond its own, 320 at most, `0` takes them back:
+  for a histogram, columns, a pie or a range, as `row_shape.grows` says; another kind is refused before it is made)
+  and, for `set_widget`, `position` (its rank among the widgets of its panel, `0` the top: its schema weighs 1,999
+  of the 2,000 characters a tool may, so the place is an option there; `create_widget` takes its argument `position`
+  and the option too). `set_widget` given these alone, with `card` or a `title`, changes the widget in its place:
+  it is not remade and its settings stay (`model._SHOWN_KEYS`); the dock draws it again, so a
+  value clicked in a chart and not filtered yet is dropped, as when it is renamed. Given with the whole of a widget,
+  they are set on the widget once remade; one that no longer draws larger (bars now) is remade without the height,
+  and the answer says so (`note`).
+  - The place is given twice (second review of 26/12/2026). On screen, by the layout of the dock, as the one a
+    layout session gives (`LayoutEditor.place_row`): the dock shows the widgets as its layout places them, whatever
+    the order of the rows of the panel in the project once a session moved one. In the project too
+    (`ModuleTools._rank`): the pass of a panel runs in the order shown (`ModulesController._displayed_order`), while
+    what the panel is said to apply follows the order of its rows (`apply_plan.settings`). Moved in both, spatial
+    filters that change order leave the panel with something else to apply, a panel that applies by itself is asked
+    its pass, and the answer says it (`row_look.STEPS_MOVED`). A session still moves on screen only. The rank is
+    counted among the widgets the agent reads, in the order they are shown (`modules_tools.as_read`,
+    `panel_layout.beside`): a row of FILTERING placed in the panel, or a widget of the panel shown elsewhere, shifts
+    nothing. A widget shown in another section, or a dock that is busy, moves in neither, and the note says so; on the
+    page of the panels window, which arranges its tiles itself, the note says that the widget may not stand there
+    where asked. Only the line of the panel is stored (`panel_layout.with_line`), and none where nobody arranged it.
+    The turn keeps the lines of the panels around its calls (effect `rows`, `turn_effects.py`), a panel removed
+    included: undone, the widgets go back in line; moved by the user since, under a layout session, or in a panel
+    left as the user has it, they stay, and it is said (`LayoutEditor.rows_back`). Without a dock (the bench), the
+    panel keeps the place.
+  - Not every setting shows everywhere (`row_look.names`, `row_look.folds`): laid out in groups, each widget is a
+    card under its name, and only a card folds; a card of several widgets folds with its first one; a count and
+    statistics always show their name. A card joins the neighbours that name it in a panel laid out in groups only,
+    never a spatial filter that has its button in the margin; a widget alone in a card it names hides its name there. What is asked is kept, the `note` of the answer says what shows nothing
+    where the widget stands (`row_look.unseen`), and the answers name only what shows and is not the usual way of
+    its kind (`show_title`, `folded`, `height`, `card`: `row_look.told`).
+  - `set_module` takes `zoom` (« Follow the choice » of the menu of a panel: the map follows what the last spatial
+    filter chooses, as it is chosen and after Filter). A duo follows while either of its panels says so
+    (`PanelActions.follows`): the answers say it of both, and `zoom` false turns both off, as the button of the
+    margin does.
+  - The bench plays the same functions on its dictionaries (`scripts/agent_eval_modules.py`).
 - The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
   filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
   applies automatically), as a step of the history of FilterMate.
@@ -1788,7 +1825,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-414 cases in French and English (54 shared, 255 with the skills, 71 of the modes and permissions, 34 of coverage; 414
+417 cases in French and English (54 shared, 258 with the skills, 71 of the modes and permissions, 34 of coverage; 417
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model is good enough to offer.

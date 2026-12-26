@@ -224,3 +224,14 @@ def test_a_spatial_filter_that_filters_its_source_too_still_goes_first():
                                field=""), mode="multiple_selection", key="fid", targets=[dict(layer_id="roads")])
     chosen = dict(chosen, chosen=[7])  # filter_source left as make_spatial makes it: true
     assert not follows([chosen], [chart]) and pass_order(["m1", "m2"], {"m1": [chart], "m2": [chosen]}) == ["m2", "m1"]
+
+
+def test_what_a_panel_applies_changes_with_the_order_of_its_spatial_filters():
+    """26/12/2026: the agent moves a widget in the panel too, so that a panel is said to apply something else once
+    its spatial filters change order (each starts from what the one above left)."""
+    first = _spatial("m1.w1", chosen=[7])
+    second = dict(_spatial("m1.w2", chosen=[3]), layer_id="communes", layer_name="Communes")
+    tab = model.make_module([], "Zones")
+    assert settings(dict(tab, rows=[first, second])) != settings(dict(tab, rows=[second, first]))
+    number = _range("m1.w3")
+    assert settings(dict(tab, rows=[first, number])) == settings(dict(tab, rows=[number, first]))
