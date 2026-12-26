@@ -2446,6 +2446,11 @@ Er du enig?</translation>
         <translation>Foreslår paneler for prosjektet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>Leser panelet {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Oppskrift lagret: {}</translation>
@@ -8235,6 +8240,11 @@ Bruke Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Ordne eller del dine egne paneler</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Gå gjennom et eget panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

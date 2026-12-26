@@ -2446,6 +2446,11 @@ Sumasang-ayon ka ba?</translation>
         <translation>Nagmumungkahi ng mga panel para sa proyekto</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>Binabasa ang panel {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Nai-save ang recipe: {}</translation>
@@ -8235,6 +8240,11 @@ Gamitin ang Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Ayusin o hatiin ang iyong mga pasadyang panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Suriin ang isang pasadyang panel</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

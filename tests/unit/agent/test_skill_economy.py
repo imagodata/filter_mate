@@ -19,11 +19,12 @@ def test_the_list_load_skill_sends_stays_short():
     2,199 characters of summaries before this tranche, 1,606 now, and a description of load_skill of 2,331, 1,738; each
     line is paid in every request. 26/12/2026: nine skills more (five trades of a territory in one line, data quality,
     indicators, spatial statistics, the design of panels with the user) for 372 characters, 2,057 and 2,189: the room
-    is raised by that much and no more."""
+    is raised by that much and no more. The same day, the review of a panel there is (panel-review): its line of 52
+    characters, 2,109 and 2,241; the room is raised by those 52."""
     from core.agent.tool_catalog import chat_tools
     offered = {tool.name for tool in chat_tools()} - {"run_pyqgis"}
-    assert len(sk.skill_list(offered, None, None)) < 2075
-    assert len(skill_tool(offered).description) < 2225
+    assert len(sk.skill_list(offered, None, None)) < 2127
+    assert len(skill_tool(offered).description) < 2277
 
 
 @pytest.mark.parametrize("name", sorted(CHAT))

@@ -14,8 +14,8 @@ MAX_SUMMARY = 60
 # 2026-11-26 the five visible-automation tools (open_layout, preview_atlas, flash_features, set_active_layer and
 # show_message) bring it near 5,300; on 2026-12-01 show_code brings it to 5,532. On 2026-12-13 propose_panels, beside the
 # Processing tools of the same week, brings it to 5,651; on 2026-12-14 split_module to 5,689; on 2026-12-23 set_widget
-# to 5,721.
-MAX_INDEX = 5750
+# to 5,721; on 2026-12-26 describe_module to 5,758.
+MAX_INDEX = 5800
 INDEX_TITLE = "\n\nOne tool more: use_tools. Before saying a thing cannot be done, look here:"
 
 SUMMARIES = {
@@ -137,6 +137,7 @@ SUMMARIES = {
     "remove_module": "Remove tab",
     "propose_panels": "Panels for this project, as a card",
     "split_module": "Split tab into panels",
+    "describe_module": "Read tab, what to improve",
     "remove_widget": "Remove a widget",
     "set_widget": "Edit widget",
     "show_chart": "A Python chart in the chat",

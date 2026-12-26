@@ -1378,6 +1378,7 @@ class SimulatedProject:
             **{name: (lambda args, name=name: self.custom_panels.run(name, args)) for name in (
                 "create_module", "set_module", "remove_module", "create_widget", "remove_widget", "set_widget",
                 "split_module")},
+            "describe_module": lambda args: self.custom_panels.describe(args),
             "show_chart": lambda args: {"chart_id": "c1", "kind": args["kind"], "title": args.get("title", ""),
                                         "source": "rows" if args.get("rows") else "layer", "points": 8,
                                         "features": 412},

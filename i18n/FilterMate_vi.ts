@@ -2446,6 +2446,11 @@ Bạn có đồng ý không?</translation>
         <translation>Đang đề xuất các bảng cho dự án</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
+        <source>Reading the panel {}</source>
+        <translation>Đang đọc bảng {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Đã lưu công thức: {}</translation>
@@ -8235,6 +8240,11 @@ Dùng Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Sắp xếp hoặc chia các bảng tùy chỉnh</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Review a custom panel</source>
+        <translation>Xem lại một bảng tùy chỉnh</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>

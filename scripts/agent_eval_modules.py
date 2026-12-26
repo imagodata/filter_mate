@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, roles, row_look, row_shape, split
+from modules import duos, kinds, model, panel_review, roles, row_look, row_shape, split
 from modules.apply_plan import settings
 from modules.errors import WidgetError
 from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
@@ -119,6 +119,17 @@ class SimulatedPanels:
                                 **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}),
                                 **row_look.told(row, panel))
                            for row in panel["rows"]]) for panel in self.modules]
+
+    def describe(self, args):
+        """describe_module, as adapters/agent/modules_tools.py reads a panel. The simulated project loses no layer."""
+        panel = self._panel(args["module_id"])
+        told = {tab["id"]: tab for tab in self.summary()}
+        mate = next((other for other in self.modules if other["id"] == told[panel["id"]].get("duo")), None)
+        answer = {"module": panel_review.with_fields(told[panel["id"]], panel)}
+        if mate is not None:
+            answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
+        answer["remarks"] = panel_review.remarks(panel, self.modules, (), mate)
+        return answer
 
     def _unseen(self, module_id, row_id, look):
         """What ModuleTools says in its note of a look kept that shows nothing where the widget stands."""

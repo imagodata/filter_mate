@@ -188,6 +188,7 @@ SET_WIDGET = "set_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 PROPOSE_PANELS = "propose_panels"
 SPLIT_MODULE = "split_module"
+DESCRIBE_MODULE = "describe_module"
 SHOW_CHART = "show_chart"
 EXPORT_CHART = "export_chart"
 CHART_TO_LAYOUT = "add_chart_to_layout"
@@ -779,6 +780,15 @@ CHAT_ONLY = (
                 "required": ["title", "widgets"], "additionalProperties": False}}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
+        name=DESCRIBE_MODULE, title="Read a custom panel",
+        description=("Read a custom panel as it stands, before saying what would make it better: its widgets in the "
+                     "order shown, each with its field and its settings, the panel it opens with (mate), and what "
+                     "FilterMate remarks of it (remarks). Changes nothing."),
+        input_schema={"type": "object", "properties": {
+            "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "required": ["module_id"], "additionalProperties": False},
+        read_only=True, chat_only=True),
+    ToolSpec(
         name=PROPOSE_PANELS, title="Propose custom panels for the project",
         description=("Read the project and show the user a card of the dashboards it could have (duos of custom "
                      "panels), created only when they click Create. Creates nothing."),
@@ -1220,7 +1230,7 @@ for _name in ("preview_filter", "apply_filter", "cross_filter", "geometry_filter
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
               "create_widget", "remove_widget", "set_widget", "create_module", "set_module", "remove_module", "propose_panels",
-              "split_module"):
+              "split_module", "describe_module"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",

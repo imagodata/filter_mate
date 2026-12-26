@@ -1630,6 +1630,20 @@
   },
   "type": "object"
  },
+ "describe_module": {
+  "additionalProperties": false,
+  "properties": {
+   "module_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "module_id"
+  ],
+  "type": "object"
+ },
  "describe_settings": {
   "additionalProperties": false,
   "properties": {
@@ -2901,6 +2915,7 @@
      "open-data",
      "openstreetmap",
      "panel-design",
+     "panel-review",
      "panel-studio",
      "panel-widgets",
      "panels",

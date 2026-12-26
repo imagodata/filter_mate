@@ -141,6 +141,24 @@ _PANELS = (r"(?:" + _PANEL + r"|(?<!solar )(?<!road )(?<!sign )(?:panneaux|panel
            r"tableaux?[ -]de[ -]bords?\b)")
 _TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS + r"|" + _PANELS
              + r"[^.;!?\n]{0,60}?\b(?:ameliore|repense|revois|affine|peaufine|improve|rethink|refine)[- ](?:le|la|les|it|them)\b)")
+# 26/12/2026: a panel read as it stands and judged before anything changes (describe_module, skills/panel-review):
+# « relis mon panneau », « what's wrong with my dashboard ». A verb that reads or judges with the panel for its object,
+# not one of design (« revois », « améliore » stay with panel-studio) nor a word that only looks like one (« les sites
+# critiques dans le panneau », « évalue la surface »): nothing but an article may stand between them.
+_THE = r"(?:(?:le|la|les|mon|ma|mes|ce|cet|ces|notre|nos|the|my|our|this|these)\s+|l')?"
+_JUDGES = (r"(?:reli[st]|relire|critique[rz]?|audite[rz]?|evalue[rz]?|evaluate|passe[rz]? en revue|review|assess|"
+           r"(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche) (?:dans|avec|sur)|what(?:'s| is) wrong (?:with|in)|"
+           r"que penses-tu (?:de|du|des)|ton avis sur|what do you think (?:of|about)|your opinion (?:on|of|about)|"
+           r"feedback on|(?:fais|fait|faire)(?:-moi)? (?:la |une )?(?:revue|relecture|critique) (?:de|du|des)|"
+           r"(?:un|an) audit (?:de|du|des|of)|que changerais-tu (?:a|au|aux|dans)|qu'ameliorerais-tu (?:a|au|aux|dans)|"
+           r"what would you (?:improve|change) (?:in|on|about))")
+_JUDGED = (r"(?:qu'en penses-tu|ton avis|what do you think|your opinion|(?:qu'est-ce qui|ce qui) (?:ne va pas|cloche)|"
+           r"what(?:'s| is) wrong|que changerais-tu|qu'ameliorerais-tu|what would you (?:improve|change)|"
+           r"(?:relis|critique|audite|evalue)-(?:le|la|les)\b|(?:review|assess|critique) (?:it|this|them)\b)")
+_REVIEWED = (r"(?:\b" + _JUDGES + r"\s+" + _THE + _PANELS + r"|" + _PANELS + r"[^.;!?\n]{0,60}?\b" + _JUDGED + r")")
+# The same of a panel or a widget its menu named before the words (``NAMED``): « Panneau « Sites » (m1) : qu'en
+# penses-tu ? » has no other word for it
+_REVIEW_ALONE = re.compile(r"\b(?:" + _JUDGED + r"|relis\b|relire\b|passe[rz]? en revue|que penses-tu)")
 # What a panel is to hold, said with it: a precise order, built at once
 _PANEL_CONTENT = (r"\b(?:avec|with|contenant|containing|qui (?:montre|affiche|liste|compte)|that (?:shows|lists|counts))\b"
                   r"[^.;!?\n]{0,40}\b(?:listes?|lists?|graphiques?|charts?|camemberts?|pie|histogramm\w*|histograms?|"
@@ -192,7 +210,7 @@ _ASKING = (r"\?\s*$|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
 ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis", "workflows", "panel-studio"})
+                      "imagery-analysis", "workflows", "panel-studio", "panel-review"})
 # A request that studies: it counts, measures, looks for, checks. What the rules of a trade ask for beside its words.
 _STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|reper\w*|cherch\w*|trouv\w*|identifi\w*|"
           r"recens\w*|inventori\w*|evalu\w*|estim\w*|mesur\w*|quantifi\w*|bilan|diagnosti\w*|verifi\w*|control\w*|"
@@ -328,6 +346,10 @@ RULES: Tuple[Rule, ...] = (
     # request (``NAMED``, above): what is named this way is there already, and is changed in its place.
     _r("widget_named", _WIDGET_ID, "set_widget remove_widget", skill="modules", needs="layer"),
     _r("panel_named", _PANEL_NAMED, "set_module create_widget set_widget remove_module", skill="modules", needs="layer"),
+    # 26/12/2026: a panel there is, read and judged (above ``_REVIEWED``). From the start of the request and before
+    # panel_studio: « relis mon tableau de bord et améliore-le » reads first.
+    _r("panel_review", r"^[\s\S]*?" + _REVIEWED, "describe_module", skill="panel-review",
+       not_words=r"\b(?:layers? panel|browser panel|processing (?:panel|toolbox))\b"),
     _r("panel_studio", r"^[\s\S]*?" + _TOGETHER, "", skill="panel-studio", needs="vector", not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
@@ -813,6 +835,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         if rule.key in NAMED:
             continue
         position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
+        if position < 0 and rule.key == "panel_review" and named and _REVIEW_ALONE.search(clean) is not None:
+            position = 0  # the panel is named already: the words that judge are enough
         if position >= 0:
             spoken.append((position, rule))
     elsewhere = not spoken  # said in neither French nor English: German, Spanish, Italian, Portuguese
