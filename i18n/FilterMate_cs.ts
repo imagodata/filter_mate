@@ -5239,6 +5239,11 @@ Použít Auto?</translation>
         <translation>Úsilí při uvažování</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · tarif {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>Úsilí při uvažování: {}</translation>
@@ -5947,6 +5952,11 @@ Použít Auto?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} dostupných jednotek z {} · {} využito · {} rezervováno</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6033,6 +6043,26 @@ Použít Auto?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Zkušební kredit: zbývá {} jednotek z {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Až se vyčerpají, agent se zastaví, dokud si nevyberete tarif.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Až se vyčerpají, agent se zastaví, dokud se neotevřou nová předplatná.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Chcete-li s agentem pokračovat, vyberte tarif.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6265,10 +6295,6 @@ Použít Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8249,6 +8275,11 @@ Použít Auto?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Poslední požadavek: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Poslední načtení: {}</translation>
     </message>
 </context>
 <context>

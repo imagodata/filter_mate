@@ -5239,6 +5239,11 @@ Auto verwenden?</translation>
         <translation>Denkaufwand</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · Tarif {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>Denkaufwand: {}</translation>
@@ -5947,6 +5952,11 @@ Auto verwenden?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} Einheiten verfügbar von {} · {} verbraucht · {} reserviert</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6033,6 +6043,26 @@ Auto verwenden?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Test: noch {} Einheiten von {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Sobald sie aufgebraucht sind, hält der Agent an, bis Sie einen Tarif wählen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Sobald sie aufgebraucht sind, hält der Agent an, bis neue Abonnements verfügbar sind.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Wählen Sie einen Tarif, um mit dem Agenten weiterzuarbeiten.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6265,10 +6295,6 @@ Auto verwenden?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8249,6 +8275,11 @@ Auto verwenden?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Letzte Anfrage: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Letzte Abfrage: {}</translation>
     </message>
 </context>
 <context>

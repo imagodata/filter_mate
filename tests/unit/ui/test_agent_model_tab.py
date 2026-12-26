@@ -96,6 +96,22 @@ def test_the_models_of_the_service_are_proposed_and_another_can_be_typed():
     assert _dialog(model="claude-opus-5-5").chosen_model() == "claude-opus-5-5"
 
 
+def test_the_models_proposed_are_those_of_the_account(monkeypatch):
+    """The one written stays, whatever the account has: a name of before that the service still takes, or a typed one."""
+    said = {}
+    monkeypatch.setattr(settings_module, "cloud_ref", lambda origin: "ref1" if origin == CLOUD else "")
+    monkeypatch.setattr(settings_module, "_announced", lambda origin: said)
+    dialog = _dialog(model="claude-sonnet-5-5")
+    nothing_known = ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5"]
+    assert _models(dialog) == nothing_known
+    said["account"] = {"ref": "ref1", "models": ["claude-haiku-5-5"]}
+    dialog.cloud_account.account_read.emit()  # read by its page, in the next tab
+    assert _models(dialog) == ["claude-haiku-5-5", "claude-sonnet-5-5"] and dialog.chosen_model() == "claude-sonnet-5-5"
+    assert _models(_dialog()) == ["claude-haiku-5-5"]
+    dialog.base_url.setText(ELSEWHERE)  # no account there
+    assert _models(dialog) == nothing_known and dialog.chosen_model() == "claude-sonnet-5-5"
+
+
 def test_haiku_optimization_is_opt_in_and_available_only_for_its_model():
     dialog = _dialog(model="claude-haiku-5-5")
     assert dialog.haiku_optimized.isEnabled() and not dialog.haiku_optimized.isChecked()

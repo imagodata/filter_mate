@@ -5239,6 +5239,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>तर्क प्रयास</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · {} प्लान</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
         <source>Reasoning effort: {}</source>
         <translation>तर्क प्रयास: {}</translation>
@@ -5947,6 +5952,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} यूनिट उपलब्ध, कुल {} में से · {} उपयोग की गईं · {} आरक्षित</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
@@ -6033,6 +6043,26 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>ट्रायल: {} यूनिट शेष, कुल {} में से।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>इनके ख़त्म होने पर एजेंट तब तक रुका रहेगा जब तक आप कोई प्लान नहीं चुनते।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>इनके ख़त्म होने पर एजेंट नई सदस्यताएँ खुलने तक रुका रहेगा।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>एजेंट के साथ आगे बढ़ने के लिए कोई प्लान चुनें।</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6265,10 +6295,6 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -8249,6 +8275,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>आख़िरी अनुरोध: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>पिछली रीडिंग: {}</translation>
     </message>
 </context>
 <context>

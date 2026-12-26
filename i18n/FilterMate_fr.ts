@@ -3282,6 +3282,26 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Les nouvelles souscriptions sont actuellement fermées.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Essai : il reste {} unités sur {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à ce que vous choisissiez une offre.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Une fois ces unités épuisées, l’agent s’arrête jusqu’à l’ouverture des nouveaux abonnements.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Choisissez une offre pour continuer avec l’agent.</translation>
+    </message>
+    <message>
         <source>The Cloud account page was closed.</source>
         <translation>L’onglet Compte Cloud a été fermé.</translation>
     </message>
@@ -3355,8 +3375,9 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Consommation FilterMate Cloud</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} unités disponibles sur {:.2f} · {:.2f} utilisées · {:.2f} réservées</translation>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} unités disponibles sur {} · {} utilisées · {} réservées</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
@@ -3737,6 +3758,11 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Reasoning effort</source>
         <translation>Effort de raisonnement</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · offre {}</translation>
     </message>
     <message>
         <source>Reasoning effort: {}</source>
@@ -8046,6 +8072,11 @@ Utiliser Auto ?</translation>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Dernière demande : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Dernière lecture : {}</translation>
     </message>
 </context>
 <context>

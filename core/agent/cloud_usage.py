@@ -7,12 +7,17 @@ Plain Python, no QGIS. The amounts of the service are micro-USD; the user sees u
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 USAGE_ROUTE = "/v1/usage"
 MICRO_USD_PER_UNIT = 10_000
 # The thresholds of the usage window of the account (adapters/agent/cloud_account.py).
 WARNED, NEARLY_OUT = 0.7, 0.9
+# What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read.
+KEPT = ("limit_micro_usd", "remaining_micro_usd", "trial_limit_micro_usd", "trial_remaining_micro_usd", "renewal_pending",
+        "period_ends_at", "models")
+# A model the service still takes under its name of before, and the one it goes by now: never proposed beside it.
+RENAMED = {"claude-sonnet-5-5": "claude-sonnet-5-6"}
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,13 @@ def balance(usage: Any) -> Optional[Balance]:
     return None
 
 
+def balance_kept(kept: Any, now: float) -> Optional[Balance]:
+    """``balance`` of an earlier reading (``KEPT``); None once the period it was read in is over, and its units with it.
+    The units of a trial have no end."""
+    ends = _amount(kept.get("period_ends_at")) if isinstance(kept, dict) else None
+    return balance(kept) if ends is None or ends > now else None
+
+
 def gathers_requests(usage: Any) -> bool:
     """Whether the service counts by request; one of before gives the calls only."""
     return isinstance(usage, dict) and isinstance(usage.get("requests"), list)
@@ -92,3 +104,34 @@ def sales_closed(status: Any) -> Optional[bool]:
         return False if offered is True else None
     without = status.get("subscription_status") in ("none", "canceled", "incomplete_expired")
     return True if without and not status.get("checkout_pending") else None
+
+
+def account_models(status: Any) -> Tuple[str, ...]:
+    """The models the service answers this account with, in its order. () when it does not say, and for an account without
+    a plan nor a trial now: it lacks more than a model, and the refusal of a request says what."""
+    models = status.get("models") if isinstance(status, dict) else None
+    return tuple(model for model in models if isinstance(model, str) and model) if isinstance(models, list) else ()
+
+
+def plan_of_models(document: Any) -> Dict[str, str]:
+    """The name of the first plan, in the order of the service, that gives each model; {} when it names no plan."""
+    plans = document.get("plans") if isinstance(document, dict) else None
+    found: Dict[str, str] = {}
+    for plan in plans if isinstance(plans, list) else ():
+        name = plan.get("name") if isinstance(plan, dict) else None
+        if isinstance(name, str) and name:
+            for model in account_models(plan):
+                found.setdefault(model, name[:32])
+    return found
+
+
+def model_choices(models: Sequence[str], plans: Dict[str, str], suggested: Sequence[str],
+                  current: str) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """The models to propose, and those only another plan gives, as ``(model, plan)``.
+
+    ``models``: those of the account, () when they are not known: then ``suggested``, as before the service said them.
+    ``current``: the one in use, always proposed: typed in the settings, or saved under a name of before."""
+    offered = [model for model in models or suggested if model == current or RENAMED.get(model) not in models]
+    if current and current not in offered:
+        offered.append(current)
+    return offered, [(model, plans[model]) for model in suggested if model not in offered and model in plans]
