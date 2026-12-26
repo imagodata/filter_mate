@@ -448,6 +448,10 @@ def limits_before_opening(first, before, quarters):
         settle(800)
         check(f"{path.name} is known, with what the first one has", held_by(plugin, quarters) == before,
               held_by(plugin, quarters))
+        if path != hidden:  # in no file: what a file carries of its favorites is its own
+            for name in ("Quartiers", "Lieux"):
+                plugin.app.favorites_manager.add_favorite(
+                    f"kept, of {name}", '"id" > 1', layer_name=name, layer_id=project.mapLayersByName(name)[0].id())
     row = {path: known_in(plugin.app, path) for path in (plain, kept)}
     opens(hidden)
     plugin.app.dockwidget._fm_native.exporting.lines["exporting.styles"].box.click()
@@ -513,9 +517,10 @@ def limits_before_opening(first, before, quarters):
     app, _dock = filtermate_opens(plugin, quarters, "09_layers_in_common.png")
     now = held_by(plugin, quarters)
     check("of the project written over, what is of its layers stays", now["distance"] == before["distance"]
-          and known_in(app, kept) == row[kept], (now, known_in(app, kept), row[kept]))
+          and "kept, of Quartiers" in now["favorites"] and known_in(app, kept) == row[kept],
+          (now, known_in(app, kept), row[kept]))
     check("and nothing else: no line, no layer to export, no favorite of a layer that is not there",
-          (now["lines"], now["folder"], now["layers"], now["favorites"]) == ([], "", [], {}), now)
+          (now["lines"], now["folder"], now["layers"]) == ([], "", []) and "kept, of Lieux" not in now["favorites"], now)
     places = {row[0] for row in rows_of(app, "SELECT DISTINCT layer_id FROM fm_project_layers_properties "
                                              "WHERE fk_project = ?", app.project_uuid)}
     check("nor their settings", places and places <= set(project.mapLayers()), (places, list(project.mapLayers())))
@@ -526,7 +531,7 @@ def limits_before_opening(first, before, quarters):
     opens(plain)
     now = held_by(plugin, quarters)
     check("the backup of a new project saved twice has nothing of the project it was written over", (
-        now["lines"], now["folder"], now["layers"], now["favorites"]) == ([], "", [], {})
+        now["lines"], now["folder"], now["layers"]) == ([], "", []) and set(now["favorites"]) == set(before["favorites"])
         and known_in(app, plain) != row[plain], (now, known_in(app, plain), row[plain]))
     opens(first)
     check("and the first one is as it was", held_by(plugin, quarters) == before, held_by(plugin, quarters))
