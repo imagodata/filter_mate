@@ -71,6 +71,7 @@ class WelcomeCloud:
             account = self._factory()
             account.account_changed.connect(self._chat._refresh_ready)  # as the settings do: a session came or went
             account.account_changed.connect(self._account_changed)
+            account.account_read.connect(self._chat._refresh_ready)  # its units and its models are known
             account.sign_in_cancelled.connect(self._let_go)
             # Connected after the widget's own: it has stored the session and read the account when these run.
             account.login.completed.connect(self._signed_in)

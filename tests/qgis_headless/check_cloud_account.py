@@ -19,7 +19,7 @@ os.environ['QGIS_AUTH_DB_DIR_PATH'] = profile
 os.environ['FILTERMATE_LOG_DIR'] = profile
 
 from qgis.core import Qgis, QgsApplication  # noqa: E402
-from qgis.PyQt.QtCore import QEventLoop, QTimer, QTranslator  # noqa: E402
+from qgis.PyQt.QtCore import QCoreApplication, QEventLoop, QLocale, QTimer, QTranslator  # noqa: E402
 
 
 def token(**claims):
@@ -76,7 +76,7 @@ def check_library(origin, parent, values, target_of):
 
     def check_usage(dialog):
         summary = dialog.findChild(QLabel).text()
-        assert '90 %' in summary and '0.50 réservées' in summary
+        assert '90 %' in summary and '0,50 réservées' in summary, summary
         table = dialog.findChild(QTreeWidget)
         assert table.topLevelItemCount() == 1
         assert table.topLevelItem(0).text(3) == 'Estimé'
@@ -116,6 +116,81 @@ def check_library(origin, parent, values, target_of):
     service.teardown()
     print('PASS personal library sends, imports and deletes versions without running layer actions')
 
+
+def check_words(language, translated, origin, values, target_of):
+    """What an account reads of itself in ``language``: its trial, on the page and in the window of the usage, its plan by
+    its name, the models it has. What it reads is then what the agent shows before any request."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from qgis.PyQt.QtWidgets import QDialog, QLabel, QTreeWidget
+    from filter_mate.adapters.agent.settings import account_units, cloud_ref
+    from filter_mate.ui.widgets.agent_panel import AgentPanel, AgentSettingsDialog
+
+    def tr(text, context='AgentPanel'):
+        found = QCoreApplication.translate(context, text)
+        assert (found != text) == translated, (language, text, found)
+        return found
+
+    QLocale.setDefault(QLocale(language))
+    written, shots = QLocale().toString, os.environ.get('FM_SHOTS')
+    haiku, sonnet = 'claude-haiku-5-5', 'claude-sonnet-5-6'
+    plans = [{'code': 'essential', 'name': 'Essentiel', 'monthly_eur_cents_ex_tax': 900, 'models': [haiku]},
+             {'code': 'pro', 'name': 'Pro', 'monthly_eur_cents_ex_tax': 2900,
+              'models': [haiku, sonnet, 'claude-sonnet-5-5']}]
+    trial = {'email': 'tester@example.test', 'subscription_status': 'none', 'plan': None, 'checkout_available': False,
+             'limit_micro_usd': 0, 'spent_micro_usd': 0, 'reserved_micro_usd': 0, 'remaining_micro_usd': 0,
+             'period_ends_at': None, 'trial_limit_micro_usd': 250_000, 'trial_remaining_micro_usd': 243_000,
+             'trial_paused': False, 'models': [haiku], 'plans': plans, 'calls': [
+                 {'model': haiku, 'state': 'settled', 'charged_amount': 7_000, 'usage_confirmed': True,
+                  'created_at': 1_799_900_000}]}
+    values = replace(values, authcfg=cloud_ref(origin), model='claude-sonnet-5-5')
+    dialog, panel, seen = AgentSettingsDialog(values, target_of), AgentPanel(), []
+    dialog.select_tab('cloud')
+    dialog.resize(560, 720)
+    account = dialog.cloud_account
+
+    def look(window):
+        seen.append(window.findChild(QLabel).text())
+        seen.append(window.findChild(QTreeWidget).topLevelItem(0).text(2))
+        window.show()
+        if shots:
+            window.grab().save(f'{shots}/usage_{language}.png')
+
+    left = tr('Trial: {} units left of {}.').format(written(24.3, 'f', 1), '25')
+    for says, after in (({}, tr('Once they are used, the agent stops until new subscriptions open.')),
+                        ({'checkout_available': True}, tr('Once they are used, the agent stops until you choose a plan.')),
+                        ({'trial_paused': True}, tr(
+                            'The trials of FilterMate Cloud are paused until next month; your credit is kept.', 'AgentChat'))):
+        with patch.object(account, '_account_request', return_value=dict(trial, **says)), \
+                patch.object(QDialog, 'exec', look):
+            assert account.refresh() is True, account.note.text()
+            del seen[:]
+            account._usage()
+        assert account.note.text().splitlines()[1:] == [left, after], account.note.text()
+        assert seen == [left + '\n' + after, written(0.7, 'f', 4)], seen
+    dialog.show()
+    QgsApplication.processEvents()
+    if shots:
+        dialog.grab().save(f'{shots}/account_{language}.png')
+    assert [dialog.model.itemText(row) for row in range(dialog.model.count())] == [haiku, 'claude-sonnet-5-5']
+    assert dialog.chosen_model() == 'claude-sonnet-5-5'  # saved with a version of before: it stays
+
+    units, read_at = account_units(values)
+    panel.set_units(units, read_at=read_at)
+    said = panel.units_gauge.accessibleDescription()
+    assert not panel.units_gauge.isHidden() and tr('{} left of {}').format(written(24.3, 'f', 1), '25') in said, said
+    assert tr('Last reading: {}').split('{}')[0] in said, said
+
+    essential = dict(trial, subscription_status='active', plan='essential', remaining_units=412.5,
+                     limit_micro_usd=5_000_000, remaining_micro_usd=4_125_000, period_ends_at=int(time.time()) + 90_000)
+    with patch.object(account, '_account_request', return_value=essential):
+        assert account.refresh() is True, account.note.text()
+    assert account.note.text().splitlines()[1] == tr('Subscription: {} · {} units remaining').format('Essentiel', '412')
+    dialog.close()
+    panel.deleteLater()
+    print('PASS the account says its trial, its plan and its models in ' + language)
+
+
 def main():
     app = QgsApplication([], True)
     app.initQgis()
@@ -134,6 +209,7 @@ def main():
     translation = QTranslator()
     assert translation.load(str(Path(__file__).resolve().parents[2] / 'i18n' / 'FilterMate_fr.qm'))
     app.installTranslator(translation)
+    QLocale.setDefault(QLocale('fr_FR'))  # as QGIS does with its language
     captured = []
 
     class Identity(http.server.BaseHTTPRequestHandler):
@@ -293,6 +369,9 @@ def main():
         dialog.close()
         print('PASS browser PKCE, callback, cancellation, AuthManager storage, refresh and Cloud controls')
         check_library(origin, None, values, target_of)
+        check_words('fr_FR', True, origin, values, target_of)
+        app.removeTranslator(translation)
+        check_words('en_US', False, origin, values, target_of)
         print('PASS QGIS ' + Qgis.QGIS_VERSION)
     finally:
         login.cancel()

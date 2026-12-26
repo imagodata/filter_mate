@@ -90,7 +90,8 @@ def service(monkeypatch):
     state.origin = f"http://127.0.0.1:{server.server_port}"
     monkeypatch.setattr(bounded_http, "_qgis_proxy_factory", Direct)
     monkeypatch.setattr(reader, "cloud_ref", lambda origin: "ref")
-    monkeypatch.setattr(reader, "remember_service", lambda origin, said: state.remembered.append((origin, said)))
+    monkeypatch.setattr(reader, "remember_service",
+                        lambda origin, said, account="": state.remembered.append((origin, said, account)))
     monkeypatch.setattr(reader, "_documents", {state.origin})  # read already, but for the test of it
     state.expires_at = time.time() + 200
     monkeypatch.setattr(reader, "read_key", lambda ref: json.dumps({
@@ -109,6 +110,7 @@ def test_the_usage_comes_later_with_the_token_of_the_session(service):
     assert not got and len(bounded_http._ACTIVE) == 1  # the call returned before the answer
     turn(5, lambda: got)
     assert got == [USAGE] and service.asked == [("/v1/usage", "Bearer access-test")]
+    assert service.remembered == [(service.origin, USAGE, "ref")]  # the units of that account, for the next opening
     assert not bounded_http._ACTIVE
 
 
@@ -123,7 +125,8 @@ def test_the_limits_of_the_service_are_learned_with_the_usage_else_once_from_its
         turn(5, lambda: got and not bounded_http._ACTIVE)
     assert [path for path, _token in service.asked] == ["/v1/usage", "/.well-known/filtermate-agent", "/v1/usage"]
     assert service.asked[1][1] is None  # public: the token of the session does not go with it
-    assert service.remembered == [(service.origin, USAGE), (service.origin, limits), (service.origin, USAGE)]
+    assert service.remembered == [(service.origin, USAGE, "ref"), (service.origin, limits, ""),
+                                  (service.origin, USAGE, "ref")]
 
     reader._documents.clear()
     service.reply = (200, json.dumps(dict(USAGE, **limits)).encode())

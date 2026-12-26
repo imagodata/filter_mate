@@ -87,7 +87,9 @@ from ...core.agent.messages import (
 )
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
-from ...adapters.agent.settings import effort_choices, output_limit, read_effort, sales_are_closed, write_effort
+from ...adapters.agent.settings import (
+    account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+)
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
@@ -686,9 +688,16 @@ class AgentChatController(QObject):
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
-        if not values.ready:
+        self._show_units(values)
+
+    def _show_units(self, values) -> None:
+        """The units of the account signed in to, before any request: those of the last reading, whoever made it (the page
+        of the account, the request before). Nothing is asked of the service, whose session may need the master password."""
+        if not values.has_key:
             self._cloud_cost.stop()
-            self.panel.set_units(None)  # signed out: the units of an account no longer in use
+        left, read_at = account_units(values)
+        if left != self.panel.units_gauge.left:  # else it is in sight, with what the last request cost
+            self.panel.set_units(left, read_at=read_at)
 
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
@@ -1950,10 +1959,8 @@ class AgentChatController(QObject):
         sources = [(source.id, source.title)
                    for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
                    if source.id in values.enabled_sources]
-        models = []
-        if values.ready:  # one the user typed in the settings comes after those proposed
-            models = list(MODEL_SUGGESTIONS) + ([values.model] if values.model not in MODEL_SUGGESTIONS else [])
-        self.panel.fill_options(sources, [(model, model == values.model) for model in models])
+        models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
+        self.panel.fill_options(sources, [(model, model == values.model) for model in models], elsewhere=elsewhere)
         try:
             from ...adapters.agent import data_store
             pending = bool(data_store.pending_layers(QgsProject.instance()))

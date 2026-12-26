@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """What FilterMate Cloud says of itself, kept for the requests that follow: the longest answer it gives with each model,
-which bounds what is asked and the levels of effort offered, and whether it has a plan to sell (audit of 2026-12-26)."""
+which bounds what is asked and the levels of effort offered, whether it has a plan to sell, and what it last said of the
+account: its units and its models (audit of 2026-12-26)."""
 from dataclasses import replace
 import json
 
 import pytest
 
-from core.agent.cloud_usage import output_limits, sales_closed
+from core.agent.cloud_usage import (
+    Balance, account_models, balance_kept, model_choices, output_limits, plan_of_models, sales_closed,
+)
 from .test_settings_providers import CLOUD, agent_settings, fake_qgs_settings as _fake_qgs_settings, stored_session
 
 pytestmark = pytest.mark.unit
@@ -35,6 +38,95 @@ def test_the_limits_are_read_without_trusting_them(document, limits):
 def test_closed_sales_are_not_guessed(status, closed):
     assert sales_closed(status) is closed
 
+
+# --- the account: its units and its models, from one reading to the next ----------------------------------------------
+
+HAIKU_5_5, SONNET_5_5, SONNET_5_6 = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5-6"
+SUGGESTED = (HAIKU_5_5, SONNET_5_6)
+PLANS = [{"code": "essential", "name": "Essentiel", "models": [HAIKU_5_5]},
+         {"code": "pro", "name": "Pro", "models": [HAIKU_5_5, SONNET_5_6, SONNET_5_5]}]
+GIVEN_BY = {HAIKU_5_5: "Essentiel", SONNET_5_6: "Pro", SONNET_5_5: "Pro"}
+TRIAL = {"subscription_status": "none", "limit_micro_usd": 0, "remaining_micro_usd": 0, "period_ends_at": None,
+         "trial_limit_micro_usd": 250_000, "trial_remaining_micro_usd": 243_000, "models": [HAIKU_5_5], "plans": PLANS}
+PRO = {"subscription_status": "active", "limit_micro_usd": 15_000_000, "remaining_micro_usd": 4_120_000,
+       "renewal_pending": False, "period_ends_at": 2_000, "models": [HAIKU_5_5, SONNET_5_6, SONNET_5_5], "plans": PLANS}
+SIGNED_IN = replace(HAIKU, authcfg="ref1", key_target=CLOUD)
+
+
+def test_the_models_and_the_plans_are_read_without_trusting_them():
+    assert account_models(PRO) == (HAIKU_5_5, SONNET_5_6, SONNET_5_5) and plan_of_models(PRO) == GIVEN_BY
+    for document in (None, [], {}, {"models": "claude"}, {"models": [None, 3, ""]}):
+        assert account_models(document) == () and plan_of_models(document) == {}
+    for plans in (3, [None, 7, {}, {"name": 5, "models": [HAIKU_5_5]}, {"name": "Pro", "models": 3}]):
+        assert plan_of_models({"plans": plans}) == {}
+
+
+@pytest.mark.parametrize("models, current, offered, elsewhere", [
+    ([HAIKU_5_5], HAIKU_5_5, [HAIKU_5_5], [(SONNET_5_6, "Pro")]),  # Essentiel, or a trial
+    ([HAIKU_5_5, SONNET_5_6, SONNET_5_5], HAIKU_5_5, [HAIKU_5_5, SONNET_5_6], []),  # one Sonnet, by its name of now
+    ([HAIKU_5_5, SONNET_5_6, SONNET_5_5], SONNET_5_5, [HAIKU_5_5, SONNET_5_6, SONNET_5_5], []),  # saved before: it stays
+    ([HAIKU_5_5, SONNET_5_5], HAIKU_5_5, [HAIKU_5_5, SONNET_5_5], [(SONNET_5_6, "Pro")]),  # its only name there
+    ([HAIKU_5_5], SONNET_5_5, [HAIKU_5_5, SONNET_5_5], [(SONNET_5_6, "Pro")]),
+    ([HAIKU_5_5], "claude-opus-5-5", [HAIKU_5_5, "claude-opus-5-5"], [(SONNET_5_6, "Pro")]),  # typed in the settings
+    ([], HAIKU_5_5, [HAIKU_5_5, SONNET_5_6], []),  # the service said nothing of them: as before
+    ([], "", [HAIKU_5_5, SONNET_5_6], [])])
+def test_the_models_proposed_are_those_of_the_account(models, current, offered, elsewhere):
+    assert model_choices(tuple(models), GIVEN_BY, SUGGESTED, current) == (offered, elsewhere)
+
+
+def test_a_model_no_plan_is_known_to_give_is_left_out():
+    assert model_choices((HAIKU_5_5,), {}, SUGGESTED, HAIKU_5_5) == ([HAIKU_5_5], [])
+
+
+def test_units_kept_are_those_of_their_period():
+    kept, left = dict(PRO), Balance(1500, 412)
+    assert balance_kept(kept, 1_999) == left and balance_kept(kept, 2_000) is None  # renewed since, by how much is not known
+    assert balance_kept(TRIAL, 10 ** 12) == Balance(25, 24.3)  # given once, without an end
+    assert balance_kept({}, 0) is None and balance_kept(None, 0) is None
+
+
+def test_the_units_and_the_models_last_said_are_those_of_that_account_alone(fake_qgs_settings, monkeypatch):
+    """The gauge of the next opening: read from the settings, neither the service nor the master password are asked."""
+    paid, given = agent_settings.Balance(1500, 412), agent_settings.Balance(25, 24.3)
+    monkeypatch.setattr(agent_settings.time, "time", lambda: 1_000.7)
+    monkeypatch.setattr(agent_settings, "read_key", lambda _ref: pytest.fail("the authentication database was opened"))
+    assert agent_settings.account_units(SIGNED_IN) == (None, None)
+    assert agent_settings.models_offered(SIGNED_IN, SUGGESTED) == ([HAIKU_5_5, SONNET_5_6], [])
+    agent_settings.remember_service(CLOUD, PRO, "ref1")
+    assert agent_settings.account_units(SIGNED_IN) == (paid, 1_000)
+    assert agent_settings.models_offered(SIGNED_IN, SUGGESTED) == ([HAIKU_5_5, SONNET_5_6], [])
+    agent_settings.remember_service(CLOUD, {"plans": PLANS, **ANNOUNCED})  # the public document: of no account
+    assert agent_settings.account_units(SIGNED_IN)[0] == paid
+    for other in (replace(SIGNED_IN, authcfg="ref2"), replace(SIGNED_IN, authcfg=""), replace(SIGNED_IN, key_target=""),
+                  replace(SIGNED_IN, base_url="https://cloud.example.org", key_target="https://cloud.example.org")):
+        assert agent_settings.account_units(other) == (None, None)
+        assert agent_settings.models_offered(other, SUGGESTED)[0] == [HAIKU_5_5, SONNET_5_6]
+    agent_settings.remember_service(CLOUD, TRIAL, "ref2")  # another account signed in: the one of before is forgotten
+    assert agent_settings.account_units(SIGNED_IN) == (None, None)
+    trial = replace(SIGNED_IN, authcfg="ref2")
+    assert agent_settings.account_units(trial) == (given, 1_000)
+    assert agent_settings.models_offered(trial, SUGGESTED) == ([HAIKU_5_5], [(SONNET_5_6, "Pro")])
+    monkeypatch.setattr(agent_settings.time, "time", lambda: 3_000)
+    agent_settings.remember_service(CLOUD, PRO, "ref1")
+    assert agent_settings.account_units(SIGNED_IN) == (None, None)  # its period was over at the reading: nothing to show
+
+
+def test_nothing_personal_is_kept_with_the_units(fake_qgs_settings):
+    agent_settings.remember_service(CLOUD, dict(TRIAL, email="a@example.test", account_reference="acc_1", calls=[{}]), "ref1")
+    (value,) = [value for key, value in fake_qgs_settings.items() if "cloud_service" in key]
+    assert not any(word in value for word in ("example.test", "acc_1", "calls"))
+
+
+@pytest.mark.parametrize("account", [3, [], {"ref": "ref1"}, {"ref": "ref1", "limit_micro_usd": "x", "read_at": "y", "models": 4}])
+def test_units_that_cannot_be_read_are_not_known(fake_qgs_settings, account):
+    agent_settings.remember_service(CLOUD, PRO, "ref1")
+    (key,) = [key for key in fake_qgs_settings if "cloud_service" in key]
+    fake_qgs_settings[key] = json.dumps({"account": account, "plan_of_models": 5})
+    assert agent_settings.account_units(SIGNED_IN) == (None, None)
+    assert agent_settings.models_offered(SIGNED_IN, SUGGESTED) == ([HAIKU_5_5, SONNET_5_6], [])
+
+
+# --- the requests and the efforts -------------------------------------------------------------------------------------
 
 def _asked(values):
     return agent_settings.provider_config(values, stored_session()).max_tokens

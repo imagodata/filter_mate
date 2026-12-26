@@ -43,7 +43,7 @@ def read_usage(values, done: Callable[[Optional[dict]], Any]) -> Callable[[], No
     def read(outcome) -> None:
         usage = _usage(outcome)
         if usage is not None:
-            remember_service(session.origin, usage)
+            remember_service(session.origin, usage, values.authcfg)
             if output_limits(usage) is None:
                 _read_document(session.origin)
         done(usage)

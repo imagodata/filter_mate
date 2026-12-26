@@ -109,6 +109,12 @@ All notable changes to FilterMate will be documented in this file.
   map too, when « Allow attribute values to be sent » is ticked: a map shows its labels.
 - AGENT: that click renews the session of the account first, as a request of the chat does. Some minutes after the last
   request it ended on an error about the session.
+- AGENT, the FilterMate Cloud account says what it has. On trial, its page and « View usage… » say how many units are left
+  and what comes after them; they read « New subscriptions are currently closed. » and « There is no current paid quota. ».
+  The gauge of the units shows as soon as you are signed in, before any request; when QGIS opens it shows the last units
+  known, with the day they were read in its tooltip. **⋯ > Model** and the settings propose the models of your account
+  only: the model of another plan is greyed with the name of that plan, and one chosen with an earlier version stays. The
+  plan goes by its name (« Essentiel »), and the units are written with the comma or the point of your language.
 - AGENT, the FilterMate Cloud account: signed in again to the same account, the conversation and what you allowed stay.
   The sign-in waits fifteen minutes, the time to create an account and to confirm its e-mail; it goes on when the
   settings are closed, and « Cancel » ends it at any moment, under « Try it on this project » too. The browser says how
