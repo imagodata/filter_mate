@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Ponudi le orodja, ki jih potrebuje zahteva (agent doda ostala)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Lažje zahteve: orodja, ki filtrirajo, berejo in prikazujejo, so vedno na voljo; agent vidi ostala v eni vrstici na orodje in doda tista, ki jih potrebuje zahteva. Druge aplikacije vedno dobijo vsa orodja.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Lažje zahteve: orodja, ki filtrirajo in berejo, so vedno na voljo; orodja za Processing, sloge, postavitve, urejanje, SAM in odprte podatke pridejo, ko agent naloži veščino tega opravila. Druge aplikacije vedno dobijo vsa orodja.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Lažje zahteve: orodja, ki filtrirajo, berejo in prikazujejo, so vedno na voljo; agent vidi ostala v eni vrstici na orodje in doda tista, ki jih potrebuje zahteva.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Odpri nastavitve</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Kar ste dovolili s kartice z „Ne vprašaj več“: agent to naredi brez vprašanja, v vseh pogovorih, samo v klepetu (recepti in druge aplikacije še vedno vprašajo). Odstranite kljukico pri vrstici, da boste znova vprašani.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Kar ste dovolili s kartice z „Ne vprašaj več“: agent to naredi brez vprašanja, v vseh pogovorih, samo v klepetu (recepti še vedno vprašajo). Odstranite kljukico pri vrstici, da boste znova vprašani.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>

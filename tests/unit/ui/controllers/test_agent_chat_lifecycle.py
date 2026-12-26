@@ -4,7 +4,7 @@ AgentChatController across the life of a request: settings, another project, rec
 
 The controller is loaded by path under a private package: the pure modules of ``core`` are the real ones (the
 conversation engine and its session included), ``bounded_http`` is the real one, and everything that needs QGIS or
-Qt (panel, settings store, MCP bridge, turn checkpoint) is a stand-in.
+Qt (panel, settings store, turn checkpoint) is a stand-in.
 """
 import importlib.util
 import json

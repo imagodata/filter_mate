@@ -1209,9 +1209,9 @@ for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer",
               'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
               'propose_service_area', PROPOSE_PROCESSING_MAP, 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
-              "list_palettes", "list_database_tables", "filter_status", "view_map"):
+              "list_palettes", "list_database_tables", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ
-for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "cross_filter", "geometry_filter",
+for _name in ("preview_filter", "apply_filter", "cross_filter", "geometry_filter",
               "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "set_exploring",
               "set_layer_options", "zoom_to", "select_features", "set_layers_visibility", "undo_agent_step",
               "ask_user"):

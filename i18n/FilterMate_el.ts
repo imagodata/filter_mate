@@ -3751,14 +3751,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Προσφορά μόνο των εργαλείων που χρειάζεται ένα αίτημα (ο πράκτορας προσθέτει τα υπόλοιπα)</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1158"/>
-        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs. Other applications always get every tool.</source>
-        <translation>Ελαφρύτερα αιτήματα: τα εργαλεία φιλτραρίσματος, ανάγνωσης και εμφάνισης προσφέρονται πάντα· ο πράκτορας βλέπει τα υπόλοιπα σε μία γραμμή το καθένα και προσθέτει όσα χρειάζεται ένα αίτημα. Οι άλλες εφαρμογές λαμβάνουν πάντα όλα τα εργαλεία.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1093"/>
-        <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
-        <translation>Ελαφρύτερα αιτήματα: τα εργαλεία φιλτραρίσματος και ανάγνωσης προσφέρονται πάντα· εκείνα του Processing, των στυλ, των διατάξεων, της επεξεργασίας, του SAM και των ανοικτών δεδομένων έρχονται όταν ο πράκτορας φορτώσει τη δεξιότητα της αντίστοιχης εργασίας. Οι άλλες εφαρμογές λαμβάνουν πάντα όλα τα εργαλεία.</translation>
+        <location filename="../../ui/widgets/agent_panel.py" line="3488"/>
+        <source>Lighter requests: the tools that filter, read and show are always offered; the agent sees a one-line list of the others and adds those a request needs.</source>
+        <translation>Ελαφρύτερα αιτήματα: τα εργαλεία φιλτραρίσματος, ανάγνωσης και εμφάνισης προσφέρονται πάντα· ο πράκτορας βλέπει τα υπόλοιπα σε μία γραμμή το καθένα και προσθέτει όσα χρειάζεται ένα αίτημα.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -3817,9 +3812,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Άνοιγμα των ρυθμίσεων</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3319"/>
-        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes and other applications still ask). Untick one to be asked again.</source>
-        <translation>Ό,τι επιτρέψατε από μια κάρτα με «Να μη ρωτά ξανά»: ο πράκτορας το κάνει χωρίς να ρωτήσει, σε κάθε συζήτηση, μόνο στο chat (οι συνταγές και οι άλλες εφαρμογές ρωτούν πάντα). Αποεπιλέξτε μια γραμμή για να ερωτηθείτε ξανά.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3664"/>
+        <source>What you allowed from a card with “Never ask again”: the agent does it without asking, in every conversation, in the chat only (recipes still ask). Untick one to be asked again.</source>
+        <translation>Ό,τι επιτρέψατε από μια κάρτα με «Να μη ρωτά ξανά»: ο πράκτορας το κάνει χωρίς να ρωτήσει, σε κάθε συζήτηση, μόνο στο chat (οι συνταγές ρωτούν πάντα). Αποεπιλέξτε μια γραμμή για να ερωτηθείτε ξανά.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="3312"/>
