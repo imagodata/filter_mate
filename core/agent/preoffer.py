@@ -123,6 +123,30 @@ _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # Nor is a panel on a roof.
 _PANEL = (r"(?<!solar )(?:panneau|panel)\b(?! (?:agent|filtering|exploring|exporting|configuration|des? couches|couches|"
           r"layers|navigateur|browser|de droite|de gauche|du bas|du haut|solaires?|photovoltai\w*))")
+# A panel or a dashboard worked out with the user: a verb of design whose object is the panel itself (« concevoir un
+# tableau de bord », « improve my dashboard »), not one of its parts (« personnalise le titre du panneau Sites ») nor a
+# precise order that starts politely (« aide-moi à ajouter un curseur à mon panneau »): those stay with the skill of
+# the panels. « panneau personnalisé » is the name of a custom panel, not an order to customise one.
+_DESIGN = (r"(?:concev\w*|concois|conception d\w*|design(?:ing|ons)?|imagin\w*|reflechi\w* (?:a|au|aux|sur)|"
+           r"think(?:ing)? (?:about|through)|discut\w* (?:de|du|des)|discuss\w*|met\w* au point|mise au point (?:de|du|des)|"
+           r"work(?:ing)? out|plan(?:ning)?|peaufin\w*|refin\w*|affin(?:e|er|ez|ons)|amelior\w*|improv\w*|repens\w*|"
+           r"rethink\w*|revoir|revois|revoyons|revis(?:e|er|ez|ons)|(?<!panneau )(?<!panneaux )personnalis(?:e|er|ez|ons)|"
+           r"customi[sz](?:e|ing)|travaill\w* (?:ensemble|avec moi) sur|work(?:ing)? (?:together|with me) on|"
+           r"que mettrais-tu|qu'est-ce que tu mettrais|what (?:would|should|could) (?:you|i|we) put)")
+# What may stand between the verb and the panel: its articles, « with me », « together »; nothing that names a part
+_FILLER = (r"(?:(?:un|une|des|du|de|le|la|les|mon|ma|mes|ce|cet|ces|notre|nos|a|au|aux|dans|sur|pour|avec moi|avec toi|"
+           r"ensemble|moi|nous|encore|un peu|nouveaux?|meilleurs?|petits?|deux|trois|plusieurs|ce que|an|the|my|our|this|"
+           r"these|some|in|on|into|about|for|with me|with you|together|me|us|new|better|what|small|two|three|several)\b\s*"
+           r"|(?:d'|l')\s*)*")
+_PANELS = (r"(?:" + _PANEL + r"|(?<!solar )(?<!road )(?<!sign )(?:panneaux|panels)\b(?! (?:solaires?|photovoltai\w*|"
+           r"publicitaires?|de signalisation|routiers?|d'affichage|indicateurs?))|duos?\b|dashboards?\b|"
+           r"tableaux?[ -]de[ -]bords?\b)")
+_TOGETHER = (r"(?:\b" + _DESIGN + r"(?:-(?:moi|nous))?\s+" + _FILLER + _PANELS + r"|" + _PANELS
+             + r"[^.;!?\n]{0,60}?\b(?:ameliore|repense|revois|affine|peaufine|improve|rethink|refine)[- ](?:le|la|les|it|them)\b)")
+# What a panel is to hold, said with it: a precise order, built at once
+_PANEL_CONTENT = (r"\b(?:avec|with|contenant|containing|qui (?:montre|affiche|liste|compte)|that (?:shows|lists|counts))\b"
+                  r"[^.;!?\n]{0,40}\b(?:listes?|lists?|graphiques?|charts?|camemberts?|pie|histogramm\w*|histograms?|"
+                  r"curseurs?|sliders?|compteurs?|counts?|widgets?)\b")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
 _WIDGET_OR_PANEL = r"\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r")"
 _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:photos?|images?|imagery)|"
@@ -146,7 +170,14 @@ _ASKING = (r"\?\s*$|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
 ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis", "workflows"})
+                      "imagery-analysis", "workflows", "panel-studio"})
+# A request that studies: it counts, measures, looks for, checks. What the rules of a trade ask for beside its words.
+_STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|reper\w*|cherch\w*|trouv\w*|identifi\w*|"
+          r"recens\w*|inventori\w*|evalu\w*|estim\w*|mesur\w*|quantifi\w*|bilan|diagnosti\w*|verifi\w*|control\w*|"
+          r"detect\w*|quel(?:le)?s?|comput\w*|count\w*|how (?:many|much)|analy[sz]\w*|stud(?:y|ies)|assess\w*|screen\w*|"
+          r"find|identify|list|work out|measur\w*|estimat\w*|evaluat\w*|check\w*|detect\w*|audit\w*|which|what|where)\b")
+# The rules of the trades and of the methods of data: their skill is joined only when no other rule speaks
+ALONE = frozenset({"urban", "land", "protected", "hazards", "renewables", "quality", "spatial_stats", "indicators"})
 _PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
                                 r"without (?:running|executing)|before (?:running|executing))\b")
 
@@ -236,6 +267,11 @@ RULES: Tuple[Rule, ...] = (
     _r("atlas", r"\b(?:atlas|une page par|one page per)", "create_layout set_atlas", skill="layouts", needs="vector"),
     _r("atlas_preview", r"\b(?:page suivante|next page|apercu de l'atlas|preview the atlas)", "preview_atlas", also=r"\batlas"),
     # --- charts and widgets
+    # 26/12/2026: panels worked out with the user (a brief, a plan, the build, a review) have a skill of their own. Read
+    # from the start of the request, so that it comes before the rules of the panels below: only when the request says
+    # the work is done together, or asks what is there to be made better, not for a precise order (« Crée un panneau
+    # Zones avec une liste »).
+    _r("panel_studio", r"^[\s\S]*?" + _TOGETHER, "", skill="panel-studio", needs="vector", not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
        + r"|\b(?:en|dans|into|in) (?:plusieurs|deux|trois|several|two|three|multiple) (?:panneaux|panels)\b"
@@ -256,7 +292,10 @@ RULES: Tuple[Rule, ...] = (
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
-    _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|make|create|build|set up)\b.{0,30}\b" + _PANEL,
+    # 26/12/2026: « conçois », « design » too: with what the panel holds, an order (``_PANEL_CONTENT`` keeps it from the
+    # conversation above)
+    _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|concois|concev\w*|make|create|build|"
+       r"design|set up)\b.{0,30}\b" + _PANEL,
        "create_module create_widget", skill="modules", needs="vector"),
     _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
     # 2026-12-13: the panels a project could use, proposed on a card from its profile (propose_panels)
@@ -433,6 +472,46 @@ RULES: Tuple[Rule, ...] = (
        needs="layer"),
     _r("assets", r"\b(?:ouvrages?|renouvellement|inspection\w*|asset (?:management|inventory)|priorite d'intervention|maintenance)\b", "",
        skill="asset-maintenance", needs="layer"),
+    # 26/12/2026: the trades of a territory and three methods of data. Each speaks by its own words (« parcelles »,
+    # « zones » or « taux » alone are in every request), only in a request that studies (``_STUDY``: a filter, a style, a
+    # rename of a layer of the trade needs no method), and only when no other rule speaks (``ALONE``): what brings data
+    # in, draws, prints, delivers or builds a panel has its own skill, and one skill is joined.
+    _r("urban", r"\b(?:(?:du|le|au|un|ce|mon|notre|son|leur|chaque) plui?|zonages?|zoning|zones? a urbaniser|documents? d'urbanisme|"
+       r"urbanisme|urban planning|town planning|land[- ]use plans?|local plans?|servitudes?|easements?|emplacements? reserves?|"
+       r"artificialisation|consommation d'espaces?|land take|zan)\b", "", skill="urban-planning", needs="layer",
+       raw=r"\bPLU(?:i|I|m)?\b|\b[Zz]ones? [12]?AU[a-z]?\b", also=_STUDY),
+    _r("land", r"\b(?:unites? foncieres?|reserves? foncieres?|gisements? fonciers?|dents? creuses?|land reserves?|vacant (?:land|lots?|plots?)|"
+       r"dvf|valeurs? foncieres?|prix (?:de vente|du foncier|au m2|au metre carre)|sale prices?|price per square met\w+|"
+       r"emprise au sol|taux de bati|built share|site coverage|fichiers? fonciers?|references? cadastrales?|sections? cadastrales?|"
+       r"cadastral (?:references?|sections?)|land ownership|land holdings?)\b", "", skill="land-parcels", needs="layer",
+       also=_STUDY),
+    _r("protected", r"\b(?:znieff|zones? humides?|wetlands?|aires? protegees?|espaces? proteges?|protected areas?|reserves? naturelles?|"
+       r"nature reserves?|trames? vertes?|corridors? ecologiques?|ecological corridors?|etudes? d'impact|impact (?:study|studies|assessment)|"
+       r"evaluation environnementale|environmental (?:assessment|impact)|especes? protegees?|protected species|"
+       r"habitats? naturels?|biodiversite|biodiversity)\b", "", skill="environment", needs="layer", also=_STUDY),
+    _r("hazards", r"\b(?:inondations?|inondables?|floods?|flooding|flood(?:ed)? (?:zones?|areas?|maps?|hazards?|risks?)|floodplains?|ppr[int]?|"
+       r"aleas?|submersion|crues?|feux? de forets?|incendies? de forets?|wildfires?|retrait[- ]gonflement|shrink[- ]swell|"
+       r"seismes?|sismi\w+|earthquakes?|seismic|mouvements? de terrain|glissements? de terrain|landslides?|"
+       r"risques? (?:naturels?|majeurs?)|natural (?:hazards?|risks?)|hazard (?:maps?|zones?|areas?)|enjeux exposes|"
+       r"exposed (?:assets|buildings|people|population))\b", "", skill="natural-risks", needs="layer", also=_STUDY),
+    _r("renewables", r"\b(?:photovoltai\w+|agrivolt\w+|parcs? solaires?|centrales? solaires?|fermes? solaires?|solar (?:farms?|parks?|plants?|sites?)|"
+       r"eolien\w*|wind (?:farms?|turbines?|parks?|sites?)|energies? renouvelables?|renewable energ\w+|enr|zones? d'acceleration|"
+       r"gisements? solaires?|postes? de raccordement|grid connection)\b", "", skill="renewable-energy", needs="layer",
+       also=_STUDY),
+    _r("quality", r"\b(?:qualite des? donnees|data quality|controles? qualite|quality (?:checks?|control)|geometries? invalides?|"
+       r"geometries? non valides?|invalid geometr\w+|doublons?|duplicates|duplicated? (?:features|records|rows|geometries|points|"
+       r"lines|polygons|entries|values|ids?)|topolog\w+|trous et (?:recouvrements|chevauchements)|"
+       r"gaps and overlaps|auto[- ]?intersections?|self[- ]?intersections?|valeurs? manquantes?|missing values?|valeurs? aberrantes?|"
+       r"(?:repar\w+|corrig\w+|verifi\w+|control\w+) les geometries|(?:repair|fix|check|validate) (?:the |all |these |my )?geometries)\b",
+       "", skill="data-quality", needs="layer", also=_STUDY),
+    _r("spatial_stats", r"\b(?:points? chauds?|hot ?spots?|cold ?spots?|clusters?|clustering|agregats? spatia\w+|autocorrelation|moran|getis|"
+       r"dbscan|k-?means|densite de noyau|kernel density|plus proches? voisins?|nearest neighbou?rs?|analyse multicritere|"
+       r"multi-?criteria|scores? d'aptitude|suitability|scores? ponderes?|weighted (?:overlay|scores?|sum))\b", "",
+       skill="spatial-statistics", needs="layer", also=_STUDY),
+    _r("indicators", r"\b(?:indicateurs?|indicators?)\b|\b(?:par habitant|per capita|per inhabitant|pour (?:100|1 ?000|10 ?000) habitants|"
+       r"per (?:100|1,?000|10,?000) (?:people|inhabitants|residents))\b|\b(?:calcul\w*|comput\w*|work out|derive)\b.{0,30}"
+       r"\b(?:taux|rates?|ratios?|densites?|densit(?:y|ies)|pourcentages?|percentages?|parts? de|shares? of)\b.{0,40}"
+       r"\b(?:par|pour chaque|per|for each|by)\b", "", skill="indicators", needs="layer", also=_STUDY),
     _r("brainstorm", r"\b(?:brainstorm\w*|aide-moi a (?:comparer|choisir)|help me (?:compare|choose|decide)|compare\w* les possibilites|compare the options|"
        r"propose\w* (?:deux|trois|plusieurs|two|three|some) (?:pistes|options|ideas|directions))", "", skill="brainstorm"),
 )
@@ -568,6 +647,17 @@ ELSEWHERE: Mapping[str, str] = {
     "electric": r"\b(?:stromnetz\w*|umspannwerk\w*|red electrica|rete elettrica|rede eletrica|subestacion\w*|subestac\w*|sottostazion\w*)\b",
     "fibre": r"\b(?:glasfaser\w*|fibra optica|fibra ottica)\b",
     "water": r"\b(?:wassernetz\w*|trinkwasser\w*|red de agua|rete idrica|rede de agua)\b",
+    "urban": (r"\b(?:bebauungspl\w+|flachennutzungspl\w+|bauleitpl\w+|planeamiento urbanistico|plan de ordenacion|"
+              r"piano regolatore|piano urbanistico|plano diretor)\b"),
+    "protected": (r"\b(?:schutzgebiet\w*|naturschutz\w*|feuchtgebiet\w*|espacios? protegidos?|areas? protegidas?|humedal(?:es)?|"
+                  r"aree protette|area protetta|zone umide|zonas? humidas?)\b"),
+    "hazards": (r"\b(?:hochwasser\w*|uberschwemmung\w*|waldbrand\w*|inundacion(?:es)?|zonas? inundables?|incendios? forestales?|"
+                r"alluvion[ei]|inondazion[ei]|incendi boschivi|inundacoes|incendios? florestais)\b"),
+    "renewables": (r"\b(?:windpark\w*|windkraft\w*|solarpark\w*|photovoltaik\w*|parques? eolicos?|parques? solares?|"
+                   r"parco eolico|parchi eolici|impiant[oi] fotovoltaic[oi]|energias? renovables?|energie rinnovabili|"
+                   r"energias? renovaveis)\b"),
+    "quality": (r"\b(?:datenqualitat|ungultige\w* geometrien?|duplikate\w*|calidad de (?:los )?datos|geometrias? (?:no validas?|invalidas?)|"
+                r"duplicados|qualita dei dati|geometrie non valide|duplicati|qualidade dos dados)\b"),
 }
 _QUESTION_ELSEWHERE = re.compile(r"^\W*(?:welche\w*|was|wie(?: viele)?|warum|gibt es|que|cual(?:es)?|cuant\w*|por que|hay|quale|quali|quant\w*|"
                                  r"perche|come|c'e|ci sono|qual|quais|como|existe\w*)\b")
@@ -663,6 +753,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     if elsewhere:
         spoken = _elsewhere(clean)
         reading = reading or _QUESTION_ELSEWHERE.search(clean) is not None
+    if any(rule.key not in ALONE for _place, rule in spoken):
+        spoken = [(place, rule) for place, rule in spoken if rule.key not in ALONE]  # a trade: only when it is alone
     if not spoken:
         return Offer()
     spoken.sort(key=lambda item: item[0])

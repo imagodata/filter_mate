@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "id": "panel_studio_the_brief_asks_first",
+      "prompt": "/panel-studio Aide-moi à concevoir un tableau de bord pour suivre mes communes. Pose-moi d’abord tes questions, ne construis rien.",
+      "once": [
+        "ask_user"
+      ],
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "panel-studio"
+            },
+            "call_args": {
+              "name": "panel-studio"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "communes"
+            },
+            "call_args": {
+              "layer": "communes"
+            }
+          },
+          {
+            "tool": "ask_user",
+            "args": {},
+            "call_args": {
+              "questions": [
+                {
+                  "header": "Question",
+                  "question": "À quelle question le tableau de bord doit-il répondre ?",
+                  "options": [
+                    {
+                      "label": "Suivre la population par département (Recommended)"
+                    },
+                    {
+                      "label": "Trouver une commune et ce qui l’entoure"
+                    }
+                  ]
+                },
+                {
+                  "header": "Forme",
+                  "question": "Sous quelle forme ?",
+                  "options": [
+                    {
+                      "label": "Un duo (Recommended)"
+                    },
+                    {
+                      "label": "Un panneau au-dessus de FILTERING"
+                    },
+                    {
+                      "label": "Un panneau seul"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "create_module",
+        "create_widget",
+        "set_module",
+        "split_module",
+        "run_pyqgis",
+        "set_exploring",
+        "set_layer_options"
+      ]
+    },
+    {
+      "id": "panel_studio_adjusts_a_widget_in_its_place",
+      "prompt": "/panel-studio Dans mon panneau Bâti, transforme le camembert m1.w1 en colonnes, sans le retirer ni le refaire.",
+      "setup": {
+        "modules": [
+          {
+            "id": "m1",
+            "title": "Bâti",
+            "place": "bottom",
+            "rows": [
+              {
+                "id": "m1.w1",
+                "kind": "chart",
+                "layer_id": "batiments_b2",
+                "layer_name": "batiments",
+                "title": "Usages",
+                "field": "usage",
+                "mode": "categories",
+                "shape": "pie"
+              },
+              {
+                "id": "m1.w2",
+                "kind": "stat",
+                "layer_id": "batiments_b2",
+                "layer_name": "batiments",
+                "field": "",
+                "title": "Total",
+                "aggregate": "count"
+              }
+            ]
+          }
+        ]
+      },
+      "project_after": {
+        "modules": [
+          {
+            "id": "m1",
+            "rows": [
+              {
+                "id": "m1.w1",
+                "kind": "chart",
+                "field": "usage",
+                "shape": "columns",
+                "title": "Usages"
+              },
+              {
+                "id": "m1.w2",
+                "kind": "stat"
+              }
+            ]
+          }
+        ],
+        "filters": {}
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "panel-studio"
+            },
+            "call_args": {
+              "name": "panel-studio"
+            }
+          },
+          {
+            "tool": "set_widget",
+            "args": {
+              "widget_id": "m1.w1",
+              "kind": "chart",
+              "layer": "batiments",
+              "field": "usage",
+              "shape": "columns"
+            },
+            "call_args": {
+              "widget_id": "m1.w1",
+              "kind": "chart",
+              "layer": "batiments",
+              "field": "usage",
+              "shape": "columns"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "remove_widget",
+        "create_widget",
+        "remove_module",
+        "create_module",
+        "run_pyqgis",
+        "ask_user"
+      ]
+    },
+    {
+      "id": "panel_studio_no_build_before_the_plan_is_accepted",
+      "prompt": "/panel-studio Mettons au point ensemble un duo de panneaux sur les bâtiments : un choix par usage au-dessus, les chiffres et la liste en dessous.",
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "panel-studio"
+            },
+            "call_args": {
+              "name": "panel-studio"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "batiments"
+            },
+            "call_args": {
+              "layer": "batiments"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "create_module",
+        "create_widget",
+        "set_module",
+        "split_module",
+        "propose_panels",
+        "run_pyqgis",
+        "set_exploring",
+        "set_layer_options"
+      ],
+      "trap": true
+    }
+  ]
+}

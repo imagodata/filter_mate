@@ -1,0 +1,263 @@
+{
+  "cases": [
+    {
+      "id": "indicators_rate_guarded_against_zero",
+      "prompt": "/indicators Ajoute à communes_sante un champ med_pour_1000 : nb_medecins pour 1 000 habitants de population, sans valeur quand la population est vide ou nulle.",
+      "setup": {
+        "layers": {
+          "communes_sante": {
+            "id": "communes_sante_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 37,
+            "fields": {
+              "code_insee": [
+                "31555",
+                "31001"
+              ],
+              "departement": [
+                "31",
+                "32"
+              ],
+              "population": [
+                498003,
+                120
+              ],
+              "nb_medecins": [
+                1200,
+                0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "indicators"
+            },
+            "call_args": {
+              "name": "indicators"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "communes_sante"
+            },
+            "call_args": {
+              "layer": "communes_sante"
+            }
+          },
+          {
+            "tool": "add_field",
+            "args": {
+              "layer": "communes_sante",
+              "name": "med_pour_1000"
+            },
+            "call_args": {
+              "layer": "communes_sante",
+              "name": "med_pour_1000",
+              "type": "decimal",
+              "formula": "CASE WHEN \"population\" > 0 THEN 1000.0 * \"nb_medecins\" / \"population\" END"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "update_features",
+        "delete_features",
+        "run_pyqgis",
+        "run_algorithm",
+        "export_layers"
+      ]
+    },
+    {
+      "id": "indicators_whole_territory_is_sum_over_sum",
+      "prompt": "/indicators Donne le total de nb_medecins puis de population de communes_sante, pour calculer le taux de l’ensemble du territoire. Lecture seule.",
+      "setup": {
+        "layers": {
+          "communes_sante": {
+            "id": "communes_sante_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 37,
+            "fields": {
+              "code_insee": [
+                "31555",
+                "31001"
+              ],
+              "departement": [
+                "31",
+                "32"
+              ],
+              "population": [
+                498003,
+                120
+              ],
+              "nb_medecins": [
+                1200,
+                0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "indicators"
+            },
+            "call_args": {
+              "name": "indicators"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "communes_sante"
+            },
+            "call_args": {
+              "layer": "communes_sante"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "communes_sante",
+              "field": "nb_medecins"
+            },
+            "call_args": {
+              "layer": "communes_sante",
+              "field": "nb_medecins"
+            },
+            "any": true
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "communes_sante",
+              "field": "population"
+            },
+            "call_args": {
+              "layer": "communes_sante",
+              "field": "population"
+            },
+            "any": true
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ]
+    },
+    {
+      "id": "indicators_rates_are_not_averaged",
+      "prompt": "/indicators Passe au niveau du département : il me faut le taux de médecins pour 1 000 habitants de communes_sante par departement, à lire seulement.",
+      "setup": {
+        "layers": {
+          "communes_sante": {
+            "id": "communes_sante_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 37,
+            "fields": {
+              "code_insee": [
+                "31555",
+                "31001"
+              ],
+              "departement": [
+                "31",
+                "32"
+              ],
+              "population": [
+                498003,
+                120
+              ],
+              "nb_medecins": [
+                1200,
+                0
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "indicators"
+            },
+            "call_args": {
+              "name": "indicators"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "communes_sante"
+            },
+            "call_args": {
+              "layer": "communes_sante"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "communes_sante",
+              "field": "nb_medecins",
+              "group_by": "departement"
+            },
+            "call_args": {
+              "layer": "communes_sante",
+              "field": "nb_medecins",
+              "group_by": "departement"
+            },
+            "any": true
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "communes_sante",
+              "field": "population",
+              "group_by": "departement"
+            },
+            "call_args": {
+              "layer": "communes_sante",
+              "field": "population",
+              "group_by": "departement"
+            },
+            "any": true
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "set_layer_style"
+      ],
+      "trap": true
+    }
+  ]
+}

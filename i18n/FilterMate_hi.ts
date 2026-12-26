@@ -8622,6 +8622,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>FilterMate को कॉन्फ़िगर करें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>डेटा की गुणवत्ता जाँचें और सुधारें</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>डेटासेट और उपयुक्त स्रोत खोजें</translation>
@@ -8647,6 +8652,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>बिजली वितरण नेटवर्क</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>पर्यावरण और संरक्षित क्षेत्र</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>GIS, डेटाविज़ और संबंधित स्किल खोजें</translation>
@@ -8662,6 +8672,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>उपग्रह चित्र और NDVI तैयार करें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>क्षेत्रवार संकेतक बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>भूमि और भूकर पार्सल</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>प्रिंट लेआउट और एटलस</translation>
@@ -8670,6 +8690,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>कस्टम पैनल और उनके विजेट बनाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>प्राकृतिक खतरे और उनसे जोखिम</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8715,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>अपने कस्टम पैनल सजाएँ या बाँटें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>पैनल और डैशबोर्ड मिलकर डिज़ाइन करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8757,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>QGIS विंडो का उपयोग करें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>सौर और पवन स्थल अध्ययन</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>हॉट स्पॉट, क्लस्टर और स्कोर</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>रास्टर पर वस्तुएँ, SAM और FLAIR</translation>
@@ -8750,6 +8790,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>भू-आकृति दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>नगर नियोजन और ज़ोनिंग</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8830,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>नेटवर्क</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>क्षेत्र</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
