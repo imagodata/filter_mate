@@ -416,8 +416,9 @@ def test_a_copy_made_before_of_a_copy_is_one_of_the_first_file(computer, qgis):
 def goes_through(qgis, steps):
     for step in steps:
         word, _space, path = step.partition(" ")
-        if step == "new":
+        if step == "new":  # and a layer is added
             qgis.news()
+            qgis.dirty = True
         elif word == "save":
             qgis.saves(path)
         elif word == "aside":  # written by another extension, which names the project back at once
@@ -859,7 +860,8 @@ def not_read(qgis, path, said=True):
 
 
 @pytest.mark.parametrize("said", (False, True))
-@pytest.mark.parametrize("then", ("the same window", "new", "refused", "refused, then changed", "refused.qgs"))
+@pytest.mark.parametrize("then", (
+    "the same window", "new", "refused", "refused, then changed", "refused.qgs", "refused twice, then new"))
 def test_an_older_error_does_not_make_a_new_project_that_of_the_file(computer, qgis, known, said, then):
     """Third review of 26/12/2026: QGIS keeps its last error until it reads or writes again."""
     known("/work/broken.qgz", "of the one not read")
@@ -868,6 +870,8 @@ def test_an_older_error_does_not_make_a_new_project_that_of_the_file(computer, q
         qgis.dirty = True
         goes_through(qgis, ("refused /locked/x" + (".qgs" if ".qgs" in then else ".qgz"),))
         qgis.dirty = qgis.dirty or "changed" in then  # QGIS says it is not to be saved any more, though it could not be
+        if "new" in then:
+            goes_through(qgis, ("refused /locked/x.qgz", "new"))
     else:
         not_read(qgis, "/work/broken.qgz", said)
         if then == "new":
@@ -1010,6 +1014,17 @@ def test_filtermate_opened_as_qgis_still_writes_leaves_what_is_kept(computer, qg
     assert known.stays()
 
 
+@pytest.mark.parametrize("place", ("/work/p.qgz", DATABASE + "town"))
+def test_filtermate_opened_as_qgis_still_writes_has_nothing_to_give(computer, qgis, known, place):
+    """The file there may be a project FilterMate never saw."""
+    known("/work/a.qgz", "of a")
+    qgis.reads("/work/a.qgz")
+    qgis.named(place)
+    qgis.projectSaved.emit()
+    qgis.opens()
+    assert held_by_name(computer, place) == []
+
+
 def test_a_backup_saved_in_its_place_by_a_script_is_the_project(computer, qgis, known):
     """Up to QGIS 3.40, QgsProject.write(path) does not say the name changed."""
     known("/work/p.qgs~", "of the backup")
@@ -1116,6 +1131,7 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
             if word == "new":
                 project, qgis.layers = "new", ("new",)
                 qgis.news()
+                qgis.dirty = True
             elif not name or word == "read" and name not in holds:
                 continue
             elif word == "read":

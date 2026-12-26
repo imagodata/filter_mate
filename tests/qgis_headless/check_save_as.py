@@ -304,7 +304,8 @@ def saved_before_opening(first, before, of_first, quarters):
     require("one more is not read", not project.read(str(WORK / "lost too.qgz")) and project.error())
     project.clear()
     watch = SavedBeforeOpening(project)
-    project.setDirty(True)
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154", "New", "memory"))
+    check("a new project is one to save as soon as it has a layer", project.isDirty() and bool(project.error()))
     require("a new project is saved after that", save_as(WORK / "after an error.qgz"), project.error())
     settle(300)
     found = watch.stop()
@@ -320,6 +321,17 @@ def saved_before_opening(first, before, of_first, quarters):
     found = watch.stop()
     check("nor does that of a save", [(copy.first.name, copy.saved.name) for copy in found]
           == [("", "after a refusal.qgz")], found)
+    watch = SavedBeforeOpening(project)
+    require("QGIS cannot save it", not save_as(WORK / "no such folder" / "again.qgz"))
+    settle(300)
+    project.clear()
+    project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:2154", "New", "memory"))
+    check("the project closed leaves its error to the next one", project.isDirty() and bool(project.error()))
+    require("another new one is saved", save_as(WORK / "after a refusal too.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("nor does it of a project made since", [(copy.first.name, copy.saved.name) for copy in found]
+          == [("", "after a refusal too.qgz")], found)
     # Stored in a database, written over by someone else
     town = f"geopackage:{WORK / 'Lieux.gpkg'}?projectName=town"
     project.read(str(first))
