@@ -126,7 +126,7 @@ def main():
 
         def do_POST(self):
             data = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-            self.received.append((self.path, dict(self.headers), data))
+            self.received.append((self.path, self.headers, data))  # their names: any case, Qt 6 may write "authorization"
             mode = self.mode
             if mode == 'slow':
                 time.sleep(0.3)
