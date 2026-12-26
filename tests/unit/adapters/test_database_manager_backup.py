@@ -526,6 +526,20 @@ def test_so_has_one_a_layer_of_which_was_replaced(desk):
     assert desk.reads("town.qgs~")[0] == "in the backup"
 
 
+def test_so_has_one_whose_layers_were_all_replaced(desk):
+    """And not saved: what it held is the version known, there is no doubt about whose it is."""
+    desk.puts("town.qgs", ("roads",))
+    desk.reads("town.qgs")
+    desk.sets("in the file")
+    desk.reads("town.qgs~", ("roads", "lakes"))
+    desk._project(desk.path("town.qgs~"), ("rivers",))
+    desk.computer.sql("DELETE FROM fm_project_layers_properties WHERE fk_project = ?", (desk.manager.project_uuid,))
+    desk.sets("in the backup")
+    desk.later()
+    desk.alone("town.qgs~", ("roads", "lakes"))
+    assert desk.reads("town.qgs~")[0] == "in the backup"
+
+
 @pytest.mark.parametrize("saved", ((("roads",),), (("roads", "rivers"), ("roads",))))  # once, or twice in a second
 def test_saved_so_then_written_again_by_qgis_it_is_the_project_of_its_file(town, saved):
     town.reads("town.qgs~")
@@ -934,8 +948,15 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
             kept = said.get(name) or (None, {})
             assert (option, found) == kept, (steps, name)
 
+        def opens(name, step):
+            """FilterMate keeps something of each layer of a project it opens (insert_properties_to_spatialite)."""
+            reads(name)
+            if not (said.get(name) or (None, {}))[1]:
+                desk.sets(f"{born[name]} {step}")
+                said[name] = f"{born[name]} {step}", dict.fromkeys(desk.layers, f"{born[name]} {step}")
+
         shown = dice.choice(files)
-        reads(shown)
+        opens(shown, 0)
         for step in range(1, dice.randint(6, 16)):
             desk.later()
             word, name = dice.choice(("read", "backup", "backup", "set", "layers", "save", "over", "over", "twice", "delete",
@@ -961,7 +982,7 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
                 said[""] = f"{born['']} {step}", dict.fromkeys(desk.layers, f"{born['']} {step}")
             elif word in ("read", "backup"):
                 shown = name if word == "read" else backup
-                reads(shown)
+                opens(shown, step)
             elif word == "touch":
                 desk.touches(name)
             elif word in ("alone", "backup alone"):  # another session of QGIS, FilterMate not opened
@@ -970,7 +991,7 @@ def test_whatever_is_done_each_file_has_what_was_set_in_the_project_it_holds(tmp
                     born[backup] = born[name]
                     due.add(backup)
                 desk.alone(shown, desk.holds[shown])
-                reads(shown)
+                opens(shown, step)
             elif word == "delete":
                 (desk.folder / name).unlink()
             else:

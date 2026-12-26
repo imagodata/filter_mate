@@ -802,7 +802,7 @@ class DatabaseManager:
 
         - when it is the version known (``_know_version``);
         - when the user saved the backup itself since, with FilterMate not opened: it is later than the file, and what it
-          held is in a backup of its own (X.qgs~~), the version known or a later one;
+          held is in a backup of its own (X.qgs~~): the version known, or a later one, when they have a layer in common;
         - when no layer of the project of the file is known, and those of this one are.
 
         Else QGIS wrote another one since, as it saved the file: it is the project of the file, or what is of their layers
@@ -816,7 +816,8 @@ class DatabaseManager:
             return own
         layers, its = _layers_known(cur, kept), _in_common(_layers_known(cur, own[1]), held)
         aside = place._replace(file_name=f"{place.file_name}~").version
-        if known and aside[:1] >= known[:1] and its != "none" and version[:1] > file.version[:1]:
+        by_the_user = aside == known or its != "none" and aside[:1] >= known[:1]
+        if known and by_the_user and version[:1] > file.version[:1]:
             return own
         if own[1] and its == "all" and not layers:
             return own
