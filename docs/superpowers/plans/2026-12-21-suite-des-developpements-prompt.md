@@ -33,7 +33,7 @@ compte d'un GeoPackage en édition).
 Il reste les suites listées à la fin du plan du lot 6,
 docs/superpowers/plans/2026-12-21-lot-6-tableau-de-bord-en-grille.md, section « Suites du lot 6 », sous « Suites
 encore à faire ». Une petite PR par suite, dans l'ordre de la liste, en commençant par ce que les relectures de
-la #197 ont laissé (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190 et la #207 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
+la #218 ont laissé (ce que laissent la #171, la #173, la #176, la #178, la #180, la #181, la #184, la #185, la #187, la #188, la #190, la #197 et la #207 l'est avec ses raisons ; celles de la #163 ne laissent que l'API publique, gardée ainsi, et Oracle et MSSQL, sans serveur). Si un choix produit n'est pas tranché par le plan, pose-moi la question avant de
 coder.
 
 Ensuite, applique les règles de travail du prompt :
@@ -356,7 +356,7 @@ plusieurs PR ; chacune se fusionne dès qu'elle est vérifiée.
     une entité que le filtre d'un GeoPackage cache, supprimée en édition, n'est plus ôtée de son compte (#228).
 - **Suites encore à faire** : la liste est à la fin du plan du lot 6 (section « Suites du lot 6 », sous « Suites
   encore à faire ») : ce que les relectures de la #163 ont laissé (l'API publique REST et MCP, gardée ainsi par Simon le 24/12/2026, puis Oracle et
-  MSSQL, sans serveur) ; ce que celles de la #197 (la suivante), de la #218, de la #220, de la #227 et de la #228 ont laissé.
+  MSSQL, sans serveur) ; ce que celles de la #218 (la suivante), de la #220, de la #227 et de la #228 ont laissé.
 - **Gardés par Simon le 23/12/2026** (le détail et le pourquoi sont dans le plan), sauf « S'ouvre avec », qui devient
   « Duo avec ▸ » au lot du glossaire, et l'info-bulle du lâcher dans le vide, à corriger (les deux pris par la session
   « Qualité et sécurité du codebase ») :
