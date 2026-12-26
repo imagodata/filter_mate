@@ -592,7 +592,8 @@ class PanelCriteria:
                         self._unread.pop(key, None)
                     return count, False
                 last = self._unread.get(key)
-                first = last is None or (last.held, last.state) != (held, state)
+                # Read again in that state for its edits begun or over: nothing was read before (``_left``)
+                first = last is None or (last.held, last.state, last.edited) != (held, state, edited)
                 self._unread[key] = _Late(held, state, edited, start, first)
             if not guess and served and feature_count.estimated_count(layer):
                 return -1, False  # a layer of a query counts itself by count(*): said on the map too
@@ -614,13 +615,15 @@ class PanelCriteria:
         meanwhile; not while it is edited, when nothing is read. Its edits seen then saved, it is read at once. Written
         otherwise (another layer of the file saved, another program, edits begun and saved between two looks), its
         number was lost for the whole session: it is read again a minute later, or as soon as it is edited, at its turn
-        (``_turn``)."""
+        (``_turn``). A layer read on a server is read once more when its edits are over: they changed what it shows."""
         from ...adapters.qgis import feature_count
         last = self._unread.get(key)
         if last is None or last.held != held:
             return False
         if not geopackage:
-            return True
+            if edited and not last.edited:
+                self._unread[key] = last._replace(edited=True)
+            return edited or not last.edited
         if last.state == state:
             if last.edited != edited:
                 if not feature_count.was_read(layer, SHOWN_BUDGET):
@@ -769,7 +772,9 @@ class PanelCriteria:
             try:
                 if not hasattr(layer, "featureCount") or not hasattr(layer, "subsetString") or is_raster_layer(layer):
                     continue
-                self._shown_counts.pop(self._key(layer), None)  # edited without its filter, which may be set again
+                shown = self._shown_counts.pop(self._key(layer), None)  # it may be edited, then have its filter again
+                if shown is not None and shown[1] == math.inf:  # a long reading: made once more then (``_left``)
+                    self._unread.pop(self._key(layer), None)
                 count = self._provider_count(layer) if counts_cheaply(layer) else None
                 if count == 0 and estimated_count(layer):  # not known: ``_shows``
                     continue

@@ -483,11 +483,13 @@ def file_state(layer: Any) -> Optional[tuple]:
 def shown_state(layer: Any) -> Optional[tuple]:
     """The file a GeoPackage layer is counted in as it is now, filtered (``file_state``) or a whole table of
     ``APPROX_FROM`` rows or more (``_whole_table``): a number kept for another state of it may be wrong. None for any
-    other layer, and for a file that is not there."""
+    other layer, whose own count is not asked (a request to a service, or to a database), and for a file that is not
+    there."""
     try:
         if (layer.subsetString() or '').strip():
             return file_state(layer)
-        table = table_of(layer) if (_known(layer.featureCount()) or 0) >= APPROX_FROM else None
+        large = _is_geopackage(layer) and (_known(layer.featureCount()) or 0) >= APPROX_FROM
+        table = table_of(layer) if large else None
     except (RuntimeError, AttributeError):  # a layer deleted meanwhile
         return None
     return None if table is None else _cache_key(*table, '')

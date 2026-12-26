@@ -12,6 +12,8 @@ All notable changes to FilterMate will be documented in this file.
 - QGIS is held less by panels on GeoPackage layers: a file written all the time by another program is no longer read twice
   a second, and on a slow disk or a network drive the file of several filtered layers is looked at once instead of three
   times for each of them.
+- A filtered PostgreSQL layer with estimated metadata that is long to read has its exact number back once its filter is
+  undone then redone, or its edits are saved. The guess of the planner was said until another filter.
 - A large GeoPackage table among the layers to filter gets its number of features once it could be counted. When its
   first count ran out of time and another program wrote its file meanwhile, it could stay without a number until the
   layer changed. The layers to filter, the panels and the list of layers of AGENT count such tables again one after the

@@ -2505,3 +2505,98 @@ def test_list_card_follows_the_panels_that_work_together_now(duo):
     ctrl.modules, ctrl._duos.of = modules, together
     ctrl.halves_changed()
     assert ctrl.tab("m1").control(results).views.isHidden() and ctrl.tab("m2").control(card).views.isHidden()
+
+
+@pytest.mark.parametrize("between", ["without its filter", "edited"])
+def test_the_number_of_a_long_reading_on_a_server_comes_back(served, told, places, monkeypatch, between):
+    """Its filter undone then redone, or its edits saved: the guess of the planner was said until another filter, that
+    reading being the last one made (second review of the follow-ups of #220)."""
+    monkeypatch.setattr(places, "featureCount", lambda: 1 if places.subset else places.every)  # the planner
+    served.step = 1.0
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == "57"
+    if between == "edited":
+        places.edited = True
+        for _turn in range(3):
+            told.counted([places])
+        places.edited, places.shown = False, 58
+        assert served.readings == 1, "not read at each turn while it is edited"
+    else:
+        places.filter("", 300)
+        told.counted([places])
+        places.filter('"type" = 1', 58)
+    assert _shown(told, places) == "58" and served.readings == 2
+
+
+@pytest.mark.parametrize("provider, cheap, most", [("WFS", False, 0), ("postgres", True, 1), ("ogr", False, 0)])
+def test_a_look_asks_no_more_of_a_service_or_a_database_than_its_own_count(monkeypatch, tmp_path, provider, cheap, most):
+    """« featureCount() » of a WFS layer is a request, that of an estimated table that answers -1 too; the state of a
+    remote GeoPackage is one more (second review of the follow-ups of #220)."""
+    module = importlib.import_module(PKG + ".adapters.qgis.feature_count")
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    layer, asked = Layer("far", 300, provider=provider, key="F", path=str(tmp_path / "far.gpkg")), []
+    if provider == "ogr":
+        monkeypatch.setattr(module, "_is_geopackage", lambda _layer: True)
+        layer.filter("n = 0", 300)
+    monkeypatch.setattr(layer, "featureCount", lambda: asked.append("count") or 300, raising=False)
+    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: cheap)
+    monkeypatch.setattr(module, "_file_times", lambda path: asked.append(path))
+    shown = importlib.import_module(PKG + ".ui.controllers.target_counts").ShownCounts()
+    for look in range(3):
+        asked.clear()
+        assert shown.of([layer]) == {"F": 300 if cheap else None}
+        assert len(asked) == most or cheap and not look, asked  # the first look counts the layer
+
+
+def test_a_long_look_that_counts_nothing_still_reads_again_a_file_written(written, monkeypatch):
+    """Many files on a slow disk: their states alone took the time, and the number of before was said for good."""
+    layers, real = written.layers(3), Layer.featureCount
+    assert written.of(*layers) == [0, 1, 2]
+    written.write()
+    written.shown.update({"n = 0": 10, "n = 1": 11, "n = 2": 12})
+
+    def slow(layer):
+        written.tables.now += 0.11
+        return real(layer)
+    monkeypatch.setattr(Layer, "featureCount", slow)
+    for _look in range(3):
+        written.tables.now += 60
+        said = written.of(*layers)
+    assert said == [10, 11, 12]
+
+
+def test_a_look_that_counted_for_long_does_not_read_again_too(written):
+    """A filter just set is waited for: the layers whose file was written are for the next look."""
+    layers = written.layers(2)
+    assert written.of(*layers) == [0, 1]
+    written.write()
+    written.step = 0.5
+    written.shown.update({"n = 0": 10, "n = 5": 5})
+    layers[1].filter("n = 5", 0)
+    assert written.of(*layers) == [0, 5]
+    assert written.of(*layers) == [10, 5]
+
+
+def test_a_whole_table_keeps_its_number_when_its_file_is_gone(tables, to_filter, tmp_path):
+    """Its share lost, or replaced by a file not there yet: the number was that of its « fid », holes included."""
+    layer, = _tables_of(tmp_path, 1)
+    tables.answers, tables.step = [270, 271], 0.01
+    assert to_filter(layer) == [270]
+    held = (tmp_path / "t0.gpkg").read_bytes()
+    (tmp_path / "t0.gpkg").unlink()
+    tables.now += 100
+    assert [to_filter(layer) for _look in range(3)] == [[270]] * 3
+    (tmp_path / "t0.gpkg").write_bytes(held + b"x")
+    assert to_filter(layer) == [271]
+
+
+def test_a_transaction_does_not_spend_the_first_try_of_a_reading(told, places, gpkg):
+    """Nothing is read in a transaction: once it is taken back, a cold disk still leaves a second try."""
+    gpkg.transaction, places.edited = True, True
+    places.filter('"type" = 1', 57)
+    assert _shown(told, places) == ""
+    gpkg.transaction, places.edited, places.shown = False, False, None
+    assert _shown(told, places) == ""
+    places.shown = 57
+    gpkg.now += gpkg.retry
+    assert _shown(told, places) == "57"

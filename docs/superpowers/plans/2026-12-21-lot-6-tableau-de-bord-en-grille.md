@@ -1030,7 +1030,7 @@ l'archive validée, fusionnées au fur et à mesure.
   - Le nombre d'une couche GeoPackage à filtrer est recompté quand son fichier a été écrit par une autre couche ou un
     autre programme (`feature_count.shown_state`, `ShownCounts._written`) ; il restait celui d'avant jusqu'au changement
     du filtre. Personne n'attend ces relectures : la couche comptée depuis le plus longtemps passe d'abord, aucune n'est
-    commencée après 0,3 s d'un regard, chacune a le temps entier d'un premier compte (1 s), et rien n'est relu ensuite
+    commencée après 0,3 s de comptes dans un regard, chacune a le temps entier d'un premier compte (1 s), et rien n'est relu ensuite
     pendant 30 fois le temps pris. D'ici là l'ancien nombre est dit (choisi : le plus souvent c'est une autre table du
     fichier qui a changé). Le bandeau, pour qui certaines de ces couches sont trop longues à lire, retrouve ainsi leur
     nombre.
@@ -1047,7 +1047,12 @@ l'archive validée, fusionnées au fur et à mesure.
   corrigés avant la fusion, un test pour chacun : un nombre perdu pour de bon après deux essais sur un fichier verrouillé ;
   une relecture écourtée par celles d'avant, qui effaçait un bon nombre ; l'ancien nombre dit jusqu'à 9 s après les
   éditions de la couche ; le second essai dépensé pendant une édition, où rien n'est lu ; l'état d'un fichier partagé avec
-  un autre fil. Aucune chaîne nouvelle, aucune description d'outil changée.
+  un autre fil. Une seconde relecture, du code ainsi corrigé, en a trouvé cinq autres, corrigés aussi avec leurs tests :
+  le compte de QGIS demandé à chaque regard aux couches WFS et aux bases sans filtre (une requête) ; le nombre exact
+  d'une couche PostgreSQL longue à lire perdu une fois son filtre annulé puis rétabli (et, défaut plus ancien, ses
+  éditions enregistrées) ; des relectures jamais faites quand l'état de nombreux fichiers prend à lui seul 0,3 s ; le
+  nombre exact d'une grande table remplacé par celui de ses `fid` quand son fichier n'est plus là ; le second essai
+  dépensé par une transaction. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1262,7 +1267,8 @@ Suites encore à faire :
   certaines gardent l'ancien nombre jusqu'au regard suivant (piste : un minuteur à `ShownCounts._next`, qui n'est pas non
   plus remis à zéro au changement de projet, 30 s au plus) ; des attributs changés et enregistrés par un script entre deux
   tours, sans que le compte de QGIS change, laissent l'ancien nombre 9 s au plus dans le bandeau ; une grande table sans
-  filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, pas celui relu.
+  filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, pas celui relu ; un regard peut durer
+  1,3 s, une relecture commencée à 0,29 s ayant sa seconde entière (voulu : écourtée, elle perdait un bon nombre).
 - relevés par la relecture de la #228, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
   en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
   entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans
