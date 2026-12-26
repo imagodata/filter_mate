@@ -57,6 +57,8 @@
         <p>FilterMate for QGIS, without an account, sends us no data.</p>
         <h2>Your account</h2>
         <p>Your email address and your password (stored as a hash) are used to sign you in. To give the trial only once, we keep a fingerprint of the address that received it.</p>
+        <p>We keep a log of what happens to your account: sign-up, trial, payments, changes of plan, cancellation, allowance used up, refusals by the agent, suspension, closure. It holds dates, amounts, codes and references, never the text of your requests.</p>
+        <p>We email you about your account: welcome, end of the trial, allowance, cancellation, closure. To write in your language, we keep the one of your last sign-in to the web account. Your address is copied to the sending queue only for as long as it takes to send the message.</p>
         <h2>The agent</h2>
         <p>When you use the agent, your request and the context QGIS hands to it (for example the names of layers and fields, and extracts of data depending on the request) pass through our servers, then through those of Anthropic, which produces the answer. We keep neither the requests nor the answers. For each call, we record its date, the model and the number of units, to keep track of your allowance.</p>
         <p>When the agent loads a skill of FilterMate (a set of instructions, for example on cartography), we keep for 30 days the name of that skill and the technical identifier of the load, linked to your account. The service uses them to give these instructions only to the agent that asked for them. They contain neither your request nor any part of the conversation. This does not apply to the skills you create.</p>
@@ -73,10 +75,14 @@
         <h2>Processors and transfers</h2>
         <p>Anthropic (AI models, United States), Stripe (payment), <mark data-todo>[host and country of the server]</mark>, Cloudflare (audience measurement), Tally (forms). <mark data-todo>[Safeguards for transfers outside the European Union, to be validated: standard contractual clauses, data privacy framework.]</mark></p>
         <h2>How long data is kept</h2>
-        <p>Names of the skills loaded by the agent: 30 days, then erased automatically. Backup copies keep them longer, until those copies are replaced.</p>
+        <p>Names of the skills loaded by the agent: 30 days, then erased automatically.</p>
+        <p>Log of your account: 90 days for refusals by the agent. The rest is kept while the account is open, then for one year after it is closed.</p>
+        <p>Language of your last sign-in: until the account is closed.</p>
+        <p>Emails we send you: your address and the content of the message are erased from the queue as soon as sending ends, within 3 days at most. The type of the message, its language, its dates and the outcome of the sending are kept for 90 days.</p>
+        <p>Backup copies keep all these data longer, until those copies are replaced.</p>
         <p><mark data-todo>[To be set: account while it is open, then time before deletion; accounting records ten years; technical logs; backup copies.]</mark></p>
         <h2>Closing your account</h2>
-        <p>You can ask for your account to be closed: the subscription is cancelled, and your library is erased together with the names of the skills loaded by the agent. Accounting records are kept for as long as the law requires.</p>
+        <p>You can ask for your account to be closed: the subscription is cancelled, and your library is erased together with the names of the skills loaded by the agent. The log of your account is erased one year later. Accounting records are kept for as long as the law requires.</p>
         <h2>Your rights</h2>
         <p>You have the right to access, rectify and erase your data, to restrict or object to its processing, and to data portability. Write to <mark data-todo>[email address for requests about personal data]</mark>. You can also lodge a complaint with the CNIL, the French data protection authority (cnil.fr).</p>
     </div>
