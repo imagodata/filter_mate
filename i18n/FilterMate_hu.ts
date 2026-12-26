@@ -11186,6 +11186,16 @@ Használja az Autót?</translation>
         <translation>Nincs kiválasztva semmi</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Egyet elrejt a szűrő</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} elemet elrejt a szűrő</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>
         <source>All of {layer}</source>
         <translation>A teljes {layer}</translation>

@@ -194,9 +194,24 @@ def test_the_copy_without_the_filter_is_kept_until_the_layer_is_edited(lists, mo
     made, layer, follower = [], lists.layer, lists.follower
     monkeypatch.setattr(whole, "whole_copy", lambda _layer: made.append(object()) or made[-1])
     layer.providerType, layer.isEditable, follower._follow_layer = lambda: "ogr", lambda: False, MagicMock()
+    layer.subsetString = lambda: "a filter"
     for name in ("without_filter", "_copy"):
         setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
     assert follower.without_filter(layer) is follower.without_filter(layer) is made[0] and len(made) == 1
     follower._follow_layer.assert_called_once_with(layer)  # its changes are heard: another copy then
     layer.isEditable = lambda: True
     assert follower.without_filter(layer) is None
+    layer.isEditable, layer.subsetString = lambda: False, lambda: ""
+    assert follower.without_filter(layer) is None  # it hides nothing
+    follower._copies, follower._beyond, follower.sender = {layer.id(): made}, ("asked", (1, ["a name"])), lambda: layer
+    follower._dock._fm_native = MagicMock()
+    whole.WholeChoices._stale(follower)  # edited: what it hides is read again too
+    assert not follower._copies and follower._beyond is None
+    follower._dock._fm_native.extras().schedule_strip.assert_called_once_with()
+    for native in (SimpleNamespace(extras=lambda: None), None):  # the band is not made yet
+        follower._dock._fm_native = native
+        whole.WholeChoices._stale(follower)
+    for gone in (whole.WholeChoices.forget, lambda follower: follower._layers_leave(["quarters"])):
+        follower._beyond = ("asked", (1, ["a name"]))
+        gone(follower)
+        assert follower._beyond is None
