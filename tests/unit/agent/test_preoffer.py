@@ -260,6 +260,129 @@ def test_a_task_of_several_steps_is_understood_in_german_spanish_italian_and_por
     assert offer.skills == (skill,) and (not tool or tool in offer.tools), offer
 
 
+@pytest.mark.parametrize("text, skill", [
+    ("Calcule la surface de chaque type de zone du PLU", "urban-planning"),
+    ("Work out the area of each zoning class of the local plan", "urban-planning"),
+    ("Compte les parcelles en zone AUc", "urban-planning"),
+    ("Repère les dents creuses de la commune", "land-parcels"),
+    ("Find the vacant lots of more than 500 m2", "land-parcels"),
+    ("Croise l'emprise du projet avec les zones humides", "environment"),
+    ("List the protected areas the route crosses", "environment"),
+    ("Compte les bâtiments en zone inondable par commune", "natural-risks"),
+    ("Count the buildings exposed to the flood hazard", "natural-risks"),
+    ("Cherche des sites pour un parc solaire de 10 hectares", "renewable-energy"),
+    ("Screen the area for wind farm sites away from houses", "renewable-energy"),
+    ("Vérifie les géométries invalides et les doublons de la couche", "data-quality"),
+    ("Check the layer for duplicates and invalid geometries", "data-quality"),
+    ("Repère les points chauds des accidents", "spatial-statistics"),
+    ("Find the clusters of burglaries in the city", "spatial-statistics"),
+    ("Calcule le taux d'équipement par commune", "indicators"),
+    ("Compute the number of doctors per capita for each district", "indicators"),
+    ("Prüfe die Gebäude im Hochwassergebiet", "natural-risks"),
+    ("Busca las parcelas dentro de los espacios protegidos", "environment"),
+    ("Controlla la qualità dei dati di questo strato", "data-quality"),
+])
+def test_a_study_in_the_words_of_a_trade_or_of_a_method_of_data_joins_its_skill(text, skill):
+    """26/12/2026: five trades of a territory and three methods of data, each joined by its own words."""
+    offer = decide(text)
+    assert offer.skills == (skill,) and not offer.tools, offer
+    assert not decide(text, facts=po.Facts(posture="act")).skills  # a method for the layers of a project: none, no skill
+
+
+@pytest.mark.parametrize("text, skill", [
+    # what brings data in, draws, prints, delivers, computes a field or builds a panel keeps its own skill
+    ("Ajoute les parcelles cadastrales de Toulouse", "open-data"),
+    ("Télécharge les parcelles et les références cadastrales de la commune", "open-data"),
+    ("Colore les communes par taux de chômage", "cartography"),
+    ("Mets les zones d'aléa fort en rouge", "cartography"),
+    ("Imprime la carte des aléas en A3", "layouts"),
+    ("Exporte les zones humides en shapefile pour un client", "deliver"),
+    ("Envoie les zones inondables à mon collègue en zip", "deliver"),
+    ("Calcule la surface de chaque zone humide dans un nouveau champ", "analysis"),
+    ("Vérifie la topologie du réseau d'eau", "water-networks"),
+    ("Vérifie la topologie du réseau électrique", "electric-networks"),
+    ("Contrôle qualité des ouvrages", "asset-maintenance"),
+    ("Fais un tableau de bord des zones du PLU", "modules"),
+    ("Ajoute un indicateur dans mon panneau", "modules"),  # the usual word for a widget of one figure
+    ("Add an indicator with the number of schools to the panel Sites", "modules"),
+    # a filter, a rename, a group, a label on a layer of a trade needs no method
+    ("Filtre les parcelles de plus de 5000 m².", ""),
+    ("Garde les bâtiments qui chevauchent la zone d'étude", ""),
+    ("Garde les bâtiments en zone inondable", ""),
+    ("Keep the houses within 500 m of a wind turbine", ""),
+    ("Filtre les bâtiments dont l'emprise au sol dépasse 200 m2", ""),
+    ("Renomme la couche PLU en Zonage", ""),
+    ("Range les couches d'aléas dans un groupe", ""),
+    ("Étiquette les zones humides avec leur nom", ""),
+    # words that only look like those of a trade
+    ("Filtre les zones au nord de la route", ""),
+    ("Sélectionne la zone au centre de la carte", ""),
+    ("Filtre les jours où il a plu plus de 10 mm", ""),
+    ("Duplicate the layer roads", ""),
+    ("Hide duplicate labels", ""),
+    ("Installe des panneaux solaires sur les toits", ""),
+    ("Quelle surface de zone humide dans le projet ?", ""),  # a question joins no skill of a task
+])
+def test_the_words_of_a_trade_leave_the_plain_requests_and_the_other_skills_alone(text, skill):
+    """The review of 26/12/2026: the words of a trade came first in a request and took the place of the skill of its task."""
+    assert decide(text).skills == ((skill,) if skill else ()), decide(text)
+
+
+@pytest.mark.parametrize("text", ["Regroupe les points en clusters sur la carte", "Show the points as clusters"])
+def test_points_drawn_as_clusters_are_a_style_not_a_statistic(text):
+    assert "spatial-statistics" not in decide(text).skills, decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Aide-moi à concevoir un tableau de bord pour suivre les travaux",
+    "Help me design a dashboard for the works of the year",
+    "Conçois-moi un tableau de bord",
+    "Mettons au point ensemble les panneaux de ce projet",
+    "Let's work out the panels of this project step by step",
+    "Améliore mon tableau de bord, il est trop chargé",
+    "Mon tableau de bord est trop long, améliore-le",
+    "Je voudrais personnaliser mes panneaux",
+    "Je veux qu'on travaille ensemble sur un tableau de bord",
+    "Revoyons ensemble mon tableau de bord",
+    "Que mettrais-tu dans un tableau de bord des écoles ?",  # a conversation: joined to a request that asks, too
+    "What should I put in my dashboard?",
+    "Peux-tu m'aider à réfléchir à un duo pour les parcelles ?",
+    "Can we discuss what my dashboard should show?",
+])
+def test_panels_worked_out_together_join_the_skill_of_the_conversation(text):
+    """26/12/2026: « discussion avec l'agent pour mettre au point les panneaux » has a skill of its own."""
+    assert decide(text).skills == ("panel-studio",), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Crée un panneau Zones avec une liste des MRO qui filtre le réseau.", "modules"),
+    ("Fais-moi un tableau de bord", "modules"),
+    ("Build a dashboard of the schools", "modules"),
+    ("Crée un panneau personnalisé pour les communes", "modules"),  # the name of a custom panel, not « customise »
+    # a precise order that starts politely, or names what the panel holds, is built at once
+    ("Help me add a slider to my panel", "modules"),
+    ("Let's add a pie chart to the dashboard", "modules"),
+    ("Aide-moi à créer un panneau avec une liste des communes", "modules"),
+    ("Personnalise le titre du panneau Sites", "modules"),
+    ("Conçois un panneau avec une liste des communes et un camembert des types", "modules"),
+    ("Découpe ce panneau en plusieurs panneaux qui fonctionnent ensemble", "panel-design"),
+    ("Aide-moi à découper ce panneau en deux", "panel-design"),
+    ("Aide-moi à choisir entre deux styles pour les communes", "brainstorm"),
+    ("Aide-moi à choisir entre deux tableaux de bord", "brainstorm"),
+    ("Améliore le style des routes puis crée un panneau avec la liste des communes", "cartography"),
+])
+def test_a_precise_order_of_panels_is_not_a_conversation(text, skill):
+    assert decide(text).skills == (skill,), decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Help me with the exploring panel", "Improve the labels of the map, then open the layer panel",
+    "Aide-moi à concevoir des panneaux publicitaires pour la mairie", "Aide-moi à poser des panneaux sur les toits",
+])
+def test_a_panel_that_is_not_a_custom_panel_starts_no_conversation(text):
+    assert "panel-studio" not in decide(text).skills, decide(text)
+
+
 @pytest.mark.parametrize("text", [
     "Zeige nur die Schulen mit mehr als 200 Plätzen",
     "Filtra los municipios de más de 5000 habitantes",

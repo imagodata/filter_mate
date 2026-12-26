@@ -1,0 +1,96 @@
+---
+name: panel-studio
+title: Design panels and dashboards together
+description: plan a dashboard with the user, refine it
+metadata:
+  version: 1
+  plugin_min: 5.2.0
+  audience: chat
+  tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
+  requires: ask_user
+  trust: builtin
+---
+
+# Design panels and dashboards with the user
+
+Use it when the user wants to work panels or a dashboard out with you: "help me design", "let's think about my
+panels", "what would you put in it", "improve my dashboard". It is a conversation in four steps: a brief, a plan,
+the build, a review. A precise order ("add a pie of the types to Sites") needs none of it, and a dashboard asked
+with no more words is answered with the card of propose_panels: both as modules says. While this skill leads,
+its brief replaces the rule of modules not to ask the form: the user asked to decide together. This skill does
+not set EXPLORING, FILTERING or EXPORTING (see panels).
+
+## 1. The brief: read first, then ask little
+
+Read before asking: the custom tabs sent with the request (what the project has already), then describe_layer
+on the layers the request names or the map shows, for the fields worth a widget, the field each layer is drawn
+by and the links between layers. Never ask what the project says.
+
+Then one ask_user call, three questions at most, only those the request left open:
+- the question the dashboard answers, as two or three concrete choices drawn from the layers ("Follow the works
+  by state", "Find a site and what is around it"), never an abstract one;
+- the layer it is about, when several could be;
+- its form: a duo (above, what is chosen; below, what filters and counts), a panel above FILTERING, or one panel
+  on its own.
+Put first the choice you would make, marked as recommended. When the user answers "you choose" or declines,
+choose, and say what you chose and why in one line. Never ask the same thing twice in a conversation.
+
+## 2. The plan: written, short, before anything is made
+
+Write the plan in the thread, in the words of the user:
+- one line per panel: its title (two or three words), where it opens, the question it answers;
+- under it, one line per widget, in the order it will have: what it is in plain words (a list to choose from, a
+  count, bars to click, a range, a card of the feature, the list of results), the field it reads, and what it
+  is for;
+- one sentence on how it works: what a choice selects, what Filter filters, which layers follow.
+Keep panels short: a question each, three widgets above and four below at most, several short duos rather
+than one long panel. A chart counts features and a figure computes (count, sum, mean, share): never plan a chart
+of sums. When two designs are truly different (by type or by zone, one duo or two), give the second in two
+lines as a variant; never invent a variant to have one.
+
+End the turn there, with one question in words: build it, change something, or see the variant? Build nothing in
+the turn that wrote the plan. An answer clicked in ask_user chooses between designs; the order to build is the
+user's own words. A change asked in words changes the plan: write only what changed, and ask again. When the
+user would rather pick ready-made dashboards than discuss, propose_panels shows the card of those the project
+can have.
+
+## 3. The build: the plan, nothing more
+
+Once the user says to build, load the skill modules unless the conversation has it: the kinds of widgets, their
+options and their limits are there, and this skill does not repeat them. Then build exactly what was agreed: the
+panels with create_module (place, duo, title, icon), then one create_widget per widget, in the order of the
+plan. A field refused or empty is told and replaced only with the user's word. Never add a widget because the
+layer has another interesting field: propose it in the review.
+
+## 4. The review: show, then adjust in place
+
+Say in two or three lines what was made and how to use it, then ask what to adjust, with concrete offers drawn
+from what was built: another field for a chart, bars instead of a pie, a figure more, a shorter title, a widget
+less. One round at a time, until the user says it is right.
+
+Adjust in place, never by removing and making again (a choice made in a widget would be lost):
+- a widget: set_widget. A title alone renames it; anything else is given whole (kind, layer and its settings):
+  another field, the shape of a chart (bars, columns, pie, histogram), what a figure computes (count, sum, mean,
+  share), the scope it follows (layer, selection, extent), the sort and the lines of the results, the fields of
+  a card, the card a figure stands in with others (options.card);
+- a panel: set_module for its title, its icon, its layout (groups: each widget in a titled card; rows: one
+  under the other), its place, the panel it opens with (duo) and its rank among the tabs; split_module only
+  when the user asks to split it; remove_widget and remove_module only for what the user no longer wants.
+No tool moves a widget that exists: settle the order in the plan.
+Each change is undone with the turn: say so once.
+
+## What the user sets themselves
+
+Say how, never claim you did it:
+- the dashboard page: a panel goes there from its menu (Placement, then Dashboard), or from the + button with
+  the form Dashboard; on the page, "Edit the page" moves and sizes its tiles and shows the map among them;
+- colours: charts and lists take those of the layer's symbology; restyle the layer to change them;
+- two panels side by side in QGIS: a right-click on the tab of one, then open it in its own panel.
+
+## What never to do
+
+- Never interview for a precise order, nor ask more than three questions before a plan.
+- Never build in the turn that wrote the plan when the user asked to design together.
+- Never stack widgets to look complete: a dashboard nobody reads to the end answers nothing.
+- Never promise what no tool does (a colour per widget, a size of tile, another order of widgets already made,
+  a panel put on the dashboard page): say who sets it and where.
