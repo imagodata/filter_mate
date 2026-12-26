@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 DEFAULT_URL = 'https://filtermate.cloud'
 # How long the browser is waited for: an account to create and its e-mail to confirm take more than a few minutes.
 SIGN_IN_SECONDS = 900
+LASTING = 'offline_access'  # the scope of a session that outlives the one of the browser
 
 
 def service_url(value: str) -> str:
@@ -54,7 +55,11 @@ class Discovery:
             raise ValueError('Invalid native application identity')
         if urls[1:] != [urls[0] + '/protocol/openid-connect/auth', urls[0] + '/protocol/openid-connect/token']:
             raise ValueError('Unexpected identity endpoints')
-        return cls(origin, *urls, client_id)
+        # A session that lasts for weeks, asked for only where the service says it gives one: an older one refuses the
+        # whole sign-in (invalid_scope). Nothing else it says is asked for.
+        announced = value.get('scope')
+        lasting = isinstance(announced, str) and LASTING in announced.split()
+        return cls(origin, *urls, client_id, cls.scope + ' ' + LASTING if lasting else cls.scope)
 
 
 def _claims(token):
@@ -157,7 +162,8 @@ class Session:
 
 
 class SignInRefused(ValueError):
-    """The browser came back for this very sign-in (its ``state``) without what ends it: it is over, not waited for."""
+    """The browser came back for this very sign-in (its ``state``) without what ends it: it is over, not waited for,
+    unless another of its pages may still end it (``Login.used`` is then False)."""
 
 
 class Login:
@@ -188,7 +194,8 @@ class Login:
         """Return the token exchange form, or None for a valid authorization denial.
 
         Raises:
-            SignInRefused: Its own return, with another error or without a usable code: the sign-in is over.
+            SignInRefused: Its own return, with another error or without a usable code: the sign-in is over, but after
+                ``temporarily_unavailable``, what the identity service says of a page it let expire.
             ValueError: Not its return (or a second one): the sign-in is still waited for.
         """
         if self.used or time.monotonic() - self.created_at > SIGN_IN_SECONDS:
@@ -200,6 +207,8 @@ class Login:
         states = query.get('state', [])
         if len(states) != 1 or not states[0].isascii() or not secrets.compare_digest(states[0], self.state):
             raise ValueError('Invalid sign-in state')
+        if query.get('error') == ['temporarily_unavailable'] and 'code' not in query:
+            raise SignInRefused('This page expired')
         self.used = True
         if query.get('error') == ['access_denied'] and 'code' not in query:
             return None
