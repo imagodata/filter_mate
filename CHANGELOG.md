@@ -4,8 +4,6 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
-- In QGIS 4.4, Edit on a custom panel no longer unfolds the settings of all its widgets at once: each stays folded under
-  its name until you open it, as in QGIS 3.
 - **AGENT reviews a custom panel**: « review my panel Sites », « what's wrong with my dashboard? », or « Ask the
   agent about … » then « what do you think? ». It reads the panel as it stands (its widgets in the order shown, the
   field and the settings of each, the panel it opens with), says in a few lines what it found (a layer gone or that

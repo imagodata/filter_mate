@@ -259,9 +259,9 @@ def test_an_edited_panel_shows_one_form_at_a_time(inline_panel, monkeypatch):
 
 def test_the_settings_stay_folded_in_a_panel_on_screen(inline_panel, monkeypatch):
     """A QDialog of Qt 6.8 put in the layout of a page on screen, then hidden, was shown by Qt a moment later: every
-    widget of the panel had its settings unfolded in QGIS 4.4. Hidden as a plain widget is, it stays so. The Qt of the
-    tests has it right either way: how it is hidden is what is looked at here, tests/qgis_headless/
-    check_panel_inline_edit.py sees it stay hidden."""
+    widget of the panel had its settings unfolded (the QGIS 4.4 image of the benches has that Qt). Hidden as a plain
+    widget is, it stays so. The Qt of the tests has it right either way: how it is hidden is what is looked at here,
+    tests/qgis_headless/check_panel_inline_edit.py sees it stay hidden."""
     editor, ctrl, _state, _project, _dock, _entries, dialogs = inline_panel
     folded = []
 
