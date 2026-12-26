@@ -112,6 +112,7 @@ SOURCES = \
     ../ui/controllers/agent_outputs.py \
     ../ui/controllers/agent_edit_commits.py \
     ../ui/controllers/agent_exports.py \
+    ../ui/controllers/agent_former_keys.py \
     ../ui/controllers/agent_skill_names.py \
     ../ui/controllers/agent_speech.py \
     ../ui/controllers/agent_charts.py \

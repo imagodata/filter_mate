@@ -1773,6 +1773,10 @@ class AgentChatController(QObject):
         if self.welcome_cloud().busy:
             self._say(_tr("Stop the request, or wait for its end, to open the settings."), error=True)
             return False
+        from .agent_former_keys import offer_to_delete  # here: used once, and the tests load this file alone
+        # A dialog, as the settings that follow, never a card of the thread
+        offer_to_delete((lambda title, text: ask_plain(self._parent_widget, title, text))
+                        if self._ask_user == self._ask_yes_no else self._ask_user, self._say)
         values = load_settings()
         protected = set(read_protected())
         project_layers = sorted(((layer.id(), layer.name(), layer.id() in protected)
