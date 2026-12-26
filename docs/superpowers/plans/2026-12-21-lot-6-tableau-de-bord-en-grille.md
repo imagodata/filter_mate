@@ -1048,12 +1048,17 @@ Suites encore à faire :
   d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
   ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
   GeoPackage en édition (#187).
-- relevés par les relectures de la #197, laissés : un widget déplacé ou rendu à la main en session, puis Abandonner ou
-  tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon
-  le 24/12/2026**, #184 : une passe en trop plutôt qu'une passe muette) ; un choix effacé dans une session d'avant,
-  son widget scindé puis un neuf semblable ajouté avec le même id : le panneau reste non appliqué, comme il l'était,
-  jusqu'à sa prochaine passe. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne
-  pas l'étendre aux déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
+- relevés par les relectures de la #197, relus un à un le 26/12/2026 (les deux derniers rejoués) et **laissés pour ces
+  raisons** : un widget déplacé ou rendu à la main en session, puis Abandonner ou tout annulé, applique une valeur
+  qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon le 24/12/2026**, #184 : une passe
+  en trop plutôt qu'une passe muette) ; après une scission et un widget neuf avec le même id, tout annulé puis une
+  valeur changée dans la même session, cette valeur est appliquée à la fin (la même passe en trop) ; un choix effacé
+  dans une session d'avant, son widget scindé puis un neuf semblable ajouté avec le même id, ne demande pas de passe :
+  le panneau fini est, champ pour champ, celui du début de la session, donc rien ne le distingue d'un panneau où tout
+  a été annulé, et là une passe serait de trop. Il dit « Changes to apply · click Filter » avant comme après, et sa
+  prochaine passe retire l'ancienne condition ; sans widget neuf, ou avec un neuf d'un autre id, la passe est bien
+  demandée. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne pas l'étendre aux
+  déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
   (`~/dev/fm-finish-2026-12-23/q1bench/`, `review_176` et `compare.py`).
 - relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
