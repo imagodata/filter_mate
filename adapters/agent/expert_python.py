@@ -5,7 +5,7 @@ The user turned it on in the settings, read the code in full in a dialog and sai
 (``ui/controllers/agent_chat_controller.py``): only then does this run. The code runs on the main thread with the
 rights of the user, can read and change anything QGIS and the account can, and is not undone with the turn. It is
 written to the log before it runs. Nothing else of the plugin runs code a model wrote, and a recipe never
-plays this (``chat_only``).
+plays this (``chat_only``). What it prints, returns or raises goes back to the model, the home folder masked.
 """
 from __future__ import annotations
 
@@ -21,7 +21,11 @@ MAX_CODE_CHARS = 20_000
 MAX_OUTPUT_CHARS = 6_000
 
 
-def _tail(text: str) -> str:
+def _for_model(text: str) -> str:
+    """The end of ``text``, without the home folder: it names the user of this computer. Masked first: cut in the
+    middle of the folder, the end of the name would leave."""
+    from ...infrastructure.logging.redaction import mask_home_dir
+    text = mask_home_dir(text)
     return text if len(text) <= MAX_OUTPUT_CHARS else "…" + text[-MAX_OUTPUT_CHARS:]
 
 
@@ -56,12 +60,12 @@ def run_code(code: str, purpose: str = "") -> Dict[str, Any]:
         except Exception:  # its own error, for the model to read and correct
             error = traceback.format_exc(limit=6)
     result = namespace.get("result")
-    answer: Dict[str, Any] = {"ok": error is None, "printed": _tail(printed.getvalue())}
+    answer: Dict[str, Any] = {"ok": error is None, "printed": _for_model(printed.getvalue())}
     if errors.getvalue():
-        answer["stderr"] = _tail(errors.getvalue())
+        answer["stderr"] = _for_model(errors.getvalue())
     if error is not None:
-        answer["error"] = _tail(error)
+        answer["error"] = _for_model(error)
     if result is not None:
-        answer["result"] = _tail(repr(result))
+        answer["result"] = _for_model(repr(result))
     answer["note"] = "Not undone with the turn: what the code changed stays as it is."
     return answer

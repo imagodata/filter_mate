@@ -1808,7 +1808,9 @@ Microphone dictation:
 - **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
   a fresh access token of that session and the language in the query. The service picks its transcription model and
   counts the recording in the units of the account, with the request the draft becomes (`AgentPanel.draft_request`);
-  its refusals (account, plan, month) are said as the agent says them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  its refusals (account, plan, month) are said as the agent says them. Before the microphone records, the session is
+  renewed and the public document of the service read (`speech`): one that does not offer dictation offers the two
+  other ways, as does one without the route. Sending audio there
   needs an explicit yes in the microphone settings;
 - **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
   (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost

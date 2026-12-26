@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>جارٍ الاتصال بـ {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>ما زالت قاعدة بيانات المصادقة في QGIS تحتفظ بمفاتيح لك: {}. حفظها هناك إصدار سابق من FilterMate. يعمل الوكيل الآن بحسابك في FilterMate Cloud ولم يعد يستخدمها.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>هل تريد حذفها من QGIS؟ لن تتغير حساباتك لدى هذه الخدمات. يُطرح هذا السؤال مرة واحدة فقط: يمكنك لاحقًا حذفها من خيارات QGIS (المصادقة).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>حُذفت المفاتيح من QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>تعذّر حذف أحد المفاتيح. يمكنك حذفه من خيارات QGIS (المصادقة).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>محادثة سابقة: يبدأ الوكيل من جديد من هنا.</translation>
@@ -4900,24 +4920,44 @@ Use Auto?</source>
         <translation>ما يغادر هذا الجهاز</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>تذهب طلباتك إلى FilterMate Cloud وفق شروطه. وهو ينقلها إلى Anthropic، ونموذجها Claude هو الذي يجيب.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>مع كل طلب: كلماتك والمحادثة حتى الآن؛ نطاق الخريطة ومقياسها؛ أسماء طبقاتك ومجموعاتك وحقولك، ومرشّحاتك وأساليبك وتحديداتك، وعدد العناصر التي رسمتها؛ ملاحظاتك؛ أسماء لوحاتك ووصفاتك ومهاراتك ومصادرك وطبقاتك المحمية.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>أثناء عمله: ما يقرؤه الوكيل في QGIS ليجيبك، مثل الحقول وأعداد المعالم والمفضلات أو تخطيطات الطباعة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>لا يُرسَل أبدًا: ملفات طبقاتك وكلمات مرور قواعد بياناتك. وضع الخبير وحده يمكن أن يرسل أكثر: ما تطبعه أو تعيده شيفرة Python التي قبلتها يُرسَل مهما كان محتواه.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>تُحفظ المحادثة على هذا الحاسوب لكل مشروع، إلى أن تبدأ محادثة جديدة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>عند تحديده، يمكن أيضًا إرسال صورة للخريطة أو لمخطط بياني.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>من دون ذلك لا يقرأ الوكيل قيم حقولك. أما القيم المكتوبة مسبقًا في مرشّحاتك ومفضّلاتك فتُرسل على أي حال.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>عند تحديده، يمكن أيضًا إرسال صورة للخريطة.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>يمكنك من الآن كتابة الطلب التالي.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>طلبك وأسماء طبقاتك وحقولك وتعابير المرشّحات ونتائج أدوات الوكيل، إلى FilterMate Cloud ووفق شروطه. تُحفظ المحادثة على هذا الحاسوب لكل مشروع، إلى أن تبدأ محادثة جديدة.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -26098,6 +26138,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>تطلب وصول الميكروفون...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>جارٍ الاتصال بـ FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>تعذّر الوصول إلى FilterMate Cloud. تحقق من اتصالك ثم أعد المحاولة.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

@@ -77,6 +77,28 @@ def cloud_account():
     return values.target, access_token_source(values)
 
 
+def cloud_takes_dictation():
+    """Whether FilterMate Cloud can transcribe a recording made now: the session of the account is renewed if it
+    ended, then the public document of the service says if it offers dictation. One that says nothing about it (an
+    earlier service) says it in its answer to the recording.
+
+    Raises:
+        ValueError, KeyStoreError: Not signed in, the session is over, or the service cannot be reached; for the user.
+    """
+    from .bounded_http import HttpFailure, fetch
+    from .cloud_usage_reader import DOCUMENT_ROUTE, MAX_BYTES, TIMEOUT_MS
+    origin, token = cloud_account()
+    token()
+    try:
+        reply = fetch(origin + DOCUMENT_ROUTE, max_bytes=MAX_BYTES, timeout_ms=TIMEOUT_MS)
+        document = json.loads(reply.content) if reply.status == 200 else None
+    except (HttpFailure, ValueError, RecursionError):
+        document = None
+    if not isinstance(document, dict):
+        raise ValueError('FilterMate Cloud could not be reached. Check your connection, then try again.')
+    return document.get('speech') is not False
+
+
 def cloud_signed_in():
     """Whether FilterMate Cloud can transcribe now (the agent signed in to it), without reading any key."""
     try:

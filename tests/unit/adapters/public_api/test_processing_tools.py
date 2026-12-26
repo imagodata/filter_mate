@@ -497,3 +497,19 @@ def test_the_save_actions_are_taken_over_when_nothing_was_connected_to_them(monk
     answer = models._open_native_model(None, face, None)
     assert answer["opened"] and set(actions) == {"mActionSave", "mActionSaveAs"}
     assert all(item.triggered.connect.call_count == 1 for item in actions.values())
+
+
+def test_the_errors_of_a_run_go_without_the_password_nor_the_home_folder(monkeypatch):
+    """GDAL quotes the whole connection it could not open: the agent read the password of a PostgreSQL layer."""
+    importlib.import_module(f"{_PKG}.infrastructure.logging.redaction")  # its package needs the QtCore replaced below
+    base = type("Feedback", (), {"reportError": lambda self, error, fatal=False: None,
+                                 "pushWarning": lambda self, warning: None, "cancel": lambda self: None})
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsProcessingFeedback", base, raising=False)
+    monkeypatch.setitem(sys.modules, "qgis.PyQt.QtCore",
+                        SimpleNamespace(pyqtSignal=lambda: SimpleNamespace(connect=lambda slot: None)))
+    feedback = tools._feedback_class()()
+    feedback.reportError("Unable to open datasource `PG:dbname='gis' host=db.town.example user='ana' password='s3cret'' "
+                         "with the following drivers.")
+    feedback.pushWarning(os.path.join(os.path.expanduser("~"), "town", "plan.gpkg") + " is read-only")
+    assert "password='***'" in feedback.messages[0] and "s3cret" not in feedback.messages[0]
+    assert feedback.messages[1] == os.path.join("~", "town", "plan.gpkg") + " is read-only"

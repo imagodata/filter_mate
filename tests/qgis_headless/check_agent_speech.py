@@ -108,10 +108,25 @@ def main():
     class Handler(BaseHTTPRequestHandler):
         mode = 'success'
         received = []
+        document, asked = {'speech': True}, []  # what FilterMate Cloud says of itself, read before a dictation
+
+        def do_GET(self):
+            self.asked.append(self.path)
+            document = self.document
+            if document is None:  # an answer that takes its time, for Cancel
+                time.sleep(1)
+                document = {'speech': True}
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            try:
+                self.wfile.write(json.dumps(document).encode())
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def do_POST(self):
             data = self.rfile.read(int(self.headers.get('Content-Length', 0)))
-            self.received.append((self.path, dict(self.headers), data))
+            self.received.append((self.path, self.headers, data))  # their names: any case, Qt 6 may write "authorization"
             mode = self.mode
             if mode == 'slow':
                 time.sleep(0.3)
@@ -392,6 +407,23 @@ def main():
             check('the microphone of the draft sends the recording to FilterMate Cloud, the text stays unsent',
                   panel.input.text() == 'Ajoute un fond de carte' and not sent and len(mine) == 1
                   and mine[0][0] == '/v1/audio/transcriptions?language=fr' and mine[0][2] == wav)
+            check('the service was asked if it takes dictation before the recording',
+                  Handler.asked == ['/.well-known/filtermate-agent'])
+            before = len(Handler.received)
+            Handler.document = {'speech': False}
+            draft('')
+            panel.microphone_button.click()
+            check('a service that takes no dictation says so before recording anything',
+                  panel._speech_state == 'idle' and voice._capture is None
+                  and 'does not transcribe dictation yet' in panel.status.text() and len(Handler.received) == before)
+            Handler.document = None
+            panel.set_status('')
+            QTimer.singleShot(200, panel.speech_cancel.click)
+            panel.microphone_button.click()
+            check('Cancel while the service is asked leaves the microphone closed, and says nothing',
+                  panel._speech_state == 'idle' and voice._capture is None and not panel.status.text()
+                  and len(Handler.received) == before)
+            Handler.document = {'speech': True}
         with patch.object(controller, 'load_speech_settings', return_value=cloud), \
                 patch.object(controller, 'cloud_signed_in', return_value=False):
             before = len(tokens)

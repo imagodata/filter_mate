@@ -263,6 +263,10 @@ def save_settings(values: AgentSettings) -> None:
         legacy = cloud_ref(origin)
         if legacy:
             set_cloud_ref(origin, legacy)
+    elif settings.value(_PREFIX + 'authcfg', ''):
+        # A key of the user, for another provider: kept in QGIS until they say to delete it (former_keys.py).
+        settings.setValue(_PREFIX + 'former_provider', json.dumps([{
+            name: str(settings.value(_PREFIX + name, '') or '') for name in ('preset', 'base_url', 'authcfg')}]))
     settings.setValue(_PREFIX + "preset", CLOUD_PRESET)
     settings.setValue(_PREFIX + "model", values.model)
     settings.setValue(_PREFIX + "base_url", values.base_url)
@@ -354,6 +358,12 @@ def key_in_reach(authcfg: str) -> str:
         return ""
 
 
+def own_key_listed(manager, authcfg: str) -> bool:
+    """Whether ``authcfg`` has the name and the method of the configurations FilterMate makes. Read without unlocking."""
+    listed = manager.availableAuthMethodConfigs().get(authcfg)
+    return listed is not None and listed.name() == _AUTH_NAME and listed.method() == _METHOD
+
+
 def delete_own_key(authcfg: str) -> bool:
     """Delete ``authcfg`` when it is a configuration FilterMate made for a key (its name, its method and the user
     name it sets); True when it went.
@@ -364,8 +374,7 @@ def delete_own_key(authcfg: str) -> bool:
     if not authcfg:
         return False
     manager = _auth_manager()
-    listed = manager.availableAuthMethodConfigs().get(authcfg)
-    if listed is None or listed.name() != _AUTH_NAME or listed.method() != _METHOD:
+    if not own_key_listed(manager, authcfg):
         return False  # the user's own configuration, or one of another plugin: not ours to delete
     config = QgsAuthMethodConfig()
     result = manager.loadAuthenticationConfig(authcfg, config, True)

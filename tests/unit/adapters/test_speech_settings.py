@@ -104,5 +104,51 @@ def test_the_cloud_is_reached_only_with_the_session_of_the_agent(settings, monke
     assert not module.cloud_signed_in()
 
 
+@pytest.fixture
+def service(settings, monkeypatch):
+    """The public document of the service: ``answer`` is the reply to it, ``asked`` what was asked, in order."""
+    module, _data = settings
+    asked = []
+    http = types.ModuleType('fm_speech_settings_test.adapters.agent.bounded_http')
+    http.HttpFailure = type('HttpFailure', (Exception,), {})
+    http.fetch_later = None
+
+    def fetch(url, max_bytes=0, timeout_ms=0):
+        asked.append(url)
+        assert 0 < max_bytes and 0 < timeout_ms <= 10_000
+        if isinstance(state.answer, Exception):
+            raise state.answer
+        return SimpleNamespace(status=state.answer[0], content=state.answer[1])
+    http.fetch = fetch
+    monkeypatch.setitem(sys.modules, http.__name__, http)
+    monkeypatch.setattr(module, 'cloud_account',
+                        lambda: ('https://api.filtermate.cloud', lambda: asked.append('token')))
+    state = SimpleNamespace(module=module, asked=asked, answer=(200, b'{}'), failure=http.HttpFailure)
+    return state
+
+
+@pytest.mark.parametrize('document, takes', [(b'{"speech": true}', True), (b'{"speech": false}', False), (b'{}', True)])
+def test_the_service_says_if_it_takes_dictation_once_the_session_is_renewed(service, document, takes):
+    service.answer = (200, document)
+    assert service.module.cloud_takes_dictation() is takes
+    assert service.asked == ['token', 'https://api.filtermate.cloud/.well-known/filtermate-agent']
+
+
+@pytest.mark.parametrize('answer', [(503, b'{"speech": true}'), (200, b'<html>'), (200, b'[]'), None])
+def test_a_service_that_does_not_answer_is_said_before_recording(service, answer):
+    service.answer = answer or service.failure('the server took too long to answer')
+    with pytest.raises(ValueError, match='could not be reached'):
+        service.module.cloud_takes_dictation()
+
+
+def test_a_session_that_is_over_ends_the_question(service, monkeypatch):
+    def ended():
+        raise ValueError('Your Cloud session expired. Sign in again.')
+    monkeypatch.setattr(service.module, 'cloud_account', lambda: ('https://api.filtermate.cloud', ended))
+    with pytest.raises(ValueError, match='session expired'):
+        service.module.cloud_takes_dictation()
+    assert service.asked == []
+
+
 def replace_ns(namespace, **changes):
     return SimpleNamespace(**{**vars(namespace), **changes})

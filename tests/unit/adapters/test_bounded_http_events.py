@@ -2,8 +2,8 @@
 """The end of a server-sent event read by ``adapters/agent/bounded_http.py``, whatever the chunks of the answer.
 
 2026-11-13: only the chunk just received was looked at, so a blank line cut between two chunks ended no event, and
-an MCP connector waited for another event or for its timeout. The module is loaded alone (it imports only QGIS,
-mocked by the root conftest, and QtNetwork, mocked here).
+an MCP connector waited for another event or for its timeout. Also what a request takes from QGIS before it leaves.
+The module is loaded alone (it imports only QGIS, mocked by the root conftest, and QtNetwork, mocked here).
 """
 import importlib.util
 import pathlib
@@ -90,3 +90,26 @@ def test_a_memory_sink_failure_does_not_escape_a_qt_slot(bounded_http, error):
     reader._sink = MagicMock(side_effect=error)
     reader._keep(b'data')
     assert reader._failure == str(error)
+
+
+def test_the_authorities_of_qgis_are_loaded_before_the_request(bounded_http, monkeypatch):
+    """QGIS 3.44 and 4.4 give Qt the authorities added to them at the first use of their authentication manager only."""
+    steps = []
+
+    class Manager:
+        def setProxyFactory(self, _factory):  # noqa: N802 - Qt name
+            pass
+
+        def get(self, _request):
+            steps.append("request")
+            return MagicMock()
+
+    monkeypatch.setattr(bounded_http, "QNetworkAccessManager", Manager)
+    monkeypatch.setattr(bounded_http, "QNetworkProxyFactory", object)
+    monkeypatch.setattr(bounded_http, "QgsApplication", MagicMock())
+    bounded_http.QgsApplication.authManager().isDisabled.side_effect = lambda: steps.append("authorities")
+    bounded_http._Wait(MagicMock(), "https://service.example.org")
+    assert steps == ["authorities", "request"]
+    bounded_http.QgsApplication.authManager.return_value = None  # a QGIS built without it: the request still leaves
+    bounded_http._Wait(MagicMock(), "https://service.example.org")
+    assert steps == ["authorities", "request", "request"]
