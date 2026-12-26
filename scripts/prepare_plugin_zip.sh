@@ -2,7 +2,8 @@
 # =============================================================================
 # FilterMate - Plugin ZIP Preparation Script
 # =============================================================================
-# Creates a clean ZIP archive ready for upload to plugins.qgis.org
+# Creates a clean ZIP archive of the plugin. Only the one of --cloud is published on plugins.qgis.org
+# (scripts/publish_qgis.py refuses the other, which is for a QGIS of ours).
 #
 # Usage:
 #   cd <plugin-root>
@@ -270,4 +271,10 @@ echo "  Size:       $ZIP_SIZE"
 echo "  Files:      $FILE_COUNT total ($PY_COUNT Python)"
 echo "============================================"
 echo ""
-echo "Ready for upload to plugins.qgis.org"
+if [ "$CLOUD" -eq 0 ]; then
+    echo "The whole repository, for a QGIS of ours: NOT for plugins.qgis.org (see --cloud)"
+elif [ -z "$SERVED" ]; then
+    echo "NOT checked against the texts of the service: build it with --served before an upload"
+else
+    echo "Before an upload: scripts/check_service_texts.py, then scripts/publish_qgis.py --validate-only"
+fi

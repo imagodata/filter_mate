@@ -2,7 +2,7 @@
 
 **🧭 Explore, 🔍 filter and 📦 export vector 🗺️, raster 🏔️ and LiDAR point cloud ☁️ layers in QGIS, from one panel.**
 
-[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.1.5-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
+[![QGIS Plugin](https://img.shields.io/badge/QGIS%20plugin-5.2.0-589632?logo=qgis&logoColor=white)](https://plugins.qgis.org/plugins/filter_mate)
 [![QGIS 3.22 → 4.x](https://img.shields.io/badge/QGIS-3.22%20%E2%86%92%204.x%20%C2%B7%20Qt5%20%2F%20Qt6-589632)](https://plugins.qgis.org/plugins/filter_mate)
 [![Tests](https://github.com/imagodata/filter_mate/actions/workflows/test.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/test.yml)
 [![QGIS headless](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml/badge.svg)](https://github.com/imagodata/filter_mate/actions/workflows/qgis-headless.yml)
@@ -15,7 +15,7 @@ Pick a layer, select what matters on it, and FilterMate filters every other laye
 that selection: buildings near main roads, parcels on steep slopes, LiDAR points beneath rooftops, a DTM
 clipped around a church. The filters stay on the existing project layers, keep their styles, can be undone, saved as favorites, exported,
 and replayed from Processing or a script. Or ask for them in a sentence: the AGENT section filters, selects and
-exports from a typed or dictated request, with the model you choose.
+exports from a typed or dictated request, with a FilterMate Cloud account.
 
 <p align="center">
   <img src="website/img/guide/fm5_filtering_targets.png?v=1" alt="FilterMate panel with a vector layer: a building chosen, then the layers to filter, a LiDAR point cloud and a DTM among them" width="260">
@@ -43,9 +43,9 @@ exports from a typed or dictated request, with the model you choose.
 
 ---
 
-## ✨ New in 5.1.5
+## ✨ New in 5.2.0
 
-- **Custom panels.** Create project panels from the **+** of the row of tabs, without an AI provider: give a title, start
+- **Custom panels.** Create project panels from the **+** of the row of tabs, without the agent: give a title, start
   with groups, rows or a copy of a panel, and pick an icon. Add range, values, spatial-list, statistic and chart
   widgets: each is a card with its name and its layer. A choice selects on the map, **Filter** filters by it (or at
   once, with *Apply automatically*). Panels open in pairs, a tab for each pair, one panel on each side of the splitter,
@@ -69,12 +69,17 @@ exports from a typed or dictated request, with the model you choose.
 - **A more helpful agent.** Suggestions follow the map, recent requests, notes and sources, with *Other ideas* and
   *Guide me step by step*. Every change of settings, enabling a source included, is asked with its values. The map
   zooms on the place of the first layer added, and data tools take the area you name.
-- **Dictation without a cloud.** System dictation, or a local Whisper downloaded only on consent.
+- **A window for the panels.** Every panel on one page beside a map, and a *Relations* tab that draws which widget
+  filters which layer. Panels also read rasters, point clouds and orthophotos.
+- **Layouts by name.** Classic, Hybrid or Separate panels; *Filter directly* makes each choice filter at once.
+- **Dictation.** By the system (Windows, macOS), else by a local Whisper downloaded only on consent, else by FilterMate Cloud after
+  your yes.
 - **FilterMate Cloud for the agent.** An account tab with browser sign-in, plan, usage and a private library of
-  favorites and recipes. The agent works with this account; filtering, exploring, exporting and the panels you set
+  favorites and recipes. The agent works with this account, with trial
+  credit then a monthly plan; filtering, exploring, exporting and the panels you set
   up by hand stay free and open source, with no account.
 
-See [the 5.1.5 release notes](CHANGELOG.md#515---2026-12-07) and [the agent documentation](docs/AGENT_MODE.md) for details.
+See [the 5.2.0 release notes](docs/releases/5.2.0.md) and [the agent documentation](docs/AGENT_MODE.md) for details.
 
 ## ⚙️ How it works
 
