@@ -169,13 +169,14 @@ _NAMED = frozenset({"properties", "patternProperties", "$defs", "definitions", "
 
 
 def _described(node: Any, swap, names: bool = False) -> Any:
-    """``node`` with each of its descriptions given to ``swap``: a new object, ``node`` unchanged. ``names``: ``node``
-    maps names to schemas."""
+    """``node`` with each of its descriptions given to ``swap`` (left out when it returns None): a new object, ``node``
+    unchanged. ``names``: ``node`` maps names to schemas."""
     if isinstance(node, dict):
         if names:
             return {key: _described(value, swap) for key, value in node.items()}
-        return {key: swap(value) if key == "description" and isinstance(value, str)
-                else value if key in _VALUES else _described(value, swap, key in _NAMED) for key, value in node.items()}
+        out = {key: swap(value) if key == "description" and isinstance(value, str)
+               else value if key in _VALUES else _described(value, swap, key in _NAMED) for key, value in node.items()}
+        return {key: value for key, value in out.items() if key != "description" or value is not None}
     if isinstance(node, list):
         return [_described(value, swap) for value in node]
     return node
@@ -186,6 +187,12 @@ def descriptions(node: Any) -> List[str]:
     found: List[str] = []
     _described(node, lambda text: found.append(text) or text)
     return found
+
+
+def undescribed(node: Any) -> Any:
+    """A schema without its descriptions, for the answer of a tool: the service puts no text back there, the model would
+    read the references."""
+    return _described(node, lambda text: None)
 
 
 def static_tools() -> List[Any]:

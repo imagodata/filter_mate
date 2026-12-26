@@ -20,13 +20,34 @@ ORGANIZATION = "FilterMate"
 APPLICATION = "FilterMateStandalone"
 
 
+def profile_folder(options) -> str:
+    return os.path.abspath(os.path.expanduser(options.profile or os.environ.get("FILTERMATE_PROFILE") or paths.profile_dir()))
+
+
+def is_ours(profile: str) -> bool:
+    """Whether the application may choose the master password of ``profile``: a folder of its own, or an empty one. A QGIS
+    whose folder is given with --profile keeps the choice of its own. Read before anything is written in the folder."""
+    own = os.path.join(os.path.realpath(paths.user_data_dir()), "")
+    if os.path.realpath(profile).startswith(own):
+        return True
+    try:
+        return not os.listdir(profile)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+
 def prepare_environment(options) -> str:
     """Everything that must be decided before QGIS is imported; returns the profile folder."""
     if options.offscreen:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    profile = os.path.abspath(os.path.expanduser(options.profile or os.environ.get("FILTERMATE_PROFILE") or paths.profile_dir()))
+    profile = profile_folder(options)
     os.makedirs(profile, exist_ok=True)
     os.environ["QGIS_CUSTOM_CONFIG_PATH"] = profile
+    # Set for another QGIS, they would bring its accounts or its master password here.
+    for name in ("QGIS_AUTH_DB_DIR_PATH", "QGIS_AUTH_DB_URI", "QGIS_AUTH_PASSWORD_FILE"):
+        os.environ.pop(name, None)
     # The application's own master password (its keyring entry): without it QGIS would read the master
     # password of the real QGIS from the wallet of the system, or ask for one through a password box that is
     # not installed here, so the key of the agent could never be stored (audit of 2026-11-24).
@@ -49,24 +70,26 @@ def prepare_environment(options) -> str:
     return profile
 
 
-def unlock_keyring(manager) -> bool:
-    """Give the application's own master password to the authentication ``manager``; whether it took it.
+def unlock_keyring(manager, ours: bool) -> bool:
+    """Whether the authentication ``manager`` is open, after its first master password was chosen when it had none.
 
     QGIS reads ``QGIS_AUTH_PASSWORD_FILE`` only once its database holds the hash of a master password, so never at the
     first launch of a profile. The first password was then asked for, through a box that is not installed here: none was
     ever kept, and no account could be signed in (2026-12-26). Set here, it is kept from the first launch on.
+    ``ours``: see ``is_ours``.
     """
-    path = os.environ.get("QGIS_AUTH_PASSWORD_FILE", "")
-    if not path or manager is None or manager.isDisabled():
+    if manager is None or manager.isDisabled():
         return False
     if manager.masterPasswordIsSet():
         return True
-    try:
-        with open(path, encoding="utf-8") as handle:
-            password = handle.readline().strip()
-    except OSError:
+    # With a hash, QGIS tried the file already: that password is another one, and five wrong tries close the keyring.
+    if not ours or manager.masterPasswordHashInDatabase():
         return False
-    # Checked against the hash of the database when it has one: a profile of another password stays closed.
+    try:
+        with open(os.environ["QGIS_AUTH_PASSWORD_FILE"], encoding="utf-8-sig") as handle:
+            password = handle.readline().strip()
+    except (KeyError, OSError, ValueError):
+        return False
     return bool(password) and bool(manager.setMasterPassword(password, True))
 
 
@@ -237,6 +260,7 @@ def main(argv=None) -> int:
     if problem:
         print(f"FilterMate: {problem}", file=sys.stderr)
         return 2
+    ours = is_ours(profile_folder(options))
     profile = prepare_environment(options)
     automated = bool(options.code)
 
@@ -269,7 +293,9 @@ def main(argv=None) -> int:
     if hasattr(app, "setDesktopFileName"):
         app.setDesktopFileName("filtermate")
     app.initQgis()
-    unlock_keyring(QgsApplication.authManager())
+    if not unlock_keyring(QgsApplication.authManager(), ours):
+        print("FilterMate standalone: the keyring of this profile is closed, no FilterMate Cloud account can be kept in it",
+              file=sys.stderr)
     if not translated_by_qgis:
         _install_translators(app, locale)
     tell_qgis_the_locale(locale)

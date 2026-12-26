@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from core.agent import served
 from core.agent.chat_engine import ChatEngine
 from core.agent.filtered_zip import filtered_zip
 from core.agent.json_schema import coerced, validate
@@ -257,7 +258,9 @@ def test_invalid_arguments_of_a_tool_never_described_give_its_schema():
     assert content.startswith("Invalid arguments: $.limit: expected integer")
     assert "sample_features was not described to you before this call; its input schema: " in content
     schema = json.loads(content.split("its input schema: ", 1)[1][:-1])
-    assert schema == TOOLS["sample_features"].input_schema
+    known = TOOLS["sample_features"].input_schema
+    assert schema == served.undescribed(known) and list(schema["properties"]) == list(known["properties"])
+    assert served.descriptions(known) and not served.descriptions(schema)  # references in the published copy
 
 
 def test_once_sent_the_schema_is_no_longer_repeated():
@@ -599,7 +602,7 @@ def test_the_schema_is_given_once_a_request_and_the_answer_stays_bounded():
     assert answers[1].content == "Invalid arguments: $.limit: expected integer"
     letters = "bcdefghijklmnopqrstuvwxyzBCDEFGHIJKLMNOPQRSTUVWXYZ"
     huge = ToolSpec("huge", "A tool.", {"type": "object", "required": ["a"], "properties": {
-        name: {"type": "string", "description": "x" * 200} for name in letters}})
+        name: {"type": "string", "enum": ["x" * 200]} for name in letters}})
     executor = ToolExecutor([], {"huge": lambda arguments: {}})
     executor.offer([huge])
     content = executor.execute(ToolCallPart("c", "huge", {})).content
