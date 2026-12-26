@@ -5926,6 +5926,16 @@ Auto verwenden?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Haben Sie Ihre E-Mail-Adresse auf einem anderen Gerät bestätigt? Brechen Sie ab und verbinden Sie sich erneut.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>Der Agent arbeitet: Das Konto wechselt, sobald er fertig ist.</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>Die Zeit für die Anmeldung ist abgelaufen. Wenn Sie Ihr Konto inzwischen erstellt haben, besteht es vielleicht schon: Melden Sie sich damit an.</translation>

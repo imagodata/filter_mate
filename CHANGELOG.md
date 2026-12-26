@@ -81,7 +81,10 @@ All notable changes to FilterMate will be documented in this file.
   settings are closed, and « Cancel » ends it at any moment, under « Try it on this project » too. The browser says how
   it ended, in the language of QGIS. « Change account » closes the former session at the service, as « Sign out » does.
   « Reconnect » is offered as soon as the session is over; without a network, the account speaks of the connection. A
-  request sent while the session is renewed waits for it instead of failing.
+  request sent while the session is renewed waits for it instead of failing. Signed in to another account while the agent
+  works, the account changes when it is done: the sign-in is no longer lost, and the conversation is put away whole. A
+  session QGIS does not keep is closed at the service. Closing the dock or opening another project lets the sign-in go
+  on, and a session lasts for weeks where the service offers it.
 - AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
   plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
   signed in.

@@ -153,7 +153,10 @@ class AgentSpeechController(QObject):
                 origin, token = cloud_account()
                 # Counted with the request this draft becomes, dictated in one go or in several
                 self._opens = self.host.panel.draft_request or str(uuid.uuid4())
-                request = cloud_transcription_request(origin, wav, token(), self._settings.language, opens=self._opens)
+                bearer = token()  # the session may be renewed first, in an event loop
+                if self._closed or generation != self._generation:  # cancelled meanwhile
+                    return
+                request = cloud_transcription_request(origin, wav, bearer, self._settings.language, opens=self._opens)
                 describe = cloud_refusal
             else:
                 request = transcription_request(self._settings, wav)
@@ -168,7 +171,8 @@ class AgentSpeechController(QObject):
         except (ValueError, RuntimeError, ImportError) as exc:
             capture.cancel()
             capture.deleteLater()
-            self._fail(str(exc))
+            if generation == self._generation:  # else cancelled meanwhile: nothing to say, nor to stop in one started since
+                self._fail(str(exc))
 
     def _done(self, generation, text, error):
         if self._closed or generation != self._generation:

@@ -232,6 +232,9 @@ class FakeChat:
         self.requests += 1
         return True, ""
 
+    def chat_busy(self):
+        return self.busy
+
     def _refresh_ready(self):
         self.refreshed += 1
 
@@ -597,16 +600,17 @@ def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_accoun
     assert panel.account_words.text() == SIGNED_IN  # not « Finish signing in… » any more: the button tries again
 
 
-def test_stopped_while_the_browser_waits_the_sign_in_is_cancelled_and_its_end_goes_nowhere():
-    """The dock closed or another project (AgentChatController calls ``stop``)."""
+def test_stopped_while_the_browser_waits_the_sign_in_goes_on_and_nothing_is_sent_at_its_end():
+    """The dock closed or another project (AgentChatController calls ``stop``): the account may be being created."""
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
     panel.try_button.click()
     welcome.stop()
-    assert account.cancels == 1 and panel.account_words.isHidden()
+    assert account.cancels == 0 and account.login.active
+    assert not panel.account_words.isHidden() and panel.plans_button.text() == "Cancel"  # still to be cancelled
     account.finish_sign_in(ACTIVE, SIGNED_IN)
     _settle()
-    assert chat.sent == [] and chat.destinations == []
+    assert chat.sent == [] and chat.destinations == [] and panel.account_words.text() == SIGNED_IN
     account.answer = ACTIVE  # a click again is a click of its own
     panel.try_button.click()
     assert chat.sent == [REQUEST]
@@ -872,6 +876,38 @@ def test_the_line_that_says_something_else_since_is_left_as_it_is():
     account.cancel_sign_in()
     welcome.settings_closed()
     assert panel.status.text() == "Working…"
+
+
+def test_signed_out_in_the_settings_the_welcome_never_says_signed_in():
+    """A sign-in cancelled there, then « Sign out »: the panel still waited for the browser, and said the contrary."""
+    account = FakeAccount(signed_in=True, session_over=True)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert account.login.active and panel.plans_button.text() == "Cancel"
+    chat._settings_open = True
+    account.cancel_sign_in()
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+    account.signed_in = False
+    account.account_changed.emit()
+    chat._settings_open = False
+    welcome.settings_closed()
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+
+
+def test_a_sign_in_that_ends_during_a_request_leaves_its_line_alone():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account, ready=True)
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    chat.busy = True
+    panel.set_status("Working…")
+    account.login.active = False
+    account.note.setText("Sign-in timed out.")
+    account.login.failed.emit("Sign-in timed out.")
+    assert panel.status.text() == "Working…" and panel.fix_button.isHidden()
+    chat.busy = False  # the same end, nothing running: it is said
+    account.login.failed.emit("Sign-in timed out.")
+    assert panel.status.text() == "Sign-in timed out." and not panel.fix_button.isHidden()
 
 
 def test_signed_in_the_welcome_says_so_while_the_account_is_read():

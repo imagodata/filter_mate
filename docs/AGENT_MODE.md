@@ -104,7 +104,10 @@ Rules worth keeping:
   (`ui/controllers/agent_welcome_cloud.py`) and lent to the settings while they are open: a sign-in goes on once they are
   closed. The same account (`Session.same_account`, the `sub` of its token) keeps its reference in the database, and with
   it the conversation; a session renewed is waited for by all who need it (`_Renewal`), the service taking each refresh
-  token once.
+  token once. Another account signed in to while the agent works is held in memory (`CloudLogin.hold`) until the request
+  and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
+  may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
+  asked for only where the public document of the service announces it.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
   byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
