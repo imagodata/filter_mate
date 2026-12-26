@@ -633,6 +633,26 @@ Rozimisiz?</translation>
         <translation>{} ga ulanmoqda…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>QGIS autentifikatsiya ma'lumotlar bazasida hali ham sizning kalitlaringiz bor: {}. Ularni u yerda FilterMate'ning oldingi versiyasi saqlagan. Agent endi FilterMate Cloud hisobingiz bilan ishlaydi va ulardan foydalanmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Ular QGIS'dan o'chirilsinmi? Bu xizmatlardagi hisoblaringiz o'zgarmaydi. Bu savol faqat bir marta beriladi: keyinroq ularni QGIS sozlamalarida (Autentifikatsiya) o'chirishingiz mumkin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Kalitlar QGIS'dan o'chirildi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>Bitta kalitni o'chirib bo'lmadi. Uni QGIS sozlamalarida (Autentifikatsiya) o'chirishingiz mumkin.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Oldingi suhbat: agent bu yerdan boshlab yangidan boshlaydi.</translation>
@@ -4875,24 +4895,44 @@ Auto rejimi ishlatilsinmi?</translation>
         <translation>BU KOMPYUTERDAN NIMA CHIQADI</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>So'rovlaringiz FilterMate Cloud xizmatiga, uning shartlariga ko'ra yuboriladi. U ularni Anthropic kompaniyasiga uzatadi, javobni uning Claude modeli beradi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Har bir so'rov bilan: so'zlaringiz va shu paytgacha bo'lgan suhbat; xarita qamrovi va masshtabi; qatlam, guruh va maydonlaringiz nomlari, filtrlaringiz, stillaringiz va tanlovlaringiz, chizgan obyektlaringiz soni; qaydlaringiz; panel, retsept, ko'nikma, manba va himoyalangan qatlamlaringiz nomlari.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Ishlayotganda: agent sizga javob berish uchun QGIS'da o'qiydigan narsalar, masalan maydonlar, obyektlar soni, sevimlilar yoki chop etish maketlari.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Hech qachon yuborilmaydi: qatlamlaringiz fayllari va ma'lumotlar bazalaringiz parollari. Faqat ekspert rejimi ko'proq yuborishi mumkin: siz qabul qilgan Python kodi chop etgan yoki qaytargan narsa, ichida nima bo'lishidan qat'i nazar, yuboriladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Suhbat har bir loyiha uchun ushbu kompyuterda, yangisini boshlaguningizcha saqlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Belgilanganda xarita yoki diagramma tasviri ham yuborilishi mumkin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Busiz agent maydonlaringiz qiymatlarini o'qimaydi. Filtrlaringiz va sevimlilaringizda allaqachon yozilganlari baribir yuboriladi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Belgilanganda xaritaning tasviri ham yuborilishi mumkin.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Keyingi so'rovni hozirdanoq yozishingiz mumkin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>So'rovingiz, qatlam va maydonlaringiz nomlari, filtr ifodalaringiz va agent vositalarining natijalari FilterMate Cloud xizmatiga va uning shartlariga ko'ra. Suhbat har bir loyiha uchun ushbu kompyuterda, yangisini boshlaguningizcha saqlanadi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -26032,6 +26072,16 @@ Papka: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Mikrofondan foydalanishingizni so'raymiz...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>FilterMate Cloud ga ulanmoqda…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud’ga ulanib bo‘lmadi. Ulanishingizni tekshiring, so‘ng qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

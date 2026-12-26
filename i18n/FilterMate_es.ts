@@ -633,6 +633,26 @@ Por qué: {}
         <translation>Conectando a {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>La base de datos de autenticación de QGIS todavía contiene claves suyas: {}. Una versión anterior de FilterMate las guardó allí. Ahora el agente trabaja con su cuenta de FilterMate Cloud y ya no las usa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>¿Eliminarlas de QGIS? Sus cuentas en estos servicios no cambian. Esta pregunta se hace una sola vez: más adelante, puede eliminarlas en las opciones de QGIS (Autenticación).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Las claves se han eliminado de QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>No se pudo eliminar una clave. Puede eliminarla en las opciones de QGIS (Autenticación).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Conversación anterior: el agente empieza de cero a partir de aquí.</translation>
@@ -4875,24 +4895,44 @@ Use Auto?</source>
         <translation>LO QUE SALE DE ESTE EQUIPO</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>Sus peticiones van a FilterMate Cloud, según sus condiciones. Este las transmite a Anthropic, cuyo modelo, Claude, responde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Con cada petición: sus palabras y la conversación hasta ahora; la extensión y la escala del mapa; los nombres de sus capas, grupos y campos, sus filtros, estilos y selecciones, y cuántos objetos ha dibujado; sus notas; los nombres de sus paneles, recetas, habilidades, fuentes y capas protegidas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Mientras trabaja: lo que el agente lee en QGIS para responderle, como campos, números de objetos, favoritos o composiciones de impresión.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Nunca se envían: los archivos de sus capas ni las contraseñas de sus bases de datos. Solo el modo experto puede enviar más: lo que imprime o devuelve un código Python que usted ha aceptado se envía, contenga lo que contenga.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>La conversación se guarda en este equipo para cada proyecto, hasta que empiece una nueva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Si está marcada, también se puede enviar una imagen del mapa o de un gráfico.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Sin esta opción, el agente no lee los valores de sus campos. Los que ya figuran en sus filtros y favoritos se envían igualmente.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Si está marcada, también se puede enviar una imagen del mapa.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Ya puede escribir la siguiente petición.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Su petición, los nombres de sus capas y campos, sus expresiones de filtro y los resultados de las herramientas del agente, a FilterMate Cloud y según sus condiciones. La conversación se guarda en este equipo para cada proyecto, hasta que empiece una nueva.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -26032,6 +26072,16 @@ Carpeta: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Solicito acceso al micrófono...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Conectando a FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>No se pudo contactar con FilterMate Cloud. Compruebe su conexión y vuelva a intentarlo.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
