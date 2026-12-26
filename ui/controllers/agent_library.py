@@ -12,6 +12,7 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDial
 from qgis.core import QgsProject, QgsSettings
 
 from ...adapters.agent import reference_store, skill_sources, source_metadata
+from ...adapters.agent.account_gate import processing_refusal
 from ...adapters.agent.recipes_store import SCOPE, read_recipes
 from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_models import open_model
@@ -21,7 +22,7 @@ from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
 from . import agent_skill_names
 from .agent_processing import (_grid_details, _show_proposal, _vector_details, open_catalogue, plugin_state_label,
-                               reference_status, skill_resource_states)
+                               processing_closed, reference_status, skill_resource_states)
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -450,7 +451,7 @@ class LibraryDialog(QDialog):
         self.draft.setEnabled(row is not None and "left_out" not in row)
         self.recipe.setEnabled(bool(recipe))
         self.recipe.setText(_tr("Processing catalogue") if processing and processing["status"] != "eligible"
-                            else _tr("Prepare treatment"))
+                            and not processing_refusal() else _tr("Prepare treatment"))
         self.references.setEnabled(bool(row and row.get("references")))
         self.export.setEnabled(bool(row and "version" in row))
         detail = ""
@@ -505,6 +506,10 @@ class LibraryDialog(QDialog):
     def _choose_recipe(self):
         row, _origin = self._entry()
         if not row or not row.get("recipe") or self.generation != self.chat._memory_generation:
+            return
+        if processing_refusal():  # said in the panel, with the way to the account, before any question here
+            self.chosen = ("account", None)
+            self.accept()
             return
         recipe = row["recipe"]
         try:
@@ -626,6 +631,8 @@ def open_library(chat):
                     QMessageBox.warning(chat.panel, _tr("Agent library"), str(exc))
             elif action == "catalogue":
                 open_catalogue(chat, query=value)
+            elif action == "account":
+                processing_closed(chat)
             else:
                 _show_proposal(chat, value)
     finally:

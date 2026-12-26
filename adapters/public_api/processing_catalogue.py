@@ -7,6 +7,7 @@ from functools import partial
 from uuid import uuid4
 
 from ...core.agent.processing_catalogue import MAX_PAGE, matching
+from ..agent.account_gate import account_missing
 from . import processing_tools as tools
 
 logger = logging.getLogger("FilterMate.Processing")
@@ -73,6 +74,7 @@ class ProcessingCatalogue:
         self._overview = []
         self._version = uuid4().hex
         self._availability = 0
+        self._closed = False
         self._listen(registry, "providerAdded", self._provider_added, self._signals)
         self._listen(registry, "providerRemoved", self._provider_removed, self._signals)
         self._listen(project, "readProject", self.invalidate, self._signals)
@@ -135,6 +137,11 @@ class ProcessingCatalogue:
         self._disconnect(self._signals)
 
     def _snapshot(self):
+        # An account signed in or out changes what the algorithms of FilterMate answer (account_gate).
+        closed = account_missing()
+        if closed != self._closed:
+            self._closed = closed
+            self.invalidate()
         if self._rows is not None:
             return self._rows
         source_shapes = _source_shapes()

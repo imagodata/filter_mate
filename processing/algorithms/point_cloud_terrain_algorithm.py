@@ -112,6 +112,7 @@ class TerrainBuildingsTreesAlgorithm(FilterMateAlgorithm):
 
     def prepareAlgorithm(self, parameters, context, feedback):
         """What the background needs of the layer, read on the main thread."""
+        super().prepareAlgorithm(parameters, context, feedback)  # the account
         from ...adapters.qgis.coverage_layers import pdal_cli
         from ...adapters.qgis.coverage_layers.snapshots import registry
         layer = self.parameterAsLayer(parameters, self.CLOUD, context)
