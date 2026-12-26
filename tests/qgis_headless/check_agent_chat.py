@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""The chat in a real QGIS: real network stack, authentication database, layers and widgets, a fake provider.
+"""The chat in a real QGIS: real network stack, authentication database, layers and widgets, a fake FilterMate Cloud.
 
-The provider is a local server that speaks the streaming format of the Messages API, so no model is called.
+The service is a local server that speaks the streaming format of the Messages API, with the session of an account
+opened on it (cloud_fixture.py): no model is called.
 Run inside a qgis/qgis image, on a writable copy of the repository (the plugin writes its log there):
 
     docker run --rm --network none -v "$PWD:/src:ro" -e FM_REPO=/tmp/copy qgis/qgis:ltr bash -c \\
@@ -23,7 +24,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 HOME = tempfile.mkdtemp()
 os.environ["QGIS_CUSTOM_CONFIG_PATH"] = HOME
 os.environ["QGIS_AUTH_DB_DIR_PATH"] = HOME
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import cloud_fixture  # noqa: E402
 from qgis.core import (  # noqa: E402
     Qgis, QgsApplication, QgsAuthMethodConfig, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsSettings,
     QgsVectorFileWriter,
@@ -105,11 +108,13 @@ def tools_turn(*calls):
 
 
 class Provider:
-    """Answers each POST with the next scripted response: (status, headers, body) or "hang"."""
+    """FilterMate Cloud: answers each POST with the next scripted response, (status, headers, body) or "hang", and says
+    what the last request cost."""
 
     def __init__(self):
         self.script = []
         self.requests = []
+        self.last = ""  # the request of the user the last call was part of
         self.release = threading.Event()
         provider = self
 
@@ -120,9 +125,10 @@ class Provider:
                 pass
 
             def do_POST(self):
-                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                body = cloud_fixture.composed(self.rfile.read(int(self.headers["Content-Length"])))
                 provider.requests.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
                                           "body": body})
+                provider.last = self.headers.get("X-Agent-Request", "")
                 step = provider.script.pop(0) if provider.script else (500, {}, b"{}")
                 if step == "hang":
                     provider.release.wait(30)
@@ -141,9 +147,12 @@ class Provider:
                     pass
 
             def do_GET(self):
-                provider.requests.append({"path": self.path, "headers": {}, "body": None})
+                counted = self.path == "/v1/usage"  # asked by itself a moment after an answer, not by a request
+                if not counted:
+                    provider.requests.append({"path": self.path, "headers": {}, "body": None})
                 self.send_response(200)
                 self.end_headers()
+                self.wfile.write(cloud_fixture.usage(provider.last) if counted else b"")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -176,7 +185,7 @@ def check_transport(provider, pkg):
     from filter_mate.core.agent.providers import create_provider
     from filter_mate.core.agent.providers.base import ProviderConfig
 
-    client = create_provider(ProviderConfig("anthropic", "m", base_url=provider.url, api_key=SECRET))
+    client = create_provider(ProviderConfig("m", base_url=provider.url, api_key=SECRET))
 
     def run(*script, idle=30000, url=None):
         provider.reset(*script)
@@ -192,8 +201,10 @@ def check_transport(provider, pkg):
     check("stream: a turn arrives", finished and isinstance(events[-1], TurnComplete), events)
     check("stream: text rebuilt from cut pieces", "".join(e.text for e in events if isinstance(e, TextDelta)) == "Bonjour é", events)
     check("stream: one final event", sum(isinstance(e, (TurnComplete, StreamFailure)) for e in events) == 1, events)
-    check("stream: key sent in its header", provider.requests[0]["headers"].get("x-api-key") == SECRET)
-    check("stream: valid body", provider.requests[0]["body"]["model"] == "m" and provider.requests[0]["path"] == "/v1/messages")
+    check("stream: the session sent in its header", provider.requests[0]["headers"].get("authorization") == "Bearer " + SECRET
+          and "x-api-key" not in provider.requests[0]["headers"])
+    check("stream: valid body", provider.requests[0]["body"]["model"] == "m"
+          and provider.requests[0]["path"] == "/v1/agent/messages")
     from qgis.PyQt.QtNetwork import QNetworkReply
     from filter_mate.adapters.agent.qt_transport import _transient
     check("transport: a reset connection is tried again, a refused one is not",
@@ -449,9 +460,12 @@ def check_key_store():
           agent_settings.read_key(authcfg) == "other-key")
     agent_settings.store_key(SECRET, authcfg)
     check("unknown id reads empty", agent_settings.read_key("nope123") == "")
-    values = agent_settings.AgentSettings(preset="mistral", model="m", consent=True, send_values=False, authcfg=authcfg)
+    origin = agent_settings.target_of("")
+    agent_settings.set_cloud_ref(origin, authcfg)
+    values = agent_settings.AgentSettings(model="m", consent=True, send_values=False, authcfg=authcfg, key_target=origin)
     agent_settings.save_settings(values)
     check("settings round trip", agent_settings.load_settings() == values, agent_settings.load_settings())
+    agent_settings.set_cloud_ref(origin, "")
     QgsSettings().sync()
     leaked = []
     for folder, _, names in os.walk(HOME):
@@ -464,9 +478,8 @@ def check_key_store():
     with open(os.path.join(HOME, "qgis-auth.db"), "rb") as stream:
         check("the key is encrypted at rest", SECRET.encode() not in stream.read())
     disposable = agent_settings.store_key("x")
-    agent_settings.delete_key(disposable)
-    check("key deleted", disposable not in manager.configIds())
-    # A provider left out of the list takes its key along only when FilterMate made that configuration.
+    check("key deleted", agent_settings.delete_own_key(disposable) and disposable not in manager.configIds())
+    # Only a configuration FilterMate made is deleted.
     own = agent_settings.store_key("y")
     foreign = QgsAuthMethodConfig("Basic")
     foreign.setName("My own login")
@@ -487,7 +500,6 @@ def check_key_store():
     check("an unknown or empty place deletes nothing", not agent_settings.delete_own_key("nope123")
           and not agent_settings.delete_own_key(""))
     manager.removeAuthenticationConfig(foreign.id())
-    return authcfg
 
 
 def check_undo_point_of_a_call():
@@ -1101,7 +1113,7 @@ def check_welcome_follows_project(chat, panel, layer, work):
     panel.clear_thread()
 
 
-def check_chat(provider, layer, authcfg, work):
+def check_chat(provider, layer, work):
     from filter_mate.adapters.agent.settings import AgentSettings, load_settings, save_settings, target_of
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController, agent_enabled
@@ -1128,7 +1140,7 @@ def check_chat(provider, layer, authcfg, work):
     wait(lambda: panel.isVisible(), 2)
     check("the welcome shows first", panel.stack.currentIndex() == 0 and panel.welcome_title.isVisible())
     check("not set up: a way to set it up, no examples",
-          panel.configure_button.isVisible() and not panel.example_buttons[0].isVisible())
+          panel.try_button.isVisible() and not panel.example_buttons[0].isVisible())
     check("not set up: nothing can be asked yet (mockup: Welcome)", not panel.input.isEnabled()
           and not panel.send_button.isEnabled() and panel.activity_icon.isEnabled())
     check("nothing to undo: no button", not panel.undo_offered() and not panel.undo_button.isVisible())
@@ -1137,8 +1149,7 @@ def check_chat(provider, layer, authcfg, work):
         # The families of tools are off here (they are on by default): these checks call the tools directly, without
         # load_skill; check_families turns them on. ``posture``: the mode picked under the line (5.1.4), as a click
         # in the menu of the mode button picks it; Act unless told.
-        values = dict(preset="anthropic", model="test-model", base_url=provider.url, consent=True, authcfg=authcfg,
-                      consent_target=target_of("anthropic", provider.url), key_target=target_of("anthropic", provider.url),
+        values = dict(model="test-model", base_url=provider.url, consent=True, consent_target=target_of(provider.url),
                       tool_families=False)
         values.update(changes)
         save_settings(AgentSettings(**values))
@@ -1152,7 +1163,8 @@ def check_chat(provider, layer, authcfg, work):
         panel.input.returnPressed.emit()
         return wait(lambda: not panel._working, seconds)
 
-    chat.open_settings = lambda: False
+    cloud_fixture.open_session(provider.url, SECRET)
+    chat.open_settings = lambda tab="", source_draft=None: False
     # The settings a request asks for when it cannot be sent go to the dialog directly (not refused as open_settings is,
     # 2026-11-12): a modal dialog, which would hold the bench, never answered.
     chat._settings_dialog = lambda: False
@@ -1177,7 +1189,7 @@ def check_chat(provider, layer, authcfg, work):
         host.close()
         return
     wait(lambda: False, 0.05)
-    check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.configure_button.isVisible())
+    check("set up: examples, no set-up button", panel.example_buttons[0].isVisible() and not panel.try_button.isVisible())
     check("set up: the line takes a request", panel.input.isEnabled() and panel.send_button.isEnabled())
     # The label is cut to the room the row leaves (ElidedLabel): its whole text is what it says.
     check("says where requests go", "test-model" in panel.destination.full_text() and panel.destination.isVisible(),
@@ -1280,13 +1292,15 @@ def check_chat(provider, layer, authcfg, work):
     check("the same prefix is sent each time", json.dumps(provider.requests[2]["body"]["messages"][:3]) == json.dumps(second))
     check("the answer is shown", "Il reste 50 communes." in panel.thread.toPlainText(), panel.thread.toPlainText())
     check("the question is shown", "garde les communes" in panel.thread.toPlainText())
-    # The line under the thread says what the request weighed (#461), never the change again: its card says it.
+    # The line under the thread says what the request cost, never the change again: its card says it.
     check("the change is reported in its card, not twice", "Filter on communes" in panel.thread.toPlainText()
           and panel.thread.toPlainText().count("Filter on communes") == 1
           and "Filter" not in panel.status.text(), (panel.status.text(), panel.thread.toPlainText()[-200:]))
     import re as _re
-    check("the line under the thread says how long the request took and how many tokens it weighed",
-          _re.fullmatch(r"Took (\d+ s|\d+ min \d+ s) \u00b7 24 tokens", panel.status.text()) is not None, panel.status.text())
+    check("the line under the thread says how long the request took, then what it cost once the service counted it",
+          wait(lambda: _re.fullmatch(r"Took (\d+ s|\d+ min \d+ s) \u00b7 1\.3 units", panel.status.text()) is not None, 5),
+          panel.status.text())
+    check("and the units left of the account show", panel.units_gauge.isVisibleTo(panel))
     check("the detail is in its tooltip, as it was said", "This request: 15 tokens read (0 from the cache), 9 written"
           in panel.status.toolTip(), panel.status.toolTip())
     check("the input was emptied", panel.input.text() == "")
@@ -1672,16 +1686,14 @@ def check_chat(provider, layer, authcfg, work):
     ask("salut")
     error_cards = panel.thread.findChildren(QFrame, "frame_agent_error")
     fix_buttons = panel.thread.findChildren(QPushButton, "pushButton_agent_error_action")
-    check("a refused key says where to go, in a card of the thread (mockup)", error_cards and fix_buttons and
-          "key" in panel.thread.toPlainText().splitlines()[-2].lower(), panel.thread.toPlainText()[-300:])
+    check("a refused session says where to go, in a card of the thread (mockup)", error_cards and fix_buttons and
+          "session" in panel.thread.toPlainText(), panel.thread.toPlainText()[-300:])
     settings_opened = []
-    panel.settings_requested.disconnect()  # the controller's: the real settings are a modal dialog
-    panel.settings_requested.connect(lambda: settings_opened.append(True))
+    panel.settings_tab_requested.connect(settings_opened.append)
     if fix_buttons:
         fix_buttons[-1].click()
-    panel.settings_requested.disconnect()
-    panel.settings_requested.connect(type(chat).open_settings.__get__(chat))
-    check("its button opens the settings", settings_opened, settings_opened)
+    panel.settings_tab_requested.disconnect(settings_opened.append)
+    check("its button opens the settings, on the account", settings_opened == ["cloud"], settings_opened)
     check("the request comes back", panel.input.text() == "salut", panel.input.text())
     panel.input.clear()
     check("the panel is usable again", panel.input.isEnabled())
@@ -1732,73 +1744,43 @@ def check_chat(provider, layer, authcfg, work):
           provider.requests[1]["body"]["messages"])
     check("no key in the conversation", SECRET not in panel.thread.toPlainText())
 
-    # A key and a consent are for one server.
-    settings(key_target="https://another.example/v1")
+    # A session and a consent are for one address.
+    from filter_mate.adapters.agent.settings import set_cloud_ref
+    authcfg = load_settings().authcfg
+    set_cloud_ref(provider.url, "")
+    set_cloud_ref("https://another.example", authcfg)
+    settings()
     provider.reset((200, {}, text_turn("non")))
     ask("salut")
-    check("a key typed for another server is not sent", provider.requests == [] and panel.fix_button.isVisible(),
-          [r["headers"].get("x-api-key") for r in provider.requests])
-    settings(consent_target="https://another.example/v1")
+    check("the session of another address is not sent", provider.requests == [] and panel.fix_button.isVisible(),
+          [r["headers"].get("authorization") for r in provider.requests])
+    set_cloud_ref("https://another.example", "")
+    set_cloud_ref(provider.url, authcfg)
+    settings(consent_target="https://another.example")
     provider.reset((200, {}, text_turn("non")))
     ask("salut")
     check("a consent given for another server does not count", provider.requests == [])
     panel.input.clear()
-    settings(preset="ollama", key_target=target_of("ollama", provider.url), consent_target=target_of("ollama", provider.url))
-    provider.reset((200, {}, b"data: [DONE]\n\n"))
+    # What an earlier version saved for another provider is never used with the account.
+    settings()
+    QgsSettings().setValue("filter_mate/agent/preset", "openai")
+    provider.reset((200, {}, text_turn("non")))
     ask("salut")
-    check("a local model gets no key", provider.requests and "authorization" not in provider.requests[0]["headers"],
-          provider.requests)
-    check("a local model is asked through Ollama's own API, with room for the tools",
-          provider.requests and provider.requests[0]["path"].endswith("/api/chat")
-          and provider.requests[0]["body"]["options"]["num_ctx"] >= 16384,
-          provider.requests and (provider.requests[0]["path"], provider.requests[0]["body"].get("options")))
-    offered = [tool["function"]["name"] for tool in (provider.requests[0]["body"].get("tools") or [])] \
-        if provider.requests else []
-    check("Ollama: every tool by default", "run_algorithm" in offered and len(offered) > 40, len(offered))
-    settings(preset="ollama", key_target=target_of("ollama", provider.url), consent_target=target_of("ollama", provider.url),
-             local_filtering_only=True)
-    provider.reset((200, {}, b"data: [DONE]\n\n"))
-    ask("salut")
-    offered = [tool["function"]["name"] for tool in (provider.requests[0]["body"].get("tools") or [])] \
-        if provider.requests else []
-    from filter_mate.core.agent.tool_catalog import FILTERING_TOOLS
-    check("Ollama: the filtering tools only once the user asks, and the model is told so",
-          offered and "apply_filter" in offered and "run_algorithm" not in offered and set(offered) <= FILTERING_TOOLS
-          and "ask_user" in offered  # the questions stay, lot D: light, and a local model needs them as much
-          and "every tool" in provider.requests[0]["body"]["messages"][0]["content"], offered)
+    check("the model and the address of another provider are not used", provider.requests == []
+          and (load_settings().model, load_settings().base_url) == ("", ""), load_settings())
     panel.input.clear()
-    check("Ollama: a consent given for its /v1 address up to 5.1 still counts",
-          AgentSettings(preset="ollama", model="m", consent=True, consent_target="http://localhost:11434/v1").has_consent
-          and target_of("ollama", "http://localhost:11434/v1/") == "http://localhost:11434")
-    panel.input.clear()
+    settings()
 
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
     values = load_settings()
-    stored = AgentSettings(preset="anthropic", model="m", consent=True, authcfg=authcfg,
-                           consent_target=target_of("anthropic", ""), key_target=target_of("anthropic", ""))
-    dialog = AgentSettingsDialog(stored, target_of)
+    dialog = AgentSettingsDialog(AgentSettings(model="claude-haiku-5-5", consent=True, consent_target=target_of("")), target_of)
     dialog.show()
     wait(lambda: False, 0.05)
-    check("settings: agreed for this provider", dialog.consent.isChecked() and dialog.forget_button.isVisible())
-    dialog.preset.setCurrentIndex(dialog.preset.findData("mistral"))
-    check("settings: another provider starts without consent nor key",
-          not dialog.consent.isChecked() and not dialog.forget_button.isVisible() and dialog.key.placeholderText() == "")
-    dialog.preset.setCurrentIndex(dialog.preset.findData("anthropic"))
-    check("settings: back again", dialog.consent.isChecked())
+    check("settings: agreed for this address", dialog.consent.isChecked() and dialog.model.currentText() == "claude-haiku-5-5")
     dialog.base_url.setText("https://relay.example.org")
     check("settings: another address starts without consent", not dialog.consent.isChecked())
     dialog.base_url.clear()
-    dialog.preset.setCurrentIndex(dialog.preset.findData("ollama"))
-    check("settings: a local model has no key field", not dialog.key.isVisible())
-    check_ollama_models(AgentSettingsDialog, AgentSettings, target_of)
-    check("settings: a local model may get the filtering tools only, off by default",
-          dialog.local_filtering_only.isVisible() and not dialog.local_filtering_only.isChecked())
-    dialog.preset.setCurrentIndex(dialog.preset.findData("mistral"))
-    check("settings: not for a provider of the network", not dialog.local_filtering_only.isVisible())
-    dialog.close()
-    legacy = AgentSettings(preset="ollama", model="m", consent=True, consent_target="http://localhost:11434/v1")
-    dialog = AgentSettingsDialog(legacy, target_of)
-    check("settings: a consent given for Ollama's /v1 address shows as given", dialog.consent.isChecked())
+    check("settings: back again", dialog.consent.isChecked())
     dialog.close()
     save_settings(values)
 
@@ -2030,7 +2012,7 @@ def check_chat(provider, layer, authcfg, work):
     result = provider.requests[1]["body"]["messages"][2]["content"][0]
     check("a connector alone does not open the web to add_layer", result.get("is_error") is True and "open data" in result["content"], result)
 
-    values = AgentSettings(preset="anthropic", model="m", enabled_sources=("ign_wfs",), custom_sources=custom_to_json([source]))
+    values = AgentSettings(model="m", enabled_sources=("ign_wfs",), custom_sources=custom_to_json([source]))
     tested = []
     dialog = Dialog(values, target_of, None, tester=lambda item: tested.append(item.id) or "12 tools")
     dialog.show()
@@ -3038,47 +3020,6 @@ def check_undo_leftovers(chat, provider, settings, ask, layer):
     chat.panel.clear_thread()
 
 
-def check_ollama_models(dialog_class, settings_class, target_of):
-    """The settings list the models Ollama has installed (GET /api/tags), without waiting for it."""
-    class Tags(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - http.server name
-            body = json.dumps({"models": [
-                {"name": "qwen3.5:4b", "details": {"family": "qwen35"}},
-                {"name": "nomic-embed-text:latest", "details": {"family": "nomic-bert"}},
-                {"name": "qwen3:8b"}]}).encode()
-            self.send_response(200 if self.path == "/api/tags" else 404)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *_args):
-            pass
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Tags)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    address = f"http://127.0.0.1:{server.server_port}"
-    try:
-        dialog = dialog_class(settings_class(preset="ollama", model="", base_url=address + "/v1"), target_of)
-        listed = lambda: [dialog.model.itemText(i) for i in range(dialog.model.count())]  # noqa: E731
-        wait(lambda: len(listed()) == 2, 5)
-        check("ollama: the models installed are listed, embeddings left out, the first chosen",
-              listed() == ["qwen3.5:4b", "qwen3:8b"] and dialog.model.currentText() == "qwen3.5:4b", listed())
-        dialog.close()
-        dialog = dialog_class(settings_class(preset="ollama", model="mon-modele", base_url=address), target_of)
-        wait(lambda: len(listed()) == 2, 5)
-        check("ollama: a model already typed stays", dialog.model.currentText() == "mon-modele" and len(listed()) == 2,
-              (dialog.model.currentText(), listed()))
-        dialog.close()
-        dialog = dialog_class(settings_class(preset="ollama", model="", base_url="http://127.0.0.1:9"), target_of)
-        wait(lambda: "did not list" in dialog.model.toolTip(), 5)
-        check("ollama: no server, the field says so and takes a name", "did not list" in dialog.model.toolTip()
-              and not listed(), dialog.model.toolTip())
-        dialog.close()
-    finally:
-        server.shutdown()
-
-
 def recipe_tab(panel, recipe_id):
     """The History on its tab Recipes with ``recipe_id`` selected: the buttons act on it."""
     panel.select_recipe(recipe_id)
@@ -3351,8 +3292,8 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
     texts = [action.text() for action in panel.more_button.menu().actions() if action.isVisible() and not action.isSeparator()]
     # The work area is the third entry (5.1.4: it replaces a chip on the row): its title says the area, so it is read as such.
     check("menu: the entries, the work area after the model",
-          len(texts) == 6 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [
-              "Sources", "Model", "Save project and layers…", "Settings…", "Help"], texts)
+          len(texts) == 7 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [
+              "Sources", "Model", "Save project and layers…", "Settings…", "Cloud account…", "Help"], texts)
     panel.more_button.menu().aboutToShow.emit()
     check("menu: Save project and layers is off without a layer of the agent in the temporary folder",
           not panel.save_project_action.isEnabled())
@@ -3403,8 +3344,8 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
     def names(request):
         return [tool["name"] for tool in request["body"].get("tools", [])]
 
-    def run(model, script, shots=40):
-        settings(model=model)
+    def run(script, **changes):
+        settings(**changes)
         layer.setSubsetString("")
         chat._ask_user = lambda title, text: asked.append(text) or True
         before = (len(chat._transcript), panel.posture(), layer.subsetString())
@@ -3414,10 +3355,10 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
         done = wait(lambda: not chat._look.busy and not panel._working, 20)
         return before, started, done
 
-    # Without vision (the model of the bench is not known to see): the text of the map, never view_map.
-    before, started, done = run("test-model", [
+    # Without the attribute values, which an image shows: the text of the map, never view_map.
+    before, started, done = run([
         (200, {}, tool_turn("map_context", {})), (200, {}, tool_turn("propose_actions", {"actions": actions}, "toolu_2")),
-        (200, {}, text_turn("Shown."))])
+        (200, {}, text_turn("Shown."))], send_values=False)
     request = provider.requests[0]
     check("look: a click makes a turn begin, the panel busy, no menu", started and not panel.activity_menu.isVisible())
     check("look: it ends, proposals in buttons under the note of the other proposals", done and len(links()) >= 2
@@ -3428,7 +3369,7 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
     system = request["body"]["system"][0]["text"] if isinstance(request["body"]["system"], list) else request["body"]["system"]
     check("look: a few sentences of its own, not the instructions of the chat", "activity mark" in system
           and len(system) < 1200, len(system))
-    check("look: without vision, the text of the map and no image", "view_map" not in names(request)
+    check("look: without the attribute values, the text of the map and no image", "view_map" not in names(request)
           and "view_map" not in system and "Project when" not in system and '"type": "image"' not in json.dumps(request["body"]))
     labels = [button.text() for button in links()]
     check("look: the proposals are cleaned (a command of the line is dropped), none sent",
@@ -3447,28 +3388,20 @@ def check_look_at_the_map(chat, provider, settings, ask, layer):
           len(provider.requests))
     chat.new_conversation()
 
-    # With vision: view_map is offered; a write the model tries anyway is not run, and asks nothing.
-    before, started, done = run("claude-sonnet-5-5", [
+    # With them, view_map is offered; a write the model tries anyway is not run, and asks nothing.
+    before, started, done = run([
         (200, {}, tool_turn("view_map", {"layer": "communes", "width": 400})),
         (200, {}, tool_turn("apply_filter", {"layer_name": "communes", "expression": '"pop" > 2000'}, "toolu_2")),
         (200, {}, tool_turn("propose_actions", {"actions": actions[:2]}, "toolu_3")), (200, {}, text_turn("Shown."))])
     request = provider.requests[0]
-    check("look: with vision view_map is offered, and the instructions send the model to it", done and
-          "view_map" in names(request) and "apply_filter" not in names(request), names(request))
+    check("look: with the attribute values view_map is offered",
+          done and "view_map" in names(request) and "apply_filter" not in names(request), names(request))
     check("look: a model that calls a tool that changes the project changes nothing, no card of permission",
           layer.subsetString() == "" and not asked and not panel.thread.findChildren(ConfirmCard)
           and len(links()) >= 2, (layer.subsetString(), asked))
     sent = json.dumps(provider.requests[1]["body"]["messages"])
     check("look: the image of the map went with the turn", '"type": "image"' in sent, sent[:200])
     chat.new_conversation()
-    settings(send_values=False, model="claude-sonnet-5-5")
-    provider.reset((200, {}, tool_turn("propose_actions", {"actions": actions[:1]})), (200, {}, text_turn("ok")))
-    panel.activity_icon.click()
-    wait(lambda: not chat._look.busy and not panel._working, 20)
-    check("look: no image when the settings do not share what it shows", "view_map" not in names(provider.requests[0]),
-          names(provider.requests[0]))
-    chat.new_conversation()
-    settings()
 
     # In Auto a request a model wrote is put in the line to be read, not sent: Auto asks nothing.
     settings(posture="auto")
@@ -4491,9 +4424,9 @@ def main():
     QgsProject.instance().addMapLayer(layer)
     check_dialect(layer)
     check_transport(provider, None)
-    authcfg = check_key_store()
+    check_key_store()
     check_checkpoint(layer)
-    check_chat(provider, layer, authcfg, work)
+    check_chat(provider, layer, work)
     check_effects(layer.id())
 
 

@@ -31,22 +31,20 @@ def _load():
         return (importlib.import_module(f"{_PKG}.ui.controllers.agent_chat_controller"),
                 importlib.import_module(f"{_PKG}.adapters.agent.settings"),
                 importlib.import_module(f"{_PKG}.core.agent.sources"),
-                importlib.import_module(f"{_PKG}.core.agent.providers"),
+                importlib.import_module(f"{_PKG}.core.agent.providers.anthropic_messages"),
                 importlib.import_module(f"{_PKG}.core.agent.messages"))
     finally:
         for name in stubs:
             sys.modules.pop(name, None)
 
 
-chat_controller, agent_settings, sources, providers, messages = _load()
+chat_controller, agent_settings, sources, anthropic, messages = _load()
 run = chat_controller.AgentChatController.tools_and_handlers
 families = chat_controller.AgentChatController._families
 
 
 class _Host:
     """What tools_and_handlers and _families read of the controller: a portal-less accessor, placeholders."""
-
-    local_filtering = staticmethod(chat_controller.AgentChatController.local_filtering)
 
     def _accessor(self):
         return SimpleNamespace(configured_domains=lambda: "")
@@ -63,7 +61,7 @@ def plugin_tools(monkeypatch):
 
 
 def values(**changes):
-    made = dict(preset="anthropic", model="m", enabled_sources=("datagouv", "datagouv_mcp", "osm_mcp"))
+    made = dict(model="m", enabled_sources=("datagouv", "datagouv_mcp", "osm_mcp"))
     made.update(changes)
     return agent_settings.AgentSettings(**made)
 
@@ -90,10 +88,8 @@ def test_no_connector_ticked_leaves_load_skill_as_it_was(plugin_tools):
     assert "connector-" not in load_skill_of(tools).description
 
 
-@pytest.mark.parametrize("changes", [{"tool_rules": '{"load_skill": "never"}'},
-                                     {"preset": "ollama", "local_filtering_only": True}],
-                         ids=["load_skill turned off", "the filtering tools of a local model"])
-def test_load_skill_stays_for_the_connectors_alone(plugin_tools, changes):
+def test_load_skill_turned_off_stays_for_the_connectors_alone(plugin_tools):
+    changes = {"tool_rules": '{"load_skill": "never"}'}
     tools, handlers, active = run(_Host(), values(**changes))
     assert names_of(load_skill_of(tools)) == ["connector-datagouv_mcp", "connector-osm_mcp"]
     kept, _handlers, held = families(_Host(), values(**changes), tools, handlers, active)
@@ -101,15 +97,14 @@ def test_load_skill_stays_for_the_connectors_alone(plugin_tools, changes):
 
 
 def test_the_starting_request_stays_under_50_kb(plugin_tools):
-    every = agent_settings.AgentSettings(preset="anthropic", model="m",
-                                         enabled_sources=tuple(source.id for source in sources.BUILT_IN))
+    every = agent_settings.AgentSettings(model="m", enabled_sources=tuple(source.id for source in sources.BUILT_IN))
     assert every.tool_families  # the default
     tools, handlers, active = run(_Host(), every)
     tools, _handlers, held = families(_Host(), every, tools, handlers, active)
     connectors = [name for name in names_of(load_skill_of(tools)) if name.startswith("connector-")]
     assert held and len(connectors) == len([source for source in sources.BUILT_IN if source.is_connector])
     assert not [tool.name for tool in tools if tool.name.startswith("mcp_")]
-    request = providers.create_provider(providers.ProviderConfig("anthropic", "m")).build_request(
+    request = anthropic.AnthropicProvider(anthropic.ProviderConfig("m")).build_request(  # whole texts, not the Cloud's names
         chat_controller.AgentChatController._prompt(every, active),
         [messages.Message(messages.ROLE_USER, (messages.TextPart("Bonjour"),))], tools)
     # Lot 1 of the token diet (2026-11-16): the core of the tools and the index of the others.

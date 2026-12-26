@@ -26,7 +26,7 @@ def _controller():
 cost = _controller()
 gauge = importlib.import_module(panel_module.__package__ + '.agent_units_gauge')  # the one of that panel
 usage_module = importlib.import_module(ROOT + '.core.agent.cloud_usage')
-CLOUD = SimpleNamespace(preset='filtermate_cloud')
+CLOUD = SimpleNamespace(target='https://filtermate.cloud')
 
 
 @pytest.fixture
@@ -161,9 +161,8 @@ def test_only_the_last_request_is_read_and_a_stop_forgets_it(panel):
     assert not service.asked  # nothing leaves once stopped
 
 
-def test_another_provider_reads_nothing(panel):
+def test_a_request_without_a_name_reads_nothing(panel):
     service = Service(panel)
-    service.costs.ended(SimpleNamespace(preset='anthropic'), 'r1', 'Took 1 s')
     service.costs.ended(CLOUD, '', 'Took 1 s')
     assert not service.waits
 

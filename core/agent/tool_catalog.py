@@ -1196,27 +1196,6 @@ def chat_tools(path: Optional[Path] = None, *, chat_descriptions: bool = True) -
     return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in offered)
 
 
-# What a local model gets when the user asks for the filtering tools only (a slow computer): reading the project and
-# filtering it, the selection and the view, the export of the result, and the agent's own undo and recipes. Every tool
-# of the chat weighs 15,000 to 18,000 tokens with the system prompt, these 8,000 to 9,000. Measured on 2026-11-11 with
-# qwen3.5:4b on the 48 cases of the bench these tools cover: 33 passed with every tool, 29 with these, for half the
-# tokens; so every tool stays the default. The memory of the model and its context, not the tools, decide what fits.
-FILTERING_TOOLS = frozenset({
-    "list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
-    "sample_features", "preview_filter", "map_context", "apply_filter", "cross_filter", "geometry_filter",
-    "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "zoom_to", "select_features",
-    "set_layers_visibility", "export_layers", FILTER_AND_EXPORT_ZIP, "undo_agent_step", "save_recipe", "add_project_note", "ask_user",
-})
-FILTERING_NOTE = ("\n\nOnly the tools for reading and filtering the project are offered with this local model. For "
-                  "styles, Processing, editing, layouts, layers to add or remove, widgets: say so, and that the user can "
-                  "offer every tool again in the settings of the agent.")
-
-
-def filtering_only(tools) -> Tuple[ToolSpec, ...]:
-    """``tools`` without what a local model is not offered by default."""
-    return tuple(tool for tool in tools if tool.name in FILTERING_TOOLS)
-
-
 # The families of the chat tools (S4): six groups the Tools tab and the cards read instead of a flat list of
 # seventy. Assigned by name, by what the tool mainly does: a network lookup that creates a layer is data
 # (it ends on the map like add_layer), a pure lookup is outside; the settings of FilterMate live outside QGIS

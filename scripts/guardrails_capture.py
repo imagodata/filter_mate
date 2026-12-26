@@ -6,8 +6,7 @@
 #   scripted   a local stand-in for the model that plays tool calls written below. The tools, the cards, the counts,
 #              Compare and Undo are the real ones; what is NOT real is the choice of the calls. A rehearsal of the
 #              edit, labelled as such in the dock ("repetition-sans-modele") and in the outputs: never published.
-#   ollama     a local model (FM_AGENT_MODEL, default qwen3:8b), with --network host.
-#   anthropic  FM_AGENT_KEY and FM_AGENT_MODEL; the key lives in the container's auth database only.
+#   cloud      a FilterMate Cloud account: FM_AGENT_SESSION, and FM_AGENT_MODEL (agent_account, scripts/site_videos.py).
 from pathlib import Path
 exec(compile(Path('/w/scripts/site_videos.py').read_text(encoding='utf-8'), '/w/scripts/site_videos.py', 'exec'), globals())
 import threading  # noqa: E402
@@ -23,8 +22,6 @@ WINDOW = (1920, 1080)
 DOCK_WIDTH = 470
 GUARD_LANG = os.environ.get('FM_GUARD_LANG', 'fr')
 GUARD_PROVIDER = os.environ.get('FM_GUARD_PROVIDER', 'scripted')
-GUARD_MODEL = os.environ.get('FM_AGENT_MODEL', '')
-GUARD_KEY = os.environ.get('FM_AGENT_KEY', '')
 AREA = (-1.985, 43.295, -1.948, 43.324)
 AREA_WKT = 'POLYGON((-1.985 43.295,-1.948 43.295,-1.948 43.324,-1.985 43.324,-1.985 43.295))'
 METRIC = 'EPSG:25830'
@@ -247,34 +244,25 @@ def restore_view():
 
 def guard_agent_setup():
     from qgis.core import QgsSettings
-    from filter_mate.adapters.agent.settings import (
-        AgentSettings, save_settings, load_settings, read_posture, store_key, target_of)
+    from filter_mate.adapters.agent.settings import load_settings, read_posture
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
     QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
-    QgsApplication.authManager().setMasterPassword('fm-video-take', True)
     # The mode is left as installed (Act; 5.1.4 has no level any more). OpenStreetMap and a geocoder are ticked, as the README says.
-    common = dict(consent=True, enabled_sources=('overpass_fr', 'overpass_de', 'photon'), memory=False,
+    common = dict(enabled_sources=('overpass_fr', 'overpass_de', 'photon'), memory=False,
                   keep_request_history=False)
     if GUARD_PROVIDER == 'scripted':
         STATE['scripted'] = Scripted()
         url = STATE['scripted'].url
-        authcfg = store_key('sk-rehearsal-not-a-key')
-        save_settings(AgentSettings(preset='anthropic', model='repetition-sans-modele', base_url=url, authcfg=authcfg,
-                                    consent_target=target_of('anthropic', url), key_target=target_of('anthropic', url),
-                                    tool_families=False, **common))
-    elif GUARD_PROVIDER == 'anthropic':
-        if not GUARD_KEY or not GUARD_MODEL:
-            raise RuntimeError('anthropic needs FM_AGENT_KEY and FM_AGENT_MODEL; no model id is guessed')
-        authcfg = store_key(GUARD_KEY)
-        save_settings(AgentSettings(preset='anthropic', model=GUARD_MODEL, authcfg=authcfg,
-                                    consent_target='https://api.anthropic.com', key_target='https://api.anthropic.com',
-                                    **common))
+        issuer = url + '/auth/realms/rehearsal'
+        agent_account(json.dumps({  # a session of nobody: it only opens the stand-in on this machine
+            'origin': url, 'issuer': issuer, 'token_endpoint': issuer + '/protocol/openid-connect/token',
+            'client_id': 'rehearsal', 'access_token': 'rehearsal', 'refresh_token': 'rehearsal',
+            'expires_at': time.time() + 86400}), url, 'repetition-sans-modele', tool_families=False, **common)
+    elif GUARD_PROVIDER == 'cloud':
+        agent_account(**common)
     else:
-        # A local model reads the tools slowly: QGIS stopped waiting after its 60 s (take local1, qwen3:8b).
-        QgsSettings().setValue('/qgis/networkAndProxy/networkTimeout', 600000)
-        save_settings(AgentSettings(preset='ollama', model=GUARD_MODEL or 'qwen3:8b',
-                                    consent_target='http://localhost:11434', **common))
+        raise RuntimeError('FM_GUARD_PROVIDER is scripted or cloud')
     chat._settings_dialog = lambda: False
     chat.open_settings = lambda: False
     chat._refresh_ready()

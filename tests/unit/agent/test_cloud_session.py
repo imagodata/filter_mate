@@ -9,6 +9,7 @@ import pytest
 
 from core.agent.cloud_session import DEFAULT_URL, Discovery, Login, Session, service_url
 from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 
 pytestmark = pytest.mark.unit
@@ -86,7 +87,7 @@ def test_sessions_hide_secrets_and_refuse_another_service_or_token_destination()
 
 
 def test_cloud_wire_contains_only_personal_access_and_no_provider_or_refresh_key():
-    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+    provider = create_provider(ProviderConfig('claude-haiku-5-5',
         api_key='personal-access', base_url=DEFAULT_URL, haiku_optimized=True))
     request = provider.build_request('Specialized prompt', [], [])
     assert request.url == DEFAULT_URL + '/v1/agent/messages'  # the service composes FilterMate's agent there
@@ -107,7 +108,7 @@ def test_cloud_wire_contains_only_personal_access_and_no_provider_or_refresh_key
 
 def test_a_deliberate_new_request_can_follow_a_failed_identical_one():
     from core.agent.session import AgentSession, CAUSE_FAILED
-    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+    provider = create_provider(ProviderConfig('claude-haiku-5-5',
         api_key='personal-access', base_url=DEFAULT_URL))
     session = AgentSession(provider, [], 'prompt')
     session.add_user_text('Same question')
@@ -122,7 +123,7 @@ def test_a_deliberate_new_request_can_follow_a_failed_identical_one():
 
 def _cloud_session():
     from core.agent.session import AgentSession
-    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5',
+    provider = create_provider(ProviderConfig('claude-haiku-5-5',
         api_key='personal-access', base_url=DEFAULT_URL))
     session = AgentSession(provider, [], 'prompt')
     session.add_user_text('Same question')
@@ -162,7 +163,7 @@ def test_a_try_whose_answer_had_started_is_not_asked_again_by_itself():
 def test_a_provider_that_does_not_bill_its_requests_is_asked_again_as_before():
     from core.agent.messages import ProviderError
     from core.agent.session import AgentSession
-    session = AgentSession(create_provider(ProviderConfig('anthropic', 'm', api_key='k')), [], 'prompt')
+    session = AgentSession(AnthropicProvider(ProviderConfig('m', api_key='k')), [], 'prompt')
     session.add_user_text('hello')
     assert session.retrying(ProviderError('server', 'Overloaded', status=529)) is True
 

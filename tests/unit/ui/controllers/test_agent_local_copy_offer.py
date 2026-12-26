@@ -22,7 +22,7 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     monkeypatch.setattr(module, "_holds_web_service_layers", lambda: state.web)
     controller._engine = types.SimpleNamespace(offer_tools=lambda tools: state.offered.extend(t.name for t in tools))
     controller._copy_offered = False
-    values = types.SimpleNamespace(rules={}, preset="anthropic", local_filtering_only=False)
+    values = types.SimpleNamespace(rules={})
     return types.SimpleNamespace(module=module, controller=controller, state=state, values=values)
 
 
@@ -40,12 +40,6 @@ def test_not_offered_without_a_web_service_layer(chat):
 
 def test_not_offered_when_turned_off_by_the_user(chat):
     chat.values.rules = {"local_copy": chat.module.RULE_NEVER}
-    chat.controller._offer_local_copy(chat.values)
-    assert chat.state.offered == []
-
-
-def test_not_offered_to_a_local_model_with_the_filtering_tools_alone(chat):
-    chat.values.preset, chat.values.local_filtering_only = "ollama", True
     chat.controller._offer_local_copy(chat.values)
     assert chat.state.offered == []
 

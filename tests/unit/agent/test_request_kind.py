@@ -10,6 +10,7 @@ from core.agent.cloud_usage import Balance, balance, gathers_requests, request_c
 from core.agent.messages import (ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, ToolResultPart,
                                  TurnComplete)
 from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.request_kind import (ANALYSIS, DATA, DICTATION, FILTER, KINDS, NEUTRAL, OTHER, OUTPUT, QUESTION, STYLE,
                                      SUGGESTIONS, TOOL_KINDS, first_kind, tool_kind)
@@ -21,7 +22,7 @@ pytestmark = pytest.mark.unit
 
 
 def cloud(kind=""):
-    provider = create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5', 'https://cloud.example', 'token'))
+    provider = create_provider(ProviderConfig('claude-haiku-5-5', 'https://cloud.example', 'token'))
     return AgentSession(provider, (), "system", kind=kind)
 
 
@@ -111,10 +112,9 @@ def test_the_look_at_the_map_is_always_a_suggestion():
     assert said(session)[1] == SUGGESTIONS
 
 
-@pytest.mark.parametrize('kind, base', [('anthropic', 'https://api.anthropic.com'), ('openai_compatible', 'https://api.openai.com/v1'),
-                                        ('ollama', 'http://localhost:11434')])
-def test_no_other_provider_gets_them(kind, base):
-    session = AgentSession(create_provider(ProviderConfig(kind, 'm', base, 'k')), (), "system")
+def test_the_anthropic_api_does_not_get_them():
+    """The scripts of the repository talk to it directly: these headers are for the usage of the account."""
+    session = AgentSession(AnthropicProvider(ProviderConfig('m', api_key='k')), (), "system")
     session.add_user_text("Filter")
     assert not [name for name in session.next_request().headers if name.lower().startswith('x-')
                 and 'agent' in name.lower()]

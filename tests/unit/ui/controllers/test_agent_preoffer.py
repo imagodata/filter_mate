@@ -35,7 +35,7 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     controller._policy.rules = state.rules
     facts = preoffer.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act")
     monkeypatch.setattr(controller, "_preoffer_facts", lambda values, posture: facts, raising=False)
-    monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace(preset="anthropic"))
+    monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace())
     return types.SimpleNamespace(controller=controller, state=state, held=held)
 
 
@@ -91,7 +91,7 @@ def test_the_pools_of_an_earlier_conversation_are_forgotten_by_the_families_of_t
     """Review 2026-11-29: a conversation without families (a local model with the filtering tools) kept the held tools of
     the one before it, and the words of a request offered what its settings had left out."""
     import types as _types
-    values = _types.SimpleNamespace(tool_families=False, rules={}, preset="anthropic", local_filtering_only=False)
+    values = _types.SimpleNamespace(tool_families=False, rules={})
     tools = [tool for tool in chat.controller._by_name.values() if tool.name in ("describe_layer", "load_skill")]
     chat.controller._families(values, tools, {}, ())
     assert chat.controller._later == {} and chat.controller._by_name == {}
@@ -117,7 +117,7 @@ def _loader(chat):
     tools = [tool for tool in ctrl._by_name.values() if tool.name != "use_tools"]
     tools = tool_catalog.with_skill_tool(tools, {tool.name for tool in tools})
     raw = lambda arguments: skills.load(arguments["name"], {tool.name for tool in tools})  # noqa: E731
-    values = types.SimpleNamespace(tool_families=True, rules={}, preset="anthropic", local_filtering_only=False)
+    values = types.SimpleNamespace(tool_families=True, rules={})
     _tools, handlers, _held = ctrl._families(values, tools, {tool_catalog.LOAD_SKILL: raw}, ())
     chat.use_tools = handlers[tool_catalog.USE_TOOLS]
     offered = chat.state.offered

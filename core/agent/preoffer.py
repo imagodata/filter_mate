@@ -20,9 +20,9 @@ which the instructions of the chat say to the model in other words:
 
 Sober on purpose. An ambiguous request, or one in a language the table does not know, offers and joins nothing: the
 request goes as it did. Never more than ``MAX_TOOLS`` tools and ``MAX_CHARS`` characters of tools, nor a skill in the
-mode that only answers, for a model whose context has no room, or for one already in the conversation. A tool offered
-stays offered (the next request starts like this one: the cache of the provider), and what is offered is never
-something the settings left out: ``decide`` chooses among the tools still held back.
+mode that only answers or one already in the conversation. A tool offered stays offered (the next request starts like
+this one: the cache of the service), and what is offered is never something the settings left out: ``decide`` chooses
+among the tools still held back.
 """
 from __future__ import annotations
 
@@ -57,8 +57,6 @@ class Facts:
     posture: str = ""  # respond, propose, act, auto
     section: str = ""  # the section of the dock open under the agent: filtering, exporting, configuration, or ""
     prefers_osm: bool = True  # APP.OPTIONS.SOURCES.preferred_source is osm
-    # Characters the context of the model still has for what is joined (None: no limit worth saying).
-    room: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -725,16 +723,16 @@ def _met(need: str, facts: Facts) -> bool:
     return not need or need in facts.kinds
 
 
-def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optional[Mapping[str, int]] = None,
+def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Collection[str] = (),
            loaded: Collection[str] = (), weigh=None, rules: Collection[str] = ()) -> Offer:
     """What the request ``text`` brings: the tools to offer among those ``held`` back, the skills to join.
 
     ``held``: the names of the tools the conversation holds back (mapped to their ``ToolSpec``, which says whether it only
-    reads, for the mode that only answers). ``skills``: the skills that may be joined, each with the characters of its
-    instructions (a skill from elsewhere is never among them). ``loaded``: those the conversation has. ``weigh``: the
-    characters a tool adds to a request (``session.tool_weight``), None for no limit on them. ``rules``: the keys of
-    rules the request calls for whatever its words, in any language (« Try it on this project » of the welcome of AGENT
-    asks for ``dashboard_asked``): spoken first, their skill joined even to words that ask for advice."""
+    reads, for the mode that only answers). ``skills``: the skills that may be joined (one from elsewhere is never among
+    them). ``loaded``: those the conversation has. ``weigh``: the characters a tool adds to a request
+    (``session.tool_weight``), None for no limit on them. ``rules``: the keys of rules the request calls for whatever
+    its words, in any language (« Try it on this project » of the welcome of AGENT asks for ``dashboard_asked``):
+    spoken first, their skill joined even to words that ask for advice."""
     text = text[:MAX_TEXT]
     asked = [rule for rule in RULES if rule.key in rules]
     words = text.split()
@@ -797,7 +795,6 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
         weight += cost
         why.append(rule.key)
     joined: List[str] = []
-    room = facts.room
     asking = _asks(clean, elsewhere)
     if skills and not answers_only:
         for _position, rule in spoken:
@@ -814,8 +811,6 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
                 continue
             if (not skill or skill in joined or skill in loaded or skill not in skills or len(joined) >= MAX_SKILLS
                     or not _met(rule.needs, facts)):
-                continue
-            if room is not None and skills[skill] + weight > room:
                 continue
             joined.append(skill)
             why.append("skill:" + skill)

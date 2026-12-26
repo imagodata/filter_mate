@@ -19,7 +19,7 @@ from .messages import (
 )
 from .preoffer import requested_read_tools, requested_report_layer
 from .providers.base import HttpRequest
-from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_CONTINUE, STATUS_DONE, STATUS_RUN_TOOLS,
+from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_DONE, STATUS_RUN_TOOLS,
                       AgentSession, TurnDecision)
 from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, RULE_ASK, RUN, TURNED_OFF, PermissionPolicy, asked_alone
 from .tool_catalog import FILTER_AND_EXPORT_ZIP
@@ -414,8 +414,6 @@ class ChatEngine:
     def _after_turn(self, generation: int, decision: TurnDecision) -> None:
         if decision.status == STATUS_RUN_TOOLS:
             self._defer(lambda: self._run_tools(generation, decision.calls))
-        elif decision.status == STATUS_CONTINUE:
-            self._defer(lambda: self._request_model(generation))
         elif decision.status == STATUS_DONE:
             if self._steering_reason():
                 self._defer(lambda: self._request_model(generation))

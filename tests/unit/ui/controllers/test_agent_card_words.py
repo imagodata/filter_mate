@@ -107,7 +107,7 @@ def test_the_arguments_of_a_connector_action_are_words_cut_with_an_ellipsis():
 def test_a_local_file_is_not_a_remote_source_and_says_nothing_of_the_network():
     body = texts.add_layer_body(texts.LOCAL_FILE, "/data/communes.gpkg")
     assert "remote" not in body.lower() and "server" not in body and "/data/communes.gpkg" in body
-    assert "can be sent to the provider of the agent" in body  # a layer read is data the provider may get
+    assert "can be sent to FilterMate Cloud" in body  # a layer read is data the service may get
     assert texts.add_layer_undo(texts.LOCAL_FILE) == "↩ Undoable: Undo this turn takes it back."
     assert "⚠" not in texts.add_layer_undo(texts.ENABLED_SOURCE)
     assert "none of your enabled sources" in texts.add_layer_body(texts.OTHER_ADDRESS, "x.org\nhttps://x.org/a")

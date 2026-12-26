@@ -63,7 +63,7 @@ def lists(real_qt, monkeypatch):  # noqa: F811
     layer = Layer()
     layer.subsetStringChanged = MagicMock()
     several = MagicMock(layer=layer)
-    several.isVisible.return_value = True
+    several.isVisible.return_value, several.hidesChoice.return_value = True, False
     several.currentSelectedFeatures.return_value = [["1", 1, True]]
     follower = SimpleNamespace(
         _dock=SimpleNamespace(widgets_initialized=True, current_layer=layer, _filtering_in_progress=False,
@@ -72,7 +72,8 @@ def lists(real_qt, monkeypatch):  # noqa: F811
         _heard={}, _listed={}, _timer=MagicMock(), _changed=MagicMock(), forget_layers=lambda: None,
         hides=lambda _layer: False, _several=lambda: several, _read_one_again=MagicMock(),
         _read_several_again=MagicMock(), of=MagicMock(), _list=several, _stepped={}, _copies={}, _followed={})
-    for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came", "_layers_leave"):
+    for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came", "_layers_leave",
+                 "_shows_choice_again"):
         setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
     return SimpleNamespace(follower=follower, several=several, layer=layer)
 
@@ -185,3 +186,17 @@ def test_a_step_waits_for_the_list_of_its_layer(lists):
     lists.follower.let_go(lists.layer)
     lists.follower.let_go(lists.layer)
     lists.follower._dock._exploring_ctrl.forget_ticks.assert_called_once_with({"1"})
+
+
+def test_the_copy_without_the_filter_is_kept_until_the_layer_is_edited(lists, monkeypatch):
+    """The band asks for what « Exclude » hid each time it is written: the file was opened again each time."""
+    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
+    made, layer, follower = [], lists.layer, lists.follower
+    monkeypatch.setattr(whole, "whole_copy", lambda _layer: made.append(object()) or made[-1])
+    layer.providerType, layer.isEditable, follower._follow_layer = lambda: "ogr", lambda: False, MagicMock()
+    for name in ("without_filter", "_copy"):
+        setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
+    assert follower.without_filter(layer) is follower.without_filter(layer) is made[0] and len(made) == 1
+    follower._follow_layer.assert_called_once_with(layer)  # its changes are heard: another copy then
+    layer.isEditable = lambda: True
+    assert follower.without_filter(layer) is None

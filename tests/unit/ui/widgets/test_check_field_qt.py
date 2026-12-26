@@ -178,6 +178,30 @@ def test_the_list_of_exploring_fits_the_features_that_come_once_it_is_open(is_op
     assert len(fitted) == fits
 
 
+class Card(types.SimpleNamespace):
+    """A signal keeps a method by a weak reference to its owner: a plain SimpleNamespace takes none."""
+
+
+class Picker(QtWidgets.QWidget):
+    populationFinished = QtCore.pyqtSignal()  # noqa: N815 - Qt name
+
+    def __init__(self):
+        super().__init__()
+        self.items_le, self.list_widgets = QtWidgets.QLineEdit(self), {}
+
+
+def test_the_field_of_exploring_names_the_rows_that_come_ticked():
+    """What « Exclude » hid is ticked again as it comes back: no row changes, and it still said « Nothing chosen »."""
+    said, picker = [], Picker()
+    card = Card(on=True, _fit_open_list=lambda: None, _say_several=lambda: said.append("field"),
+                listed=types.SimpleNamespace(emit=lambda: said.append("band")))
+    card._rows_came = types.MethodType(native_duo.ChoiceCard._rows_came, card)
+    for _turn in range(2):  # placed again: told once
+        native_duo.ChoiceCard._shape_list(card, picker)
+    picker.populationFinished.emit()
+    assert said == ["field", "band"]
+
+
 def test_the_coordinate_system_is_said_when_it_tells_layers_apart(layers):
     combo, field = layers
     combo.addItem(QtGui.QIcon(), "Monde [EPSG:4326]", {"layer_id": "monde", "layer_geometry_type": "GeometryType.Polygon"})
