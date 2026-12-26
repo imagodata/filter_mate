@@ -8,8 +8,9 @@ Pass --local to use a small in-memory reference project with no network calls.
 Use --path service-area or --path territory to time one path independently.
 Each analysis runs three times with the acquired layers already in the project.
 The analysis times exclude model calls and time in the review dialog. Pass --agent-model to measure the time until a
-correct proposal appears in the Agent panel and the time until the panel allows opening its review. It uses Ollama on the
-given --agent-url (default localhost), and keeps the project prepared for the duration of the request.
+correct proposal appears in the Agent panel and the time until the panel allows opening its review. It uses FilterMate
+Cloud (or the service of --agent-url), with the access token of an account in FM_CLOUD_TOKEN: the units of that account are
+spent, and the token is not renewed (measure one --path at a time). The project stays prepared during the request.
 Pass --apply-reviewed to open the matching card, accept its review, verify the project outputs and undo that run.
 This measures time from the request to a verified result with automated review and step confirmations on the test project.
 """
@@ -23,6 +24,7 @@ from time import perf_counter, sleep
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import cloud_fixture
 from check_agent_processing import app, work  # initialise the test QGIS application and Processing registry
 from osgeo import ogr
 from qgis.PyQt.QtCore import QTranslator
@@ -334,8 +336,8 @@ def measure_panel(project, model, base_url, cases, *, apply_reviewed):
 
     if not cases:
         return False
-    save_settings(AgentSettings(preset="ollama", model=model, base_url=base_url,
-                                consent=True, consent_target=target_of("ollama", base_url)))
+    cloud_fixture.open_session(target_of(base_url), os.environ["FM_CLOUD_TOKEN"])
+    save_settings(AgentSettings(model=model, base_url=base_url, consent=True, consent_target=target_of(base_url)))
 
     confirmations = None
 
@@ -448,13 +450,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="use prepared in-memory fixtures")
     parser.add_argument("--path", choices=("both", "service-area", "territory"), default="both")
-    parser.add_argument("--agent-model", help="measure the real panel with this Ollama model")
-    parser.add_argument("--agent-url", default="http://127.0.0.1:11434", help="Ollama address for panel measurement")
+    parser.add_argument("--agent-model", help="measure the real panel with this model of FilterMate Cloud")
+    parser.add_argument("--agent-url", default="", help="another address of FilterMate Cloud, for a server of your own")
     parser.add_argument("--language", choices=("fr", "en"), default="fr", help="language of the requests and panel")
     parser.add_argument("--apply-reviewed", action="store_true", help="approve matching proposals in the test project")
     options = parser.parse_args()
     if options.apply_reviewed and not options.agent_model:
         parser.error("--apply-reviewed requires --agent-model")
+    if options.agent_model and not os.environ.get("FM_CLOUD_TOKEN"):
+        parser.error("--agent-model requires FM_CLOUD_TOKEN, the access token of a FilterMate Cloud account")
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
     project.setFileName(str(work / "release-metrics.qgz"))

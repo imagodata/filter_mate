@@ -60,8 +60,8 @@ def tool_turn(name, arguments, call_id="c1"):
 
 
 def anthropic_provider():
-    providers = _core("providers")
-    return providers.create_provider(providers.ProviderConfig("anthropic", "m"))
+    anthropic = _core("providers.anthropic_messages")
+    return anthropic.AnthropicProvider(anthropic.ProviderConfig("m"))
 
 
 def _parts():
@@ -183,12 +183,15 @@ def test_a_connector_that_does_not_answer_is_said_and_the_status_is_cleared(chat
 def test_nothing_connects_when_a_conversation_starts(ctrl_module, controller, monkeypatch):  # noqa: F811
     FakeConnection.made = []
     source, load, handlers = _parts()
-    ready = types.SimpleNamespace(has_consent=True, model="m", needs_key=False, has_key=False, tool_families=True,
-                                  rules={}, send_values=True, preset="anthropic", local_filtering_only=False)
+    ready = types.SimpleNamespace(has_consent=True, model="m", has_key=True, authcfg="cloud1", rules={},
+                                  target="https://filtermate.cloud", tool_families=True, send_values=True)
     monkeypatch.setattr(ctrl_module, "McpConnection", FakeConnection)
     monkeypatch.setattr(ctrl_module, "load_settings", lambda: ready)
+    cloud = _core("providers").create_provider(_core("providers.base").ProviderConfig("m", api_key="session"))
     monkeypatch.setattr(ctrl_module, "provider_config", lambda values, key: None, raising=False)
-    monkeypatch.setattr(ctrl_module, "create_provider", lambda config: anthropic_provider())
+    monkeypatch.setattr(ctrl_module, "create_provider", lambda config: cloud)
+    account = types.SimpleNamespace(refreshed_secret=lambda values, key: key, access_token_source=lambda values: None)
+    monkeypatch.setitem(sys.modules, f"{ctrl_module.__package__.rsplit('.', 2)[0]}.adapters.agent.cloud_account", account)
     monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: ([load], handlers, [source]))
     assert controller._build_engine() is not None and FakeConnection.made == []
     assert "Not reachable" not in str(controller.panel.add_note.call_args_list)

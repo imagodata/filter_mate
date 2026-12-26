@@ -187,15 +187,14 @@ def add_layer_body(kind: str, shown: str) -> str:
     """The question of ``add_layer``; ``shown``: the path of the file, or the host and address."""
     if kind == LOCAL_FILE:
         return _tr("The agent wants to add this file of your computer to the project:\n{}\n\nThe agent can then read "
-                   "what it holds, and what it reads can be sent to the provider of the agent. Do you "
-                   "agree?").format(shown)
+                   "what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?").format(shown)
     if kind == ENABLED_SOURCE:
         return _tr("The agent wants to add this layer to the project, from the server of a source you enabled:\n{}\n\n"
-                   "QGIS reads it from that server, and what the layer holds can be sent to the provider of the "
-                   "agent. Do you agree?").format(shown)
+                   "QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you "
+                   "agree?").format(shown)
     return _tr("The agent wants to add this layer to the project, from an address that is none of your enabled "
-               "sources:\n{}\n\nQGIS reads it from that server, and what the layer holds can be sent to the provider "
-               "of the agent. Do you agree?").format(shown)
+               "sources:\n{}\n\nQGIS reads it from that server, and what the layer holds can be sent to FilterMate "
+               "Cloud. Do you agree?").format(shown)
 
 
 def add_layer_undo(kind: str) -> str:

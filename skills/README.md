@@ -69,6 +69,43 @@ Their `evals.json` cases use `setup.layers` to supply small domain-specific simu
 bench. Offline replay verifies tool integration and case plumbing, not a model's reasoning or a physical solver.
 <!--/private-->
 
+## Territory skills
+
+Five trades that study a territory with the layers of the project: what to read first, the order of the steps, what
+the result means and what it does not. They are listed on one line in `load_skill` (`TERRITORY_SKILLS`,
+`core/agent/skills.py`) and joined to a request that studies in the words of the trade, when it asks for no other
+task that has a skill: bringing data in, a style, a layout, a delivery, a panel (`core/agent/preoffer.py`, `ALONE`).
+
+| Skill | Scope | Example request |
+|---|---|---|
+| `urban-planning` | Zoning plans, prescriptions and easements, land open to building, land take between two dates | `/urban-planning Quelle surface de chaque type de zone, et combien reste ouvert à l'urbanisation ?` |
+| `land-parcels` | Parcels found by reference, built share, land reserves and vacant lots, recorded sale prices | `/land-parcels Repère les parcelles non bâties de plus de 500 m² en zone U.` |
+| `environment` | Protected areas and wetlands crossed by a footprint, surfaces per kind of area, what is near | `/environment Quelles aires protégées touche l'emprise du projet, et sur quelle surface ?` |
+| `natural-risks` | What a hazard map covers: buildings, people and networks exposed, one scenario at a time | `/natural-risks Compte les bâtiments exposés à la crue centennale, par commune.` |
+| `renewable-energy` | Screening of solar and wind sites: exclusions, slopes, distances to houses and to the grid | `/renewable-energy Cherche des terrains de plus de 5 ha à moins de 3 km d'un poste.` |
+
+A rule is not read from a zone code, a parcel is not an ownership, a hazard map says nothing outside its extent, and
+a surface is not a yield: each skill says what its layers cannot answer, and where the reference data is published.
+Each ends with the duo of panels that suits the trade (what is chosen above, what filters and counts below).
+
+## Data method skills
+
+| Skill | Scope | Example request |
+|---|---|---|
+| `data-quality` | Invalid geometries, duplicates, gaps and overlaps, missing or misspelled values: counted first, repaired on a copy | `/data-quality Fais le bilan de la couche avant que je la livre.` |
+| `spatial-statistics` | Hot spots and clusters, densities, nearest neighbours, weighted scores of several criteria | `/spatial-statistics Où se concentrent les accidents, et est-ce plus que le hasard ?` |
+| `indicators` | Rates, densities and shares per area: a numerator, a denominator, the same extent and the same date | `/indicators Calcule le nombre de médecins pour 10 000 habitants par commune.` |
+
+## Panels worked out together
+
+`panel-studio` is the conversation that designs panels and dashboards with the user: a short brief (three questions
+at most, asked with `ask_user` once the layers are read), a plan written in the thread before anything is made, the
+build of exactly that plan once the user says so in words, then a review where each widget is adjusted in its
+place (`set_widget`, `set_module`). A precise order (« add a pie of the types to Sites ») needs none of it and stays with `modules`.
+It is joined to a request whose verb of design has the panel itself for its object (« aide-moi à concevoir un
+tableau de bord », « let's design a dashboard », « améliore mon tableau de bord »), not to one that names what
+the panel holds.
+
 ## SKILL.md
 
 ```

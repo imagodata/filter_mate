@@ -75,7 +75,7 @@ def loaded_skill_key(call: ToolCallPart, result: ToolResultPart) -> Optional[Tup
 def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int], Tuple[str, ...]]]:
     """The last full instructions of each skill still in the history, with their message/part positions.
 
-    Call ids may repeat across turns (Ollama), so only the immediately preceding assistant turn owns a result.
+    Call ids may repeat across turns, so only the immediately preceding assistant turn owns a result.
     A short 'already loaded' answer never counts as the instructions themselves.
     """
     # The exporter also loads this file on its own, without a package; message types are needed only at run time.
@@ -649,13 +649,15 @@ def skill_list(offered: Optional[set] = None, approved: Optional[Approved] = Non
     names the skill and where it comes from, and holds none of its words. ``declined`` tells whether they said no to
     it: the list then says so, not that loading it asks them."""
     chosen = for_audience(audience, offered)
-    grouped = [skill for skill in chosen if skill.name in NETWORK_SKILLS and skill.trust == "builtin"]
-    lines, said = [], False
+    lines, said = [], set()
     for skill in chosen:
-        if len(grouped) > 1 and skill in grouped:
-            if not said:  # the four of the networks in one line: their names, then what they have in common
-                lines.append(", ".join(item.name for item in grouped) + ": " + NETWORK_WORDS)
-                said = True
+        words = next((words for names, words in GROUPS if skill.name in names), "") if skill.trust == "builtin" else ""
+        grouped = [item for item in chosen if item.trust == "builtin"
+                   and item.name in next((names for names, text in GROUPS if text == words), ())] if words else []
+        if len(grouped) > 1:
+            if words not in said:  # the skills of one trade in one line: their names, then what they have in common
+                lines.append(", ".join(item.name for item in grouped) + ": " + words)
+                said.add(words)
             continue
         lines.append(_line(skill, approved, declined))
     return "; ".join(lines)
@@ -665,6 +667,12 @@ def skill_list(offered: Optional[set] = None, approved: Optional[Approved] = Non
 # in every request); each is still loaded by its own name.
 NETWORK_SKILLS = ("asset-maintenance", "electric-networks", "telecom-fiber", "water-networks")
 NETWORK_WORDS = "networks (MV/LV electricity, FTTH fibre, drinking water, assets): dependencies, outages, maintenance"
+# 2026-12-26: the five skills of the trades of a territory share one line too (150 characters, where five lines would
+# take 290).
+TERRITORY_SKILLS = ("environment", "land-parcels", "natural-risks", "renewable-energy", "urban-planning")
+TERRITORY_WORDS = "territory: protected areas, parcels, hazards, solar and wind sites, zoning"
+# The skills that share a line of the list, with the words of that line.
+GROUPS = ((NETWORK_SKILLS, NETWORK_WORDS), (TERRITORY_SKILLS, TERRITORY_WORDS))
 
 
 def load(name: str, offered: Optional[set] = None, audience: str = "chat") -> Dict[str, str]:

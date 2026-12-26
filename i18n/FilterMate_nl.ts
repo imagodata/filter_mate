@@ -350,11 +350,6 @@ Do you agree?</source>
 Gaat u akkoord?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Een andere provider, {}: uw verzoeken en de gegevens die ze nodig hebben worden naar {} gestuurd.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>De MCP-server van de plugin: andere toepassingen op deze computer kunnen dan FilterMate en QGIS met de tools ervan aansturen.</translation>
@@ -373,16 +368,6 @@ Gaat u akkoord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Het gesprek gaat verder met {}; die weet niet wat eraan voorafging.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} heeft geen toestemming om uw gegevens op dit adres te ontvangen: geef die opnieuw op het tabblad Provider van de agentinstellingen.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>De sleutel van {} ontbreekt: voer die in op het tabblad Provider van de agentinstellingen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Gaat u akkoord?</translation>
         <translation type="obsolete">Gewijzigd: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Kies een model en ga akkoord met het verzenden van uw gegevens om de agent te gebruiken.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Ga akkoord met het verzenden van uw gegevens naar FilterMate Cloud om de agent te gebruiken.</translation>
@@ -671,11 +651,6 @@ Gaat u akkoord?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Eerder gesprek: de agent begint vanaf hier opnieuw.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Voer uw API-sleutel in bij de agentinstellingen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Gaat u akkoord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>De bron levert zijn tegels.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Voer eerst uw API-sleutel in.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Het antwoordt: kies een model in de lijst.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>De aanbieder gaf geen modellen: typ de naam van een model.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Over de werkzone: de laag wordt naar de tijdelijke bestanden gekopieerd wanneer de server er weinig objecten heeft, anders blijft hij op de dienst, bijgesneden tot de zone. Gaat u akkoord?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>De agent wil deze tabel uit uw database {} aan het project toevoegen:
 {}
 
-De rijen ervan worden daarna door de hulpmiddelen van de agent gelezen zoals die van elke laag, en kunnen naar de provider van de agent worden verstuurd. Gaat u akkoord?</translation>
+De rijen ervan worden daarna door de hulpmiddelen van de agent gelezen zoals die van elke laag, en kunnen naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 De server ervan tekent de kaart terwijl u die verplaatst: hij ziet welke gebieden u bekijkt, en niets van uw lagen. Gaat u akkoord?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>De agent wil deze laag aan het project toevoegen:
 {}
 
-Een externe bron wordt door QGIS van haar server gelezen en de inhoud van de laag kan naar de provider van de agent worden verstuurd. Gaat u akkoord?</translation>
+Een externe bron wordt door QGIS van haar server gelezen en de inhoud van de laag kan naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <translation>De sleutel kon niet worden opgeslagen.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>De provider was niet bereikbaar: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>De provider heeft de API-sleutel geweigerd: controleer hem bij de agentinstellingen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>De provider meldde een probleem: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud meldde een probleem: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>De agent wil deze laag aan het project toevoegen, vanaf een adres dat bij geen van uw ingeschakelde bronnen hoort:
 {}
 
-QGIS leest de laag van die server, en de inhoud van de laag kan naar de provider van de agent worden verstuurd. Gaat u akkoord?</translation>
+QGIS leest de laag van die server, en de inhoud van de laag kan naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>De agent wil deze laag aan het project toevoegen, vanaf de server van een bron die u hebt ingeschakeld:
 {}
 
-QGIS leest de laag van die server, en de inhoud van de laag kan naar de provider van de agent worden verstuurd. Gaat u akkoord?</translation>
+QGIS leest de laag van die server, en de inhoud van de laag kan naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>De agent wil dit bestand van uw computer aan het project toevoegen:
 {}
 
-De agent kan daarna lezen wat het bevat, en wat hij leest kan naar de provider van de agent worden verstuurd. Gaat u akkoord?</translation>
+De agent kan daarna lezen wat het bevat, en wat hij leest kan naar FilterMate Cloud worden verstuurd. Gaat u akkoord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Gaat u akkoord?</translation>
         <translation>Het verzoek staat weer in de regel hieronder.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Het model downloaden…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>De provider kon niet worden bereikt.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud kon niet worden bereikt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Gaat u akkoord?</translation>
         <translation>Controleer het adres in de instellingen en de datum en tijd van deze computer.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>De beveiligde verbinding met de provider kon niet worden gemaakt.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>De beveiligde verbinding met FilterMate Cloud kon niet worden gemaakt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Gaat u akkoord?</translation>
         <translation>Controleer het adres in de instellingen en uw verbinding.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Het adres van de provider is onbekend: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Het adres van FilterMate Cloud is onbekend: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Gaat u akkoord?</translation>
         <translation>De verbinding met {} werd geweigerd.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Draait Ollama? Start het en verstuur het verzoek dan opnieuw, of controleer het adres in de instellingen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>Er antwoordt niets op {}.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Er kwam {} min niets terug. Controleer uw verbinding en verstuur het verzoek dan opnieuw.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>De provider deed er te lang over om te antwoorden.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud deed er te lang over om te antwoorden.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Er kwam {} min niets terug. Een model dat te groot is voor deze computer is traag, vooral tijdens het laden: kies in de instellingen een kleiner model, of verstuur het verzoek opnieuw.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Het lokale model deed er te lang over om te antwoorden.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Verstuur het verzoek opnieuw; als dit blijft gebeuren, kies dan in de instellingen een ander model of een andere provider.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Het antwoord van de provider kon niet worden gelezen.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Het antwoord van FilterMate Cloud kon niet worden gelezen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Verstuur het verzoek opnieuw, of kies in de instellingen een ander model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Het model stuurde een leeg antwoord.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Gaat u akkoord?</translation>
         <translation>Er is niets mis aan uw kant. Wacht even en verstuur het verzoek dan opnieuw.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>De provider heeft een probleem aan zijn kant (fout {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud heeft een probleem aan zijn kant (fout {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama kon niet antwoorden (fout {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Verstuur het verzoek opnieuw, of kies in de instellingen een kleiner model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama meldt: &quot;{}&quot;. Verstuur het verzoek opnieuw, of kies in de instellingen een kleiner model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Geef in de instellingen het definitieve adres van de provider op.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>De provider antwoordde met een omleiding, die niet wordt gevolgd.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Controleer het adres van de provider in de instellingen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>De provider antwoordde &quot;niet gevonden&quot; op dit adres.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud antwoordde met een omleiding, die niet wordt gevolgd.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Gaat u akkoord?</translation>
         <translation>Kies een ander model in de instellingen.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>De provider kent het model {} niet.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Het tabblad Provider downloadt het naar Ollama, of laat u een model kiezen dat u al hebt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Het model {} is niet geïnstalleerd in Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud kent het model {} niet.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Gaat u akkoord?</translation>
         <translation>De {} stappen ervoor blijven, en kunnen ongedaan worden gemaakt.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>De provider was niet bereikbaar, nieuwe poging over {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud was niet bereikbaar, nieuwe poging over {} s…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>De provider is bezet, nieuwe poging over {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud is bezet, nieuwe poging over {} s…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 Gaat u akkoord met alle? Nee voert er geen uit.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Een notitie wordt op deze computer bewaard, op het tabblad Geheugen in de agentinstellingen. Bij aanvragen over betrokken projecten wordt deze naar de gekozen aanbieder gestuurd.</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Een notitie wordt op deze computer bewaard, op het tabblad Geheugen in de agentinstellingen. Bij aanvragen over betrokken projecten wordt deze naar FilterMate Cloud gestuurd.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
         <translation>Catalogus niet beschikbaar, jaar {} niet geverifieerd</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Controleer of de ingestelde server en het model gereedschapsaanroepen ondersteunen.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Opgegeven datums in {}</translation>
     </message>
@@ -3314,18 +3185,6 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>De rechten van de agent zijn gewijzigd. Beoordeel het verwerkingsvoorstel opnieuw.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Het lokale model antwoordde zonder geldige testaanroep van het gereedschap.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Het lokale model gaf de testaanroep van het gereedschap terug.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>De aanbieder heeft de gereedschapsaanvraag van de agent afgewezen.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <translation>Enkele gratis verzoeken per maand, via de relay van FilterMate naar Claude (Anthropic), onder de voorwaarden van Anthropic. De relay telt wat is verbruikt en bewaart geen gesprek. Als het quotum op is, kiest u een provider en voert u uw eigen API-sleutel in.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>API-sleutel</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Toevoegen</translation>
@@ -3775,16 +3629,6 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>Agentinstellingen</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Andere provider of ander model…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Uit de lijst verwijderen</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <translation>Alle hulpmiddelen aan het lokale model geven</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Alleen de filterhulpmiddelen, voor een trage computer</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>De hulpmiddelen van een taak aanbieden zodra de agent de instructies ervan laadt</translation>
@@ -4000,21 +3839,6 @@ Bij Nee blijven deze gegevens in de tijdelijke map van QGIS en gaan ze verloren 
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Lichtere verzoeken: de hulpmiddelen die filteren en lezen worden altijd aangeboden; die voor Processing, stijlen, lay-outs, bewerken, SAM en open data komen erbij wanneer de agent de vaardigheid van die taak laadt. Andere toepassingen krijgen altijd alle hulpmiddelen.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama gaf op {} geen modellen: typ de naam van een model.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>In Ollama geïnstalleerde modellen ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Aangevinkt krijgt het lokale model alleen de hulpmiddelen die het project lezen en filteren: ongeveer half zoveel te lezen per verzoek. Gemeten met qwen3.5:4b antwoordden alle hulpmiddelen even goed of beter.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Auto gebruiken?</translation>
         <translation>Standaard exportmap</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Een verzoek dicteren in plaats van typen: de dienst die het transcribeert, en de sleutel ervan.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Een verzoek dicteren in plaats van typen: kies de dienst die het transcribeert.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ De MCP-server inschakelen?</translation>
         <translation>Een klik laat de agent naar de kaart kijken en acties voorstellen: er gaan een paar verzoeken naar het model, met een afbeelding van de kaart als het model afbeeldingen kan lezen. Klik met de rechtermuisknop voor de andere acties.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Een klik bekijkt de kaart en het recente gesprek om verschillende vervolgstappen voor te stellen: enkele verzoeken gaan naar het model, met een kaartafbeelding als het die kan lezen. U kunt stapsgewijze begeleiding kiezen. Rechtsklik voor andere acties.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Een klik bekijkt de kaart en het recente gesprek om verschillende vervolgstappen voor te stellen: enkele verzoeken gaan naar het model, met een kaartafbeelding wanneer attribuutwaarden mogen worden verstuurd. U kunt stapsgewijze begeleiding kiezen. Rechtsklik voor andere acties.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ De MCP-server inschakelen?</translation>
         <translation>Het tabblad Alle projecten van de geschiedenis: wat er is gevraagd, waar en wanneer, bewaard op deze computer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Notities die u hier schrijft, blijven in een bestand op deze computer (agent_memory.json, in de map FilterMate van het QGIS-profiel). Ze worden met een verzoek naar uw provider gestuurd: die voor alle projecten altijd, die van een laag wanneer een laag van dezelfde bron in het geopende project staat. Dubbelklik op een notitie om deze te corrigeren.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Notities die u hier schrijft, blijven in een bestand op deze computer (agent_memory.json, in de map FilterMate van het QGIS-profiel). Ze worden met een verzoek naar FilterMate Cloud gestuurd: die voor alle projecten altijd, die van een laag wanneer een laag van dezelfde bron in het geopende project staat. Dubbelklik op een notitie om deze te corrigeren.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ De MCP-server inschakelen?</translation>
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>De opgeslagen sleutel verwijderen</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>Satellietbeelden</translation>
@@ -4498,19 +4317,9 @@ De MCP-server inschakelen?</translation>
         <translation>Stoppen (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Opgeslagen: leeg laten om te behouden</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Testen</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Een sleutel maken</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ De MCP-server inschakelen?</translation>
         <translation>Vernieuwen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Zoek Ollama en de modellen die het heeft geïnstalleerd</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Downloaden</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Dit model in Ollama downloaden</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Annuleren</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Voer eerst uw API-sleutel in.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama heeft nog geen chatmodel: download er een.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama antwoordt niet op {}: installeer het, start het en klik dan op Vernieuwen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Ollama downloaden</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Dit adres is geen webadres.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Een model downloaden</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>{} in Ollama downloaden? Een model is enkele GB groot: dat duurt even en neemt ruimte in op de schijf van de computer waarop Ollama draait.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>{} wordt gedownload…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>{} wordt gedownload: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} van {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Download geannuleerd.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama heeft {} seconden niets gestuurd: de download is gestopt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama kon {} niet downloaden: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Het antwoord van Ollama kon niet worden gelezen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} is gedownload.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>De download eindigde vóór het einde.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama weigerde de download van {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>De download van {} is mislukt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollama is niet bereikbaar op {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>De verbinding met Ollama is verbroken tijdens het downloaden van {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Er is een AI-aanbieder nodig: uw eigen API-sleutel of een lokaal model met Ollama. Niets wordt verstuurd vóór uw toestemming.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Eén kort verzoek naar deze aanbieder sturen en de modellen ervan weergeven</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>De test kon niet worden uitgevoerd.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ De MCP-server inschakelen?</translation>
         <translation>Wat moet de agent doen?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Een andere aanbieder of een ander adres vraagt opnieuw om deze toestemming.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Een aanbieder koppelen</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Een ander adres vraagt opnieuw om deze toestemming.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ De MCP-server inschakelen?</translation>
         <translation>Er is een AI-aanbieder nodig: het gratis quotum van FilterMate, uw eigen sleutel of een lokaal model. Niets wordt verstuurd vóór uw toestemming.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (lokaal)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>De agent leest de lagen van uw project, schrijft de filters en past ze toe. Elke beurt kan ongedaan worden gemaakt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>De sleutel wordt bewaard in de authenticatiedatabase van QGIS, nooit in een instellingenbestand. Hij wordt alleen naar dit adres gestuurd.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ De MCP-server inschakelen?</translation>
         <translation>Zonder deze optie leest de agent de waarden van uw velden niet. Waarden die al in uw filters en favorieten staan, worden toch verstuurd.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Als dit is aangevinkt, kan ook een afbeelding van de kaart worden verstuurd.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>U kunt het volgende verzoek al typen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Uw verzoek, de namen van uw lagen en velden, uw filterexpressies en de resultaten van de hulpmiddelen van de agent, naar deze aanbieder en onder diens voorwaarden. Het gesprek wordt per project op deze computer bewaard, totdat u een nieuw begint.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Uw verzoek, de namen van uw lagen en velden, uw filterexpressies en de resultaten van de hulpmiddelen van de agent, naar FilterMate Cloud en onder diens voorwaarden. Het gesprek wordt per project op deze computer bewaard, totdat u een nieuw begint.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>dit project · {} beurt(en)</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Het model draait op deze computer: uw project en uw verzoeken worden niet naar een AI-dienst gestuurd.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8524,16 +8188,6 @@ De MCP-server inschakelen?</translation>
         <translation>De abonnementen en de facturatie van uw FilterMate Cloud-account, in de agentinstellingen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Andere manieren om te verbinden…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Uw eigen API-sleutel of een lokaal model met Ollama, in de agentinstellingen</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>Een paar vragen in het gesprek bepalen wat FilterMate toont en doet. Er wordt niets verzonden.</translation>
@@ -8622,6 +8276,11 @@ De MCP-server inschakelen?</translation>
         <translation>FilterMate instellen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>De kwaliteit van gegevens controleren en herstellen</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Datasets en geschikte bronnen vinden</translation>
@@ -8647,6 +8306,11 @@ De MCP-server inschakelen?</translation>
         <translation>Elektriciteitsdistributienetten</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Milieu en beschermde gebieden</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>GIS-, dataviz- en verwante skills vinden</translation>
@@ -8662,6 +8326,16 @@ De MCP-server inschakelen?</translation>
         <translation>Satellietbeelden en NDVI voorbereiden</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Indicatoren per gebied opbouwen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Grond en kadastrale percelen</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Afdruklay-outs en atlassen</translation>
@@ -8670,6 +8344,11 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Eigen panelen en hun widgets maken</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Natuurgevaren en blootstelling</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8369,11 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Uw eigen panelen ordenen of splitsen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Samen panelen en dashboards ontwerpen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8411,16 @@ De MCP-server inschakelen?</translation>
         <translation>Het QGIS-venster gebruiken</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Locatiestudies voor zon en wind</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Hotspots, clusters en scores</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objecten op een raster, SAM en FLAIR</translation>
@@ -8750,6 +8444,11 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>Het reliëf tekenen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Ruimtelijke ordening en bestemmingen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8484,11 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Netwerken</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Gebied</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -26434,10 +26138,6 @@ Map: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Mikrofoon</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>API-sleutel</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

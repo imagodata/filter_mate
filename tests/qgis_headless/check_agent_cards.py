@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 import check_agent_chat as base  # noqa: E402  (sets the QGIS profile before QGIS starts)
+import cloud_fixture  # noqa: E402
 from check_agent_chat import Provider, check, text_turn, tool_turn, wait  # noqa: E402
 
 from qgis.core import (  # noqa: E402
@@ -45,8 +46,9 @@ def main():
     from filter_mate.ui.widgets.agent_thread import ConfirmCard
 
     from filter_mate.adapters.agent.settings import load_settings
-    authcfg = base.check_key_store()
+    base.check_key_store()
     provider = Provider()
+    cloud_fixture.open_session(provider.url, base.SECRET)
     api = FilterMatePublicAPI(None)
 
     class Plugin:
@@ -79,8 +81,7 @@ def main():
 
     def settings(posture="act"):
         url = provider.url
-        save_settings(AgentSettings(preset="anthropic", model="test-model", base_url=url, consent=True, authcfg=authcfg,
-                                    consent_target=target_of("anthropic", url), key_target=target_of("anthropic", url),
+        save_settings(AgentSettings(model="test-model", base_url=url, consent=True, consent_target=target_of(url),
                                     tool_families=False, standing=load_settings().standing))
         panel.set_mode(posture)
         chat._on_posture_changed(posture)
@@ -162,9 +163,9 @@ def main():
     # --- add_layer ----------------------------------------------------------------------------------------------------
     local = os.path.join(work, "communes.gpkg")
     body = words("add_layer", {"source": local})
-    check("add_layer, a file of the computer: no word of a remote source or a server, the provider is told",
+    check("add_layer, a file of the computer: no word of a remote source or a server, FilterMate Cloud is told",
           local in body and "remote" not in body.lower() and "server" not in body
-          and "can be sent to the provider of the agent" in body, body)
+          and "can be sent to FilterMate Cloud" in body, body)
     check("add_layer, a file: Undo takes it back, no warning", "Undoable: Undo this turn takes it back" in body
           and "Reaches outside" not in body and "⚠" not in body, body)
     spec = chat._tools["add_layer"]

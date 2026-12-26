@@ -28,7 +28,7 @@ def settings(monkeypatch):
         value=lambda key, default=None: data.get(key, default), setValue=data.__setitem__))
     monkeypatch.setattr(module, 'delete_own_key', MagicMock(return_value=True))
     monkeypatch.setattr(module, 'load_settings', lambda: SimpleNamespace(
-        preset='anthropic', target='https://api.anthropic.com', has_key=True, authcfg='chat-authcfg'))
+        target='https://filtermate.cloud', has_key=True, authcfg='chat-authcfg'))
     return module, data
 
 
@@ -90,11 +90,7 @@ def test_unreadable_preferences_are_no_choice(settings):
 
 def test_the_cloud_is_reached_only_with_the_session_of_the_agent(settings, monkeypatch):
     module, _data = settings
-    with pytest.raises(ValueError, match='Sign in to FilterMate Cloud'):
-        module.cloud_account()
-    assert not module.cloud_signed_in()
-    signed = SimpleNamespace(preset='filtermate_cloud', target='https://api.filtermate.cloud', has_key=True,
-                             authcfg='cloud-authcfg')
+    signed = SimpleNamespace(target='https://api.filtermate.cloud', has_key=True, authcfg='cloud-authcfg')
     monkeypatch.setattr(module, 'load_settings', lambda: signed)
     account = types.ModuleType('fm_speech_settings_test.adapters.agent.cloud_account')
     account.access_token_source = lambda values: (lambda: 'token-of-' + values.authcfg)
@@ -103,7 +99,7 @@ def test_the_cloud_is_reached_only_with_the_session_of_the_agent(settings, monke
     assert origin == 'https://api.filtermate.cloud' and token() == 'token-of-cloud-authcfg'
     assert module.cloud_signed_in()
     monkeypatch.setattr(module, 'load_settings', lambda: replace_ns(signed, has_key=False))
-    with pytest.raises(ValueError, match='Sign in'):
+    with pytest.raises(ValueError, match='Sign in to FilterMate Cloud'):
         module.cloud_account()
     assert not module.cloud_signed_in()
 

@@ -3,20 +3,19 @@
 Decided by Simon (18/12/2026): an account of FilterMate Cloud is needed for the agent, and its trial is a credit of
 units given when the account is created, not a period. The click signs in when nobody is (the sign-in of « Connect
 FilterMate » of the settings: the browser, the session kept in the QGIS authentication database), then reads the
-account; once it can be used, FilterMate Cloud becomes where the requests go and the agent reads the project and
-proposes its duos, the card of « + » (``AgentChatController.send_on_cloud``).
+account; once it can be used, the agent reads the project and proposes its duos, the card of « + »
+(``AgentChatController.send_on_cloud``).
 
 The account is read through the widget of the Cloud account page (adapters/agent/cloud_account.py), never shown here:
 its sign-in, its storage of the session and its words are the ones of the settings. Nothing is sent before the account
 can be used, never without a click, and once per click at most; the consent to send the project to FilterMate Cloud
-is asked by the settings before the request, as for any provider (``AgentChatController._build_engine``).
+is asked by the settings before the request (``AgentChatController._build_engine``).
 
 A sign-in or a reading ends later than the click, in another moment: it goes on only in the moment of its click
-(``AgentChatController.welcome_moment``: no other provider set up, the dock shown, the same FilterMate Cloud, no
-request sent another way, the settings closed), asked again once the settings and the session are through
-(``send_on_cloud``), and never after ``stop`` (the dock closed, another project, another provider set up) or
-``close``. A click while the account is signed in to or read is the same click; after ``SIGN_IN_PATIENCE`` seconds in
-the browser, a click starts the sign-in again.
+(``AgentChatController.welcome_moment``: the dock shown, the same FilterMate Cloud, no request sent another way, the
+settings closed), asked again once the settings and the session are through (``send_on_cloud``), and never after
+``stop`` (the dock closed, another project) or ``close``. A click while the account is signed in to or read is the
+same click; after ``SIGN_IN_PATIENCE`` seconds in the browser, a click starts the sign-in again.
 """
 from __future__ import annotations
 
@@ -104,7 +103,7 @@ class WelcomeCloud:
             self._reading = False
         if self._closed or turn != self._turn:  # let go of, or stopped, while it was read
             return False
-        if self._chat.welcome_moment() != moment:  # another provider, another request, the dock closed meanwhile
+        if self._chat.welcome_moment() != moment:  # another request, another address, the dock closed meanwhile
             self._show(account.note.text())
             return False
         if not read:
@@ -115,8 +114,8 @@ class WelcomeCloud:
         return self._go_on(turn, moment)
 
     def stop(self) -> None:
-        """The dock closes, another project, another provider set up: a sign-in this button started stops, and
-        nothing a sign-in or a reading brings later goes on. What the account said goes with it."""
+        """The dock closes, another project: a sign-in this button started stops, and nothing a sign-in or a reading
+        brings later goes on. What the account said goes with it."""
         self._turn += 1
         pending, self._pending = self._pending, None
         if pending is not None and self._account is not None:

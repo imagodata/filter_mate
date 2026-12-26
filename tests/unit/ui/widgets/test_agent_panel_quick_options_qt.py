@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""The menu "⋯" of the AGENT panel (5.1.4), on real Qt5/Qt6 widgets (offscreen): six entries (the work area among them), the sources ticked, the
-providers set up with the current one checked, the reasoning effort under Model, the menu open during a turn.
+"""The menu "⋯" of the AGENT panel (5.1.4), on real Qt5/Qt6 widgets (offscreen): the work area among its entries,
+the sources ticked, the models of FilterMate Cloud with the current one checked, the reasoning effort under Model, the
+menu open during a turn.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at the installed binding for the import only (the root
 conftest mocks Qt for the other tests), and ``qgis.core`` mocked. Skipped without Qt (run in a qgis/qgis image).
@@ -67,13 +68,12 @@ def real_qt_icons(monkeypatch):
 
 
 SOURCES = [("datagouv", "data.gouv.fr"), ("ign_wfs", "IGN (WFS)")]
-PROVIDERS = [("anthropic · claude-haiku-5-5", True, "anthropic\nclaude-haiku-5-5\n"),
-             ("ollama · qwen3:8b", False, "ollama\nqwen3:8b\nhttp://localhost:11434")]
+MODELS = [("claude-haiku-5-5", True), ("claude-sonnet-5-5", False)]
 
 
 def _filled():
     panel = panel_module.AgentPanel()
-    panel.fill_options(SOURCES, PROVIDERS)
+    panel.fill_options(SOURCES, MODELS)
     return panel
 
 
@@ -85,8 +85,9 @@ def test_the_menu_has_the_work_area_after_the_model_and_two_levels():
     panel = _filled()
     root = panel.more_button.menu()
     texts = _texts(root)
-    assert len(texts) == 6 and texts[2].startswith("Area: ")  # the work area chip of the row, a submenu since 5.1.5
-    assert texts[:2] + texts[3:] == ["Sources", "Model", "Save project and layers…", "Settings…", "Help"]
+    assert len(texts) == 7 and texts[2].startswith("Area: ")  # the work area chip of the row, a submenu since 5.1.5
+    assert texts[:2] + texts[3:] == ["Sources", "Model", "Save project and layers…", "Settings…", "Cloud account…",
+                                     "Help"]
     assert panel.area_menu.menuAction() is root.actions()[2] and not hasattr(panel, "area_chip")
     assert _texts(panel.help_menu) == ["How FilterMate works", "Set up FilterMate…", "Give feedback…"]
     # what went to the row, the History and the settings is not repeated in the menu
@@ -128,7 +129,7 @@ def test_the_menu_lists_the_sources_ticked():
 
 def test_without_a_source_the_menu_says_so_and_still_offers_the_choice():
     panel = panel_module.AgentPanel()
-    panel.fill_options([], PROVIDERS)
+    panel.fill_options([], MODELS)
     assert _texts(panel.sources_menu) == ["No source enabled", "Choose sources…"]
     assert not panel.sources_menu.actions()[0].isEnabled()
 
@@ -149,30 +150,40 @@ def test_a_tick_emits_the_source_and_its_untick():
     assert seen == [("ign_wfs", False)]  # it was ticked: the click unticks it
 
 
-def test_the_current_provider_is_checked_and_another_is_chosen():
+def test_the_current_model_is_checked_and_another_is_chosen():
     panel = _filled()
     chosen = []
-    panel.provider_chosen.connect(chosen.append)
+    panel.model_chosen.connect(chosen.append)
     entries = [action for action in panel.models_menu.actions() if action.isCheckable()]
-    assert [(action.text(), action.isChecked()) for action in entries] == [(label, on) for label, on, _ident in PROVIDERS]
+    assert [(action.text(), action.isChecked()) for action in entries] == MODELS
+    entries[0].trigger()
+    assert chosen == [] and entries[0].isChecked()  # the one in use: nothing to change
     entries[1].trigger()
-    assert chosen == [PROVIDERS[1][2]]  # the provider itself, not its rank in a list that may change
+    assert chosen == ["claude-sonnet-5-5"]  # the model itself, not its rank in a list that may change
 
 
-def test_a_provider_is_forgotten_by_what_the_action_carries():
+def test_the_model_menu_names_no_provider_and_has_nothing_to_forget():
     panel = _filled()
-    forgotten = []
-    panel.provider_forgotten.connect(forgotten.append)
-    forget = next(action.menu() for action in panel.models_menu.actions() if action.menu() is not None)
-    forget.actions()[0].trigger()
-    assert forgotten == [PROVIDERS[1][2]]
+    assert _texts(panel.models_menu) == ["claude-haiku-5-5", "claude-sonnet-5-5", "Settings…"]
+    assert all(action.menu() is None for action in panel.models_menu.actions())
+
+
+def test_a_model_name_with_an_ampersand_is_no_mnemonic():
+    panel = panel_module.AgentPanel()
+    chosen = []
+    panel.model_chosen.connect(chosen.append)
+    panel.fill_options(SOURCES, [("a&b", False)])
+    entry = panel.models_menu.actions()[0]
+    assert entry.text() == "a&&b"
+    entry.trigger()
+    assert chosen == ["a&b"]
 
 
 def test_the_model_menu_offers_the_reasoning_effort_only_when_the_model_has_it():
     panel = _filled()
     assert "Reasoning effort" not in _texts(panel.models_menu)
     panel.set_effort_options(("low", "high"), "high")
-    panel.fill_options(SOURCES, PROVIDERS)
+    panel.fill_options(SOURCES, MODELS)
     effort = next(action.menu() for action in panel.models_menu.actions() if action.text() == "Reasoning effort")
     assert [(action.text(), action.isChecked()) for action in effort.actions()] == [
         ("Automatic", False), ("Low", False), ("High", True)]
@@ -180,15 +191,15 @@ def test_the_model_menu_offers_the_reasoning_effort_only_when_the_model_has_it()
     panel.effort_changed.connect(picked.append)
     effort.actions()[1].trigger()
     assert picked == ["low"]
-    assert "Other provider or model…" in _texts(panel.models_menu)
+    assert _texts(panel.models_menu)[-1] == "Settings…"
 
 
-def test_other_provider_opens_the_provider_tab():
+def test_the_last_entry_of_the_model_menu_opens_the_model_tab():
     panel = _filled()
     tabs = []
     panel.settings_tab_requested.connect(tabs.append)
-    next(action for action in panel.models_menu.actions() if action.text() == "Other provider or model…").trigger()
-    assert tabs == ["provider"]
+    panel.models_menu.actions()[-1].trigger()
+    assert tabs == ["provider"]  # the name the tab has always had for the links that open it
 
 
 def test_options_are_asked_when_the_menu_opens():

@@ -18,8 +18,8 @@ from .compaction import _size, compact, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
-    ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, ProviderError, StreamFailure,
+    TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from .open_data import (
     catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings,
@@ -40,7 +40,6 @@ from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
 STATUS_DONE = "done"
-STATUS_CONTINUE = "continue"
 STATUS_RUN_TOOLS = "run_tools"
 STATUS_STOPPED = "stopped"
 
@@ -115,10 +114,9 @@ _ID_LETTERS = string.ascii_letters + string.digits
 
 
 def _call_id(prefix: str) -> str:
-    """The id of a call the plugin writes itself: ``prefix`` and 7 letters or digits, 9 in all, the form every
-    provider accepts (Mistral asks for 9 letters and digits). 41 bits of chance rather than the 28 of 7 hex digits:
-    FilterMate Cloud keeps the ids of the calls it served for 30 days, and two calls of an account under one id would
-    read as one."""
+    """The id of a call the plugin writes itself: ``prefix`` and 7 letters or digits. 41 bits of chance rather than the
+    28 of 7 hex digits: FilterMate Cloud keeps the ids of the calls it served for 30 days, and two calls of an account
+    under one id would read as one."""
     return prefix + "".join(secrets.choice(_ID_LETTERS) for _ in range(7))
 
 
@@ -134,40 +132,21 @@ class AgentLimits:
     # Past this many characters (about a quarter as many tokens), the oldest requests are summed up in a few lines
     # (core/agent/compaction.py) before a new one is sent.
     max_history_chars: int = 120_000
-    # ``max_history_chars`` was worked out for the tools the session starts with (``history_budget``): every
-    # character the tools offered since add to the request is taken off it, so the compaction steps in before the
-    # request needs a larger context (Ollama: a larger ``num_ctx`` loads the model again).
-    shrinks_with_tools: bool = False
 
 
 # Token diet, lot 1: a tool added and not called during this many requests leaves the request at a compaction.
 MAX_IDLE_REQUESTS = 3
 
-# Lot 3 of the token diet: the history a provider gets before the compaction steps in. Remote providers: half of the
-# 120,000 characters of before. Ollama: what the 32k step leaves once the instructions and the tools are in (a larger
-# step loads the model again), 20,000 at least.
-REMOTE_HISTORY = 60_000
-MIN_LOCAL_HISTORY = 20_000
+# Lot 3 of the token diet: the history of the chat before the compaction steps in, half of the 120,000 characters of
+# before.
+CHAT_HISTORY_CHARS = 60_000
 # Leave room after rewriting: each rewrite loses the history cache and resends the full project context.
 REWRITE_TARGET = 0.7
 
 
-def history_budget(provider_kind: str, fixed_chars: int) -> int:
-    """Characters of history for ``provider_kind``, the instructions and tools taking ``fixed_chars``."""
-    if provider_kind != "ollama":
-        return REMOTE_HISTORY
-    from .providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
-    return max(MIN_LOCAL_HISTORY, int((CONTEXT_STEPS[1] - ANSWER_ROOM) * CHARS_PER_TOKEN) - fixed_chars)
-
-
 def tool_weight(tool: ToolSpec) -> int:
-    """Characters a tool adds to a request, in the form the providers send (a separator included)."""
+    """Characters a tool adds to a request, in the form the model gets (a separator included)."""
     return served.length(json.dumps([tool.name, tool.description, for_model(tool.input_schema)], ensure_ascii=False)) + 2
-
-
-def tools_weight(tools: Sequence[ToolSpec]) -> int:
-    """Characters ``tools`` add to a request: the ``fixed_chars`` of ``history_budget``, instructions apart."""
-    return sum(tool_weight(tool) for tool in tools)
 
 
 TURNS_LEFT_NOTE = ("{} model turns left for this request: finish what is under way and answer now. If something "
@@ -203,11 +182,11 @@ IMAGE_GONE = " (An image of the map came with this answer; it is no longer sent:
 
 
 def _without_request_parts(message: Message) -> Message:
-    """Keep request-only images and provider blocks out of subsequent requests."""
+    """Keep request-only images out of subsequent requests."""
     parts = tuple(
         ToolResultPart(part.call_id, part.content + IMAGE_GONE, part.is_error)
         if isinstance(part, ToolResultPart) and part.images else part
-        for part in message.parts if not (isinstance(part, OpaquePart) and part.transient))
+        for part in message.parts)
     return message if parts == message.parts else Message(message.role, parts)
 
 
@@ -246,11 +225,9 @@ class AgentSession:
         self.dropped: Tuple[str, ...] = ()
         self._system = system
         self._limits = limits
-        self._weights: Dict[str, int] = {}
         # Every tool that changes the project offered at any time of the conversation, even one taken out since:
         # the summary of a compaction names what it changed in requests that ran before it left.
         self._writers: Dict[str, None] = dict.fromkeys(tool.name for tool in self._tools if not tool.read_only)
-        self._start_weight = self._tools_weight() if limits.shrinks_with_tools else 0
         self._messages: List[Message] = []
         self._turns = 0
         self._request_start = 0
@@ -298,27 +275,6 @@ class AgentSession:
         """The tools ``next_request`` offers, in their order."""
         return self._tools
 
-    def _tools_weight(self) -> int:
-        total = 0
-        for tool in self._tools:
-            if tool.name not in self._weights:
-                self._weights[tool.name] = tool_weight(tool)
-            total += self._weights[tool.name]
-        return total
-
-    def weight(self) -> int:
-        """Characters a request weighs now: the instructions, the tools offered and the history."""
-        return served.length(self._system) + self._tools_weight() + sum(_size(message) for message in self._messages)
-
-    def history_limit(self) -> int:
-        """Characters of history before the compaction: ``max_history_chars``, less what the tools offered since the
-        start add to the request when the limits say so (``shrinks_with_tools``), ``MIN_LOCAL_HISTORY`` at least."""
-        limit = self._limits.max_history_chars
-        if not self._limits.shrinks_with_tools:
-            return limit
-        grown = max(0, self._tools_weight() - self._start_weight)
-        return max(min(limit, MIN_LOCAL_HISTORY), limit - grown)
-
     def add_user_text(self, text: str, context: Union[str, Callable[[bool], str]] = "", request_id: str = "") -> None:
         """Start a new request of the user; ``context`` (the state of the project) follows it in the same message.
         ``request_id``: the identifier it already has (its dictation, the request it goes on with), else a new one.
@@ -329,15 +285,11 @@ class AgentSession:
         self._messages = [_without_request_parts(message) for message in self._messages]
         writes = list(self._writers)
         trimmed = 0
-        size = sum(_size(message) for message in self._messages)
         dropped: Tuple[str, ...] = ()
-        if size > self.history_limit():
-            # The tools nobody calls go first: they make the budget smaller (Ollama), and a history summed up with
-            # loss only because of tools that leave at once would have been kept (review 2026-11-18).
-            dropped = self._drop_idle(self._requests + 1)
-        budget = self.history_limit()
+        budget = self._limits.max_history_chars
         summarized = 0
-        if size > budget:
+        if sum(_size(message) for message in self._messages) > budget:
+            dropped = self._drop_idle(self._requests + 1)
             # Lot 3: the results of old requests go first; requests are summed up only if that is not enough.
             self._messages, trimmed = trim_results(self._messages, writes=writes)
             self._messages, summarized = compact(self._messages, int(budget * REWRITE_TARGET), writes)
@@ -372,7 +324,6 @@ class AgentSession:
 
     def request_tool(self, name: str, arguments: dict) -> ToolCallPart:
         """Record an explicit request as a normal tool exchange before calling the model."""
-        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id.
         call = ToolCallPart(_call_id('us'), name, arguments)
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
@@ -393,7 +344,7 @@ class AgentSession:
                 content = None
             if content is None:
                 continue
-            # 9 letters and digits, the form every provider accepts (Mistral asks for it), and not one of an earlier request
+            # An id of its own, not one of an earlier request
             call = ToolCallPart(_call_id("pl"), "load_skill", {"name": name})
             pairs.append((call, ToolResultPart(call.call_id, content)))
         if pairs:
@@ -511,8 +462,7 @@ class AgentSession:
     def retrying(self, error) -> bool:
         """Whether the turn that failed with ``error`` may be asked again by itself.
 
-        Yes for most providers. One that names and bills its requests (FilterMate Cloud) says no when a new try
-        would be refused or charged twice.
+        FilterMate Cloud names and bills its requests: it says no when a new try would be refused or charged twice.
         """
         hook = getattr(self._provider, 'retry_request', None)
         return hook(error) is not False if callable(hook) else True
@@ -552,16 +502,6 @@ class AgentSession:
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))
         if self._summary_only and calls:
-            return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
-        if turn.stop_reason == STOP_THINKING_ONLY:
-            if not self._summary_only and self._turns < self._limits.max_model_turns:
-                # After an attempted write, ask only for a report. A model repeating its last call cannot run it again.
-                self._summary_only = any(call.name in self._writers for message in self._messages[self._request_start:]
-                                         for call in message.tool_calls)
-                resume = getattr(self._provider, "continue_after_thinking", None)
-                lower_effort = callable(resume) and resume()
-                if self._summary_only or lower_effort:
-                    return TurnDecision(STATUS_CONTINUE)
             return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
         if calls and turn.stop_reason != STOP_TOOL_USE:
             return TurnDecision(STATUS_STOPPED, text=turn.message.text, reason=REASON_TRUNCATED)
@@ -697,8 +637,6 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
             return result
         decision = session.accept_turn(turn)
         result.decision = decision
-        if decision.status == STATUS_CONTINUE:
-            continue
         if decision.status != STATUS_RUN_TOOLS:
             return result
 

@@ -14,7 +14,7 @@ from core.agent.chat_engine import ChatEngine
 from core.agent.json_schema import validate
 from core.agent.messages import ROLE_ASSISTANT, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, TurnComplete
 from core.agent.permissions import AUTONOMOUS, PROTECTED, RUN, PermissionPolicy
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession, run_exchange
 from core.agent.tool_catalog import (
@@ -50,7 +50,7 @@ def executor(seen):
 
 
 def session():
-    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), filter_tools(), "S")
+    return AgentSession(AnthropicProvider(ProviderConfig("m")), filter_tools(), "S")
 
 
 class FakeTransport:

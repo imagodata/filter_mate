@@ -7,8 +7,10 @@ conversation engine and its session included), ``bounded_http`` is the real one,
 Qt (panel, settings store, MCP bridge, turn checkpoint) is a stand-in.
 """
 import importlib.util
+import json
 import pathlib
 import sys
+import time
 import types
 from unittest.mock import MagicMock
 
@@ -132,7 +134,7 @@ class FakeBridge:
             raise self.close_error
 
 
-SETTINGS = types.SimpleNamespace(rules={}, preset="anthropic", model="m", ready=True,
+SETTINGS = types.SimpleNamespace(rules={}, model="m", target="https://filtermate.cloud", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
                                  enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False)
 
@@ -189,7 +191,7 @@ def ctrl_module(monkeypatch):
     for name in (".adapters", ".adapters.agent", ".adapters.public_api", ".adapters.qgis",
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
-    _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS,
+    _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
             KeyStoreError=type("KeyStoreError", (Exception,), {}))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
@@ -232,7 +234,7 @@ def ctrl_module(monkeypatch):
         start=lambda values, language="": False))
     _module(monkeypatch, ".ui.controllers.agent_outputs", AgentOutputsController=MagicMock())
     _module(monkeypatch, ".ui.widgets.agent_panel", ANSWER_CONVERSATION="conversation", ANSWER_NO="no",
-            ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str, preset_label=str)
+            ANSWER_ONCE="once", AgentPanel=lambda parent: MagicMock(), level_short=str)
     bounded_http = _load(monkeypatch, "adapters.agent.bounded_http", "adapters/agent/bounded_http.py")
     # What joins a label to its text and writes the keys of a tooltip: the real module, it imports Qt alone.
     _module(monkeypatch, ".infrastructure")
@@ -416,13 +418,12 @@ def _engine(ctrl_module, controller, handler, *, policy=None, destructive=False)
     """A real conversation engine on a transport the test feeds, with one tool that changes something."""
     chat_engine = sys.modules[f"{_PKG}.core.agent.chat_engine"]
     session_module = sys.modules[f"{_PKG}.core.agent.session"]
-    providers = sys.modules[f"{_PKG}.core.agent.providers"]
+    anthropic = sys.modules[f"{_PKG}.core.agent.providers.anthropic_messages"]
     catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
     executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
     write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}},
                              destructive=destructive)
-    session = session_module.AgentSession(providers.create_provider(providers.ProviderConfig("anthropic", "m")),
-                                          [write], "S")
+    session = session_module.AgentSession(anthropic.AnthropicProvider(anthropic.ProviderConfig("m")), [write], "S")
 
     class Transport:
         def __init__(self):
@@ -675,6 +676,29 @@ def test_settings_wait_for_the_end_of_the_turn(ctrl_module, controller, monkeypa
     assert dialogs == [] and controller._engine is engine and engine.busy
 
 
+@pytest.mark.parametrize("signed_in,tab", [(False, "cloud"), (True, "provider")])
+def test_connect_opens_the_account_then_the_consent(ctrl_module, controller, monkeypatch, signed_in, tab):
+    """« Connect to FilterMate Cloud » of the mark, of the setup and of the tour: signed out, the page of the account;
+    signed in, what is missing is the agreement to send the data."""
+    monkeypatch.setattr(ctrl_module, "load_settings",
+                        lambda: types.SimpleNamespace(**{**vars(SETTINGS), "has_key": signed_in}))
+    _module(monkeypatch, ".ui.styles", accent_color=MagicMock())
+    opened = []
+    monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: types.SimpleNamespace(
+        select_tab=opened.append, exec=lambda: None, deleteLater=lambda: None))
+    assert controller.open_settings(tab="connect") is False
+    assert opened == [tab]
+
+
+def test_settings_wait_for_the_look_at_the_map(ctrl_module, controller, monkeypatch):
+    """It may be renewing the session: the page of the account could neither read nor change it (review, 26/12/2026)."""
+    dialogs = []
+    monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: dialogs.append(args))
+    controller._look = types.SimpleNamespace(busy=True)
+    assert controller.open_settings(tab="cloud") is False
+    assert dialogs == []
+
+
 def test_settings_wait_for_the_conversation_being_made(ctrl_module, controller, monkeypatch):
     dialogs = []
     monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: dialogs.append(args))
@@ -847,6 +871,7 @@ def _paint_recipe(ctrl_module, controller, monkeypatch, painted, handler=None):
         [paint], {"paint": handler or (lambda arguments: painted.append(arguments["n"]) or {"ok": True})}, []))
     ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "Dense", "request": "", "steps": [
         {"tool": "paint", "arguments": {"n": 1}, "label": "one"}, {"tool": "paint", "arguments": {"n": 2}, "label": "two"}]}]
+    controller._cloud_cost = MagicMock()  # the cost of a request is read with a timer of its own
     later = []
     monkeypatch.setattr(ctrl_module.QTimer, "singleShot", lambda delay, callback: later.append(callback))
     return later
@@ -1013,7 +1038,8 @@ def test_a_failure_after_steps_that_settings_or_a_refusal_make_vain_gives_the_re
     assert detail.startswith("The 1 steps before stay, and can be undone. The request is back in the line below")
     assert "stopped midway" not in detail and "ask for what is left" not in detail
     assert ("fix the settings" in detail) is (kind != "bad_request")
-    assert controller.panel.show_error.call_args[0][2] is (kind != "bad_request")
+    # The settings, on the tab where it is put right; a refusal of the request itself has nothing there.
+    assert controller.panel.show_error.call_args[0][2] == ("cloud" if kind != "bad_request" else False)
     controller.panel.input.setText.assert_called_with("add the parks")
 
 
@@ -1040,7 +1066,7 @@ def test_stop_after_steps_says_they_stay(ctrl_module, controller):
 def test_a_busy_provider_is_said_while_the_agent_waits(ctrl_module, controller):
     messages = sys.modules[f"{_PKG}.core.agent.messages"]
     controller.on_retry(5.6, messages.ProviderError("server", "Overloaded", status=529))
-    assert controller.panel.set_status.call_args[0][0] == "The provider is busy, trying again in 6 s…"
+    assert controller.panel.set_status.call_args[0][0] == "FilterMate Cloud is busy, trying again in 6 s…"
 
 
 def test_a_new_try_says_thinking_again_before_it_starts(ctrl_module, controller):
@@ -1247,8 +1273,8 @@ def test_a_recipe_that_cannot_be_read_frees_the_panel(ctrl_module, controller, m
     assert "Step 1 was not run" in note and "recursion" not in note  # said in the thread; why is in the log
 
 
-def test_a_recipe_runs_with_every_tool_not_the_lighter_set_of_a_local_model(ctrl_module, controller, monkeypatch):
-    """No model runs a recipe: "only the tools that filter", for a small model in the chat, stopped its steps."""
+def test_a_recipe_runs_with_every_tool_not_the_set_of_the_chat(ctrl_module, controller, monkeypatch):
+    """No model runs a recipe: what the chat leaves out for its model would stop its steps."""
     ran, asked = [], []
     _recipe_tools(monkeypatch, controller, ran)
     chat_tools = controller.tools_and_handlers
@@ -1637,7 +1663,7 @@ def test_other_tools_under_the_same_provider_keep_the_thread(controller):
     assert controller._policy.granted == {"export_layers"}  # what was allowed for the conversation stays
     assert controller._recap_from == 0  # the next conversation with the model is told what the thread holds
     controller._engine = types.SimpleNamespace(busy=False)
-    controller._reset_view()  # another provider: nothing of it goes on
+    controller._reset_view()  # another account: nothing of it goes on
     assert controller.panel.clear_thread.called and not controller._policy.granted
     assert controller._recap_from == len(controller._transcript)
 
@@ -1654,21 +1680,21 @@ def saved_conversations(ctrl_module, controller, monkeypatch):
 def test_reset_view_cannot_restore_the_conversation_it_just_left(ctrl_module, controller, saved_conversations):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text("private context of the previous conversation")
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
-    controller._reset_view()  # provider/account changed, even if preset and model still match
+    controller._reset_view()  # another account or address, even if the model still matches
     next_engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller._resume_session(next_engine.session, SETTINGS)
     assert next_engine.session.messages == ()
 
 
-@pytest.mark.parametrize("changes", [{"base_url": "https://another-server.example/v1"},
+@pytest.mark.parametrize("changes", [{"target": "https://another-server.example"},
                                       {"authcfg": "another-account"}, {"send_values": False}])
 def test_stored_conversation_does_not_cross_server_account_or_sharing_settings(
         ctrl_module, controller, saved_conversations, changes):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text("private context of this destination")
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
     controller._save_session()
     assert saved_conversations["project-a"]
@@ -1680,7 +1706,7 @@ def test_stored_conversation_does_not_cross_server_account_or_sharing_settings(
 def test_same_destination_resumes_after_tools_restart(ctrl_module, controller, saved_conversations):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text("keep working on these communes")
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
     controller._restart_engine()
     next_engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
@@ -1704,7 +1730,7 @@ def archive(ctrl_module, controller, saved_conversations, tmp_path, monkeypatch)
 def test_new_conversation_is_archived_and_reopened_without_replaying_tools(ctrl_module, controller, archive):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: pytest.fail('tool was replayed'))
     engine.session.add_user_text('Original context')
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
     controller._record('user', 'Original request')
     controller._record('action', 'Filter applied')
@@ -1747,7 +1773,7 @@ def test_save_as_retains_identity_and_closing_cannot_transfer_old_context(
     assert archive.project('saved-as') == controller._conversation_project
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text('Private context of the old project')
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
     controller._on_project_cleared()
     assert archive.get(previous)['session']
@@ -1755,13 +1781,13 @@ def test_save_as_retains_identity_and_closing_cannot_transfer_old_context(
     assert archive.head(controller._conversation_project) is None
 
 
-def test_reset_to_another_provider_archives_but_does_not_resume_its_context(
+def test_reset_to_another_account_archives_but_does_not_resume_its_context(
         ctrl_module, controller, archive):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
-    engine.session.add_user_text('Private provider context')
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    engine.session.add_user_text('Private context of the account')
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
-    controller._record('user', 'Private provider question')
+    controller._record('user', 'Private question of the account')
     previous = controller._conversation_id
     controller._reset_view()
     assert archive.get(previous)['session']
@@ -1795,12 +1821,12 @@ def test_reading_a_project_does_not_overwrite_its_existing_archive_identity(cont
 
 
 @pytest.mark.parametrize('changes', [{'send_values': False}, {'authcfg': 'another-account'},
-                                      {'base_url': 'https://another-server.example/v1'}])
+                                      {'target': 'https://another-server.example'}])
 def test_an_incompatible_archive_cannot_send_its_private_context_as_a_recap(
         ctrl_module, controller, archive, monkeypatch, changes):
     engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
     engine.session.add_user_text('Private history of the original destination')
-    controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+    controller._engine_model = SETTINGS.model
     controller._engine_context = controller._session_context(SETTINGS)
     controller._record('user', 'Private transcript of the original destination')
     controller._save_session()
@@ -1833,7 +1859,7 @@ def test_a_project_saved_for_the_first_time_shows_and_resumes_its_last_exchange(
     def build():
         engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
         controller._resume_session(engine.session, SETTINGS)
-        controller._engine_identity = (SETTINGS.preset, SETTINGS.model)
+        controller._engine_model = SETTINGS.model
         controller._engine_context = controller._session_context(SETTINGS)
         engines.append((engine, transport))
         return engine
@@ -2252,10 +2278,13 @@ def test_ideas_and_refresh_ignore_busy_or_stale_clicks_and_removed_layers(contro
     assert not send.called  # guidance still checks that a named layer exists
     FakeQgsProject.project.layers = {"roads": object()}
     click(False)
+    controller._look.busy = True  # the look began: this batch folds
     assert send.call_count == 1 and again() is True and refresh.call_count == 1
+    controller._look.busy = False  # the click ended on a word about the session: this batch stays, to ask again
+    assert again() is False and refresh.call_count == 2
     controller._memory_generation += 1
     call.args[1][1][1](False)
-    assert again() is False and send.call_count == 1 and refresh.call_count == 1
+    assert again() is False and send.call_count == 1 and refresh.call_count == 2
 
 
 def test_look_context_reads_project_notes_and_memory_without_consuming_chat_context(ctrl_module, controller, monkeypatch):
@@ -2304,8 +2333,10 @@ def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_mo
     module = _load(monkeypatch, "ui.controllers.agent_look", "ui/controllers/agent_look.py")
     providers = sys.modules[f"{_PKG}.core.agent.providers"]
     settings = sys.modules[f"{_PKG}.adapters.agent.settings"]
-    monkeypatch.setattr(providers, "create_provider", lambda config: object())
+    provider = types.SimpleNamespace(set_access_token_source=lambda source: None)
+    monkeypatch.setattr(providers, "create_provider", lambda config: provider)
     monkeypatch.setattr(settings, "provider_config", lambda values, key: None)
+    _module(monkeypatch, ".adapters.agent.cloud_account", refreshed_secret=lambda values, key: key)
     read = ([{"layer_id": "roads", "name": "Roads", "layer_kind": "vector"}], [],
             {"active_layer_id": "roads"})
     monkeypatch.setattr(controller, "_read_project", lambda: read)
@@ -2326,8 +2357,11 @@ def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_mo
 
     monkeypatch.setattr(module, "ChatEngine", Engine)
     look = module.LookTurn(controller)
-    values = types.SimpleNamespace(needs_key=False, has_key=False, authcfg="", send_values=False,
-                                   preset="anthropic", model="m", rules={}, enabled_sources=())
+    values = types.SimpleNamespace(has_key=True, authcfg="cloud1", send_values=False, model="m", rules={},
+                                   enabled_sources=())
+    monkeypatch.setattr(settings, "load_settings", lambda: values)
+    signed_out = types.SimpleNamespace(**dict(vars(values), has_key=False))
+    assert look.start(signed_out, "fr") is False and not look.busy  # no account: nothing is sent
     assert look.start(values, "fr") is True
     assert look.busy and look.start(values, "fr") is False
     message, context, kwargs = sent[0]
@@ -2348,6 +2382,165 @@ def test_click_sends_map_and_recent_goal_to_a_separate_read_only_session(ctrl_mo
     look._engine = built[0]
     look.on_finished(types.SimpleNamespace(status="cancelled", error=None))
     controller.read_cost.assert_called_once_with("look1")
+
+
+class _Look:
+    """A click on the mark with FilterMate Cloud, down to the bytes of its requests: the real session of the account
+    (``cloud_account``), kept in ``secret``; ``fetch`` answers for the identity service."""
+
+    ORIGIN = "https://filtermate.cloud"
+
+    def __init__(self, controller, monkeypatch, shared=True, expires_in=3600.0):
+        module = _load(monkeypatch, "ui.controllers.agent_look", "ui/controllers/agent_look.py")
+        for name in ("QDialog", "QWidget"):
+            monkeypatch.setattr(sys.modules["qgis.PyQt.QtWidgets"], name, QObject, raising=False)
+        settings = sys.modules[f"{_PKG}.adapters.agent.settings"]
+        self.secret = self.session("the session", time.time() + expires_in)
+        self.values = types.SimpleNamespace(has_key=True, authcfg="cloud1", target=self.ORIGIN, send_values=shared,
+                                            model="claude-haiku-5-5", rules={}, enabled_sources=(), ready=True)
+        for name, value in (("load_settings", lambda: self.values), ("cloud_ref", lambda origin: "cloud1"),
+                            ("read_key", lambda ref: self.secret),
+                            ("store_key", lambda secret, ref: setattr(self, "secret", secret))):
+            monkeypatch.setattr(settings, name, value)
+        base = sys.modules[f"{_PKG}.core.agent.providers.base"]
+        cloud_session = importlib.import_module(f"{_PKG}.core.agent.cloud_session")
+
+        def provider_config(values, key):
+            session = cloud_session.Session.load(key, values.target)
+            if session.expired():
+                raise ValueError("Sign in to FilterMate Cloud again")
+            return base.ProviderConfig(values.model, api_key=session.access_token)
+
+        monkeypatch.setattr(settings, "provider_config", provider_config)
+        self.account = _load(monkeypatch, "adapters.agent.cloud_account", "adapters/agent/cloud_account.py")
+        self.asked, self.waiting, self.sent = [], lambda: None, []
+        self.answer = types.SimpleNamespace(status=200, content=json.dumps(
+            {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session", "refresh_token": "r2"}))
+
+        def fetch(address, **_kwargs):
+            self.asked.append(address)
+            self.waiting()  # the event loop of the wait: what the user does meanwhile
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+
+        monkeypatch.setattr(self.account, "fetch", fetch)
+        monkeypatch.setattr(controller, "_read_project", lambda: (
+            [{"layer_id": "roads", "name": "Roads", "layer_kind": "vector"}], [], {"active_layer_id": "roads"}))
+        monkeypatch.setattr(controller, "_memory_part", lambda read, query="": "")
+        sent = self.sent
+
+        class Transport:
+            def __init__(self, parent):
+                pass
+
+            def start(self, request, parser, on_event):
+                sent.append((request, on_event))
+                return types.SimpleNamespace(abort=lambda: None)
+
+        monkeypatch.setattr(module, "QtTransport", Transport)
+        monkeypatch.setattr(module, "QTimer", types.SimpleNamespace(singleShot=lambda ms, step: step()))
+        controller._look = self.turn = module.LookTurn(controller)
+
+    def session(self, token, expires_at):
+        issuer = self.ORIGIN + "/realms/filtermate"
+        return json.dumps({"origin": self.ORIGIN, "issuer": issuer, "client_id": "filtermate-qgis",
+                           "token_endpoint": issuer + "/protocol/openid-connect/token", "access_token": token,
+                           "refresh_token": "r1", "expires_at": expires_at})
+
+    def click(self):
+        return self.turn.start(self.values, "fr")
+
+
+def test_a_session_that_ended_is_renewed_before_the_look_which_goes_with_the_new_one(controller, monkeypatch):
+    """The session lives five minutes: past them, a click on the mark opened the menu and nothing left."""
+    look = _Look(controller, monkeypatch, expires_in=-60)
+    meanwhile = []
+    look.waiting = lambda: meanwhile.append((
+        look.turn.busy, controller.chat_busy(), look.click(), controller._start_look(), controller._on_send("Filter"),
+        controller.panel.set_working.call_args[0][0]))
+    assert look.click() is True and look.turn.busy
+    # While the session is renewed a request runs already: a second click and a message start nothing beside it.
+    assert meanwhile == [(True, True, False, False, False, True)]
+    assert len(look.asked) == 1 and look.asked[0].endswith("/openid-connect/token")
+    assert len(look.sent) == 1
+    headers = {name.lower(): value for name, value in dict(look.sent[0][0].headers).items()}
+    assert headers["authorization"] == "Bearer a new session" and "a new session" in look.secret  # kept for the chat
+
+
+def test_each_step_of_the_look_goes_with_a_session_that_still_holds(controller, monkeypatch):
+    look = _Look(controller, monkeypatch)
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    assert look.click() is True and look.asked == []
+    look.secret = look.session("the session", time.time() - 1)  # it ends between two steps
+    look.sent[0][1](messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, (
+        messages.ToolCallPart("c1", "layer_schema", {"layer_id": "roads"}),)), messages.STOP_TOOL_USE))
+    headers = {name.lower(): value for name, value in dict(look.sent[1][0].headers).items()}
+    assert headers["authorization"] == "Bearer a new session" and len(look.asked) == 1
+
+
+@pytest.mark.parametrize("answer, said", [
+    (types.SimpleNamespace(status=400, content="{}"), "Your Cloud session expired. Sign in again."),
+    ("silent", "The identity service did not answer.")])
+def test_a_session_that_cannot_be_renewed_is_said_as_the_chat_says_it(controller, monkeypatch, answer, said):
+    look = _Look(controller, monkeypatch, expires_in=-60)
+    look.answer = look.account.HttpFailure("no answer") if answer == "silent" else answer
+    assert look.click() is True and not look.turn.busy  # said: the menu does not open over it
+    assert look.sent == [] and controller.panel.set_working.call_args[0][0] is False
+    assert controller.panel.set_status.call_args[0] == (said, True, "cloud")  # the button leads to the account
+    look.answer = types.SimpleNamespace(status=200, content=json.dumps(
+        {"token_type": "Bearer", "expires_in": 300, "access_token": "a new session"}))
+    assert look.click() is True and len(look.sent) == 1  # nothing is left behind: the next click works
+
+
+@pytest.mark.parametrize("meanwhile", ["stop", "project closed", "dock closed", "new conversation", "settings saved"])
+def test_nothing_goes_when_the_moment_passed_while_the_session_was_renewed(controller, monkeypatch, meanwhile):
+    look = _Look(controller, monkeypatch, expires_in=-60)
+
+    def wait():
+        if meanwhile == "stop":
+            controller._on_stop()
+        elif meanwhile == "project closed":
+            FakeQgsProject.project.cleared.emit()
+        elif meanwhile == "dock closed":
+            controller.stop()
+        elif meanwhile == "new conversation":
+            controller.new_conversation()
+        else:
+            look.values = types.SimpleNamespace(**dict(vars(look.values), send_values=False))
+
+    look.waiting = wait
+    controller.panel.set_status.reset_mock()
+    assert look.click() is True and not look.turn.busy and look.sent == []
+    assert controller.panel.set_working.call_args[0][0] is False
+    assert "a new session" in look.secret  # the renewal went to its end: the account stays connected
+    assert not any(call[0][1:2] == (True,) for call in controller.panel.set_status.call_args_list)  # no error said
+
+
+@pytest.mark.parametrize("shared", [True, False])
+def test_the_click_sends_the_image_of_the_map_only_with_the_attribute_values(ctrl_module, controller, monkeypatch, shared):
+    """The whole path with FilterMate Cloud: view_map offered, called, and its image in the next request; without the
+    attribute values the tool is not there, a call of it all the same is refused, and no image leaves."""
+    look = _Look(controller, monkeypatch, shared)
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
+    monkeypatch.setattr(controller, "_view_map_tool", lambda arguments: executor.WithImages(
+        {"width": 1024}, (("image/jpeg", "THEMAP"),)))
+    assert look.click() is True
+    request, on_event = look.sent[0]
+    body = json.loads(request.body)
+    assert ("view_map" in {tool["name"] for tool in body["tools"]}) is shared
+    assert ("view_map first" in body["system"][0]["text"]) is shared
+    on_event(messages.TurnComplete(messages.Message(messages.ROLE_ASSISTANT, (messages.ToolCallPart("c1", "view_map", {}),)),
+                                   messages.STOP_TOOL_USE))
+    following = json.loads(look.sent[1][0].body)
+    result = following["messages"][-1]["content"][0]
+    assert result["type"] == "tool_result" and result["tool_use_id"] == "c1"
+    if shared:
+        assert result["content"][1] == {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                                    "data": "THEMAP"}}
+    else:
+        assert result["is_error"] is True and "THEMAP" not in json.dumps(following)
 
 
 def test_the_cards_of_a_turn_undone_say_so_and_are_saved_so(ctrl_module, controller, monkeypatch):
@@ -2473,23 +2666,18 @@ def test_a_request_dictated_takes_the_identifier_of_its_dictation(ctrl_module, c
     assert len(asked) == 2 and sent[-1] != "dictated"
 
 
-@pytest.mark.parametrize("preset", ["filtermate_cloud", "anthropic"])
-def test_the_cost_is_read_when_the_request_ends_with_filtermate_cloud_only(ctrl_module, controller, preset):
+def test_the_cost_is_read_when_the_request_ends(ctrl_module, controller):
     _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
     controller._cloud_cost = _Costs()
     controller.panel.input.text.return_value = ""
     controller.panel.take_request.side_effect = lambda text, queued=False: ""
     controller._on_send("Filter")
-    controller._engine_identity = (preset, "m")
     controller._usage_spent = lambda: (800, 0, 12)
     controller._usage_details = lambda: ""
     transport.starts[-1](_end_turn(ctrl_module))
     line = controller.panel.set_status.call_args[0][0]
-    if preset == "anthropic":
-        assert not controller._cloud_cost.ended_with and "tokens" in line
-    else:
-        (request_id, took, tokens), = controller._cloud_cost.ended_with
-        assert request_id == controller._request_id and took == line and "tokens" not in line and "tokens" in tokens
+    (request_id, took, tokens), = controller._cloud_cost.ended_with
+    assert request_id == controller._request_id and took == line and "tokens" not in line and "tokens" in tokens
 
 
 def test_a_cost_that_cannot_be_read_never_spoils_the_answer(ctrl_module, controller):
@@ -2525,7 +2713,6 @@ def test_a_request_that_fails_tells_the_units_left_and_goes_back_to_the_line_wit
     controller.panel.take_request.side_effect = lambda text, queued=False: ""
     controller.panel.draft_request = ""
     controller._on_send("Filter")
-    controller._engine_identity = ("filtermate_cloud", "m")
     if ends == "stop":
         controller.stop()
     else:
@@ -2537,7 +2724,7 @@ def test_a_request_that_fails_tells_the_units_left_and_goes_back_to_the_line_wit
 
 def test_the_units_of_an_account_leave_with_it(ctrl_module, controller, monkeypatch):
     controller._cloud_cost = _Costs()
-    cloud = types.SimpleNamespace(**dict(vars(SETTINGS), preset="filtermate_cloud", target="https://cloud.example"))
+    cloud = types.SimpleNamespace(**dict(vars(SETTINGS), target="https://cloud.example"))
     monkeypatch.setattr(ctrl_module, "load_settings", lambda: cloud)
     monkeypatch.setattr(controller, "_reset_view", lambda: None)
     controller.panel.set_units.reset_mock()
@@ -2546,7 +2733,7 @@ def test_the_units_of_an_account_leave_with_it(ctrl_module, controller, monkeypa
     assert controller._cloud_cost.stopped == 1
     controller._refresh_ready()  # signed in: the gauge stays until the account says more
     controller.panel.set_units.assert_called_once()
-    cloud.preset = "anthropic"
+    cloud.ready = False  # signed out
     controller._refresh_ready()
     assert controller._cloud_cost.stopped == 2 and controller.panel.set_units.call_count == 2
 
@@ -2562,7 +2749,6 @@ def test_a_request_of_a_conversation_left_reads_nothing(ctrl_module, controller)
     controller._cloud_cost = _Costs()
     controller.panel.input.text.return_value = ""
     controller._on_send("Filter")
-    controller._engine_identity = ("filtermate_cloud", "m")
     controller._abandoned = True
     transport.starts[-1](_end_turn(ctrl_module))
     assert not controller._cloud_cost.ended_with

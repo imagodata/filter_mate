@@ -4,8 +4,8 @@
 Decided by Simon on 18/12/2026: the recipes and the algorithms FilterMate adds to Processing go with the account.
 Filtering, exploring, exporting and the panels made by hand stay free, without any account.
 
-The rule is the one of the published plugin alone (``served.CLOUD_ONLY``): a copy of the repository, which works with
-other providers too, asks for nothing. It asks whether FilterMate is signed in, never the service: nothing is sent,
+The rule is the one of the published plugin alone (``served.CLOUD_ONLY``): a copy of the repository, made to work on
+the plugin, asks for nothing. It asks whether FilterMate is signed in, never the service: nothing is sent,
 nothing is counted, no password of QGIS is asked for, and what is open stays open without a network. A subscription is
 not asked for either: an account is enough.
 

@@ -112,7 +112,7 @@ def main():
             check("the master password file is readable by its owner only", mode == 0o600, oct(mode))
         stored = None
         try:
-            from filter_mate.adapters.agent.settings import delete_key, read_key, store_key
+            from filter_mate.adapters.agent.settings import delete_own_key, read_key, store_key
             stored = store_key("bench-key")
             read = read_key(stored)
             check("the key of the agent is stored without asking", read == "bench-key")
@@ -121,7 +121,7 @@ def main():
         finally:
             try:
                 if stored is not None:
-                    delete_key(stored)
+                    delete_own_key(stored)
             except Exception:
                 pass
 

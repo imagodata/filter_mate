@@ -22,9 +22,6 @@ from .base import HttpRequest, ProviderConfig, SseDecoder, check_base_url, encod
 PROVIDER = "anthropic"
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 API_VERSION = "2026-10-21"
-_FALLBACK_BETA = "server-side-fallback-2026-07-01"
-# Models with a server-side fallback when a request is declined (official API only).
-_FALLBACK_MODELS = frozenset({"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"})
 
 _STOP_REASONS = {"end_turn": STOP_END, "stop_sequence": STOP_END, "tool_use": STOP_TOOL_USE,
                  "max_tokens": STOP_MAX_TOKENS, "refusal": STOP_REFUSAL}
@@ -76,12 +73,9 @@ class AnthropicProvider:
         self._base_url = (config.base_url or DEFAULT_BASE_URL).rstrip("/")
         check_base_url(self._base_url, config.api_key or config.extra_headers)
 
-    def _uses_fallback(self) -> bool:
-        return self._base_url == DEFAULT_BASE_URL and self._config.model in _FALLBACK_MODELS
-
     def build_request(self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]) -> HttpRequest:
         config = self._config
-        optimized = config.haiku_optimized and haiku_optimization.supported('anthropic', config.model)
+        optimized = config.haiku_optimized and haiku_optimization.supported(config.model)
         body: Dict[str, Any] = {
             "model": config.model,
             "max_tokens": min(config.max_tokens, haiku_optimization.MAX_OUTPUT_TOKENS) if optimized else config.max_tokens,
@@ -98,13 +92,10 @@ class AnthropicProvider:
             "messages": _wire_messages(messages, compact=optimized),
         }
         from .effort import effective_effort
-        effort = effective_effort('anthropic', config.model, config.effort, haiku_optimized=optimized)
+        effort = effective_effort(config.model, config.effort, haiku_optimized=optimized)
         if effort:
             body["output_config"] = {"effort": effort}
         headers = {"content-type": "application/json", "accept": "text/event-stream", "anthropic-version": API_VERSION}
-        if self._uses_fallback():
-            body["fallbacks"] = "default"
-            headers["anthropic-beta"] = _FALLBACK_BETA
         if config.api_key:
             headers["x-api-key"] = config.api_key
         headers.update(config.extra_headers)
@@ -168,7 +159,7 @@ class AnthropicStreamParser:
             self._finished = True
             error = payload.get("error") or {}
             return [StreamFailure(ProviderError(_STREAM_ERRORS.get(error.get("type"), ERROR_STREAM),
-                                                str(error.get("message") or "The provider reported an error."),
+                                                str(error.get("message") or "no detail was given"),
                                                 status=_STREAM_STATUS.get(error.get("type"))))]
         return []
 

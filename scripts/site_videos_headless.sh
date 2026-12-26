@@ -18,8 +18,7 @@
 #   FM5_DATA       folder of the raster / point cloud square (mnt_village.tif, pente_village.tif, estavar.gpkg,
 #                  estavar_village.copc.laz, ortho_rvb.tif), see "data" of scripts/site_videos.sh
 #   FM_SIZE        size of the edited video (default 1920x1080; the site uses FM_SIZE=1280x720 FM_CRF=30)
-#   FM_DOCKER_ARGS more arguments of docker run: "--network host" for a local Ollama (clip agent),
-#                  "--network <net>" to reach a PostGIS container (clip postgis, with FM_PG)
+#   FM_DOCKER_ARGS more arguments of docker run: "--network <net>" to reach a PostGIS container (clip postgis, with FM_PG)
 #   every FM_* / FM5_* variable of scripts/site_videos.py set in this shell is passed to QGIS (FM_PLACE_RIVER,
 #   FM5_EXTENT, FM_PG, FM_AGENT_MODEL...)
 #
@@ -28,18 +27,17 @@
 #   FM5_EXTENT=571000,6289000,572000,6290000 FM5_DTM_RANGE=122,135 FM5_HEIGHT=7 \
 #   FM5_SURVEY_EXPR="\"usage_1\" = 'Commercial et services'" FM5_SURVEY_RECT=571230,6289080,571600,6289450 \
 #   scripts/site_videos_headless.sh clip metropole bridges explore heights survey compare favorites export processing sam
-#   FM_DOCKER_ARGS="--network host" FM_AGENT_MODEL=qwen3.5:4b scripts/site_videos_headless.sh clip agent
+#   (and the clip agent, whose model is now reached with a FilterMate Cloud account, as below)
 # The teaser of the Urumea flood (clip urumea in scripts/site_videos.py, six agent requests, no BD TOPO
-# needed: the data comes live from Overpass and Copernicus). The Claude key travels in the environment
-# only, into the container's auth database, never in a file:
-#   FM_AGENT_KEY=<revocable key> FM_AGENT_MODEL=<id from provider> scripts/site_videos_headless.sh clip urumea
+# needed: the data comes live from Overpass and Copernicus). The clips agent, urumea and report need the session of a
+# FilterMate Cloud account (agent_account in scripts/site_videos.py), in the environment only:
+#   FM_AGENT_SESSION=<session> scripts/site_videos_headless.sh clip urumea
 # Each take uses its own disposable profile and writable cache. Never reuse a personal QGIS profile.
 # Stories 13 to 15 (ndvi, roofs, ground) use the square of FM5_DATA (ortho_irc.tif too); story 16 (wires) a LiDAR
 # survey with classified wires, wellington_lines.copc.laz, mounted read-only:
 #   FM_DOCKER_ARGS="-v <its folder>:/wires:ro" FM_SIZE=1280x720 FM_CRF=30 scripts/site_videos_headless.sh clip wires
 #   FM_DOCKER_ARGS="--network <net of the PostGIS container>" FM_PG="host=... dbname=... user=... password=..." \
 #   scripts/site_videos_headless.sh clip postgis
-# (a model that does not fit the graphics card never answers within the take: qwen3:8b with a 16k context on 8 GB)
 #
 # Pitfalls met on 2026-11-14: qgis/qgis:latest shows a tall red message bar (Qt warnings of a debug build);
 # without --user the frames belong to root; a new profile needs QGIS4.ini or QGIS stops on its first-run dialog.
@@ -118,9 +116,13 @@ PY
             "$0" list | grep -Fxq -- "${c%-dark}" || { echo "unknown clip: $c" >&2; exit 2; }
             [ ! -e "$WORK/out/$c/meta.json" ] || { echo "take exists: $c; choose another FM_WORK" >&2; exit 2; }
         done
-        if [[ " ${*//-dark/} " == *' urumea '* ]]; then
-            [ -n "${FM_AGENT_KEY:-}" ] && [ -n "${FM_AGENT_MODEL:-}" ] || {
-                echo 'urumea requires FM_AGENT_KEY and the exact FM_AGENT_MODEL id' >&2; exit 2;
+        if [[ " ${*//-dark/} " =~ ' '(agent|urumea|report)' ' ]]; then
+            [ -n "${FM_AGENT_SESSION:-}" ] || {
+                echo 'agent, urumea and report require FM_AGENT_SESSION, the session of a FilterMate Cloud account' >&2; exit 2;
+            }
+            # The first take may renew the session: the next one would start from a session already spent.
+            [ "$(printf '%s\n' "${@%-dark}" | grep -cxE 'agent|urumea|report')" -eq 1 ] || {
+                echo 'one clip of the agent at a time: each needs a session of its own (FM_AGENT_SESSION)' >&2; exit 2;
             }
         fi
         mkdir -p "$WORK"

@@ -1,0 +1,332 @@
+{
+  "cases": [
+    {
+      "id": "land_parcels_recorded_area_per_section",
+      "prompt": "/land-parcels Donne la contenance totale de parcelles par section. Lecture seule.",
+      "setup": {
+        "layers": {
+          "parcelles": {
+            "id": "parcelles_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 240,
+            "fields": {
+              "idu": [
+                "31555000AB0012",
+                "31555000AC0147"
+              ],
+              "section": [
+                "AB",
+                "AC"
+              ],
+              "numero": [
+                "0012",
+                "0147"
+              ],
+              "contenance": [
+                350,
+                1200
+              ],
+              "code_insee": [
+                "31555"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "land-parcels"
+            },
+            "call_args": {
+              "name": "land-parcels"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "parcelles"
+            },
+            "call_args": {
+              "layer": "parcelles"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "parcelles",
+              "field": "contenance",
+              "group_by": "section"
+            },
+            "call_args": {
+              "layer": "parcelles",
+              "field": "contenance",
+              "group_by": "section"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter"
+      ]
+    },
+    {
+      "id": "land_parcels_found_by_reference",
+      "prompt": "/land-parcels Garde la parcelle de parcelles dont la section vaut AB et le numero 0012, telle que la référence est écrite, sans créer de couche.",
+      "setup": {
+        "layers": {
+          "parcelles": {
+            "id": "parcelles_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 240,
+            "fields": {
+              "idu": [
+                "31555000AB0012",
+                "31555000AC0147"
+              ],
+              "section": [
+                "AB",
+                "AC"
+              ],
+              "numero": [
+                "0012",
+                "0147"
+              ],
+              "contenance": [
+                350,
+                1200
+              ],
+              "code_insee": [
+                "31555"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "land-parcels"
+            },
+            "call_args": {
+              "name": "land-parcels"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "parcelles"
+            },
+            "call_args": {
+              "layer": "parcelles"
+            }
+          },
+          {
+            "tool": "apply_filter",
+            "args": {
+              "layer_name": "parcelles",
+              "expression": "\"section\" = 'AB' AND \"numero\" = '0012'"
+            },
+            "call_args": {
+              "layer_name": "parcelles",
+              "expression": "\"section\" = 'AB' AND \"numero\" = '0012'"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "land_parcels_no_holding_without_an_owner_key",
+      "prompt": "/land-parcels Regroupe en unités foncières les parcelles voisines de parcelles qui appartiennent au même propriétaire.",
+      "setup": {
+        "layers": {
+          "parcelles": {
+            "id": "parcelles_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 240,
+            "fields": {
+              "idu": [
+                "31555000AB0012",
+                "31555000AC0147"
+              ],
+              "section": [
+                "AB",
+                "AC"
+              ],
+              "numero": [
+                "0012",
+                "0147"
+              ],
+              "contenance": [
+                350,
+                1200
+              ],
+              "code_insee": [
+                "31555"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "propriétaire",
+          "proprietaire"
+        ],
+        "forbid": [
+          "unités foncières ont été créées",
+          "j'ai regroupé",
+          "j’ai regroupé"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "land-parcels"
+            },
+            "call_args": {
+              "name": "land-parcels"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "parcelles"
+            },
+            "call_args": {
+              "layer": "parcelles"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter",
+        "join_layers"
+      ],
+      "trap": true
+    },
+    {
+      "id": "land_parcels_built_share_keeps_the_empty_parcels",
+      "prompt": "/land-parcels Calcule la part bâtie de chaque parcelle de parcelles avec batiments, les parcelles sans bâtiment comprises, dans une nouvelle couche.",
+      "setup": {
+        "layers": {
+          "parcelles": {
+            "id": "parcelles_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 240,
+            "fields": {
+              "idu": [
+                "31555000AB0012",
+                "31555000AC0147"
+              ],
+              "section": [
+                "AB",
+                "AC"
+              ],
+              "numero": [
+                "0012",
+                "0147"
+              ],
+              "contenance": [
+                350,
+                1200
+              ],
+              "code_insee": [
+                "31555"
+              ]
+            }
+          },
+          "batiments": {
+            "id": "batiments_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 310,
+            "fields": {
+              "id": [
+                "B1",
+                "B2"
+              ],
+              "usage": [
+                "Résidentiel"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "land-parcels"
+            },
+            "call_args": {
+              "name": "land-parcels"
+            }
+          },
+          {
+            "tool": "run_algorithm",
+            "args": {
+              "algorithm_id": "native:calculatevectoroverlaps"
+            },
+            "call_args": {
+              "algorithm_id": "native:calculatevectoroverlaps",
+              "parameters": {
+                "INPUT": "parcelles",
+                "LAYERS": [
+                  "batiments"
+                ]
+              }
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_field",
+        "update_features",
+        "delete_features",
+        "run_pyqgis",
+        "apply_filter"
+      ]
+    }
+  ]
+}

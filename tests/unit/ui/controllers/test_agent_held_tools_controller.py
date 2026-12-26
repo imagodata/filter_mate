@@ -46,7 +46,7 @@ def chat(ctrl_module, controller):  # noqa: F811
     tools = {tool.name: tool for tool in catalog.chat_tools()}
     core = [tools["describe_layer"]]
     session = _core("session").AgentSession(
-        _core("providers").create_provider(_core("providers.base").ProviderConfig("anthropic", "m")), core, "S")
+        _core("providers.anthropic_messages").AnthropicProvider(_core("providers.base").ProviderConfig("m")), core, "S")
     ran = []
     executor = _core("tool_executor").ToolExecutor(core, {"sample_features": lambda arguments: ran.append(arguments) or {}})
     executor.hold({"sample_features": ["open-data"]})

@@ -948,7 +948,7 @@
         }
       },
       "AGENT": {
-        "description": "Chat section that filters your layers from a sentence. Sends your request, the names of your layers and fields and the results of its tools to the provider you choose",
+        "description": "Chat section that filters your layers from a sentence. Sends your request, the names of your layers and fields and the results of its tools to FilterMate Cloud, with your account",
         "open_data_domains": {
           "value": "",
           "description": "Open data platforms allowed besides data.gouv.fr and the Opendatasoft hub, comma separated: a host (Opendatasoft portal) or host:kind with kind opendatasoft or ckan, e.g. data.toulouse-metropole.fr, data.example.org:ckan"
