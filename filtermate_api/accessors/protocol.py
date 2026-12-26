@@ -1,8 +1,8 @@
 """
-FilterMateAccessor: the operations the surfaces of the API need from FilterMate.
+FilterMateAccessor: the operations the tools of the chat need from FilterMate.
 
-The plugin implements it on QGIS (``qgis.QGISFilterMateAccessor``); tests and a server started
-without QGIS use ``memory.InMemoryAccessor``.
+The plugin implements it on QGIS (``qgis.QGISFilterMateAccessor``); the tests use
+``tests/memory_accessor.py``.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from .results import (
     FieldValues,
     FilteredLayer,
     FilterPreview,
-    FilterStatus,
     HistoryStep,
     IdentifyResult,
     JoinAdded,
@@ -57,7 +56,7 @@ from .results import (
 
 @runtime_checkable
 class FilterMateAccessor(Protocol):
-    """The contract REST routes use to talk to the running FilterMate plugin."""
+    """The contract the tools of the chat use to talk to the running FilterMate plugin."""
 
     def list_layers(self) -> List[LayerSummary]:
         """Return all vector layers visible to the current FilterMate session."""
@@ -113,7 +112,7 @@ class FilterMateAccessor(Protocol):
         """Run an algorithm on project layers, its layers added to the project; raises FilterRejected when refused.
 
         A script the agent wrote (or a model with such a step) is refused unless ``agent_scripts_asked``: only a caller
-        whose policy asks the user before each run of one (the chat, the MCP server of the plugin) says so."""
+        whose policy asks the user before each run of one (the chat) says so."""
         ...
 
     def set_layer_style(self, layer: str, mode: str, **options: Any) -> StyleResult:
@@ -153,7 +152,7 @@ class FilterMateAccessor(Protocol):
 
     def export_layout(self, name: str, folder: str, file_format: str = "pdf", dpi: int = 150,
                       georeference: bool = True, atlas: bool = False, single_file: bool = True) -> LayoutExport:
-        """Write a layout of the project into ``folder`` (resolved by the route): PDF, PNG, JPG, SVG or TIFF, its
+        """Write a layout of the project into ``folder`` (resolved by the tool): PDF, PNG, JPG, SVG or TIFF, its
         atlas one page per feature; raises FilterRejected."""
         ...
 
@@ -408,23 +407,6 @@ class FilterMateAccessor(Protocol):
         """Return ``{layer_name: expression}`` for layers with active filters."""
         ...
 
-    def get_filter_status(self) -> FilterStatus:
-        """Return a snapshot of the session's current filter state."""
-        ...
-
-    def undo_filter(self) -> Optional[HistoryStep]:
-        """Pop the last filter from the history stack. Returns the restored
-        step (the state we just rolled back TO), or ``None`` when there is
-        nothing to undo — the route maps that to a 409.
-        """
-        ...
-
-    def redo_filter(self) -> Optional[HistoryStep]:
-        """Re-apply the most recently undone step. ``None`` when the redo
-        stack is empty.
-        """
-        ...
-
     def list_favorites(self) -> List[Favorite]:
         """Return the favorites known to the FilterMate session."""
         ...
@@ -453,7 +435,7 @@ class FilterMateAccessor(Protocol):
         """Filter vector / raster / point cloud ``target_layers`` by a selection on
         ``source_layer`` of any kind: selected features (vector), pixels of
         ``raster_selection`` (raster), points of ``point_cloud_criteria`` (point
-        cloud). ``None`` when the source does not resolve (route: 404).
+        cloud). ``None`` when the source does not resolve.
         """
         ...
 
@@ -476,7 +458,7 @@ class FilterMateAccessor(Protocol):
                       point_cloud_format: str, crs: Optional[str] = None, styles: str = "none",
                       single_file: bool = False, zip_archive: bool = False,
                       package_name: str = "export") -> OperationResult:
-        """Write the layers as filtered now into ``folder`` (already resolved by the route): one file each, with a
+        """Write the layers as filtered now into ``folder`` (already resolved by the tool): one file each, with a
         style file beside when ``styles`` is qml or sld; the vector layers in one GeoPackage (``single_file``);
         everything in one zip (``zip_archive``), never overwritten. ``package_name`` names the zip and the
         GeoPackage."""

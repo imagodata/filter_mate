@@ -1,14 +1,13 @@
-"""InMemoryAccessor: the accessor of the tests, and of a server started without QGIS."""
+"""InMemoryAccessor: the accessor of the tests."""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-from .errors import FavoriteNameTakenError, FavoriteSaveError, FilterRejected, NoActiveFilterError
-from .results import (
+from filtermate_api.accessors.errors import FavoriteNameTakenError, FavoriteSaveError, FilterRejected, NoActiveFilterError
+from filtermate_api.accessors.results import (
     AddedServiceLayer,
     AlgorithmDescription,
     AlgorithmList,
@@ -24,7 +23,6 @@ from .results import (
     FieldValues,
     FilteredLayer,
     FilterPreview,
-    FilterStatus,
     HistoryStep,
     IdentifyResult,
     JoinAdded,
@@ -58,19 +56,12 @@ from .results import (
 class InMemoryAccessor:
     """Test-only accessor backed by an in-memory layer list.
 
-    Keeps a side-table of active filters + a tiny undo/redo history so
-    apply/undo/redo behave consistently across requests in a single test.
+    Keeps a side-table of the active filters, consistent across the calls of a test.
     """
     layers: List[LayerSummary] = field(default_factory=list)
     favorites: List[Favorite] = field(default_factory=list)
     _active: Dict[str, str] = field(default_factory=dict)
-    _last_applied_at: Optional[str] = None
     _last_applied_layer: Optional[str] = None
-    _last_applied_source: Optional[str] = None
-    # Stacks of HistoryStep — _undo_stack stores past states (newest first),
-    # _redo_stack stores undone steps available for redo.
-    _undo_stack: List[HistoryStep] = field(default_factory=list)
-    _redo_stack: List[HistoryStep] = field(default_factory=list)
     # Rows of ``MapContext.drawn_objects``: the rasters that have objects drawn in the dock.
     drawn_objects: List[Dict[str, Any]] = field(default_factory=list)
     # The options of FilterMate's panels: by layer id ({"exploring": {...}, "filtering": {...}}), and the export ones.
@@ -342,10 +333,7 @@ class InMemoryAccessor:
                 "defaults": {"categorical": "filtermate", "sequential": "blues"}}
 
     def suggest_crs(self, layers: Optional[List[str]] = None, purpose: str = "general") -> Dict[str, Any]:
-        try:
-            from ...core.agent.projections import ProjectionError, suggest
-        except ImportError:  # the API package loaded on its own, with the plugin root on the path
-            from core.agent.projections import ProjectionError, suggest
+        from core.agent.projections import ProjectionError, suggest
         for name in layers or []:
             if self._find(name) is None:
                 raise FilterRejected(f"layer {name!r} not found")
@@ -658,66 +646,12 @@ class InMemoryAccessor:
         if found is None:
             return False
         layer_name = found.name
-        # Capture the previous state for undo BEFORE we overwrite it.
-        previous = self._active.get(layer_name, "")
-        self._undo_stack.append(
-            HistoryStep(layer_name=layer_name, expression=previous, is_clear=not previous)
-        )
-        # A user-driven action invalidates the redo branch.
-        self._redo_stack.clear()
-
         self._active[layer_name] = expression
-        self._last_applied_at = datetime.now(timezone.utc).isoformat()
         self._last_applied_layer = layer_name
-        self._last_applied_source = source
         return True
 
     def get_active_filters(self) -> Dict[str, str]:
         return dict(self._active)
-
-    def get_filter_status(self) -> FilterStatus:
-        active = self.get_active_filters()
-        return FilterStatus(
-            status="completed" if active else "idle",
-            active_filters=active,
-            active_filters_count=len(active),
-            last_applied_at=self._last_applied_at,
-            last_applied_layer=self._last_applied_layer,
-            last_applied_source=self._last_applied_source,
-        )
-
-    def undo_filter(self) -> Optional[HistoryStep]:
-        if not self._undo_stack:
-            return None
-        prev = self._undo_stack.pop()
-        # Push the CURRENT state onto the redo stack so we can re-apply it later.
-        current_expr = self._active.get(prev.layer_name, "")
-        self._redo_stack.append(
-            HistoryStep(layer_name=prev.layer_name, expression=current_expr,
-                        is_clear=not current_expr)
-        )
-        # Restore the previous state (clear the active filter when prev.is_clear).
-        if prev.is_clear:
-            self._active.pop(prev.layer_name, None)
-        else:
-            self._active[prev.layer_name] = prev.expression
-        return prev
-
-    def redo_filter(self) -> Optional[HistoryStep]:
-        if not self._redo_stack:
-            return None
-        nxt = self._redo_stack.pop()
-        # Push the current state onto the undo stack to keep both directions consistent.
-        current_expr = self._active.get(nxt.layer_name, "")
-        self._undo_stack.append(
-            HistoryStep(layer_name=nxt.layer_name, expression=current_expr,
-                        is_clear=not current_expr)
-        )
-        if nxt.is_clear:
-            self._active.pop(nxt.layer_name, None)
-        else:
-            self._active[nxt.layer_name] = nxt.expression
-        return nxt
 
     def list_favorites(self) -> List[Favorite]:
         return list(self.favorites)

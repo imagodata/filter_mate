@@ -350,11 +350,6 @@ Do you agree?</source>
 よろしいですか？</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>プラグインの MCP サーバー：このコンピューター上の他のアプリケーションが、そのツールで FilterMate と QGIS を操作できるようになります。</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>エージェントが求める内容を {} に送信します</translation>
@@ -609,16 +604,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>無料枠へのアクセスが更新されました。リクエストをもう一度送信してください。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>別のアプリケーションがプロジェクトを変更しています。しばらくしてからもう一度お試しください。</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>他のアプリケーション: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <translation>{} で場所 {} を検索中</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>地図の画像を送信しました</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{} のコンタクトシートを送信しました</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>{} で {} を検索中</translation>
@@ -1455,11 +1430,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>このリクエスト: {} トークンを読み取り（うち {} はキャッシュから）、{} を書き込み</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP サーバーを起動できませんでした: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>メモはこのコンピューターのエージェント設定の「メモリ」タブに保存されます。関連するプロジェクトのリクエストとともに、FilterMate Cloud へ送信されます。</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>許可</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>保存しない</translation>
@@ -3661,11 +3626,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>実行のたびにコード全体を表示し、先に確認します。コードはあなたの権限で動作し、データやファイルを変更でき、このターンを元に戻しても取り消されません。Python を読める方向けです。</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>設定済みのアプリケーションは、再設定が必要です。</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">エージェントにレイヤーのフィルタを依頼</translation>
@@ -3676,34 +3636,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>会話に戻る</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>このコンピューター上の Claude Code などの MCP クライアントは、FilterMate を開いた後、このパネルのルール（同じソース、同じ確認、フィルタはここで元に戻せます）に従ってレイヤーをフィルタできるようになります。そのアプリケーションは、読み取った内容を独自の AI プロバイダーに送信します。</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">開始するには AI プロバイダーを接続してください。同意するまで何も送信されません。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>アクセストークンとともにコピーしました。他人に見せないでください。適用するには、この設定を保存してください。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Claude Desktop 用にコピー</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Claude Code のコマンドをコピー</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>設定をコピー</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3669,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">このプロバイダーへのデータ送信に同意します</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>このコンピューター上の他のアプリケーションによる FilterMate の操作を許可する (MCP サーバー)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3729,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>エージェントのモード：質問は回答のみで何も変更せず、計画は手順を書いてあなたの承認を待ち、実行は作業を行います。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>新しいアクセストークン</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3809,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · ライブ</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>新しいトークン: この設定を保存すると適用されます。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3921,6 @@ Auto を使用しますか?</translation>
         <translation>エージェントから保護されたレイヤー</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP サーバー</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>マイクロフォン</translation>
@@ -4069,15 +3984,6 @@ Auto を使用しますか?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>スタイル、ラベル、QGIS の地図テーマ、印刷レイアウトを一緒に設計します。エージェントは別のツールでやり直します。編集可能なリクエストを得るには、チャット行に /ideas、/styles、/layout、/themes のいずれかを入力してください。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>MCP サーバーを使うと、このコンピューター上の他のアプリケーションが、FilterMate のツールで QGIS を操作できます。範囲は実行モードの制限内で、同じソース、保護されたレイヤー、確認が適用されます。アクセストークンを持つアプリケーションだけが接続できます。そのアプリケーションは、読み取った内容を独自の AI プロバイダーに送信します。
-
-MCP サーバーをオンにしますか?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4146,6 @@ MCP サーバーをオンにしますか?</translation>
         <translation>プロジェクトをまたいで保持しているメモをすべて削除しますか？</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>ポート</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4238,6 @@ MCP サーバーをオンにしますか?</translation>
         <translation>テスト中…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP サーバーを起動できませんでした: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>エージェントは、ここでチェックしたソースを検索できます。検索内容やエージェントがコネクターに渡す内容はそれらのソースに送信され、そこから追加したレイヤーはそのサーバーから読み込まれます。</translation>
@@ -4350,11 +4246,6 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">エージェントは、ユーザーのリクエスト、レイヤーとフィールドの名前、フィルタ式、およびツールの結果を、ここで選択したプロバイダーに、そのプロバイダーの規約に従って送信します。下のオプションがオフの場合、エージェントはフィールドの値を読み取りませんが、フィルタやお気に入りにすでに書かれている値は引き続き送信されます。会話は、新しく開始するまでプロジェクトごとにこのコンピューターに保存されます。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Node.js が必要な mcp-remote を使用: Claude Desktop はローカルサーバーをプログラムとして起動します。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5365,19 +5256,19 @@ MCP サーバーをオンにしますか?</translation>
         <translation>モードに従う</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>既定では、各ツールはチャットの入力行の下で選んだモードに従います。例外はそのツールだけに適用されます。「禁止」はエージェントからも隠し、レシピや他のアプリケーションからの利用も拒否します。「常に許可」は「回答する」モードを超えず、Python コードは実行のたびに読み取られ確認されます。</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>既定では、各ツールはチャットの入力行の下で選んだモードに従います。例外はそのツールだけに適用されます。「禁止」はエージェントからも隠し、レシピからの利用も拒否します。「常に許可」は「回答する」モードを超えず、Python コードは実行のたびに読み取られ確認されます。</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>エージェントはこれらを読み込み、ソースとして使いますが、変更は一切しません。フィルター、スタイル、編集、フィールド、結合、名前の変更、削除のいずれも、どのモードでも、レシピでも、他のアプリケーションからも行いません。プロジェクトに保存されます。</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>エージェントはこれらを読み込み、ソースとして使いますが、変更は一切しません。フィルター、スタイル、編集、フィールド、結合、名前の変更、削除のいずれも、どのモードでも、レシピでも行いません。プロジェクトに保存されます。</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>チャットの入力行の下で選んだモードが、エージェントができることを決めます：「回答する」「提案」「実行」「オート」。エージェントが確認してきたときに「はい、この会話では許可」を選ぶと、新しい会話、別のプロジェクト、別のモードになるまで、その操作は再確認なしで実行されます。エキスパート モードの Python コードは実行のたびに確認されます。レシピとその他のアプリケーション (MCP) は、外部にアクセスする前に常に確認します。</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>チャットの入力行の下で選んだモードが、エージェントができることを決めます：「回答する」「提案」「実行」「オート」。エージェントが確認してきたときに「はい、この会話では許可」を選ぶと、新しい会話、別のプロジェクト、別のモードになるまで、その操作は再確認なしで実行されます。エキスパート モードの Python コードは実行のたびに確認されます。レシピは、外部にアクセスする前に常に確認します。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>

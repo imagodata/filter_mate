@@ -350,11 +350,6 @@ Do you agree?</source>
 Συμφωνείτε;</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Ο διακομιστής MCP του πρόσθετου: άλλες εφαρμογές σε αυτόν τον υπολογιστή μπορούν τότε να ελέγχουν το FilterMate και το QGIS με τα εργαλεία του.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>στέλνει στο {} ό,τι ζητά ο πράκτορας</translation>
@@ -609,16 +604,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Η πρόσβαση στη δωρεάν ποσόστωση ανανεώθηκε: στείλτε ξανά το αίτημά σας.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Άλλη εφαρμογή τροποποιεί το έργο: δοκιμάστε ξανά σε λίγο.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Άλλη εφαρμογή: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <translation>Αναζήτηση στο {}: τόπος {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Η εικόνα του χάρτη στάλθηκε</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Το φύλλο επαφής του {} στάλθηκε</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Αναζήτηση στο {}: {}</translation>
@@ -1455,11 +1430,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Αυτό το αίτημα: διαβάστηκαν {} tokens (εκ των οποίων {} από την κρυφή μνήμη), γράφτηκαν {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Δεν ήταν δυνατή η εκκίνηση του διακομιστή MCP: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Η σημείωση αποθηκεύεται σε αυτόν τον υπολογιστή, στην καρτέλα Μνήμη των ρυθμίσεων του πράκτορα. Αποστέλλεται στο FilterMate Cloud με τα αιτήματα των έργων που αφορά.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Να επιτραπεί</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Να μη διατηρηθεί</translation>
@@ -3661,11 +3626,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Κάθε εκτέλεση σας δείχνει όλο τον κώδικα και σας ρωτά πρώτα. Ο κώδικας τρέχει με τα δικαιώματά σας: μπορεί να αλλάξει τα δεδομένα και τα αρχεία σας, και η αναίρεση του γύρου δεν το επαναφέρει. Για όσους διαβάζουν Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Οι εφαρμογές που έχουν ήδη ρυθμιστεί θα πρέπει να ρυθμιστούν ξανά.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Ζητήστε από τον πράκτορα να φιλτράρει τα επίπεδά σας</translation>
@@ -3676,34 +3636,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Επιστροφή στη συνομιλία</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Το Claude Code ή άλλος πελάτης MCP σε αυτόν τον υπολογιστή μπορεί τότε να φιλτράρει τα επίπεδά σας, μόλις ανοίξει το FilterMate, με τους κανόνες αυτού του πίνακα: ίδιες πηγές, ίδιες επιβεβαιώσεις, και τα φίλτρα αναιρούνται εδώ. Αυτή η εφαρμογή στέλνει ό,τι διαβάζει στον δικό της πάροχο AI.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Συνδέστε έναν πάροχο AI για να ξεκινήσετε. Τίποτα δεν στέλνεται χωρίς τη συμφωνία σας.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Αντιγράφηκε, μαζί με το διακριτικό πρόσβασης: κρατήστε το για εσάς. Αποθηκεύστε αυτές τις ρυθμίσεις για να εφαρμοστεί.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Αντιγραφή για το Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Αντιγραφή της εντολής Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Αντιγραφή της διαμόρφωσης</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3669,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Συμφωνώ να σταλούν αυτά τα δεδομένα σε αυτόν τον πάροχο</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Να επιτρέπεται σε άλλες εφαρμογές αυτού του υπολογιστή να ελέγχουν το FilterMate (διακομιστής MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3729,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>Λειτουργία του πράκτορα: το Ρώτα απαντά και δεν αλλάζει τίποτα, το Σχέδιο γράφει τα βήματα και περιμένει την έγκρισή σας, η Ενέργεια το κάνει.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Νέο διακριτικό πρόσβασης</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3809,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · ζωντανή</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Νέο διακριτικό: εφαρμόζεται μόλις αποθηκευτούν αυτές οι ρυθμίσεις.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3921,6 @@ Use Auto?</source>
         <translation>Επίπεδα προστατευμένα από τον πράκτορα</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Διακομιστής MCP</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>ΜΙΚΡΟΦΩΝΟ</translation>
@@ -4069,15 +3984,6 @@ Use Auto?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Στυλ, ετικέτες, θέματα χάρτη του QGIS και διατάξεις εκτύπωσης, σχεδιασμένα μαζί. Ο πράκτορας ξεκινά ξανά με άλλα εργαλεία. Πληκτρολογήστε /ideas, /styles, /layout ή /themes στη γραμμή της συνομιλίας για ένα επεξεργάσιμο αίτημα.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Ο διακομιστής MCP επιτρέπει σε άλλες εφαρμογές αυτού του υπολογιστή να ελέγχουν το QGIS με τα εργαλεία του FilterMate, στα όρια της λειτουργίας Ενέργεια: οι ίδιες πηγές, τα ίδια προστατευμένα επίπεδα και οι ίδιες επιβεβαιώσεις. Μόνο μια εφαρμογή που έχει το διακριτικό πρόσβασης μπορεί να συνδεθεί. Αυτή η εφαρμογή στέλνει ό,τι διαβάζει στον δικό της πάροχο AI.
-
-Ενεργοποίηση του διακομιστή MCP;</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4146,6 @@ Turn the MCP server on?</source>
         <translation>Να ξεχαστούν όλες οι σημειώσεις που κρατήθηκαν από το ένα έργο στο επόμενο;</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Θύρα</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4238,6 @@ Turn the MCP server on?</source>
         <translation>Δοκιμή σε εξέλιξη…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Δεν ήταν δυνατή η εκκίνηση του διακομιστή MCP: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Ο πράκτορας μπορεί να αναζητήσει στις πηγές που είναι επιλεγμένες εδώ. Οι αναζητήσεις σας και ό,τι περνά ο πράκτορας σε έναν συνδέτη στέλνονται σε αυτές· ένα επίπεδο που προστίθεται από αυτές διαβάζεται από τους διακομιστές τους.</translation>
@@ -4350,11 +4246,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Ο πράκτορας στέλνει το αίτημά σας, τα ονόματα των επιπέδων και των πεδίων σας, τις εκφράσεις φίλτρων σας και τα αποτελέσματα των εργαλείων του στον πάροχο που επιλέχθηκε εδώ, σύμφωνα με τους όρους αυτού του παρόχου. Χωρίς την παρακάτω επιλογή, ο πράκτορας δεν διαβάζει τις τιμές των πεδίων σας· οι τιμές που είναι ήδη γραμμένες στα φίλτρα και στα αγαπημένα σας στέλνονται παρ' όλα αυτά. Η συνομιλία διατηρείται σε αυτόν τον υπολογιστή για κάθε έργο, μέχρι να ξεκινήσετε νέα.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Μέσω του mcp-remote, που απαιτεί Node.js: το Claude Desktop εκκινεί τους τοπικούς διακομιστές ως προγράμματα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5365,19 +5256,19 @@ Turn the MCP server on?</source>
         <translation>Όπως λέει η λειτουργία</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Από προεπιλογή κάθε εργαλείο ακολουθεί τη λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές και σε άλλες εφαρμογές· το Να επιτρέπεται πάντα δεν ξεπερνά τη λειτουργία Απάντηση, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Από προεπιλογή κάθε εργαλείο ακολουθεί τη λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας. Μια εξαίρεση ισχύει μόνο για εκείνο το εργαλείο: το Ποτέ το κρύβει επίσης από τον πράκτορα και το απορρίπτει στις συνταγές· το Να επιτρέπεται πάντα δεν ξεπερνά τη λειτουργία Απάντηση, και ο κώδικας Python διαβάζεται και επιβεβαιώνεται σε κάθε εκτέλεση.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιαδήποτε λειτουργία, και σε μια συνταγή και για άλλες εφαρμογές. Αποθηκεύεται στο έργο.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Ο πράκτορας τα διαβάζει και τα χρησιμοποιεί ως πηγή, αλλά δεν τα αλλάζει ποτέ: κανένα φίλτρο, στυλ, επεξεργασία, πεδίο, σύνδεση, νέο όνομα ή αφαίρεση, σε οποιαδήποτε λειτουργία, και σε μια συνταγή. Αποθηκεύεται στο έργο.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Η λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας λέει τι μπορεί να κάνει ο πράκτορας: Απάντηση, Πρόταση, Ενέργεια ή Αυτόματο. Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλη λειτουργία. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι συνταγές και οι άλλες εφαρμογές (MCP) ρωτούν πάντα πριν βγουν προς τα έξω.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Η λειτουργία που επιλέγεται κάτω από τη γραμμή της συνομιλίας λέει τι μπορεί να κάνει ο πράκτορας: Απάντηση, Πρόταση, Ενέργεια ή Αυτόματο. Όταν ο πράκτορας ρωτά, το «Ναι, για αυτή τη συζήτηση» επιτρέπει να εκτελεστεί αυτή η ενέργεια χωρίς νέα ερώτηση, μέχρι νέα συζήτηση, άλλο έργο ή άλλη λειτουργία. Ο κώδικας Python της λειτουργίας ειδικού ερωτάται σε κάθε εκτέλεση. Οι συνταγές ρωτούν πάντα πριν βγουν προς τα έξω.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>

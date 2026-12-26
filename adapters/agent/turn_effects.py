@@ -577,7 +577,7 @@ class EffectsRecorder:
         self._panel_layers: Dict[str, Tuple[str, str]] = {}
         self._export_panel: Optional[str] = None
         # The parts of the journal of set_exploring written during the calls of the turn: (start, end) marks, end None
-        # while the call runs. A client of the MCP server or the REST API driving the panel meanwhile is not the turn.
+        # while the call runs. What the user sets in the panel meanwhile is not the turn.
         self._exploring_windows: List[List[Optional[int]]] = []
         # The layers whose selection is put back whatever the turn left: sync turned off by the undo empties it, even
         # when the turn left it as it found it.

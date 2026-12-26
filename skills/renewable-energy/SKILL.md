@@ -5,7 +5,6 @@ description: solar and wind sites: exclusions, slopes, grid
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: list_layers, describe_layer, find_algorithms, describe_algorithm, run_algorithm, apply_filter
   trust: builtin
 ---

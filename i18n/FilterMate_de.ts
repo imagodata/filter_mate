@@ -350,11 +350,6 @@ Do you agree?</source>
 Sind Sie einverstanden?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Der MCP-Server des Plugins: Andere Anwendungen auf diesem Computer können dann FilterMate und QGIS mit seinen Werkzeugen steuern.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>sendet, was der Agent verlangt, an {}</translation>
@@ -609,16 +604,6 @@ Sind Sie einverstanden?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Der Zugang zum kostenlosen Kontingent wurde erneuert: Senden Sie Ihre Anfrage erneut.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Eine andere Anwendung ändert das Projekt: Versuchen Sie es gleich noch einmal.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Andere Anwendung: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Sie bleiben im Bearbeitungspuffer, bis Sie die Layer-Bearbeitungen speichern, un
         <translation>Suche auf {} nach dem Ort {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Kartenbild gesendet</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Kontaktabzug von {} gesendet</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Suche auf {} nach {}</translation>
@@ -1455,11 +1430,6 @@ Sie bleiben im Bearbeitungspuffer, bis Sie die Layer-Bearbeitungen speichern, un
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Diese Anfrage: {} Tokens gelesen (davon {} aus dem Cache), {} geschrieben</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Der MCP-Server konnte nicht gestartet werden: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Stimmen Sie allen zu? Bei Nein wird keine ausgeführt.</translation>
         <translation>Eine Notiz wird auf diesem Computer im Reiter „Gedächtnis“ der Agenteneinstellungen gespeichert. Sie wird bei Anfragen zu betroffenen Projekten an FilterMate Cloud gesendet.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Erlauben</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Nicht speichern</translation>
@@ -3661,11 +3626,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <translation>Jede Ausführung zeigt Ihnen den ganzen Code und fragt Sie zuerst. Der Code läuft mit Ihren Rechten: Er kann Ihre Daten und Dateien ändern, und das Rückgängigmachen der Runde nimmt das nicht zurück. Für alle, die Python lesen.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Bereits eingerichtete Anwendungen müssen erneut eingerichtet werden.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Bitten Sie den Agenten, Ihre Layer zu filtern</translation>
@@ -3676,34 +3636,9 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <translation>Zurück zur Unterhaltung</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code oder ein anderer MCP-Client auf diesem Computer kann dann Ihre Layer filtern, sobald FilterMate geöffnet ist, nach den Regeln dieses Panels: dieselben Quellen, dieselben Bestätigungen, und Filter lassen sich hier rückgängig machen. Diese Anwendung sendet, was sie liest, an ihren eigenen KI-Anbieter.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Verbinden Sie einen KI-Anbieter, um zu beginnen. Ohne Ihre Zustimmung wird nichts gesendet.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Kopiert, mit dem Zugriffstoken: Behalten Sie es für sich. Speichern Sie diese Einstellungen, damit es wirksam wird.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Für Claude Desktop kopieren</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Claude-Code-Befehl kopieren</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Konfiguration kopieren</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3669,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Ich stimme zu, diese Daten an diesen Anbieter zu senden</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Anderen Anwendungen auf diesem Computer die Steuerung von FilterMate erlauben (MCP-Server)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3729,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>Modus des Agenten: Fragen antwortet und ändert nichts, Planen schreibt die Schritte und wartet auf Ihr Okay, Handeln führt es aus.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Neues Zugriffstoken</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3809,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · live</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Neues Token: Es wird wirksam, sobald diese Einstellungen gespeichert sind.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3921,6 @@ Auto verwenden?</translation>
         <translation>Vor dem Agenten geschützte Layer</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP-Server</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MIKROFON</translation>
@@ -4069,15 +3984,6 @@ Auto verwenden?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Stile, Beschriftungen, QGIS-Kartenthemen und Drucklayouts, gemeinsam gestaltet. Der Agent startet mit anderen Werkzeugen neu. Geben Sie /ideas, /styles, /layout oder /themes in die Chatzeile ein, um eine bearbeitbare Anfrage zu erhalten.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Der MCP-Server lässt andere Anwendungen auf diesem Computer QGIS mit den Werkzeugen von FilterMate steuern, innerhalb der Grenzen des Modus Handeln: dieselben Quellen, geschützten Layer und Bestätigungen. Nur eine Anwendung mit dem Zugriffstoken kann sich verbinden. Diese Anwendung sendet, was sie liest, an ihren eigenen AI-Anbieter.
-
-MCP-Server einschalten?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4146,6 @@ MCP-Server einschalten?</translation>
         <translation>Alle Notizen vergessen, die von einem Projekt zum nächsten behalten werden?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4238,6 @@ MCP-Server einschalten?</translation>
         <translation>Test läuft…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Der MCP-Server konnte nicht gestartet werden: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Der Agent kann die hier angehakten Quellen abfragen. Ihre Suchanfragen und das, was der Agent an einen Konnektor übergibt, werden an diese gesendet; ein daraus hinzugefügter Layer wird von deren Servern gelesen.</translation>
@@ -4350,11 +4246,6 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Der Agent sendet Ihre Anfrage, die Namen Ihrer Layer und Felder, Ihre Filterausdrücke und die Ergebnisse seiner Werkzeuge an den hier gewählten Anbieter, gemäß dessen Bedingungen. Ohne die Option unten liest der Agent die Werte Ihrer Felder nicht; Werte, die bereits in Ihren Filtern und Favoriten stehen, werden weiterhin gesendet. Die Unterhaltung wird für jedes Projekt auf diesem Computer gespeichert, bis Sie eine neue beginnen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Über mcp-remote, das Node.js benötigt: Claude Desktop startet lokale Server als Programme.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5365,19 +5256,19 @@ MCP-Server einschalten?</translation>
         <translation>Wie der Modus sagt</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Standardmäßig folgt jedes Werkzeug dem unter der Chatzeile gewählten Modus. Eine Ausnahme gilt nur für dieses Werkzeug: Nie blendet es zusätzlich für den Agenten aus und lehnt es in Rezepten und für andere Anwendungen ab; Immer erlauben geht nicht über den Modus Antworten hinaus, und Python-Code wird weiterhin bei jeder Ausführung gelesen und bestätigt.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Standardmäßig folgt jedes Werkzeug dem unter der Chatzeile gewählten Modus. Eine Ausnahme gilt nur für dieses Werkzeug: Nie blendet es zusätzlich für den Agenten aus und lehnt es in Rezepten ab; Immer erlauben geht nicht über den Modus Antworten hinaus, und Python-Code wird weiterhin bei jeder Ausführung gelesen und bestätigt.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Der Agent liest sie und nutzt sie als Quelle, ändert sie aber nie: kein Filter, kein Stil, keine Bearbeitung, kein Feld, keine Verknüpfung, kein neuer Name und kein Entfernen, in jedem Modus, auch in einem Rezept und für andere Anwendungen. Im Projekt gespeichert.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Der Agent liest sie und nutzt sie als Quelle, ändert sie aber nie: kein Filter, kein Stil, keine Bearbeitung, kein Feld, keine Verknüpfung, kein neuer Name und kein Entfernen, in jedem Modus, auch in einem Rezept. Im Projekt gespeichert.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Der unter der Chatzeile gewählte Modus legt fest, was der Agent tun darf: Antworten, Vorschlagen, Handeln oder Auto. Wenn der Agent fragt, lässt „Ja, für diese Unterhaltung“ diese Aktion ohne erneute Rückfrage laufen, bis zu einer neuen Unterhaltung, einem anderen Projekt oder einem anderen Modus. Python-Code des Expertenmodus wird bei jeder Ausführung erfragt. Rezepte und andere Anwendungen (MCP) fragen immer, bevor sie nach außen gehen.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Der unter der Chatzeile gewählte Modus legt fest, was der Agent tun darf: Antworten, Vorschlagen, Handeln oder Auto. Wenn der Agent fragt, lässt „Ja, für diese Unterhaltung“ diese Aktion ohne erneute Rückfrage laufen, bis zu einer neuen Unterhaltung, einem anderen Projekt oder einem anderen Modus. Python-Code des Expertenmodus wird bei jeder Ausführung erfragt. Rezepte fragen immer, bevor sie nach außen gehen.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>

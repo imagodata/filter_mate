@@ -350,11 +350,6 @@ Do you agree?</source>
 Onaylıyor musunuz?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Eklentinin MCP sunucusu: bu bilgisayardaki diğer uygulamalar o zaman araçlarıyla FilterMate ve QGIS'i yönetebilir.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>ajanın istediğini {} adresine gönderir</translation>
@@ -609,16 +604,6 @@ Onaylıyor musunuz?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="739"/>
         <source>Access to the free quota was renewed: send your request again.</source>
         <translation>Ücretsiz kotaya erişim yenilendi: isteğinizi yeniden gönderin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Başka bir uygulama projeyi değiştiriyor: birazdan yeniden deneyin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Başka uygulama: {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
@@ -1417,16 +1402,6 @@ Katman düzenlemelerini kaydedene kadar düzenleme arabelleğinde kalırlar ve t
         <translation>{} üzerinde yer aranıyor: {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Harita görüntüsü gönderildi</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{} için temas sayfası gönderildi</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>{} üzerinde aranıyor: {}</translation>
@@ -1455,11 +1430,6 @@ Katman düzenlemelerini kaydedene kadar düzenleme arabelleğinde kalırlar ve t
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Bu istek: {} token okundu (bunun {} tanesi önbellekten), {} yazıldı</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP sunucusu başlatılamadı: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -2682,11 +2652,6 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <translation>Not bu bilgisayarda, Aracı ayarlarının Hafıza sekmesinde saklanır. İlgili projelerin istekleriyle birlikte FilterMate Cloud'a gönderilir.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>İzin ver</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
         <source>Do not keep</source>
         <translation>Saklama</translation>
@@ -3661,11 +3626,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Her çalıştırma size kodun tamamını gösterir ve önce sorar. Kod sizin yetkilerinizle çalışır: verilerinizi ve dosyalarınızı değiştirebilir, turu geri almak bunu geri getirmez. Python okuyanlar için.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Önceden yapılandırılmış uygulamaların yeniden yapılandırılması gerekecek.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Aracıdan katmanlarınızı filtrelemesini isteyin</translation>
@@ -3676,34 +3636,9 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <translation>Konuşmaya dön</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Bu bilgisayardaki Claude Code veya başka bir MCP istemcisi, FilterMate açıldıktan sonra, bu panelin kurallarına göre katmanlarınızı filtreleyebilir: aynı kaynaklar, aynı onaylar ve filtreler burada geri alınabilir. Bu uygulama okuduklarını kendi yapay zekâ sağlayıcısına gönderir.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Başlamak için bir yapay zekâ sağlayıcısı bağlayın. Siz onaylamadan hiçbir şey gönderilmez.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Erişim belirteci ile birlikte kopyalandı: kendinize saklayın. Uygulanması için bu ayarları kaydedin.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Claude Desktop için kopyala</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Claude Code komutunu kopyala</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Yapılandırmayı kopyala</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3734,11 +3669,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Bu verilerin bu sağlayıcıya gönderilmesini kabul ediyorum</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Bu bilgisayardaki diğer uygulamaların FilterMate'i yönetmesine izin ver (MCP sunucusu)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3799,11 +3729,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <location filename="../../ui/widgets/agent_panel.py" line="596"/>
         <source>Mode of the agent: Ask answers and changes nothing, Plan writes the steps and waits for your Go, Act does it.</source>
         <translation>Aracının modu: Sor yanıtlar ve hiçbir şeyi değiştirmez, Planla adımları yazar ve onayınızı bekler, Uygula işi yapar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Yeni erişim belirteci</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
@@ -3884,11 +3809,6 @@ Hayır seçerseniz veriler QGIS'in geçici klasöründe kalır ve proje kapatıl
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · canlı</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Yeni belirteç: bu ayarlar kaydedildiğinde uygulanır.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4001,11 +3921,6 @@ Auto kullanılsın mı?</translation>
         <translation>Aracıdan korunan katmanlar</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP sunucusu</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
         <source>MICROPHONE</source>
         <translation>MİKROFON</translation>
@@ -4069,15 +3984,6 @@ Auto kullanılsın mı?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Stiller, etiketler, QGIS harita temaları ve baskı düzenleri birlikte tasarlanır. Aracı başka araçlarla yeniden başlar. Düzenlenebilir bir istek için sohbet satırına /ideas, /styles, /layout veya /themes yazın.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>MCP sunucusu, bu bilgisayardaki diğer uygulamaların QGIS'i FilterMate araçlarıyla, Uygula modunun sınırları içinde yönetmesine izin verir: aynı kaynaklar, korunan katmanlar ve onaylar. Yalnızca erişim belirtecine sahip bir uygulama bağlanabilir. Bu uygulama okuduğu şeyi kendi AI sağlayıcısına gönderir.
-
-MCP sunucusu açılsın mı?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4240,11 +4146,6 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Bir projeden diğerine saklanan tüm notlar unutulsun mu?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4337,11 +4238,6 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Test ediliyor…</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP sunucusu başlatılamadı: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
         <source>The agent can search the sources ticked here. Your searches, and what the agent passes to a connector, are sent to them; a layer added from them is read from their servers.</source>
         <translation>Aracı, burada işaretlenen kaynaklarda arama yapabilir. Aramalarınız ve aracının bir bağlayıcıya ilettiği her şey bunlara gönderilir; bunlardan eklenen bir katman sunucularından okunur.</translation>
@@ -4350,11 +4246,6 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Aracı; isteğinizi, katmanlarınızın ve alanlarınızın adlarını, filtre ifadelerinizi ve araçlarının sonuçlarını burada seçilen sağlayıcıya, o sağlayıcının koşullarına göre gönderir. Aşağıdaki seçenek olmadan aracı alanlarınızın değerlerini okumaz; filtrelerinize ve favorilerinize zaten yazılmış değerler yine de gönderilir. Konuşma, yenisini başlatana kadar her proje için bu bilgisayarda saklanır.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Node.js gerektiren mcp-remote üzerinden: Claude Desktop yerel sunucuları program olarak başlatır.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5365,19 +5256,19 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Modun dediği gibi</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Varsayılan olarak her araç, sohbet satırının altında seçilen modu izler. İstisna yalnızca o araç için geçerlidir: Asla onu aracıdan da gizler, tariflerde ve diğer uygulamalara karşı reddeder; Her zaman izin ver, Yanıtla modunu aşmaz ve Python kodu her çalıştırmada yine okunur ve onaylanır.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Varsayılan olarak her araç, sohbet satırının altında seçilen modu izler. İstisna yalnızca o araç için geçerlidir: Asla onu aracıdan da gizler, tariflerde reddeder; Her zaman izin ver, Yanıtla modunu aşmaz ve Python kodu her çalıştırmada yine okunur ve onaylanır.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Aracı bunları okur ve kaynak olarak kullanır, ancak asla değiştirmez: filtre, stil, düzenleme, alan, birleştirme, yeni ad veya kaldırma yok; her modda, bir tarifte de ve diğer uygulamalar için de. Projede saklanır.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Aracı bunları okur ve kaynak olarak kullanır, ancak asla değiştirmez: filtre, stil, düzenleme, alan, birleştirme, yeni ad veya kaldırma yok; her modda, bir tarifte de. Projede saklanır.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Sohbet satırının altında seçilen mod, aracının neler yapabileceğini belirler: Yanıtla, Öner, Uygula veya Otomatik. Aracı sorduğunda “Evet, bu konuşma için” seçeneği, o eylemin yeni bir konuşmaya, başka bir projeye veya başka bir moda kadar yeniden sorulmadan çalışmasını sağlar. Uzman modunun Python kodu her çalıştırmada sorulur. Tarifler ve diğer uygulamalar (MCP) dışarıya erişmeden önce her zaman sorar.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Sohbet satırının altında seçilen mod, aracının neler yapabileceğini belirler: Yanıtla, Öner, Uygula veya Otomatik. Aracı sorduğunda “Evet, bu konuşma için” seçeneği, o eylemin yeni bir konuşmaya, başka bir projeye veya başka bir moda kadar yeniden sorulmadan çalışmasını sağlar. Uzman modunun Python kodu her çalıştırmada sorulur. Tarifler dışarıya erişmeden önce her zaman sorar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
