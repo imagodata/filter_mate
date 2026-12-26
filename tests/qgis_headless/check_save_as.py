@@ -830,6 +830,14 @@ def steps(plugin, dock, layers, shot):
     check("and so has the file", held() == kept and len(known(plain)) == len(known(backup)) == 1, held())
     opens(backup)
     check("the other one is in the backup, with its own", held() == other, (held(), other))
+    unseen = WORK / "unseen.qgs"
+    shutil.copy(plain, unseen)  # from another computer
+    opens(copy)
+    require("saved over a project never seen here", saves(unseen), project.error())
+    check("it has its own there", held() == other, (held(), other))
+    opens(Path(f"{unseen}~"))
+    check("the backup of the one never seen has nothing of it", held()["lines"] == [] and known(Path(f"{unseen}~")) == [
+        app.project_uuid], held())
     opens(plain)
     set_distance(60)  # in the settings of a layer, which the project carries too: that of its backup is of before
     require("the backup of before opens", project.read(str(backup)) and saves() and project.read(str(plain)))
