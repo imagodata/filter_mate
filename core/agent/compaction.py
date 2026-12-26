@@ -28,9 +28,9 @@ def _size(message: Message) -> int:
     total = 0
     for part in message.parts:
         if isinstance(part, TextPart):
-            total += len(part.text)
+            total += served.length(part.text)  # a note of FilterMate is named in the published plugin (notes.py)
         elif isinstance(part, ToolResultPart):
-            total += served.length(part.content)  # a skill of FilterMate is named in the published plugin
+            total += served.length(part.content)  # and a skill of FilterMate
         elif isinstance(part, ToolCallPart):
             total += len(part.name) + len(json.dumps(part.arguments, ensure_ascii=False, default=str))
         else:

@@ -13,7 +13,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
-from . import served
+from . import notes, served
 from .compaction import _size, compact, trim_results
 from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
@@ -34,7 +34,7 @@ from .request_kind import QUESTION, first_kind, tool_kind
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
 from .tool_catalog import (
-    CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, SHOW_SETTINGS_LINK, ToolSpec, documented_arguments,
+    CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments,
 )
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
@@ -54,62 +54,19 @@ CAUSE_FAILED = "failed"
 CAUSE_STOPPED = "stopped"
 CAUSE_REFUSED = "refused"
 
-_READ_GUIDANCE = {
-    SHOW_SETTINGS_LINK: ("For the user's request to see the Sources settings, call show_settings_link with "
-                         'target "sources". The button completes this read-only navigation. The user controls it.'),
-    "processing_history": ("Read the recorded run for the named output with processing_history. Base the reply on its "
-                           "checks, exact source IDs and report availability."),
-    SEARCH_DATASETS: ("Start with one search_datasets call to the primary catalogue. Set fallback.platform to the "
-                      "requested alternative and fallback.year to the user's target year. The tool reuses the query "
-                      "for the alternative when needed and returns separate observations for each catalogue."),
-}
-
-_REGISTRY_SCOPE = ("For a local capability check, report the catalogue result and its scope. "
-                   "Name an exact algorithm ID only if a catalogue match or its signature verified it. "
-                   "When the user only asked for a local check, conclude with the local observations. "
-                   "When the current request also asked for official plugin candidates, cite the links returned "
-                   "by that repository search. This registry result only describes the running QGIS session.")
-_FILTERED_ZIP_GUIDANCE = (
-    "For one filtered vector layer in a GeoPackage ZIP, make filter_and_export_zip your next write. "
-    "Once you know the layer and its fields, pass the expression to that tool. Read the field type if needed and "
-    "quote text codes as string literals, including administrative codes stored as text. The tool verifies and "
-    "applies the filter before export with the usual permissions for both steps. Preview the expression separately "
-    "when it is uncertain or the user requests a preview. Use styles qml for QGIS styles."
-)
-
+# What the plugin reads in the answer of a tool, for the note beside it (``notes.RESULT_GUIDANCE``).
 _RESULT_FINDINGS = {
-    SEARCH_DATASETS: (catalogue_year_findings,
-                      "Report each portal separately and say what the returned results establish. "
-                      "For an unavailable portal, keep availability of the requested year unknown. "
-                      "End a completed comparison with the separate findings for each portal."),
-    "search_open_data": (wfs_availability_findings,
-                         "In your answer give the exact counts from the WFS check and distinguish the server's count "
-                         "from QGIS's read. Keep sample results and full coverage separate."),
-    CHECK_DATASET_FILE: (file_availability_findings,
-                         "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
-                         "For one vector feature, state that QGIS sampled one feature and the total feature count in "
-                         "the area is unknown. Use entité vectorielle in French."),
-    "add_service_layer": (wfs_acquisition_findings,
-                          "If the request is only to add this layer, finish with the layer name, the area used and the "
-                          "confirmed acquisition mode. Inspect, zoom or filter only when needed for a requested step."),
-    "describe_layer": (layer_wfs_copy_findings,
-                       "Distinguish the reported count from the copied count. Describe bounds exclusions only when "
-                       "the checks recorded them. When the cause is unverified, report the counts and the uncertainty."),
-    "run_algorithm": (zonal_result_findings,
-                       "Report the created layer and recorded coverage. Name the mean field if the result has one. "
-                       "When the user only asked for the calculation, finish with those facts."),
-    "processing_history": (processing_run_findings,
-                           "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
-                           "Use recorded page URLs exactly. Use the observations in the trace to explain the scope "
-                           "of a coverage check and the effect of missing values."),
-    "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
-    "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
-    "search_processing_extensions": (qgis_plugin_findings,
-                                     "Cite the official QGIS link for each candidate you discuss. "
-                                     "Report the observed local state. Treat repository entries as candidates. "
-                                     "Report algorithm IDs and output geometries only when verified for that plugin."),
+    SEARCH_DATASETS: catalogue_year_findings,
+    "search_open_data": wfs_availability_findings,
+    CHECK_DATASET_FILE: file_availability_findings,
+    "add_service_layer": wfs_acquisition_findings,
+    "describe_layer": layer_wfs_copy_findings,
+    "run_algorithm": zonal_result_findings,
+    "processing_history": processing_run_findings,
+    "processing_catalogue": local_catalogue_findings,
+    "diagnose_processing": local_diagnosis_findings,
+    "search_processing_extensions": qgis_plugin_findings,
 }
-
 
 _ID_LETTERS = string.ascii_letters + string.digits
 
@@ -525,13 +482,12 @@ class AgentSession:
         if callable(belongs_to) and self.request_id:
             belongs_to(self.request_id, self.kind)
         if self._summary_only:
-            instructions += ("\n\nGive a short answer in the user's language using the tool results already returned. "
-                             "Report which actions succeeded, which failed, and what remains pending.")
+            instructions += "\n\n" + notes.SUMMARY_ONLY
             return self._provider.build_request(instructions, self._messages, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
-        hints = [_READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
+        hints = [notes.READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
         if self._zip_pending and any(tool.name == FILTER_AND_EXPORT_ZIP for tool in tools):
-            hints.append(_FILTERED_ZIP_GUIDANCE)
+            hints.append(notes.FILTERED_ZIP)
         if hints:
             instructions += "\n\n" + "\n".join(hints)
         return self._provider.build_request(instructions, self._messages, tools)
@@ -616,21 +572,18 @@ class AgentSession:
             self._requested_reads.discard(call.name)
             if result.is_error or call.name not in _RESULT_FINDINGS:
                 continue
-            report, instruction = _RESULT_FINDINGS[call.name]
             try:
-                findings = report(json.loads(result.content))
+                findings = _RESULT_FINDINGS[call.name](json.loads(result.content))
             except ValueError:
                 continue
             if findings:
-                parts += (TextPart(f"Use these findings in the user's language. {instruction}\n" + "\n".join(findings)),)
+                parts += (TextPart(f"{notes.FINDINGS} {notes.RESULT_GUIDANCE[call.name]}\n" + "\n".join(findings)),)
         if self._zip_pending:
             if any(call.name in ("export_layers", FILTER_AND_EXPORT_ZIP) for call in calls):
                 self._zip_pending = False
             elif any(call.name == "apply_filter" and not result.is_error for call, result in zip(calls, results)):
                 self._zip_pending = False
-                parts += (TextPart("The filter succeeded. If the requested ZIP is still due, call export_layers "
-                                   "for the filtered layer with zip true and the requested style. "
-                                   "Use the applied filter as expected_subset. Then report the actual delivery."),)
+                parts += (TextPart(notes.ZIP_DUE),)
         left = self._limits.max_model_turns - self._turns
         if 0 < left <= self._limits.warn_turns_left:
             parts += (TextPart(TURNS_LEFT_NOTE.format(left)),)

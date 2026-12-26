@@ -241,7 +241,7 @@ The same operation is available as the `filtermate:cross_filter_from_raster` Pro
 [github.com/imagodata/filter_mate](https://github.com/imagodata/filter_mate) holds the source of each published version,
 one commit for each since 5.2.0: the files plugins.qgis.org delivers, the sources of the translations, the standalone application and
 the documentation. The instructions, tools and skills of the agent are described by FilterMate Cloud; the source has a reference in the
-place of those texts, and keeps the short notes the plugin adds to a request.
+place of those texts. What the plugin observes, the mode of the request and what a tool answers are written in the source.
 
 🐛 Bugs and 💬 ideas: [GitHub issues](https://github.com/imagodata/filter_mate/issues) · 💬 Questions and news: [Discord](https://discord.gg/9DNbuVYQ).
 

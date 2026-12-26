@@ -17,6 +17,7 @@ from datetime import date, datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
+from . import notes
 from .basemaps import BASEMAPS
 from .bathymetry import BATHYMETRY_WMS
 from .elevation import SOURCES as ELEVATION_SOURCES
@@ -562,8 +563,7 @@ def catalogue_year_findings(result: Any) -> List[str]:
         periods = f" {label}: {', '.join(declared[:5])}." if declared else ""
         lines.append(f"{portal}: {descriptions[status]}{periods}")
     if "unavailable" in statuses and "declared_year" not in statuses:
-        lines.append(f"These searches did not confirm a match for {year}. The unavailable catalogue could still have "
-                     "an edition for that year. Keep this uncertainty in any overall conclusion.")
+        lines.append(f"These searches did not confirm a match for {year}. {notes.KEEP_UNCERTAIN}")
     return lines
 
 
