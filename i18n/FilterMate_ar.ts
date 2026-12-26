@@ -26631,98 +26631,98 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentEditCommits</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="101"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="101"/>
         <source>A memory layer stays in memory after saving its edits. Save project and layers to keep it after closing QGIS.</source>
         <translation>طبقة الذاكرة تبقى في الذاكرة بعد حفظ تحريرها. حفظ المشروع والطبقات للحفاظ عليه بعد إغلاق QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="24"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="27"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="30"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="41"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="45"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="47"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="50"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="24"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="27"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="30"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="41"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="45"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="47"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="50"/>
         <source>The transaction group could not be verified. Use QGIS to save these edits.</source>
         <translation>لم يتم التحقق من مجموعة المعاملات. استخدم QGIS لتخزين هذه التحريرات.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="85"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="85"/>
         <source>Layer edits are still pending.</source>
         <translation>تعديلات الطبقة لا تزال متعلقة</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Layer edits</source>
         <translation>تعديلات الطبقات</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Save the layer edits?</source>
         <translation>هل تريد حفظ تعديلات الطبقات؟</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Save layer edits</source>
         <translation>حفظ تعديلات الطبقات</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Keep pending</source>
         <translation>إبقاء التعديلات معلّقة</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="93"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="93"/>
         <source>Checking and saving the layer edits…</source>
         <translation>التحقق والإنقاذ من تعديلات الطبقة...</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="94"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="94"/>
         <source>Edits remain pending unless saved or discarded in QGIS. A new edit needs a new confirmation.</source>
         <translation>لا تزال التحريرات في انتظار ما لم يتم حفظها أو إلقائها في QGIS. تحرير جديد يحتاج إلى تأكيد جديد.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="96"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="96"/>
         <source>Saved edits can no longer be undone from the agent chat.</source>
         <translation>لا يمكن التراجع عن التعديلات المحفوظة من محادثة المساعد.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="97"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="97"/>
         <source>Save all pending changes to the data source, including any manual edits on the listed layers?</source>
         <translation>هل تريد حفظ جميع التغييرات المعلّقة في مصدر البيانات، بما فيها التعديلات اليدوية على الطبقات المدرجة؟</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="99"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="99"/>
         <source>These layers share a QGIS transaction. They are saved together.</source>
         <translation>هذه الطبقات تشارك معاملة QGIS. لقد تم إنقاذهم معاً</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="130"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="130"/>
         <source>The conversation changed or a request is running. Ask for a new confirmation.</source>
         <translation>المحادثة تغيّرت أو طلبٌ يجري اطلب تأكيد جديد</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="133"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="133"/>
         <source>The layers changed since this confirmation. Review them and ask again.</source>
         <translation>لقد تغيرت الطبقات منذ هذا التأكيد استعرضهم و اسأل مرة أخرى</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="136"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="136"/>
         <source>A listed layer is protected from the agent. Save its edits directly in QGIS.</source>
         <translation>الطبقة المدرجة محمية من العامل. حفظ تحريراته مباشرة في QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="147"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="147"/>
         <source>QGIS refused to save the edits.</source>
         <translation>رفضت QGIS حفظ التحريرات.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="163"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="163"/>
         <source>Layer edits saved: {}</source>
         <translation>تم حفظ تعديلات الطبقات: {}</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="152"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="152"/>
         <source>The layer edits were not fully saved. Review their state in QGIS.</source>
         <translation>لم تُحفظ تعديلات الطبقات بالكامل. راجع حالتها في QGIS.</translation>
     </message>
@@ -26730,18 +26730,18 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentExports</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="13"/>
+        <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
         <translation>اختر المجلد الافتراضي لتصدير الوكيل</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="20"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="20"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
         <translation>اختر مجلد موجود خارج ملفات QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Export folder</source>
         <translation>مجلد التصدير</translation>
     </message>

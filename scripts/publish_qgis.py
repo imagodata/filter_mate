@@ -10,9 +10,11 @@ import base64
 import configparser
 import fnmatch
 import importlib.util
+import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess  # nosec B404 - argument lists, never a shell
 import sys
@@ -29,6 +31,16 @@ MAX_ENTRY_BYTES = 25 * 1024 * 1024            # one file (a stray database or vi
 REQUIRED_METADATA = ('name', 'qgisMinimumVersion', 'description', 'about', 'version', 'author', 'email',
                      'repository', 'tracker', 'icon')
 PLUGIN_FOLDER = 'filter_mate'
+# Words of the inside: nobody outside has a use for them, and what is published once cannot be taken back.
+PRIVATE_WORDS = re.compile(
+    r'filter_mate-private|filtermate-internal|(?:imagodata|\.\.|~|/opt)/filtermate-cloud'
+    r'|private\s+(?:git\s+)?(?:repositor(?:y|ies)|clone)|(?:dépôt|clone)s?\s+privés?'
+    r'|filtermate_cloud/[\w/]*\.(?:py|json)'
+    r'|CLOUD_SERVICE_(?:REPOSITORY|TOKEN)|OSGEO_(?:USERNAME|PASSWORD)|hostinger|/home/simon|Users[\\/]+Simon'
+    r'|sk_live_\w{6,}|whsec_\w{6,}|sk-ant-[\w-]{12,}|-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----'
+    r'|<!--\s*/?private\s*-->', re.IGNORECASE)
+ADDRESS = re.compile(r'(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?![\w.]*\d)')
+PICTURES = ('.png', '.ttf', '.qm', '.ico', '.jpg', '.gif')
 
 
 def _load_qt_enum_scan():
@@ -64,6 +76,30 @@ def check_agent_texts(archive):
     with tempfile.TemporaryDirectory() as work:
         archive.extractall(work)
         return _load_served_stubs().check(Path(work).resolve() / PLUGIN_FOLDER, None)
+
+
+def _a_server(address):
+    """Whether ``address`` may be the one of a machine of ours: public, and no version number (2.3.9.3)."""
+    try:
+        return ipaddress.ip_address(address).is_global and max(map(int, address.split('.'))) > 30
+    except ValueError:
+        return False
+
+
+def private_words(name, content):
+    """The words of the inside a published file holds, with their line; on two lines too."""
+    if name.lower().endswith(PICTURES):
+        return []
+    text = content.decode('utf-8', 'replace')
+    found = [(match.start(), ' '.join(match.group(0).split())) for match in PRIVATE_WORDS.finditer(text)]
+    if not name.lower().endswith('.svg'):  # the numbers of a path are written without a space
+        found += [(match.start(), match.group(0)) for match in ADDRESS.finditer(text) if _a_server(match.group(0))]
+    return [f'{name}:{text.count(chr(10), 0, start) + 1} says {words}' for start, words in sorted(found)]
+
+
+def check_private_words(archive):
+    return [problem for info in archive.infolist() if not info.is_dir()
+            for problem in private_words(info.filename, archive.read(info))]
 
 
 def check_archive_content(archive):
@@ -220,7 +256,7 @@ def validate(path, security=False, agent=False):
                    for node in entry.body):
             raise ValueError('Missing classFactory entry point')
         archive.getinfo(f'{PLUGIN_FOLDER}/filter_mate.py')
-        problems = (check_cloud_copy(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
+        problems = (check_cloud_copy(archive) + check_private_words(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
                     + check_python_sources(archive))
         if agent and not problems:  # it runs the agent of the archive, so only once the archive has its shape
             problems += check_agent_texts(archive)

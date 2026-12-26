@@ -389,25 +389,16 @@ All notable changes to FilterMate will be documented in this file.
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
   its Undo keeps the pass a move or a split asked of it for the end of the session.
-- Build: only the plugin of FilterMate Cloud can be published. `release.yml` built the zip of the whole repository, with
-  the texts of the agent in words: it builds the one of `--cloud` now, checked against the texts the service holds
-  (`scripts/check_service_texts.py`), and `scripts/publish_qgis.py` looks for those texts in the zip itself, whatever
-  built it. The GitHub release comes after the upload, no longer before, with the notes of `docs/releases/<version>.md`;
-  a dry run makes none.
-- Build: `scripts/prepare_plugin_zip.sh --cloud` makes the zip of FilterMate Cloud, whose agent holds references in
-  place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
-  if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server
-  of `filtermate_api` and the eval cases of the skills stay out of it.
-- The plugin of FilterMate Cloud offers its service alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no
-  API key of the user, no MCP server of the plugin. Their code stays in the repository, out of its zip
-  (`OUT_OF_CLOUD` of `scripts/served_stubs.py`), and nothing it keeps imports them. What a fuller copy saved (another
-  provider and its key, the MCP server turned on) stays in the settings for it; the agent can no longer turn the MCP
-  server on there. The zip of every other build is unchanged.
+- The agent offers FilterMate Cloud alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no API key of the
+  user, no MCP server of the plugin; the REST API is gone too. What an earlier version saved (another provider and its
+  key, the MCP server turned on) stays in the settings of QGIS and is not read.
+- The instructions of the agent, the descriptions of its tools and those of its skills are held by FilterMate Cloud: the
+  plugin names them by references the service puts back.
 - The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
   (`metadata.txt`), the README, « How FilterMate works », « What's new in FilterMate » (34 languages) and
   `docs/AI_AND_DATA.md` no longer promise a personal API key, a local Ollama model, the MCP server of the plugin or
   the REST API; `docs/AI_AND_DATA.md` also tells the dictation as it is now (system, Whisper, FilterMate Cloud) and what
-  the service keeps of a recording (nothing). The developer documents say which parts stay in the repository.
+  the service keeps of a recording (nothing).
 - The buttons of a panel in its head on the page of the panels window: in a head too narrow for them in a row, they
   go on as many lines under its name as they need, a row of the page each; before, those past its edge were cut off.
   Out of view (the window hidden or minimized, the Relations tab shown), the buttons of a duo with a half in the dock
@@ -1664,7 +1655,6 @@ Detailed entries:
   - a refusal of the service shows its code, not its JSON.
   - the Cloud library is offered the favourites of the project: they were read on the plugin, where they are not,
     so that half of the library never appeared.
-- The documentation no longer links to the private repository of the Cloud server, nor names its host.
 - Panel editing with the keyboard (audit of 2026-12-06): Tab and Shift+Tab leave the button of a row being
   edited (they were held back with every other key, and the keyboard stayed on the row for good); the button of
   each edited row is a Tab stop, Tab goes down the rows as they are shown (also after a move) and the row reached
