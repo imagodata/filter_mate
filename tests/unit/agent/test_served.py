@@ -212,6 +212,9 @@ def test_only_the_notes_of_the_plugin_leave_as_references(monkeypatch):
     named = served.tokenized_messages([asked, beside])
     assert named[0].parts[0].text == f'My {{{{ fm:{key}}}}} {note}'
     assert named[1].parts == (answer, TextPart(f'{served.token(key)}\nLayer {{{{ fm:system.chat.0}}}} '))
+    # A conversation of the published plugin, opened again in this copy: the note it named is one this copy holds.
+    again = Message(ROLE_USER, (answer, TextPart(f'{served.token(key)} Two layers.')))
+    assert served.tokenized_messages([again]) == [again]
     # The published plugin keeps its own; one of an earlier version, in a conversation opened again, is taken out.
     monkeypatch.setattr(served, 'sizes', lambda: {key: len(note)})
     monkeypatch.setattr(served, '_note_texts', dict)
@@ -221,19 +224,47 @@ def test_only_the_notes_of_the_plugin_leave_as_references(monkeypatch):
     assert compaction._size(Message(ROLE_USER, (TextPart(served.token(key)),))) == len(note)
 
 
-def test_what_the_chat_tells_the_model_is_written_in_the_notes():
-    """A sentence for the model written in the code that sends it is in words in the published plugin (notes.py)."""
+def sentences(module):
+    """The texts of a module of 40 characters and more (served_stubs.ANYWHERE), its docstrings left out, each whole:
+    the pieces of a sum or of an f-string together, "{}" for what it is filled with."""
     import ast
     from pathlib import Path
 
-    from core.agent import session
-    tree = ast.parse(Path(session.__file__).read_text(encoding='utf-8'))
+    tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
     docs = {id(node.body[0].value) for node in ast.walk(tree)
             if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef)) and isinstance(node.body[0], ast.Expr)}
-    said = {node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)
-            and id(node) not in docs and len(node.value) > 60}
-    # Published since 5.1, with a blank to fill or about what the plugin did.
-    assert said == {session.TURNS_LEFT_NOTE, session.INTERRUPTED_NOTE, session.IMAGE_GONE}
+
+    def words(node):
+        if isinstance(node, ast.Constant):
+            return node.value if isinstance(node.value, str) and id(node) not in docs else None
+        if isinstance(node, ast.JoinedStr):
+            return ''.join(words(piece) or '{}' for piece in node.values)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            pieces = words(node.left), words(node.right)
+            return ''.join(piece or '{}' for piece in pieces) if any(pieces) else None
+        return None
+
+    found, left = set(), [tree]
+    while left:
+        node = left.pop()
+        text = words(node)
+        if text is None:
+            left.extend(ast.iter_child_nodes(node))
+        elif len(text) >= 40 and ' ' in text:
+            found.add(text)
+    return found
+
+
+def test_what_the_chat_tells_the_model_is_written_in_the_notes():
+    """A sentence for the model written in the code that sends it is in words in the published plugin (notes.py). Those
+    left have a blank to fill, or say what the plugin did."""
+    from core.agent import session
+    assert sentences(session) == {
+        session.TURNS_LEFT_NOTE, session.INTERRUPTED_NOTE, session.IMAGE_GONE, session.NOT_RUN,
+        'The instructions are already in this conversation.', 'The response ended without a complete turn.'}
+    assert {text[:40] for text in sentences(compaction)} == {
+        'Earlier in this conversation, shortened ', ' | skills requested (reload if needed): ',
+        '(Result of {} characters taken out to sa'}
 
 
 def test_an_answer_of_load_skill_is_the_one_of_the_latest_call_of_its_id():

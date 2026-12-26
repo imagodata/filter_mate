@@ -127,7 +127,9 @@ def compose(payload, texts, openers):
                      for tool in payload.get("tools", [])]
     latest = {}
 
-    def answer(block):
+    def answer(block, beside):
+        if beside and block.get("type") == "text":
+            return dict(block, text=put(block["text"], lambda key: key.startswith("note.")))
         if block.get("type") == "tool_use":
             asked = block.get("input", {}).get("name")
             latest[block["id"]] = asked if block.get("name") == "load_skill" and isinstance(asked, str) else None
@@ -144,7 +146,10 @@ def compose(payload, texts, openers):
             return dict(block, content=put(content, ours, in_json=True))
         return dict(block, content=[dict(part, text=put(part["text"], ours, in_json=True)) if "text" in part else part
                                     for part in content])
-    body["messages"] = [dict(message, content=[answer(block) for block in message["content"]])
+
+    def holds_answers(message):
+        return message["role"] == "user" and any(block.get("type") == "tool_result" for block in message["content"])
+    body["messages"] = [dict(message, content=[answer(block, holds_answers(message)) for block in message["content"]])
                         if isinstance(message.get("content"), list) else message for message in payload["messages"]]
     return body
 
@@ -480,6 +485,7 @@ def check_chat(service, bundle):
             check("the service puts the instructions of the skill back", skill_key is not None and any(
                 json.dumps(bundle["texts"][skill_key], ensure_ascii=False)[1:-1] in str(block.get("content"))
                 for block in answers), str(answers)[:300])
+        check_note(chat, service, bundle)
         check("the chat has no MCP server of the plugin", not chat._mcp.listening and not chat._mcp.error
               and type(chat._mcp).__name__ == "_NoMcpServer", type(chat._mcp).__name__)
         # Another provider, saved by a fuller copy: FilterMate Cloud here, not set up, and nothing is sent.
@@ -500,6 +506,34 @@ def check_chat(service, bundle):
         check("the units of the account are gone with it", not panel.units_gauge.isVisibleTo(panel))
         check("the welcome offers no other way to connect", not panel.configure_button.isVisibleTo(panel))
     host.close()
+
+
+def check_note(chat, service, bundle):
+    """What the plugin says beside the answer of a tool (core/agent/notes.py): named, then put back by the service."""
+    from qgis.core import QgsProject, QgsVectorLayer
+    QgsProject.instance().addMapLayer(QgsVectorLayer("Polygon?crs=EPSG:4326&field=pop:int", "Zones", "memory"))
+    before = len(service.requests)
+    chat.new_conversation()
+    service.script = [tool_turn("processing_history", {"layer": "Zones"}, "toolu_2"), text_turn("Aucun traitement noté.")]
+    chat.panel.input.setText("Quel traitement a produit la couche Zones ?")
+    chat.panel.input.returnPressed.emit()
+    done = wait(lambda: "Aucun traitement noté." in chat.panel.thread.toPlainText(), 20)
+    sent = service.requests[before:]
+    check("a request that reads a trace gets its answer", done and sent and not service.refused,
+          (service.refused, chat.panel.thread.toPlainText()[-300:]))
+    if not sent:
+        return
+
+    def beside(body):
+        return [block["text"] for message in body["messages"] if isinstance(message["content"], list)
+                and any(block.get("type") == "tool_result" for block in message["content"])
+                for block in message["content"] if block.get("type") == "text"]
+    named, told = beside(sent[-1]["payload"]), beside(sent[-1]["composed"])
+    notes = [key for text in named for key in TOKEN.findall(text)]
+    check("the notes beside the answer of a tool leave as references", len(notes) == 3
+          and all(key.startswith("note.") for key in notes), named)
+    check("the service puts the notes back", told and not TOKEN.search(told[0]) and all(
+        bundle["texts"][key] in told[0] for key in notes) and "There is no recorded Processing run" in told[0], told)
 
 
 def main():

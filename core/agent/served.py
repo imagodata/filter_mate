@@ -264,11 +264,12 @@ def tokenized_system(system: str) -> str:
 
 def tokenized_note(text: str) -> str:
     """A text the plugin wrote beside answers of tools: its notes named, every other "{{fm:" broken. A note only an
-    earlier version had (a conversation of then, opened again) is taken out: the finding it went with stays."""
-    known = sizes()
+    earlier version had (a conversation of then, opened again) is taken out: the finding it went with stays. One the
+    published plugin named, opened again in a copy that holds the words, stays."""
+    known = {key for key in (*sizes(), *_note_texts()) if key.startswith(NOTE_PREFIX)}
     text = TOKEN_PATTERN.sub(lambda match: "" if match.group(1).startswith(NOTE_PREFIX) and match.group(1) not in known
                              else match.group(0), text)
-    text = neutral(text, _ours(lambda key: key.startswith(NOTE_PREFIX)))
+    text = neutral(text, known.__contains__)
     for words, reference in _note_swaps():
         text = text.replace(words, reference)
     return text
