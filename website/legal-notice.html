@@ -18,15 +18,17 @@
     <link rel="alternate" hreflang="en" href="https://www.filtermate.cloud/legal-notice.html">
     <link rel="alternate" hreflang="fr" href="https://www.filtermate.cloud/mentions-legales.fr.html">
     <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="assets/filtermate-icon.svg" sizes="any">
     <link rel="icon" type="image/png" href="favicon.png" sizes="192x192">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="assets/fm-tokens.css">
     <link rel="stylesheet" href="assets/fm.css">
 </head>
 <body class="roadmap cloud">
 <a class="skip" href="#main">Skip to content</a>
 
 <nav class="nav" aria-label="Main navigation">
-    <a href="index.html" class="nav-brand"><img src="logo.png" alt="" width="32" height="32">FilterMate</a>
+    <a href="index.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
@@ -65,9 +67,26 @@
 </section>
 
 </main>
-<footer class="doc-foot">
-    <p>FilterMate, GPL-3.0, by <a href="https://github.com/imagodata">imagodata</a>. <a href="index.html">Home</a>, <a href="guide.html">User guide</a>, <a href="stories.html">Use cases</a>, <a href="roadmap.html">Roadmap</a>, <a href="cloud.html">Pricing</a>, <a href="teams.html">Teams and companies</a>, <a href="feedback.html?ref=site-footer">Your feedback</a>, <a href="mentions-legales.fr.html" hreflang="fr" lang="fr">version française</a>.</p>
-    <p><a href="terms.html">Terms of sale</a>, <a href="legal-notice.html">Legal notice</a>, <a href="privacy.html">Privacy</a>.</p>
+<footer class="site-footer">
+    <div class="footer-inner footer-grid">
+        <div><a href="index.html" class="nav-brand"><img src="assets/filtermate-icon.svg" alt="" width="32" height="32">FilterMate</a><p>Spatial filtering for QGIS, by imagodata.</p></div>
+        <ul>
+            <li><a href="guide.html">User guide</a></li>
+            <li><a href="stories.html">Use cases</a></li>
+            <li><a href="roadmap.html">Roadmap</a></li>
+            <li><a href="cloud.html">Cloud</a></li>
+        </ul>
+        <ul>
+            <li><a href="https://github.com/imagodata/filter_mate">Source code</a></li>
+            <li><a href="https://github.com/imagodata/filter_mate/issues">Report an issue</a></li>
+            <li><a href="https://discord.gg/9DNbuVYQ">Discord</a></li>
+            <li><a href="feedback.html?ref=site-footer">Your feedback</a></li>
+        </ul>
+    </div>
+    <div class="footer-inner footer-note">
+        <p>FilterMate, GPL-3.0, by <a href="https://github.com/imagodata">imagodata</a>. <a href="teams.html">Teams and companies</a>, <a href="mentions-legales.fr.html" hreflang="fr" lang="fr">version française</a>.</p>
+        <p><a href="terms.html">Terms of sale</a>, <a href="legal-notice.html">Legal notice</a>, <a href="privacy.html">Privacy</a>.</p>
+    </div>
 </footer>
 
 <script src="assets/fm.js"></script>
