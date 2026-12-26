@@ -126,23 +126,28 @@ class WholeChoices(QObject):
         """``(how many, the names of the first ones)`` of what Filter starts from again while no row of « Several » is
         ticked and the filter of the layer hides all of it: the field said « Nothing chosen » (26/12/2026).
 
-        The layer answers, once for a choice and a filter, not the list: its rows may be cut at a limit, searched, or
-        not read since. Read where Filter reads them (``without_filter``); nowhere for a web service or a database,
+        What the dock keeps, else what is selected on the map, as Filter: QGIS leaves what a filter hides selected. The
+        layer answers, once for a choice and a filter, not the list: its rows may be cut at a limit, searched, or not
+        read since. Read where Filter reads them (``without_filter``); nowhere for a web service or a database,
         where it does not start from them."""
         from ...adapters.native_filter.choice import keys_let_through
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         from ..widgets.check_field import HIDDEN_NAMES
         dock, several = self._dock, self._several()
-        layer, kept = dock.current_layer, dock._last_multiple_selection_fids
-        if (not kept or dock._last_multiple_selection_layer_id != layer.id() or several.layer is not layer
-                or not counts_cheaply(layer)):
+        layer = dock.current_layer
+        if several.layer is not layer or not counts_cheaply(layer):
             return 0, []
         beyond = self.without_filter(layer)
         if beyond is None or several.getCheckedFeatureIds():
             return 0, []
-        asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(),
-                 [str(key) for key in kept])
+        kept = dock._last_multiple_selection_fids if dock._last_multiple_selection_layer_id == layer.id() else None
+        chosen = kept or sorted(layer.selectedFeatureIds())
+        if not chosen:
+            return 0, []
+        asked = (layer.id(), layer.subsetString(), several.list_widgets[layer.id()].getDisplayExpression(), bool(kept),
+                 [str(key) for key in chosen])
         if self._beyond is None or self._beyond[0] != asked:
+            kept = kept or dock._exploring_ctrl._keys_of(layer.selectedFeatures())
             infos, count, names = dock.PROJECT_LAYERS[layer.id()]["infos"], 0, []
             if not keys_let_through(layer, infos, kept, at_most=1)[1]:
                 count = keys_let_through(beyond, infos, kept, at_most=len(kept))[1]

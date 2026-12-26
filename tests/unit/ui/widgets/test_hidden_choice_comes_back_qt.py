@@ -390,11 +390,38 @@ def test_a_large_choice_is_counted_and_its_first_names_read(steps):  # noqa: F81
 
 @pytest.mark.parametrize("kept, of", [(None, None), ([1, 2], "trees")])
 def test_it_is_not_said_once_the_dock_let_it_go(steps, kept, of):  # noqa: F811
-    """Its layer left, then opened again while « One » is in use: the list remembers them, Filter does not."""
-    at = steps(Places(), [1, 2], "multiple_selection")
+    """Its layer left, then opened again while « One » is in use: the list remembers them, Filter does not. It starts
+    from what is selected on the map then, that QGIS leaves selected when a filter hides it."""
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
     at.filtered("museum")
     at.dock._last_multiple_selection_fids, at.dock._last_multiple_selection_layer_id = kept, of
     assert chosen(at.several) == [1, 2] and said(at) == NOTHING
+    layer.selected = (102, 101)
+    assert said(at) == HIDDEN
+    layer.selected = (102,)
+    assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "Concorde"])
+    layer.selected = (102, 104)  # « Louvre » is shown: Filter starts from it alone
+    assert said(at) == NOTHING
+
+
+def test_what_the_dock_keeps_goes_before_what_is_selected_on_the_map(steps):  # noqa: F811
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    layer.selected = (104,)
+    at.filtered("museum")
+    assert said(at) == HIDDEN
+
+
+def test_a_key_that_reads_as_an_id_is_not_taken_for_it(steps):  # noqa: F811
+    layer = Places()
+    at = steps(layer, [], "multiple_selection")
+    at.filtered("museum")
+    at.dock._last_multiple_selection_fids, layer.selected = [1, 2], (1, 2)
+    assert said(at) == HIDDEN
+    at.dock._last_multiple_selection_fids = None
+    layer.feature = lambda fid: SimpleNamespace(attribute=lambda _index: 4)
+    assert said(at) == NOTHING
 
 
 def another_one(at, _layer):
