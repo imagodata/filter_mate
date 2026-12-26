@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The card of the panels AGENT proposes has a fourth form, « Dashboard », where the panels window can open: Create makes
+  one panel for each pair, as « Single panel » does, and puts them on the page of the panels window, which comes to the
+  front with the first of them open. A panel the window cannot take stays in the dock, opens there and says so. Undoing
+  the step takes the panels back. Until now only the page « + » had this form.
 - AGENT sets how and where a widget of a custom panel shows: ask it to fold a widget, to hide its name, to give more
   height to a histogram, columns, a pie or a range, to put it in a card with its neighbours, or to move it among the
   widgets of its panel (« Replie le graphique des usages », « Mets le total en premier »). The widget is not made again:
