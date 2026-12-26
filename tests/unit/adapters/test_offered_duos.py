@@ -275,13 +275,22 @@ def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_projec
     assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"
 
 
-def test_the_dashboard_form_makes_the_single_panels_and_the_agent_never_offers_it(dock, made):  # noqa: F811
-    """A8 of 23/12/2026: « Dashboard » is made as « Single panel » (the page then moves the panels to the window); the
-    card of the agent has no window to put them in, so a duo is made of it, as of « Above FILTERING »."""
+def test_the_dashboard_form_makes_the_single_panels_for_the_page_and_for_the_card(dock, made):  # noqa: F811
+    """A8 of 23/12/2026: « Dashboard » is made as « Single panel » (the page then moves the panels to the window).
+    Since 26/12/2026 the card of the agent makes them so too, and puts them in the window itself
+    (ui/controllers/agent_panels.py); « Above FILTERING » is still made a duo there."""
     offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"), (duo("Places"),))
     single, firsts = adapter.panels([], [duo("Places")], form=ready_duos.SINGLE, project=MagicMock())
     board, uppers = adapter.panels([], [duo("Places")], form=ready_duos.DASHBOARD, project=MagicMock())
     assert [(m["place"], len(m["rows"])) for m in board] == [(m["place"], len(m["rows"])) for m in single]
     assert len(board) == 1 and len(uppers) == len(firsts) == 1
-    panels, _firsts = tools(dock).create_offered([offer], ("places",), form=ready_duos.DASHBOARD)
-    assert len(panels) == 2, "a duo: two panels"
+    panels, firsts = tools(dock).create_offered([offer], ("places",), form=ready_duos.DASHBOARD)
+    assert [(m["place"], len(m["rows"])) for m in panels] == [(m["place"], len(m["rows"])) for m in single]
+    assert firsts == [panels[0]["id"]] and not model.duos(panels), "one panel for the pair, in no duo"
+
+
+def test_the_model_is_told_of_the_fourth_form_only_where_the_card_has_it(offers):
+    plain = modules_tools.offers_answer(offers)["note"]
+    board = modules_tools.offers_answer(offers, dashboard=True)["note"]
+    assert "Dashboard" not in plain and board.startswith(plain) and "Dashboard page of the panels window" in board
+    assert "note" not in modules_tools.offers_answer([], dashboard=True)  # nothing offered: no card, no form

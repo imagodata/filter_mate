@@ -2719,8 +2719,11 @@ def check_propose_panels(chat, provider, settings, ask, layer):
               None if card is None else [box.text() for box in card.choices])
         check("panels proposed: nothing made, the project not modified", store.read_modules() == []
               and not project.isDirty() and layer.subsetString() == "", (store.read_modules(), project.isDirty()))
+        # 26/12/2026: « Dashboard » last where the panels window can take panels, and the model is told of it there only
+        forms = [str(radio.property("fm_form")) for radio in card.forms]
         check("panels proposed: the card asks what Create makes of a pair, the duo first",
-              [str(radio.property("fm_form")) for radio in card.forms] == ["duo", "apart", "single"]
+              forms[:3] == ["duo", "apart", "single"] and forms[3:] in ([], ["dashboard"])
+              and ("Dashboard page" in answer.get("note", "")) == (forms[3:] == ["dashboard"])
               and card.form() == "duo" and all(word in answer.get("note", "") for word in ("a duo", "single panel")),
               ([radio.text() for radio in card.forms], answer.get("note")))
         chat.panel.set_mode("respond")
@@ -2750,7 +2753,10 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         chat._on_redo()
         check("panels proposed: the redo brings them back", store.read_modules() == made, store.read_modules())
         chat._on_undo()
-        for form, each, said in (("single", 1, "each a single panel"), ("apart", 2, "each chosen on its own")):
+        # The controller of this bench is a stand-in without a dock: made as a dashboard, the panels are the single
+        # ones and stay in the dock (the window itself is played by check_ready_duos.py, for the page of « + »)
+        board = (("dashboard", 1, "Dashboard page of the panels window"),) if "dashboard" in forms else ()
+        for form, each, said in (("single", 1, "each a single panel"), ("apart", 2, "each chosen on its own")) + board:
             provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
                            (200, {}, text_turn("Here they are.")))
             ask("Quels panneaux pour ce projet ?")

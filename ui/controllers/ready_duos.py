@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 import logging
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
@@ -104,16 +104,22 @@ def words(message: str) -> str:
     }.get(message, message)
 
 
-def forms(above: bool = True) -> List[Tuple[str, str]]:
+def forms(above: bool = True, dashboard: Optional[bool] = None) -> List[Tuple[str, str]]:
     """What the panels of an offer are made as, in the words of the user (``ready_duos.FORMS``): above FILTERING
     first, which the page checks for an offer FILTERING can stand for, then the duo. ``above`` False: without that
-    form, where nothing sets FILTERING for it (the card of the agent, ui/controllers/agent_panels.py)."""
+    form, where nothing sets FILTERING for it (the card of the agent, ui/controllers/agent_panels.py).
+
+    ``dashboard``: with « Dashboard » last, the panels put on the page of the panels window; as ``above`` when not
+    said (the page of « + », which greys the form with its reason). The card of the agent says it: it offers the
+    form where the window can take the panels (asked on 26/12/2026, « et dashboard aussi »), and not otherwise:
+    a card has no greyed choice to explain."""
     made = [(ready_duos.DUO, _tr("Duo: opens and filters together")),
             (ready_duos.APART, _tr("Top and bottom: each chosen on its own")),
             (ready_duos.SINGLE, _tr("Single panel"))]
-    if above:  # the page of « + » only: it puts its panels in the panels window, which the card of the agent does not
-        return [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made + [
-            (ready_duos.DASHBOARD, _tr("Dashboard: on the page of the panels window"))]
+    if above:  # the page of « + » only: it sets FILTERING for the panel
+        made = [(ready_duos.ABOVE, _tr("Above FILTERING: it filters the layers around"))] + made
+    if above if dashboard is None else dashboard:
+        made = made + [(ready_duos.DASHBOARD, _tr("Dashboard: on the page of the panels window"))]
     return made
 
 
@@ -160,6 +166,33 @@ def to_dashboard(panels: Any, new: Sequence[Dict[str, Any]]) -> List[str]:
         except Exception:  # noqa: BLE001
             logger.exception("Ready duos: the panels window could not be brought forward")
     return [module_id for module_id in left if module_id not in moved]
+
+
+def told_stayed(panels: Any, stayed: Sequence[str]) -> None:
+    """The panels ``stayed`` say, where a panel says what went wrong, that the window did not take them."""
+    for module_id in stayed:
+        tab = panels.tab(module_id)
+        if tab is not None:
+            tab.set_status(_tr("This panel could not be put on the dashboard: it stays in the dock."), error=True)
+
+
+def placed(panels: Any, made: Sequence[Dict[str, Any]], uppers: Sequence[str], form: str
+           ) -> Tuple[List[str], List[str]]:
+    """Where the panels a card of the agent just made go (ui/controllers/agent_panels.py, 26/12/2026): made as
+    « Dashboard », on the page of the panels window (``to_dashboard``), those it does not take saying so; in any
+    other form, all in the dock.
+
+    Returns:
+        (the ids of the panels that are in the dock, those among ``uppers`` to open there).
+    """
+    stayed = [module["id"] for module in made]
+    if form == ready_duos.DASHBOARD:
+        stayed = to_dashboard(panels, made)
+        try:  # the panels are made and placed: one that cannot say why it stayed is no failure of Create
+            told_stayed(panels, stayed)
+        except Exception:  # noqa: BLE001
+            logger.exception("Ready duos: a panel left in the dock could not say so")
+    return stayed, [upper for upper in uppers if upper in stayed]
 
 
 class ReadyDuos(QObject):
@@ -418,10 +451,7 @@ class ReadyDuos(QObject):
                 show_made(panels, new, shown, form, by_user=True)
         except Exception:  # noqa: BLE001
             logger.exception("Ready duos: the panel %s could not be opened", shown[0])
-        for module_id in stayed:
-            tab = panels.tab(module_id)
-            if tab is not None:
-                tab.set_status(_tr("This panel could not be put on the dashboard: it stays in the dock."), error=True)
+        told_stayed(panels, stayed)
         if above and uppers[0] == above[0]["id"]:
             try:  # FILTERING takes its short form under the panel at once, and shows what was just set for its layer
                 panels.open_pair(uppers[0], FILTERING, by_user=True)

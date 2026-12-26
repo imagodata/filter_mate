@@ -82,7 +82,10 @@ OFFERS_NOTE = ("The user sees these dashboards on a card, each made of pairs of 
                "what filters), ticks the ones they want and chooses on it what Create makes of a pair: a duo that "
                "opens and filters together, a panel above and one below each chosen on its own, or a single panel. "
                "Nothing is created until then. Do not repeat them: one sentence that asks which one they want, and in "
-               "which of these three forms, is enough.")
+               "which of these forms, is enough.")
+# Where the panels window can take them (26/12/2026): the card has a fourth form, said after the three others
+OFFERS_BOARD = (" Here the card has a fourth form, Dashboard: single panels put on the Dashboard page of the panels "
+                "window, for a user who wants them beside the map rather than in the dock.")
 GUESSED_NOTE = "made without it: the user confirms a guessed link with the + button of the dock"
 NO_OFFER = ("No dashboard to offer now: the panels of the project show what could be offered already, or no vector "
             "layer has a field worth a widget. Do not build again what the project has (list_modules); ask the user "
@@ -183,16 +186,17 @@ def proposals_answer(found):
                          for proposal in found.proposals], "note": PROPOSALS_NOTE}
 
 
-def offers_answer(offers, words=str):
+def offers_answer(offers, words=str, dashboard=False):
     """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard by the titles the
     card shows, what stands above and below each pair in plain words (``ready_duos.explained``: « the values of Type to
     click », not « Choice », 18/12/2026); what « Create » makes of an offer whose links stay to be confirmed in
-    « + »."""
+    « + ». ``dashboard``: the card offers the form « Dashboard » too (``OFFERS_BOARD``)."""
     if not offers:
         return {"proposed": [], "reason": NO_OFFER}
     return {"proposed": [dict(title=offer.named(words), reason=offer.reason(words), duos=[
         dict(zip(("title", "above", "below"), (duo.named(words), *explained(duo)))) for duo in offer.made()],
-        **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers], "note": OFFERS_NOTE}
+        **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers],
+        "note": OFFERS_NOTE + (OFFERS_BOARD if dashboard else "")}
 
 
 def offer_layers(offer):
@@ -517,7 +521,8 @@ class ModuleTools:
             layer_ids: The layers of the project now: an offer on a layer gone is no longer the one shown.
             words: The titles of the panels in the words of the user.
             form: What a pair is made as (``ready_duos.FORMS``): an upper and a lower panel that open together, the
-                same two each on its own, or one panel.
+                same two each on its own, or one panel; ``DASHBOARD`` makes the single panels too, which the caller
+                then puts on the page of the panels window (the card of the agent, ui/controllers/agent_panels.py).
 
         Returns:
             (the panels made, in order; the id of the first one of each pair: the upper one, or the only one).
@@ -527,9 +532,8 @@ class ModuleTools:
         """
         from ..modules import ready_duos
         modules = self._modules()
-        # « Above FILTERING » is of the page « + », which sets FILTERING for it, and « Dashboard » puts its panels in the
-        # panels window, as the page does: a duo here
-        form = form if form in FORMS and form not in (ABOVE, DASHBOARD) else DUO
+        # « Above FILTERING » is of the page « + », which sets FILTERING for it: a duo here
+        form = form if form in FORMS and form != ABOVE else DUO
         if any(not offer_layers(offer) <= set(layer_ids) for offer in offers):
             raise ToolFailure(PROPOSALS_STALE)
         chosen = []
@@ -538,7 +542,7 @@ class ModuleTools:
                 chosen.append(duo)  # once, for two offers that share it; not again, made since by « + » or a card
         if not chosen:
             raise ToolFailure(PROPOSALS_THERE)
-        if len(modules) + (1 if form == SINGLE else 2) * len(chosen) > model.MAX_MODULES:
+        if len(modules) + (1 if form in (SINGLE, DASHBOARD) else 2) * len(chosen) > model.MAX_MODULES:
             raise ToolFailure(PROPOSALS_FULL)
         try:
             candidates, uppers = ready_duos.panels(modules, chosen, words, form=form)
