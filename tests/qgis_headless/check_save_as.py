@@ -208,6 +208,12 @@ def filtermate_opens(plugin, quarters, picture):
     return plugin.app, dock
 
 
+def save_as(path):
+    """As QgisApp::fileSaveAs: the name first, which QgsProject.write(path) does not say before QGIS 4."""
+    QgsProject.instance().setFileName(str(path))
+    return QgsProject.instance().write()
+
+
 def saved_before_opening(first, before, of_first, quarters):
     """FilterMate is closed; the project ``first`` is opened, saved as another, and FilterMate is opened then."""
     project, early = QgsProject.instance(), WORK / "early.qgz"
@@ -235,7 +241,7 @@ def saved_before_opening(first, before, of_first, quarters):
     watch = SavedBeforeOpening(project)
     project.read(str(first))
     project.setFileName("")  # as QgisApp::fileNewFromTemplate
-    project.write(str(WORK / "made.qgz"))
+    save_as(WORK / "made.qgz")
     check("a project made from a template is no copy of it", [copy.first.name for copy in watch.stop()] == [""])
     project.read(str(first))
     watch = SavedBeforeOpening(project)
@@ -246,15 +252,17 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("written aside and named back, it is still a copy, the other one none",
-          [(copy.first.name, copy.saved.name, copy.sure) for copy in found] == [(first.name, "named.qgz", True)], found)
+          [(copy.first.name, copy.saved.name, copy.sure) for copy in found if copy.kept]
+          == [(first.name, "named.qgz", True)], found)
     project.setFileName("")
     watch = SavedBeforeOpening(project)
-    project.write(str(WORK / "at the question.qgz"))  # « Save the current project? », Yes, then the other one is read
+    save_as(WORK / "at the question.qgz")  # « Save the current project? », Yes, then the other one is read
     project.read(str(first))
     settle(300)
     found = watch.stop()
     check("saved at the question QGIS asks before it opens another one, it is known", [
-        (copy.first.name, copy.saved.name, copy.sure) for copy in found] == [("", "at the question.qgz", True)], found)
+        (copy.first.name, copy.saved.name, copy.sure, copy.kept) for copy in found]
+        == [("", "at the question.qgz", True, True)], found)
     broken = WORK / "broken.qgs"
     require("a .qgs", project.write(str(broken)), project.error())
     shutil.copy(broken, f"{broken}~")
@@ -281,7 +289,38 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("QGIS writes the translated one as it reads it", len(said) == 1 and said[0].startswith("spoken_"), said)
-    check("which is no other project", found == [], found)
+    check("which is the same project", [(copy.first.name, copy.itself, copy.kept) for copy in found]
+          == [("spoken.qgs", True, True)], found)
+    # A file QGIS cannot read: the empty project has its name
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    (WORK / "lost.qgz").write_text("not a project any more", encoding="utf-8")
+    require("another one is not read", not project.read(str(WORK / "lost.qgz")))
+    settle(300)
+    check("the project has its name all the same", Path(project.fileName()).name == "lost.qgz", project.fileName())
+    require("it is made again there", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("made again under its name, it is no other project", found == [], found)
+    # Stored in a database, written over by someone else
+    town = f"geopackage:{WORK / 'Lieux.gpkg'}?projectName=town"
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("stored in a GeoPackage", save_as(town), project.error())
+    settle(1200)  # QGIS says when to the second
+    require("and again", project.write(), project.error())
+    settle(300)
+    copy = watch._copies[-1]
+    check("when it was written there is known", len(copy.after or ()) == 1 and copy.after != copy.before,
+          (copy.before, copy.after))
+    project.clear()
+    settle(1200)
+    other = QgsProject()
+    require("someone else saves it", other.write(town), other.error())
+    require("it opens", project.read(town), project.error())
+    settle(300)
+    found = watch.stop()
+    check("it is said so", [(copy.first.name, copy.sure) for copy in found] == [(first.name, False)], found)
     settle(1500)
 
 
@@ -298,7 +337,7 @@ def written_over_before_opening(first, before, of_first, quarters):
         require("a project is read as a template", project.read(str(first)), project.error())
         project.setFileName("")
         settle(400)
-        require("the new one is written over a project known", project.write(str(path)), project.error())
+        require("the new one is written over a project known", save_as(path), project.error())
         settle(400)
 
     def nothing_of_it(name, was, plugin, path):

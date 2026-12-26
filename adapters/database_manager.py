@@ -128,6 +128,9 @@ def purge_stale_projects(cursor, keep_project_uuid: Optional[str] = None,
     return len(stale_ids)
 
 
+MOST_COPIES = 20  # followed at the opening of FilterMate: a script may have written a project per town
+
+
 def _favorite_tables(cursor) -> set:
     """The tables of the favorites this database has: FavoritesManager makes them, not DatabaseManager."""
     cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -541,24 +544,18 @@ class DatabaseManager:
         logger.info(f"✓ Project saved as another file: UUID={copied[:8]}... (was {bound[:8]}...)")
         return "copied"
 
-    def follow_saved_before(self, copies: List[SavedCopy], favorite_ids=()) -> List[SavedCopy]:
+    def follow_saved_before(self, copies: List[SavedCopy], favorite_ids=()) -> List[Tuple[ProjectFile, ProjectFile]]:
         """« Save as » made before FilterMate was opened (SavedBeforeOpening): each file has the row it would have had
-        with FilterMate open, a copy of that of its first file as it was kept (``follow_saved_file``). Before the
-        project is bound: ``initialize_database`` finds that row. All at once: the first file of one may be written
-        over by the next.
-
-        What was kept of a project written over goes, unless it may still be that of the file:
-
-        - opened since by another window of QGIS, or the file not as QGIS wrote it (``SavedCopy.sure``);
-        - written over by a project FilterMate never opened, under that name, that has a layer of it: a file kept
-          aside, brought back, or a former name of the same project.
+        with FilterMate open, a copy of that of the file it comes from as it was kept (``follow_saved_file``). Before
+        the project is bound: ``initialize_database`` finds that row. The copies are gone through in their order, then
+        written at once: a file may be copied, then written over, and two may have changed places.
 
         Args:
-            copies: What was saved under another name, ``SavedBeforeOpening.stop()``.
+            copies: ``SavedBeforeOpening.stop()``.
             favorite_ids: The ids of the favorites the file of the project on screen holds.
 
         Returns:
-            The copies whose file has the settings of the first one now, or none when nothing was kept of it. The
+            ``(first, saved)`` for each file that has now what was kept of ``first``, or nothing when nothing was. The
             others are left as they were.
         """
         if self._bound_file is not None or not copies or not os.path.exists(self._db_file_path):
@@ -566,27 +563,33 @@ class DatabaseManager:
         conn, on_screen = self.get_connection(), self.project_file().identity
         if conn is None:
             return []
-        followed = []
+        followed, written_over = [], []
         try:
             with conn:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
-                known = {place: _rows_of(cur, place) for copy in copies for place in (copy.first.identity,
-                                                                                      copy.saved.identity)}
+                rows = {place.identity: (place, _rows_of(cur, place.identity)) for copy in copies
+                        for place in (copy.first, copy.saved)}
+                held, last = dict(rows), {}
                 for copy in copies:
-                    source, written_over = known[copy.first.identity][:1], known[copy.saved.identity]
-                    if written_over and not (copy.sure and self._goes(cur, copy, written_over, bool(source))):
-                        continue
-                    for bound, settings in source:
+                    place = copy.saved.identity
+                    if held[place] is not rows[place] or self._goes(cur, copy, rows[place][1], held[copy.first.identity]):
+                        held[place] = held[copy.first.identity]
+                    last.pop(place, None)
+                    last[place] = copy
+                kept = [copy for place, copy in last.items() if copy.kept and held[place] is not rows[place]]
+                for copy in sorted(reversed(kept), key=lambda one: one.saved.identity != on_screen)[:MOST_COPIES]:
+                    place = copy.saved.identity
+                    first, source = held[place]
+                    for bound, settings in source[:1]:
                         copied = str(uuid.uuid4())
-                        settings = json.dumps(self._clean_for_json(json.loads(settings.replace("''", "'"))))
                         cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
-                                    (copied, *copy.saved.identity, settings))
+                                    (copied, *place, settings))
                         copy_project_rows(cur, bound, copied, self._ids_in_file(
-                            cur, bound, favorite_ids if copy.saved.identity == on_screen else ()))
-                    followed.append(copy)
-                delete_projects(cur, [row[0] for copy in followed for row in known[copy.saved.identity]],
-                                with_favorites=True)
+                            cur, bound, favorite_ids if place == on_screen else ()))
+                    written_over += [row[0] for row in rows[place][1]]
+                    followed.append((first, copy.saved))
+                delete_projects(cur, written_over, with_favorites=True)
         except Exception as e:  # a database not made yet, or of another time: projects never seen, as before
             logger.warning(f"The projects saved before FilterMate was opened are not followed: {e}")
             return []
@@ -595,16 +598,31 @@ class DatabaseManager:
         return followed
 
     @staticmethod
-    def _goes(cur, copy: SavedCopy, written_over, known: bool) -> bool:
-        """Whether what is kept under the name of ``copy`` is that of the project written over (follow_saved_before)."""
+    def _goes(cur, copy: SavedCopy, written_over: list, source: Tuple[ProjectFile, list]) -> bool:
+        """Whether what is kept under the name of ``copy`` (``written_over``) gives way to ``source``. It stays when it
+        may still be that of the file:
+
+        - the same project under another name, or a file someone else wrote since (``SavedCopy``);
+        - set since, in another window of QGIS;
+        - a project FilterMate never opened under its name, that has a layer of it: a file kept aside, brought back.
+        """
+        if not written_over:
+            return True
+        if copy.itself or not copy.sure:
+            return False
         ids = [row[0] for row in written_over]
-        marks, since = ",".join("?" * len(ids)), int(copy.since)
-        later = "datetime(_updated_at) > datetime(?, 'unixepoch')"
-        for table, column in (("fm_projects", "project_id"), ("fm_project_layers_properties", "fk_project")):
-            if cur.execute(f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND {later} LIMIT 1",  # nosec B608 - fixed names, placeholders only
-                           (*ids, since)).fetchone():
+        marks = ",".join("?" * len(ids))
+        utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
+        tables = [("fm_projects", "project_id", "_updated_at", utc), ("fm_subset_history", "fk_project", "_updated_at", utc),
+                  ("fm_project_layers_properties", "fk_project", "_updated_at", utc)]
+        if "updated_at" in {row[1] for row in cur.execute("PRAGMA table_info(fm_favorites)")}:  # not in an older database
+            tables.append(("fm_favorites", "project_uuid", "updated_at", local))  # the clock of FavoritesManager
+        for table, column, when, since in tables:
+            if cur.execute(f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {since} LIMIT 1",  # nosec B608 - fixed names, placeholders only
+                           (*ids, int(copy.since))).fetchone():
                 return False
-        if known or not copy.first.name:
+        first, known = source
+        if known or not first.name:
             return True
         layers = {row[0] for row in cur.execute(
             f"SELECT DISTINCT layer_id FROM fm_project_layers_properties WHERE fk_project IN ({marks})", ids)}  # nosec B608 - placeholders only

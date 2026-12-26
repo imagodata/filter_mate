@@ -3357,9 +3357,9 @@ class FilterMateApp:
                 return
             question = self._layer_settings_question_service()
             if question is not None:
-                question.follow_saved_files([(copy.first.file_name, copy.saved.file_name) for copy in followed])
+                question.follow_saved_files([(first.file_name, saved.file_name) for first, saved in followed])
             from .ui.layout.stack_room import copy_places
-            copy_places([(copy.first, copy.saved) for copy in followed])
+            copy_places(followed)
         except Exception as e:  # the project opens all the same
             logger.warning(f"FilterMate: a project saved before it was opened did not follow: {e}")
 

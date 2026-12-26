@@ -431,10 +431,6 @@ class TestSavedBeforeFilterMateIsOpened:
 
     A, B = _file("a.qgz"), _file("b.qgz")
 
-    @staticmethod
-    def _copy(first, saved):
-        return SimpleNamespace(first=first, saved=saved)
-
     def _app(self, monkeypatch, followed=None):
         order = []
         package = ModuleType("fm_saved_before_test")
@@ -447,9 +443,9 @@ class TestSavedBeforeFilterMateIsOpened:
             monkeypatch.setitem(sys.modules, holder.__name__, holder)
         monkeypatch.setitem(sys.modules, package.__name__, package)
         monkeypatch.setitem(sys.modules, room.__name__, room)
-        copies = [self._copy(self.A, self.B), self._copy(self.B, self.A)]
+        copies, pairs = ["the copies"], [(self.A, self.B), (self.B, self.A)]
         manager = SimpleNamespace(follow_saved_before=lambda *a: order.append(("database", *a)) or (
-            copies if followed is None else copies[:followed]))
+            pairs if followed is None else pairs[:followed]))
         question = SimpleNamespace(follow_saved_files=lambda files: order.append(("answers", files)))
         app = SimpleNamespace(
             _database_manager=manager, saved_before=copies, order=order, _layer_settings_question_service=lambda: question,
