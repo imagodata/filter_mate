@@ -73,8 +73,8 @@ proposal kept or rejected on, the proposals left that look more like the rejecte
 (and the clicked object) are taken away, and the status says how many.
 
 The objects are polygons in the CRS of the raster, stored with the filter like any other raster selection.
-Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer),
-the REST API and the MCP tools of the repository (`segments` in `raster_selection`) accept them too: see `docs/AUTOMATION.md`.
+Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer)<!--private-->,
+the REST API and the MCP tools of the repository (`segments` in `raster_selection`)<!--/private--> accepts them too: see `docs/AUTOMATION.md`.
 *To layer* turns them into a memory layer of the project, numbered, with their area in m²: the layer to give
 Processing, to export or to edit. It is not saved with the project: *Make Permanent* in QGIS keeps it.
 
@@ -96,7 +96,7 @@ Nearby objects of one size share a window of 1024 pixels, encoded once. The cell
 often as needed for a box to fill at most two thirds of the window. A point sees at least 150 m of ground.
 
 Measured 2026-11-10 on 40 buildings of the BD TOPO (50 to 2000 m²) on the 25 cm Cerdagne orthophoto, median
-overlap with the footprint (`scripts/sam_feature_bench.py`, rule set before the run):
+overlap with the footprint (<!--private-->`scripts/sam_feature_bench.py`, <!--/private-->rule set before the run):
 
 | Prompt | Median IoU |
 |---|---|
@@ -124,14 +124,14 @@ deciduous or coniferous trees, brushwood. The output is a polygon layer in the C
 
 **The model file is not downloaded yet**: it is hosted nowhere. Everything else is ready: once `flair_model.BASE_URL` holds the HTTPS
 folder of the file, the panel offers *Install FLAIR (125 MB)…*, asks first, checks the SHA-256 and keeps the file in the profile. Until
-then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
-`scripts/flair_hub_export_onnx.py`) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
+then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made <!--private-->by
+`scripts/flair_hub_export_onnx.py` <!--/private-->from FLAIR-HUB) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
 is the one of SAM.
 
 The raster is drawn as on the map, in tiles of 512 pixels of 20 cm whose middle 384 are kept. One run takes 16 km² at most. Touching
 buildings come out as one object. A raster in degrees is refused. Past 0.5 m a pixel the run warns: the model was trained at 0.2 m.
 
-Measured 2026-12-16 (`scripts/flair_weights_bench.py`, rule written before the run), three zones of 1 km² of the BD ORTHO:
+Measured 2026-12-16 (<!--private-->`scripts/flair_weights_bench.py`, <!--/private-->rule written before the run), three zones of 1 km² of the BD ORTHO:
 
 | | FLAIR-INC (U-Net) | FLAIR-HUB (kept) |
 |---|---|---|
@@ -176,7 +176,7 @@ The classes are used when the points of the area read have them; otherwise the g
 after a second read of the file. `WAY` forces one or the other. The log says which outputs were found without classes: in an area without
 a building of the class 6, the buildings are looked for by their shape.
 
-Measured 2026-12-16 on five tiles of 1 km² of LiDAR HD, with a rule written before the run (`scripts/lidar_chain/README.md`):
+Measured 2026-12-16 on five tiles of 1 km² of LiDAR HD, with a rule written before the run<!--private--> (`scripts/lidar_chain/README.md`)<!--/private-->:
 
 | | With the classes of IGN | Without any class |
 |---|---|---|
@@ -201,7 +201,7 @@ The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any al
 
 ## With the agent
 
-The AGENT section, and in the repository the REST API and the MCP servers, reach these objects too (`docs/AUTOMATION.md`):
+The AGENT section<!--private-->, and in the repository the REST API and the MCP servers (`docs/AUTOMATION.md`)<!--/private--> reaches these objects too:
 
 - **Objects drawn in the dock.** `map_context` lists the rasters that have some (`drawn_objects`: count, area, extent),
   and the project summary sent with each request says so. "The buildings under what I drew" becomes a `cross_filter`
@@ -231,7 +231,7 @@ The AGENT section, and in the repository the REST API and the MCP servers, reach
   call, and adds the objects as a layer, one colour a class. It runs in the background: QGIS stays usable, Stop ends it.
 
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
-and says how far it went, and other changes from the API are refused meanwhile. Only the objects that select in the
+and says how far it went<!--private-->, and other changes from the API are refused meanwhile<!--/private-->. Only the objects that select in the
 dock are listed: with the colour engine, the objects SAM drew wait in the panel and are not offered. Undo of the turn
 removes the layer, Redo opens its file again. The agent never installs SAM: it tells the user to do it from the
 PIPETTE group.
@@ -251,7 +251,7 @@ Parcels did not reach the improvement we required: a cadastral limit is often in
 Trees were not validated either: hedges tend to merge. Use the colour engine or a vector layer for them.
 
 **Similar objects: a start, not a finished tool.** Measured on the 25 cm orthophoto of the test project
-(Cerdagne), 2026-11-10, with `scripts/sam_similar_bench.py` under QGIS 4.2.3 for Windows. Ten reference
+(Cerdagne), 2026-11-10, <!--private-->with `scripts/sam_similar_bench.py` <!--/private-->under QGIS 4.2.3 for Windows. Ten reference
 buildings of 80 to 400 m² were each clicked in a 150 m view, with the default ratios (0.5 to 2, same shape).
 A found object counts when it overlaps a BD TOPO building with an IoU of at least 0.5. Medians:
 
@@ -262,13 +262,13 @@ A found object counts when it overlaps a BD TOPO building with an IoU of at leas
 | Time per search | 5.2 s | 2.4 s, 24 s on two views |
 | Overlap of the clicked object | 0.78 | |
 
-These were the numbers before the appearance filter. On ten other buildings of the same orthophoto
-(`scripts/sam_similar_features.py`), SAM did less well: median precision 0.24, recall 0.31.
+These were the numbers before the appearance filter. On ten other buildings of the same orthophoto<!--private-->
+(`scripts/sam_similar_features.py`)<!--/private-->, SAM did less well: median precision 0.24, recall 0.31.
 
 **Appearance filter, adopted** (2026-11-10, rule set before the run: a threshold chosen on the first ten
 buildings, judged on the ten others, adopted if the median precision gains at least 0.10 for a recall loss of
 at most 0.05). The cosine of the encoder features of SAM separates the classes (median 0.80 for the buildings
-found, 0.69 for the rest). With the threshold of 0.68 chosen on the first ten (`scripts/sam_similar_appearance.py`):
+found, 0.69 for the rest). With the threshold of 0.68 chosen on the first ten<!--private--> (`scripts/sam_similar_appearance.py`)<!--/private-->:
 
 | Median | First ten, before | First ten, after | Ten others, before | Ten others, after |
 |---|---|---|---|---|
@@ -278,7 +278,7 @@ found, 0.69 for the rest). With the threshold of 0.68 chosen on the first ten (`
 About half of the objects proposed are buildings: keep or reject them before filtering with them.
 
 **Candidates from the features, and sorting by keep / reject, adopted** (2026-11-11,
-`scripts/sam_similar_candidates.py`, decided by `scripts/sam_similar_candidates_analysis.py` by rules written
+<!--private-->`scripts/sam_similar_candidates.py`, decided by `scripts/sam_similar_candidates_analysis.py` <!--/private-->by rules written
 before the run). Same 20 buildings and sets; every candidate was drawn on the window of the click, the current
 search measured the same way. The colour patches gave about 40 candidates per search; the cosine between the
 features of the clicked object and each cell of the coarsest feature map peaks at about 90 places of a 150 m view.
@@ -298,6 +298,7 @@ they are a building), the proposals left closer to the rejected ones than to the
 object are taken away. Median precision of the proposals left 0.21 to 0.33 on the ten others (0.43 to 0.63 on
 the first ten), none of the buildings they held lost.
 
+<!--private-->
 **Sorting by a model that looks, not adopted** (2026-11-11, `scripts/sam_vision_judge.py`, rule set before any
 call). The proposals of the search above were shown to Claude Haiku 5.5 as contact sheets made by the
 `contact_sheet` tool of the MCP server (tile E the clicked object, then the proposals), with the question "which are
@@ -324,12 +325,14 @@ objects (CLASSES) do better on buildings: see the guide.
 **Tried and not adopted.** A score and colour filter (precision 0.24 to 0.31 on the ten others, short of the
 0.10 required, `scripts/sam_similar_analysis.py`), and a second, framed pass of SAM after the click (median
 overlap 0.711 to 0.713 on 20 buildings, short of the 0.02 required).
+<!--/private-->
 
 **Colour engine.** Its similar objects took up to 34 s on this orthophoto: the patches of the whole raster
 were simplified to a vertex budget they did not need. They are now only measured, and the budget applies to
 the objects kept: 5.5 s at most, median precision 0.06 and recall 0.11 instead of 0 and 0, as the patches and
 the clicked object are now measured alike.
 
+<!--private-->
 **Larger models, finer windows and a detector, measured on six zones** (2026-12-16, BD ORTHO at 20 cm, BD TOPO as reference,
 rules written before each run, outside QGIS). `scripts/sam_precision_bench.py`: 150 buildings, decided on 75 of three zones.
 Nothing was adopted. **These first figures are those of the reference more than of the models** (see below): median IoU of a click and of a box 0.48 and 0.68 for the shipped tiny int8, 0.48 and 0.68 for tiny fp32,
@@ -349,6 +352,7 @@ takes 9 s a window. What a click lacked was the choice among the three masks, no
 45 s on the CPU, buildings of at least 20 m2 found at an IoU of 0.5: precision 0.61, recall 0.58 on the three deciding zones (rule:
 0.50 each), 0.75 and 0.71 on the others. Four flips or a second drawing by SAM add nothing. It takes the areas IGN pixelates for
 a building: a guard was needed, see *Classes of an orthophoto*. `scripts/flair_guided_click_bench.py`: FLAIR choosing the mask or giving the box of a click, not adopted.
+<!--/private-->
 
 ## Model
 

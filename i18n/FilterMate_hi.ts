@@ -26631,98 +26631,98 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentEditCommits</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="101"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="101"/>
         <source>A memory layer stays in memory after saving its edits. Save project and layers to keep it after closing QGIS.</source>
         <translation>एक मेमोरी लेयर अपने संपादन को सहेजने के बाद मेमोरी में रहता है। QGIS को बंद करने के बाद इसे बनाए रखने के लिए परियोजना और परतों को सहेजें।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="24"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="27"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="30"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="41"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="45"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="47"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="50"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="24"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="27"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="30"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="41"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="45"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="47"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="50"/>
         <source>The transaction group could not be verified. Use QGIS to save these edits.</source>
         <translation>लेनदेन समूह का सत्यापन नहीं किया जा सका। इन संपादनों को सहेजने के लिए QGIS का उपयोग करें।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="85"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="85"/>
         <source>Layer edits are still pending.</source>
         <translation>परत संपादन अभी भी लंबित हैं।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Layer edits</source>
         <translation>परतों के संपादन</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Save the layer edits?</source>
         <translation>परतों के संपादन सहेजें?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Save layer edits</source>
         <translation>परतों के संपादन सहेजें</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Keep pending</source>
         <translation>बदलाव लंबित रखें</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="93"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="93"/>
         <source>Checking and saving the layer edits…</source>
         <translation>जाँच और परत संपादन सहेजने...</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="94"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="94"/>
         <source>Edits remain pending unless saved or discarded in QGIS. A new edit needs a new confirmation.</source>
         <translation>QGIS में सहेजने या फेंकने के अलावा संपादन लंबित रहते हैं। एक नए संपादन को एक नई पुष्टि की आवश्यकता है।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="96"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="96"/>
         <source>Saved edits can no longer be undone from the agent chat.</source>
         <translation>सहेजे गए संपादनों को अब एजेंट चैट से पूर्ववत नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="97"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="97"/>
         <source>Save all pending changes to the data source, including any manual edits on the listed layers?</source>
         <translation>सूचीबद्ध परतों के मैन्युअल संपादनों सहित सभी लंबित बदलाव डेटा स्रोत में सहेजें?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="99"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="99"/>
         <source>These layers share a QGIS transaction. They are saved together.</source>
         <translation>ये परतें एक QGIS लेनदेन साझा करती हैं। वे एक साथ सहेजे जाते हैं।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="130"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="130"/>
         <source>The conversation changed or a request is running. Ask for a new confirmation.</source>
         <translation>बातचीत बदल गई है या एक अनुरोध चल रहा है. एक नई पुष्टि के लिए पूछें.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="133"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="133"/>
         <source>The layers changed since this confirmation. Review them and ask again.</source>
         <translation>इस पुष्टि के बाद से परतें बदल गई हैं। उनकी समीक्षा करें और फिर से पूछें।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="136"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="136"/>
         <source>A listed layer is protected from the agent. Save its edits directly in QGIS.</source>
         <translation>एक सूचीबद्ध परत एजेंट से संरक्षित है। इसके संपादन को सीधे QGIS में सहेजें।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="147"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="147"/>
         <source>QGIS refused to save the edits.</source>
         <translation>QGIS संपादकों को सहेजने से इनकार कर दिया।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="163"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="163"/>
         <source>Layer edits saved: {}</source>
         <translation>परतों के संपादन सहेजे गए: {}</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="152"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="152"/>
         <source>The layer edits were not fully saved. Review their state in QGIS.</source>
         <translation>परतों के संपादन पूरी तरह नहीं सहेजे गए। QGIS में उनकी स्थिति जाँचें।</translation>
     </message>
@@ -26730,18 +26730,18 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentExports</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="13"/>
+        <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
         <translation>डिफ़ॉल्ट एजेंट निर्यात फ़ोल्डर चुनें</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="20"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="20"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
         <translation>QGIS प्रोफाइल के बाहर एक मौजूदा फ़ोल्डर चुनें।</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Export folder</source>
         <translation>निर्यात फ़ोल्डर</translation>
     </message>

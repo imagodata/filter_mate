@@ -253,6 +253,7 @@ publishers). The defenses below are wired by default:
 See [docs/favorites_sharing/REPO_SETUP.md §3](../../docs/favorites_sharing/REPO_SETUP.md#3--permissions)
 for the operator-side controls (branch protection, PAT scope, etc.).
 
+<!--private-->
 ## Unit tests
 
 ```bash
@@ -267,6 +268,7 @@ Coverage (108 tests as of 2026-04-27):
 - `test_publish.py` — bundle write, manifest merge, overwrite safety
 - `test_roundtrip.py` — `FilterFavorite` ↔ JSON normalization
 - `test_author_filter.py` — `SharedFavorite.author`, `list_authors()`, search composition
+<!--/private-->
 
 ## JSON Schema
 

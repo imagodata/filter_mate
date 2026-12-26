@@ -4,7 +4,7 @@
 Decided by Simon on 21/12/2026: the instructions of the agent, the descriptions of its tools and of their arguments,
 and the instructions of its skills are composed on the server, not shipped in the zip of the plugin. A request to
 FilterMate Cloud names each of them ``{{fm:<key>}}``; the service puts the text it holds in its place before the model
-reads it (filtermate_cloud/agent_texts.py on the server).
+reads it.
 
 Every key ends with a digest of its text: a version of the plugin names its own texts, and the service, which keeps
 the texts of the versions published, gives each the words it was made with (instructions that name tools an older
@@ -28,7 +28,7 @@ broken (``neutral``): the service never puts a text, nor refuses a request, for 
 
 The plugin as published holds the references already (scripts/served_stubs.py writes them in the copy that is zipped),
 and ``served_sizes.json`` says how long each text is: what a request weighs is counted as if the texts were there.
-A copy that holds the texts (the private repository, a QGIS profile set up from it) sends them to the other providers
+A copy that holds the texts (one that is not the published zip) sends them to the other providers
 as they are; the provider of FilterMate Cloud puts the references in their place itself (``tokenized``), so that what
 leaves is the same in both copies.
 
@@ -65,7 +65,7 @@ SIZES_PATH = Path(__file__).with_name("served_sizes.json")
 # The plugin as published: the texts are references, their sizes written beside them.
 STUBBED = SIZES_PATH.exists()
 # The plugin of FilterMate Cloud (decided on 18/12/2026): its agent answers through the service alone. No other provider,
-# no key of the user, no MCP server of its own; their code stays in the repository, out of its zip (scripts/served_stubs.py).
+# no key of the user, no MCP server of its own; their code is not in its zip (scripts/served_stubs.py).
 CLOUD_ONLY = STUBBED
 LOAD_SKILL = "load_skill"
 
@@ -306,7 +306,7 @@ def expand(text: str, texts: Mapping[str, str], in_json: bool = False) -> str:
 
 def bundle(texts: Mapping[str, str], opening: Sequence[str], earlier: Optional[Mapping[str, Any]] = None
            ) -> Dict[str, Any]:
-    """The texts the server is given (filtermate_cloud/agent_texts.json): ``texts`` and ``opening`` (the keys of
+    """The texts the server is given (agent_texts.json): ``texts`` and ``opening`` (the keys of
     instructions that open a request), with those of ``earlier`` (the file the service holds now), which the plugins
     already published still name."""
     earlier = earlier or {}

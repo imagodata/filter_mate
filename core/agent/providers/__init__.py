@@ -2,7 +2,7 @@
 """LLM providers of the agent: one adapter per wire format, chosen by :func:`create_provider`.
 
 The plugin of FilterMate Cloud (``served.CLOUD_ONLY``) offers its service alone: the adapters of the other providers
-(openai_chat.py, ollama_chat.py, model_list.py) stay in the repository, out of its zip (scripts/served_stubs.py), so
+(openai_chat.py, ollama_chat.py, model_list.py) are not in it (scripts/served_stubs.py), so
 each is read only when a provider of its kind is made. anthropic_messages.py stays in both: FilterMate Cloud speaks
 its format.
 """
