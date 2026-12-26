@@ -633,6 +633,26 @@ Sunteți de acord?</translation>
         <translation>Se conectează la {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>Baza de date de autentificare QGIS conține încă chei ale dvs.: {}. O versiune anterioară a FilterMate le-a păstrat acolo. Agentul lucrează acum cu contul dvs. FilterMate Cloud și nu le mai folosește.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Le ștergeți din QGIS? Conturile dvs. la aceste servicii nu se schimbă. Această întrebare se pune o singură dată: mai târziu, le puteți șterge în opțiunile QGIS (Autentificare).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Cheile au fost șterse din QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>O cheie nu a putut fi ștearsă. O puteți șterge în opțiunile QGIS (Autentificare).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Conversație anterioară: agentul reia de la zero de aici.</translation>
@@ -4905,24 +4925,44 @@ Utilizați Auto?</translation>
         <translation>CE PLEACĂ DE PE ACEST CALCULATOR</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>Cererile dvs. merg la FilterMate Cloud, conform condițiilor sale. Acesta le transmite către Anthropic, al cărui model, Claude, răspunde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Cu fiecare cerere: cuvintele dvs. și conversația de până acum; extinderea și scara hărții; numele straturilor, grupurilor și câmpurilor, filtrele, stilurile și selecțiile, precum și câte obiecte ați desenat; notele dvs.; numele panourilor, rețetelor, abilităților, surselor și straturilor protejate.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>În timp ce lucrează: ce citește agentul în QGIS pentru a vă răspunde, de exemplu câmpuri, numere de entități, favorite sau layouturi de imprimare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Nu se trimit niciodată: fișierele straturilor și parolele bazelor de date. Doar modul expert poate trimite mai mult: ceea ce afișează sau returnează un cod Python pe care l-ați acceptat se trimite, orice ar conține.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Conversația este păstrată pe acest calculator pentru fiecare proiect, până când începeți una nouă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Când este bifată, poate fi trimisă și o imagine a hărții sau a unui grafic.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Fără această opțiune, agentul nu citește valorile câmpurilor. Cele deja scrise în filtre și favorite sunt trimise oricum.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Când este bifată, poate fi trimisă și o imagine a hărții.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Puteți scrie deja cererea următoare.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Cererea dvs., numele straturilor și câmpurilor, expresiile de filtru și rezultatele instrumentelor agentului, către FilterMate Cloud și conform condițiilor sale. Conversația este păstrată pe acest calculator pentru fiecare proiect, până când începeți una nouă.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -26103,6 +26143,16 @@ Dosar: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Cer acces la microfon...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Se conectează la FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud nu a putut fi contactat. Verificați conexiunea, apoi încercați din nou.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

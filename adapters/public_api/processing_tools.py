@@ -871,6 +871,13 @@ def _disk_inputs(algorithm, values, context, reprojected=()):
             values[name] = [copy(value) for value in values[name]]
 
 
+def _message(text) -> str:
+    """An error of a run, for the model: GDAL quotes the connection it could not open, password included, and the path of
+    a file names the user of this computer."""
+    from ...infrastructure.logging.redaction import mask_home_dir, mask_sensitive_text
+    return mask_home_dir(mask_sensitive_text(str(text)))
+
+
 def _feedback_class():
     from qgis.core import QgsProcessingFeedback
     from qgis.PyQt.QtCore import pyqtSignal
@@ -889,11 +896,11 @@ def _feedback_class():
             self.cancel_requested.emit()
 
         def reportError(self, error, fatalError=False):  # noqa: N802 - Qt name
-            self.messages.append(str(error))
+            self.messages.append(_message(error))
             super().reportError(error, fatalError)
 
         def pushWarning(self, warning):  # noqa: N802 - Qt name
-            self.messages.append(str(warning))
+            self.messages.append(_message(warning))
             super().pushWarning(warning)
     return Feedback
 

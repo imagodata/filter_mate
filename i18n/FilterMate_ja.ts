@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>{} に接続中…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>QGIS の認証データベースに、あなたのキーがまだ残っています: {}。以前のバージョンの FilterMate が保存したものです。エージェントは現在 FilterMate Cloud アカウントで動作し、これらのキーは使いません。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>QGIS から削除しますか? これらのサービスのアカウントは変わりません。この質問は一度だけ表示されます。後で QGIS のオプション (認証) から削除することもできます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>キーを QGIS から削除しました。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>削除できなかったキーがあります。QGIS のオプション (認証) から削除できます。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>以前の会話です。エージェントはここから新たに開始します。</translation>
@@ -4905,24 +4925,44 @@ Auto を使用しますか?</translation>
         <translation>このマシンから送信されるもの</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>リクエストは FilterMate Cloud へ、その規約に従って送信されます。FilterMate Cloud はそれを Anthropic に渡し、同社のモデル Claude が回答します。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>リクエストごとに送信されるもの: 入力した言葉とそれまでの会話、地図の表示範囲と縮尺、レイヤー・グループ・フィールドの名前、フィルター・スタイル・選択、描いたオブジェクトの数、メモ、パネル・レシピ・スキル・ソース・保護されたレイヤーの名前。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>作業中に送信されるもの: 回答のためにエージェントが QGIS で読み取る内容。たとえばフィールド、地物の数、お気に入り、プリントレイアウトなど。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>決して送信されないもの: レイヤーのファイルとデータベースのパスワード。それ以上を送信しうるのはエキスパートモードだけです。承認した Python コードが出力した内容や返した内容は、何が含まれていても送信されます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>会話はプロジェクトごとにこのコンピューターに保存され、新しい会話を始めるまで残ります。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>チェックを入れると、地図やグラフの画像も送信されることがあります。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>これがないと、エージェントはフィールドの値を読みません。フィルターやお気に入りにすでに書かれた値は送信されます。</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>チェックを入れると、地図の画像も送信されることがあります。</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>次のリクエストをもう入力できます。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>リクエスト、レイヤーとフィールドの名前、フィルター式、エージェントのツールの結果を、FilterMate Cloud へ、その規約に従って送信します。会話はプロジェクトごとにこのコンピューターに保存され、新しい会話を始めるまで残ります。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -26103,6 +26143,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>マイクにアクセスしたい...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>FilterMate Cloud に接続中…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud に接続できませんでした。接続を確認してから、もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

@@ -67,6 +67,23 @@ All notable changes to FilterMate will be documented in this file.
 - The application of its own (without QGIS) keeps your FilterMate Cloud account from its first launch: until now
   nothing could be kept there before the authentication database had a master password, and signing in failed. It
   no longer opens the authentication database another QGIS names in its environment.
+- **The screen where you agree to use FilterMate Cloud says all that leaves**: your requests are passed on to Anthropic,
+  whose model answers; what goes with each request (the conversation, the extent and scale of the map, the names of
+  layers, groups and fields, filters, styles, selections, objects drawn, notes, panels, recipes, skills, sources and
+  protected layers); what the agent reads while it works; an image of the map or of a chart when the values are
+  allowed; what never leaves, and that the expert mode alone can send more. `docs/AI_AND_DATA.md` says the same
+  sentences, then the detail. The texts are shown whole: some were cut at their last line. On a small screen they scroll,
+  and the box to agree stays in sight.
+- Dictation by FilterMate Cloud: the session of the account is renewed, and the service asked whether it offers dictation,
+  before the microphone records. A refusal came after you had spoken.
+- The expert mode of AGENT writes your home folder `~` in what a Python code prints, returns or raises, before it is
+  sent: its path often holds your name. The messages of Processing are masked too, with the password of a database
+  that GDAL quotes when it cannot open it.
+- A personal key for Anthropic, Mistral, OpenAI or another service that an earlier version kept in the authentication
+  database of QGIS: when you open the settings of AGENT, FilterMate names the services and asks, once, whether to delete
+  the keys. Nothing is deleted without your yes.
+- The certificate authorities you added to QGIS hold for the first request of AGENT too: on QGIS 3.44 and 4, a request
+  sent before QGIS had read them was refused.
 - **Ask the agent about “…”**: the menu of a custom panel (a right click on its tab, under « Edit panel layout… »), a
   right click on one of its widgets in the dock, and the « ⋯ » of its tile on the page of the panels window open AGENT
   with the panel or the widget named in the request: its title, and the id AGENT knows it by (« Widget “Usages”
