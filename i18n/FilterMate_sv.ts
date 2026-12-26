@@ -26631,98 +26631,98 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentEditCommits</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="101"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="101"/>
         <source>A memory layer stays in memory after saving its edits. Save project and layers to keep it after closing QGIS.</source>
         <translation>Ett minneslag förblir i minnet efter att de har lagrat sina redigeringar. Spara projekt och lager för att behålla det efter att QGIS har stängts.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="24"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="27"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="30"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="41"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="45"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="47"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="50"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="24"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="27"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="30"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="41"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="45"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="47"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="50"/>
         <source>The transaction group could not be verified. Use QGIS to save these edits.</source>
         <translation>Transaktionsgruppen kunde inte verifieras. Använd QGIS för att spara dessa redigeringar.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="85"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="85"/>
         <source>Layer edits are still pending.</source>
         <translation>Lagrediteringar väntar fortfarande.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Layer edits</source>
         <translation>Lagerändringar</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="91"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="91"/>
         <source>Save the layer edits?</source>
         <translation>Spara lagerändringarna?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Save layer edits</source>
         <translation>Spara lagerändringar</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="92"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="92"/>
         <source>Keep pending</source>
         <translation>Behåll väntande ändringar</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="93"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="93"/>
         <source>Checking and saving the layer edits…</source>
         <translation>Att kontrollera och spara lagrediteringen...</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="94"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="94"/>
         <source>Edits remain pending unless saved or discarded in QGIS. A new edit needs a new confirmation.</source>
         <translation>Ändringar kvarstår pågående om de inte sparas eller kastas i QGIS. En ny redigering behöver en ny bekräftelse.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="96"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="96"/>
         <source>Saved edits can no longer be undone from the agent chat.</source>
         <translation>Sparade ändringar kan inte längre ångras från agentens chatt.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="97"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="97"/>
         <source>Save all pending changes to the data source, including any manual edits on the listed layers?</source>
         <translation>Spara alla väntande ändringar i datakällan, inklusive manuella ändringar av de angivna lagren?</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="99"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="99"/>
         <source>These layers share a QGIS transaction. They are saved together.</source>
         <translation>Dessa lager delar en QGIS-transaktion. De räddas tillsammans.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="130"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="130"/>
         <source>The conversation changed or a request is running. Ask for a new confirmation.</source>
         <translation>Konversationen har ändrats eller en begäran är på gång. Be om en ny bekräftelse.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="133"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="133"/>
         <source>The layers changed since this confirmation. Review them and ask again.</source>
         <translation>Lagarna har förändrats sedan bekräftelsen. Granska dem och fråga igen.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="136"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="136"/>
         <source>A listed layer is protected from the agent. Save its edits directly in QGIS.</source>
         <translation>Ett listat lager är skyddat mot agenten. Spara dess redigeringar direkt i QGIS.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="147"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="147"/>
         <source>QGIS refused to save the edits.</source>
         <translation>QGIS vägrade att spara redigeringarna.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="163"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="163"/>
         <source>Layer edits saved: {}</source>
         <translation>Lagerändringar sparade: {}</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_edit_commits.py" line="152"/>
+        <location filename="../ui/controllers/agent_edit_commits.py" line="152"/>
         <source>The layer edits were not fully saved. Review their state in QGIS.</source>
         <translation>Lagerändringarna sparades inte fullständigt. Kontrollera deras status i QGIS.</translation>
     </message>
@@ -26730,18 +26730,18 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
 <context>
     <name>AgentExports</name>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="13"/>
+        <location filename="../ui/controllers/agent_exports.py" line="13"/>
         <source>Choose the default agent export folder</source>
         <translation>Välj standard agenten export mapp</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="20"/>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="20"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Choose an existing folder outside the QGIS profiles.</source>
         <translation>Välj en befintlig mapp utanför QGIS-profilerna.</translation>
     </message>
     <message>
-        <location filename="../../home/simon/projects/filter_mate/ui/controllers/agent_exports.py" line="22"/>
+        <location filename="../ui/controllers/agent_exports.py" line="22"/>
         <source>Export folder</source>
         <translation>Exportmapp</translation>
     </message>

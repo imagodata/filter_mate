@@ -395,7 +395,6 @@ BACKEND_MAP = {
 **Étape 3** : Créer tests
 
 ```python
-# tests/backends/test_mongodb_backend.py
 class TestMongoDBBackend(unittest.TestCase):
     def test_filter_execution(self):
         backend = MongoDBBackend()
@@ -443,10 +442,9 @@ R : Vider cache (`rm -rf .qgis3/cache/filter_mate/`)
 
 ## Ressources
 
-- **Code source** : [/adapters/backends/](../adapters/backends/)
-- **Tests** : [/tests/backends/](../../tests/backends/)
+- **Code source** : ce dossier
 - **Changelog** : [CHANGELOG.md](../../CHANGELOG.md)
-- **Issues GitHub** : https://github.com/simonimani/filter_mate/issues
+- **Issues GitHub** : https://github.com/imagodata/filter_mate/issues
 
 ---
 

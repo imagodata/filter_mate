@@ -4,11 +4,11 @@ FilterMate explores, filters and exports vector, raster and point-cloud layers. 
 plugin; this package starts **the same dock, unchanged, in a window of its own**: a map, a
 layer panel, and the QGIS libraries as the engine. The QGIS application is not needed, and
 no QGIS profile of yours is read or written. The keyring neither: the application keeps its own
-QGIS master password (`auth-password`, mode 0600, under `FILTERMATE_HOME`), so the key of the
+QGIS master password (`auth-password`, mode 0600, under `FILTERMATE_HOME`), so the sign-in of the
 agent is stored without asking and the master password of your QGIS is never read.
 
 ```bash
-pipx install filtermate        # or: pip install filtermate
+pipx install https://github.com/imagodata/filter_mate/archive/refs/heads/main.zip
 filtermate                     # the application
 filtermate parcels.gpkg dem.tif
 filtermate --project town.qgz
