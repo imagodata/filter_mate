@@ -19,6 +19,7 @@ import shutil
 import sys
 import tempfile
 import time
+import types
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -66,7 +67,7 @@ def band(work, add):
     """What the band of the panels says of a filtered GeoPackage it reads late (``PanelCriteria._left``), and of a
     GeoPackage of ``/vsimem/``: how often each is read (follow-ups of #187)."""
     from filter_mate.adapters.qgis import feature_count
-    from filter_mate.ui.controllers import panel_criteria
+    from filter_mate.ui.controllers import panel_criteria, target_counts
     if not hasattr(panel_criteria, "LATE_SHARE"):
         return
     path = os.path.join(work, "band.gpkg")
@@ -137,6 +138,32 @@ def band(work, add):
         after = said(roads)
         check("band: its file written by another layer: no number, then its count again a while after",
               state(roads) != was and meanwhile == (-1, 0) and after == (51, 1), (meanwhile, after))
+        # The layers to filter: the same file written again by another program, in the table of the layer this time
+        target_counts.time = types.SimpleNamespace(monotonic=lambda: clock[0])
+        to_filter = target_counts.ShownCounts()
+
+        def number():
+            before = len(reads)
+            return [to_filter.of([roads])[roads.id()] for _look in range(3)], len(reads) - before
+        first, own = number(), roads.featureCount()
+        dataset = ogr.Open(path, 1)
+        dataset.ExecuteSQL('DELETE FROM "troncon" WHERE fid = 1')
+        dataset = None
+        clock[0] += panel_criteria.LATE_SHARE
+        again, kept = number(), sum(1 for _feature in roads.getFeatures())
+        print(f"INFO layers to filter: QGIS featureCount() {own} then {roads.featureCount()}, reads {kept}")
+        check("layers to filter: their file written by another program, its new count", first == ([51] * 3, 0)
+              and again == ([50] * 3, 1) and kept == 50, (first, again, kept))
+        check("band: has that count at once, its file not read again", said(roads) == (50, 0), said(roads))
+        asked, real = [], feature_count.os.stat
+        feature_count.os = types.SimpleNamespace(**{**vars(feature_count.os), "stat": lambda name: asked.append(name)
+                                                    or real(name)})
+        try:
+            looked = [told_of.count for told_of in told.counted([roads, other])]
+        finally:
+            feature_count.os = os
+        check("band: the state of a file asked once for its two layers", len(looked) == 2 and sorted(asked) == [
+            path, path + "-wal"], (looked, asked))
         # A file of GDAL in memory, whose state is not told: 130 000 features, MAX(fid) - MIN(fid) + 1 = 150 000
         memory = add(make_gpkg("/vsimem/band.gpkg", "route", 150_000, contents=False,
                                delete="fid % 5 = 0 AND fid <= 100000"), "band memory")
@@ -167,10 +194,41 @@ def band(work, add):
         check("band: a table in memory with gpkg_ogr_contents", said(usual) == (105_000, 1), said(usual))
     finally:
         feature_count._read_count, feature_count._count_in_memory, panel_criteria._now = read, in_memory, now
+        target_counts.time = time
         QgsProject.instance().removeMapLayers([layer.id() for layer in QgsProject.instance().mapLayers().values()
                                                if layer.name() == "band memory"])
         gdal.Unlink("/vsimem/band.gpkg")
         gdal.Unlink("/vsimem/usual.gpkg")
+
+
+def totals_of_views(work):
+    """The totals of views that call functions GDAL adds to SQLite, met under their filter: what QGIS counts without it, or
+    no number, never another one (follow-ups of #218). A view QGIS cannot read, GDAL having no such function, is said."""
+    from filter_mate.adapters.qgis import feature_count
+    path = os.path.join(work, "views.gpkg")
+    make_gpkg(path, "troncon", 500)
+    views = {"area": ("SELECT fid, geom, population, ST_Area(geom) AS area FROM troncon", 500),
+             "place": ("SELECT fid, geom, population, ST_MinX(geom) AS x, ST_GeometryType(geom) AS t FROM troncon", 500),
+             "some": ("SELECT fid, geom, population FROM troncon WHERE ST_MinX(geom) IS NOT NULL", None),
+             "one": ("SELECT 1 AS fid, 100 AS population, ST_Union(geom) AS geom FROM troncon", None)}
+    dataset = ogr.Open(path, 1)
+    for name, (statement, _total) in views.items():
+        for command in (f"CREATE VIEW {name} AS {statement}",
+                        "INSERT INTO gpkg_contents (table_name, identifier, data_type, srs_id) "
+                        f"SELECT '{name}', '{name}', data_type, srs_id FROM gpkg_contents WHERE table_name = 'troncon'",
+                        "INSERT INTO gpkg_geometry_columns SELECT "
+                        f"'{name}', column_name, geometry_type_name, srs_id, z, m FROM gpkg_geometry_columns"
+                        " WHERE table_name = 'troncon'"):
+            dataset.ExecuteSQL(command)
+    del dataset
+    for name, (_statement, total) in views.items():
+        bare = QgsVectorLayer(f"{path}|layername={name}", name, "ogr")
+        layer = QgsVectorLayer(f'{path}|layername={name}|subset="population" <= 5000', name, "ogr")
+        whole = sum(1 for _feature in bare.getFeatures()) if bare.isValid() else None
+        said = feature_count.count_table(feature_count.table_of(layer) or (path, name, 0))
+        print(f"INFO the view {name}: QGIS opens it: {bare.isValid()}, reads {whole}, count_table says {said}")
+        check(f"the total of the view {name}, met under its filter: {'500' if total else 'no number'}",
+              said == total and (said is None or not whole or said == whole), (said, whole, layer.isValid()))
 
 
 def deleted_not_given(work, told_and_shown, holes):
@@ -541,6 +599,7 @@ def main(work):
             print("INFO a second layer opened without the filter: the file changed while it is open: "
                   f"{states[2] != states[1]} (its header: {states[2][0] != states[1][0]}), once it is closed: "
                   f"{states[3] != states[1]} (its header: {states[3][0] != states[1][0]})")
+            totals_of_views(work)
             held = big.subsetString()
             check("the filter of the large table that GDAL counts is set", big.setSubsetString('"population" <= 5000'))
             check("the total of a filtered layer whose number GDAL holds",

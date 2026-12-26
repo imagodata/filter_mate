@@ -12,6 +12,12 @@ Unfilter (the bench of 20/12/2026). Without the option, and with « Refine » an
 than before: the lists show what the filter left, to explore it.
 
 Not for a web service, which would be asked for everything, nor for a layer being edited: its copy is what is saved.
+
+The list of several features is also read again here when the filter of the layer changes, whoever changes it. Filter
+and Undo asked for it, each on its own; Unfilter, the panels, the agent and the Query Builder did not, and the list went
+on offering what the filter before had left (25/12/2026). In the field of the card it is read as the field opens
+(``ui/layout/native_duo.py``). The list of one feature follows by itself (``_on_feature_picker_subset_changed`` of the
+dock).
 """
 from __future__ import annotations
 
@@ -43,6 +49,7 @@ class WholeChoices(QObject):
         # the same id, on other data
         self._copies: Dict[str, Tuple[Any, Any, Any]] = {}
         self._followed: Dict[str, Any] = {}  # {layer id: the layer whose changes are heard}
+        self._heard: Dict[str, Any] = {}  # {layer id: the layer whose filter is heard}
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
@@ -53,7 +60,8 @@ class WholeChoices(QObject):
         picker = getattr(dock, PICKER)
         self._picker_set, self._picker_layer = picker.setLayer, picker.layer
         picker.setLayer, picker.layer = self._set_picker_layer, self._layer_of_picker
-        self._several().reads = self.of
+        self._list: Any = None  # the list of several features: the dock makes another when a layer goes
+        self._take_list()
         getattr(dock, COMBINE_KEY).toggled.connect(self._changed)
         # Not the signal the dock takes off and puts back at each change of layer (ui/layout/native_filtering.py).
         getattr(dock, SOURCE_OPERATOR).currentTextChanged.connect(self._changed)
@@ -64,6 +72,15 @@ class WholeChoices(QObject):
 
     def _several(self) -> Any:
         return self._dock.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+
+    def _take_list(self) -> bool:
+        """True for another list than before: its rows were read without the features the filter hides."""
+        several = self._several()
+        if several is self._list:
+            return False
+        self._list, several.reads = several, self.of
+        several.shown.connect(self._changed)
+        return True
 
     # --- what is read ---------------------------------------------------------------------------
 
@@ -116,17 +133,17 @@ class WholeChoices(QObject):
         self._copies.pop(layer_id, None)
 
     def _layers_leave(self, layer_ids: Any) -> None:
-        for kept in (self._copies, self._followed, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed):
             for layer_id in layer_ids:
                 kept.pop(layer_id, None)
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
-        for kept in (self._copies, self._followed, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed):
             kept.clear()
 
     def forget_layers(self) -> None:
-        for kept in (self._copies, self._followed, self._listed):
+        for kept in (self._copies, self._followed, self._heard, self._listed):
             for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
                 del kept[layer_id]
 
@@ -158,13 +175,20 @@ class WholeChoices(QObject):
         if not getattr(dock, "widgets_initialized", False) or not isinstance(layer, QgsVectorLayer) \
                 or not is_layer_valid(layer):
             return
+        if self._heard.get(layer.id()) is not layer:  # never let go of: that would read a layer QGIS may have deleted
+            self._heard[layer.id()] = layer
+            layer.subsetStringChanged.connect(self._changed)
         if getattr(dock, "_filtering_in_progress", False) is True:
             self._timer.start(300)
             return
         self._timer.setInterval(0)
         self.forget_layers()
-        hides = self.hides(layer)
-        if hides == self._listed.get(layer.id(), False):
+        another, hides = self._take_list(), self.hides(layer)
+        if hides == self._listed.get(layer.id(), False) and not (another and hides):
+            try:
+                self._follow_filter(layer)
+            except (RuntimeError, KeyError, AttributeError):  # as below
+                logger.debug("The lists of EXPLORING did not follow the filter", exc_info=True)
             return
         self._listed[layer.id()] = hides
         cache = getattr(dock, "_exploring_cache", None)
@@ -177,6 +201,20 @@ class WholeChoices(QObject):
             self._read_several_again()
         except (RuntimeError, KeyError, AttributeError):  # a layer change in between: it reads them itself
             logger.debug("The lists of EXPLORING were not read again", exc_info=True)
+
+    def _follow_filter(self, layer: Any) -> None:
+        several, controller = self._several(), self._dock._exploring_ctrl
+        if several.layer is not layer:
+            return
+        if several.isVisible():  # else as it is shown: a large layer takes a while
+            several.follow_filter()
+        if controller is None or several.currentSelectedFeatures() is not False:
+            return
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        if several.currentVisibleFeatures() is not False and not counts_cheaply(layer):
+            return  # a web service would be asked for the rows a text lets through, and its answer be the choice
+        # Linked to it, the list of one feature offered what a text searched there had let through before
+        controller.exploring_link_widgets()
 
     def _read_one_again(self, layer: Any) -> None:
         picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl

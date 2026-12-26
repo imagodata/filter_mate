@@ -233,6 +233,8 @@ class ChoiceCard(CardTitles):
     def _fit_list(self) -> None:
         """As high as its features when there are few of them; a search that finds less leaves it as it is."""
         picker = getattr(self._dock, SEVERAL, None)
+        if picker is not None:
+            picker.follow_filter()  # first: the filter may have changed while it was closed
         layer = picker.currentLayer() if picker is not None else None
         part = picker.list_widgets.get(layer.id()) if layer else None
         if part is None:
@@ -240,6 +242,12 @@ class ChoiceCard(CardTitles):
         row = part.sizeHintForRow(0) + 2 * part.spacing() if part.count() else part.fontMetrics().height() + 8
         rows = MOST_ROWS if not part.count() or picker.filter_le.text() else min(MOST_ROWS, part.count())
         part.setFixedHeight(rows * row + 2 * part.frameWidth() + part.spacing())
+
+    def _fit_open_list(self) -> None:
+        """Its features came once it was open: read in a task, or again as the filter of the layer changed."""
+        picker = getattr(self._dock, SEVERAL, None)
+        if self.on and self.several is not None and self.several.popup.isVisible() and not picker.filter_le.text():
+            self._fit_list()
 
     def _check_features(self, on: bool) -> None:
         picker = getattr(self._dock, SEVERAL, None)
@@ -256,6 +264,9 @@ class ChoiceCard(CardTitles):
             picker.setProperty("fm_shape", shape)
             picker.items_le.setVisible(not self.on)
             picker.setMinimumHeight(0 if self.on else picker.property("fm_least"))
+        if not picker.property("fm_measured"):
+            picker.setProperty("fm_measured", True)
+            picker.populationFinished.connect(self._fit_open_list)
         for part in picker.list_widgets.values():
             if part.spacing() != (2 if self.on else 0):
                 part.setSpacing(2 if self.on else 0)

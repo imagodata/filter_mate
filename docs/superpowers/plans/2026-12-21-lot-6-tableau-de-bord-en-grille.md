@@ -1009,6 +1009,50 @@ l'archive validée, fusionnées au fur et à mesure.
   lecture (`count_up_to`) ne passe plus grâce à elles. La couche `/vsimem/`, troisième point laissé, était faite par la
   #220. Contrôles ajoutés au banc `check_gpkg_feature_count`. Une relecture Opus, dix-sept constats, corrigés ou laissés
   plus bas. Aucune chaîne nouvelle, aucune description d'outil changée.
+- **#240** (ce que les relectures de la #218 avaient laissé) : le nombre manquant d'une table entière de GeoPackage est
+  redemandé par les couches à filtrer à leurs regards, une fois par seconde au plus (`feature_count.counts_table`), et
+  `count_table` décide seul quand la table est relue. `ShownCounts` ne le redemandait qu'une fois, une minute après son essai : si le bandeau en avait fait
+  un autre entre-temps, parce que le fichier avait été écrit, c'était trop tôt, et la couche restait sans nombre alors
+  que le bandeau en disait un. Les nouveaux essais des tables qui ont échoué ont un seul temps pour tous, un quart de
+  seconde par seconde (`feature_count.may_try`, à la place de `PanelCriteria._may_try`) : bandeau, carte de Relations,
+  couches à filtrer, liste des couches de l'agent et de l'API. Une vue de GeoPackage dont une colonne appelle une
+  fonction de GDAL (`ST_Area(geom)`) redit son total : sqlite3 reçoit cette fonction, qui échoue si elle est appelée
+  (`feature_count._count_of`). Un compte n'appelle pas celle d'une colonne, il est donc exact ; une vue qui choisit ses
+  lignes avec elle n'a pas de nombre. Liste fermée de fonctions simples (`_PLAIN_FUNCTIONS`) : un agrégat
+  (`ST_Union(geom)` sans GROUP BY) pris pour une fonction simple compterait 40 lignes pour une. Lire ces vues par GDAL
+  a été écarté : l'attente de la première entité ne s'interrompt pas. Contrôles ajoutés au banc
+  `check_gpkg_feature_count`. Une relecture Opus : aucun nombre faux sur 85 vues et sept versions de SQLite ; elle a
+  trouvé qu'à partir de 65 tables en échec chacune chassait l'échec d'une autre, et toutes étaient relues sans fin
+  (`FAILED_KEPT`), et qu'une interruption tombée entre deux requêtes se perdait. Seul le temps des nouveaux essais
+  compte dans `may_try` : celui des comptes réussis pouvait ne rien laisser à une table en échec. Aucune chaîne nouvelle,
+  aucune description d'outil changée.
+- **#241** (ce que la relecture de la #220 avait laissé) : quatre points.
+  - Le nombre d'une couche GeoPackage à filtrer est recompté quand son fichier a été écrit par une autre couche ou un
+    autre programme (`feature_count.shown_state`, `ShownCounts._written`) ; il restait celui d'avant jusqu'au changement
+    du filtre. Personne n'attend ces relectures : la couche comptée depuis le plus longtemps passe d'abord, aucune n'est
+    commencée après 0,3 s de comptes dans un regard, chacune a le temps entier d'un premier compte (1 s), et rien n'est relu ensuite
+    pendant 30 fois le temps pris. D'ici là l'ancien nombre est dit (choisi : le plus souvent c'est une autre table du
+    fichier qui a changé). Le bandeau, pour qui certaines de ces couches sont trop longues à lire, retrouve ainsi leur
+    nombre.
+  - Une lecture du bandeau qui n'a pas donné de nombre (disque froid, fichier verrouillé) est refaite une fois, une
+    minute plus tard, à son tour (`_Late.again`), sauf si le nombre a été compté entre-temps.
+  - Un GeoPackage filtré lu à temps, dans un fichier écrit sans cesse, était relu à chaque tour : jusqu'à 0,3 s de chaque
+    demi-seconde. Son nombre est gardé 30 fois la durée de sa lecture, 9 s au plus, comme celui de PostgreSQL l'est 30 s
+    (choisi) ; pas pendant ses propres éditions, ni après elles : le nombre est oublié quand celui que QGIS compte change
+    ou quand la couche passe sans filtre.
+  - L'état d'un fichier est demandé une fois par regard (`feature_count.one_look`, `_file_times`), et non trois fois par
+    couche : dix couches d'un même fichier sur un disque lent (`/mnt/c`) prenaient 220 ms de chaque demi-seconde, 2,5 ms
+    maintenant.
+  Contrôles ajoutés au banc `check_gpkg_feature_count`. La relecture a trouvé cinq défauts dans le premier code,
+  corrigés avant la fusion, un test pour chacun : un nombre perdu pour de bon après deux essais sur un fichier verrouillé ;
+  une relecture écourtée par celles d'avant, qui effaçait un bon nombre ; l'ancien nombre dit jusqu'à 9 s après les
+  éditions de la couche ; le second essai dépensé pendant une édition, où rien n'est lu ; l'état d'un fichier partagé avec
+  un autre fil. Une seconde relecture, du code ainsi corrigé, en a trouvé cinq autres, corrigés aussi avec leurs tests :
+  le compte de QGIS demandé à chaque regard aux couches WFS et aux bases sans filtre (une requête) ; le nombre exact
+  d'une couche PostgreSQL longue à lire perdu une fois son filtre annulé puis rétabli (et, défaut plus ancien, ses
+  éditions enregistrées) ; des relectures jamais faites quand l'état de nombreux fichiers prend à lui seul 0,3 s ; le
+  nombre exact d'une grande table remplacé par celui de ses `fid` quand son fichier n'est plus là ; le second essai
+  dépensé par une transaction. Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1048,12 +1092,17 @@ Suites encore à faire :
   d'EXPORTING), sauf sous un panneau au-dessus de FILTERING quand une couche à filtrer l'est déjà et qu'une autre, à -1,
   ne l'est pas : deux fois par seconde (`total`), une requête légère. Faits ailleurs : le disque froid (#185), le
   GeoPackage en édition (#187).
-- relevés par les relectures de la #197, laissés : un widget déplacé ou rendu à la main en session, puis Abandonner ou
-  tout annulé, applique une valeur qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon
-  le 24/12/2026**, #184 : une passe en trop plutôt qu'une passe muette) ; un choix effacé dans une session d'avant,
-  son widget scindé puis un neuf semblable ajouté avec le même id : le panneau reste non appliqué, comme il l'était,
-  jusqu'à sa prochaine passe. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne
-  pas l'étendre aux déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
+- relevés par les relectures de la #197, relus un à un le 26/12/2026 (les deux derniers rejoués) et **laissés pour ces
+  raisons** : un widget déplacé ou rendu à la main en session, puis Abandonner ou tout annulé, applique une valeur
+  qu'une session d'avant avait laissée non appliquée (`ask_moved` ; **gardé par Simon le 24/12/2026**, #184 : une passe
+  en trop plutôt qu'une passe muette) ; après une scission et un widget neuf avec le même id, tout annulé puis une
+  valeur changée dans la même session, cette valeur est appliquée à la fin (la même passe en trop) ; un choix effacé
+  dans une session d'avant, son widget scindé puis un neuf semblable ajouté avec le même id, ne demande pas de passe :
+  le panneau fini est, champ pour champ, celui du début de la session, donc rien ne le distingue d'un panneau où tout
+  a été annulé, et là une passe serait de trop. Il dit « Changes to apply · click Filter » avant comme après, et sa
+  prochaine passe retire l'ancienne condition ; sans widget neuf, ou avec un neuf d'un autre id, la passe est bien
+  demandée. La règle de `split` qui compare aux réglages du début ne vaut que pour un id repris : ne pas l'étendre aux
+  déplacements sans rejouer le tirage de gestes au hasard et les passes dues avant la session
   (`~/dev/fm-finish-2026-12-23/q1bench/`, `review_176` et `compare.py`).
 - relevés par la relecture de la #199, laissés : l'oubli n'a lieu que si le bandeau voit la couche sans filtre ; un
   fichier réécrit pendant qu'elle est filtrée, ou filtré avant le regard suivant, garde l'ancien total (le lier à
@@ -1170,14 +1219,19 @@ Suites encore à faire :
   et `_table_seconds` ne sont pas protégés pour plusieurs fils (aucun appelant hors du fil principal trouvé) ; les
   premiers essais de plusieurs tables froides restent faits au même tour (une fois par fichier : les espacer ferait
   venir les nombres l'un après l'autre à l'ouverture d'un projet).
-- relevés par les relectures de la #218, laissés : `ShownCounts` ne redemande qu'une fois un nombre manquant, et trop
-  tôt si le bandeau a refait un essai entre-temps ; la couche à filtrer reste alors sans nombre pour cet état (déjà le
-  cas avant) ; après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
-  retirer son filtre (choisi : c'est ce qui borne un fichier écrit sans cesse) ; les seconds essais des couches à filtrer (`ShownCounts`, dans son
-  budget d'une seconde) et de la liste des couches de l'agent ne sont pas espacés ; le total d'une vue de GeoPackage
-  qui appelle une fonction de GDAL (`ST_…`) n'est plus dit quand la couche est rencontrée filtrée (sqlite3 ne connaît
-  pas ces fonctions) ; les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche
-  en écriture (`source_refusal.unfiltered_copy`) ; mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change pas le fichier.
+- relevés par les relectures de la #218, relus un à un le 26/12/2026 (la #240 en fait trois) et **laissés pour ces
+  raisons** : après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
+  retirer son filtre (c'est ce qui borne un fichier écrit sans cesse ; depuis la #240, le nombre vient ensuite tout seul) ;
+  les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche en écriture
+  (`source_refusal.unfiltered_copy`) : mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change
+  pas le fichier, et ces lectures ont besoin des entités, pas d'un nombre ; le nombre manquant d'une couche **filtrée**
+  n'est toujours redemandé qu'une fois (chaque essai peut prendre une seconde de l'interface).
+- relevés par la relecture de la #240, laissés : la liste des couches de l'agent et celle de l'API ne refont qu'un quart de
+  seconde de nouveaux essais par appel, les autres tables en échec y restent sans nombre jusqu'à l'appel suivant
+  (choisi : elles n'en avaient pas avant, et `describe_layer` compte la sienne) ; dans une transaction, la table est lue
+  alors que le nombre n'est pas dit (il faut savoir si GDAL le tient) ; une grande couche dont le fichier a disparu
+  garde le compte de QGIS, `MAX(fid) - MIN(fid) + 1` ; une vue dont la colonne calculée est lue quand même (GROUP BY ;
+  LIMIT et UNION ALL avant SQLite 3.42) n'a pas de nombre.
 - relevés par la relecture de la #188, relus un à un le 25/12/2026 (la #227 en fait deux) et **laissés pour ces
   raisons** : l'agent lit et annonce l'état d'avant ses passes, et un filtre qu'il pose après la demande passe avant la
   passe (c'est la voie 1 choisie par Simon ; le lui signaler dans le résultat de l'outil est à confirmer) ; un Stop, ou la
@@ -1203,14 +1257,18 @@ Suites encore à faire :
   #185) ; `ShownCounts.of` ne prolonge pas son budget de `table_seconds()` (un quart de seconde au plus, comme pour la
   #185) ; un comptage fait pendant `commitChanges` verrait les suppressions deux fois (aucun chemin trouvé : le bandeau
   passe par une minuterie).
-- relevés par la relecture de la #220, laissés : une couche dont seules les couches à filtrer savent finir le compte
-  (0,3 s n'y suffit pas, une seconde si) perd encore son nombre après une écriture d'ailleurs, jusqu'au changement de son
-  filtre : l'état de `ShownCounts` ne contient pas celui du fichier ; une lecture sans nombre (disque froid, fichier
-  verrouillé) n'est pas refaite tant que le fichier ne change pas, alors qu'une table entière a un second essai (piste :
-  le même, une minute plus tard) ; une couche lue en moins de 0,3 s dans un fichier écrit sans cesse est relue à chaque
-  écriture ; une édition commencée et enregistrée entre deux tours attend la minute ; un compte chassé du cache par 64
-  autres entre deux tours n'est pas refait ; l'état du fichier est demandé deux fois par tour au système pour chaque
-  couche GeoPackage filtrée (à revoir si un disque réseau s'en ressent).
+- relevés par la relecture de la #220, relus un à un le 26/12/2026 (la #241 en fait quatre) et **laissés pour ces
+  raisons** : une édition commencée et enregistrée entre deux tours (une demi-seconde, donc un script) attend la minute
+  dans le bandeau quand la couche est longue à lire : rien ne la distingue de l'écriture d'un autre programme ; un compte
+  chassé du cache par 64 autres entre deux tours n'est pas refait pour une telle couche : il faudrait plus de 64 couches
+  filtrées comptées à la fois, et une clé tient tout le texte du filtre, donc un cache plus grand peut peser lourd.
+- relevés par la relecture de la #241, laissés : aucun regard n'est programmé pour les couches à filtrer (il s'en fait un
+  quand la liste s'ouvre et à chaque changement qu'elle suit), donc avec plusieurs couches longues d'un même fichier
+  certaines gardent l'ancien nombre jusqu'au regard suivant (piste : un minuteur à `ShownCounts._next`, qui n'est pas non
+  plus remis à zéro au changement de projet, 30 s au plus) ; des attributs changés et enregistrés par un script entre deux
+  tours, sans que le compte de QGIS change, laissent l'ancien nombre 9 s au plus dans le bandeau ; une grande table sans
+  filtre dont le GeoPackage tient le compte (`gpkg_ogr_contents`) dit celui de QGIS, pas celui relu ; un regard peut durer
+  1,3 s, une relecture commencée à 0,29 s ayant sa seconde entière (voulu : écourtée, elle perdait un bon nombre).
 - relevés par la relecture de la #228, laissés : les couches que QGIS compte lui-même (une géométrie d'une table qui
   en mêle, Shapefile, SpatiaLite, PostgreSQL filtrés) ôtent encore une entité cachée supprimée, comme QGIS ; une table
   entière de 100 000 lignes ou plus dont une autre couche a supprimé la même entité la compte encore deux fois ; dans

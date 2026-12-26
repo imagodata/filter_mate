@@ -13,8 +13,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
+import math
 import time
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from qgis.core import QgsCoordinateTransform, QgsProject, QgsVectorLayer
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayerFeatureSource
@@ -59,45 +60,101 @@ class Chosen:
     rest: Optional[int] = None  # those shown that « Exclude » leaves, for an expression: not all the others (NULL)
 
 
+class _ShownCount(NamedTuple):
+    """What a layer to filter shows in ``state``, None for no number, read at ``when`` for its ``file`` as it was
+    (``feature_count.shown_state``; None: not counted in a file). ``again``: when a number missing in that state is asked
+    again; None: when its file is written."""
+
+    state: tuple
+    number: Optional[int]
+    file: Any
+    when: float
+    again: Optional[float]
+
+
 class ShownCounts:
-    """The features the layers show now, counted once for each filter a layer gets: a GeoPackage can answer the number
-    of its whole table, and is then read (adapters/qgis/feature_count.py)."""
+    """The features the layers show now, counted once for each filter a layer gets and each state of its file: a
+    GeoPackage can answer the number of its whole table, and is then read (adapters/qgis/feature_count.py)."""
 
     # Seconds of the interface one look at all the layers may take. A whole table has a budget of its own: the last one
     # counted may go over by ``feature_count.TABLE_BUDGET``, rather than wait for the next look without a number
     BUDGET = 1.0
+    # Seconds spent counting in one look after which no other layer is read again because its file was written
+    WRITTEN_BUDGET = 0.3
 
     def __init__(self) -> None:
-        # {layer id: (its state, its number, when a number missing in that state is asked once more, or None)}
-        self._known: Dict[str, Tuple[tuple, Optional[int], Optional[float]]] = {}
+        self._known: Dict[str, _ShownCount] = {}
+        self._next = -math.inf  # when layers may be read again because their file was written (``_written``)
 
     def of(self, layers: Iterable[Any]) -> Dict[str, Optional[int]]:
         """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget. A number missing
-        for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a table read
-        on a cold disk ran out of its budget (``feature_count._whole_table`` tries it again then). That of a table of
-        PostgreSQL whose server did not answer is asked until it does (``feature_count.may_be_view``)."""
-        from ...adapters.qgis.feature_count import RETRY_AFTER, edited_state, exact_feature_count, may_be_view
+        for a layer that QGIS counts is asked once more ``RETRY_AFTER`` seconds later, in the same state: a filter read
+        on a cold disk ran out of its budget. That of a whole table of a GeoPackage is asked every ``TRIES_EVERY`` seconds:
+        the band of the panels tries that table too, and ``feature_count.count_table`` says when it is tried again, or
+        gives what the band counted. That of a table of PostgreSQL whose server did not answer is asked until it does
+        (``feature_count.may_be_view``). A layer whose file was written since, by another layer of it or another
+        program, is read again, whether it had a number or not (``_written``); one whose file is gone keeps its number,
+        and one that no number is asked of (a service, a remote file) is not looked at."""
+        from ...adapters.qgis.feature_count import edited_state, one_look, shown_state
         from ...adapters.qgis.source_capability_probe import feature_count_or_none
-        deadline, found = time.monotonic() + self.BUDGET, {}
-        for layer in layers:
-            told = feature_count_or_none(layer)
-            state = (layer.source(), told, edited_state(layer))
-            known = self._known.get(layer.id())
-            again = (known is not None and known[0] == state and known[2] is not None
-                     and time.monotonic() >= known[2])
-            if known is None or known[0] != state or again:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    found[layer.id()] = None  # at the next look
-                    continue
-                # Under 0 while edited: more features deleted than its filter keeps, some of them hidden by it
-                counts = told is not None and (told >= 0 or bool(state[2]))
-                number = exact_feature_count(layer, left) if counts else None
-                more = number is None and counts and (not again or may_be_view(layer))
-                retry = time.monotonic() + RETRY_AFTER if more else None
-                known = self._known[layer.id()] = (state, number, retry)
-            found[layer.id()] = known[1]
+        start, found, written = time.monotonic(), {}, []
+        counting: Optional[float] = None  # when the first layer of this look was counted
+        with one_look():
+            for layer in layers:
+                told = feature_count_or_none(layer)
+                state = (layer.source(), told, edited_state(layer))
+                known = self._known.get(layer.id())
+                same = known is not None and known.state == state
+                again = same and known.again is not None and time.monotonic() >= known.again
+                file = shown_state(layer) if same and told is not None else None
+                if file is not None and file != known.file:
+                    written.append((known.when, layer, state))
+                elif not same or again:
+                    left = start + self.BUDGET - time.monotonic()
+                    if left <= 0:
+                        found[layer.id()] = None  # at the next look
+                        continue
+                    counting = time.monotonic() if counting is None else counting
+                    known = self._count(layer, state, left, again)
+                found[layer.id()] = known.number
+            self._written(written, counting, found)
         return found
+
+    def _count(self, layer: Any, state: tuple, left: float, again: bool) -> _ShownCount:
+        """``layer`` counted within ``left`` seconds. ``again``: its number was missing in that state."""
+        from ...adapters.qgis.feature_count import (RETRY_AFTER, TRIES_EVERY, counts_table, exact_feature_count,
+                                                    may_be_view, may_try, shown_state)
+        told, start = state[1], time.monotonic()
+        file = shown_state(layer) if told is not None else None
+        # Under 0 while edited: more features deleted than its filter keeps, some of them hidden by it
+        counts = told is not None and (told >= 0 or bool(state[2]))
+        number = exact_feature_count(layer, left, may_try()) if counts else None
+        retry = None
+        if number is None and counts:
+            if counts_table(layer):
+                retry = time.monotonic() + TRIES_EVERY
+            elif not again or may_be_view(layer):
+                retry = time.monotonic() + RETRY_AFTER
+        known = self._known[layer.id()] = _ShownCount(state, number, file, start, retry)
+        return known
+
+    def _written(self, layers: List[Tuple[float, Any, tuple]], counting: Optional[float],
+                 found: Dict[str, Optional[int]]) -> None:
+        """The layers whose file was written since they were counted, counted again, the first one counted first. Nobody
+        waits for them: none is begun once ``WRITTEN_BUDGET`` was spent counting in this look, since ``counting`` when it
+        counted others, each having the time it was first counted in, and none in the looks of the ``LATE_SHARE`` times
+        that time that follow. Until then their number of before is said: most often another table of the file was
+        written. What the look took before it counted anything does not matter: many files on a slow disk took all of
+        it, and none was ever read again."""
+        from .panel_criteria import LATE_SHARE
+        begun = time.monotonic()
+        if not layers or begun < self._next:
+            return
+        for _when, layer, state in sorted(layers, key=lambda item: item[0]):
+            if time.monotonic() - (begun if counting is None else counting) > self.WRITTEN_BUDGET:
+                break
+            found[layer.id()] = self._count(layer, state, self.BUDGET, False).number
+        self._next = time.monotonic() + LATE_SHARE * (time.monotonic() - begun)
 
     def forget_layers(self) -> None:
         for layer_id in [layer_id for layer_id in self._known if QgsProject.instance().mapLayer(layer_id) is None]:
