@@ -5166,8 +5166,8 @@ MCP serveri yoqilsinmi?</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
-        <source>Set up FilterMate, no model needed</source>
-        <translation>FilterMate'ni sozlash, modelsiz</translation>
+        <source>Set up FilterMate, no account needed</source>
+        <translation>FilterMate'ni sozlash, hisobsiz</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="382"/>

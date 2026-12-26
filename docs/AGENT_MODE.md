@@ -356,7 +356,7 @@ Rules worth keeping:
   service, read from the tools that answered), and `GET /v1/usage` gives what they cost together. It is read a moment
   after the end, from the event loop (`ui/controllers/agent_cloud_cost.py`), again while a call is still counted
   (*≈* before an estimate), and never renews the session. Beside it, a thin bar and *412 left of 1,500* (the bar alone
-  under 480 px). A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
+  under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
   thread says what Enter and Ctrl+Shift+Enter do (*Enter: tell the agent now…*); the longer sentence is its tooltip.
 - **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider tab,
   under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the

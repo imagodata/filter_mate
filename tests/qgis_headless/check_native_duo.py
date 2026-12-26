@@ -646,6 +646,33 @@ def steps(dock, layers, click, shot, view):
     settle(1200)
     check("and it comes back", (ends.currentIndex(), segments.value(), spin.value()) == (2, 9, 90),
           (ends.currentIndex(), segments.value(), spin.value()))
+    # a distance by expression too: the cards listen to its button, as the dock does (2026-12-25)
+    by_expression = dock.mPropertyOverrideButton_filtering_buffer_value_property
+
+    def by_its_menu(word):
+        """Given by a program, an expression is not said (setToProperty): only by the menu and the dialog of QGIS."""
+        menu = by_expression.menu()
+        menu.aboutToShow.emit()
+        next(action for action in menu.actions() if action.text() == word).trigger()
+        settle(900)
+
+    QgsApplication.clipboard().setText('"id" * 10')
+    by_its_menu("Paste")
+    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
+    check("a distance by expression is written for its layer", (kept["buffer_value_property"],
+          kept["buffer_value_expression"]) == (True, '"id" * 10') and not spin.isEnabled(), kept)
+    qgis.utils.iface.setActiveLayer(places)
+    settle(1200)
+    check("another layer has none", not by_expression.isActive() and not dock.PROJECT_LAYERS[places.id()]["filtering"]
+          ["buffer_value_property"], by_expression.toProperty().asExpression())
+    qgis.utils.iface.setActiveLayer(quarters)
+    settle(1200)
+    check("and the expression comes back", by_expression.isActive()
+          and by_expression.toProperty().asExpression() == '"id" * 10', by_expression.toProperty().asExpression())
+    by_its_menu("Clear")
+    kept = dock.PROJECT_LAYERS[quarters.id()]["filtering"]
+    check("taken off, the distance typed is that of the layer again", (kept["buffer_value_property"],
+          kept["buffer_value_expression"], spin.value(), spin.isEnabled()) == (False, "", 90, True), kept)
     # a distance typed: one write by digit, which must not be felt
     start = time.monotonic()
     for value in range(100, 120):

@@ -8,7 +8,6 @@ from God Class (6,586 lines).
 Manages:
     - Export output path dialog and reset
     - Zip export path dialog and reset
-    - Export buttons state update
     - Widget value setting for export properties
     - Export properties setup from project state
 
@@ -369,19 +368,3 @@ class ExportDialogManager:
             crs = QgsCoordinateReferenceSystem(str(value or ''))
             if crs.isValid():
                 w.setCrs(crs)
-
-    # ========================================
-    # EXPORT BUTTONS STATE
-    # ========================================
-
-    def update_export_buttons_state(self):
-        """Update export buttons based on layer selection.
-
-        NOTE: pushButton_checkable_exporting_output_folder and
-        pushButton_checkable_exporting_zip are ALWAYS enabled
-        (can be checked/unchecked anytime). They are excluded
-        from this logic. Only their associated widgets should be
-        controlled by toggle state.
-        """
-        # These buttons are always enabled - no state update needed here
-        # The toggle state controls their associated widgets, not the buttons

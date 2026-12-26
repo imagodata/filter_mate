@@ -50,6 +50,23 @@ def shown(index: Any) -> str:
     return words().get(key, key) if depth <= LEVELS else key
 
 
+def say(model: Any, parent: Any = None, depth: int = 1) -> None:
+    """What a screen reader says of the first levels of ``model``: the word drawn over the key (``shown``), not the
+    key (25/12/2026). Written in the rows once they are all there: only the keys that have another word hold one."""
+    known = words()
+    parent = parent if parent is not None else model.invisibleRootItem()
+    for row in range(parent.rowCount()):
+        item = parent.child(row, 0)
+        if item is None:
+            continue
+        said = known.get(item.text())
+        said = said if said != item.text() else None
+        if item.data(Qt.ItemDataRole.AccessibleTextRole) != said:  # another language: the word of the one before goes
+            item.setData(said, Qt.ItemDataRole.AccessibleTextRole)
+        if depth < LEVELS:
+            say(model, item, depth + 1)
+
+
 def key_of(index: Any) -> str:
     """The key of config.json: what a section shown under another name keeps beside it."""
     kept = index.data(Qt.ItemDataRole.UserRole)

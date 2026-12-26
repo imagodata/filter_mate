@@ -68,7 +68,7 @@ def test_three_aspects_the_choice_that_waits_first():
 
 def test_a_layer_another_panel_filtered_names_it():
     """Chosen by the user on 18/12/2026: a layer filtered elsewhere is said, with who filtered it when it is a panel."""
-    said = told(KEPT, [Counted("L", "places", "57", "300"), Counted("T", "trees", "46", "800", by="Walk")],
+    said = told(KEPT, [Counted("L", "places", "57", "300"), Counted("T", "trees", "46", "800", by=("Walk",))],
                 filtered=True)
     assert sentence(said) == "57 of 300 places kept · 46 of 800 trees by « Walk »"
     french = {"{count} of {total} {layer}": "{count} {layer} sur {total}", "{said} by « {panel} »": "{said} par « {panel} »",
@@ -83,7 +83,7 @@ def test_a_layer_another_panel_filtered_names_it():
 def test_a_block_whose_layers_another_block_filtered_alone_is_grey_and_names_it():
     """Decided on 20/12/2026: the band of a block of the panels window is blue for a filter of its own; a layer only
     another block filtered is said with its name, in grey; one both filtered names the other « also », in blue."""
-    places = [Counted("L", "places", "57", "300", by="Sites", held=True)]
+    places = [Counted("L", "places", "57", "300", by=("Sites",), held=True)]
     theirs = told(KEPT, places, filtered=True, theirs=True)
     assert theirs.theirs and aspect(theirs) == REST and sentence(theirs) == "57 of 300 places kept by « Sites »"
     assert aspect(told(KEPT, places, filtered=True, waiting=True, theirs=True)) == CHOSEN, "a choice waits over it"
@@ -114,7 +114,7 @@ def test_the_brief_sentence_says_the_first_layer_without_its_total():
     """« 29 shops chosen » where « 29 of 48 shops chosen » does not fit (20/12/2026)."""
     said = told(CHOSEN, [Counted("L", "shops", "29", "48"), Counted("T", "trees", "24", "48")])
     assert sentence(brief(said)) == "29 shops chosen"
-    by = told(KEPT, [Counted("L", "shops", "29", "48", by="Walk", held=True)], filtered=True)
+    by = told(KEPT, [Counted("L", "shops", "29", "48", by=("Walk",), held=True)], filtered=True)
     assert sentence(brief(by)) == "29 shops kept by « Walk »" and brief(by).filtered
     assert sentence(brief(Said())) == ""
     assert sentence(brief(said, verb=False)) == "29 shops" and sentence(brief(by, verb=False)) == "29 shops by « Walk »"
@@ -136,14 +136,14 @@ def test_a_choice_a_filter_of_its_own_or_a_relation_to_set_show_the_band():
     assert head(Said(waiting=True)) == SHOWN  # a choice that selects nothing countable (a raster)
     assert head(told(KEPT, [Counted("L", "places", "57", "300", held=True)], filtered=True)) == SHOWN
     assert head(told(KEPT, [], filtered=True)) == SHOWN  # a point cloud it filtered: no number, a filter to remove
-    also = told(KEPT, [Counted("L", "places", "12", "48", by="Mixed", held=True, also=True)], filtered=True)
+    also = told(KEPT, [Counted("L", "places", "12", "48", by=("Mixed",), held=True, also=True)], filtered=True)
     assert head(also) == SHOWN  # filtered by it and by others: its own band, blue
 
 
 def test_the_filter_of_other_blocks_alone_is_named_beside_the_title():
     from core.modules.band_words import SHOWN, THEIRS, by_words, filtered_by, head
-    theirs = told(KEPT, [Counted("L", "places", "12", "48", by="Filters, Mixed", held=True),
-                         Counted("T", "trees", "7", "90", by="Mixed", held=True), Counted("V", "visits", "5")],
+    theirs = told(KEPT, [Counted("L", "places", "12", "48", by=("Filters", "Mixed"), held=True),
+                         Counted("T", "trees", "7", "90", by=("Mixed",), held=True), Counted("V", "visits", "5")],
                   filtered=True, theirs=True)
     assert head(theirs) == THEIRS and filtered_by(theirs) == "Filters, Mixed"  # each once, in their order
     assert by_words(theirs) == "filtered by « Filters, Mixed »"
@@ -155,3 +155,13 @@ def test_the_filter_of_other_blocks_alone_is_named_beside_the_title():
     # nobody named (nothing counted: a point cloud, a service): the band says the filter, with its « Unfilter »
     unnamed = told(KEPT, [], filtered=True, theirs=True)
     assert unnamed.theirs and filtered_by(unnamed) == "" and head(unnamed) == SHOWN
+
+
+def test_a_panel_whose_name_has_a_comma_is_one_panel():
+    """The names were joined, then cut at each « , »: « Shops, 2026 » named beside « 2026 » lost its second half."""
+    from core.modules.band_words import by_words, filtered_by
+    theirs = told(KEPT, [Counted("L", "places", "12", "48", by=("Shops, 2026",), held=True),
+                         Counted("T", "trees", "7", "90", by=("2026", "Shops, 2026"), held=True)],
+                  filtered=True, theirs=True)
+    assert filtered_by(theirs) == "Shops, 2026, 2026" and by_words(theirs) == "filtered by « Shops, 2026, 2026 »"
+    assert sentence(theirs) == ("12 of 48 places kept by « Shops, 2026 » · 7 of 90 trees by « 2026, Shops, 2026 »")

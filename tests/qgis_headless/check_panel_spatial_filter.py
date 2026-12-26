@@ -32,7 +32,7 @@ Then, once: a spatial filter beside the list of its layer starts from what the l
 of its own (``FM_ONLY=reads`` runs it alone).
 
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
-takes them back (``FM_ONLY=turn`` runs it alone).
+takes them back (``FM_ONLY=turn`` runs it alone; ``FM_ONLY=single``, the picker of one feature).
 
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
@@ -896,7 +896,8 @@ def s_single_picker():
     else:  # the picker opens no completer: the arrows of its combo pick as well (by name: mro_w2 is the last)
         QTest.keyClick(combo, Qt.Key.Key_Escape)
         QTest.keyClick(combo, Qt.Key.Key_Up)
-    yield settled(1.0)
+    # Saved after a pause of the keys: a QGIS that hangs for a second here was read just before it (2026-12-26)
+    yield settled(1.0, lambda: saved() not in ([], [key_of(mro, 'mro_w2')]))
     info(f'single: keyboard pick through {"the completer" if completer_shown else "the arrows of the combo"}: '
          f'saved {saved()}, shown {edit.text()!r}')
     keyed = saved()
@@ -1485,7 +1486,7 @@ def s_open_plugin():
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
-            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes]}
+            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes], 'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():

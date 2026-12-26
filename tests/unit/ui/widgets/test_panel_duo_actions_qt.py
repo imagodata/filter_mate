@@ -392,6 +392,15 @@ def told(duo):
     return importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(duo.ctrl)
 
 
+def test_the_panels_that_filtered_a_layer_are_given_apart(told):
+    """25/12/2026: joined there, « Shops, 2026 » was two panels once the band named each of them once."""
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    layer = words.Counted("L", "places", "12", "48")
+    (named,) = told._by((), [layer], ["L"], (set(), {"L": [("m3", "Shops, 2026"), ("m4", "Sites")]}))
+    assert named.by == ("Shops, 2026", "Sites") and not named.also
+    assert told._by((), [layer], ["L"], ({"L"}, {})) == [layer]
+
+
 def test_every_choice_of_a_panel_is_a_criterion_and_its_cross_takes_it_back(duo, told):
     assert told.every() == {"module_m1": [], "module_m2": []}
     choose(duo, "m1", 3)
@@ -589,9 +598,9 @@ def test_a_total_that_cannot_be_counted_is_left_out(duo, told, places):
 def test_a_layer_of_the_map_of_the_relations_is_counted_as_the_band_counts_it(duo, told, places):
     """« 12 of 48 » on the card of a layer of the map of the relations (ui/layout/relations_view.py, lot 6): what its
     filter keeps, whoever wrote it, of what it has, never asked of a service."""
-    assert told.counted([places]) == [("L", "places", "300", "", "", False, False)]  # no filter: what it has
+    assert told.counted([places]) == [("L", "places", "300", "", (), False, False)]  # no filter: what it has
     places.filter('"type" = 1', 57)
-    assert told.counted([places]) == [("L", "places", "57", "300", "", False, False)]
+    assert told.counted([places]) == [("L", "places", "57", "300", (), False, False)]
     assert places.copies == 0, "counted before its filter: no copy"
     told._wholes.clear()
     assert told.counted([places])[0][2:4] == ("57", "300") and places.copies == 1, "its file read without its filter"
