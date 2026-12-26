@@ -19,11 +19,12 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...infrastructure.logging import get_logger
+from .common import AccountAlgorithm
 
 logger = get_logger(__name__)
 
 
-class BatchFilterAlgorithm(QgsProcessingAlgorithm):
+class BatchFilterAlgorithm(AccountAlgorithm):
     """Applique une expression de filtre à plusieurs couches vectorielles.
 
     L'algorithme définit le subset string (`QgsVectorLayer.setSubsetString`)

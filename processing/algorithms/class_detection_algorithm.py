@@ -81,6 +81,7 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
 
     def prepareAlgorithm(self, parameters, context, feedback):
         """What the background needs of the raster, and the model: see ``SegmentFromFeaturesAlgorithm``."""
+        super().prepareAlgorithm(parameters, context, feedback)  # the account
         from ...adapters.qgis.coverage_layers import class_detection, flair_model
         from ...adapters.qgis.coverage_layers.segmentation import raster_look
         layer = self.parameterAsRasterLayer(parameters, self.RASTER, context)

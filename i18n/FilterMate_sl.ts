@@ -3120,6 +3120,21 @@ Se strinjate z vsemi? Ne: ne izvede se nobeno.</translation>
         <translation>Recept ohranjen: {} ({} korakov). Zaženi ga iz Zgodovina &gt; Recepti.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>Algoritmi FilterMate potrebujejo račun FilterMate Cloud. Povežite ga v razdelku AGENT v FilterMate in nato znova zaženite algoritem.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Recepti potrebujejo račun FilterMate Cloud. Povežite ga in nato znova zaženite recept.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Zagon obdelave iz razdelka AGENT potrebuje račun FilterMate Cloud. Povežite ga in nato začnite znova.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Predpostavljena polja za izvoz: {}</translation>
@@ -8715,6 +8730,11 @@ Vklopiti strežnik MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Predmeti na rastru, SAM in FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Predmeti na rastru, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Mapa: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT filtrira, oblikuje in prinese podatke iz povedi, z računom FilterMate Cloud. Vse drugo deluje brez računa.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT filtrira, oblikuje in prinese podatke iz povedi, z računom FilterMate Cloud. Potrebujejo ga tudi algoritmi FilterMate v Processingu. Filtriranje, raziskovanje, izvoz in vaše plošče delujejo brez računa.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

@@ -3120,6 +3120,21 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <translation>Recept megőrizve: {} ({} lépés). Futtassa az Előzmények &gt; Receptek helyről.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>A FilterMate algoritmusaihoz FilterMate Cloud-fiók szükséges. Csatlakoztassa a FilterMate AGENT szakaszában, majd futtassa újra az algoritmust.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>A receptekhez FilterMate Cloud-fiók szükséges. Csatlakoztassa, majd futtassa újra a receptet.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>Feldolgozás futtatásához az AGENT szakaszból FilterMate Cloud-fiók szükséges. Csatlakoztassa, majd kezdje újra.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Előzetes export mappája: {}</translation>
@@ -8715,6 +8730,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objektumok raszteren, SAM és FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Objektumok raszteren, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Mappa: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>Az AGENT egy mondatból szűr, stílust ad és adatokat hoz be, FilterMate Cloud-fiókkal. Minden más fiók nélkül működik.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>Az AGENT egy mondatból szűr, stílust ad és adatokat hoz be, FilterMate Cloud-fiókkal. A FilterMate Processing-algoritmusaihoz is szükség van rá. A szűrés, a felfedezés, az exportálás és az Ön paneljei fiók nélkül működnek.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

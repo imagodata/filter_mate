@@ -69,6 +69,7 @@ class SegmentFromFeaturesAlgorithm(FilterMateAlgorithm):
 
         From the toolbox it runs on the main thread; in a model, on the thread of the model.
         """
+        super().prepareAlgorithm(parameters, context, feedback)  # the account
         from ...adapters.qgis.coverage_layers.segmentation import find_provider, model_state, raster_look
         layer = self.parameterAsRasterLayer(parameters, self.RASTER, context)
         if layer is None or not layer.isValid():

@@ -334,9 +334,13 @@ def missing_reason() -> str:
 def panel_readiness() -> Tuple[bool, int]:
     """Whether the search by class can run, else the size in MB of the model to offer (0: nothing to offer).
 
-    Nothing is offered without onnxruntime, which SAM installs first, nor while the model is hosted nowhere.
+    Nothing is offered without onnxruntime, which SAM installs first, nor while the model is hosted nowhere, nor in the
+    published plugin while it leaves the search by class out.
     """
+    from ....core.agent.served import CLASS_DETECTION
     from . import flair_model
+    if not CLASS_DETECTION:
+        return False, 0
     missing = missing_reason()
     return not missing, flair_model.megabytes() if missing == 'model' and flair_model.BASE_URL else 0
 
