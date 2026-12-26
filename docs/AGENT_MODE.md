@@ -72,7 +72,8 @@ the descriptions of the tools and the skills leave as references, and the servic
 through plain HTTP because the official SDK needs Python 3.10 and third-party packages.
 
 An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
-shortens the tool index and history, compacts tool-result JSON and defaults to low effort. Enable it in the Model tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
+shortens the tool index and history, compacts tool-result JSON and defaults to low effort. Enable it in the Model tab
+with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
 An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
@@ -101,11 +102,12 @@ Rules worth keeping:
   settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
   log of QGIS if the user turns that log on.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
-  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
-  made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
+  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not
+  the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
+  of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
-  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. Measured on
-  QGIS 3.22, LTR and 4.2: a service that answers after 65 s is read to its end.
+  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. Measured on QGIS 3.22, LTR
+  and 4.2: a service that answers after 65 s is read to its end.
 - **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
   the button that helps: a silence (*took too long*, *Send it again*), a refused connection, an unknown host or a TLS
   failure (the settings), a model the service does not know (the settings), a 5xx (*not on your side*, *Send it again*), an
@@ -122,8 +124,8 @@ Rules worth keeping:
   nor counts it twice. When the first send had arrived and only its answer was lost, the second one gets a 409
   (`request_already_submitted`): the thread says that the answer was lost and that the request was counted. The second
   send stays: nothing tells the plugin whether the first arrived, and without it a passing failure would end the request.
-- **The longest answer** is the one the service announces for the model (`max_output_tokens` of `/v1/me`, `/v1/usage` or
-  its public document, kept by `settings.remember_service`), else 16,000 tokens. The reasoning is counted in it: *High* is
+- **The longest answer** is the one the service announces for the model (`max_output_tokens` of `/v1/me` or of its
+  public document, kept by `settings.remember_service`), else 16,000 tokens. The reasoning is counted in it: *High* is
   offered from 16,000, *Very high* and *Maximum* from 64,000 (`core/agent/providers/effort.py`). An answer cut by its length
   offers *Continue* when words of it were kept; cut in its reasoning or in a call, it left nothing to go on from. Shorter than
   announced, it was shortened by the service because the units left do not cover a longer one: the thread says that
