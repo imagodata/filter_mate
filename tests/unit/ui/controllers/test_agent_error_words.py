@@ -373,6 +373,8 @@ def test_no_plan_is_advised_while_none_is_sold(status, code):
 
 @pytest.mark.parametrize("fields, said", (
     (dict(kind="rate_limit", message="rate_limit", status=429), "Many steps in one minute: the agent goes on in 42 s…"),
+    (dict(kind="rate_limit", message="account_busy", status=429),
+     "Another request of this account is still running: trying again in 42 s…"),
     (dict(kind="rate_limit", message="service_busy", status=429), "FilterMate Cloud is busy, trying again in 42 s…"),
     (dict(kind="server", message="Identity service unavailable", status=503),
      "FilterMate Cloud is busy, trying again in 42 s…"),

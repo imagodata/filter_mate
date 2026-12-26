@@ -83,6 +83,8 @@ def retry_words(error: ProviderError, seconds: int) -> str:
     """The line under the thread while the agent waits to ask again by itself."""
     if _code(error) == "rate_limit":
         return _tr("Many steps in one minute: the agent goes on in {} s…").format(seconds)
+    if _code(error) == "account_busy":  # another answer runs, or holds the last units: they may come back with its end
+        return _tr("Another request of this account is still running: trying again in {} s…").format(seconds)
     if error.kind == ERROR_NETWORK:
         return _tr("FilterMate Cloud could not be reached, trying again in {} s…").format(seconds)
     return _tr("FilterMate Cloud is busy, trying again in {} s…").format(seconds)

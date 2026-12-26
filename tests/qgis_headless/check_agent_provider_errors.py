@@ -91,7 +91,7 @@ def noise_raster(path, side=1600):
     """An image that no JPEG makes short, as an aerial photo at full scale."""
     from osgeo import gdal
     made = gdal.GetDriverByName("GTiff").Create(path, side, side, 3, gdal.GDT_Byte)
-    made.SetProjection("EPSG:2154")  # view_map draws no layer without a CRS
+    made.SetProjection("EPSG:2154")  # without a map window, view_map takes the CRS of the layer
     made.SetGeoTransform((650000, 1, 0, 6860000, 0, -1))
     for band in (1, 2, 3):
         made.GetRasterBand(band).WriteRaster(0, 0, side, side, os.urandom(side * side))
@@ -271,6 +271,21 @@ def main():
     check("a full minute: Stop ends the wait and its count", not panel._working and panel.status.text() == "Stopped."
           and len(provider.requests) == 1 and panel.input.text() == "une autre",
           (panel._working, panel.status.text(), len(provider.requests)))
+    panel.input.clear()
+
+    # --- another answer of the account holds its last units -----------------------------------------------------------
+    lines.clear()
+    provider.reset(*[refusal(429, "account_busy", Retry_After="1")] * 3)
+    panel.input.setText("la question")
+    panel.input.returnPressed.emit()
+    wait(followed, 20)
+    shoot("error_account_busy", panel)
+    title, detail, buttons = last_error(panel)[0]
+    said = "Another request of this account is still running"
+    check("the units held by another answer: the wait says it", f"{said}: trying again in 1 s…" in lines
+          and not any("busy" in line or "Many steps" in line for line in lines), lines)
+    check("and the card too, after two new tries", title == said + "." and "Wait for its end" in detail
+          and buttons == ["Send it again"] and len(provider.requests) == 3, (title, detail, buttons, len(provider.requests)))
     panel.input.clear()
 
     # --- what sending again does not change ------------------------------------------------------------------------
