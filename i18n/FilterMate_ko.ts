@@ -8622,6 +8622,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>FilterMate 설정</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>데이터 품질 점검 및 복구</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>데이터셋과 알맞은 출처 찾기</translation>
@@ -8647,6 +8652,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>배전망</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>환경과 보호 구역</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>GIS, 데이터 시각화 및 관련 스킬 찾기</translation>
@@ -8662,6 +8672,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>위성 영상과 NDVI 준비</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>지역별 지표 만들기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>토지와 지적 필지</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>인쇄 레이아웃과 도곽집</translation>
@@ -8670,6 +8690,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>사용자 패널과 위젯 만들기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>자연재해와 노출</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8715,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>사용자 패널 정리 또는 나누기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>패널과 대시보드 함께 설계하기</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8757,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>QGIS 창 사용</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>태양광·풍력 입지 조사</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>핫스팟, 군집, 점수</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>래스터 위의 객체, SAM과 FLAIR</translation>
@@ -8750,6 +8790,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>지형 그리기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>도시 계획과 용도 지역</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8830,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>네트워크</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>지역</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>

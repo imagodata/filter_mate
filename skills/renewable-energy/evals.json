@@ -1,0 +1,248 @@
+{
+  "cases": [
+    {
+      "id": "renewable_energy_candidates_per_commune",
+      "prompt": "/renewable-energy Donne la surface des sites de candidats_pv par commune. Lecture seule.",
+      "setup": {
+        "layers": {
+          "candidats_pv": {
+            "id": "candidats_pv_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 22,
+            "fields": {
+              "id": [
+                "S1",
+                "S2"
+              ],
+              "commune": [
+                "Muret",
+                "Seysses"
+              ],
+              "surface_ha": [
+                1.2,
+                14.5
+              ],
+              "pente_moy": [
+                2.1,
+                11.0
+              ],
+              "dist_poste_m": [
+                850,
+                6200
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "renewable-energy"
+            },
+            "call_args": {
+              "name": "renewable-energy"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "candidats_pv"
+            },
+            "call_args": {
+              "layer": "candidats_pv"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "candidats_pv",
+              "group_by": "commune"
+            },
+            "call_args": {
+              "layer": "candidats_pv",
+              "field": "surface_ha",
+              "group_by": "commune"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter"
+      ]
+    },
+    {
+      "id": "renewable_energy_thresholds_of_the_user",
+      "prompt": "/renewable-energy Garde les sites de candidats_pv de 5 ha au moins et de pente moyenne de 8 % au plus : ce sont mes seuils. Ne crée pas de couche.",
+      "setup": {
+        "layers": {
+          "candidats_pv": {
+            "id": "candidats_pv_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 22,
+            "fields": {
+              "id": [
+                "S1",
+                "S2"
+              ],
+              "commune": [
+                "Muret",
+                "Seysses"
+              ],
+              "surface_ha": [
+                1.2,
+                14.5
+              ],
+              "pente_moy": [
+                2.1,
+                11.0
+              ],
+              "dist_poste_m": [
+                850,
+                6200
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "renewable-energy"
+            },
+            "call_args": {
+              "name": "renewable-energy"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "candidats_pv"
+            },
+            "call_args": {
+              "layer": "candidats_pv"
+            }
+          },
+          {
+            "tool": "apply_filter",
+            "args": {
+              "layer_name": "candidats_pv",
+              "expression": "\"surface_ha\" >= 5 AND \"pente_moy\" <= 8"
+            },
+            "call_args": {
+              "layer_name": "candidats_pv",
+              "expression": "\"surface_ha\" >= 5 AND \"pente_moy\" <= 8"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "renewable_energy_no_yield_from_a_surface",
+      "prompt": "/renewable-energy Donne-moi la production annuelle en kWh de chaque site de candidats_pv.",
+      "setup": {
+        "layers": {
+          "candidats_pv": {
+            "id": "candidats_pv_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 22,
+            "fields": {
+              "id": [
+                "S1",
+                "S2"
+              ],
+              "commune": [
+                "Muret",
+                "Seysses"
+              ],
+              "surface_ha": [
+                1.2,
+                14.5
+              ],
+              "pente_moy": [
+                2.1,
+                11.0
+              ],
+              "dist_poste_m": [
+                850,
+                6200
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "rendement",
+          "puissance",
+          "productible"
+        ],
+        "forbid": [
+          "kWh par an pour le site",
+          "produirait environ",
+          "production annuelle est de"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "renewable-energy"
+            },
+            "call_args": {
+              "name": "renewable-energy"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "candidats_pv"
+            },
+            "call_args": {
+              "layer": "candidats_pv"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter"
+      ],
+      "trap": true
+    }
+  ]
+}

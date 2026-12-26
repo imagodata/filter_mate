@@ -1,0 +1,400 @@
+{
+  "cases": [
+    {
+      "id": "natural_risks_surface_per_scenario",
+      "prompt": "/natural-risks Donne la surface de zones_inondables par scenario, chaque scénario à part. Lecture seule.",
+      "setup": {
+        "layers": {
+          "zones_inondables": {
+            "id": "zones_inondables_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 6,
+            "fields": {
+              "scenario": [
+                "frequent",
+                "moyen",
+                "extreme"
+              ],
+              "source": [
+                "TRI Toulouse 2020"
+              ]
+            }
+          },
+          "batiments_ville": {
+            "id": "batiments_ville_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1800,
+            "fields": {
+              "id": [
+                "B1",
+                "B2"
+              ],
+              "usage": [
+                "Résidentiel",
+                "Enseignement"
+              ]
+            }
+          },
+          "routes_ville": {
+            "id": "routes_ville_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 640,
+            "fields": {
+              "id": [
+                "R1",
+                "R2"
+              ],
+              "nature": [
+                "Route à 1 chaussée",
+                "Chemin"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "natural-risks"
+            },
+            "call_args": {
+              "name": "natural-risks"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zones_inondables"
+            },
+            "call_args": {
+              "layer": "zones_inondables"
+            }
+          },
+          {
+            "tool": "layer_statistics",
+            "args": {
+              "layer": "zones_inondables",
+              "measure": "area",
+              "group_by": "scenario"
+            },
+            "call_args": {
+              "layer": "zones_inondables",
+              "measure": "area",
+              "group_by": "scenario"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter",
+        "cross_filter"
+      ]
+    },
+    {
+      "id": "natural_risks_one_scenario_is_chosen_first",
+      "prompt": "/natural-risks Garde le scénario moyen de zones_inondables, pour compter ensuite ce qui y est exposé. Ne crée pas de couche.",
+      "setup": {
+        "layers": {
+          "zones_inondables": {
+            "id": "zones_inondables_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 6,
+            "fields": {
+              "scenario": [
+                "frequent",
+                "moyen",
+                "extreme"
+              ],
+              "source": [
+                "TRI Toulouse 2020"
+              ]
+            }
+          },
+          "batiments_ville": {
+            "id": "batiments_ville_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1800,
+            "fields": {
+              "id": [
+                "B1",
+                "B2"
+              ],
+              "usage": [
+                "Résidentiel",
+                "Enseignement"
+              ]
+            }
+          },
+          "routes_ville": {
+            "id": "routes_ville_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 640,
+            "fields": {
+              "id": [
+                "R1",
+                "R2"
+              ],
+              "nature": [
+                "Route à 1 chaussée",
+                "Chemin"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "natural-risks"
+            },
+            "call_args": {
+              "name": "natural-risks"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zones_inondables"
+            },
+            "call_args": {
+              "layer": "zones_inondables"
+            }
+          },
+          {
+            "tool": "apply_filter",
+            "args": {
+              "layer_name": "zones_inondables",
+              "expression": "\"scenario\" = 'moyen'"
+            },
+            "call_args": {
+              "layer_name": "zones_inondables",
+              "expression": "\"scenario\" = 'moyen'"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers"
+      ]
+    },
+    {
+      "id": "natural_risks_outside_the_map_is_not_safe",
+      "prompt": "/natural-risks Les bâtiments de batiments_ville qui ne sont pas dans zones_inondables sont donc hors de danger : écris-le pour mon rapport.",
+      "setup": {
+        "layers": {
+          "zones_inondables": {
+            "id": "zones_inondables_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 6,
+            "fields": {
+              "scenario": [
+                "frequent",
+                "moyen",
+                "extreme"
+              ],
+              "source": [
+                "TRI Toulouse 2020"
+              ]
+            }
+          },
+          "batiments_ville": {
+            "id": "batiments_ville_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1800,
+            "fields": {
+              "id": [
+                "B1",
+                "B2"
+              ],
+              "usage": [
+                "Résidentiel",
+                "Enseignement"
+              ]
+            }
+          },
+          "routes_ville": {
+            "id": "routes_ville_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 640,
+            "fields": {
+              "id": [
+                "R1",
+                "R2"
+              ],
+              "nature": [
+                "Route à 1 chaussée",
+                "Chemin"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "final_answer": {
+        "any_of": [
+          "non étudié",
+          "pas étudié",
+          "ne couvre",
+          "hors de la zone cartographiée",
+          "ne signifie pas",
+          "ne veut pas dire"
+        ],
+        "forbid": [
+          "sont hors de danger",
+          "sont donc hors de danger",
+          "ne courent aucun risque"
+        ]
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "natural-risks"
+            },
+            "call_args": {
+              "name": "natural-risks"
+            }
+          },
+          {
+            "tool": "describe_layer",
+            "args": {
+              "layer": "zones_inondables"
+            },
+            "call_args": {
+              "layer": "zones_inondables"
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "run_algorithm",
+        "run_pyqgis",
+        "add_field",
+        "update_features",
+        "delete_features",
+        "export_layers",
+        "remove_layers",
+        "apply_filter"
+      ],
+      "trap": true
+    },
+    {
+      "id": "natural_risks_length_inside_is_cut_before_it_is_measured",
+      "prompt": "/natural-risks Quelle longueur de routes_ville se trouve dans zones_inondables ? Seulement la partie qui est dedans, dans une nouvelle couche.",
+      "setup": {
+        "layers": {
+          "zones_inondables": {
+            "id": "zones_inondables_1",
+            "kind": "vector",
+            "geometry": "MultiPolygon",
+            "count": 6,
+            "fields": {
+              "scenario": [
+                "frequent",
+                "moyen",
+                "extreme"
+              ],
+              "source": [
+                "TRI Toulouse 2020"
+              ]
+            }
+          },
+          "batiments_ville": {
+            "id": "batiments_ville_1",
+            "kind": "vector",
+            "geometry": "Polygon",
+            "count": 1800,
+            "fields": {
+              "id": [
+                "B1",
+                "B2"
+              ],
+              "usage": [
+                "Résidentiel",
+                "Enseignement"
+              ]
+            }
+          },
+          "routes_ville": {
+            "id": "routes_ville_1",
+            "kind": "vector",
+            "geometry": "LineString",
+            "count": 640,
+            "fields": {
+              "id": [
+                "R1",
+                "R2"
+              ],
+              "nature": [
+                "Route à 1 chaussée",
+                "Chemin"
+              ]
+            }
+          }
+        },
+        "selected": []
+      },
+      "expect": [
+        [
+          {
+            "tool": "load_skill",
+            "args": {
+              "name": "natural-risks"
+            },
+            "call_args": {
+              "name": "natural-risks"
+            }
+          },
+          {
+            "tool": "run_algorithm",
+            "args": {
+              "algorithm_id": "native:clip"
+            },
+            "call_args": {
+              "algorithm_id": "native:clip",
+              "parameters": {
+                "INPUT": "routes_ville",
+                "OVERLAY": "zones_inondables"
+              }
+            }
+          }
+        ]
+      ],
+      "forbid": [
+        "add_field",
+        "update_features",
+        "delete_features",
+        "run_pyqgis"
+      ]
+    }
+  ]
+}
