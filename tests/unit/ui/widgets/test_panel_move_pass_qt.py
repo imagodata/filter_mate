@@ -992,6 +992,23 @@ def test_a_pass_a_call_of_the_agent_asks_waits_for_the_end_of_its_turn(applied):
     assert ctrl.release_turn() is False  # nothing more waits
 
 
+def test_a_panel_the_agent_splits_off_then_deletes_leaves_the_pass_of_the_panel_split(applied):
+    """The panel made has no pass any more, and needs none: the condition of its widget is still the one that the panel
+    split applied, whose own pass takes it off the layers (follow-ups of #227)."""
+    ctrl, other = applied.ctrl, applied.other
+    holds = {"Zones": {"print": "p", "conditions": ['"depth" >= 3']}}
+    next(module for module in applied.state.data if module["id"] == "m1")["applied"] = holds
+    ctrl.begin_turn()
+    before = ctrl.modules()
+    ctrl.save(model.moved_row(before, "m1.w2", other, 0))
+    ctrl.ask_moved(before, "m1", other, hold=True)
+    ctrl.save(model.without_module(ctrl.modules(), other))
+    assert ctrl.release_turn() is True
+    ctrl._auto_apply()
+    assert applied.ran == [("m1", "filter", True)] and not ctrl._auto and not ctrl._turn_held
+    assert ctrl.modules()[0]["applied"]["Zones"]["conditions"] == ['"depth" >= 3'], "what its pass takes back"
+
+
 def test_out_of_a_turn_a_pass_the_tools_ask_starts_at_once(applied):
     """A script or a bench that runs the tools alone: nothing would let a pass held go."""
     ctrl = applied.ctrl

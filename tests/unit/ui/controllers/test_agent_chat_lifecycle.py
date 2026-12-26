@@ -2576,3 +2576,17 @@ def test_a_message_pushed_from_the_pile_opens_no_request(ctrl_module, controller
     controller.panel.take_request.assert_called_once_with("dictated meanwhile", True)
     assert controller._on_push("typed")
     controller.panel.take_request.assert_called_once()
+
+
+def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, monkeypatch):
+    """The user dragged them: only the layout of the dock keeps it, and « the first panel » was another one."""
+    panels = [{"id": name, "title": title, "place": "bottom", "rows": []}
+              for name, title in (("m1", "Zones"), ("m2", "Roads"))]
+    shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
+    _module(monkeypatch, ".adapters.agent.modules_tools", as_shown=shown)
+    monkeypatch.setattr(controller, "_read_project", lambda: None)
+    sent = controller._project_context(full=True)
+    assert 0 < sent.index("Roads") < sent.index("Zones")
+    shown.assert_called_once_with(controller._parent_widget, panels)

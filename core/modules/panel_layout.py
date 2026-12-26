@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
-from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Any, Container, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 VERSION = 1
 MAX_ITEMS = 512
@@ -143,6 +143,45 @@ def ordered(saved: Iterable[str], available: Iterable[str]) -> list:
     usual = _names(list(available))
     remembered = _names(list(saved))
     return [key for key in remembered if key in usual] + [key for key in usual if key not in remembered]
+
+
+def among(order: Sequence[str], line: Sequence[str], present: Optional[Iterable[str]] = None) -> list:
+    """``order``, and each name of ``line`` it lacks after the nearest one that ``line`` has before it."""
+    order, kept = list(order), None if present is None else set(present)
+    for index, name in enumerate(line):
+        if name not in order and (kept is None or name in kept):
+            before = next((other for other in reversed(line[:index]) if other in order), None)
+            order.insert(0 if before is None else order.index(before) + 1, name)
+    return order
+
+
+def back_in_order(here: Sequence[str], changes: Iterable[Tuple[Sequence[str], Sequence[str]]],
+                  present: Sequence[str], kept: Container[str] = ()) -> list:
+    """The names ``present`` in the order that changes taken back one after the other, or made again, give them.
+
+    Args:
+        here: The order until now.
+        changes: ``(was, wanted)`` for each: the order it is taken for having left, and the one it goes to.
+        kept: Those left as the user has them: under the freed id of another one, a change may tell where that one was.
+
+    Where the user moved some of them since, they stay as the user put them, whatever the changes before say, and one
+    that comes back stands after the one it followed. So does one that a change does not know: made by the user since,
+    though under the freed id of another one, or one that stays though the change made it.
+    """
+    order, moved = list(here), False
+    for change in changes:
+        was, wanted = ([name for name in line if name not in kept] for line in change)
+        known = [name for name in wanted if name in was or name not in order]
+        stay = [name for name in order if name not in was or name in wanted]
+        moved = moved or [name for name in order if name in was] != [name for name in was if name in order]
+        order = among(stay, known) if moved else among(known, stay)
+    return among(among([name for name in order if name in present], here, present), present)
+
+
+def in_turn(line: Sequence[str], names: Sequence[str]) -> list:
+    """``line`` with those of ``names`` in their order there, every other one where it stands."""
+    turn = iter([name for name in names if name in line])
+    return [next(turn) if name in names else name for name in line]
 
 
 def placements(layout: Mapping[str, Any], owners: Mapping[str, Sequence[str]]) -> Dict[str, list]:

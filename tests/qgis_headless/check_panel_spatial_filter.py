@@ -32,7 +32,8 @@ Then, once: a spatial filter beside the list of its layer starts from what the l
 of its own (``FM_ONLY=reads`` runs it alone).
 
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
-takes them back (``FM_ONLY=turn`` runs it alone; ``FM_ONLY=single``, the picker of one feature).
+takes them back, and gives the panels back in their order (``FM_ONLY=turn`` runs them alone; ``FM_ONLY=single``, the
+picker of one feature).
 
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
@@ -1262,6 +1263,74 @@ def s_agent_turn_passes():
     check('turn: the panel removed leaves no filter', subsets(mro, bat) == {mro: '', bat: ''}, subsets(mro, bat))
 
 
+def s_agent_panel_order():
+    """The Undo and the Redo of a turn give the tabs back in their order (follow-ups of #227); a panel says that the
+    agent took its filter off its layer."""
+    bat = 'bat_gpkg'
+    layer(bat).setSubsetString('')
+    ToolCallPart = module('core.agent.messages').ToolCallPart
+    TurnCheckpoint = module('adapters.agent.turn_checkpoint').TurnCheckpoint
+    tools = module('adapters.agent.modules_tools').ModuleTools(
+        dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    was = module('adapters.modules.store').direct() is True
+    if was:
+        controller().set_direct(False)
+    first, second, third = (panel(f'Order {number}', [('range', bat, dict(field='n'), {})]) for number in range(3))
+    yield settled(1.0)
+    key = module('core.modules.model').section_key
+
+    def order():
+        """(in the project, in the tabs of the dock) of the three panels, those there."""
+        rail = list(dock()._fm_sections.bottom_rail.sections())
+        ours = (first, second, third)
+        return ([item['id'] for item in controller().modules() if item['id'] in ours],
+                sorted((name for name in ours if key(name) in rail), key=lambda name: rail.index(key(name))))
+    start = order()
+    check('order: control, three panels in the order they were made', start == ([first, second, third],) * 2, start)
+    turns = (('one removed, the next one renamed', (('remove_module', dict(module_id=first)),
+                                                    ('set_module', dict(module_id=second, title='Renamed'))),
+              [second, third]),
+             ('one only moved', (('set_module', dict(module_id=third, position=[
+                 item['id'] for item in controller().modules()].index(first))),), [third, first, second]))
+    for said, calls, wanted in turns:
+        checkpoint = TurnCheckpoint()
+        checkpoint.label = said
+        for number, (name, given) in enumerate(calls):
+            checkpoint.begin(ToolCallPart(f'order{number}', name, given))
+            tools.run(name, given)
+            checkpoint.end()
+        checkpoint.commit()
+        yield settled(1.0, over)
+        check(f'order, {said}: control, as the turn left them', order() == (wanted,) * 2, order())
+        _names, left = checkpoint.undo()
+        yield settled(1.0, over)
+        check(f'order, {said}: its Undo gives them back in their order', order() == start and not left, (order(), left))
+        _names, left = checkpoint.redo()
+        yield settled(1.0, over)
+        check(f'order, {said}: its Redo too', order() == (wanted,) * 2 and not left, (order(), left))
+        checkpoint.undo()
+        yield settled(1.0, over)
+    for name in (second, third):
+        remove(name)
+    controller().save(module('core.modules.model').with_row(
+        controller().modules(), first, dict(row_of(first), low=4)))
+    run(first, 'filter')
+    yield settled(1.5, over)
+    controller().refresh_status()
+    check('order: control, the panel filters its layer', bool(layer(bat).subsetString())
+          and runner().carried(stored(first)) == {layer(bat).id()}, (layer(bat).subsetString(), status(first)))
+    module('adapters.public_api.operations').clear_filters([layer(bat)])  # clear_filters of the agent
+    yield settled(1.0, over)
+    controller().refresh_status()
+    no_longer = module('ui.controllers.modules_controller')._tr('The layers no longer carry this filter')
+    check('a layer the agent unfilters: its panel says so, and no band names it any more', status(first) == no_longer
+          and not runner().carried(stored(first)) and not runner().standing(stored(first)), status(first))
+    remove(first)
+    if was:
+        controller().set_direct(True)
+    yield settled(1.0)
+
+
 def s_runner_checks():
     """What the runner checks of check_modules_workflow.py (test_runner) became with the pass."""
     pop, mro, bat = 'pop_gpkg', 'mro_gpkg', 'bat_gpkg'
@@ -1486,13 +1555,14 @@ def s_open_plugin():
 def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
-            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes], 'single': [s_single_picker]}
+            'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order],
+            'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
-                  s_agent_panel, s_agent_turn_passes, s_runner_checks, s_editor_height]
+                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_runner_checks, s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
         else:

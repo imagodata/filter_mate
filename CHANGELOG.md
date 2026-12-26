@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Undo of a turn of AGENT gives the custom panels back in the order of their tabs, and Redo takes them again: a panel
+  AGENT had removed came back as the last tab, and two panels could change places in the project. The tabs you moved,
+  during the turn or since, stay where you put them.
+- AGENT asked to put a custom panel first, or anywhere else among the others, moves its tab: only the order kept in the
+  project changed, and nothing moved in the dock. It reads the panels in the order of their tabs too, and the panels it
+  splits off go right after the one it split.
 - The number of features of a GeoPackage layer to filter is counted again once another layer or another program has
   written its file, the next time the layers to filter are looked at. It stayed the one of before until the filter of the
   layer changed. A layer long to read then has its number back in the band of the panels too.
