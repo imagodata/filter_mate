@@ -54,7 +54,7 @@ class WholeChoices(QObject):
         self._heard: Dict[str, Any] = {}  # {layer id: the layer whose filter is heard}
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
-        self._asked: Any = None  # (layer id, its filter, what is chosen) the closed list was last asked about
+        self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
         self._timer = QTimer(self)
@@ -149,7 +149,7 @@ class WholeChoices(QObject):
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
-        self._asked = None
+        self._hidden_by = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
             kept.clear()
 
@@ -234,16 +234,19 @@ class WholeChoices(QObject):
     def _shows_choice_again(self, several: Any) -> bool:
         """The filter shows what « Exclude » had hidden, all that is chosen: the field of the closed list said « Nothing
         chosen », while Filter started from it. Not of a web service: it is asked for nothing here, and Filter starts
-        from the ticked rows alone there. Asked once for a filter."""
+        from the ticked rows alone there. Nothing is asked of a layer whose list was read with this filter, nor twice of
+        one whose filter hides them."""
         controller = self._dock._exploring_ctrl
         if controller is None or not several.hidesChoice():
             return False
-        rows = several.currentSelectedFeatures()
-        asked = (several.layer.id(), several.layer.subsetString() or "", [str(row[1]) for row in rows])
-        if asked == self._asked:
+        layer, rows = several.layer, several.currentSelectedFeatures()
+        subset = layer.subsetString() or ""
+        asked = (layer.id(), subset, [str(row[1]) for row in rows])
+        if asked == self._hidden_by or several.list_widgets[layer.id()].getSubsetString() == subset:
             return False
-        self._asked = asked
-        return bool(controller._expression_of_rows(several, rows)[1])
+        shown = bool(controller._expression_of_rows(several, rows)[1])
+        self._hidden_by = None if shown else asked
+        return shown
 
     # --- after Undo and Redo ----------------------------------------------------------------------
 

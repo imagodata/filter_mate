@@ -78,10 +78,17 @@ def test_a_closed_list_is_asked_once_for_a_filter(steps):  # noqa: F811
     asked = []
     rows_of = at.dock._exploring_ctrl._expression_of_rows
     at.dock._exploring_ctrl._expression_of_rows = lambda *args: asked.append(layer.subset) or rows_of(*args)
-    for subset in ("3-5", "3-5", "", ""):
+    for subset in ("museum", "3-5", "3-5", "", ""):
         layer.subset = subset
         at.follower.follow()
     assert asked == ["3-5", ""] and ticked(at.several) == TWO
+    layer.subset = "museum"  # filtered again, and the filter taken off before the follower turned
+    at.several._last_populate = (None, 0.0)
+    at.several.setDisplayExpression("name", preserve_checked=True)
+    assert not ticked(at.several)
+    layer.subset = ""
+    at.follower.follow()
+    assert ticked(at.several) == TWO
 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
