@@ -793,7 +793,7 @@ def test_what_is_set_in_another_window_stays_when_the_copy_is_saved_again_here(c
     identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
     now = identity.time.time()
     clock = iter((now - 3600, now + 60, now + 120))
-    monkeypatch.setattr(identity.time, "time", lambda: next(clock))
+    monkeypatch.setattr(identity, "time", SimpleNamespace(time=lambda: next(clock)))  # its own: logging reads time.time
     known("/work/a.qgz", "of a")
     goes_through(qgis, ("/work/a.qgz", f"save {place}"))  # an hour ago
     known(place)  # opened with FilterMate in the other window, and saved there
@@ -1795,7 +1795,7 @@ def test_what_the_copy_was_given_since_in_another_window_stays(computer, qgis, t
 def test_a_copy_saved_again_is_one_since_its_first_save(computer, qgis, monkeypatch):
     identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
     clock = iter((100.0, 200.0, 300.0))
-    monkeypatch.setattr(identity.time, "time", lambda: next(clock))
+    monkeypatch.setattr(identity, "time", SimpleNamespace(time=lambda: next(clock)))  # its own: logging reads time.time
     qgis.reads("/work/a.qgz")
     qgis.saves("/work/b.qgz", written=False)
     qgis.saves("/work/b.qgz")
