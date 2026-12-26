@@ -75,7 +75,7 @@ def loaded_skill_key(call: ToolCallPart, result: ToolResultPart) -> Optional[Tup
 def loaded_skills(messages: Sequence[Message]) -> Dict[str, Tuple[Tuple[int, int], Tuple[str, ...]]]:
     """The last full instructions of each skill still in the history, with their message/part positions.
 
-    Call ids may repeat across turns (Ollama), so only the immediately preceding assistant turn owns a result.
+    Call ids may repeat across turns, so only the immediately preceding assistant turn owns a result.
     A short 'already loaded' answer never counts as the instructions themselves.
     """
     # The exporter also loads this file on its own, without a package; message types are needed only at run time.

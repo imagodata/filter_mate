@@ -350,11 +350,6 @@ Do you agree?</source>
 Sunteți de acord?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Alt furnizor, {}: solicitările dumneavoastră și datele de care au nevoie vor fi trimise către {}.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>Serverul MCP al pluginului: alte aplicații de pe acest calculator pot atunci controla FilterMate și QGIS cu instrumentele sale.</translation>
@@ -373,16 +368,6 @@ Sunteți de acord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Conversația continuă cu {}; acesta nu știe ce a fost înainte.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} nu are acordul dumneavoastră de a primi datele dumneavoastră la această adresă: acordați-l din nou în fila Furnizor din setările agentului.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>Lipsește cheia pentru {}: introduceți-o în fila Furnizor din setările agentului.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Sunteți de acord?</translation>
         <translation type="obsolete">Modificat: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Alegeți un model și acceptați trimiterea datelor pentru a folosi agentul.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Acceptați trimiterea datelor către FilterMate Cloud pentru a folosi agentul.</translation>
@@ -671,11 +651,6 @@ Sunteți de acord?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Conversație anterioară: agentul reia de la zero de aici.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Introduceți cheia API în setările agentului.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Sunteți de acord?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Sursa își furnizează dalele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Introduceți mai întâi cheia API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Răspunde: alegeți un model din listă.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Furnizorul nu a listat niciun model: tastați numele unuia.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Pe zona de lucru: stratul este copiat în fișierele temporare când serverul conține puține entități acolo, altfel rămâne pe serviciu, decupat la zonă. Sunteți de acord?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agentul dorește să adauge la proiect acest tabel din baza dvs. de date {}:
 {}
 
-Rândurile lui sunt apoi citite de instrumentele agentului ca cele ale oricărui strat și pot fi trimise furnizorului agentului. Sunteți de acord?</translation>
+Rândurile lui sunt apoi citite de instrumentele agentului ca cele ale oricărui strat și pot fi trimise către FilterMate Cloud. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Serverul ei desenează harta pe măsură ce o deplasați: vede ce zone priviți și nimic din straturile dumneavoastră. Sunteți de acord?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agentul dorește să adauge la proiect acest strat:
 {}
 
-O sursă la distanță este citită de QGIS de pe serverul ei, iar conținutul stratului poate fi trimis furnizorului agentului. Sunteți de acord?</translation>
+O sursă la distanță este citită de QGIS de pe serverul ei, iar conținutul stratului poate fi trimis către FilterMate Cloud. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Cheia nu a putut fi stocată.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Furnizorul nu a putut fi contactat: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Furnizorul a refuzat cheia API: verificați-o în setările agentului.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Furnizorul a raportat o problemă: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud a raportat o problemă: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agentul vrea să adauge în proiect acest strat, de la o adresă care nu aparține niciuneia dintre sursele activate de dvs.:
 {}
 
-QGIS îl citește de pe acel server, iar conținutul stratului poate fi trimis furnizorului agentului. Sunteți de acord?</translation>
+QGIS îl citește de pe acel server, iar conținutul stratului poate fi trimis către FilterMate Cloud. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agentul vrea să adauge în proiect acest strat, de pe serverul unei surse pe care ați activat-o:
 {}
 
-QGIS îl citește de pe acel server, iar conținutul stratului poate fi trimis furnizorului agentului. Sunteți de acord?</translation>
+QGIS îl citește de pe acel server, iar conținutul stratului poate fi trimis către FilterMate Cloud. Sunteți de acord?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agentul vrea să adauge în proiect acest fișier de pe calculatorul dvs.:
 {}
 
-Agentul va putea apoi să citească ce conține, iar ce citește poate fi trimis furnizorului agentului. Sunteți de acord?</translation>
+Agentul va putea apoi să citească ce conține, iar ce citește poate fi trimis către FilterMate Cloud. Sunteți de acord?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Sunteți de acord?</translation>
         <translation>Cererea a revenit în linia de mai jos.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Descarcă modelul…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Furnizorul nu a putut fi contactat.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud nu a putut fi contactat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Sunteți de acord?</translation>
         <translation>Verificați adresa în setări, precum și data și ora acestui computer.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Conexiunea securizată la furnizor nu a putut fi stabilită.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>Conexiunea securizată la FilterMate Cloud nu a putut fi stabilită.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Sunteți de acord?</translation>
         <translation>Verificați adresa în setări și conexiunea dumneavoastră.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Adresa furnizorului este necunoscută: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Adresa serviciului FilterMate Cloud este necunoscută: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Sunteți de acord?</translation>
         <translation>Conexiunea la {} a fost refuzată.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Rulează Ollama? Porniți-l, apoi trimiteți din nou cererea sau verificați adresa în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>Nimic nu răspunde la {}.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Nu a revenit nimic timp de {} min. Verificați conexiunea, apoi trimiteți din nou cererea.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Furnizorul a durat prea mult să răspundă.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud a durat prea mult să răspundă.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Nu a revenit nimic timp de {} min. Un model prea mare pentru acest computer este lent, mai ales în timpul încărcării: alegeți unul mai mic în setări sau trimiteți din nou cererea.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Modelul local a durat prea mult să răspundă.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Trimiteți din nou cererea; dacă problema persistă, alegeți alt model sau alt furnizor în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Răspunsul furnizorului nu a putut fi citit.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Răspunsul serviciului FilterMate Cloud nu a putut fi citit.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Trimiteți din nou cererea sau alegeți alt model în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Modelul a trimis un răspuns gol.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Sunteți de acord?</translation>
         <translation>Nu este nicio problemă din partea dumneavoastră. Așteptați puțin, apoi trimiteți din nou cererea.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>Furnizorul are o problemă din partea lui (eroare {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud are o problemă din partea sa (eroare {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama nu a putut răspunde (eroare {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Trimiteți din nou cererea sau alegeți un model mai mic în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama spune: „{}”. Trimiteți din nou cererea sau alegeți un model mai mic în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Indicați în setări adresa finală a furnizorului.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Furnizorul a răspuns cu o redirecționare, care nu este urmată.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Verificați adresa furnizorului în setări.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Furnizorul a răspuns „negăsit” la această adresă.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud a răspuns cu o redirecționare, care nu este urmată.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Sunteți de acord?</translation>
         <translation>Alegeți alt model în setări.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Furnizorul nu cunoaște modelul {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Fila Furnizor îl descarcă în Ollama sau vă permite să alegeți un model pe care îl aveți deja.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Modelul {} nu este instalat în Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud nu cunoaște modelul {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Sunteți de acord?</translation>
         <translation>Cei {} pași dinainte rămân și pot fi anulați.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Furnizorul nu a putut fi contactat, nouă încercare peste {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud nu a putut fi contactat, nouă încercare peste {} s…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Furnizorul este ocupat, nouă încercare peste {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud este ocupat, nouă încercare peste {} s…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 Sunteți de acord cu toate? Nu: nu se execută niciuna.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>O notă este păstrată pe acest calculator, în fila Memorie din setările agentului. Este trimisă furnizorului ales împreună cu cererile proiectelor pe care le privește.</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>O notă este păstrată pe acest calculator, în fila Memorie din setările agentului. Este trimisă către FilterMate Cloud împreună cu cererile proiectelor pe care le privește.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Sunteți de acord cu toate? Nu: nu se execută niciuna.</translation>
         <translation>Catalogul nu este disponibil, anul {} nu a fost verificat</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Verificați dacă serverul și modelul configurate acceptă apeluri de instrumente.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Date declarate în {}</translation>
     </message>
@@ -3314,18 +3185,6 @@ Sunteți de acord cu toate? Nu: nu se execută niciuna.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Permisiunile agentului s-au schimbat. Examinați din nou propunerea de procesare.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Modelul local a răspuns fără un apel de test valid către instrument.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Modelul local a returnat apelul de test către instrument.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Furnizorul a respins cererea agentului de a apela instrumentul.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Câteva cereri gratuite pe lună, prin releul FilterMate către Claude (Anthropic), conform condițiilor Anthropic. Releul numără consumul și nu păstrează nicio conversație. Când cota se epuizează, alegeți un furnizor și introduceți propria cheie API.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>Cheie API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Adaugă</translation>
@@ -3775,16 +3629,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>Setările agentului</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Alt furnizor sau model…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Elimină din listă</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <translation>Oferă toate instrumentele modelului local</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Doar instrumentele care filtrează, pentru un calculator lent</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>Oferirea instrumentelor unei sarcini după ce agentul îi încarcă instrucțiunile</translation>
@@ -4000,21 +3839,6 @@ Dacă alegi Nu, datele rămân în dosarul temporar al QGIS și se pierd la înc
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Cereri mai ușoare: instrumentele care filtrează și citesc sunt oferite mereu; cele pentru Processing, stiluri, machete, editare, SAM și date deschise vin atunci când agentul încarcă abilitatea sarcinii respective. Celelalte aplicații primesc mereu toate instrumentele.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama nu a listat niciun model la {}: tastați numele unuia.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Modele instalate în Ollama ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Bifat, modelul local primește doar instrumentele care citesc și filtrează proiectul: cam jumătate de citit la fiecare cerere. Măsurat cu qwen3.5:4b, toate instrumentele au răspuns la fel de bine sau mai bine.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Utilizați Auto?</translation>
         <translation>Dosar de export implicit</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Dictați o cerere în loc să o tastați: serviciul care o transcrie și cheia sa.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Dictați o cerere în loc să o tastați: alegeți serviciul care o transcrie.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ Activați serverul MCP?</translation>
         <translation>Un clic face agentul să se uite la hartă și să propună acțiuni: câteva solicitări pleacă spre model, cu o imagine a hărții dacă modelul poate citi imagini. Clic dreapta pentru celelalte acțiuni.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Un clic examinează harta și conversația recentă pentru a propune pași următori variați: câteva cereri sunt trimise modelului, cu o imagine a hărții dacă o poate citi. Poți alege ghidarea pas cu pas. Clic dreapta pentru alte acțiuni.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Un clic examinează harta și conversația recentă pentru a propune pași următori variați: câteva cereri sunt trimise modelului, cu o imagine a hărții atunci când valorile atributelor pot fi trimise. Poți alege ghidarea pas cu pas. Clic dreapta pentru alte acțiuni.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ Activați serverul MCP?</translation>
         <translation>Fila Toate proiectele din istoric: ce s-a cerut, unde și când, păstrat pe acest computer.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Notele scrise aici rămân într-un fișier de pe acest calculator (agent_memory.json, în dosarul FilterMate din profilul QGIS). Sunt trimise furnizorului dvs. împreună cu o cerere: cele pentru toate proiectele întotdeauna, cele ale unui strat atunci când un strat din aceeași sursă se află în proiectul deschis. Faceți dublu clic pe o notă pentru a o corecta.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Notele scrise aici rămân într-un fișier de pe acest calculator (agent_memory.json, în dosarul FilterMate din profilul QGIS). Sunt trimise către FilterMate Cloud împreună cu o cerere: cele pentru toate proiectele întotdeauna, cele ale unui strat atunci când un strat din aceeași sursă se află în proiectul deschis. Faceți dublu clic pe o notă pentru a o corecta.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ Activați serverul MCP?</translation>
         <translation>Elimină</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Șterge cheia stocată</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>Imagini satelitare</translation>
@@ -4498,19 +4317,9 @@ Activați serverul MCP?</translation>
         <translation>Oprește (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Stocată: lăsați gol pentru a o păstra</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Testează</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Creați o cheie</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ Activați serverul MCP?</translation>
         <translation>Reîmprospătează</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Caută Ollama și modelele instalate în el</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Descarcă</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Descarcă acest model în Ollama</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Anulează</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Introduceți mai întâi cheia API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama nu are încă niciun model de chat: descărcați unul.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama nu răspunde la {}: instalați-l, porniți-l, apoi apăsați Reîmprospătează.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Obțineți Ollama</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Această adresă nu este o adresă web.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Descarcă un model</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Descărcați {} în Ollama? Un model are mai mulți GB: durează o vreme și ocupă spațiu pe discul calculatorului pe care rulează Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>Se descarcă {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>Se descarcă {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} din {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Descărcare anulată.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama nu a trimis nimic timp de {} secunde: descărcarea a fost oprită.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama nu a putut descărca {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Răspunsul Ollama nu a putut fi citit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} a fost descărcat.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>Descărcarea s-a oprit înainte de sfârșit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama a refuzat descărcarea {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>Descărcarea {} a eșuat.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollama nu poate fi contactat la {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Conexiunea cu Ollama s-a pierdut în timpul descărcării {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Este nevoie de un furnizor de IA: propria cheie API sau un model local cu Ollama. Nimic nu este trimis înainte de acordul dvs.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Trimiteți o cerere scurtă acestui furnizor și listați modelele lui</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Testul nu a putut fi efectuat.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ Activați serverul MCP?</translation>
         <translation>Ce trebuie să facă agentul?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Schimbarea furnizorului sau a adresei cere din nou acest acord.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Conectați un furnizor</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Alegerea altei adrese cere din nou acest acord.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ Activați serverul MCP?</translation>
         <translation>Este nevoie de un furnizor de IA: cota gratuită FilterMate, propria cheie sau un model local. Nimic nu este trimis înainte de acordul dvs.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (local)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Agentul citește straturile proiectului, scrie filtrele și le aplică. Fiecare tură poate fi anulată.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Cheia este păstrată în baza de autentificare a QGIS, niciodată într-un fișier de setări. Este trimisă doar la această adresă.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ Activați serverul MCP?</translation>
         <translation>Fără această opțiune, agentul nu citește valorile câmpurilor. Cele deja scrise în filtre și favorite sunt trimise oricum.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Când este bifată, poate fi trimisă și o imagine a hărții.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Puteți scrie deja cererea următoare.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Cererea dvs., numele straturilor și câmpurilor, expresiile de filtru și rezultatele instrumentelor agentului, către acest furnizor și conform condițiilor sale. Conversația este păstrată pe acest calculator pentru fiecare proiect, până când începeți una nouă.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Cererea dvs., numele straturilor și câmpurilor, expresiile de filtru și rezultatele instrumentelor agentului, către FilterMate Cloud și conform condițiilor sale. Conversația este păstrată pe acest calculator pentru fiecare proiect, până când începeți una nouă.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>acest proiect · {} tură/ture</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Modelul rulează pe acest computer: proiectul și solicitările dumneavoastră nu sunt trimise către niciun serviciu de IA.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8522,16 +8186,6 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="2403"/>
         <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
         <translation>Planurile și facturarea contului dvs. FilterMate Cloud, în setările agentului</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Alte moduri de conectare…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Propria cheie API sau un model local cu Ollama, în setările agentului</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
@@ -26484,10 +26138,6 @@ Dosar: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Microphone</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>Cheie API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

@@ -350,11 +350,6 @@ Do you agree?</source>
 Вы согласны?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Другой провайдер, {}: ваши запросы и нужные им данные будут отправлены на {}.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
         <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
         <translation>Сервер MCP плагина: тогда другие приложения на этом компьютере смогут управлять FilterMate и QGIS с помощью его инструментов.</translation>
@@ -373,16 +368,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Разговор продолжается с {}; он не знает, что было раньше.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>У {} нет вашего согласия на получение ваших данных по этому адресу: дайте его снова на вкладке «Провайдер» в настройках агента.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>Ключ {} отсутствует: введите его на вкладке «Провайдер» в настройках агента.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -653,11 +638,6 @@ Do you agree?</source>
         <translation type="obsolete">Изменено: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Выберите модель и согласитесь на отправку ваших данных, чтобы использовать агента.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Согласитесь на отправку ваших данных в FilterMate Cloud, чтобы использовать агента.</translation>
@@ -671,11 +651,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Предыдущий разговор: отсюда агент начинает с чистого листа.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Введите ваш ключ API в настройках агента.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +711,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Источник отдаёт свои тайлы.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Сначала введите ваш ключ API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Он отвечает: выберите модель из списка.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Провайдер не показал ни одной модели: введите имя модели.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1539,15 +1499,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 В рабочей зоне: слой копируется во временные файлы, если на сервере там мало объектов, иначе он остаётся на сервисе, обрезанный по зоне. Вы согласны?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Агент хочет добавить в проект эту таблицу из вашей базы данных {}:
 {}
 
-Её строки затем читаются инструментами агента так же, как строки любого слоя, и могут быть отправлены провайдеру агента. Вы согласны?</translation>
+Её строки затем читаются инструментами агента так же, как строки любого слоя, и могут быть отправлены в FilterMate Cloud. Вы согласны?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1521,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Её сервер рисует карту по мере того, как вы её перемещаете: он видит, какие области вы просматриваете, и ничего из ваших слоёв. Вы согласны?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Агент хочет добавить в проект этот слой:
 {}
 
-Удалённый источник читается QGIS с его сервера, а содержимое слоя может быть отправлено провайдеру агента. Вы согласны?</translation>
+Удалённый источник читается QGIS с его сервера, а содержимое слоя может быть отправлено в FilterMate Cloud. Вы согласны?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1695,9 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Не удалось сохранить ключ.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Не удалось связаться с провайдером: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Провайдер отклонил ключ API: проверьте его в настройках агента.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Провайдер сообщил о проблеме: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>Сервис FilterMate Cloud сообщил о проблеме: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1885,33 @@ Its tools will see of your project only what the agent sends them, and what they
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Агент хочет добавить в проект этот слой с адреса, не относящегося ни к одному из включённых вами источников:
 {}
 
-QGIS читает его с этого сервера, а содержимое слоя может быть отправлено провайдеру агента. Вы согласны?</translation>
+QGIS читает его с этого сервера, а содержимое слоя может быть отправлено в FilterMate Cloud. Вы согласны?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Агент хочет добавить в проект этот слой с сервера включённого вами источника:
 {}
 
-QGIS читает его с этого сервера, а содержимое слоя может быть отправлено провайдеру агента. Вы согласны?</translation>
+QGIS читает его с этого сервера, а содержимое слоя может быть отправлено в FilterMate Cloud. Вы согласны?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Агент хочет добавить в проект этот файл с вашего компьютера:
 {}
 
-Затем агент сможет прочитать его содержимое, а прочитанное может быть отправлено провайдеру агента. Вы согласны?</translation>
+Затем агент сможет прочитать его содержимое, а прочитанное может быть отправлено в FilterMate Cloud. Вы согласны?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2288,9 @@ Do you agree?</source>
         <translation>Запрос возвращён в строку ниже.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Скачать модель…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Не удалось связаться с провайдером.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>Не удалось связаться с FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2313,9 @@ Do you agree?</source>
         <translation>Проверьте адрес в настройках, а также дату и время на этом компьютере.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Не удалось установить защищённое соединение с провайдером.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>Не удалось установить защищённое соединение с FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2323,9 @@ Do you agree?</source>
         <translation>Проверьте адрес в настройках и ваше подключение.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Адрес провайдера неизвестен: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Адрес FilterMate Cloud неизвестен: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2333,24 @@ Do you agree?</source>
         <translation>Соединение с {} отклонено.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Запущена ли Ollama? Запустите её, затем отправьте запрос снова или проверьте адрес в настройках.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>По адресу {} никто не отвечает.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Ничего не пришло за {} мин. Проверьте подключение, затем отправьте запрос снова.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Провайдер слишком долго отвечал.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>Сервис FilterMate Cloud слишком долго отвечал.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Ничего не пришло за {} мин. Модель, слишком большая для этого компьютера, работает медленно, особенно при загрузке: выберите в настройках модель поменьше или отправьте запрос снова.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Локальная модель слишком долго отвечала.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Отправьте запрос снова; если это повторяется, выберите в настройках другую модель или другого провайдера.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Не удалось прочитать ответ провайдера.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Не удалось прочитать ответ FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Отправьте запрос снова или выберите в настройках другую модель.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Модель прислала пустой ответ.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2368,14 @@ Do you agree?</source>
         <translation>С вашей стороны всё в порядке. Подождите немного, затем отправьте запрос снова.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>У провайдера проблема на его стороне (ошибка {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>У FilterMate Cloud проблема на его стороне (ошибка {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama не смогла ответить (ошибка {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Отправьте запрос снова или выберите в настройках модель поменьше.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama сообщает: «{}». Отправьте запрос снова или выберите в настройках модель поменьше.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Укажите в настройках окончательный адрес провайдера.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Провайдер ответил перенаправлением, которое не выполняется.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Проверьте адрес провайдера в настройках.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Провайдер ответил «не найдено» по этому адресу.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>Сервис FilterMate Cloud ответил перенаправлением, которое не выполняется.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2383,9 @@ Do you agree?</source>
         <translation>Выберите другую модель в настройках.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Провайдер не знает модель {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Вкладка «Провайдер» скачивает её в Ollama или позволяет выбрать уже имеющуюся модель.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Модель {} не установлена в Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>Сервис FilterMate Cloud не знает модель {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2576,14 @@ Do you agree?</source>
         <translation>Предыдущие шаги ({}) остаются и могут быть отменены.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Не удалось связаться с провайдером, повторная попытка через {} с…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>Не удалось связаться с FilterMate Cloud, повторная попытка через {} с…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Провайдер занят, повторная попытка через {} с…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>Сервис FilterMate Cloud занят, повторная попытка через {} с…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,9 +2677,9 @@ Do you agree to all of them? No runs none of them.</source>
 Вы согласны со всеми? «Нет» — ни одно не будет выполнено.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Заметка хранится на этом компьютере, на вкладке «Память» в настройках агента. Она отправляется выбранному поставщику вместе с запросами проектов, которых касается.</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Заметка хранится на этом компьютере, на вкладке «Память» в настройках агента. Она отправляется в FilterMate Cloud вместе с запросами проектов, которых касается.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
@@ -3238,10 +3113,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Каталог недоступен, год {} не проверен</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Проверьте, поддерживают ли настроенные сервер и модель вызовы инструментов.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Заявленные даты в {}</translation>
     </message>
@@ -3314,18 +3185,6 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Разрешения агента изменились. Проверьте предложение по обработке ещё раз.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Локальная модель ответила без допустимого пробного вызова инструмента.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Локальная модель вернула пробный вызов инструмента.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Поставщик отклонил запрос агента на вызов инструмента.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3550,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Несколько бесплатных запросов в месяц через ретранслятор FilterMate к Claude (Anthropic) на условиях Anthropic. Ретранслятор учитывает расход и не хранит разговоры. Когда квота исчерпана, выберите провайдера и введите собственный ключ API.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>Ключ API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Добавить</translation>
@@ -3775,16 +3629,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="216"/>
         <source>Agent settings</source>
         <translation>Настройки агента</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Другой провайдер или модель…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Удалить из списка</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
@@ -3977,11 +3821,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Дать локальной модели все инструменты</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Только инструменты фильтрации, для медленного компьютера</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
         <source>Offer the tools of a task once the agent loads its instructions</source>
         <translation>Предлагать инструменты задачи после того, как агент загрузит её инструкции</translation>
@@ -4000,21 +3839,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Более лёгкие запросы: инструменты фильтрации и чтения предлагаются всегда; инструменты Processing, стилей, макетов, редактирования, SAM и открытых данных появляются, когда агент загружает навык соответствующей задачи. Другие приложения всегда получают все инструменты.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama не показала ни одной модели по адресу {}: введите имя модели.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Модели, установленные в Ollama ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Если отмечено, локальная модель получает только инструменты чтения и фильтрации проекта: примерно вдвое меньше текста в каждом запросе. По замерам с qwen3.5:4b со всеми инструментами ответы были не хуже.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4132,9 +3956,9 @@ Use Auto?</source>
         <translation>Папка экспорта по умолчанию</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Продиктовать запрос вместо ввода: служба, которая его расшифровывает, и её ключ.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Продиктовать запрос вместо ввода: выберите службу, которая его расшифровывает.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4336,9 +4160,9 @@ Turn the MCP server on?</source>
         <translation>Щелчок заставляет агента посмотреть на карту и предложить действия: модели отправляется несколько запросов, с изображением карты, если модель умеет читать изображения. Щелчок правой кнопкой — для остальных действий.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Щелчок анализирует карту и недавний разговор, чтобы предложить разные следующие шаги: модели отправляется несколько запросов и изображение карты, если она умеет его читать. Можно выбрать пошаговое сопровождение. Правый щелчок открывает другие действия.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Щелчок анализирует карту и недавний разговор, чтобы предложить разные следующие шаги: модели отправляется несколько запросов и изображение карты, если разрешена отправка значений атрибутов. Можно выбрать пошаговое сопровождение. Правый щелчок открывает другие действия.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4190,9 @@ Turn the MCP server on?</source>
         <translation>Вкладка Все проекты истории: что спрашивали, где и когда, хранится на этом компьютере.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Заметки, которые вы пишете здесь, остаются в файле на этом компьютере (agent_memory.json, в папке FilterMate профиля QGIS). Они отправляются вашему провайдеру вместе с запросом: заметки для всех проектов — всегда, заметки слоя — когда в открытом проекте есть слой из того же источника. Дважды щёлкните заметку, чтобы исправить её.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Заметки, которые вы пишете здесь, остаются в файле на этом компьютере (agent_memory.json, в папке FilterMate профиля QGIS). Они отправляются в FilterMate Cloud вместе с запросом: заметки для всех проектов — всегда, заметки слоя — когда в открытом проекте есть слой из того же источника. Дважды щёлкните заметку, чтобы исправить её.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4438,11 +4262,6 @@ Turn the MCP server on?</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Удалить сохранённый ключ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
         <source>Satellite imagery</source>
         <translation>Спутниковые снимки</translation>
@@ -4498,19 +4317,9 @@ Turn the MCP server on?</source>
         <translation>Остановить (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Сохранён: оставьте пустым, чтобы сохранить</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Проверить</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Создать ключ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,139 +4327,9 @@ Turn the MCP server on?</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Найти Ollama и установленные в нём модели</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Скачать</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Скачать эту модель в Ollama</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Сначала введите ваш ключ API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>В Ollama пока нет модели для чата: скачайте её.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama не отвечает по адресу {}: установите и запустите его, затем нажмите «Обновить».</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Получить Ollama</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Этот адрес не является веб-адресом.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Скачать модель</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Скачать {} в Ollama? Модель весит несколько ГБ: это займёт время и место на диске компьютера, на котором работает Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>Скачивание {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>Скачивание {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} из {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Скачивание отменено.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama ничего не присылала {} с: скачивание остановлено.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama не удалось скачать {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Не удалось прочитать ответ Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} скачана.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>Скачивание закончилось раньше времени.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama отклонила скачивание {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>Не удалось скачать {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Не удалось связаться с Ollama по адресу {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Соединение с Ollama потеряно во время скачивания {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Нужен поставщик ИИ: ваш собственный ключ API или локальная модель с Ollama. Ничего не отправляется без вашего согласия.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Отправить этому провайдеру один короткий запрос и получить список его моделей</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Не удалось выполнить проверку.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
@@ -5170,14 +4849,9 @@ Turn the MCP server on?</source>
         <translation>Что должен сделать агент?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Смена поставщика или адреса потребует этого согласия снова.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Подключить поставщика</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Смена адреса потребует этого согласия снова.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4904,9 @@ Turn the MCP server on?</source>
         <translation>Нужен поставщик ИИ: бесплатная квота FilterMate, ваш ключ или локальная модель. Ничего не отправляется без вашего согласия.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (локально)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Агент читает слои проекта, пишет фильтры и применяет их. Каждый ход можно отменить.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Ключ хранится в базе аутентификации QGIS, никогда в файле настроек. Он отправляется только по этому адресу.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4919,24 @@ Turn the MCP server on?</source>
         <translation>Без этого агент не читает значения ваших полей. Значения, уже записанные в фильтрах и избранном, всё равно отправляются.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Если флажок установлен, может отправляться и изображение карты.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Вы уже можете ввести следующий запрос.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Ваш запрос, имена слоёв и полей, выражения фильтров и результаты инструментов агента — этому поставщику и на его условиях. Разговор хранится на этом компьютере для каждого проекта, пока вы не начнёте новый.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Ваш запрос, имена слоёв и полей, выражения фильтров и результаты инструментов агента — в FilterMate Cloud и на его условиях. Разговор хранится на этом компьютере для каждого проекта, пока вы не начнёте новый.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>этот проект · ходов: {}</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Модель работает на этом компьютере: ваш проект и запросы не отправляются в сервис ИИ.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -8522,16 +8186,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="2403"/>
         <source>The offers and the billing of your FilterMate Cloud account, in the agent settings</source>
         <translation>Тарифы и оплата вашего аккаунта FilterMate Cloud в настройках агента</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Другие способы подключения…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Ваш собственный ключ API или локальная модель с Ollama в настройках агента</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
@@ -26484,10 +26138,6 @@ Folder: {6}</source>
     <message>
         <source>Microphone</source>
         <translation>Микрофон</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>Ключ API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

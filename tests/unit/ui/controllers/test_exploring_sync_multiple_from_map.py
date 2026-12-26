@@ -160,7 +160,8 @@ class _List:
 
 def test_features_checked_from_the_map_are_listed_once_each():
     layer = MagicMock(**{'id.return_value': 'zones'})
-    widget = SimpleNamespace(layer=layer, list_widgets={'zones': _List([1, 2, 3, 4, 5])}, items_le=MagicMock(),
+    widget = SimpleNamespace(layer=layer, list_widgets={'zones': _List([1, 2, 3, 4, 5])},
+                             _name_checked=lambda checked: None,
                              checkedItems=lambda: [], font_by_state={state: ('font', 'color') for state in (
                                  'checked', 'checkedFiltered', 'unChecked', 'unCheckedFiltered')})
     set_checked = _method('ui/widgets/custom_widgets.py', 'setCheckedFeatureIds', Qt=Qt,

@@ -6,7 +6,7 @@
 
 A project of a realistic size (points by the hundred thousand, polygons, a score of small layers) and requests
 played through the chat as a user sends them: the controller, the engine, the undo point, the tools. The model is a
-local server that answers scripted turns at once, so what is timed is FilterMate, not a provider.
+local server that answers scripted turns at once, so what is timed is the plugin, not the service.
 
 Prints, for each request: the wall time, the time in the tools, in the undo point, in what the panel does around a
 request, and the functions of the plugin that cost most. Not a check: it passes or fails nothing.
@@ -26,7 +26,8 @@ import time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import check_agent_chat as bench  # noqa: E402 - the provider, the turns and the waits of the chat bench
+import check_agent_chat as bench  # noqa: E402 - the service, the turns and the waits of the chat bench
+import cloud_fixture  # noqa: E402
 
 from qgis.core import (  # noqa: E402
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsVectorFileWriter,
@@ -148,7 +149,8 @@ def main():
     work = tempfile.mkdtemp()
     provider = bench.Provider()
     communes, batiments, adresses = make_project(work)
-    authcfg = bench.check_key_store()
+    bench.check_key_store()
+    cloud_fixture.open_session(provider.url, bench.SECRET)
 
     class Plugin:
         def get_public_api(self):
@@ -165,9 +167,8 @@ def main():
     host.setCurrentWidget(panel)
     chat.open_settings = lambda: False
     chat._settings_dialog = lambda: False
-    save_settings(AgentSettings(preset="anthropic", model="test-model", base_url=provider.url, consent=True,
-                                authcfg=authcfg, consent_target=target_of("anthropic", provider.url),
-                                key_target=target_of("anthropic", provider.url), tool_families=False))
+    save_settings(AgentSettings(model="test-model", base_url=provider.url, consent=True,
+                                consent_target=target_of(provider.url), tool_families=False))
     chat._refresh_ready()
     chat.new_conversation()
 

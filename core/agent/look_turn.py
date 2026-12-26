@@ -2,10 +2,9 @@
 """The turn of "look at the map, then propose" (5.1.4): what a click on the network mark asks of the agent.
 
 Plain Python, no QGIS. The turn is its own small conversation, apart from the one of the chat: its own instructions of a
-few sentences, its own tools (a few reads, ``view_map`` when the model reads images and the settings share what an image
-shows, and ``propose_actions``, which only this turn is offered), and the rules of the Answer mode whatever mode the user
-picked. Nothing here changes the project, and nothing of it is part of the instructions or the tools of an ordinary
-request.
+few sentences, its own tools (a few reads, ``view_map`` when the settings share what an image shows, and
+``propose_actions``, which only this turn is offered), and the rules of the Answer mode whatever mode the user picked.
+Nothing here changes the project, and nothing of it is part of the instructions or the tools of an ordinary request.
 
 What the model proposes becomes buttons in the thread; a click sends the request of the button as a message of the user,
 in the mode picked, with the permissions of any message. A request comes from a model that has read the data of the
@@ -14,7 +13,6 @@ for a skill, never twice.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Iterable, List, Sequence, Tuple
 
 from .tool_catalog import ToolSpec
@@ -27,7 +25,8 @@ MAX_REQUEST = 240  # characters of the request a click sends
 MAX_RECENT_ACTIONS = 24  # suggestions remembered in this conversation, never a growing prompt
 MAX_HISTORY_CHARS = 4000
 # The reads of the turn: the map (order, styles, view), the layers, one layer's fields, the filters. No value of the data
-# (field_values, layer_statistics) and no tool that changes anything. ``view_map`` is added when the model can see.
+# (field_values, layer_statistics) and no tool that changes anything. ``view_map`` is added when the attribute values are
+# shared: an image shows the labels.
 LOOK_TOOLS = ("map_context", "list_layers", "describe_layer", "filter_state")
 VIEW_MAP = "view_map"
 LOOK_MESSAGE = "Look at the map and propose what to do next."
@@ -73,24 +72,6 @@ def look_context(entries: Sequence[dict], previous: Sequence[Tuple[str, str]] = 
               "analysis, comparisons and data quality", "map readability and sharing the result")
     parts.append("For this batch, first consider " + angles[round_number % len(angles)] + ". Skip it if irrelevant.")
     return "\n\n".join(parts)
-
-
-_VISION = {
-    "anthropic": re.compile(r"^claude-(?!instant|2)"),
-    "openai": re.compile(r"^(?:gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-5|o1(?!-mini|-preview)|o3(?!-mini)|o4-mini)"),
-    "mistral": re.compile(r"^(?:pixtral|mistral-small-2603|mistral-medium-3-5|mistral-large-4)"),
-    # Checked with /api/show (capability "vision") on qwen3.5:4b, and not on qwen3:8b: the families known to see.
-    "ollama": re.compile(r"(?:^|/)(?:qwen3\.5|qwen3-vl|qwen2\.5vl|llava|llama3\.2-vision|gemma3(?!:1b|:270m)|minicpm-v|moondream|"
-                         r"mistral-small3)"),
-}
-
-
-def reads_images(preset: str, model: str) -> bool:
-    """Whether the model is known to read an image: only the families that are; an unknown model reads none, and the
-    turn goes by the text of the map (``map_context`` and the state of the project, which say the order and the style
-    of the layers)."""
-    pattern = _VISION.get(str(preset))
-    return bool(pattern is not None and pattern.search(str(model or "").strip().lower()))
 
 
 def propose_tool() -> ToolSpec:

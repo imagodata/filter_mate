@@ -97,8 +97,7 @@ class AgentMcpBridge:
             self._server.close()
             return
         try:
-            # The whole set: "only the tools that filter" is a choice for a small local model in the chat, and it
-            # took the settings, the skills, the styles and Processing away from every other application.
+            # The whole set, not the one of the chat, which leaves tools out for its own model.
             tools, handlers, _active = self._host.tools_and_handlers(values, for_chat=False)
         except Exception as exc:
             logger.exception("MCP server: tools unavailable")

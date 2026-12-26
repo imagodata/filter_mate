@@ -5,7 +5,7 @@ import pytest
 
 from core.agent.project_summary import (
     CHANGES_HEADER, CUSTOM_ORDER_HEADER, HEADER, LAYERS_HEADER, MAX_LAYERS, project_changes, project_state, project_summary)
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
 
@@ -44,7 +44,7 @@ def test_no_layer_no_summary():
 
 
 def test_the_summary_follows_the_request_in_its_message():
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [], "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [], "S")
     session.add_user_text("garde les communes", "Project when...")
     content = json.loads(session.next_request().body)["messages"][-1]["content"]
     assert [block["text"] for block in content] == ["garde les communes", "Project when..."]

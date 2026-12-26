@@ -318,7 +318,7 @@ Backend query timeout settings
 
 `APP.OPTIONS.AGENT`
 
-Chat section that filters your layers from a sentence. Sends your request, the names of your layers and fields and the results of its tools to the provider you choose
+Chat section that filters your layers from a sentence. Sends your request, the names of your layers and fields and the results of its tools to FilterMate Cloud, with your account
 
 | Setting | Default | Allowed | Description |
 |---|---|---|---|

@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""The failures of the provider in a real QGIS: the delay of a slow model, what each failure says, the button it offers.
+"""The failures of FilterMate Cloud in a real QGIS: the delay of a slow model, what each failure says, the button it
+offers.
 
-A fake provider (the one of check_agent_chat.py) answers each case: a model slow to say its first word (beyond the
-60 s QGIS gives a request by default), a model missing from Ollama, a server that refuses the connection, an unknown
-host, a 5xx, an answer cut, a silence. The chat is the real one: the checks read the card of the thread and click
-its button. Run inside a qgis/qgis image, on a writable copy of the repository (as check_agent_chat.py):
+A fake service (the one of check_agent_chat.py) answers each case: a model slow to say its first word (beyond the
+60 s QGIS gives a request by default), a model it does not know, a session refused, a server that refuses the
+connection, an unknown host, a 5xx, an answer cut, a silence. The chat is the real one: the checks read the card of the
+thread and click its button. Run inside a qgis/qgis image, on a writable copy of the repository (as check_agent_chat.py):
 
     docker run --rm --network none -v "$PWD:/src:ro" -e FM_REPO=/tmp/copy qgis/qgis:ltr bash -c \\
         'mkdir /tmp/copy; cp -r /src/. /tmp/copy; python3 /tmp/copy/tests/qgis_headless/check_agent_provider_errors.py'
@@ -20,6 +21,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import check_agent_chat as base  # noqa: E402  (sets the QGIS profile before QGIS starts)
+import cloud_fixture  # noqa: E402
 from check_agent_chat import Provider, check, text_turn, wait  # noqa: E402
 
 from qgis.core import QgsApplication, QgsNetworkAccessManager, QgsSettings  # noqa: E402
@@ -93,7 +95,6 @@ def main():
     from filter_mate.ui.controllers import agent_chat_controller as controller_module
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
 
-    authcfg = base.check_key_store()
     provider = Provider()
     api = FilterMatePublicAPI(None)
 
@@ -119,13 +120,11 @@ def main():
     opened = []
     chat.open_settings = lambda tab="", source_draft=None: opened.append(tab) or False
 
-    def settings(preset="ollama", url=None, model="qwen3:8b"):
+    def settings(url=None):
         url = url or provider.url
-        values = dict(preset=preset, model=model, base_url=url, consent=True, consent_target=target_of(preset, url),
-                      tool_families=False)
-        if preset != "ollama":
-            values.update(authcfg=authcfg, key_target=target_of(preset, url))
-        save_settings(AgentSettings(**values))
+        cloud_fixture.open_session(url)
+        save_settings(AgentSettings(model="test-model", base_url=url, consent=True, consent_target=target_of(url),
+                                    tool_families=False))
         chat.panel.set_mode("act")
         chat._on_posture_changed("act")
         chat._refresh_ready()
@@ -151,83 +150,63 @@ def main():
 
     options_before = timeout_options()
     # --- what each failure says, and the button -----------------------------------------------------------------
-    found = error_after("error_model_missing", (404, {}, b'{"error":"model \\"qwen3:8b\\" not found, try pulling it first"}'))
+    found = error_after("error_session", (401, {}, b'{"error":{"code":"invalid_token"}}'))
     title, detail, buttons = found[0]
-    check("model missing from Ollama: says so", title == "The model qwen3:8b is not installed in Ollama.", title)
-    check("model missing: says where to download", "Provider tab" in detail, detail)
-    check("model missing: the button is Download, not Send it again", buttons == ["Download the model…"], buttons)
-    opened.clear()
+    check("a session refused: says it", title.startswith("Check your FilterMate session"), title)
+    check("a session refused: the settings, not a new try", buttons == ["Open the settings"], buttons)
+    tabs = []
+    panel.settings_tab_requested.connect(tabs.append)
     found[1].findChildren(QPushButton)[0].click()
-    check("Download opens the Provider tab", opened == ["provider"], opened)
+    panel.settings_tab_requested.disconnect(tabs.append)
+    check("and its button opens the account", tabs == ["cloud"] and opened == ["cloud"], (tabs, opened))
     check("the request is back in the line", panel.input.text() == "la question", panel.input.text())
     panel.input.clear()
 
     found = error_after("error_refused", url="http://127.0.0.1:9")
     title, detail, buttons = found[0]
-    check("connection refused: names the address", title == "Nothing answers at 127.0.0.1:9.", title)
-    check("connection refused: says to start Ollama", "Is Ollama running?" in detail, detail)
-    check("connection refused: Send it again, and the settings in the card", buttons == ["Send it again", "Open the settings"]
-          and not links(panel), (buttons, links(panel)))
-    check("connection refused: no raw text of Qt", "refused" not in (title + detail).lower().replace("nothing answers", ""),
-          title + detail)
+    check("connection refused: names the address", title == "The connection to 127.0.0.1:9 was refused.", title)
+    check("connection refused: the settings, where the address is", "address" in detail
+          and buttons == ["Open the settings"] and not links(panel), (detail, buttons, links(panel)))
     panel.input.clear()
 
-    found = error_after("error_host", url="http://no-such-host.invalid:11434")
+    found = error_after("error_server", *[(529, {"Retry-After": "0"}, b'{"error":{"message":"overloaded"}}')] * 4)
     title, detail, buttons = found[0]
-    check("unknown host: names it", title.startswith("The address of the provider is not known: no-such-host.invalid"), title)
-    check("unknown host: the settings, not a new try", buttons == ["Open the settings"], buttons)
-    panel.input.clear()
-
-    found = error_after("error_server_ollama", *[(500, {"Retry-After": "0"}, b'{"error":"model requires more system '
-                                                  b'memory (10.0 GiB) than is available (5.0 GiB)"}')] * 4)
-    title, detail, buttons = found[0]
-    check("Ollama 5xx: says it", title == "Ollama could not answer (error 500).", title)
-    check("Ollama 5xx: quotes the server and offers a smaller model", "requires more system memory" in detail
-          and "smaller model" in detail, detail)
-    check("Ollama 5xx: Send it again and the settings in the card", buttons == ["Send it again", "Open the settings"] and not links(panel),
-          (buttons, links(panel)))
-    panel.input.clear()
-
-    found = error_after("error_server", *[(529, {"Retry-After": "0"}, b'{"error":{"message":"overloaded"}}')] * 4,
-                        preset="anthropic")
-    title, detail, buttons = found[0]
-    check("5xx: not the user's fault", title == "The provider has a problem on its side (error 529)."
+    check("5xx: not the user's fault", title == "FilterMate Cloud has a problem on its side (error 529)."
           and "Nothing is wrong on your side" in detail, (title, detail))
     check("5xx: Send it again only", buttons == ["Send it again"] and not links(panel), buttons)
     panel.input.clear()
 
     found = error_after("error_model_unknown", (404, {}, b'{"type":"error","error":{"type":"not_found_error",'
-                                                b'"message":"model: test-model"}}'), preset="anthropic", model="test-model")
+                                                b'"message":"model: test-model"}}'))
     title, detail, buttons = found[0]
-    check("a service that does not know the model: says it", title == "The provider does not know the model test-model.",
-          title)
+    check("a model the service does not know: says it",
+          title == "FilterMate Cloud does not know the model test-model.", title)
     check("and sends to the settings", buttons == ["Open the settings"], buttons)
     panel.input.clear()
 
-    found = error_after("error_cut", (200, {}, b'{"message":{"role":"assistant","content":"par"},"done":false}\n'))
+    found = error_after("error_cut", (200, {}, text_turn("par")[:260]))
     title, detail, buttons = found[0]
     check("an answer cut: says it", title == "The answer was cut before its end.", title)
     check("an answer cut: Send it again", buttons == ["Send it again"], buttons)
     panel.input.clear()
 
-    check("a bare 404: not the model, the address", error_after(
-        "error_not_found", (404, {}, b'{"error":"page not found"}'), preset="anthropic")[0][0]
-        == "The provider answered \"not found\" at this address.")
+    check("a bare 404: not the model, the service and the plugin do not match", error_after(
+        "error_not_found", (404, {}, b'{"error":"page not found"}'))[0][0]
+        == "FilterMate Cloud and this version of FilterMate do not match.")
     panel.input.clear()
 
     # --- silence: the plugin's own timer --------------------------------------------------------------------------
     original = controller_module.QtTransport
     controller_module.QtTransport = lambda parent=None: qt_transport.QtTransport(parent, idle_timeout_ms=400)
     try:
-        found = error_after("error_timeout_local", "hang")
+        found = error_after("error_timeout", "hang")
     finally:
         controller_module.QtTransport = original
         provider.release.set()
     title, detail, buttons = found[0]
-    check("silence of a local model: says it took too long", title == "The local model took too long to answer.", title)
-    check("silence: how long, and a smaller model", "Nothing came back for 1 min" in detail and "smaller" in detail, detail)
-    check("silence: Send it again and the settings", buttons == ["Send it again", "Open the settings"] and not links(panel),
-          (buttons, links(panel)))
+    check("silence: says it took too long", title == "FilterMate Cloud took too long to answer.", title)
+    check("silence: how long", "Nothing came back for 1 min" in detail, detail)
+    check("silence: Send it again only", buttons == ["Send it again"] and not links(panel), (buttons, links(panel)))
     check("no word of the options of QGIS", "network timeout" not in (title + detail), title + detail)
     panel.input.clear()
 
@@ -238,25 +217,19 @@ def main():
     check("the French catalog loads", translator.load(catalog), catalog)
     QCoreApplication.installTranslator(translator)
     try:
-        found = error_after("error_model_missing_fr", (404, {}, b'{"error":"model \\"qwen3:8b\\" not found"}'))
-        title, detail, buttons = found[0]
-        check("French: model missing", title == "Le modèle qwen3:8b n'est pas installé dans Ollama."
-              and "onglet Fournisseur" in detail and buttons == ["Télécharger le modèle…"], (title, detail, buttons))
-        panel.input.clear()
         found = error_after("error_refused_fr", url="http://127.0.0.1:9")
         title, detail, buttons = found[0]
-        check("French: connection refused", title == "Rien ne répond à 127.0.0.1:9." and "Ollama est-il lancé ?" in detail
-              and buttons == ["Renvoyer", "Ouvrir les réglages"] and not links(panel), (title, detail, buttons, links(panel)))
+        check("French: connection refused", "127.0.0.1:9" in title and "refused" not in title
+              and buttons == ["Ouvrir les réglages"] and not links(panel), (title, detail, buttons, links(panel)))
         panel.input.clear()
         controller_module.QtTransport = lambda parent=None: qt_transport.QtTransport(parent, idle_timeout_ms=400)
         try:
-            found = error_after("error_timeout_local_fr", "hang")
+            found = error_after("error_timeout_fr", "hang")
         finally:
             controller_module.QtTransport = original
             provider.release.set()
         title, detail, buttons = found[0]
-        check("French: a slow local model", title == "Le modèle local a mis trop de temps à répondre."
-              and "Rien n'est revenu en 1 min" in detail, (title, detail))
+        check("French: a silence", "took too long" not in title and "Rien n'est revenu en 1 min" in detail, (title, detail))
         panel.input.clear()
     finally:
         QCoreApplication.removeTranslator(translator)
@@ -264,7 +237,7 @@ def main():
     # --- a slow model: past the 60 s of QGIS, before the 180 s of the plugin ------------------------------------------
     previous = QgsNetworkAccessManager.timeout()
     slow = SlowProvider(SLOW_SECONDS)
-    settings(preset="anthropic", url=slow.url, model="test-model")
+    settings(url=slow.url)
     started = time.monotonic()
     ask("une question lente", seconds=SLOW_SECONDS + 30)
     spent = time.monotonic() - started

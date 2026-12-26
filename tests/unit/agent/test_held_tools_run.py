@@ -17,7 +17,7 @@ from core.agent.messages import (
 )
 from core.agent.permissions import ADVISOR_REFUSAL, ASK, RUN, PermissionPolicy
 from core.agent.postures import posture_level
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession, run_exchange
 from core.agent.tool_catalog import chat_tools
@@ -103,7 +103,7 @@ def policy_of(posture, rules=None, protected=()):
 def chat(policy, accept=True, pin=None):
     """The chat as the controller builds it: the core offered, the rest held; ``auto_offer`` as
     ``AgentChatController._auto_offer_held`` decides (never a tool turned off, never past use_tools set to ask)."""
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), CORE, "S",
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), CORE, "S",
                            core={tool.name for tool in CORE})
     ran = []
     handlers = {name: (lambda name: lambda arguments: ran.append((name, arguments)) or {"ok": True})(name)
@@ -161,7 +161,7 @@ def test_it_is_offered_for_the_rest_of_the_conversation_as_use_tools_does():
     _answers, _ran, _listener, _offered, session, transport = play(policy_of("act"), sample(5))
     assert [tool.name for tool in session.tools] == ["describe_layer", "apply_filter", "sample_features"]
     assert b'"sample_features"' in session.next_request().body
-    by_use_tools = AgentSession(create_provider(ProviderConfig("anthropic", "m")), CORE, "S",
+    by_use_tools = AgentSession(AnthropicProvider(ProviderConfig("m")), CORE, "S",
                                 core={tool.name for tool in CORE})
     by_use_tools.add_user_text("go")
     by_use_tools.offer([TOOLS["sample_features"]])
@@ -272,7 +272,7 @@ def test_once_sent_the_schema_is_no_longer_repeated():
 
 
 def test_run_exchange_offers_before_running_too():
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), CORE, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), CORE, "S")
     ran = []
     executor = ToolExecutor(CORE, {"sample_features": lambda arguments: ran.append(arguments) or {"ok": True}})
     executor.hold({"sample_features": ["open-data"]})

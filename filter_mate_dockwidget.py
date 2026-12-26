@@ -45,7 +45,6 @@ from qgis.PyQt.QtCore import (
 )
 from qgis.core import (
     QgsCoordinateReferenceSystem,
-    QgsExpression,
     QgsFeatureRequest,
     QgsLayerItem,
     QgsProject,
@@ -4422,6 +4421,28 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         from .ui.controllers.whole_choices import choice_layer
         return choice_layer(self, self.current_layer)
 
+    def _key_index(self) -> int:
+        """The place of the key of the active layer among its fields; -1 when its features are known by their id."""
+        name = self.PROJECT_LAYERS.get(self.current_layer.id(), {}).get("infos", {}).get("primary_key_name")
+        return self.current_layer.fields().indexOf(name) if name else -1
+
+    def _known_by_id(self, features) -> bool:
+        """Whether the key of ``features`` is their id in QGIS, or no field of the layer. The list of several features
+        gives keys: read as ids, those of a Shapefile were other features."""
+        index = self._key_index()
+        return index < 0 or all(str(feature.attribute(index)) == str(feature.id()) for feature in features)
+
+    def _features_of_keys(self, keys) -> list:
+        """The features of ``keys``, those the filter of a file hides too, as OGR answers an id: « Exclude » hides what
+        it was made from, and the next Filter starts from it again (26/12/2026)."""
+        from .adapters.native_filter.choice import features_matching, key_expression
+        from .ui.controllers.whole_choices import whole_choices
+        layer, whole = self.current_layer, whole_choices(self)
+        infos = self.PROJECT_LAYERS[layer.id()]["infos"]
+        expression = key_expression(infos["primary_key_name"], keys, infos.get("primary_key_is_numeric", True))
+        hides = whole is not None and layer.subsetString() and layer.providerType() == "ogr"
+        return features_matching((whole.without_filter(layer) if hides else None) or self._choice_layer(), expression)
+
     def get_current_features(self, use_cache: bool = True) -> tuple:
         """Get selected features based on active exploring groupbox.
 
@@ -4683,7 +4704,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     try:
                         request = QgsFeatureRequest().setFilterFids(feature_ids_to_fetch)
                         features = list(self._choice_layer().getFeatures(request))
-                        if features:
+                        if features and self._known_by_id(features):
                             logger.debug(f"  → Got {len(features)} features from multiple selection")
                             return features, ""
                     except Exception as e:
@@ -4691,18 +4712,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
                     # Fallback: Build expression if setFilterFids didn't work (PK might not be FID)
                     try:
-                        layer_props = self.PROJECT_LAYERS.get(self.current_layer.id(), {})
-                        pk_name = layer_props.get("infos", {}).get("primary_key_name")
-                        pk_is_numeric = layer_props.get("infos", {}).get("primary_key_is_numeric", True)
-
                         # 2026-10-17: a key that is no field ('$id', a legacy 'fid') is the
                         # feature id, already asked above; text keys as QGIS expression literals.
-                        if pk_name and feature_ids_to_fetch and self.current_layer.fields().indexOf(pk_name) >= 0:
-                            from .filtermate_core.filter.pk_formatter import QGIS_EXPRESSION, format_key_literal
-                            in_list = ",".join(format_key_literal(v, bool(pk_is_numeric), QGIS_EXPRESSION)
-                                               for v in feature_ids_to_fetch)
-                            request = QgsFeatureRequest(QgsExpression(f'"{pk_name}" IN ({in_list})'))
-                            features = list(self._choice_layer().getFeatures(request))
+                        if self._key_index() >= 0:
+                            features = self._features_of_keys(feature_ids_to_fetch)
                             if features:
                                 logger.debug(f"  → Got {len(features)} features via expression")
                                 return features, ""

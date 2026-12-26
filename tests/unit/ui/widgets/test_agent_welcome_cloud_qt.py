@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The welcome of AGENT without a model, as the mockup draws it (2026-12-20), on real Qt widgets (PyQt6 or PyQt5,
 offscreen): « Try it on this project » with a FilterMate Cloud account, a trial said only when the service offers
-one, the other ways in as links, and « Without the agent ». What the click does (ui/controllers/agent_welcome_cloud.py)
+one, the other links, and « Without the agent ». What the click does (ui/controllers/agent_welcome_cloud.py)
 runs on the real panel with a stand-in for the Cloud account page and for the controller: no browser, no network.
 
 Loaded under a private package with ``qgis.PyQt`` pointing at the real Qt for the import only (the root conftest mocks
@@ -188,23 +188,20 @@ class FakeAccount(QtCore.QObject):
 
 
 class FakeChat:
-    """What the welcome asks of ``AgentChatController``: its moment (another provider set up is the panel ready
-    here, FilterMate Cloud ready the click's own end), and the request on FilterMate Cloud, recorded."""
+    """What the welcome asks of ``AgentChatController``: its moment, and the request on FilterMate Cloud, recorded."""
 
     def __init__(self, panel, busy=False):
         self.panel = panel
         self.sent, self.destinations, self.refreshed = [], [], 0
         self.busy, self.shown, self.settings_open, self.requests = busy, True, False, 0
         self.vector = True  # a vector layer with geometries in the project
-        self.cloud_ready = False  # the panel is ready for FilterMate Cloud, not for another provider
         self.during_send = None  # what happens while the settings and the session are waited for
 
     def cloud_origin(self):
         return ORIGIN
 
     def welcome_moment(self):
-        return (self.panel._ready and not self.cloud_ready, self.shown, self.cloud_origin(), self.requests,
-                self.settings_open)
+        return self.shown, self.cloud_origin(), self.requests, self.settings_open
 
     def has_vector_layer(self):
         return self.vector
@@ -255,9 +252,7 @@ def test_without_a_model_and_signed_out_the_welcome_is_the_one_of_the_mockup():
     assert panel.offer_label.objectName() == "label_agent_welcome_offer"
     assert panel.offer_label.isHidden()  # the service has said nothing of a trial: nothing is promised
     assert panel.account_words.isHidden() and panel.plans_button.isHidden()
-    # The other ways in, as links under the button, each with its tooltip
-    assert panel.configure_button.objectName() == "pushButton_agent_other_providers"
-    assert panel.configure_button.text() == _tr("Other ways to connect…") and panel.configure_button.toolTip()
+    assert not hasattr(panel, "configure_button")  # « Other ways to connect… »: the account is the only one
     assert panel.setup_button.isVisible() and panel.setup_button.toolTip()
     assert panel.plans_button.objectName() == "pushButton_agent_cloud_plans"
     assert panel.hand_title.objectName() == "label_agent_without_agent"
@@ -265,14 +260,13 @@ def test_without_a_model_and_signed_out_the_welcome_is_the_one_of_the_mockup():
     assert panel.hand_text.text() == _tr("Filter, explore, export and build your panels by hand: free, no account.")
     assert panel.hand_button.text() == _tr("Build a duo by hand")
     # In the order of the mockup, top to bottom
-    order = [panel.welcome_title, panel.welcome_text, panel.try_button, panel.cloud_note, panel.configure_button,
-             panel.setup_button, panel.hand_line, panel.hand_title, panel.hand_text, panel.hand_button,
-             panel.tour_button]
+    order = [panel.welcome_title, panel.welcome_text, panel.try_button, panel.cloud_note, panel.setup_button,
+             panel.hand_line, panel.hand_title, panel.hand_text, panel.hand_button, panel.tour_button]
     assert all(widget.isVisible() for widget in order)
     tops = [widget.mapTo(panel, QtCore.QPoint(0, 0)).y() for widget in order]
     assert tops == sorted(tops), tops
     # The main button stands out: the width of the welcome, the accent colour of the dock
-    assert panel.try_button.width() > panel.configure_button.width()
+    assert panel.try_button.width() > panel.setup_button.width()
     # No model: nothing to ask in the line, and the requests of the welcome wait for one
     assert panel.try_label.isHidden() and all(button.isHidden() for button in panel.example_buttons)
 
@@ -288,7 +282,7 @@ def test_the_keyboard_reaches_the_main_button_first():
             first = widget
             break
     assert first is panel.try_button  # the first thing of the welcome the Tab key reaches
-    wanted = [panel.try_button, panel.plans_button, panel.configure_button, panel.setup_button, panel.hand_button]
+    wanted = [panel.try_button, panel.plans_button, panel.setup_button, panel.hand_button]
     seen, widget = [], panel.try_button
     for _step in range(500):
         if widget in wanted and widget not in seen:
@@ -309,10 +303,9 @@ def test_the_look_keeps_to_the_palette_of_the_dock(dark):
     assert "QPushButton#pushButton_agent_try_cloud { padding: 8px 16px; font-weight: 600;" in sheet
     assert f"background: {palette['fm_accent']}; color: {palette['fm_accent_text']}" in sheet
     for name in ("label_agent_welcome_cloud", "label_agent_welcome_offer", "label_agent_without_agent",
-                 "label_agent_welcome_account", "pushButton_agent_other_providers", "pushButton_agent_cloud_plans",
-                 "frame_agent_welcome_line"):
+                 "label_agent_welcome_account", "pushButton_agent_cloud_plans", "frame_agent_welcome_line"):
         assert name in sheet, name
-    assert "label_agent_welcome_note" not in sheet
+    assert "label_agent_welcome_note" not in sheet and "pushButton_agent_other_providers" not in sheet
 
 
 def test_a_narrow_dock_wraps_every_text_and_cuts_none():
@@ -334,8 +327,7 @@ def test_a_narrow_dock_wraps_every_text_and_cuts_none():
                   panel.hand_title, panel.hand_text):
         assert label.isVisible() and label.wordWrap(), label.objectName()
         assert label.width() <= scroll.viewport().width()
-    for button in (panel.try_button, panel.plans_button, panel.configure_button, panel.setup_button,
-                   panel.hand_button):
+    for button in (panel.try_button, panel.plans_button, panel.setup_button, panel.hand_button):
         assert button.isVisible()
         assert button.width() >= button.sizeHint().width(), (button.objectName(), button.width(), button.sizeHint())
         assert button.mapTo(scroll.viewport(), QtCore.QPoint(button.width(), 0)).x() <= scroll.viewport().width()
@@ -363,8 +355,8 @@ def test_with_a_ready_model_the_welcome_is_as_before():
     panel.set_cloud_words("Signed in", "plans")
     assert panel.welcome_title.text() == _tr("What should the agent do?")
     for widget in (panel.welcome_icon, panel.try_button, panel.cloud_note, panel.offer_label, panel.account_words,
-                   panel.plans_button, panel.configure_button, panel.setup_button, panel.hand_line,
-                   panel.hand_title, panel.hand_text, panel.hand_button):
+                   panel.plans_button, panel.setup_button, panel.hand_line, panel.hand_title, panel.hand_text,
+                   panel.hand_button):
         assert widget.isHidden(), widget.objectName()
     assert not panel.try_label.isHidden() and not panel.reconfigure_button.isHidden()
     assert any(not button.isHidden() for button in panel.example_buttons)
@@ -376,20 +368,18 @@ def test_with_a_ready_model_the_welcome_is_as_before():
     assert panel.account_words.isHidden() and panel.plans_button.isHidden()
 
 
-def test_the_links_open_the_provider_settings_the_setup_and_the_cloud_account():
+def test_the_links_open_the_setup_and_the_cloud_account():
     panel = _panel()
     seen = []
-    panel.settings_requested.connect(lambda: seen.append("provider"))
     panel.setup_requested.connect(lambda: seen.append("setup"))
     panel.settings_tab_requested.connect(seen.append)
-    panel.configure_button.click()
     panel.setup_button.click()
     panel.set_cloud_words("Connected. Choose an offer to activate the hosted agent.", "plans")
     assert panel.plans_button.text() == _tr("See the plans") and panel.plans_button.toolTip()
     panel.plans_button.click()
     panel.set_cloud_words("Check your payment in the billing portal.", "account")
     assert panel.plans_button.text() == _tr("Cloud account…")
-    assert seen == ["provider", "setup", "cloud"]
+    assert seen == ["setup", "cloud"]
 
 
 # --- « Try it on this project » ---------------------------------------------------------------------------------------
@@ -571,17 +561,7 @@ def test_a_second_click_while_the_browser_waits_starts_no_second_sign_in():
 
 # --- a sign-in or a reading that ends in another moment sends nothing ------------------------------------------------
 
-def test_a_sign_in_that_ends_after_another_provider_was_set_up_sends_nothing():
-    account = FakeAccount()
-    panel, chat, welcome = _wired(account)
-    panel.try_button.click()
-    panel.set_ready(True, "Ollama")  # « Other ways to connect… » meanwhile
-    account.finish_sign_in(ACTIVE, SIGNED_IN)
-    _settle()
-    assert chat.destinations == [] and chat.sent == []
-
-
-@pytest.mark.parametrize("meanwhile", ["dock closed", "request sent", "settings open"])
+@pytest.mark.parametrize("meanwhile", ["dock closed", "request sent", "settings open", "address changed"])
 def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_account(meanwhile):
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
@@ -590,6 +570,8 @@ def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_accoun
         chat.shown = False
     elif meanwhile == "request sent":
         chat.requests += 1  # a request of the user, another way: the click is not answered by a second one
+    elif meanwhile == "address changed":
+        chat.cloud_origin = lambda: "https://test.example"  # the settings name another address of the service
     else:
         chat.settings_open = True
     account.finish_sign_in(ACTIVE, SIGNED_IN)
@@ -599,7 +581,7 @@ def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_accoun
 
 
 def test_stopped_while_the_browser_waits_the_sign_in_is_cancelled_and_its_end_goes_nowhere():
-    """The dock closed, another project, or another provider set up (AgentChatController calls ``stop``)."""
+    """The dock closed or another project (AgentChatController calls ``stop``)."""
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
     panel.try_button.click()
@@ -728,7 +710,6 @@ def test_the_trial_is_not_said_again_once_its_request_went_and_the_model_goes():
     trial = {"email": "a@example.test", "subscription_status": "none", "trial_units": 25}
     account = FakeAccount(signed_in=True, words="Signed in", status=trial)
     panel, chat, welcome = _wired(account)
-    chat.cloud_ready = True
     chat.during_send = lambda: panel.set_ready(True, "FilterMate Cloud")  # the consent given: Cloud is ready
     panel.try_button.click()
     assert chat.sent == [REQUEST] and not panel._cloud_offer

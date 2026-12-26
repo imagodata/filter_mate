@@ -635,7 +635,7 @@ def test_push_mode_sends_to_the_active_request_without_touching_the_queue():
 def test_push_is_the_default_and_the_setting_keeps_queue_as_the_default(isolated_settings):
     panel = _ready_panel()
     assert panel.followup_mode == "push" and not hasattr(panel, "followup_button")
-    panel.set_followup_mode("queue", persist=True)  # what the Provider tab of the settings does on Save
+    panel.set_followup_mode("queue", persist=True)  # what the Model tab of the settings does on Save
     assert panel.followup_mode == "queue"
     restored = _ready_panel()
     assert restored.followup_mode == "queue"
@@ -759,6 +759,26 @@ def test_effort_control_keeps_a_narrow_panel_usable():
     panel.close()
 
 
+@pytest.mark.parametrize("offer, opened", [(True, ["first tab"]), ("cloud", ["cloud"]), ("provider", ["provider"])])
+def test_open_the_settings_leads_to_the_tab_the_error_names(offer, opened):
+    panel = _ready_panel()
+    seen = []
+    panel.settings_requested.connect(lambda: seen.append("first tab"))
+    panel.settings_tab_requested.connect(seen.append)
+    panel.set_status("Your Cloud session expired. Sign in again.", True, offer)
+    assert panel.fix_button.isVisibleTo(panel)
+    panel.fix_button.click()
+    assert seen == opened
+    panel.set_status("")
+    assert not panel.fix_button.isVisibleTo(panel)
+    panel.show_error("Your Cloud session expired. Sign in again.", "", offer)
+    button = panel.thread.findChild(QtWidgets.QPushButton, "pushButton_agent_error_action")
+    assert button.text() == "Open the settings"
+    button.click()
+    assert seen == opened * 2
+    panel.close()
+
+
 def test_the_menu_has_three_groups_settings_in_the_middle():
     panel = _ready_panel()
     menu = panel.more_button.menu()
@@ -767,10 +787,11 @@ def test_the_menu_has_three_groups_settings_in_the_middle():
         if action.isSeparator():
             groups.append(current)
             current = []
-        elif action.isVisible():  # "Cloud account…" is there for the FilterMate Cloud provider only
+        elif action.isVisible():
             current.append(action.text())
     groups.append(current)
-    assert groups == [["Sources", "Model", "Area: …"], ["Save project and layers…", "Settings…"], ["Help"]]
+    assert groups == [["Sources", "Model", "Area: …"], ["Save project and layers…", "Settings…", "Cloud account…"],
+                      ["Help"]]
 
 
 @pytest.mark.parametrize('keyboard', [False, True])
@@ -832,16 +853,6 @@ def test_dictation_offers_an_explicit_stop_then_a_cancellable_transcription_with
     assert not panel.speech_row.isVisible() and panel.send_button.isEnabled()
     assert panel.input.text() == 'Keep this draft'
     panel.close()
-
-
-def test_a_local_model_is_said_on_the_welcome():
-    panel = panel_module.AgentPanel()
-    panel.set_ready(True, "Ollama (local) · qwen3:8b", local=True)
-    assert panel.welcome_local.isVisibleTo(panel) and "this computer" in panel.welcome_local.text()
-    panel.set_ready(True, "Claude · haiku-5-5")
-    assert not panel.welcome_local.isVisibleTo(panel)
-    panel.set_ready(False, "", local=True)  # no provider set up: nothing to say yet
-    assert not panel.welcome_local.isVisibleTo(panel)
 
 
 def test_undo_moves_to_the_bottom_when_the_cards_of_the_last_turn_are_undone_and_comes_back_on_redo():
@@ -1024,28 +1035,20 @@ def test_without_a_layer_the_mark_proposes_to_add_a_basemap_and_to_choose_source
     panel.close()
 
 
-def test_without_a_provider_the_mark_proposes_to_connect_set_up_or_learn():
+def test_without_an_account_the_mark_proposes_to_connect_set_up_or_learn():
     panel = panel_module.AgentPanel()
     seen = []
-    panel.settings_requested.connect(lambda: seen.append("settings"))
+    panel.settings_tab_requested.connect(seen.append)  # the controller opens the account, then the consent
     panel.setup_requested.connect(lambda: seen.append("setup"))
     panel.tour_requested.connect(lambda: seen.append("tour"))
     panel.processing_catalogue_requested.connect(lambda: seen.append("processing"))
     panel.library_requested.connect(lambda: seen.append("library"))
     entries = panel.activity_entries()
-    assert [text for text, _tip, _run in entries] == ["Connect a provider", "Set up FilterMate, no account needed",
-                                                      "How FilterMate works"] + ALWAYS
+    assert [text for text, _tip, _run in entries] == [
+        "Connect to FilterMate Cloud", "Set up FilterMate, no account needed", "How FilterMate works"] + ALWAYS
     for _text, _tip, run in entries:
         run()
-    assert seen == ["settings", "setup", "tour", "processing", "library"]
-    panel.close()
-
-
-def test_the_published_plugin_proposes_its_account_by_its_name(monkeypatch):
-    """The welcome speaks of the FilterMate Cloud account; the menu still asked for a provider (25/12/2026)."""
-    monkeypatch.setattr(panel_module, "CLOUD_ONLY", True)
-    panel = panel_module.AgentPanel()
-    assert panel.activity_entries()[0][0] == "Connect to FilterMate Cloud"
+    assert seen == ["connect", "setup", "tour", "processing", "library"]
     panel.close()
 
 
@@ -1189,7 +1192,7 @@ def test_the_menu_opens_when_the_look_cannot_start_or_there_is_nothing_to_look_a
     panel.close()
 
 
-def test_during_a_request_and_without_a_provider_a_click_opens_the_menu_not_the_look():
+def test_during_a_request_and_without_an_account_a_click_opens_the_menu_not_the_look():
     panel = _ready_panel()
     panel.show()
     _with_layers(panel)
@@ -1210,7 +1213,7 @@ def test_the_tooltip_and_the_description_say_what_the_click_costs_only_when_it_l
     panel = _ready_panel()
     _with_layers(panel)
     assert "a few requests go to the model" in panel.activity_icon.hint_provider()
-    assert "image of the map when it can read one" in panel.activity_icon.hint_provider()
+    assert "an image of the map when attribute values may be sent" in panel.activity_icon.hint_provider()
     panel.set_working(True)
     assert panel.activity_icon.hint_provider() == ""  # a click then opens the menu (Stop): no cost to announce
     panel.set_working(False)

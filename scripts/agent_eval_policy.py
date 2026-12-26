@@ -124,11 +124,10 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     return left
 
 
-def instructions_for(active: Sequence[Source], tools: Sequence[Any], available: Sequence[Any],
-                     filtering: bool = False, *, respond: bool = False) -> str:
+def instructions_for(active: Sequence[Source], tools: Sequence[Any], available: Sequence[Any], *,
+                     respond: bool = False) -> str:
     """The instructions of the conversation as the chat writes them for the sources ticked."""
-    return chat_instructions(active, filtering=filtering, offered=[tool.name for tool in tools],
-                             available=available, respond=respond)
+    return chat_instructions(active, offered=[tool.name for tool in tools], available=available, respond=respond)
 
 
 def with_connectors(tools: Sequence[Any], offered: Set[str], active: Sequence[Source]) -> List[Any]:

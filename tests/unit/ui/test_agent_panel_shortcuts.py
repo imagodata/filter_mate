@@ -14,8 +14,9 @@ import pytest
 pytestmark = pytest.mark.unit
 
 _ROOT = pathlib.Path(__file__).resolve().parents[3]
-# With the panels window in zones (_zones_target, _zones_run): not here, the shortcuts act as before.
-_NAMES = ("_agent_panel_has_focus", "_on_undo_shortcut", "_on_redo_shortcut", "_zones_target", "_zones_run")
+# With the panels window in zones (_zones_target, _zones_run) or its page edited (_page_step): not here, the shortcuts
+# act as before.
+_NAMES = ("_agent_panel_has_focus", "_on_undo_shortcut", "_on_redo_shortcut", "_page_step", "_zones_target", "_zones_run")
 
 
 def _methods(focus):

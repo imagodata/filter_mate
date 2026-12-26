@@ -1,7 +1,7 @@
 """Validate a plugin archive and upload it using QGIS's XML-RPC API.
 
 Only the plugin of FilterMate Cloud is published (``scripts/prepare_plugin_zip.sh --cloud``): the zip of the whole
-repository, with the texts of the agent in words and the other providers, is refused here.
+repository, with the texts of the agent in words, is refused here.
 """
 
 import argparse
