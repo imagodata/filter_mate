@@ -1693,6 +1693,21 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Pumili ng plano sa tab na Cloud account ng mga setting ng agent.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Ipinapakita ng tab na Cloud account sa mga setting ng agent ang iyong account at ang iniaalok nito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Suriin ang iyong bayad sa billing portal, mula sa tab na Cloud account sa mga setting ng agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Kailangan ng iyong pansin ang bayad sa iyong subscription sa FilterMate Cloud.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>Kailangan ng FilterMate Cloud ng subscription o trial para sa agent.</translation>
@@ -5872,6 +5887,16 @@ Gamitin ang Auto?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/buwan, wala pang buwis</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Bubukas ang mga unit nito kasabay ng bayad, karaniwan sa loob ng isang oras. I-refresh ang iyong account pagkatapos.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6339,10 +6364,6 @@ Gamitin ang Auto?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>

@@ -1693,6 +1693,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Επιλέξτε ένα πακέτο στην καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Η καρτέλα Cloud account των ρυθμίσεων του πράκτορα δείχνει τον λογαριασμό σας και τι προσφέρει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Ελέγξτε την πληρωμή σας στην πύλη χρέωσης, από την καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Η πληρωμή της συνδρομής σας στο FilterMate Cloud χρειάζεται την προσοχή σας.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>Το FilterMate Cloud απαιτεί συνδρομή ή δοκιμή για τον πράκτορα.</translation>
@@ -5872,6 +5887,16 @@ Use Auto?</source>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/μήνα χωρίς φόρο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Οι μονάδες της ανοίγουν με την πληρωμή, συνήθως μέσα σε μία ώρα. Ανανεώστε τότε τον λογαριασμό σας.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6339,10 +6364,6 @@ Use Auto?</source>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>

@@ -1693,6 +1693,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>เลือกแพ็กเกจในแท็บ Cloud account ของการตั้งค่าเอเจนต์</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>แท็บ Cloud account ในการตั้งค่าเอเจนต์แสดงบัญชีของคุณและสิ่งที่มีให้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>ตรวจสอบการชำระเงินในพอร์ทัลเรียกเก็บเงิน จากแท็บ Cloud account ในการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>การชำระเงินค่าสมัคร FilterMate Cloud ของคุณต้องได้รับการตรวจสอบ</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>FilterMate Cloud ต้องมีการสมัครสมาชิกหรือการทดลองใช้สำหรับเอเจนต์</translation>
@@ -5872,6 +5887,16 @@ Use Auto?</source>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/เดือน ไม่รวมภาษี</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>หน่วยจะเปิดให้ใช้เมื่อชำระเงินแล้ว โดยปกติภายในหนึ่งชั่วโมง จากนั้นให้รีเฟรชบัญชีของคุณ</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6339,10 +6364,6 @@ Use Auto?</source>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
