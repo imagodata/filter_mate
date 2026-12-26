@@ -224,7 +224,7 @@ def test_a_project_closed_leaves_no_export_line_to_the_next():
 
 def _file(name, folder="/work", on_disk=True):
     found = SimpleNamespace(name=name, identity=(name, folder), file_name=f"{folder}/{name}" if name else "",
-                            on_disk=on_disk, stamp=1)
+                            on_disk=on_disk, stamp=1, version=(1, 1), backup=f"{name}~" if name.endswith(".qgs") else None)
     found.written_since = lambda stamp: name.endswith(".qgs") or found.stamp != stamp  # ProjectFile
     return found
 
@@ -241,10 +241,12 @@ class TestSavedInAnotherFile:
         order, later = [], []
         manager = SimpleNamespace(bound_file=self.A, project_uuid="first", file=self.B, backed_up=None,
                                   follow_backup=lambda _ids: [])
-        manager.project_file = lambda: manager.file
+        manager.project_file, manager.know_backup = lambda: manager.file, lambda: manager.noted.append(manager.file)
+        manager.noted = []
 
-        def follow(saved, config_data, favorite_ids):
+        def follow(saved, config_data, favorite_ids, wrote):
             order.append(("database", saved, config_data, favorite_ids))
+            manager.wrote = set(wrote)
             if followed:
                 manager.bound_file = saved
             if followed == "copied":
@@ -254,7 +256,7 @@ class TestSavedInAnotherFile:
         manager.follow_saved_file = follow
         app = SimpleNamespace(
             _database_manager=manager, project_uuid="first", db_file_path="/db", CONFIG_DATA={"of": "app"},
-            _saved_file=None, _saved_since={}, level=0,
+            _saved_file=None, _saved_since={}, _wrote={}, level=0,
             PROJECT=SimpleNamespace(error=lambda: app.error), error="", running=[],
             dockwidget=SimpleNamespace(CONFIG_DATA={"of": "dock"}, take_export_options=lambda _options: None,
                                        manage_output_name=lambda: order.append(("export",)),
@@ -322,7 +324,25 @@ class TestSavedInAnotherFile:
         app = self._app()
         app._database_manager.file = self.A
         app._on_project_saved()
-        assert app.later == [] and app._saved_file is None
+        assert app.later == [] and app._saved_file is None and app._database_manager.noted == [self.A]
+
+    def test_what_qgis_wrote_is_told_until_the_project_is_followed(self):
+        """Saved twice before it is, the backup of the file has it too: it is not the project written over."""
+        app = self._app(on_disk=("/work/b.qgs", "/work/c.qgs"), followed="")
+        manager = app._database_manager
+        for name, versions in (("b.qgs", (1, 2)), ("c.qgs", (3,)), ("b.qgs", (4,))):
+            for version in versions:
+                manager.file = _file(name)
+                manager.file.version = version
+                app._on_project_saved()
+        app._follow_saved_file()
+        assert manager.wrote == {1, 2, 4}  # refused: they are kept
+        app._on_project_saved()
+        manager.follow_saved_file = lambda *given: setattr(manager, "wrote", set(given[3])) or "copied"
+        app._follow_saved_file()
+        assert manager.wrote == {1, 2, 4} and app._wrote == {_file("c.qgs").identity: {3}}
+        app.unbind_project()
+        assert app._wrote == {} and manager.noted == []
 
     @pytest.mark.parametrize("on_disk, error", [((), ""), (("/work/b.qgz",), "Unable to save")])
     def test_a_file_qgis_could_not_write_is_not_followed(self, on_disk, error):

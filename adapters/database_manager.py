@@ -27,7 +27,7 @@ from qgis.core import (
     QgsProject
 )
 
-from .project_identity import Layers, ProjectFile, SavedCopy, backup_from_before, layers_of, project_file
+from .project_identity import Layers, ProjectFile, SavedCopy, layers_of, project_file
 from ..core.domain.export_lines import none_ticked
 from ..core.domain.project_favorites import own_id
 from ..infrastructure.utils.task_utils import sqlite_connect
@@ -129,6 +129,7 @@ def purge_stale_projects(cursor, keep_project_uuid: Optional[str] = None,
 
 
 Kept = Tuple[ProjectFile, list, Union[Layers, SavedCopy, None]]  # DatabaseManager.follow_saved_before
+NOWHERE = ProjectFile("", "")  # what the settings of QGIS keep of it: nothing
 MOST_COPIES = 20  # followed at the opening of FilterMate: a script may have written a project per town
 
 
@@ -170,24 +171,49 @@ def _rows_of(cursor, identity) -> list:
                           "AND project_path = ?", identity).fetchall()
 
 
-def _leave_to_backup(cursor, project_ids, backup: ProjectFile) -> None:
-    """The file of the projects ``project_ids`` was written over: its backup holds them now, no more what it did."""
-    delete_projects(cursor, [row[0] for row in _rows_of(cursor, backup.identity)], with_favorites=True)
-    cursor.executemany("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
-                       "WHERE project_id = ?", [(*backup.identity, one) for one in project_ids])
+def _known_version(cursor, backup: ProjectFile) -> str:
+    """The version (ProjectFile.version) of the backup of a file that what is kept under its name is of, be it nothing."""
+    if not cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'fm_backups'").fetchone():
+        return ""
+    found = cursor.execute("SELECT version FROM fm_backups WHERE name = ? AND folder = ?", backup.identity).fetchone()
+    return found[0] if found else ""
 
 
-def _set_since(cursor, project_ids, since: int) -> bool:
-    """Whether something of these projects was set, or one of them opened, after ``since`` (seconds, UTC)."""
-    marks = ",".join("?" * len(project_ids))
-    utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
-    tables = [("fm_projects", "project_id", "_updated_at", utc), ("fm_subset_history", "fk_project", "_updated_at", utc),
-              ("fm_project_layers_properties", "fk_project", "_updated_at", utc)]
-    if "updated_at" in {row[1] for row in cursor.execute("PRAGMA table_info(fm_favorites)")}:  # not in an older database
-        tables.append(("fm_favorites", "project_uuid", "updated_at", local))  # the clock of FavoritesManager
-    return any(cursor.execute(
-        f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {than} LIMIT 1",  # nosec B608 - fixed names, placeholders only
-        (*project_ids, since)).fetchone() for table, column, when, than in tables)
+def _know_version(cursor, backup: ProjectFile) -> None:
+    """What is kept under the name of ``backup`` now, be it nothing, is of what this file holds."""
+    cursor.execute("CREATE TABLE IF NOT EXISTS fm_backups "
+                   "(name TEXT NOT NULL, folder TEXT NOT NULL, version TEXT NOT NULL, PRIMARY KEY (name, folder))")
+    cursor.execute("INSERT OR REPLACE INTO fm_backups VALUES (?, ?, ?)", (*backup.identity, str(backup.version)))
+
+
+def _backup_from_before(cursor, saved: ProjectFile, wrote) -> Optional[ProjectFile]:
+    """The backup of ``saved``, when QGIS put there what the file held before a project took its place. None when it
+    keeps none; when the project was saved there twice (``wrote``: the versions of the file it wrote): the backup holds
+    it too; and when it is still the version known: the file was not there, QGIS wrote no other one."""
+    backup = saved.backup
+    if backup is None or not backup.version or backup.version in wrote:
+        return None
+    return None if _known_version(cursor, backup) == str(backup.version) else backup
+
+
+def _write_over(cursor, saved: ProjectFile, project_ids, wrote) -> Optional[ProjectFile]:
+    """Another project is in the file ``saved``, over those kept under ``project_ids``, if any. QGIS keeps what it held
+    in its backup: they are the ones of the backup from now on, in place of what it had. Else they go.
+
+    Returns:
+        The backup that has them, None when none does.
+    """
+    backup = _backup_from_before(cursor, saved, wrote)
+    if backup is None or not project_ids:
+        delete_projects(cursor, project_ids, with_favorites=True)
+    else:
+        delete_projects(cursor, [row[0] for row in _rows_of(cursor, backup.identity)], with_favorites=True)
+        cursor.executemany("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ? "
+                           "WHERE project_id = ?", [(*backup.identity, one) for one in project_ids])
+    if backup is None:
+        return None
+    _know_version(cursor, backup)  # of a project never seen here too: it has nothing of the one written over it
+    return backup if project_ids else None
 
 
 def _in_common(cursor, project_ids, layers, vectors) -> str:
@@ -566,7 +592,7 @@ class DatabaseManager:
         """Where the project on screen is saved."""
         return project_file(self._project)
 
-    def follow_saved_file(self, saved: ProjectFile, config_data: Dict[str, Any], favorite_ids=()) -> str:
+    def follow_saved_file(self, saved: ProjectFile, config_data: Dict[str, Any], favorite_ids=(), wrote=()) -> str:
         """The project was saved: its row is the one of the file it was saved in.
 
         - Saved for the first time: its row takes the name of the file (QGIS 3.28 says nothing when the name changes).
@@ -576,13 +602,14 @@ class DatabaseManager:
           file or nowhere, and the copy opened as a project never seen.
 
         A row the file had before is that of a project written over. QGIS keeps it in the backup of the file: the row is
-        that of the backup from now on, in place of the one it had (``follow_backup``). With no backup it goes.
-        2026-12-26: it always did, and a file written over by mistake, then put back, had lost its settings.
+        that of the backup from now on (``_write_over``, ``follow_backup``). With no backup it goes. 2026-12-26: it
+        always did, and a file written over by mistake, then put back, had lost its settings.
 
         Args:
             saved: ``project_file()`` when QGIS saved the project.
             config_data: The configuration, with the settings of the project (CURRENT_PROJECT).
             favorite_ids: The ids of the favorites the file holds (FavoritesManager.known_file_ids).
+            wrote: The versions of this file QGIS wrote with this project (``ProjectFile.version``).
 
         Returns:
             str: "named" (the same row), "copied" (another one: ``project_uuid`` changed), "" when nothing was done.
@@ -593,7 +620,6 @@ class DatabaseManager:
             return ""
         bound = str(self._project_uuid)
         copied = str(uuid.uuid4()) if first.name else ""
-        backup, backed_up = saved.backup, None
         conn = self.get_connection()
         if conn is None:
             return ""
@@ -612,11 +638,9 @@ class DatabaseManager:
                 else:
                     cur.execute("UPDATE fm_projects SET _updated_at = datetime(), project_name = ?, project_path = ?, "
                                 "project_settings = ? WHERE project_id = ?", (*saved.identity, settings, bound))
-                if written_over and backup is not None and backup.stamp:
-                    _leave_to_backup(cur, written_over, backup)  # the row of the project on screen may go: copied above
-                    backed_up = backup
-                else:
-                    delete_projects(cur, written_over, with_favorites=True)
+                backed_up = _write_over(cur, saved, written_over, wrote)  # the row ``bound`` may go: copied above
+                if saved.backup_of is not None:
+                    _know_version(cur, saved)
         except Exception as e:
             logger.error(f"The project saved in another file keeps the row of the first one: {e}")
             return ""
@@ -649,16 +673,19 @@ class DatabaseManager:
         conn, on_screen = self.get_connection(), self.project_file().identity
         if conn is None:
             return []
-        followed, written_over, own, backed_up = [], [], [], []
+        followed, written_over, own = [], [], []
         try:
             with conn:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
                 # Under what name, the rows, and the copy whose layers alone it is of (None: all of it)
                 rows = {copy.saved.identity: (copy.saved, _rows_of(cur, copy.saved.identity), None) for copy in copies}
+                written, of_file = set(rows), []
                 for copy in copies:
                     if copy.first is not None and copy.first.identity not in rows:
-                        rows[copy.first.identity] = self._kept_of(cur, copy.first, copy)
+                        found = rows[copy.first.identity] = self._kept_of(cur, copy.first, copy, copy.read)
+                        if found[0] is not copy.first:
+                            of_file.append(found[1])  # what is kept of a file, for its backup
                 held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
                 made = {}  # and of the one each copy wrote there
                 for copy in copies:
@@ -672,30 +699,34 @@ class DatabaseManager:
                 for copy in sorted(reversed(kept), key=lambda one: one.saved.identity != on_screen)[:MOST_COPIES]:
                     place = copy.saved.identity
                     first, source, part = held[place]
-                    if source is rows[place][1] and source:
+                    there = [one for one in copies if one.saved.identity == place]
+                    wrote = {one for each in there for one in each.wrote}
+                    if copy.saved.backup is not None and copy.saved.backup.identity in written or any(
+                            one.first is None for one in there):  # QGIS did not write the backup, or not it alone
+                        wrote.add(copy.saved.backup.version if copy.saved.backup is not None else ())
+                    if source is rows[place][1] and source and _backup_from_before(cur, copy.saved, wrote) is None:
                         own.append((source, part))
                         continue
                     for bound, settings in source[:1]:
                         copied = str(uuid.uuid4())
                         cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
                                     (copied, *place, settings))
-                        copy_project_rows(cur, bound, copied, self._ids_in_file(
-                            cur, bound, favorite_ids if place == on_screen else ()))
+                        ids = favorite_ids if place == on_screen else ()  # and those the file had, not its backup
+                        copy_project_rows(cur, bound, copied, ids if any(source is one for one in of_file)
+                                          else self._ids_in_file(cur, bound, ids))
                         if part is not None:
                             keep_only(cur, copied, part.layers, part.names)
-                    over, backup = [row[0] for row in rows[place][1]], backup_from_before(copy.saved, copies)
-                    if over and backup is not None and backup.identity not in rows:
-                        backed_up.append((over, backup))
-                        followed.append((copy.saved, backup))
-                    else:
-                        written_over += over
+                    if copy.saved.backup_of is not None and copy.first is not None:
+                        _know_version(cur, copy.saved)
+                    written_over.append((copy.saved, [row[0] for row in rows[place][1]], wrote))
                     followed.append((first, copy.saved))
                 for source, part in own:  # once copied from
                     for bound, _settings in source:
                         keep_only(cur, bound, part.layers, part.names)
-                delete_projects(cur, written_over, with_favorites=True)
-                for over, backup in backed_up:
-                    _leave_to_backup(cur, over, backup)
+                for saved, over, wrote in written_over:
+                    backup = _write_over(cur, saved, over, wrote)
+                    if backup is not None:
+                        followed.append((saved, backup))
         except Exception as e:  # a database not made yet, or of another time: projects never seen, as before
             logger.warning(f"The projects saved before FilterMate was opened are not followed: {e}")
             return []
@@ -713,7 +744,8 @@ class DatabaseManager:
             favorite_ids: The ids of the favorites the backup holds.
 
         Returns:
-            ``[(file, backup)]``, empty when the backup is left as it was.
+            ``[(file, backup)]``, empty when the backup is left as it was. ``NOWHERE`` in place of the file: the backup
+            has no more what it had, and is not the project of the file.
         """
         saved = self.project_file()
         if saved.backup_of is None or not os.path.exists(self._db_file_path):
@@ -727,43 +759,65 @@ class DatabaseManager:
             with conn:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
-                first, kept, part = self._kept_of(cur, saved, layers_of(self._project))
-                if first is saved:
+                own = _rows_of(cur, saved.identity)
+                first, kept, part = self._kept_of(cur, saved, layers_of(self._project), saved.version)
+                _know_version(cur, saved)
+                if first is saved and kept == own:
                     return []
-                own, (source, settings), copied = _rows_of(cur, saved.identity), kept[0], str(uuid.uuid4())
-                cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
-                            (copied, *saved.identity, settings))
-                copy_project_rows(cur, source, copied, favorite_ids)
-                if part is not None:
-                    keep_only(cur, copied, part.layers, part.names)
+                for source, settings in kept[:1]:
+                    copied = str(uuid.uuid4())
+                    cur.execute("INSERT INTO fm_projects VALUES (?, datetime(), datetime(), ?, ?, ?)",
+                                (copied, *saved.identity, settings))
+                    copy_project_rows(cur, source, copied, favorite_ids)
+                    if part is not None:
+                        keep_only(cur, copied, part.layers, part.names)
                 delete_projects(cur, [row[0] for row in own], with_favorites=True)
         except Exception as e:  # a database not made yet, or of another time: a project never seen, as before
             logger.warning(f"The backup of a project starts with nothing of it: {e}")
             return []
         finally:
             conn.close()
-        return [(first, saved)]
+        return [(first if kept and part is None else NOWHERE, saved)]
+
+    def know_backup(self) -> None:
+        """The project bound was saved in its own file. When that is the backup of a file, opened by hand, what is kept
+        under its name is of what it holds now (``_know_version``)."""
+        saved = self._bound_file
+        conn = self.get_connection() if self._project_uuid and saved is not None and saved.backup_of is not None else None
+        if conn is None:
+            return
+        try:
+            with conn:
+                _know_version(conn.cursor(), saved)
+        except Exception as e:  # read again, it may start with what is kept of the file
+            logger.warning(f"The backup of a project was saved, which is not noted: {e}")
+        finally:
+            conn.close()
 
     @staticmethod
-    def _kept_of(cur, place: ProjectFile, held: Union[Layers, SavedCopy]) -> Kept:
-        """What is kept of the project of a file, which has the layers ``held``: under its name; or, for the backup of a
-        file (X.qgs~), what is kept of the file, but
+    def _kept_of(cur, place: ProjectFile, held: Union[Layers, SavedCopy], version) -> Kept:
+        """What is kept of the project of a file, which has the layers ``held``: under its name. For the backup of a file
+        (X.qgs~), whose ``version`` was read, that is so when it is the version known (``_know_version``), or when the
+        user saved it, as any file: QGIS gives it an older time than that of the file. Else QGIS wrote another one since,
+        as it saved the file: it is the project of the file, or what is of their layers when it has others by now. With
+        nothing of them, what is under its name is of the backup when nothing says it was of another project.
 
-        - what it was given since it is that backup stays: QGIS writes another one each time it saves the file;
-        - when the file holds another project now, only what is of the layers of the backup is taken, and none when the
-          backup has something of its own.
+        No clock but that of the files is read: that of a disk of the network may be ahead.
         """
         own, file = (place, _rows_of(cur, place.identity), None), place.backup_of
-        kept = _rows_of(cur, file.identity) if file is not None else []
-        if not kept:
+        known = _known_version(cur, place) if file is not None else ""
+        if file is None or version and known == str(version):
             return own
-        shared = _in_common(cur, [row[0] for row in kept], held.layers, held.vectors)
-        if shared == "none":
+        if own[1] and file.version and version[:1] > file.version[:1]:
             return own
-        written = file.stamp[0] // 10 ** 9 if file.stamp else 0  # to the second, as the clock of the database
-        if own[1] and (shared == "some" or _set_since(cur, [row[0] for row in own[1]], written - 1)):
+        kept = _rows_of(cur, file.identity)
+        shared = _in_common(cur, [row[0] for row in kept], held.layers, held.vectors) if kept else "none"
+        if shared != "none":
+            return file, kept, held if shared == "some" else None
+        if own[1] and not (known and kept) and _in_common(
+                cur, [row[0] for row in own[1]], held.layers, held.vectors) == "all":
             return own
-        return file, kept, held if shared == "some" else None
+        return place, [], None
 
     @staticmethod
     def _kept_there(cur, copy: SavedCopy, own: Kept, source: Kept) -> Kept:
@@ -782,8 +836,16 @@ class DatabaseManager:
         if copy.itself or copy.first is None:
             return own
         ids = [row[0] for row in written_over]
-        if _set_since(cur, ids, int(copy.since)):
-            return own
+        marks = ",".join("?" * len(ids))
+        utc, local = "datetime(?, 'unixepoch')", "datetime(?, 'unixepoch', 'localtime')"
+        tables = [("fm_projects", "project_id", "_updated_at", utc), ("fm_subset_history", "fk_project", "_updated_at", utc),
+                  ("fm_project_layers_properties", "fk_project", "_updated_at", utc)]
+        if "updated_at" in {row[1] for row in cur.execute("PRAGMA table_info(fm_favorites)")}:  # not in an older database
+            tables.append(("fm_favorites", "project_uuid", "updated_at", local))  # the clock of FavoritesManager
+        for table, column, when, since in tables:
+            if cur.execute(f"SELECT 1 FROM {table} WHERE {column} IN ({marks}) AND datetime({when}) > {since} LIMIT 1",  # nosec B608 - fixed names, placeholders only
+                           (*ids, int(copy.since))).fetchone():
+                return own
         first, known, _part = source
         if known or not first.name:
             return source

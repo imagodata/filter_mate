@@ -52,6 +52,12 @@ class ProjectFile(NamedTuple):
         return _stamp(self)
 
     @property
+    def version(self) -> Tuple[Any, ...]:
+        """What tells what a file holds from what it held before: its time, to the second, and its size, that QGIS gives
+        to its backup too. () when it is not there."""
+        return _as_backed_up(_stamp(self)) if self.on_disk else ()
+
+    @property
     def said_once_written(self) -> bool:
         """Whether QGIS says the project saved (projectSaved) once it wrote it there. A .qgz and a project in a database
         are said saved before they are, and when they cannot be."""
@@ -116,16 +122,6 @@ def _as_backed_up(stamp: Tuple[Any, ...]) -> Tuple[Any, ...]:
     return (stamp[0] // 10 ** 9, stamp[1]) if len(stamp) == 3 else ()
 
 
-def backup_from_before(place: ProjectFile, copies: List["SavedCopy"]) -> Optional[ProjectFile]:
-    """The backup of a file these copies were written over, when it holds what was there before them all: written once.
-    None when it may not: another program wrote the file too."""
-    there, backup = [copy for copy in copies if copy.saved.identity == place.identity], place.backup
-    stamp = _as_backed_up(backup.stamp) if backup is not None else ()
-    if not stamp or any(copy.first is None or stamp in copy.wrote for copy in there):
-        return None
-    return backup
-
-
 def _in_database(uri: str) -> Tuple[Any, ...]:
     """What names a project in its database: two URIs may differ by the user, or how they connect."""
     parts = urlsplit(uri)
@@ -182,6 +178,7 @@ class SavedCopy:
     told: str = ""  # the error QGIS had as it went on writing: that of a file another extension wrote aside meanwhile
     wrote: FrozenSet[Tuple[Any, ...]] = frozenset()  # _as_backed_up, each time it was written
     kept: bool = False  # a project of the user, that is there, not one written aside by another extension
+    read: Tuple[Any, ...] = ()  # ProjectFile.version of ``first``, as it was read
 
 
 class SavedBeforeOpening:
@@ -203,6 +200,7 @@ class SavedBeforeOpening:
         self._first = self._name = project_file(project)  # what the project on screen was read from, and its name now
         self._unread: Optional[ProjectFile] = None  # a file QGIS could not read, whose name the empty project has
         self._former, self._like = False, None  # what it is, read from the backup of a file, for its copies (SavedCopy)
+        self._version = self._first.version
         self._copies: List[SavedCopy] = []
         self._slots = ((project.cleared, self._read), (project.readProject, self._read),
                        (project.fileNameChanged, self._named), (project.projectSaved, self._written))
@@ -215,7 +213,7 @@ class SavedBeforeOpening:
     def _read(self, *_args: Any) -> None:
         self._settle(gone=True)  # saved, then closed at once: the question QGIS asks before it opens another project
         self._first = self._name = now = project_file(self._project)
-        self._unread, self._former, self._like = None, False, None
+        self._unread, self._former, self._like, self._version = None, False, None, now.version
         if now.on_disk and now.name.endswith("~"):
             self._read_backup(now)
         copy = self._last(now) if now.name else None
@@ -286,7 +284,7 @@ class SavedBeforeOpening:
                 copy = self._copies[-1]
         elif copy is None or copy.first is not self._first:  # read again since, it is another copy
             copy = SavedCopy(self._first, now, time.time(), self._like is None and self._is_itself(now),
-                             self._former, self._like)
+                             self._former, self._like, read=self._version)
             self._copies.append(copy)
         copy.layers, copy.vectors, copy.names = layers_of(self._project)
         copy.before, copy.waits, copy.told = _stamp(now), True, self._project.error()

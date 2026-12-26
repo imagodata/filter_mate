@@ -60,12 +60,12 @@ class Computer:
         _ok, self.config = manager.initialize_database(self.config)
         return manager
 
-    def saves_as(self, path, told=True, favorite_ids=()):
+    def saves_as(self, path, told=True, favorite_ids=(), wrote=()):
         """What QGIS says of a save under another name (3.28 does not), then what FilterMateApp does."""
         self.manager._project.path = path
         if told:
             self.manager.save_project_variables(self.config)  # fileNameChanged
-        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids)
+        return self.manager.follow_saved_file(self.manager.project_file(), self.config, favorite_ids, wrote)
 
     def favorite(self, favorite_id, name, used=0):
         self.sql("INSERT INTO fm_favorites VALUES (?, ?, ?, ?, datetime('now', 'localtime'))", (favorite_id, self.manager.project_uuid, name, used))
@@ -369,7 +369,7 @@ def qgis_of(computer, monkeypatch):
         """QGIS says a .qgz, or a project stored in a database, saved before it is, and when it cannot be. ``meanwhile``:
         something asks the user a question as it says so, or it asks for a password: the event loop turns. ``told``:
         whether it says the name changes (QgsProject.write(path) does since 4.0)."""
-        at_once, times = path.endswith(".qgs"), disk.get(path, 0) + 1
+        at_once, times = path.endswith((".qgs", ".qgs~")), disk.get(path, 0) + 1
         if path != project.path:
             named(path) if told else setattr(project, "path", path)
         project.said = ""
@@ -1445,6 +1445,7 @@ def test_whatever_is_done_each_file_has_what_is_kept_of_the_project_it_holds(com
         steps = [dice.choice(words) for _step in range(dice.randint(3, 6))]
         for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
             computer.sql(f"DELETE FROM {table}")
+        computer.sql("DROP TABLE IF EXISTS fm_backups")  # the times start again
         qgis.watch.stop()
         qgis.news()
         qgis.disk.clear()
@@ -1508,6 +1509,7 @@ def test_whatever_is_done_with_backups_and_files_aside_too(computer, qgis, told_
     for _time in range(TIMES // 2):
         for table in ("fm_projects", "fm_project_layers_properties", "fm_subset_history"):
             computer.sql(f"DELETE FROM {table}")
+        computer.sql("DROP TABLE IF EXISTS fm_backups")  # the times start again
         qgis.watch.stop()
         qgis.news()
         qgis.disk.clear()
@@ -1625,7 +1627,7 @@ def test_a_project_saved_as_qgis_asks_before_it_opens_another(computer, qgis, kn
         manager = computer.manager
         manager._bound_file = None
         written = [saved.name for _first, saved in manager.follow_saved_before(copies)]
-        assert written == [*(("p.qgs~",) if place.endswith(".qgs") else ()), copies[0].saved.name]  # its backup
+        assert written == [copies[0].saved.name, *(("p.qgs~",) if place.endswith(".qgs") else ())]  # its backup
         assert computer.held(computer.opens(place).project_uuid)[1] == held
         identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
         qgis.watch = identity.SavedBeforeOpening(qgis, qgis.later)
