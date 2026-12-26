@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The application of its own (without QGIS) keeps your FilterMate Cloud account from its first launch: until now
+  nothing could be kept there before the authentication database had a master password, and signing in failed.
 - **Ask the agent about “…”**: the menu of a custom panel (a right click on its tab, under « Edit panel layout… »), a
   right click on one of its widgets in the dock, and the « ⋯ » of its tile on the page of the panels window open AGENT
   with the panel or the widget named in the request: its title, and the id AGENT knows it by (« Widget “Usages”
