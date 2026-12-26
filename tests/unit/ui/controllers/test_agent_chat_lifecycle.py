@@ -2690,7 +2690,7 @@ def test_the_request_lists_the_panels_in_the_order_of_their_tabs(controller, mon
     shown = MagicMock(side_effect=lambda dock, modules: modules[::-1])
     _module(monkeypatch, ".adapters.modules")
     _module(monkeypatch, ".adapters.modules.store", read_modules=lambda: panels)
-    _module(monkeypatch, ".adapters.agent.modules_tools", as_shown=shown)
+    _module(monkeypatch, ".adapters.agent.modules_tools", as_read=shown)
     monkeypatch.setattr(controller, "_read_project", lambda: None)
     sent = controller._project_context(full=True)
     assert 0 < sent.index("Roads") < sent.index("Zones")
