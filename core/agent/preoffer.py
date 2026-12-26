@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
+from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 from .postures import PROPOSE, RESPOND
 from .tool_catalog import PROPOSE_PROCESSING_MAP, SEARCH_DATASETS, SHOW_SETTINGS_LINK
@@ -203,6 +203,37 @@ ALONE = frozenset({"urban", "land", "protected", "hazards", "renewables", "quali
 _PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
                                 r"without (?:running|executing)|before (?:running|executing))\b")
 
+# 26/12/2026: « Ask the agent about … » of the menu of a widget or of a panel writes its name and its id in the request
+# (« Widget “Usages” (m1.w3): », « Panel “Sites” (m1): »: core/modules/agent_ask.py, ModulesController.ask_agent). A
+# widget is its id, in any language. A panel is its id in brackets after its title in quotation marks, after the word
+# the menu writes for a panel in one of the languages of the dock: « "surface" (m2) » is a unit, whatever word comes
+# before it (first review of 26/12/2026). The words below are those of i18n/FilterMate_*.ts, which a test reads.
+_PANEL_WORDS = ("ፓነል", "اللوحة", "панел", "plafó", "panel", "bedienfeld", "πάνελ", "paneeli", "panneau", "पैनल", "pannello",
+                "パネル", "패널", "paneel", "painel", "panou", "панель", "plošča", "แผง", "bảng", "面板")
+_WIDGET_WORDS = ("መቆጣጠሪያ", "العنصر", "уиджет", "giny", "widget", "στοιχείο", "विजेट", "vezérlő", "ウィジェット", "위젯", "widżet",
+                 "виджет", "gradnik", "วิดเจ็ต", "bileşen", "віджет", "vidjet", "tiện ích", "控件")
+
+
+def _any_of(names: Sequence[str]) -> str:
+    """One of ``names`` as ``plain`` reads them, the longest first."""
+    return "(?:" + "|".join(sorted({re.escape(plain(name)) for name in names}, key=len, reverse=True)) + ")"
+
+
+_TITLED = r"[\"“”„«»‹›「『] ?[^\n]{1,80}?[\"“”„«»‹›」』]"  # a title in the marks of any of these languages
+_WIDGET_ID = r"\bm[1-9]\d{0,3}\.w[1-9]\d{0,3}\b"
+_PANEL_NAMED = r"(?<![a-z])" + _any_of(_PANEL_WORDS) + r"\s?" + _TITLED + r" ?\(m[1-9]\d{0,3}\)"
+# What the menu wrote at the start of a request, as it was written (not as ``plain`` reads it): it is no word of the
+# user. The rules of the words read what follows, where « Widget » asks for no widget to make and the title is no
+# place; so does what says a question (« Panneau « Sites » (m1) : pourquoi ces chiffres ? »).
+_NAMED_FIRST = re.compile(
+    r"^\W*(?:" + "|".join(re.escape(name) for name in sorted(_PANEL_WORDS + _WIDGET_WORDS, key=len, reverse=True))
+    + r")\s?[\"“”„«»‹›「『]\s?[^\n]{1,80}?[\"“”„«»‹›」』]\s?[(（]m[1-9]\d{0,3}(?:\.w[1-9]\d{0,3})?[)）]\s*[:：]?\s*",
+    re.IGNORECASE)
+# Their rules: what they bring comes after what the words of the request ask for, tool by tool as the request has
+# room, and their skill only when no other rule joins one (a panel named, then « découpe-le en deux panneaux », is
+# split with the skill that splits)
+NAMED = frozenset({"widget_named", "panel_named"})
+
 # Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
 RULES: Tuple[Rule, ...] = (
     # --- reading the project
@@ -293,6 +324,10 @@ RULES: Tuple[Rule, ...] = (
     # from the start of the request, so that it comes before the rules of the panels below: only when the request says
     # the work is done together, or asks what is there to be made better, not for a precise order (« Crée un panneau
     # Zones avec une liste »).
+    # 26/12/2026: « Ask the agent about … » of the menu of a widget or of a panel writes its name and its id in the
+    # request (``NAMED``, above): what is named this way is there already, and is changed in its place.
+    _r("widget_named", _WIDGET_ID, "set_widget remove_widget", skill="modules", needs="layer"),
+    _r("panel_named", _PANEL_NAMED, "set_module create_widget set_widget remove_module", skill="modules", needs="layer"),
     _r("panel_studio", r"^[\s\S]*?" + _TOGETHER, "", skill="panel-studio", needs="vector", not_words=_PANEL_CONTENT),
     # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
     _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
@@ -760,14 +795,23 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     text = text[:MAX_TEXT]
     asked = [rule for rule in RULES if rule.key in rules]
     words = text.split()
-    if not asked and (len(words) < MIN_WORDS or text.lstrip().startswith("/")):
+    # 26/12/2026: what « Ask the agent about … » named (``NAMED``): a request whatever the number of its words
+    # (Chinese and Japanese write without spaces)
+    whole = plain(text)
+    named = [rule for rule in RULES if rule.key in NAMED and _hit(rule, whole, text, facts.section) >= 0]
+    if not asked and ((len(words) < MIN_WORDS and not named) or text.lstrip().startswith("/")):
         return Offer()
+    head = _NAMED_FIRST.match(text) if named else None
+    if head is not None:
+        text = text[head.end():]  # the words of the user: what the menu wrote before them is not theirs
     clean = plain(text)
     answers_only = facts.posture == RESPOND
     reading = answers_only or _QUESTION.search(clean) is not None
     processing_review = not reading and (facts.posture == PROPOSE or _PROCESSING_REVIEW.search(clean) is not None)
     spoken: List[Tuple[int, Rule]] = [(-1, rule) for rule in asked]
     for rule in RULES:
+        if rule.key in NAMED:
+            continue
         position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
         if position >= 0:
             spoken.append((position, rule))
@@ -777,6 +821,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         reading = reading or _QUESTION_ELSEWHERE.search(clean) is not None
     if any(rule.key not in ALONE for _place, rule in spoken):
         spoken = [(place, rule) for place, rule in spoken if rule.key not in ALONE]  # a trade: only when it is alone
+    spoken += [(len(clean) + 1, rule) for rule in named]  # after what the words ask for
     if not spoken:
         return Offer()
     spoken.sort(key=lambda item: item[0])
@@ -811,6 +856,17 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
             candidates = ("propose_processing", "describe_algorithm")
         names = [name for name in candidates if wanted(name)]
         if not names:
+            continue
+        if rule.key in NAMED:  # as many as the request has room for, in their order
+            kept = []
+            for name in names:
+                cost = weigh(held[name]) if weigh is not None else 0
+                if len(tools) + len(kept) < MAX_TOOLS and (weigh is None or weight + cost <= MAX_CHARS):
+                    kept.append(name)
+                    weight += cost
+            tools.extend(kept)
+            if kept:
+                why.append(rule.key)
             continue
         cost = sum(weigh(held[name]) for name in names) if weigh is not None else 0
         if len(tools) + len(names) > MAX_TOOLS or (weigh is not None and weight + cost > MAX_CHARS):
