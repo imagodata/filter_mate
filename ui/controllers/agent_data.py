@@ -129,10 +129,8 @@ class AgentDataController:
         return True
 
     def _busy(self):
-        bridge = getattr(self.host, '_mcp', None)
         checkpoint = getattr(self.host, '_checkpoint', None)
-        return self.host.chat_busy() or (bridge is not None and bridge.busy) or \
-            (checkpoint is not None and bool(checkpoint.busy()))
+        return self.host.chat_busy() or (checkpoint is not None and bool(checkpoint.busy()))
 
     def _before_write(self, document):
         """Native QGIS Save also offers to make transient data durable before its XML goes to disk."""

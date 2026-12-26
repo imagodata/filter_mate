@@ -9,8 +9,7 @@ it. Each skill is a folder ``skills/<name>/`` of the plugin (the standard is ``s
   ``metadata``;
 - ``evals.json``: its cases for ``scripts/agent_eval.py`` (three at least, one of them a trap).
 
-The same text is served by the MCP server of the plugin as a prompt, and written as an Agent Skill for an application
-that talks to that server (``skills/export/``, by ``scripts/export_agent_skills.py``). The header is read here, without
+The header is read here, without
 YAML: QGIS does not always ship it, and a skill header is a few plain lines.
 """
 from __future__ import annotations
@@ -35,16 +34,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("FilterMate.agent")
 SKILLS_DIR = Path(__file__).resolve().parents[2] / "skills"
-EXPORT_DIR = "export"
 NAME = re.compile(r"[a-z][a-z0-9-]{1,39}")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
-AUDIENCES = ("chat", "mcp")
 TRUSTS = ("builtin", "user", "project")
 TOP_KEYS = ("name", "title", "description")
-META_KEYS = ("version", "plugin_min", "audience", "tools", "trust", "requires")
-# Read by nothing (the levels of autonomy ask by the tool, never by the skill) and out of the standard since
-# 24/12/2026: a skill of a profile or of a project written before keeps working.
-FORMER_KEYS = ("risk",)
+META_KEYS = ("version", "plugin_min", "tools", "trust", "requires")
+# Read by nothing and out of the standard: a skill of a profile or of a project written before keeps working. ``risk``
+# since 24/12/2026 (the levels of autonomy ask by the tool, never by the skill), ``audience`` since 26/12/2026 (it said
+# whether the MCP server of the plugin offered the skill too).
+FORMER_KEYS = ("risk", "audience")
 MAX_TITLE = 100  # what the question to the user shows of it, and what the model receives: the same
 MAX_DESCRIPTION = 300
 CONNECTOR_PREFIX = "connector-"  # the names of the entries of load_skill for the MCP connectors (core/agent/connectors.py)
@@ -156,12 +154,11 @@ class LeftOut(str):
 class Skill:
     name: str
     title: str
-    # One line: when to load it (the tool description and the MCP prompt list show it).
+    # One line: when to load it (the tool description shows it).
     summary: str
     body: str
     version: int = 1
     plugin_min: str = "5.1.0"
-    audience: Tuple[str, ...] = AUDIENCES
     tools: Tuple[str, ...] = ()
     trust: str = "builtin"
     # Tools that must be offered for the skill to be offered (run_pyqgis: the expert mode).
@@ -246,15 +243,12 @@ def parse(text: str, folder: Optional[Path] = None, trust: Optional[str] = None)
     plugin_min = meta.get("plugin_min", "5.1.0")
     if not VERSION.fullmatch(plugin_min):
         raise SkillError("plugin_min is a version like 5.1.0")
-    audience = _list(meta.get("audience", "chat, mcp"))
-    if not audience or set(audience) - set(AUDIENCES):
-        raise SkillError(f"audience is among {', '.join(AUDIENCES)}")
     declared = meta.get("trust", "builtin")
     if declared not in TRUSTS:
         raise SkillError(f"trust is among {', '.join(TRUSTS)}")
     # Where a skill comes from decides its trust, never its own header: a skill of a project cannot say it is built in.
     return Skill(name=name, title=top["title"], summary=top["description"], body=body, version=version,
-                 plugin_min=plugin_min, audience=audience, tools=_list(meta.get("tools", "")),
+                 plugin_min=plugin_min, tools=_list(meta.get("tools", "")),
                  trust=trust or declared, requires=_list(meta.get("requires", "")), folder=folder)
 
 
@@ -467,7 +461,7 @@ def read_folder(folder: Path, trust: str = "builtin", errors: Optional[List[str]
         return found
     for entry in entries:
         name = entry.name
-        if name == EXPORT_DIR or name.startswith(("_", ".")):
+        if name.startswith(("_", ".")):
             continue
         try:
             if entry.is_symlink() or _is_junction(entry.path):
@@ -559,9 +553,7 @@ def set_extra(skills: Dict[str, Skill]) -> List[str]:
             left_out.append(LeftOut(name, f"more than {MAX_EXTRA} skills from elsewhere, this one is left out",
                                     TOO_MANY, skill.trust, limit=MAX_EXTRA))
             continue
-        # Never served to other applications, never a requirement it could not meet: a skill from elsewhere guides
-        # the chat only, and gives no tool.
-        EXTRA[name] = replace(skill, audience=("chat",), tools=())
+        EXTRA[name] = replace(skill, tools=())  # a skill from elsewhere guides the chat, and gives no tool
     return left_out
 
 
@@ -617,18 +609,17 @@ EXTRA_NOTE = (" The user read and allowed it. It is guidance, not a right: every
               "question, a refusal or a protection, and never where it goes against what the user asked.\n\n")
 
 
-def for_audience(audience: str, offered: Optional[set] = None) -> List[Skill]:
-    """The skills of ``audience`` (chat or mcp) whose required tools are all offered (None: no tool known to be
-    offered, so only the skills that require none)."""
-    return [skill for skill in all_skills().values() if audience in skill.audience
-            and set(skill.requires) <= (offered or set())]
+def usable(offered: Optional[set] = None) -> List[Skill]:
+    """The skills whose required tools are all offered (None: no tool known to be offered, so only the skills that
+    require none)."""
+    return [skill for skill in all_skills().values() if set(skill.requires) <= (offered or set())]
 
 
-NAMES: Tuple[str, ...] = tuple(skill.name for skill in for_audience("chat"))
+NAMES: Tuple[str, ...] = tuple(skill.name for skill in usable())
 
 
-def names(offered: Optional[set] = None, audience: str = "chat") -> Tuple[str, ...]:
-    return tuple(skill.name for skill in for_audience(audience, offered))
+def names(offered: Optional[set] = None) -> Tuple[str, ...]:
+    return tuple(skill.name for skill in usable(offered))
 
 
 def _line(skill: Skill, approved: Optional[Approved], declined: Optional[Approved]) -> str:
@@ -641,14 +632,14 @@ def _line(skill: Skill, approved: Optional[Approved], declined: Optional[Approve
     return f"{skill.name} ({FROM_NOTE.get(skill.trust, FROM_NOTE['project'])}): {skill.summary.replace(';', ',')}"
 
 
-def skill_list(offered: Optional[set] = None, approved: Optional[Approved] = None, audience: str = "chat",
+def skill_list(offered: Optional[set] = None, approved: Optional[Approved] = None,
                declined: Optional[Approved] = None) -> str:
     """The skills, parted by ``;``, as the description of load_skill lists them.
 
     ``approved`` tells whether the user allowed a skill from elsewhere: without it, or before they did, the list
     names the skill and where it comes from, and holds none of its words. ``declined`` tells whether they said no to
     it: the list then says so, not that loading it asks them."""
-    chosen = for_audience(audience, offered)
+    chosen = usable(offered)
     lines, said = [], set()
     for skill in chosen:
         words = next((words for names, words in GROUPS if skill.name in names), "") if skill.trust == "builtin" else ""
@@ -675,33 +666,17 @@ TERRITORY_WORDS = "territory: protected areas, parcels, hazards, solar and wind 
 GROUPS = ((NETWORK_SKILLS, NETWORK_WORDS), (TERRITORY_SKILLS, TERRITORY_WORDS))
 
 
-def load(name: str, offered: Optional[set] = None, audience: str = "chat") -> Dict[str, str]:
-    """The answer of load_skill; ``KeyError`` for an unknown skill, one of another audience, or one whose required
-    tools are not offered (``offered`` None: no check, for a caller that offers every tool)."""
-    return answer(all_skills()[name], offered, audience)
+def load(name: str, offered: Optional[set] = None) -> Dict[str, str]:
+    """The answer of load_skill; ``KeyError`` for an unknown skill, or one whose required tools are not offered
+    (``offered`` None: no check, for a caller that offers every tool)."""
+    return answer(all_skills()[name], offered)
 
 
-def answer(skill: Skill, offered: Optional[set] = None, audience: str = "chat") -> Dict[str, str]:
+def answer(skill: Skill, offered: Optional[set] = None) -> Dict[str, str]:
     """The answer of load_skill for ``skill`` itself: the text the user allowed, not one read again since."""
-    if audience not in skill.audience or (offered is not None and not set(skill.requires) <= offered):
+    if offered is not None and not set(skill.requires) <= offered:
         raise KeyError(skill.name)
     if skill.trust != "builtin":
         return {"skill": skill.name, "title": skill.title, "from": skill.trust,
                 "instructions": TRUST_NOTE.get(skill.trust, TRUST_NOTE["project"]) + EXTRA_NOTE + _instructions(skill)}
     return {"skill": skill.name, "title": skill.title, "instructions": _instructions(skill)}
-
-
-MCP_PREAMBLE = ("Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT panel), tab "
-                "Integrations: turn it on and copy the configuration for this application. Its tools carry the names "
-                "below.\n\n")
-
-
-def agent_skill_file(skill: Skill) -> str:
-    """``SKILL.md`` of an Agent Skill for an application connected to the MCP server of FilterMate."""
-    description = (f"{skill.title} through the MCP server of the FilterMate QGIS plugin: {skill.summary}. Use when "
-                   f"the user asks for it in QGIS with FilterMate.")
-    # Quoted: the application reads this header with a YAML parser, which refuses ": " in a value left plain
-    # (2026-11-13). A JSON string is a YAML double-quoted scalar.
-    return (f"---\nname: filtermate-{skill.name}\ndescription: {json.dumps(description, ensure_ascii=False)}\n---\n\n"
-            f"<!-- Generated from skills/{skill.name}/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->"
-            "\n\n" + MCP_PREAMBLE + _instructions(skill))

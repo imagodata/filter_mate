@@ -114,8 +114,3 @@ aborts its upload. Audio uploads never follow redirects.
 
 The model is one of those of your FilterMate Cloud plan, picked in the AGENT settings; FilterMate adds none of its
 own. For the levels of autonomy and the undo of a turn, see [docs/AGENT_MODE.md](AGENT_MODE.md).
-
-<!--private-->
-The repository also holds an MCP server built into the plugin and a REST API. They stay out of the published plugin and
-are not described here.
-<!--/private-->

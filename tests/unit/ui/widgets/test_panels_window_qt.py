@@ -527,10 +527,10 @@ def test_a_window_narrowed_to_the_width_of_a_column_stays_so(setup, monkeypatch)
         _flush()
         return panels._panels_window
 
-    old = {"members": ["module_m1"], "geometry": [700, 100, 760, high], "layout": "grid"}
+    old = {"members": ["module_m1"], "geometry": [580, 104, 760, high], "layout": "grid"}  # where it opened, untouched
     window = shown(old)
     wide = window.width()
-    assert wide == 1344 and "sized" not in panels.window_state()  # as it opens now: nobody chose that size either
+    assert wide == 1344 and panels.window_state()["sized"] is False  # as it opens now: nobody chose that size either
     window.resize(760, high)
     _flush()
     kept = panels.window_state()
@@ -538,10 +538,17 @@ def test_a_window_narrowed_to_the_width_of_a_column_stays_so(setup, monkeypatch)
     window = shown(kept)
     assert (window.width(), window.height()) == (760, high)
     assert panels.window_state()["sized"] is True  # not sized again since: said all the same
-    assert shown(old).width() == wide and "sized" not in panels.window_state()  # another project
+    assert shown(old).width() == wide and panels.window_state()["sized"] is False  # another project
     panels._window_shown = ()  # a move or a resize as it opens: with what size is not known yet
     panels._keep_window_place()
-    assert "sized" not in panels.window_state()
+    assert panels.window_state()["sized"] is False
+    narrowed = dict(old, geometry=[288, 104, 760, high])  # by its right side, before the project said so
+    assert shown(narrowed).width() == 760 and "sized" not in panels.window_state()  # worked out, not known
+    moved = panels.window_state()
+    moved.update(geometry=[60, 40, 760, high], sized=False)  # opened in columns, carried, then on its page
+    assert shown(moved).width() == wide
+    gone = dict(old, geometry=[9000, 104, 760, high])  # its screen gone: as wide as it opens now, for good
+    assert shown(gone).width() == wide and panels.window_state()["sized"] is False
     panels.restore_window(None)
     panels.forget_window()
     panels.restore_window(dict(kept, members=[]))  # not opened: a step of a layout session put back, then another

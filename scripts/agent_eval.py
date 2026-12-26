@@ -1923,7 +1923,7 @@ def run_case(case: Dict[str, Any], provider, transport, prompt: str = "", famili
             kinds=frozenset(layer["kind"] for layer in project.layers.values()), layers=len(project.layers),
             sources=frozenset(source.id for source in active) if posture else frozenset({"*"}), posture=posture or "act")
         joinable = {name: len(skill.body) for name, skill in SKILLS.items()
-                    if skill.trust == "builtin" and "chat" in skill.audience and set(skill.requires) <= offered and not os.environ.get("FM_NOSKILL")}
+                    if skill.trust == "builtin" and set(skill.requires) <= offered and not os.environ.get("FM_NOSKILL")}
         beforehand_offer = (preoffer.decide(case["prompt"], facts, hidden, skills=joinable, weigh=tool_weight)
                             if beforehand else preoffer.Offer())
         early = [hidden.pop(name) for name in beforehand_offer.tools if name in hidden]

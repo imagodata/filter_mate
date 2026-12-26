@@ -5,7 +5,6 @@ description: Satellite scenes, bands and NDVI
 metadata:
   version: 7
   plugin_min: 5.2.0
-  audience: chat
   tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
   requires: propose_processing, describe_algorithm
   trust: builtin

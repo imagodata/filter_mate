@@ -1537,15 +1537,18 @@ class SectionPanels:
                 window.bring_forward()
             return
         from qgis.PyQt.QtCore import QRect, QTimer
-        from ...core.modules.panels_window import GRID, layout_of, on_its_screen, placed
+        from ...core.modules.panels_window import GRID, layout_of, on_its_screen, placed, sized_by_user
         areas, current = self._screens()
         memory = self._window_memory
+        sized = sized_by_user(memory.get("geometry"), memory.get("sized"), areas)
+        if not sized:  # else, when the project does not say it, it is worked out again: the screens may be others then
+            memory["sized"] = False
         # The first time on its page: wide enough for its twelve columns (chosen by Simon on 23/12/2026). Its page
         # as it will show: in columns while a layout session edits the rows of its panels
         on_page = getattr(getattr(window, "board", None), "page_chosen", None)
         rect = placed(memory.get("geometry"), areas, current, len(window.members),
                       grid=bool(on_page()) if callable(on_page) else layout_of(window.chosen_layout) == GRID,
-                      sized=bool(memory.get("sized")))
+                      sized=sized)
         # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
         home = on_its_screen(memory.get("geometry"), areas)
         self._window_shown = ()  # not known while it opens

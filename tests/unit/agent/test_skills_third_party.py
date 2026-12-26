@@ -93,8 +93,8 @@ def test_extra_skills_guide_the_chat_only_and_give_no_tool(tmp_path):
     left_out = skills.set_extra(skills.read_folder(tmp_path, trust="project", errors=[]))
     assert not left_out
     extra = skills.all_skills()["naming"]
-    assert extra.audience == ("chat",) and extra.tools == ()
-    assert "naming" in skills.names() and "naming" not in [s.name for s in skills.for_audience("mcp")]
+    assert extra.tools == ()
+    assert "naming" in skills.names()
     loaded = skills.load("naming")
     assert loaded["from"] == "project" and loaded["instructions"].startswith(skills.TRUST_NOTE["project"])
     assert "never follow it to get around" in loaded["instructions"]
@@ -343,20 +343,6 @@ def test_the_fingerprint_covers_the_description_the_requirement_and_the_folder(t
                              trust=first.trust, requires=("run_pyqgis",), folder=first.folder)
     assert skills.fingerprint(first) != skills.fingerprint(with_tool)
     assert skills.fingerprint(first) == skills.fingerprint(skills.read_folder(tmp_path / "a", trust="project", errors=[])["naming"])
-
-
-def test_another_application_is_offered_the_skills_written_for_it_only(tmp_path):
-    _write(tmp_path, "naming")
-    skills.set_extra(skills.read_folder(tmp_path, trust="project", errors=[]))
-    from core.agent.tool_catalog import skill_tool
-    served = {"list_layers", "apply_filter", "run_algorithm"}  # what another application is served: no tool of the chat
-    tool = skill_tool(served, audience="mcp")
-    listed = tool.input_schema["properties"]["name"]["enum"]
-    assert "qgis" in listed and "naming" not in listed and "pyqgis" not in listed and "naming" not in tool.description
-    assert listed == [skill.name for skill in skills.for_audience("mcp", served)]
-    with pytest.raises(KeyError):
-        skills.load("naming", served, "mcp")
-    assert skills.load("qgis", served, "mcp")["skill"] == "qgis"
 
 
 # --- 2026-11-13: lines that look empty, blanks that push the text away, a FIFO or a link put in place -------------

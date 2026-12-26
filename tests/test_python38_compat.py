@@ -38,8 +38,6 @@ TYPING_AFTER_38 = {
     "Self", "Never", "LiteralString", "Required", "NotRequired", "Unpack", "TypeVarTuple", "assert_never",
     "assert_type", "reveal_type", "override", "dataclass_transform", "get_overloads", "clear_overloads",
 }
-# The MCP server runs outside QGIS, on the machine of the MCP client (Python 3.10+, requirements-mcp.txt).
-RUNTIME_EXEMPT = ("filtermate_api/mcp/",)
 MODULES_AFTER_38 = {"zoneinfo", "graphlib", "tomllib"}
 METHODS_AFTER_38 = {"removeprefix", "removesuffix"}  # str, 3.9
 KEYWORDS_AFTER_38 = {("zip", "strict"), ("dataclass", "slots"), ("dataclass", "kw_only")}
@@ -221,8 +219,6 @@ def test_every_plugin_file_parses_with_the_python_38_grammar():
 def test_no_python_39_or_310_construct_evaluated_at_runtime():
     offences = []
     for path in _plugin_python_files():
-        if path.relative_to(PLUGIN_ROOT).as_posix().startswith(RUNTIME_EXEMPT):
-            continue
         for lineno, what in _scan(path.read_text(encoding="utf-8"), str(path)):
             offences.append(f"{path.relative_to(PLUGIN_ROOT)}:{lineno} {what}")
     assert offences == [], (

@@ -8,20 +8,18 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent.cloud_session import Session, service_url
-from ...core.agent.mcp_shared import DEFAULT_PORT
 from ...core.agent.permissions import clean_rules, clean_standing
 from ...core.agent.providers import CLOUD_URL
 from ...core.agent.providers.base import ProviderConfig
 from ...core.agent.providers.effort import effective_effort, valid_effort
 from ...core.agent import haiku_optimization
-from ...core.agent.served import CLOUD_ONLY
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -64,11 +62,6 @@ class AgentSettings:
     # Where the consent was given and the session was opened: neither follows a change of address.
     consent_target: str = ""
     key_target: str = ""
-    # The MCP server of the plugin: off until the user turns it on. The token is not the session of the account: it is
-    # copied in the configuration of the client anyway, and reading it must not ask for the master password at startup.
-    mcp_enabled: bool = False
-    mcp_port: int = DEFAULT_PORT
-    mcp_token: str = field(default="", repr=False)
     # Expert mode: the agent may run Python code in QGIS, shown in full and confirmed at each run. Off by default.
     expert_python: bool = False
     # Exceptions of the Tools tab, as JSON {tool: "ask" | "allow" | "never"}: they override the level for that tool.
@@ -88,8 +81,8 @@ class AgentSettings:
     keep_request_history: bool = True
 
     # "Never ask again" (2026-11-30), as JSON: a list of ``core.agent.permissions.standing_key`` (a tool, a file of this
-    # computer or the host of an address added with add_layer). For the chat only: recipes and the MCP server of the
-    # plugin read the exceptions by tool, never this list.
+    # computer or the host of an address added with add_layer). For the chat only: recipes read the
+    # exceptions by tool, never this list.
     standing: str = "[]"
 
     @property
@@ -139,29 +132,9 @@ def _enabled_sources(settings) -> Tuple[str, ...]:
     return tuple(str(item) for item in value) if isinstance(value, list) else ()
 
 
-def sources_configured() -> bool:
-    """Whether the Sources tab was ever saved (the ``enabled_sources`` key written).
-
-    The REST/MCP source gate (``filtermate_api.source_gate``) only refuses unticked sources once the user
-    configured them: until then the previous behavior (open data reachable) is kept, so existing setups keep
-    working until they opt in.
-    """
-    try:
-        return bool(QgsSettings().contains(_PREFIX + "enabled_sources"))
-    except Exception:
-        return False
-
-
-def _port(value) -> int:
-    try:
-        port = int(value)
-    except (TypeError, ValueError):
-        return DEFAULT_PORT
-    return port if 1024 <= port <= 65535 else DEFAULT_PORT
-
-
-# Keys of the free quota (removed in 5.1): the token of its relay stays in a profile that used it.
-_FORMER_KEYS = ("free_token", "free_token_target")
+# Keys of the free quota (removed in 5.1) and of the MCP server the plugin had until 2026-12-26: their tokens stayed in a
+# profile that used them.
+_FORMER_KEYS = ("free_token", "free_token_target", "mcp_enabled", "mcp_port", "mcp_token")
 
 
 def _forget_former_keys(settings) -> None:
@@ -213,10 +186,6 @@ def load_settings() -> AgentSettings:
         authcfg=authcfg,
         consent_target=str(settings.value(_PREFIX + "consent_target", "") or ""),
         key_target=target if authcfg else "",
-        # The plugin of FilterMate Cloud has no MCP server of its own: what a fuller copy saved stays, unused.
-        mcp_enabled=settings.value(_PREFIX + "mcp_enabled", False, type=bool) and not CLOUD_ONLY,
-        mcp_port=_port(settings.value(_PREFIX + "mcp_port", DEFAULT_PORT)),
-        mcp_token=str(settings.value(_PREFIX + "mcp_token", "") or ""),
         expert_python=settings.value(_PREFIX + "expert_python", False, type=bool),
         tool_rules=str(settings.value(_PREFIX + "tool_rules", "{}") or "{}"),
         standing=str(settings.value(_PREFIX + "standing", "[]") or "[]"),
@@ -247,10 +216,6 @@ def save_settings(values: AgentSettings) -> None:
     settings.setValue(_PREFIX + "authcfg", "")  # the reference to the session has its own place (set_cloud_ref)
     settings.setValue(_PREFIX + "consent_target", values.consent_target)
     settings.setValue(_PREFIX + "key_target", "")
-    if not CLOUD_ONLY:  # the Cloud copy has no MCP server: what a fuller copy saved stays for it
-        settings.setValue(_PREFIX + "mcp_enabled", values.mcp_enabled)
-        settings.setValue(_PREFIX + "mcp_port", values.mcp_port)
-        settings.setValue(_PREFIX + "mcp_token", values.mcp_token)
     settings.setValue(_PREFIX + "tool_rules", json.dumps(values.rules, sort_keys=True))
     settings.setValue(_PREFIX + "standing", json.dumps(values.standing_keys))
     settings.setValue(_PREFIX + "memory", values.memory)

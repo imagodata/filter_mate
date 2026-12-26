@@ -5,7 +5,6 @@ description: reusable Processing models
 metadata:
   version: 4
   plugin_min: 5.1.3
-  audience: chat
   tools: show_code, find_algorithms, describe_algorithm, run_algorithm, describe_layer
   trust: builtin
   requires: show_code

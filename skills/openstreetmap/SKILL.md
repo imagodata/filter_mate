@@ -5,7 +5,6 @@ description: Roads, buildings, shops of a place
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat, mcp
   tools: add_osm_features, find_place, list_layers, describe_layer, add_service_layer, agent_options, turn_on_agent_options
   trust: builtin
 ---

@@ -120,7 +120,7 @@ def host(monkeypatch):
     made._settings_dialog = MagicMock(return_value=False)  # the consent asked, and the box closed
     made._say = MagicMock()
     made._set_request_posture, made._standing_of, made._posture = MagicMock(), MagicMock(), "act"
-    made._mcp, made._look = SimpleNamespace(busy=False), SimpleNamespace(busy=False)
+    made._look = SimpleNamespace(busy=False)
     made._engine, made._building, made._replaying, made._settings_open = None, False, False, False
     made._transcript, made._recap_from, made._memory_request = ["a", "b", "c"], 0, 0
     made._parent_widget = SimpleNamespace(isVisible=lambda: True)
@@ -141,14 +141,12 @@ def test_the_cloud_signed_in_to_is_the_one_set_up_else_the_usual_one(host):
 
 # --- send_on_cloud: nothing changes before it can send ------------------------------------------------------------
 
-@pytest.mark.parametrize("busy", ["request", "replay", "mcp", "settings"])
+@pytest.mark.parametrize("busy", ["request", "replay", "settings"])
 def test_a_request_under_way_is_waited_for_before_anything_changes(host, busy):
     if busy == "request":
         host._engine = SimpleNamespace(busy=True)
     elif busy == "replay":
         host._replaying = True
-    elif busy == "mcp":
-        host._mcp.busy = True
     else:
         host._settings_open = True
     assert host.send_on_cloud(CLOUD, REQUEST) == (False, WAIT)

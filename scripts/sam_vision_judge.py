@@ -6,8 +6,8 @@ Pre-registered 2026-11-11, before any call to a model:
   peaks, appearance at least 0.68), replayed from the output of scripts/sam_similar_candidates.py on the 20 buildings
   of the 25 cm Cerdagne orthophoto (sets A and B as there). A proposal is right when it matches a BD TOPO building
   at IoU >= 0.5.
-- Each search becomes one contact sheet made by adapters/public_api/map_images.sheet_image, the code of the
-  contact_sheet tool of the MCP server: tile E the clicked object, then the first 30 proposals, tiles of 160 pixels.
+- Each search becomes one contact sheet (``sheet_image`` below, the code of the contact_sheet tool the MCP server of
+  the plugin had until 2026-12-26): tile E the clicked object, then the first 30 proposals, tiles of 160 pixels.
 - Model: claude-haiku-5-5, one request per sheet, the PROMPT below, nothing else; no setting is chosen. (Written
   "temperature 0" first; the API refuses temperature for this model, so its default is used: changed after the
   first request failed, before any answer was read. Then max_tokens 300: the model spent them reasoning and 16 of
@@ -26,6 +26,7 @@ Three steps (the second in QGIS for Windows, by python-qgis.bat):
 """
 import base64
 import json
+import math
 import os
 import re
 import statistics
@@ -63,8 +64,97 @@ def prepare(candidates_path: str, output: str) -> None:
     print(f"{len(searches)} searches, {sum(len(s['proposals']) for s in searches)} proposals shown")
 
 
+SHEET_COLUMNS = 6
+# Around an object, a tile shows this many times its larger side, and at least this many metres-or-units.
+TILE_ZOOM = 1.6
+TILE_MIN_SIDE = 12.0
+OUTLINE = (232, 30, 30)
+
+
+def _tile_extent(geometry, tile_min_side: float):
+    """A square around ``geometry``, ``TILE_ZOOM`` times its larger side."""
+    from qgis.core import QgsRectangle
+    box = geometry.boundingBox()
+    side = max(box.width(), box.height()) * TILE_ZOOM
+    side = max(side, tile_min_side)
+    centre = box.center()
+    return QgsRectangle(centre.x() - side / 2, centre.y() - side / 2, centre.x() + side / 2, centre.y() + side / 2)
+
+
+def _outline(painter, geometry, extent, size: int) -> None:
+    """``geometry`` drawn in red on a tile of ``extent`` and ``size`` pixels: its rings, or a circle for a point."""
+    from qgis.PyQt.QtCore import QPointF
+    from qgis.PyQt.QtGui import QPolygonF
+    from filter_mate.adapters.qgis.coverage_layers.segmentation import _geometry_kinds
+
+    def pixel(x: float, y: float):
+        return QPointF((x - extent.xMinimum()) / extent.width() * size, (extent.yMaximum() - y) / extent.height() * size)
+    if geometry.type() == _geometry_kinds()[0]:
+        point = geometry.centroid().asPoint()
+        painter.drawEllipse(pixel(point.x(), point.y()), 6.0, 6.0)
+        return
+    polygons = geometry.asMultiPolygon() if geometry.isMultipart() else [geometry.asPolygon()]
+    for polygon in polygons:
+        for ring in polygon:
+            painter.drawPolygon(QPolygonF([pixel(point.x(), point.y()) for point in ring]))
+
+
+def sheet_image(raster, example, geometries, tile: int = 160):
+    """A contact sheet as a QImage: tile E for ``example`` (or none), then one tile per geometry, numbered from 1.
+
+    Geometries are in the CRS of ``raster``; each tile is cut out of it around the object, outlined in red.
+    """
+    from qgis.core import QgsMapSettings, QgsProject
+    from qgis.PyQt.QtCore import QRectF, QSize, Qt
+    from qgis.PyQt.QtGui import QColor, QFont, QImage, QPainter, QPen
+    from filter_mate.adapters.public_api import map_images
+    tiles = ([('E', example)] if example is not None else []) + \
+        [(str(index), geometry) for index, geometry in enumerate(geometries, start=1)]
+    if not tiles:
+        raise ValueError("nothing to show")
+    columns = min(SHEET_COLUMNS, len(tiles))
+    rows = math.ceil(len(tiles) / columns)
+    sheet = QImage(columns * tile, rows * tile, QImage.Format.Format_RGB32)
+    sheet.fill(QColor(255, 255, 255))
+    settings = QgsMapSettings()
+    settings.setDestinationCrs(raster.crs())
+    settings.setTransformContext(QgsProject.instance().transformContext())
+    settings.setLayers([raster])
+    settings.setBackgroundColor(QColor(0, 0, 0))
+    settings.setOutputSize(QSize(tile, tile))
+    cell = raster.rasterUnitsPerPixelX() if raster.rasterUnitsPerPixelX() > 0 else 1.0
+    painter = QPainter(sheet)
+    try:
+        font = QFont()
+        font.setBold(True)
+        font.setPixelSize(max(12, tile // 9))
+        painter.setFont(font)
+        for position, (label, geometry) in enumerate(tiles):
+            extent = _tile_extent(geometry, max(TILE_MIN_SIDE, cell * 24))
+            settings.setExtent(extent)
+            image = map_images.render(settings)
+            x, y = (position % columns) * tile, (position // columns) * tile
+            painter.drawImage(x, y, image)
+            painter.save()
+            painter.translate(x, y)
+            painter.setClipRect(QRectF(0, 0, tile, tile))
+            painter.setPen(QPen(QColor(*OUTLINE), 2))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            _outline(painter, geometry, settings.visibleExtent(), tile)
+            box = QRectF(2, 2, painter.fontMetrics().horizontalAdvance(label) + 8, painter.fontMetrics().height() + 2)
+            painter.fillRect(box, QColor(0, 0, 0, 200))
+            painter.setPen(QColor(255, 255, 255))
+            painter.drawText(box, int(Qt.AlignmentFlag.AlignCenter), label)
+            painter.restore()
+            painter.setPen(QPen(QColor(255, 255, 255), 1))
+            painter.drawRect(x, y, tile - 1, tile - 1)
+    finally:
+        painter.end()
+    return sheet
+
+
 def render(plugins: str, ortho: str, proposals_path: str, folder: str) -> None:
-    """One contact sheet per search, by the code of the contact_sheet tool (QGIS, offscreen)."""
+    """One contact sheet per search, by ``sheet_image`` (QGIS, offscreen)."""
     sys.path.insert(0, plugins)
     if os.name != 'nt':  # the offscreen platform of Qt for Windows has no fonts: the tile numbers would be boxes
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -78,8 +168,8 @@ def render(plugins: str, ortho: str, proposals_path: str, folder: str) -> None:
     for search in json.load(open(proposals_path, encoding='utf-8')):
         if not search['proposals']:
             continue
-        sheet = map_images.sheet_image(layer, QgsGeometry.fromWkt(search['clicked']),
-                                       [QgsGeometry.fromWkt(p['wkt']) for p in search['proposals']], TILE)
+        sheet = sheet_image(layer, QgsGeometry.fromWkt(search['clicked']),
+                            [QgsGeometry.fromWkt(p['wkt']) for p in search['proposals']], TILE)
         path = os.path.join(folder, f"sheet_{search['fid']}.jpg")
         assert sheet.save(path, 'JPEG', map_images.JPEG_QUALITY), path
         print(path, flush=True)

@@ -5,7 +5,6 @@ description: Order, group or split custom panels
 metadata:
   version: 2
   plugin_min: 5.2.0
-  audience: chat
   tools: split_module, set_module, ask_user
   trust: builtin
 ---
