@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ...core.modules import model
+from ...core.modules import model, turn_panels
 from ...core.modules.apply_plan import follows, settings
 
 _APPLIED = ("applied", "applied_settings")  # what a pass writes in its panel (``adapters/modules/runner.py``)
@@ -43,6 +43,13 @@ class _Texts:
         value, panel = self.value(text), self.panels(text).get(name)
         read = [] if panel is None else model.parse(json.dumps(dict(value, modules=[panel])))[0]
         return settings(read[0]) if read else ""
+
+    def without(self, text: str, was: Dict[str, Panel], now: Dict[str, Panel], names: Sequence[str]) -> str:
+        """``text``, that saw the passes run, with the panels ``names`` as they were before them."""
+        value = self.value(text)
+        return json.dumps(dict(value, modules=[
+            was[panel["id"]] if panel["id"] in names and panel == now[panel["id"]] else panel
+            for panel in value["modules"]]), ensure_ascii=False, sort_keys=True, allow_nan=False)
 
     def passed(self, text: str, was: Dict[str, Panel], now: Dict[str, Panel], names: Sequence[str]) -> str:
         """``text`` with the panels ``names`` as their passes left them: what they applied, and the rows they wrote (a
@@ -128,18 +135,22 @@ def in_their_steps(steps: Sequence[Tuple[str, Dict[str, Any]]], effects: Sequenc
         final: {layer id: its state once they were over}.
 
     A pass no step asked ran after the one of a panel it follows, and goes with it; or was asked by the user meanwhile:
-    it goes with the last of those the steps asked.
+    it goes with the last of those the steps asked. Of a panel the user made otherwise while they ran, only what its
+    pass applied goes with a step.
     """
     placed, told, last = [(label, dict(states)) for label, states in steps], list(effects), len(effects) - 1
     texts = _Texts()
     was, now = texts.panels(before), texts.panels(after)
+    for name in turn_panels.of_the_turn(*(model.parse(text)[0] for text in (before, after)))[1]:
+        if name in was and name in now:
+            now[name] = {**was[name], **{key: now[name][key] for key in _APPLIED if key in now[name]}}
     names = [name for name, panel in now.items() if name in was
              and any(was[name].get(key) != panel.get(key) for key in (*_APPLIED, "rows"))]
     if not names:
         return placed, told
     # The last step without the passes, which it saw run
-    told[last] = tuple(effect[:3] + (before,) + effect[4:] if effect[0] == "modules" and effect[3] == after else effect
-                       for effect in told[last])
+    told[last] = tuple(effect[:3] + (texts.without(effect[3], was, now, names),) + effect[4:]
+                       if effect[0] == "modules" else effect for effect in told[last])
     asked = {name: _asked_by(texts, name, told) for name in names}
     other = max((index for index in asked.values() if index is not None), default=last)
     ran = {name: index if index is not None else max(

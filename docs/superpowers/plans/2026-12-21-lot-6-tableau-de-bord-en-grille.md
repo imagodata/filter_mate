@@ -1071,6 +1071,40 @@ l'archive validée, fusionnées au fur et à mesure.
     celui qu'il scinde, comme sa description le dit : leurs onglets allaient en dernier.
   Contrôles ajoutés au banc `check_panel_spatial_filter` (`FM_ONLY=turn`). Aucune chaîne nouvelle, aucune description
   d'outil changée.
+- **#246** (la perte de travail relevée par la #243) : l'Annuler d'un tour de l'agent garde les panneaux que l'utilisateur
+  a faits pendant ce tour.
+  - Le tour comparait les panneaux de son premier appel à sa fin : ce que l'utilisateur créait, remplissait ou fusionnait
+    entre deux appels comptait pour lui, et son Annuler le supprimait sans rien dire. L'enregistreur coupe maintenant à
+    chaque intervalle où l'utilisateur a construit quelque chose (`core/modules/turn_panels.py`) : l'effet `("modules", …)`
+    en devient plusieurs. À l'Annuler, un panneau qui n'est plus comme l'un d'eux l'avait laissé est à l'utilisateur.
+  - Comptent encore pour le tour, comme avant : ce qu'une passe écrit, un choix dans un widget et tout clic dans le panneau
+    (replier une carte, trier, « Liste · Carte », la relation, la distance et l'expression d'un filtre spatial, « Shown
+    by », les lignes des résultats, un bouton de la marge) ; une clé qu'un clic et un formulaire écrivent tous deux compte
+    comme un clic. Les filtres des couches sont repris en bloc : un panneau qui garderait son choix dirait un autre filtre
+    que celui de ses couches. Est à l'utilisateur ce qui se fait par un formulaire, un menu ou en édition de la
+    disposition.
+  - Un panneau changé par les deux reste comme l'utilisateur l'a, et il est nommé (« Changed since, left as is »), une
+    seule fois. Changé encore par l'agent ensuite, il revient à ce que l'utilisateur en avait fait.
+  - Un widget que l'agent a fait passer d'un panneau à un autre (`split_module`) n'est jamais dans les deux, ni dans aucun :
+    quand l'un des deux est à l'utilisateur, ou qu'il a rangé le widget ailleurs, l'autre reste aussi
+    (`turn_panels.tied`). Avant, le panneau scindé revenait entier à côté de l'autre. En retour, un panneau que l'agent a
+    créé part même si l'utilisateur en a changé un autre, quand aucun widget n'est passé entre eux ; deux panneaux qui ont
+    reçu chacun le même compte ne sont pas pris pour une scission.
+  - Un lien de duo remis par l'Annuler tombe si l'autre panneau est parti, si l'utilisateur en a fait le duo d'un
+    troisième ou s'il l'a mis au-dessus de FILTERING (`turn_panels.linked`) ; et le panneau dont l'utilisateur a supprimé
+    le compagnon n'est pas pris pour changé.
+  - Rétablir rend les panneaux tels que l'Annuler les avait trouvés, comme il le fait des onglets depuis la #243
+    (`turn_effects._panels_back`) : ces règles ne jugent plus que ce qui a changé entre les deux. Rejouées à l'envers,
+    elles doublaient un widget que l'agent avait ajouté puis séparé, ou que l'utilisateur avait rangé ailleurs après le
+    tour, et changeaient l'ordre des panneaux. De même, ce que l'utilisateur a refait à la main entre Annuler et Rétablir
+    est à lui : l'Annuler suivant le garde. La mémoire dit aussi si ces effets sont annulés : après un mouvement refusé
+    (disposition en édition, écriture impossible) ou sans effet, l'historique avance quand même, le mouvement inverse n'a
+    rien à faire et le suivant fait son travail.
+  - Les panneaux sont écrits et le dock rechargé une seule fois par Annuler, quel que soit le nombre de pas ; et
+    « Panneaux personnalisés » n'est dit annulé que si le projet a changé.
+  - Les passes de fin de tour sont placées dans les pas panneau par panneau (`turn_passes`) : ce que l'utilisateur
+    construit pendant qu'elles tournent n'est d'aucun pas.
+  Aucune chaîne nouvelle, aucune description d'outil changée.
 - Réponses de Simon du 23/12/2026 aux « À confirmer » de ce plan jusqu'à la #156 (relevé de la session « Qualité et
   sécurité du codebase », `~/dev/fm-audit-2026-12-23/choix-a-confirmer.md`) : tous gardés, marqués « Gardé par Simon
   le 23/12/2026 » plus haut, sauf « S'ouvre avec ▸ », qui devient « Duo avec ▸ » (au lot du glossaire, avec « réglages »,
@@ -1268,19 +1302,28 @@ Suites encore à faire :
   pas : il n'en a pas besoin, celle du panneau scindé retire la condition (vérifié, un test) ; une couche que l'agent
   défiltre (`clear_filters`) n'est plus annoncée filtrée par son panneau, qui dit « Les couches ne portent plus ce
   filtre » (vérifié au banc) : seul son bouton Défiltrer reste allumé, et il sert, il remet le panneau au net.
-- relevés par les relectures de la #243 : **perte de travail, plus ancienne, à faire en premier** : un panneau que
-  l'utilisateur crée pendant un tour de l'agent, entre deux appels sur les panneaux, compte pour le tour, et son Annuler
-  le supprime sans rien dire ; il en va de même de ce qu'il change alors dans un autre. Un premier essai, par
-  identifiants, cassait la fusion et la scission faites au même moment (retiré) : il faut raisonner par intervalle entre
-  deux appels (tous les panneaux dont l'ensemble de lignes change dans un intervalle sont à l'utilisateur), et y
-  accorder `turn_passes.in_their_steps`, qui remplace l'état « après » d'un pas par la photo d'avant les passes. Laissés
-  : un glisser d'onglet dans une rangée garde toute cette rangée comme l'utilisateur l'a mise, même les onglets qu'il
-  n'a pas touchés (deviner lesquels remettre déplacerait les siens) ; quand le tour a aussi changé un panneau, l'ordre
-  gardé n'est pas dit à part (il y faudrait une phrase nouvelle, pour ce que l'utilisateur vient de faire) ; `position`
-  n'agit ni sur l'ordre dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la
-  rangée place selon celle du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et
-  `window` de la disposition ne sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en
-  dernier.
+- relevés par les relectures de la #243 (la #246 fait le premier, le panneau créé pendant un tour), laissés : un glisser
+  d'onglet dans une rangée garde toute cette rangée comme l'utilisateur l'a mise, même les onglets qu'il n'a pas touchés
+  (deviner lesquels remettre déplacerait les siens) ; quand le tour a aussi changé un panneau, l'ordre gardé n'est pas dit
+  à part (il y faudrait une phrase nouvelle, pour ce que l'utilisateur vient de faire) ; `position` n'agit ni sur l'ordre
+  dans un dock détaché, ni dans la fenêtre des panneaux, ni sur la moitié du bas d'un duo, que la rangée place selon celle
+  du haut ; un panneau détaché que l'agent supprime revient dans le dock (`panels`, `rows` et `window` de la disposition ne
+  sont pas remis) ; une scission ou une fusion faite dans le dock met l'onglet nouveau en dernier.
+- relevés par la #246, laissés : un panneau neuf prend le premier identifiant libre, donc celui d'un panneau que le tour
+  vient de supprimer (ou qu'il supprime après). Si c'est l'utilisateur qui le crée, ou s'il change celui que l'agent a créé
+  ainsi, l'Annuler garde le sien et le nomme, et **l'autre ne revient pas**. Il faudrait qu'un panneau neuf ne prenne jamais
+  un identifiant que l'historique de l'agent peut rendre (`model.make_module`, appelé par la création, la copie, les duos
+  prêts et la scission). Pour la même raison, un panneau créé par l'utilisateur sous l'identifiant de celui du tour qu'il
+  vient de supprimer est nommé pour rien. Est nommé pour rien aussi un panneau où l'utilisateur a fait un choix puis changé
+  le titre sans que l'agent y touche (rien ne dit qui a fait un choix). Une couche revenue sous un autre identifiant est
+  réécrite par le premier clic (`ModuleTab.choices`) : son panneau passe pour changé par l'utilisateur, et il est nommé.
+  Un choix fait dans un panneau pendant une étape qui n'en écrit aucun (un zoom) n'est d'aucune étape : « revenir avant »
+  laisse ce panneau et le nomme, là où l'Annuler du tour le reprend. Une suite met un widget en double, comme avant : le
+  tour supprime un panneau, « revenir avant l'étape » le rend, l'utilisateur le fusionne dans un autre, annule le retour
+  puis le tour (la mémoire est par opération, celle du tour ne sait rien de la fusion). Deux suites très rares, lues par la
+  relecture : un « revenir avant l'étape » dont l'Annuler est refusé, puis un nouveau tour qui le sort de l'historique : le
+  panneau de cette étape ne revient plus par l'Annuler puis le Rétablir du premier tour ; et un « revenir avant l'étape »
+  qui n'a changé que l'ordre des panneaux n'est pas rangé dans l'historique, le demander de nouveau ne fait alors rien.
 - relevés par les relectures de la #187, relus un à un le 25/12/2026 (la #220 en fait quatre) et **laissés pour ces
   raisons** : un filtre `SELECT` / `WITH`, `UNION` ou `random()` ne dit pas de nombre dans le bandeau (comme dans les
   couches à filtrer : le compter comme QGIS le lit n'est pas sûr) ; un GeoPackage non local (`/vsizip/`, `/vsicurl/`)

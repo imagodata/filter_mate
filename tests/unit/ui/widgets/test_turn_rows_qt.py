@@ -206,3 +206,40 @@ def test_what_the_layout_answers_of_widgets_to_put_back(panel):
     assert editor.rows_back(HOST, ["m1.w1", "m1.w2", "m1.w3"], ["m1.w3", "m1.w1", "m1.w2"]) == editor.ROWS_BACK
     assert editor.rows_back(HOST, ["m1.w1", "m1.w2", "m1.w3"], ["m1.w2", "m1.w1", "m1.w3"]) == editor.ROWS_LEFT
     assert _shown(panel) == ["m1.w3", "m1.w1", "m1.w2"]
+
+
+def _titled(dock):  # noqa: F811
+    return " ".join(tab["title"] for tab in dock.ctrl.modules())
+
+
+def test_a_panel_the_user_makes_stays_while_the_widgets_the_agent_moved_go_back(panel):
+    """The order of the widgets (#258) and the panels of the user (#246) in one turn."""
+    effects, _answers = _step(panel, _move("m1.w3", 0), lambda: panel.ctrl.create("U", allow_empty=True),
+                              _move("m1.w1", 2))
+    for _again in range(2):
+        assert turn_effects.apply_effects(effects, undo=True) == ([LABEL()], [])
+        assert _shown(panel) == _stored(panel) == ["m1.w1", "m1.w2", "m1.w3"] and _titled(panel) == "A B C U"
+        assert turn_effects.apply_effects(effects, undo=False) == ([LABEL()], [])
+        assert _shown(panel) == _stored(panel) == ["m1.w3", "m1.w2", "m1.w1"] and _titled(panel) == "A B C U"
+
+
+def test_a_panel_both_changed_keeps_the_order_of_its_widgets_and_is_named_once(panel):
+    effects, _answers = _step(panel, _move("m1.w3", 0), lambda: panel.ctrl.rename("m1", "Mine"), _move("m1.w1", 2))
+    for _again in range(2):
+        assert turn_effects.apply_effects(effects, undo=True) == ([LABEL()], ["Mine"])
+        assert _shown(panel) == _stored(panel) == ["m1.w3", "m1.w1", "m1.w2"], "as they had it before the last call"
+        assert turn_effects.apply_effects(effects, undo=False) == ([LABEL()], [])
+        assert _shown(panel) == _stored(panel) == ["m1.w3", "m1.w2", "m1.w1"] and _titled(panel) == "Mine B C"
+
+
+def test_a_widget_split_off_then_merged_by_the_user_stays_there_with_the_others_in_their_order(panel):
+    split = ("split_module", {"module_id": "m1", "parts": [{"title": "N", "widgets": ["m1.w2"]}]})
+    effects, _answers = _step(panel, split, _move("m1.w3", 0))
+    made = next(tab for tab in panel.ctrl.modules() if tab["title"] == "N")
+    panel.ctrl.save(model.without_module(
+        model.moved_row(panel.ctrl.modules(), made["rows"][0]["id"], "m2", 0), made["id"]))
+    was = _shown(panel)
+    for undo in (True, False, True):
+        turn_effects.apply_effects(effects, undo=undo)
+        assert sum(len(tab["rows"]) for tab in panel.ctrl.modules()) == 3 and len(panel.ctrl.modules()[1]["rows"]) == 1
+        assert sorted(_shown(panel)) == sorted(_stored(panel)) == sorted(was)
