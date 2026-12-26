@@ -3187,7 +3187,16 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                 if expression is not None and expression.strip() != '' and QgsExpression(expression).isValid():
                     current_expression = layer_props["exploring"]["multiple_selection_expression"]
-                    if current_expression == expression:
+                    # 2026-12-26: one field is kept as name and said as "name": the list, read again, lost the first
+                    # text typed there. What it is shown by counts too: the project may hold another one already
+                    # (_refresh_feature_pickers_for_field_change writes it before this debounced call).
+                    picker_widget = self._dockwidget.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+                    listed = getattr(picker_widget, 'list_widgets', {}).get(self._dockwidget.current_layer.id())
+                    shown_by = listed.getDisplayExpression() if listed is not None else current_expression
+                    is_field = QgsExpression(expression).isField()
+                    kept, listed_by, said = (str(text).replace('"', '') if is_field else text
+                                             for text in (current_expression, shown_by, expression))
+                    if kept == said == listed_by:
                         logger.debug("multiple_selection: Expression unchanged, skipping setDisplayExpression")
                     else:
                         # v4.0 UUID FIX: Save user-selected field for this layer (persisted to SQLite)
@@ -3948,6 +3957,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # Get primary key field for proper ID extraction
                 layer_props = self._dockwidget.PROJECT_LAYERS.get(self._dockwidget.current_layer.id(), {})
                 pk_name = layer_props.get("infos", {}).get("primary_key_name")
+
+                # 2026-12-26: the filter changed since, by Unfilter or a panel: a feature it left out had no row to tick
+                follow_filter = getattr(multi_widget, 'follow_filter', None)
+                if callable(follow_filter):
+                    follow_filter()
 
                 # FIX 2026-01-18 v12: Check if list widget exists AND has items before deciding to rebuild
                 layer_id = self._dockwidget.current_layer.id()
