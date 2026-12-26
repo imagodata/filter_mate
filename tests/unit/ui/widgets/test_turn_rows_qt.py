@@ -243,3 +243,23 @@ def test_a_widget_split_off_then_merged_by_the_user_stays_there_with_the_others_
         turn_effects.apply_effects(effects, undo=undo)
         assert sum(len(tab["rows"]) for tab in panel.ctrl.modules()) == 3 and len(panel.ctrl.modules()[1]["rows"]) == 1
         assert sorted(_shown(panel)) == sorted(_stored(panel)) == sorted(was)
+
+
+def test_a_widget_made_at_a_place_finds_it_again_once_the_turn_is_done_again(panel, monkeypatch):
+    """The layout keeps no place of a widget that comes (#250), and the turn gives it the one the agent chose."""
+    def create_row(modules, module_id, **_arguments):  # without a layer: a range
+        base = dict(id=model.new_row_id(next(tab for tab in modules if tab["id"] == module_id)), kind="range",
+                    layer_id="L", layer_name="Layer", title="new", field="m")
+        return kinds.get("range").make(base, minimum=0, maximum=10)
+
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    _session(panel, "m1.w3", 0)
+    effects, answers = _step(panel, ("create_widget", {"module": "m1", "kind": "range", "layer": "Layer", "field": "m",
+                                                       "position": 1}))
+    new = answers[0]["widget"]["id"]
+    assert _shown(panel) == ["m1.w3", new, "m1.w1", "m1.w2"]
+    for _again in range(2):
+        assert turn_effects.apply_effects(effects, undo=True) == ([LABEL()], [])
+        assert _shown(panel) == ["m1.w3", "m1.w1", "m1.w2"]
+        assert turn_effects.apply_effects(effects, undo=False) == ([LABEL()], [])
+        assert _shown(panel) == ["m1.w3", new, "m1.w1", "m1.w2"]

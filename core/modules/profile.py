@@ -23,7 +23,7 @@ import inspect
 import json
 import math
 import re
-from typing import Any, Callable, Dict, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Sequence, Set, Tuple
 
 from . import icon_choice, kinds, model
 from .cross import MAX_TARGETS
@@ -237,8 +237,10 @@ def _row(kind, layer, field="", title="", **options):
     return spec
 
 
-def to_module(proposal: Proposal, modules: Sequence[Dict[str, Any]] = ()) -> Dict[str, Any]:
-    """The panel of ``proposal``, with an id free among ``modules``, as the model cleans it.
+def to_module(proposal: Proposal, modules: Sequence[Dict[str, Any]] = (), retired: Iterable[str] = ()
+              ) -> Dict[str, Any]:
+    """The panel of ``proposal``, with an id free among ``modules`` and none of ``retired`` (``model.make_module``), as
+    the model cleans it.
 
     Raises:
         model.ModuleError: ``modules`` already holds ``model.MAX_MODULES`` panels.
@@ -246,7 +248,7 @@ def to_module(proposal: Proposal, modules: Sequence[Dict[str, Any]] = ()) -> Dic
     options = {}
     if "auto" in inspect.signature(model.make_module).parameters:  # the option comes with another change
         options["auto"] = proposal.auto
-    tab = model.make_module(modules, proposal.title, **options)
+    tab = model.make_module(modules, proposal.title, retired=retired, **options)
     for spec in proposal.rows:
         tab["rows"].append(kinds.get(spec["kind"]).make(_base(spec, model.new_row_id(tab)), **spec["options"]))
     # Its subject, as a panel the agent makes (22/12/2026), unless a tab beside it has that icon (23/12/2026, B1)

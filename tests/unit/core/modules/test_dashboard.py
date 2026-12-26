@@ -97,6 +97,11 @@ def test_a_full_project_is_refused_unless_it_holds_the_panel_already():
     assert len(converted) == model.MAX_MODULES and dashboard_panel(converted, widgets, "Communes", {}) is None
 
 
+def test_the_panel_of_a_dashboard_takes_no_id_of_a_panel_gone():
+    panel = dashboard_panel([model.make_module([], "A")], dashboard(), "Communes", {}, retired={"m2"})
+    assert panel["id"] == "m3" and all(row["id"].startswith("m3.w") for row in panel["rows"])
+
+
 def test_other_panels_keep_their_ids_and_the_new_one_comes_last():
     zones = model.make_module([], "Zones")
     panel = dashboard_panel([zones], dashboard(), "Dashboard", {})

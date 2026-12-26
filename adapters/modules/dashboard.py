@@ -126,7 +126,7 @@ def convert(project=None):
                                  "base": recomposed(words, own, ())}
     modules = store.read_modules(project)
     try:
-        module = dashboard_panel(modules, widgets, _title(widgets, layers), applied, read)
+        module = dashboard_panel(modules, widgets, _title(widgets, layers), applied, read, store.retired())
     except model.ModuleError as exc:
         if len(modules) >= model.MAX_MODULES:
             logger.warning("The dashboard of this project was not made a custom panel (%s): its widgets stay in the "

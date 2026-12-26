@@ -34,6 +34,7 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "OWN_FILTER_KEPT"),
     ("adapters/agent/modules_tools.py", "UNDER_AGAIN"),
     ("adapters/agent/modules_tools.py", "HIDDEN_ROW"),  # the refusals of set_widget
+    ("core/modules/row_look.py", "PLACE_REFUSED"),  # the refusal of a position (#258), filled where it is read
     ("adapters/agent/modules_tools.py", "SET_WHOLE"),
     ("config/config.py", "_MARGIN_SETTINGS_KEY"),  # filled for each kind of layer by the functions that move them
     ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS

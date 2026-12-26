@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    PKG, QtCore, host, layout_editor, model, real_qt,
+    PKG, QtCore, free_ids, host, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -227,6 +227,7 @@ def test_a_panel_made_with_the_id_of_one_deleted_in_the_session_inherits_no_hist
     forgotten = _forgotten(monkeypatch)
     assert editor.begin_panel("filtering") and editor.widen()
     ctrl.delete("m1")
+    free_ids()
     made = ctrl.create("Other", allow_empty=True)
     assert made == "m1" and forgotten == ["m1"]
     assert editor.finish() and forgotten == ["m1"]

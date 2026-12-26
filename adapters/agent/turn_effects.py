@@ -343,7 +343,10 @@ def _panels_back(project: QgsProject, effects: Sequence[Tuple[Any, ...]], undo: 
         if controller is not None:
             controller.reload()
     finally:
-        now = store.read_modules(project)
+        # A dashboard of 5.1 whose layer came back becomes a panel as the panels are read again (``reload``): it is no
+        # part of this move, and the next one would have removed it
+        ours = {panel["id"] for panel in (*found, *panels)}
+        now = [panel for panel in store.read_modules(project) if panel["id"] in ours]
         if now != found:  # else as before: an Undo that changed nothing can be asked again
             _PANELS_FOUND.pop(same, None)
             _PANELS_FOUND[same] = (effects, undo, now, found, names)
@@ -1560,7 +1563,11 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     tuple(json.loads(text) for text in ((one[3], one[2]) if undo else (one[2], one[3])))
                     for one in effect[3]]
                 editor.tabs_back(effect[2], changes, {section_key(name) for name in stayed})
-                now, wanted = editor.tab_order(), changes[-1][1]
+                # A panel that came as the panels were read again (``_panels_back``) is no part of this move either
+                ours = {key for order in (effect[2], *(order for change in changes for order in change))
+                        for line in order.values() for key in line}
+                now = {zone: [key for key in line if key in ours] for zone, line in editor.tab_order().items()}
+                wanted = changes[-1][1]
                 if now != effect[2]:
                     _TABS_FOUND.pop((undo, same), None)
                     _TABS_FOUND[(not undo, same)] = (effect[3], [(now, effect[2])])

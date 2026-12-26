@@ -275,6 +275,12 @@ def test_filtering_is_set_for_the_panels_made_above_it_and_the_layers_the_projec
     assert adapter.native_settings(duos, apart, project) == [], "made a duo: its lower panel filters, not FILTERING"
 
 
+def test_the_panels_of_a_duo_take_no_id_of_a_panel_gone(made, monkeypatch):
+    monkeypatch.setattr(adapter, "retired", lambda: frozenset({"m1", "m3"}))
+    modules, _uppers = adapter.panels([], [duo("Places")], project=MagicMock())
+    assert sorted(module["id"] for module in modules) == ["m2", "m4"]
+
+
 def test_the_dashboard_form_makes_the_single_panels_for_the_page_and_for_the_card(dock, made):  # noqa: F811
     """A8 of 23/12/2026: « Dashboard » is made as « Single panel » (the page then moves the panels to the window).
     Since 26/12/2026 the card of the agent makes them so too, and puts them in the window itself

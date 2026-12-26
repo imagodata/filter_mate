@@ -261,13 +261,18 @@ def test_the_auto_wish_reaches_a_model_that_knows_it(monkeypatch):
     made = model.make_module
     asked = []
 
-    def make_module(modules, title, place="bottom", icon=model.DEFAULT_ICON, layout="rows", auto=False):
+    def make_module(modules, title, place="bottom", icon=model.DEFAULT_ICON, layout="rows", auto=False, **options):
         asked.append(auto)
-        return made(modules, title, place, icon, layout)
+        return made(modules, title, place, icon, layout, **options)
 
     monkeypatch.setattr(model, "make_module", make_module)
     to_module(proposal)
     assert asked == [True]
+
+
+def test_a_panel_proposed_takes_no_id_of_a_panel_gone():
+    made = to_module(propose(fibre()).proposals[0], [model.make_module([], "A")], retired=("m2",))
+    assert made["id"] == "m3" and made["rows"] and all(row["id"].startswith("m3.w") for row in made["rows"])
 
 
 def test_the_profile_imports_without_qgis_or_qt():

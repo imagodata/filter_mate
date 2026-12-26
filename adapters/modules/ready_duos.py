@@ -20,7 +20,7 @@ from ...core.modules.facets import Link
 from . import links
 from .project_profile import read_project
 from .rows import create_row
-from .store import read_modules
+from .store import read_modules, retired
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -384,7 +384,7 @@ def panels(modules: Sequence[Dict[str, Any]], duos: Sequence[ready_duos.Duo], wo
                  else (("top", (duo.above,)),) if above
                  else (("bottom", (duo.below,)), ("top", (duo.above,))))
         for place, groups in parts:
-            module = model.make_module(kept, duo.named(words), place)
+            module = model.make_module(kept, duo.named(words), place, retired=retired())
             module["applied_settings"] = settings(dict(module, rows=[]))
             kept = model.with_module(kept, module)
             for widgets in groups:

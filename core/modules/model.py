@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 from . import choosers, kinds, margin_tools
 from .cross import fingerprint
@@ -364,10 +364,12 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
 
 
 def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = DEFAULT_LAYOUT,
-                auto: bool = False, zoom: bool = False) -> Dict[str, Any]:
+                auto: bool = False, zoom: bool = False, retired: Iterable[str] = ()) -> Dict[str, Any]:
+    """A new panel, with the first id free: none of ``retired``, those of the panels that left the project
+    (``adapters/modules/store.py``). An Undo can bring one back, and it would find its id taken."""
     if len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} panels.")
-    taken = {module["id"] for module in modules}
+    taken = {module["id"] for module in modules}.union(retired)
     number = 1
     while f"m{number}" in taken:
         number += 1
@@ -376,16 +378,17 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
             **_auto({"auto": auto}, strict=True), **_zoom({"zoom": zoom}, strict=True)}
 
 
-def copy_module(modules, module_id: str, title: str, place=None, icon=None, order=()) -> Dict[str, Any]:
+def copy_module(modules, module_id: str, title: str, place=None, icon=None, order=(), retired: Iterable[str] = ()
+                ) -> Dict[str, Any]:
     """Copy a tab's controls with fresh IDs, without claiming its filters or history.
 
     ``order``: the ids of its rows as the tab shows them (a session may have moved them); the others follow,
-    as they were made.
+    as they were made. ``retired``: as ``make_module``.
     """
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
                          source["icon"] if icon is None else icon, layout_of(source),
-                         source.get("auto", False), source.get("zoom", False))
+                         source.get("auto", False), source.get("zoom", False), retired)
     copied.update(_margin(source))
     rank = {row_id: index for index, row_id in enumerate(order)}
     for row in sorted(widget_rows(source["rows"]), key=lambda row: rank.get(row["id"], len(rank))):

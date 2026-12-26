@@ -28,6 +28,14 @@ def test_new_modules_get_first_free_ids_and_defaults():
     assert model.make_module([], " x " * 40)["title"] == (" x " * 40).strip()[:24]
 
 
+def test_a_new_panel_takes_no_id_of_a_panel_gone():
+    """An Undo of the agent brings a panel back under its id."""
+    modules = [dict(model.make_module([], "A"), rows=[row("m1.w1")])]
+    assert model.make_module(modules, "B", retired=("m2", "m3", "m5"))["id"] == "m4"
+    copied = model.copy_module(modules, "m1", "B", retired={"m2"})
+    assert copied["id"] == "m3" and [item["id"] for item in copied["rows"]] == ["m3.w1"]
+
+
 def test_copying_a_tab_owns_new_ids_but_no_filters_or_history():
     original = dict(tab(), rows=[row(), {"id": "m1.w2", "kind": "future", "data": {"x": [1]}}],
                     applied={"L": {"print": "before", "conditions": ["x"]}}, applied_settings="a" * 16)

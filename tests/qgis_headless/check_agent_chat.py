@@ -2564,6 +2564,7 @@ def check_modules(chat, provider, settings, ask, layer):
     target = QgsVectorLayer(layer.source(), "module targets", "ogr")
     QgsProject.instance().addMapLayer(target)
     store.write_modules([])
+    store._RETIRED.clear()  # as in a QGIS just started: a new panel takes no id of the panels of the checks before
     try:
         provider.reset((200, {}, tool_turn("create_module", {"title": "Zones", "place": "bottom"})),
                        (200, {}, tool_turn("create_widget", {"module": "m1", "kind": "range",
@@ -2848,6 +2849,7 @@ def check_widgets(chat, provider, settings, ask, layer):
     settings()
     layer.setSubsetString("")
     store.write_modules([])
+    store._RETIRED.clear()  # as in a QGIS just started: a new panel takes no id of the panels of the checks before
     project.removeEntry("FilterMateAgent", "widgets")
 
     def result_of(index=1):

@@ -1137,8 +1137,10 @@ class ModulesController(QObject):
         modules = self.modules()
         # A new panel does what « Filter directly » of the dock says (``save``): a choice selects on the map and Filter
         # filters (2026-12-16), or each choice filters by itself.
-        module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
-                  else model.make_module(modules, title, place, icon, layout or model.DEFAULT_LAYOUT))
+        module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id),
+                                    store.retired()) if source_id
+                  else model.make_module(modules, title, place, icon, layout or model.DEFAULT_LAYOUT,
+                                         retired=store.retired()))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -1950,7 +1952,7 @@ class ModulesController(QObject):
         if editor is not None and not (editor.editing and editor.editing_host is None):
             if not editor.begin_panel(tab.host_id()) or not editor.widen():
                 return ()
-        modules, created = split.made(self.modules(), module_id, found, _tr)
+        modules, created = split.made(self.modules(), module_id, found, _tr, store.retired())
         for index, module in enumerate(modules):
             if module["id"] in created:  # nothing applied yet, as a panel made in the dock (``create``)
                 modules[index] = dict(module, applied_settings=settings(dict(module, rows=[])))

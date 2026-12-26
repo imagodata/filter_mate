@@ -8,7 +8,7 @@ import types
 import pytest
 
 from .test_module_tab_qt import (  # noqa: F401 - host, layout_editor and real_qt are fixtures
-    PKG, host, layout_editor, model, real_qt,
+    PKG, free_ids, host, layout_editor, model, real_qt,
 )
 
 pytestmark = pytest.mark.unit
@@ -416,8 +416,8 @@ def test_a_panel_deleted_in_a_session_and_still_gone_at_its_end_asks_nothing(app
 
 
 def test_another_panel_given_the_id_of_one_deleted_in_the_session_does_not_take_its_pass(applied):
-    """The ids of panels are used again: a panel made in the session with that id is not the one deleted."""
     editor, ctrl, _state, other = _moved_then_deleted(applied)
+    free_ids()
     assert ctrl.create("New", allow_empty=True) == other
     assert other not in ctrl._deferred and [made for _was, made in ctrl._gone[other]] == [(other,)]  # kept aside
     editor.finish()
@@ -428,6 +428,7 @@ def test_the_panel_deleted_given_back_after_another_one_took_its_id_keeps_its_pa
     """Deleted, a panel made with its id, both taken back by Undo: the one given back finds the pass of the widget it
     got (third review of #162: it was dropped when the other one took the id)."""
     editor, ctrl, state, other = _moved_then_deleted(applied)
+    free_ids()
     assert ctrl.create("New", allow_empty=True) == other
     editor.undo()  # the panel made goes
     assert other not in {module["id"] for module in state.data} and other in ctrl._gone
@@ -546,10 +547,10 @@ def test_a_split_taken_back_applies_no_value_left_unapplied(applied, deleted, en
 
 @pytest.mark.parametrize("deleted", [True, False])
 def test_a_panel_made_with_the_id_of_the_part_of_a_split_taken_back_asks_nothing_for_it(applied, deleted):
-    """The ids of panels are used again: another one with that id is not the part of the split (review)."""
     editor, ctrl = applied.editor, applied.ctrl
     created, = ctrl.split("m1", parts=[{"title": "Apart", "widgets": ["m1.w2"]}])
     editor.undo()
+    free_ids()
     assert ctrl.create("New", allow_empty=True) == created
     if deleted:
         ctrl.delete(created)
