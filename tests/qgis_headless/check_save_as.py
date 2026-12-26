@@ -309,6 +309,17 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("the error of the file not read says nothing of it", [copy.first.name for copy in found] == [""], found)
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    project.setDirty(True)
+    require("QGIS cannot save a new one", not save_as(WORK / "no such folder" / "new.qgz") and project.error())
+    settle(300)
+    print("said to be saved all the same:", not project.isDirty(), flush=True)
+    require("it is saved elsewhere", save_as(WORK / "after a refusal.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("nor does that of a save", [(copy.first.name, copy.saved.name) for copy in found]
+          == [("", "after a refusal.qgz")], found)
     # Stored in a database, written over by someone else
     town = f"geopackage:{WORK / 'Lieux.gpkg'}?projectName=town"
     project.read(str(first))

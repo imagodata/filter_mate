@@ -539,6 +539,15 @@ def test_a_window_narrowed_to_the_width_of_a_column_stays_so(setup, monkeypatch)
     assert (window.width(), window.height()) == (760, high)
     assert panels.window_state()["sized"] is True  # not sized again since: said all the same
     assert shown(old).width() == wide and "sized" not in panels.window_state()  # another project
+    panels._window_shown = ()  # a move or a resize as it opens: with what size is not known yet
+    panels._keep_window_place()
+    assert "sized" not in panels.window_state()
+    panels.restore_window(None)
+    panels.forget_window()
+    panels.restore_window(dict(kept, members=[]))  # not opened: a step of a layout session put back, then another
+    assert panels._window_memory["sized"] is True
+    panels.restore_window(dict(old, members=[]))
+    assert panels._window_memory["geometry"] == old["geometry"] and "sized" not in panels._window_memory
 
 
 def test_its_layout_is_said_and_put_back(setup):

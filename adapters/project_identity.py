@@ -160,9 +160,10 @@ class SavedBeforeOpening:
         if not now.name:  # closed; or made from a template, read under its name, which QGIS takes off after
             self._read()
             return
-        # Since 4.0 QGIS says the name of a file it could not read; the error may be an older one, of a new project
-        if not self._first.name and self._project.error() and not self._project.isDirty():
-            self._unread = now
+        if self._project.error():  # kept until QGIS reads or writes again
+            if self._name is self._first and not self._first.name and not self._project.isDirty():
+                self._unread = now  # since 4.0 QGIS says the name of a file it could not read
+            self._settle()  # of the last save, before another one takes its place
         self._name = now
         self._brought_back(now)
 
@@ -206,12 +207,13 @@ class SavedBeforeOpening:
     def _settle(self, gone: bool = False) -> None:
         """Which files were written, once QGIS is done with them: it has no error to say, and the file is another one.
         ``gone``: the project on screen goes, what is not known yet will not be."""
-        name, refused = self._name.identity, bool(self._project.error())
         for copy in [copy for copy in self._copies if copy.waits]:
-            now, on_screen = _stamp(copy.saved), copy.saved.identity == name
+            now, on_screen = _stamp(copy.saved), copy.saved.identity == self._name.identity
+            refused = on_screen and bool(self._project.error())  # of the last save
             if copy.before != UNTOLD or not copy.saved.on_disk:
                 written = now != copy.before or now == UNTOLD
                 if not written and not refused and on_screen and not gone:
+                    copy.kept = True
                     continue  # not done yet: the event loop turned as it said so
                 if written and not refused:
                     copy.after = now
@@ -234,7 +236,7 @@ class SavedBeforeOpening:
         self._settle(gone=True)
         for copy in {copy.saved.identity: copy for copy in self._copies}.values():  # the last one of each file
             now = _stamp(copy.saved)
-            copy.kept = bool(now) and (copy.kept or copy.saved.identity == self._name.identity)
+            copy.kept = copy.kept and bool(now)
             if now != copy.after or now == UNTOLD:
                 self._changed(copy)
         copies, self._copies = self._copies, []
