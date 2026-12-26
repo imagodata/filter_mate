@@ -252,8 +252,7 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("written aside and named back, it is still a copy, the other one none",
-          [(copy.first.name, copy.saved.name, copy.sure) for copy in found if copy.kept]
-          == [(first.name, "named.qgz", True)], found)
+          [(copy.first.name, copy.saved.name) for copy in found if copy.kept] == [(first.name, "named.qgz")], found)
     project.setFileName("")
     watch = SavedBeforeOpening(project)
     save_as(WORK / "at the question.qgz")  # « Save the current project? », Yes, then the other one is read
@@ -261,8 +260,7 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("saved at the question QGIS asks before it opens another one, it is known", [
-        (copy.first.name, copy.saved.name, copy.sure, copy.kept) for copy in found]
-        == [("", "at the question.qgz", True, True)], found)
+        (copy.first.name, copy.saved.name, copy.kept) for copy in found] == [("", "at the question.qgz", True)], found)
     broken = WORK / "broken.qgs"
     require("a .qgs", project.write(str(broken)), project.error())
     shutil.copy(broken, f"{broken}~")
@@ -302,6 +300,15 @@ def saved_before_opening(first, before, of_first, quarters):
     settle(300)
     found = watch.stop()
     check("made again under its name, it is no other project", found == [], found)
+    (WORK / "lost too.qgz").write_text("not a project any more", encoding="utf-8")
+    require("one more is not read", not project.read(str(WORK / "lost too.qgz")) and project.error())
+    project.clear()
+    watch = SavedBeforeOpening(project)
+    project.setDirty(True)
+    require("a new project is saved after that", save_as(WORK / "after an error.qgz"), project.error())
+    settle(300)
+    found = watch.stop()
+    check("the error of the file not read says nothing of it", [copy.first.name for copy in found] == [""], found)
     # Stored in a database, written over by someone else
     town = f"geopackage:{WORK / 'Lieux.gpkg'}?projectName=town"
     project.read(str(first))
@@ -320,7 +327,16 @@ def saved_before_opening(first, before, of_first, quarters):
     require("it opens", project.read(town), project.error())
     settle(300)
     found = watch.stop()
-    check("it is said so", [(copy.first.name, copy.sure) for copy in found] == [(first.name, False)], found)
+    check("it is said so", [copy.first and copy.first.name for copy in found] == [first.name, None], found)
+    project.read(str(first))
+    watch = SavedBeforeOpening(project)
+    require("a copy", save_as(WORK / "again and again.qgz"), project.error())
+    settle(300)
+    require("opened again", project.read(str(WORK / "again and again.qgz")), project.error())
+    require("saved in place", project.write(), project.error())
+    settle(300)
+    found = watch.stop()
+    check("is nobody else's", [copy.first and copy.first.name for copy in found] == [first.name], found)
     settle(1500)
 
 

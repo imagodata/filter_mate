@@ -72,6 +72,8 @@ def _in_database(uri: str) -> Tuple[Any, ...]:
     """What names a project in its database: two URIs may differ by the user, or how they connect."""
     parts = urlsplit(uri)
     said = parse_qs(parts.query)
+    if not said.get("project") and not said.get("projectName"):  # a storage of an extension: all of it counts
+        return (uri,)
     return (parts.scheme, parts.hostname, parts.port, parts.path, *(said.get(key) for key in (
         "service", "dbname", "schema", "project", "projectName")))
 
@@ -96,18 +98,18 @@ def _next_turn(callback: Callable[[], None]) -> None:
 
 @dataclass(eq=False)
 class SavedCopy:
-    """A project saved under another name than the one it was read under."""
+    """A project saved under another name than the one it was read under; or, with no ``first``, the file someone else
+    wrote since: another window of QGIS, a colleague, the user who put the former one back."""
 
-    first: ProjectFile  # the file it was read from; its name is empty for a new one
+    first: Optional[ProjectFile]  # the file it was read from; its name is empty for a new one
     saved: ProjectFile
-    since: float  # when QGIS said it saved, the first time
-    itself: bool = False  # the project of ``first`` all the same: nothing was written over
+    since: float = 0  # when QGIS said it saved, the first time
+    itself: bool = False  # the project of ``first`` all the same; with no ``first``, one that is no copy any more
     layers: FrozenSet[str] = frozenset()  # the ids of its layers
     before: Tuple[Any, ...] = ()  # _stamp when QGIS said it saved the last time, before it wrote
     after: Optional[Tuple[Any, ...]] = None  # and once it had written; None: not known to have
     waits: bool = False  # whether it wrote the last time is not known yet
     kept: bool = False  # a project of the user, that is there, not one written aside by another extension
-    sure: bool = True  # nobody else wrote there since: another window of QGIS, a colleague, the user who put it back
 
 
 class SavedBeforeOpening:
@@ -120,13 +122,14 @@ class SavedBeforeOpening:
     seen, saved over one it knew, was given the settings of the project written over.
 
     Every copy is noted, in the order they are made: DatabaseManager.follow_saved_before goes through them again. What
-    is kept of a project written over goes there, so a copy is one QGIS did write (``_settle``), and what may still be
-    the project of the file is said so (``itself``, ``sure``).
+    is kept of a project written over goes there, so a copy is one QGIS did write (``_settle``), and a file that may
+    still hold its own project is said so (``itself``, or no ``first``).
     """
 
     def __init__(self, project: Any, later: Callable[[Callable[[], None]], None] = _next_turn) -> None:
         self._project, self._later = project, later
         self._first = self._name = project_file(project)  # what the project on screen was read from, and its name now
+        self._unread: Optional[ProjectFile] = None  # a file QGIS could not read, whose name the empty project has
         self._copies: List[SavedCopy] = []
         self._slots = ((project.cleared, self._read), (project.readProject, self._read),
                        (project.fileNameChanged, self._named), (project.projectSaved, self._written))
@@ -137,32 +140,38 @@ class SavedBeforeOpening:
         return next((copy for copy in reversed(self._copies) if copy.saved.identity == saved.identity), None)
 
     def _read(self, *_args: Any) -> None:
-        self._settle()  # saved, then closed at once: the question QGIS asks before it opens another project
+        self._settle(gone=True)  # saved, then closed at once: the question QGIS asks before it opens another project
         self._first = self._name = now = project_file(self._project)
+        self._unread = None
         copy = self._last(now) if now.name else None
         if copy is None:
             return
         if copy.after != _stamp(now):
-            copy.sure, layers = False, frozenset(self._project.mapLayers())
-            if layers and copy.layers and not layers & copy.layers:
-                self._copies.remove(copy)  # another project was put there
-        copy.kept = True
+            layers = frozenset(self._project.mapLayers())
+            self._changed(copy, bool(layers and copy.layers and not layers & copy.layers))
+        self._last(now).kept = True
+
+    def _changed(self, copy: SavedCopy, another: bool = False) -> None:
+        self._copies.append(SavedCopy(None, copy.saved, itself=another, layers=copy.layers, after=_stamp(copy.saved),
+                                      kept=copy.kept))
 
     def _named(self, *_args: Any) -> None:
         now = project_file(self._project)
         if not now.name:  # closed; or made from a template, read under its name, which QGIS takes off after
             self._read()
             return
-        if not self._first.name and self._project.error():  # since 4.0: that of a file it could not read
-            self._first = now
+        # Since 4.0 QGIS says the name of a file it could not read; the error may be an older one, of a new project
+        if not self._first.name and self._project.error() and not self._project.isDirty():
+            self._unread = now
         self._name = now
         self._brought_back(now)
 
     def _brought_back(self, now: ProjectFile) -> None:
         """Its backup takes the place of the file: QGIS opens it when it cannot read the file, whose name it then has."""
         if self._first.identity == (now.name + "~", now.folder):
-            self._first = now
-            self._copies = [copy for copy in self._copies if copy.saved.identity != now.identity]
+            self._first, copy = now, self._last(now)
+            if copy is not None:
+                self._changed(copy, another=True)
 
     def _is_itself(self, now: ProjectFile) -> bool:
         first = self._first
@@ -175,14 +184,17 @@ class SavedBeforeOpening:
 
     def _written(self, *_args: Any) -> None:
         now = project_file(self._project)
-        if not self._first.name and now != self._name:  # a name not said is, before 4.0, that of a file it could not
-            self._first = now  # read; or a script writes a new project there: what is kept of the file stays
+        if not self._name.name:  # a name not said: before 4.0, that of a file it could not read; or a script's
+            self._unread = now
+        if not self._first.name and self._unread is not None and now.identity == self._unread.identity:
+            self._first = now  # made again under its name
         self._name = now
         self._brought_back(now)
-        if now.identity == self._first.identity:
-            return
         copy = self._last(now)
-        if copy is None or copy.first is not self._first:  # read again since, it is another copy
+        if now.identity == self._first.identity:
+            if copy is None:
+                return
+        elif copy is None or copy.first is not self._first:  # read again since, it is another copy
             copy = SavedCopy(self._first, now, time.time(), self._is_itself(now))
             self._copies.append(copy)
         copy.layers, copy.before, copy.waits = frozenset(self._project.mapLayers()), _stamp(now), True
@@ -191,23 +203,24 @@ class SavedBeforeOpening:
         weak_self = weakref.ref(self)
         self._later(lambda: (watch := weak_self()) and watch._settle())
 
-    def _settle(self) -> None:
-        """Which files were written, once QGIS is done with them: it has no error to say, and the file is another one."""
+    def _settle(self, gone: bool = False) -> None:
+        """Which files were written, once QGIS is done with them: it has no error to say, and the file is another one.
+        ``gone``: the project on screen goes, what is not known yet will not be."""
         name, refused = self._name.identity, bool(self._project.error())
         for copy in [copy for copy in self._copies if copy.waits]:
-            now = _stamp(copy.saved)
+            now, on_screen = _stamp(copy.saved), copy.saved.identity == name
             if copy.before != UNTOLD or not copy.saved.on_disk:
                 written = now != copy.before or now == UNTOLD
-                if not written and not refused:
+                if not written and not refused and on_screen and not gone:
                     continue  # not done yet: the event loop turned as it said so
                 if written and not refused:
                     copy.after = now
             copy.waits = False
             if copy.after is None:
                 self._copies.remove(copy)
-            elif copy.saved.identity == name:
+            elif on_screen:
                 copy.kept = True
-                if copy.itself:
+                if copy.itself and copy.first is not None:
                     self._first = copy.saved
 
     def stop(self) -> List[SavedCopy]:
@@ -218,10 +231,11 @@ class SavedBeforeOpening:
                 signal.disconnect(slot)
             except (TypeError, RuntimeError):  # the project goes with QGIS
                 pass
-        self._settle()
-        copies, self._copies = [copy for copy in self._copies if copy.after is not None], []
-        for copy in {copy.saved.identity: copy for copy in copies}.values():  # the last one of each file
+        self._settle(gone=True)
+        for copy in {copy.saved.identity: copy for copy in self._copies}.values():  # the last one of each file
             now = _stamp(copy.saved)
-            copy.sure = copy.sure and now == copy.after != UNTOLD
             copy.kept = bool(now) and (copy.kept or copy.saved.identity == self._name.identity)
+            if now != copy.after or now == UNTOLD:
+                self._changed(copy)
+        copies, self._copies = self._copies, []
         return copies

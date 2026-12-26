@@ -569,12 +569,12 @@ class DatabaseManager:
                 cur = conn.cursor()
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
                 rows = {place.identity: (place, _rows_of(cur, place.identity)) for copy in copies
-                        for place in (copy.first, copy.saved)}
-                held, last = dict(rows), {}
+                        for place in (copy.first, copy.saved) if place is not None}
+                held, last = dict(rows), {}  # what is kept of the project each file holds, as the copies are made
                 for copy in copies:
                     place = copy.saved.identity
-                    if held[place] is not rows[place] or self._goes(cur, copy, rows[place][1], held[copy.first.identity]):
-                        held[place] = held[copy.first.identity]
+                    source = held[place if copy.first is None else copy.first.identity]
+                    held[place] = source if self._goes(cur, copy, rows[place][1], source) else rows[place]
                     last.pop(place, None)
                     last[place] = copy
                 kept = [copy for place, copy in last.items() if copy.kept and held[place] is not rows[place]]
@@ -607,8 +607,8 @@ class DatabaseManager:
         - a project FilterMate never opened under its name, that has a layer of it: a file kept aside, brought back.
         """
         if not written_over:
-            return True
-        if copy.itself or not copy.sure:
+            return copy.first is not None or not copy.itself
+        if copy.itself or copy.first is None:
             return False
         ids = [row[0] for row in written_over]
         marks = ",".join("?" * len(ids))
