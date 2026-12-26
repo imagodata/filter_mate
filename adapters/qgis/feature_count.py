@@ -69,6 +69,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 logger = logging.getLogger(__name__)
 
 TABLE_BUDGET = 0.25  # seconds of their own that counting a whole table may take, apart from COUNT_BUDGET
+TRIES_EVERY = 1.0  # seconds, in each of which counting whole tables again stops at their budget (``may_try``)
 APPROX_FROM = 100_000  # rows of a table from which QGIS stops counting it (without gpkg_ogr_contents, by its fids)
 COUNT_BUDGET = 1.0  # seconds of the calling thread one count may take
 CLOCK_EVERY = 64  # features read between two looks at the clock (every feature costs no more: measured)
@@ -219,8 +220,10 @@ class _Failed:
 
 
 # {(path, table, index): its counts that failed}, until one gives a number. Apart from the counts, whose 64 places the
-# filters of the layers fill: a failure dropped from there was tried again at once, and a minute later (review of #185)
+# filters of the layers fill: a failure dropped from there was tried again at once, and a minute later (review of #185).
+# Many more of them: with one table more than it keeps, each failure would drop another one, and all be read at each look
 _FAILED: 'OrderedDict[tuple, _Failed]' = OrderedDict()
+FAILED_KEPT = 4096
 
 
 _table_seconds = 0.0  # what counting whole tables has taken, for the callers that share one budget between layers
@@ -231,6 +234,31 @@ def table_seconds() -> float:
     caller that lists many layers within one budget adds the difference to its deadline: a table counted for the first
     time must not eat what the filtered layers listed after it are given."""
     return _table_seconds
+
+
+_tries = (-math.inf, 0.0)  # (when, the seconds the new tries of tables that failed have taken since): ``may_try``
+
+
+def may_try() -> bool:
+    """Whether a whole table whose count failed may be tried again now, for the ``again`` of ``count_table``: not once
+    such tries have taken ``TABLE_BUDGET`` in the last ``TRIES_EVERY`` seconds, whoever asked. The tables that failed
+    together, on a cold disk, are due together a minute later: their tries held the interface one after the other, a
+    quarter of a second each (review of #185). Those left are tried when they are asked for again. The time of the other
+    counts is left out: two tables of a file written all the time, counted at each turn, would leave none to a third."""
+    global _tries
+    now = _clock()
+    if now - _tries[0] >= TRIES_EVERY:
+        _tries = (now, 0.0)
+    return _tries[1] < TABLE_BUDGET
+
+
+def counts_table(layer: Any) -> bool:
+    """Whether what ``layer`` shows is a whole table of a GeoPackage, which ``count_table`` counts when QGIS does not:
+    it says itself when a count that failed is made again, so a number missing may be asked again and again."""
+    try:
+        return table_of(layer) is not None and not (layer.subsetString() or '').strip()
+    except (RuntimeError, AttributeError):  # a layer deleted meanwhile
+        return False
 
 
 def _whole_table(layer: Any, count: int, again: bool = True) -> Optional[int]:
@@ -303,7 +331,7 @@ def count_table(where: Tuple[str, str, int], again: bool = True) -> Optional[int
     disk had the layer leave the band and the map of the panels for the whole session), and for another state of its file
     (``_Failed.again``). ``again`` False: not in this call, for a caller that spaces the tries of several tables.
     """
-    global _table_seconds
+    global _table_seconds, _tries
     key = _cache_key(*where, '')
     if key is not None and key in _CACHE:
         _CACHE.move_to_end(key)
@@ -315,13 +343,16 @@ def count_table(where: Tuple[str, str, int], again: bool = True) -> Optional[int
     try:
         counted = _count_rows(*where, TABLE_BUDGET)
     finally:
-        _table_seconds += _clock() - started
+        took = _clock() - started
+        _table_seconds += took
+        if failed is not None:
+            _tries = (_tries[0], _tries[1] + took)
     if counted is _NOT_TRIED:
         return None
     if counted is None:
         _FAILED[where] = _Failed(key, failed)
         _FAILED.move_to_end(where)
-        while len(_FAILED) > CACHE_SIZE:
+        while len(_FAILED) > FAILED_KEPT:
             _FAILED.popitem(last=False)
         return None
     _FAILED.pop(where, None)
@@ -490,10 +521,7 @@ def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
                 held = _held_count(database, table)
                 if held is not None and held >= APPROX_FROM:
                     return _Held(held)
-                # A table name cannot be a bound parameter: it is quoted, its own quotes doubled.
-                row = database.execute(
-                    'SELECT COUNT(*) FROM "%s"' % table.replace('"', '""')  # nosec B608 - quoted identifier
-                ).fetchone()
+                row = _count_of(database, table, deadline)
             finally:
                 timer.cancel()
                 timer.join()  # before the connection is closed: an interrupt of a closed one raises
@@ -502,6 +530,43 @@ def _count_rows(path: str, table: str, index: int, budget: float) -> Any:
         # Windows)
         return None if held is None else _Held(held)
     return row[0] if row and isinstance(row[0], int) else None
+
+
+# Functions GDAL and SpatiaLite add to SQLite, in lower case, that a view of a GeoPackage may call for its columns. None
+# that aggregates (ST_Union, ST_Collect, Extent…): without a GROUP BY such a view is one row, and SQLite, told that the
+# function is a plain one, would count those of its table.
+_PLAIN_FUNCTIONS = frozenset((
+    'st_area', 'st_length', 'st_perimeter', 'st_x', 'st_y', 'st_z', 'st_m', 'st_minx', 'st_maxx', 'st_miny', 'st_maxy',
+    'st_centroid', 'st_pointonsurface', 'st_envelope', 'st_boundary', 'st_convexhull', 'st_buffer', 'st_simplify',
+    'st_transform', 'st_makevalid', 'st_isvalid', 'st_isempty', 'st_geometrytype', 'st_srid', 'st_npoints',
+    'st_numgeometries', 'st_startpoint', 'st_endpoint', 'st_distance', 'st_astext', 'st_geomfromtext'))
+_NO_FUNCTION = re.compile(r'no such function: (\w+)$')
+
+
+def _not_here(*_arguments: Any) -> None:
+    raise ValueError("a function of GDAL")
+
+
+def _count_of(database: Any, table: str, deadline: float) -> Any:
+    """The row of ``SELECT COUNT(*)`` of ``table``. A view that calls a function GDAL adds to SQLite (« ST_Area(geom) AS
+    area ») is refused by sqlite3, which does not know it: that function is given (``_PLAIN_FUNCTIONS``), and fails if it
+    is called. For a column alone, which a count does not read, SQLite does not call it: that count is exact. When the
+    rows depend on it (WHERE, DISTINCT), or when this SQLite computes the column all the same (GROUP BY; LIMIT and UNION
+    ALL before 3.42), it is called: an error, so no number."""
+    # A table name cannot be a bound parameter: it is quoted, its own quotes doubled.
+    query, given = 'SELECT COUNT(*) FROM "%s"' % table.replace('"', '""'), set()  # nosec B608 - quoted identifier
+    while True:
+        if _clock() >= deadline:  # the interruption of ``_count_rows`` came between two statements: it is lost
+            raise sqlite3.OperationalError('interrupted')
+        try:
+            return database.execute(query).fetchone()
+        except sqlite3.OperationalError as exc:
+            missing = _NO_FUNCTION.search(str(exc))
+            name = missing.group(1).lower() if missing is not None else ''
+            if name not in _PLAIN_FUNCTIONS or name in given:
+                raise
+            given.add(name)
+            database.create_function(name, -1, _not_here)
 
 
 def _held_count(database: Any, table: str) -> Optional[int]:

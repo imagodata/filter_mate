@@ -871,7 +871,7 @@ def tables(monkeypatch):
     feature_count = importlib.import_module(PKG + ".adapters.qgis.feature_count")
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria")
     found = types.SimpleNamespace(now=1000.0, step=feature_count.TABLE_BUDGET, answers=[], read=[],
-                                  retry=feature_count.RETRY_AFTER, every=criteria.TRIES_EVERY, module=feature_count)
+                                  retry=feature_count.RETRY_AFTER, every=feature_count.TRIES_EVERY, module=feature_count)
 
     def count_rows(path, _table, _index, _budget):
         found.read.append(path.rsplit("/", 1)[-1])
@@ -883,7 +883,19 @@ def tables(monkeypatch):
     monkeypatch.setattr(criteria, "_now", lambda: found.now)
     monkeypatch.setattr(feature_count, "_count_rows", count_rows)
     monkeypatch.setattr(feature_count, "_read_count", lambda *_arguments: 57)  # what a filter keeps
+    monkeypatch.setattr(feature_count, "_tries", (float("-inf"), 0.0))
     return found
+
+
+@pytest.fixture
+def to_filter(tables, monkeypatch):
+    """The numbers of the layers to filter (``ShownCounts``), on the clock of ``tables``."""
+    targets = importlib.import_module(PKG + ".ui.controllers.target_counts")
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    monkeypatch.setattr(targets, "time", types.SimpleNamespace(monotonic=lambda: tables.now))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: layer.featureCount())
+    shown = targets.ShownCounts()
+    return lambda *layers: list(shown.of(layers).values())
 
 
 def _figures(told, *layers):
@@ -987,6 +999,60 @@ def test_the_second_tries_that_take_no_time_are_made_in_one_turn(told, tables, t
     tables.now += tables.retry
     tables.step = 0.02  # warm
     assert len(told.counted(layers)) == 4 and len(tables.read) == 8
+
+
+@pytest.mark.parametrize("band", [False, True])
+def test_a_layer_to_filter_without_a_number_is_asked_after_the_tries_of_the_band(told, tables, to_filter, tmp_path, band):
+    """The band of the panels tried the table meanwhile, its file being written: the layers to filter asked once more, a
+    minute after their own try, too early for the table, then never again in that state of the layer, and « shown » said
+    no number while the band had one (review of #218). ``band``: whether it makes the try that succeeds too."""
+    layer, = _tables_of(tmp_path, 1)
+    tables.step = 0.0
+    tables.answers = [None, None, 280]
+    assert to_filter(layer) == [None] and len(tables.read) == 1
+    tables.now += 20
+    (tmp_path / "t0.gpkg").write_bytes(b"x")  # the first other state of the file: tried at once
+    assert told.counted([layer]) == [] and len(tables.read) == 2
+    tables.now += tables.retry - 20
+    assert [to_filter(layer) for _look in range(3)] == [[None]] * 3 and len(tables.read) == 2, "not yet"
+    tables.now += 20
+    if band:
+        assert _figures(told, layer) == [("280", "")]
+    assert [to_filter(layer) for _look in range(3)] == [[280]] * 3 and len(tables.read) == 3
+
+
+def test_a_layer_to_filter_without_a_number_does_not_have_its_file_looked_at_at_each_look(tables, to_filter, tmp_path,
+                                                                                         monkeypatch):
+    """One refresh of the dock asks for the numbers several times, and a file of the network takes time to be found."""
+    layer, = _tables_of(tmp_path, 1)
+    tables.answers, looked, real = [None], [], tables.module.count_table
+    monkeypatch.setattr(tables.module, "count_table", lambda *arguments: looked.append(1) or real(*arguments))
+    assert [to_filter(layer) for _look in range(10)] == [[None]] * 10 and len(looked) == 1
+    tables.now += tables.every
+    assert [to_filter(layer) for _look in range(10)] == [[None]] * 10 and len(looked) == 2 and len(tables.read) == 1
+
+
+def test_a_layer_to_filter_too_long_to_count_is_not_read_at_each_look(tables, to_filter, tmp_path):
+    layer, = _tables_of(tmp_path, 1)
+    tables.answers = [None] * 10
+    for _look in range(600):  # five minutes
+        assert to_filter(layer) == [None]
+        tables.now += .5
+    assert len(tables.read) == 2
+
+
+def test_the_layers_to_filter_and_the_band_share_the_time_of_the_second_tries(told, tables, to_filter, tmp_path):
+    """Those of the layers to filter were all made at one look, up to a second of the interface (review of #218)."""
+    layers = _tables_of(tmp_path, 4)
+    tables.answers = [None] * 4 + [280] * 4
+    assert to_filter(*layers) == [None] * 4 and len(tables.read) == 4, "the first counts: once for a project"
+    tables.now += tables.retry
+    assert to_filter(*layers) == [280, None, None, None] and len(tables.read) == 5
+    assert len(told.counted(layers)) == 1 and len(tables.read) == 5, "the band waits too"
+    for said in range(2, 5):
+        tables.now += tables.every
+        assert [sum(count == 280 for count in to_filter(*layers)) for _look in range(2)] == [said] * 2
+    assert tables.read[4:] == ["t0.gpkg", "t1.gpkg", "t2.gpkg", "t3.gpkg"]
 
 
 def test_a_file_that_is_no_geopackage_is_not_opened_again_when_it_gave_no_total(told, places, monkeypatch):

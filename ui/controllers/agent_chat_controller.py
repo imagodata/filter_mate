@@ -4568,7 +4568,7 @@ class AgentChatController(QObject):
         from ...adapters.public_api.map_coherence import style_digest
         from ...adapters.public_api.operations import layer_kind
         from ...adapters.qgis.coverage_layers.snapshots import registry
-        from ...adapters.qgis.feature_count import COUNT_BUDGET, exact_feature_count, table_seconds
+        from ...adapters.qgis.feature_count import COUNT_BUDGET, exact_feature_count, may_try, table_seconds
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         places, derived = tree_places() or {}, registry()
         rows = []
@@ -4580,7 +4580,8 @@ class AgentChatController(QObject):
                     continue
                 if kind is LayerKind.VECTOR:
                     tables = table_seconds()
-                    count = exact_feature_count(layer, deadline - time.monotonic()) if counts_cheaply(layer) else None
+                    count = (exact_feature_count(layer, deadline - time.monotonic(), may_try())
+                             if counts_cheaply(layer) else None)
                     deadline += table_seconds() - tables  # a whole table counted has a budget of its own
                 else:
                     count = layer.pointCount() if kind is LayerKind.POINT_CLOUD else None
