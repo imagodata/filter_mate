@@ -336,6 +336,7 @@ def test_the_places_of_a_project_go_to_the_file_it_was_saved_in_before_the_dock_
 
 def test_the_places_of_a_project_written_over_go_to_its_backup(saved):
     """And each has those of the other when it is the backup that is put back."""
+    saved._write()
     saved.module.copy_places([(file("a.qgz"), file("b.qgs"))])
     dragged(saved, "module_a", "module_d", 300)
     saved.follow_saved_file(file("a.qgz"), file("b.qgs"), file("b.qgs~"))

@@ -679,7 +679,7 @@ class DatabaseManager:
                 cur.execute("BEGIN IMMEDIATE")  # all or nothing: this connection commits each statement by itself
                 # Under what name, the rows, and the copy whose layers alone it is of (None: all of it)
                 rows = {copy.saved.identity: (copy.saved, _rows_of(cur, copy.saved.identity), None) for copy in copies}
-                written, of_file = set(rows), []
+                of_file = []
                 for copy in copies:
                     if copy.first is not None and copy.first.identity not in rows:
                         found = rows[copy.first.identity] = self._kept_of(cur, copy.first, copy, copy.read)
@@ -699,10 +699,9 @@ class DatabaseManager:
                     place = copy.saved.identity
                     first, source, part = held[place]
                     there = [one for one in copies if one.saved.identity == place]
-                    wrote = {one for each in there for one in each.wrote}
-                    if copy.saved.backup is not None and copy.saved.backup.identity in written or any(
-                            one.first is None for one in there):  # QGIS did not write the backup, or not it alone
-                        wrote.add(copy.saved.backup.version if copy.saved.backup is not None else ())
+                    wrote, backup = {one for each in there for one in each.wrote}, copy.saved.backup
+                    if backup is not None and any(one.first is None for one in there):
+                        wrote.add(backup.version)  # someone else wrote the file too: it may be theirs
                     if source is rows[place][1] and source and _backup_from_before(cur, copy.saved, wrote) is None:
                         own.append((source, part))
                         continue
