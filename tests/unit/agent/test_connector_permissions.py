@@ -7,7 +7,7 @@ import pytest
 from core.agent.chat_engine import ChatEngine
 from core.agent.messages import STOP_TOOL_USE, ToolCallPart
 from core.agent.permissions import ASK, LEVELS, REFUSE, RUN, PermissionPolicy
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
 from core.agent.tool_catalog import ToolSpec
@@ -38,7 +38,7 @@ class Many(Listener):
 
 def engine_with(accept, handler=None, level="standard", listener=None):
     tools = [LOAD, WRITE]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     loads = []
 
     def load(arguments):

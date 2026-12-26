@@ -13,9 +13,9 @@ from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_OTHER, STOP_REFUSAL, STOP_TOOL_USE, Message, StreamFailure,
     ProviderError, TextPart, ToolCallPart, TurnComplete, ToolResultPart, Usage,
 )
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
-from core.agent.session import CAUSE_FAILED, AgentLimits, AgentSession, run_exchange
+from core.agent.session import CAUSE_FAILED, CHAT_HISTORY_CHARS, AgentLimits, AgentSession, run_exchange
 from core.agent.sql_guard import expression_problem, filter_problem, quoted_identifiers
 from core.agent.tool_catalog import CHAT_ONLY, MCP_ONLY, NOT_IN_CHAT, SETTINGS_TOOLS, SKILL_TOOLS, ToolSpec, chat_tools, load_catalog
 from core.agent.tool_executor import MAX_RESULT_CHARS, ToolExecutor, ToolFailure, WithImages, bounded_json
@@ -30,7 +30,7 @@ EXPORT = ToolSpec("export", "Write a file there.", {"type": "object", "propertie
 
 
 def session(limit=12, tools=(READ,)):
-    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), list(tools), "S", AgentLimits(limit))
+    return AgentSession(AnthropicProvider(ProviderConfig("m")), list(tools), "S", AgentLimits(limit))
 
 
 def call(tool="read", call_id="c1", **arguments):
@@ -714,7 +714,7 @@ def bench():
 
 class TestBench:
     def provider(self, bench):
-        return bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+        return bench.AnthropicProvider(bench.ProviderConfig("scripted"))
 
     def test_there_are_about_thirty_cases_with_unique_ids(self, bench):
         cases = bench.load_cases()
@@ -866,12 +866,12 @@ class TestBench:
         base = f"http://127.0.0.1:{server.server_address[1]}"
         try:
             case = {"id": "x", "prompt": "salut", "expect": []}
-            good = bench.create_provider(bench.ProviderConfig("anthropic", "m", base_url=base, api_key="good"))
+            good = bench.AnthropicProvider(bench.ProviderConfig("m", base_url=base, api_key="good"))
             result = bench.run_case(case, good, bench.UrllibTransport())
             assert result["passed"] and result["input_tokens"] == 3 and result["output_tokens"] == 2
             assert received["key"] == "good" and received["body"]["model"] == "m" and received["body"]["tools"]
 
-            bad = bench.create_provider(bench.ProviderConfig("anthropic", "m", base_url=base, api_key="bad"))
+            bad = bench.AnthropicProvider(bench.ProviderConfig("m", base_url=base, api_key="bad"))
             result = bench.run_case(case, bad, bench.UrllibTransport())
             assert not result["passed"] and result["reason"] == "invalid key"
         finally:
@@ -976,7 +976,7 @@ class TestToolsLeaveAtACompaction:
              for name in ("read", "zoom", "style")}
 
     def chat(self, budget=10**6):
-        return AgentSession(create_provider(ProviderConfig("anthropic", "m")), [self.TOOLS["read"]], "S",
+        return AgentSession(AnthropicProvider(ProviderConfig("m")), [self.TOOLS["read"]], "S",
                             AgentLimits(max_history_chars=budget), core={"read"})
 
     @staticmethod
@@ -1017,7 +1017,7 @@ class TestToolsLeaveAtACompaction:
         assert chat.dropped == () and chat.tool_names == ("read", "zoom")
 
     def test_the_core_never_leaves_and_without_core_nothing_does(self):
-        chat = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [self.TOOLS["read"]], "S",
+        chat = AgentSession(AnthropicProvider(ProviderConfig("m")), [self.TOOLS["read"]], "S",
                             AgentLimits(max_history_chars=10**6))  # the option off: no core
         chat.offer([self.TOOLS["zoom"]])
         for text in "abcde":
@@ -1075,80 +1075,10 @@ class TestContextAfterACompaction:
 
 
 class TestHistoryBudget:
-    """Lot 3: the history a provider gets before the compaction steps in."""
+    """Lot 3: the history kept whole before the compaction steps in."""
 
-    def test_a_remote_budget(self):
-        from core.agent.session import history_budget
-        assert history_budget("anthropic", 40_000) == history_budget("openai", 10) == 60_000
-
-    def test_an_ollama_budget_leaves_room_in_the_32k_step(self):
-        from core.agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
-        from core.agent.session import history_budget
-        step = int((CONTEXT_STEPS[1] - ANSWER_ROOM) * CHARS_PER_TOKEN)
-        assert history_budget("ollama", 30_000) == step - 30_000
-        assert history_budget("ollama", step) == 20_000  # at least
-
-    def test_the_tools_offered_later_take_their_weight_off_the_budget(self):
-        """Audit 2026-11-18: the budget counted the core tools only; with ten more offered by a skill the request
-        went from the 32k step to the 64k one (the model loaded again, its cache doubled) and no compaction ran."""
-        from core.agent.compaction import _size
-        from core.agent.families import split_tools
-        from core.agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS
-        from core.agent.session import history_budget, tools_weight
-        start, more = split_tools(chat_tools())
-        prompt = 7_000
-        step = int((CONTEXT_STEPS[1] - ANSWER_ROOM) * CHARS_PER_TOKEN)
-
-        def history_of(chat):
-            return sum(_size(message) for message in chat.messages)
-
-        def run(shrinks):
-            budget = history_budget("ollama", prompt + tools_weight(start))
-            provider = create_provider(ProviderConfig("ollama", "m", base_url="http://localhost:11434"))
-            chat = AgentSession(provider, start, "p" * prompt,
-                                AgentLimits(max_history_chars=budget, shrinks_with_tools=shrinks),
-                                core={tool.name for tool in start})
-            for index in range(3):  # a history just under the budget of the start
-                chat.add_user_text(f"r{index}")
-                chat.accept_turn(turn(STOP_END, TextPart("a" * ((budget - 1_000) // 3))))
-            chat.offer(more[:10])
-            chat.add_user_text("next")
-            return chat, prompt + tools_weight(chat.tools) + history_of(chat)
-
-        grown, total = run(True)
-        assert grown.summarized and total <= step  # compacted before the request needed the 64k step
-        _, total = run(False)
-        assert total > step  # what the budget of the start alone gave
-
-    def test_idle_tools_leave_before_the_history_is_summed_up(self):
-        """Review 2026-11-18: the budget was worked out before the idle tools were taken out: the history was summed
-        up with loss because of tools that left at once after."""
-        from core.agent.compaction import _size
-        from core.agent.families import split_tools
-        from core.agent.session import history_budget, tools_weight
-        start, more = split_tools(chat_tools())
-        budget = history_budget("ollama", 7_000 + tools_weight(start))
-        provider = create_provider(ProviderConfig("ollama", "m", base_url="http://localhost:11434"))
-        chat = AgentSession(provider, start, "p" * 7_000, AgentLimits(max_history_chars=budget,
-                                                                      shrinks_with_tools=True),
-                            core={tool.name for tool in start})
-        grown = tools_weight(more[:10])
-        answer = TextPart("a" * ((budget - grown) // 5))  # five answers fit the budget of the start less the tools
-        chat.add_user_text("r0")
-        chat.accept_turn(turn(STOP_END, answer))
-        chat.offer(more[:10])
-        for index in range(1, 5):  # four more requests: the ten tools stay unused for more than three
-            chat.add_user_text(f"r{index}")
-            chat.accept_turn(turn(STOP_END, answer))
-        assert budget - grown < sum(_size(message) for message in chat.messages) + 100 < budget
-        chat.add_user_text("next")
-        assert chat.dropped and not chat.summarized and not chat.rewritten
-        assert chat.tool_names == tuple(tool.name for tool in start)
-
-    def test_the_budget_of_a_remote_provider_does_not_move(self):
-        chat = session()
-        chat.offer([ToolSpec("zoom", "z", {"type": "object", "properties": {}})])
-        assert chat.history_limit() == chat._limits.max_history_chars
+    def test_the_budget_of_a_conversation(self):
+        assert CHAT_HISTORY_CHARS == 60_000
 
     def test_the_result_cap_is_8000(self):
         assert MAX_RESULT_CHARS == 8000

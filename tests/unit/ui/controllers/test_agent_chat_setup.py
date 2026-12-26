@@ -57,15 +57,14 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # The all-source prompt also lists the Copernicus Data Space catalogue.
     # 2026-12-13: distinguish layer counts from the checks of a recorded Processing run.
     "default": (4135, "fd0cdfee3113f472a40e70c2c1bb8dc9a06245feec7a1bf71063ad77f604780b"),
-    "no_values_local": (4619, "566c7dc6959009501f977426bd5f0fcaa46760b32c86541913780b0a11013914"),
+    "no_values": (4371, "1751bdce7190dcd4a9e24a78293ace9f81322a1ecaf5993ed3a1d1a7296f0931"),
     "every_source": (7044, "ee5fc506b1c1b61ddd594a6a43075a97927b6d3215baa89bf9c84d234712478e"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {
-    "default": (agent_settings.AgentSettings(preset="anthropic", model="m"), []),
-    "no_values_local": (agent_settings.AgentSettings(preset="ollama", model="m", send_values=False,
-                                                     local_filtering_only=True), []),
-    "every_source": (agent_settings.AgentSettings(preset="anthropic", model="m", enabled_sources=_EVERY),
+    "default": (agent_settings.AgentSettings(model="m"), []),
+    "no_values": (agent_settings.AgentSettings(model="m", send_values=False), []),
+    "every_source": (agent_settings.AgentSettings(model="m", enabled_sources=_EVERY),
                      list(sources.BUILT_IN)),
 }
 
@@ -84,8 +83,7 @@ def test_the_prompt_is_unchanged(name):
 def test_chat_instructions_give_the_same_text(name):
     chat_setup = importlib.import_module(f"{_PKG}.core.agent.chat_setup")
     values, active = CONFIGS[name]
-    text = chat_setup.chat_instructions(active, send_values=values.send_values,
-                                        filtering=Controller.local_filtering(values))
+    text = chat_setup.chat_instructions(active, send_values=values.send_values)
     assert _digest(text) == GOLDEN[name]
 
 
@@ -100,8 +98,7 @@ def test_source_tools():
 
 def test_a_settings_link_turned_off_in_the_tools_tab_is_not_named_by_the_note():
     """Review 2026-11-18: the note sent the model to a tool the user turned off."""
-    values = agent_settings.AgentSettings(preset="anthropic", model="m",
-                                          tool_rules='{"show_settings_link": "never"}')
+    values = agent_settings.AgentSettings(model="m", tool_rules='{"show_settings_link": "never"}')
     text = Controller._prompt(values, [])
     assert "never guess coordinates" in text and "call show_settings_link" not in text
     assert "call agent_options" in Controller._prompt(CONFIGS["default"][0], [])

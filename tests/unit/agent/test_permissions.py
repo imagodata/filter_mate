@@ -9,7 +9,7 @@ from core.agent.permissions import (
     ADVISOR, ADVISOR_REFUSAL, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, CAREFUL, DEFAULT_LEVEL, LEVELS, LOCAL, OUTSIDE, PROJECT, READ,
     MAX_ASKED_TOGETHER, REFUSE, RUN, STANDARD, VIEW, PermissionPolicy, asked_alone, level_or_default, risk_of,
 )
-from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
 from core.agent.tool_catalog import CHAT_ONLY, ToolSpec, chat_tools, load_catalog
@@ -197,7 +197,7 @@ class TestExecutorVerdict:
 
 def engine_with(policy, accept=True):
     tools = [spec("read", read_only=True), spec("write"), spec("export", destructive=True)]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {"ok": True})(tool.name) for tool in tools}
     transport, listener = Transport(), Listener(accept)
@@ -358,7 +358,7 @@ class TestProtectedLayers:
 
     def test_the_engine_answers_the_protection(self):
         tools = [spec("read", read_only=True), ToolSpec("apply_filter", "A tool.", EMPTY)]
-        session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+        session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
         seen = []
         handlers = {"read": lambda a: seen.append("read") or {}, "apply_filter": lambda a: seen.append("f") or {}}
         transport, listener = Transport(), Listener(True)
@@ -526,7 +526,7 @@ class ManyListener(Listener):
 
 def run_with(listener, policy, *calls):
     tools = [spec("read", read_only=True), spec("write"), spec("other"), spec("run_pyqgis", destructive=True)]
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {})(tool.name) for tool in tools}
     transport = Transport()
@@ -565,7 +565,7 @@ class TestOneQuestionForATurn:
 
 
 def run_tools(listener, policy, tools, *calls):
-    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), tools, "S")
     seen = []
     handlers = {tool.name: (lambda name: lambda a: seen.append(name) or {})(tool.name) for tool in tools}
     transport = Transport()

@@ -9,6 +9,7 @@ from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_TOOL_USE, Message, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
 from core.agent.session_io import dump, parse
@@ -22,7 +23,7 @@ LOAD = ToolSpec("load_skill", "Load a skill.", {"type": "object", "properties": 
 
 
 def session():
-    return AgentSession(create_provider(ProviderConfig("anthropic", "m")), [LOAD], "S")
+    return AgentSession(AnthropicProvider(ProviderConfig("m")), [LOAD], "S")
 
 
 def load(chat, name="styling", body="Important instructions. " * 100, **extra):
@@ -114,7 +115,7 @@ def test_a_maximum_length_skill_reaches_the_model_whole_even_with_json_escaping(
 
 
 def cloud_session():
-    return AgentSession(create_provider(ProviderConfig("filtermate_cloud", "m", api_key="token")), [LOAD], "S")
+    return AgentSession(create_provider(ProviderConfig("m", api_key="token")), [LOAD], "S")
 
 
 def test_with_filtermate_cloud_a_second_load_gives_the_instructions_again():

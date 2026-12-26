@@ -930,7 +930,7 @@ class TestChangeCardAndSteps:
 
     def test_an_error_holds_its_two_ways_out_in_the_card(self, thread):
         calls = []
-        thread.add_error("Nothing answers at localhost.", "Is Ollama running?", "Send it again",
+        thread.add_error("FilterMate Cloud could not be reached.", "Check your connection.", "Send it again",
                          lambda: calls.append("again"), "Open the settings", lambda: calls.append("settings"))
         card = thread.findChild(QtWidgets.QFrame, "frame_agent_error")
         again = card.findChild(QtWidgets.QPushButton, "pushButton_agent_error_action")

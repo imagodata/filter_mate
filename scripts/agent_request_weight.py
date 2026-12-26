@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""What a request of the agent weighs with every tool of the chat, and the context a local model is asked for.
+"""What a request of the agent weighs with every tool of the chat, and what the cache of the model can serve of it.
 
-Ollama loads a model again at each new context size, and a larger one takes more memory: every tool of the chat
-with the instructions must stay within the 32k step (``core/agent/providers/ollama_chat.CONTEXT_STEPS``), with room
-left for the next tool. Run it after a change of a tool description or of the instructions:
+Run it after a change of a tool description or of the instructions:
 
     python scripts/agent_request_weight.py [--top 10]
 
 ``--conversation`` replays, with the scripted model of agent_eval.py and no network, ten requests in one session of
 the chat as the default settings make it (the families on, no source ticked), and prints for each call to the model
-the characters of the instructions, the tools and the history, the start of it each provider's cache can serve
-(Anthropic, OpenAI, Ollama: the same start as the call before, the tools first), and the num_ctx Ollama is asked for;
+the characters of the instructions, the tools and the history, and the start of it the cache of Anthropic can serve;
 then the totals, an estimated cost at the prices of Anthropic, and how far they are from ``REFERENCE``. It fails when
 the cost or the largest request rises more than 5 % above the reference:
 
@@ -22,11 +19,11 @@ without it: the price of the worst case, which the budget is set on. An empty me
 
     python scripts/agent_request_weight.py --conversation --memory
 
-Not weighed: the notes about the sources the user ticked, which core/agent/chat_setup.py adds to the instructions
-(--conversation weighs the history, with no source ticked), and, without --conversation, the history. Measured on 2026-11-15, these notes are 864 characters for a basemap, a
-geocoder, an elevation source, an OpenStreetMap server and a population grid, 2,086 with one source of every kind:
-the room printed here must hold them too for a first request to stay in the step with everything ticked and the
-families off.
+The requests are weighed as the model gets them: with the texts FilterMate Cloud puts back, not the references the
+plugin sends. Not weighed: the notes about the sources the user ticked, which core/agent/chat_setup.py adds to the
+instructions (--conversation weighs the history, with no source ticked), and, without --conversation, the history.
+Measured on 2026-11-15, these notes are 864 characters for a basemap, a geocoder, an elevation source, an
+OpenStreetMap server and a population grid, 2,086 with one source of every kind.
 """
 import argparse
 import hashlib
@@ -43,9 +40,8 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ROLE_USER, Message, TextPart  # noqa: E402
-from agent.providers import PRESETS, create_provider  # noqa: E402
-from agent.providers.base import Provider, ProviderConfig  # noqa: E402
-from agent.providers.ollama_chat import ANSWER_ROOM, CHARS_PER_TOKEN, CONTEXT_STEPS  # noqa: E402
+from agent.providers.anthropic_messages import AnthropicProvider  # noqa: E402
+from agent.providers.base import ProviderConfig  # noqa: E402
 from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent import haiku_optimization  # noqa: E402
 from agent.tool_catalog import (  # noqa: E402
@@ -53,11 +49,11 @@ from agent.tool_catalog import (  # noqa: E402
 )
 from agent.chat_setup import PROJECT_TOOLS, SOURCE_TOOLS, chat_instructions, stable_order  # noqa: E402
 from agent.families import bringing, split_tools, use_tools_handler  # noqa: E402
-from agent.session import STATUS_DONE, AgentLimits, AgentSession, history_budget, run_exchange  # noqa: E402
+from agent.session import STATUS_DONE, CHAT_HISTORY_CHARS, AgentLimits, AgentSession, run_exchange  # noqa: E402
 from agent.skills import SKILLS  # noqa: E402
 from agent.tool_executor import ToolExecutor  # noqa: E402
 from agent_eval import (  # noqa: E402
-    ScriptedTransport, SimulatedProject, project_context, project_state_of, project_update_of, skill_loader)
+    ANTHROPIC_URL, ScriptedTransport, SimulatedProject, project_context, project_state_of, project_update_of, skill_loader)
 from agent.memory import MAX_MEMORY_BLOCK, SCOPE_SOURCE, Memory, added, chosen, memory_block  # noqa: E402
 from agent.project_notes import notes_block  # noqa: E402
 from agent.request_context import ContextMemory, ContextParts, compose, modules_part  # noqa: E402
@@ -69,18 +65,20 @@ from agent.request_context import ContextMemory, ContextParts, compose, modules_
 NOTES_OF_SOURCES = (864, 2086)
 
 
+def provider(haiku_optimized: bool = False) -> AnthropicProvider:
+    """The model at its usual address, without a key: it only builds requests here."""
+    return AnthropicProvider(ProviderConfig("claude-haiku-5-5" if haiku_optimized else "m", base_url=ANTHROPIC_URL,
+                                            haiku_optimized=haiku_optimized))
+
+
 def weigh():
-    """``(characters of the request, characters the 32k step holds, num_ctx asked, [(characters, tool)])``."""
-    kind, base = PRESETS["ollama"]
-    provider = create_provider(ProviderConfig(kind=kind, model="qwen3:8b", base_url=base, api_key=""))
-    request = provider.build_request(SYSTEM_PROMPT, [Message(ROLE_USER, (TextPart("bonjour"),))], chat_tools())
-    body = json.loads(request.body)
-    tools = sorted(((len(json.dumps(tool, ensure_ascii=False)), tool["function"]["name"]) for tool in body["tools"]),
+    """``(characters of the request, [(characters, tool)])``."""
+    request = provider().build_request(SYSTEM_PROMPT, [Message(ROLE_USER, (TextPart("bonjour"),))], chat_tools())
+    tools = sorted(((len(json.dumps(tool, ensure_ascii=False)), tool["name"]) for tool in json.loads(request.body)["tools"]),
                    reverse=True)
-    return len(request.body), int((CONTEXT_STEPS[1] - ANSWER_ROOM) * CHARS_PER_TOKEN), body["options"]["num_ctx"], tools
+    return len(request.body), tools
 
 
-KINDS = ("anthropic", "openai", "ollama")
 # What Anthropic charges, relative to an input token the cache does not serve: writing it to the cache, reading it
 # from there. Counted on characters. The input the cache does not serve (1) applies to nothing here: the provider puts
 # cache_control on the whole request (core/agent/providers/anthropic_messages.py), so what is not read is written.
@@ -88,93 +86,50 @@ CACHE_WRITE = 1.25
 CACHE_READ = 0.1
 
 
-def providers(haiku_optimized: bool = False) -> Dict[str, Provider]:
-    """One provider of each kind, at its usual address, without a key: they only build requests here."""
-    made = {}
-    for kind in KINDS:
-        preset, base = PRESETS[kind]
-        model = "qwen3:8b" if kind == "ollama" else "claude-haiku-5-5" if haiku_optimized else "m"
-        made[kind] = create_provider(ProviderConfig(kind=preset, model=model, base_url=base, api_key="",
-                                                    haiku_optimized=haiku_optimized and kind == "anthropic"))
-    return made
-
-
 def _compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))  # as encode_json writes it
 
 
-def cache_order(kind: str, body: Dict[str, Any]) -> str:
-    """The parts of a request in the order its server reads them for its cache.
-
-    Anthropic documents tools, system, messages. Ollama renders the instructions (the first message), then the tools
-    (the templates of qwen3 and its kin put them in the system block), then the other messages. OpenAI documents no
-    order: taken as tools first, as its JSON's order would count tools left unchanged as not cached (an assumption)."""
-    if kind == "anthropic":
-        return "".join(_compact(body.get(part, [])) for part in ("tools", "system", "messages"))
-    messages = body.get("messages", [])
-    if kind == "ollama" and messages and messages[0].get("role") == "system":
-        return _compact(messages[:1]) + _compact(body.get("tools", [])) + _compact(messages[1:])
-    return _compact(body.get("tools", [])) + _compact(messages)
+def cache_order(body: Dict[str, Any]) -> str:
+    """The parts of a request in the order Anthropic reads them for its cache: tools, system, messages."""
+    return "".join(_compact(body.get(part, [])) for part in ("tools", "system", "messages"))
 
 
-def common_prefix(a: str, b: str) -> int:
-    """How many characters ``a`` and ``b`` start with in common."""
-    size = 0
-    for left, right in zip(a, b):
-        if left != right:
-            break
-        size += 1
-    return size
-
-
-def anthropic_entries(body: Dict[str, Any]) -> List[str]:
-    """What an Anthropic request writes to the cache, in its order: up to the instructions when their block carries
+def cache_entries(body: Dict[str, Any]) -> List[str]:
+    """What a request writes to the cache, in its order: up to the instructions when their block carries
     cache_control (since lot 4), and up to its last block (the top-level cache_control)."""
     entries = []
     system = body.get("system", [])
     if system and isinstance(system[-1], dict) and system[-1].get("cache_control"):
         entries.append(_compact(body.get("tools", [])) + _compact(system))
-    entries.append(cache_order("anthropic", body)[:-1])  # the provider always sends the top-level cache_control
+    entries.append(cache_order(body)[:-1])  # the provider always sends the top-level cache_control
     return entries
 
 
-def cached_prefix(kind: str, earlier: Sequence[Dict[str, Any]], body: Dict[str, Any]) -> int:
-    """The characters of ``body`` the cache of the provider ``kind`` can serve after ``earlier``, the requests of the
-    conversation sent to it before, in order.
+def cached_prefix(earlier: Sequence[Dict[str, Any]], body: Dict[str, Any]) -> int:
+    """The characters of ``body`` the cache can serve after ``earlier``, the requests sent before, in order.
 
     Anthropic (cache_control on the whole request) writes each request up to its last block and serves only such an
     entry whole: the longest earlier request ``body`` starts with, without the "]" that closed its messages; a tool
     added, or the history rewritten, and nothing is read. Since lot 4 a second breakpoint ends the instructions: the
     tools and the instructions of an earlier request are an entry too, read after a rewrite of the history and by the
-    next conversation of the same settings. OpenAI serves the start in common with the request before. Ollama too,
-    unless num_ctx changed: it loads the model again."""
-    if not earlier:
-        return 0
-    order = cache_order(kind, body)
-    if kind == "anthropic":
-        written = (entry for before in earlier for entry in anthropic_entries(before))
-        return max((len(entry) for entry in written if order.startswith(entry)), default=0)
-    before = earlier[-1]
-    if kind == "ollama" and before.get("options", {}).get("num_ctx") != body.get("options", {}).get("num_ctx"):
-        return 0
-    return common_prefix(cache_order(kind, before), order)
+    next conversation of the same settings."""
+    order = cache_order(body)
+    written = (entry for before in earlier for entry in cache_entries(before))
+    return max((len(entry) for entry in written if order.startswith(entry)), default=0)
 
 
 @dataclass(frozen=True)
 class CallWeight:
-    """One call to the model: the parts of its Anthropic body, and what each provider's cache can serve of it."""
+    """One call to the model: the parts of its body, and what the cache can serve of it."""
 
     request: int  # the rank of the user's request in the conversation, from 1
     instructions: int
     tools: int
     history: int
     tool_count: int
-    prefix: Dict[str, int]
-    num_ctx: int
-    ordered: Dict[str, int] = field(default_factory=dict)  # the characters of the request in each cache's order
-    # The start a tool added at the end leaves alike: the tools before it (and for Ollama the instructions first);
-    # nothing for Anthropic, which reads only an entry written whole. And the instructions, which never change.
-    kept: Dict[str, int] = field(default_factory=dict)
+    prefix: int
+    ordered: int = 0  # the characters of the request in the order of the cache
     system: str = ""
 
     @property
@@ -184,14 +139,13 @@ class CallWeight:
 
 def estimated_cost(calls: Sequence[CallWeight]) -> float:
     """What the calls would cost at Anthropic, in characters at the price of an input not cached."""
-    return sum(CACHE_READ * call.prefix["anthropic"] + CACHE_WRITE * (call.sent - call.prefix["anthropic"])
-               for call in calls)
+    return sum(CACHE_READ * call.prefix + CACHE_WRITE * (call.sent - call.prefix) for call in calls)
 
 
 def default_setup(haiku_optimized: bool = False) -> Tuple[str, Tuple[ToolSpec, ...], Dict[str, List[str]]]:
     """``(instructions, tools offered at the start, tools held back with the skills that bring them)`` as the chat
-    builds them with the default settings: the families on, no source ticked, the values shared, neither the expert
-    mode nor the filtering tools alone, no layer of a web service in the project
+    builds them with the default settings: the families on, no source ticked, the values shared, the expert mode
+    off, no layer of a web service in the project
     (tests/unit/ui/controllers/test_agent_request_weight_default.py checks it)."""
     tools = stable_order([tool for tool in chat_tools()
                           if tool.name not in SOURCE_TOOLS | PROJECT_TOOLS | DISABLED_TOOLS
@@ -328,66 +282,38 @@ class Replay:
     errors: List[str] = field(default_factory=list)  # tool answers in error: the conversation would weigh less
     skills_loaded: List[str] = field(default_factory=list)
     summarized: int = 0  # requests the compaction summed up
-    bodies: Dict[str, List[Dict[str, Any]]] = field(default_factory=dict)  # every request, by provider
+    bodies: List[Dict[str, Any]] = field(default_factory=list)  # every request
     memory_chars: int = 0  # the notes kept from one project to the next the conversation carried (--memory)
 
 
-def tools_start(kind: str, body: Dict[str, Any]) -> int:
-    """The characters of ``body``, in the order of the cache of ``kind``, that a tool added at the end of its list
-    leaves alike: the tools but the "]" that closes them, after the instructions for Ollama; 0 for Anthropic."""
-    if kind == "anthropic" or not body.get("tools"):
-        return 0
-    tools = len(_compact(body["tools"])) - 1
-    messages = body.get("messages", [])
-    if kind == "ollama" and messages and messages[0].get("role") == "system":
-        return len(_compact(messages[:1])) + tools
-    return tools
-
-
 def broken_starts(calls: Sequence[CallWeight]) -> List[str]:
-    """Lot 4: the starts that changed. Between two calls of one request, each provider's cache must serve the whole
-    call before (without the "]" that closed it) when the tools are the same, and the tools before when one was
-    added at the end; Ollama only at the same num_ctx (another loads the model again). The instructions of a
-    conversation never change."""
+    """Lot 4: the starts that changed. Between two calls of one request with the same tools, the cache must serve the
+    whole call before (without the "]" that closed it); a tool added costs a new entry, which is accepted. The
+    instructions of a conversation never change."""
     broken = []
     for before, call in zip(calls, calls[1:]):
         if call.system != before.system:
             broken.append(f"request {call.request}: the instructions changed")
-        if call.request != before.request:
+        if call.request != before.request or call.tool_count != before.tool_count:
             continue
-        for kind, read in call.prefix.items():
-            if kind == "ollama" and call.num_ctx != before.num_ctx:
-                continue
-            if call.tool_count == before.tool_count:
-                needed = before.ordered[kind] - 1
-            elif call.tool_count > before.tool_count:
-                needed = before.kept.get(kind, 0)
-            else:
-                continue  # tools taken out: only at a compaction, which rewrites the history anyway
-            if read < needed:
-                broken.append(f"request {call.request}: {kind} reads {read} of the {needed} it should")
+        if call.prefix < before.ordered - 1:
+            broken.append(f"request {call.request}: the cache reads {call.prefix} of the {before.ordered - 1} it should")
     return broken
 
 
 class _Measured:
-    """The scripted model, after weighing the request it is sent as each provider would build it."""
+    """The scripted model, after weighing the request it is sent."""
 
-    def __init__(self, inner, kinds: Dict[str, Provider], rank: int, run: Replay,
-                 before: Dict[str, List[Dict[str, Any]]]) -> None:
-        self._inner, self._kinds, self._rank, self._run, self._before = inner, kinds, rank, run, before
+    def __init__(self, inner, model: AnthropicProvider, rank: int, run: Replay) -> None:
+        self._inner, self._model, self._rank, self._run = inner, model, rank, run
 
     def send(self, request, session):
-        bodies = {kind: json.loads(provider.build_request(session.system, session.messages, session.tools).body)
-                  for kind, provider in self._kinds.items()}
-        anthropic = bodies["anthropic"]
+        body = json.loads(self._model.build_request(session.system, session.messages, session.tools).body)
         self._run.calls.append(CallWeight(
-            self._rank, len(_compact(anthropic["system"])), len(_compact(anthropic.get("tools", []))),
-            len(_compact(anthropic["messages"])), len(session.tools),
-            {kind: cached_prefix(kind, self._before.setdefault(kind, []), body) for kind, body in bodies.items()},
-            bodies["ollama"]["options"]["num_ctx"], {kind: len(cache_order(kind, body)) for kind, body in bodies.items()},
-            {kind: tools_start(kind, body) for kind, body in bodies.items()}, _compact(anthropic["system"])))
-        for kind, body in bodies.items():
-            self._before[kind].append(body)
+            self._rank, len(_compact(body["system"])), len(_compact(body.get("tools", []))),
+            len(_compact(body["messages"])), len(session.tools), cached_prefix(self._run.bodies, body),
+            len(cache_order(body)), _compact(body["system"])))
+        self._run.bodies.append(body)
         return self._inner.send(request, session)
 
 
@@ -395,7 +321,7 @@ def replay(with_memory: bool = False, haiku_optimized: bool = False) -> Replay:
     """The conversation played by the scripted model in one session of the chat, every call weighed.
     ``with_memory``: with the memory kept from one project to the next as full as a request carries it."""
     instructions, tools, held = default_setup(haiku_optimized)
-    kinds = providers(haiku_optimized)
+    model = provider(haiku_optimized)
     run = Replay()
     project = bench_project()
     kept = full_memory_block(project) if with_memory else ""
@@ -403,8 +329,8 @@ def replay(with_memory: bool = False, haiku_optimized: bool = False) -> Replay:
     project.offered = {tool.name for tool in tools} | set(held)
     hidden = {tool.name: tool for tool in chat_tools() if tool.name in held}
     known = {tool.name for tool in tools} | set(hidden)
-    session = AgentSession(kinds["anthropic"], tools, instructions, AgentLimits(
-        max_history_chars=haiku_optimization.MAX_HISTORY_CHARS if haiku_optimized else history_budget("anthropic", 0)))
+    session = AgentSession(model, tools, instructions, AgentLimits(
+        max_history_chars=haiku_optimization.MAX_HISTORY_CHARS if haiku_optimized else CHAT_HISTORY_CHARS))
     handlers = project.handlers()
     handlers[USE_TOOLS] = use_tools_handler(hidden, lambda now: (session.offer(now), executor.offer(now)), known=known,
                                             skills=held)
@@ -420,13 +346,12 @@ def replay(with_memory: bool = False, haiku_optimized: bool = False) -> Replay:
             run.errors.append(f"{call.name}: {result.content[:160]}")
         return result
     executor.execute = checked
-    before: Dict[str, List[Dict[str, Any]]] = {}
     seen = None
     memory = ContextMemory()
     for rank, (text, steps) in enumerate(CONVERSATION, 1):
         scripted = ScriptedTransport([{"tool": tool, "args": args} for tool, args in steps])
         scripted.use_first({name: held[name] for name in hidden})  # a tool added before is not added again
-        exchange = run_exchange(session, text, _Measured(scripted, kinds, rank, run, before), executor,
+        exchange = run_exchange(session, text, _Measured(scripted, model, rank, run), executor,
                                 confirm=lambda call: True,
                                 context=lambda full, seen=seen: bench_context(project, seen, memory, full, kept))
         memory.sent()
@@ -438,26 +363,16 @@ def replay(with_memory: bool = False, haiku_optimized: bool = False) -> Replay:
             run.errors.append(f"request {rank}: stopped ({reason})")
         run.skills_loaded += [str(call.arguments.get("name", "")) for call in exchange.calls if call.name == LOAD_SKILL]
     run.summarized = session.summarized
-    run.bodies = before
     return run
 
 
-def next_conversation(run: Replay, haiku_optimized: bool = False) -> Dict[str, int]:
-    """What the cache of each provider serves of the first request of a new conversation of the same settings, sent
-    after ``run``: the tools and the instructions are the same, the request is another one."""
+def next_conversation(run: Replay, haiku_optimized: bool = False) -> Tuple[int, int]:
+    """What the cache serves of the first request of a new conversation of the same settings, sent after ``run``, and
+    what it should: the tools and the instructions are the same, the request is another one."""
     instructions, tools, _held = default_setup(haiku_optimized)
     first = [Message(ROLE_USER, (TextPart("Bonjour, que contient ce projet ?"),))]
-    read = {}
-    for kind, provider in providers(haiku_optimized).items():
-        body = json.loads(provider.build_request(instructions, first, tools).body)
-        earlier = run.bodies.get(kind, [])
-        if kind == "openai":  # its cache holds more than the request before: the best start of any
-            read[kind] = max((cached_prefix(kind, [before], body) for before in earlier), default=0)
-        else:
-            read[kind] = cached_prefix(kind, earlier, body)
-        read[kind + "_expected"] = len(_compact(body["tools"]) + _compact(body["system"])) if kind == "anthropic" \
-            else tools_start(kind, body)
-    return read
+    body = json.loads(provider(haiku_optimized).build_request(instructions, first, tools).body)
+    return cached_prefix(run.bodies, body), len(_compact(body["tools"]) + _compact(body["system"]))
 
 
 def _rise(now: float, then: float) -> float:
@@ -490,20 +405,19 @@ def report_conversation() -> int:
     """Print the weight of each call and of the conversation; 1 when it rose past the reference, or the reference is of
     another conversation."""
     run = replay()
-    print(" req tools  instructions   tools  history   cached: anthropic  openai  ollama  num_ctx")
+    print(" req tools  instructions   tools  history   cached")
     for call in run.calls:
         print(f"{call.request:4d} {call.tool_count:5d} {call.instructions:13d} {call.tools:7d} {call.history:8d} "
-              f"{call.prefix['anthropic']:19d} {call.prefix['openai']:7d} {call.prefix['ollama']:7d} {call.num_ctx:8d}")
+              f"{call.prefix:8d}")
     totals = _totals(run)
     print(f"\n{totals['calls']} calls, {totals['sent']} characters sent, largest request {totals['largest']}, "
           f"estimated cost {totals['cost']} (characters at the price of an input not cached), "
           f"requests summed up {run.summarized}; fingerprint {fingerprint()}")
-    fresh = next_conversation(run)
-    print("a new conversation of the same settings, first request: cached " + ", ".join(
-        f"{kind} {fresh[kind]}" for kind in KINDS))
-    broken = broken_starts(run.calls) + [
-        f"a new conversation: {kind} reads {fresh[kind]} of the {fresh[kind + '_expected']} it should"
-        for kind in KINDS if fresh[kind] < fresh[kind + "_expected"]]
+    fresh, expected = next_conversation(run)
+    print(f"a new conversation of the same settings, first request: cached {fresh}")
+    broken = broken_starts(run.calls)
+    if fresh < expected:
+        broken.append(f"a new conversation: the cache reads {fresh} of the {expected} it should")
     for error in run.errors + broken:
         print(f"  error: {error}")
     if REFERENCE is None:
@@ -526,10 +440,10 @@ def report_haiku(with_memory: bool = False) -> int:
     for key in ('calls', 'sent', 'largest', 'cost'):
         print(f"  {key}: {before[key]} -> {after[key]} ({_rise(after[key], before[key]):+.1%})")
     print('sent/largest count characters; cost estimates cached input characters, not billed tokens or dollars.')
-    fresh = next_conversation(optimized, haiku_optimized=True)
+    fresh, expected = next_conversation(optimized, haiku_optimized=True)
     errors = baseline.errors + optimized.errors + broken_starts(optimized.calls)
-    errors += [f'{kind}: the next conversation lost the cached instructions/tools'
-               for kind in KINDS if fresh[kind] < fresh[kind + '_expected']]
+    if fresh < expected:
+        errors.append('the next conversation lost the cached instructions/tools')
     for error in errors:
         print('  error:', error)
     return int(bool(errors) or after['calls'] > before['calls'] or after['sent'] >= before['sent'])
@@ -553,14 +467,13 @@ def main(argv=None) -> int:
         return report_haiku(with_memory=args.memory)
     if args.conversation:
         return report_memory() if args.memory else report_conversation()
-    size, room, context, tools = weigh()
-    print(f"{len(tools)} tools and the instructions ({len(SYSTEM_PROMPT)} characters): {size} characters, "
-          f"{room - size:+d} under the {room} of the {CONTEXT_STEPS[1]} step; num_ctx asked: {context}")
+    size, tools = weigh()
+    print(f"{len(tools)} tools and the instructions ({len(SYSTEM_PROMPT)} characters): {size} characters")
     print(f"not weighed: the notes about the sources ticked ({NOTES_OF_SOURCES[0]} to {NOTES_OF_SOURCES[1]} "
           "characters), the conversation")
     for weight, name in tools[:args.top]:
         print(f"  {weight:6d}  {name}")
-    return 0 if context <= CONTEXT_STEPS[1] else 1
+    return 0
 
 
 if __name__ == "__main__":

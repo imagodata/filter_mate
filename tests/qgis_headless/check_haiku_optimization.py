@@ -18,6 +18,9 @@ os.environ['FILTERMATE_LOG_DIR'] = profile_dir
 from qgis.core import Qgis, QgsApplication  # noqa: E402
 from qgis.PyQt.QtCore import QTranslator  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cloud_fixture  # noqa: E402
+
 
 def main():
     app = QgsApplication([], True)
@@ -28,15 +31,17 @@ def main():
     package = types.ModuleType('filter_mate')
     package.__path__ = [str(Path(__file__).resolve().parents[2])]
     sys.modules['filter_mate'] = package
-    from filter_mate.adapters.agent.settings import AgentSettings, load_settings, provider_config, save_settings, target_of
+    from filter_mate.adapters.agent.settings import (AgentSettings, load_settings, provider_config, read_key, save_settings,
+                                                     target_of)
     from filter_mate.core.agent import haiku_optimization
     from filter_mate.core.agent.providers import create_provider
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
 
-    target = target_of('anthropic', '')
+    target = target_of('')
+    authcfg = cloud_fixture.open_session(target)
     values = AgentSettings(model='claude-haiku-5-5', haiku_optimized=True, consent=True, consent_target=target,
-                           authcfg='smoke-only', key_target=target)
+                           authcfg=authcfg, key_target=target)
     save_settings(values)
     assert load_settings().optimized_haiku
     dialog = AgentSettingsDialog(load_settings(), target_of)
@@ -46,16 +51,14 @@ def main():
     assert not dialog.haiku_optimized.isEnabled()
     dialog.model.setEditText('claude-haiku-5-5')
     assert dialog.haiku_optimized.isEnabled() and dialog.haiku_optimized.isChecked()
-    dialog.preset.setCurrentIndex(dialog.preset.findData('openai'))
-    assert not dialog.haiku_optimized.isEnabled()
     dialog.close()
-    print('PASS QGIS settings persistence, Qt model/provider controls and French translation', flush=True)
+    print('PASS QGIS settings persistence, Qt model controls and French translation', flush=True)
 
     instructions = AgentChatController._prompt(values, [])
     assert instructions.startswith(haiku_optimization.SYSTEM_PROMPT)
     assert 'never guess coordinates' in instructions
     assert len(instructions) < len(AgentChatController._prompt(AgentSettings(model=values.model), []))
-    provider = create_provider(provider_config(values, ''))
+    provider = create_provider(provider_config(values, read_key(authcfg)))
     body = json.loads(provider.build_request(instructions, [], []).body)
     assert body['max_tokens'] == 4096
     assert body['output_config'] == {'effort': 'low'}
@@ -78,7 +81,7 @@ def main():
         assert panel._effort_actions[''].isChecked()
         controller._refresh_ready()
         assert panel._effort_actions[''].isChecked()
-        provider = create_provider(provider_config(load_settings(), ''))
+        provider = create_provider(provider_config(load_settings(), read_key(authcfg)))
         body = json.loads(provider.build_request(instructions, [], []).body)
         assert 'output_config' not in body and body['max_tokens'] == 4096
     finally:

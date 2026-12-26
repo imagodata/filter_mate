@@ -183,7 +183,7 @@ def test_panel_skill_cases_run_without_tool_errors_and_check_the_result(bench, f
     cases = [case for case in bench.load_cases() if case.get("skill") == "modules"]
     assert cases and all("modules" in case.get("project_after", {}) for case in cases)
     for case in cases:
-        provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+        provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
         result = bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families)
         assert result["passed"] and not result["tool_errors"], (case["id"], result)
 
@@ -196,7 +196,7 @@ def test_a_case_cannot_pass_when_the_panel_tool_only_pretends_to_create_it(bench
 
     monkeypatch.setattr(bench.SimulatedProject, "handlers", broken)
     case = next(case for case in bench.load_cases() if case["id"] == "spatial_tab")
-    result = bench.run_case(case, bench.create_provider(bench.ProviderConfig("anthropic", "scripted")),
+    result = bench.run_case(case, bench.AnthropicProvider(bench.ProviderConfig("scripted")),
                             bench.ScriptedTransport(bench.expected_script(case)))
     assert not result["passed"] and "modules" in result["reason"]
 
@@ -204,7 +204,7 @@ def test_a_case_cannot_pass_when_the_panel_tool_only_pretends_to_create_it(bench
 def test_existing_panels_are_sent_with_the_request_as_in_the_chat(bench):
     case = next(case for case in bench.load_cases() if case["id"] == "rename_tab")
     case = dict(case, sent_contains=["Zones", "m1", "modules"])
-    result = bench.run_case(case, bench.create_provider(bench.ProviderConfig("anthropic", "scripted")),
+    result = bench.run_case(case, bench.AnthropicProvider(bench.ProviderConfig("scripted")),
                             bench.ScriptedTransport(bench.expected_script(case)))
     assert result["passed"], result
 
@@ -214,7 +214,7 @@ def test_panel_design_cases_run_without_tool_errors_and_check_the_result(bench, 
     cases = [case for case in bench.load_cases() if case.get("skill") == "panel-design"]
     assert cases and all("modules" in case.get("project_after", {}) for case in cases)
     for case in cases:
-        provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+        provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
         result = bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families)
         assert result["passed"] and not result["tool_errors"], (case["id"], result)
 

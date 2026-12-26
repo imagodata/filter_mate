@@ -32,6 +32,7 @@ QSettings. The layer names, the road feature id and the field used for the
 custom-selection expression are specific to the demo GeoPackage (commune 31
 extract, Toutens) and must be adapted for another dataset.
 """
+import json
 import os
 import time
 import traceback
@@ -776,15 +777,20 @@ def agent_panel():
 
 
 def s_new_agent():
-    """AGENT with a local model chosen (nothing is sent: it is never asked), as a user who set it up sees it: the
+    """AGENT signed in to an account (nothing is sent: it is never asked), as a user who set it up sees it: the
     welcome shows the requests drawn at random."""
     from qgis.core import QgsSettings
-    from filter_mate.adapters.agent.settings import AgentSettings, save_settings
+    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, set_cloud_ref, store_key
     chat = agent_panel_controller()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
     QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
-    save_settings(AgentSettings(preset='ollama', model='qwen3.5:4b', consent=True, consent_target='http://localhost:11434',
-                                local_filtering_only=True, tool_families=False))
+    origin = 'http://127.0.0.1:9'  # nobody answers there: the account is signed in, nothing is read nor sent
+    issuer = origin + '/auth/realms/guide'
+    QgsApplication.authManager().setMasterPassword('fm-guide', True)
+    set_cloud_ref(origin, store_key(json.dumps({
+        'origin': origin, 'issuer': issuer, 'token_endpoint': issuer + '/protocol/openid-connect/token',
+        'client_id': 'guide', 'access_token': 'guide', 'refresh_token': 'guide', 'expires_at': time.time() + 86400})))
+    save_settings(AgentSettings(model='claude-haiku-5-5', base_url=origin, consent=True, consent_target=origin))
     chat._settings_dialog = lambda: False
     chat.open_settings = lambda: False
     chat._refresh_ready()

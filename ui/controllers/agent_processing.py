@@ -20,6 +20,7 @@ from ...core.agent.postures import RESPOND
 from ...core.agent.processing_policy import (
     PROCESSING_REPORT_NOTE, local_catalogue_scope, local_plugin_diagnosis, normalize_proposal)
 from ...core.agent.tool_executor import ToolFailure
+from .agent_error_texts import ACCOUNT_TAB
 
 
 def _tr(text):
@@ -200,7 +201,7 @@ def processing_closed(chat):
     """Whether a Processing run of the agent waits for an account of FilterMate Cloud here: said, with the way to it."""
     refusal = processing_refusal()
     if refusal:
-        chat._say(refusal, error=True, offer_settings=True)
+        chat._say(refusal, error=True, offer_settings=ACCOUNT_TAB)
     return bool(refusal)
 
 

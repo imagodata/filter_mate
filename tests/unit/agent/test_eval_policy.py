@@ -29,7 +29,7 @@ def bench():
 
 
 def play(bench, case, families=False, ceilings=None, mode=""):
-    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
     return bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families,
                           ceilings=ceilings, mode=mode)
 
@@ -642,8 +642,8 @@ def test_the_live_transport_plays_a_case_in_a_mode_with_the_ceiling_and_the_poli
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        provider = bench.create_provider(bench.ProviderConfig(
-            "anthropic", "m", base_url=f"http://127.0.0.1:{server.server_address[1]}", api_key="k"))
+        provider = bench.AnthropicProvider(bench.ProviderConfig(
+            "m", base_url=f"http://127.0.0.1:{server.server_address[1]}", api_key="k"))
         case = case_of(mode="propose", answers={"apply_filter": "yes"},
                        permissions={"asked": [{"tool": "apply_filter", "offers_conversation": False}]},
                        project_after={"filters": {"communes": "\"dept\" = '31'"}},
@@ -688,7 +688,7 @@ def test_the_command_line_builds_with_every_option_and_a_scripted_run_goes_throu
         bench.main(["--write-budget", "--live", "--model", "x"])
 
 
-def test_release_matrix_records_and_requires_the_full_case_set(bench, capsys, tmp_path):
+def test_release_matrix_records_and_requires_the_full_case_set(bench, capsys, tmp_path, monkeypatch):
     out = tmp_path / "release.json"
     assert bench.main(["--release", "--families", "--json", str(out)]) == 0
     result = json.loads(out.read_text("utf-8"))
@@ -696,7 +696,8 @@ def test_release_matrix_records_and_requires_the_full_case_set(bench, capsys, tm
     assert len(recorded) == 23 and set(recorded) == set(bench.RELEASE_CASES)
     assert [row["id"] for row in result["results"]] == recorded
 
-    assert bench.main(["--release", "--tools", "filtering", "--json", str(out)]) == 1
+    monkeypatch.setattr(bench, "unavailable_reason", lambda case: "no tool" if case["id"] == recorded[0] else "")
+    assert bench.main(["--release", "--families", "--json", str(out)]) == 1
     assert "Release matrix incomplete" in capsys.readouterr().out
 
 
@@ -789,7 +790,7 @@ def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(
 def test_service_area_evaluation_requires_the_review_arguments(bench):
     case = bench.load_cases(["network_service_area_from_map_point"])[0]
     script = bench.expected_script(case)
-    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
     service_area = script[1]["args"]
     for fields, passes in [({}, True), ({"boundary": True}, False), ({"layout_name": "My map"}, False),
                            ({"origin": {"x": 700000, "y": 660000}}, False)]:
@@ -817,7 +818,7 @@ def test_processing_evaluation_accepts_repeated_first_step_arguments_only_when_i
     case = bench.load_cases(["workflow_review_processing_chain"])[0]
     script = bench.expected_script(case)
     mixed = dict(script[1]["args"], algorithm_id="native:buffer")
-    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
     for arguments, passes in [(mixed, True), (dict(mixed, parameters={"DISTANCE": 80}), False)]:
         script[1] = dict(script[1], tool="propose_processing", call_args=arguments)
         result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
@@ -831,7 +832,7 @@ def test_processing_evaluation_uses_the_output_key_for_processing_links(bench, e
     script = bench.expected_script(case)
     original = script[1]["args"]
     first, last = original["steps"]
-    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
     for key, passes in [("OUTPUT", True), (first["id"], False)]:
         reference = dict(last["parameters"]["INPUT"], output=key)
         link = json.dumps(reference) if encoded else reference
@@ -868,7 +869,7 @@ def test_the_way_of_working_of_the_skills_ab_reaches_the_cases_of_a_mode(bench):
             seen.append(json.loads(request.body))
             return super().send(request, session)
     case = case_of(mode="act", permissions={"ran_alone": [{"tool": "apply_filter"}]})
-    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    provider = bench.AnthropicProvider(bench.ProviderConfig("scripted"))
     bench.run_case(case, provider, Seeing(bench.expected_script(case)), prompt="A DIFFERENT WAY OF WORKING. ")
     assert "A DIFFERENT WAY OF WORKING." in json.dumps(seen[0]["system"])
 

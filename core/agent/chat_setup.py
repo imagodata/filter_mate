@@ -14,7 +14,7 @@ from .sources import Source, describe_enabled
 from .system_prompt import SYSTEM_PROMPT, platforms_note
 from . import haiku_optimization
 from .tool_catalog import (
-    ADD_TABLE, AGENT_OPTIONS, CHECK_DATASET_FILE, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON,
+    ADD_TABLE, AGENT_OPTIONS, CHECK_DATASET_FILE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON,
     SEARCH_DATASETS, SHOW_SETTINGS_LINK, TURN_ON_OPTIONS, VIEW_MAP,
 )
 from .tool_index import index_block
@@ -101,13 +101,12 @@ def stable_order(tools: Sequence) -> list:
             + [tool for tool in tools if tool.name in SETTING_TOOLS])
 
 
-def chat_instructions(active: Sequence[Source], *, send_values: bool = True, filtering: bool = False,
+def chat_instructions(active: Sequence[Source], *, send_values: bool = True,
                       configured_basemaps: Sequence[str] = (), offered: Optional[Sequence[str]] = None,
                       available: Sequence = (), settings_link: bool = True, preferred_source: str = "osm",
                       haiku_optimized: bool = False, respond: bool = False) -> str:
     """The instructions of a conversation: ``active`` the sources ticked, ``send_values`` the attribute values
-    shared, ``filtering`` the filtering tools of a local model only, ``available`` the tools of the index of use_tools
-    (core/agent/tool_index.py).
+    shared, ``available`` the tools of the index of use_tools (core/agent/tool_index.py).
 
     Lot 4 of the token diet (the cache): the way of working, then the index, then what a setting says (values not
     shared, sources ticked or not, connectors). The index itself depends on the settings (the tools they offer), and
@@ -129,8 +128,6 @@ def chat_instructions(active: Sequence[Source], *, send_values: bool = True, fil
                      'Results are unverified candidates, not permission to contact, add or enable those sources.')
     if not send_values:
         notes.append(NO_VALUES_NOTE)
-    if filtering:
-        notes.append(FILTERING_NOTE)
     missing = []
     if all(source.kind in NO_DATA_KINDS for source in active):  # a basemap or a geocoder opens no platform
         missing.append(OPEN_DATA_TOOL)

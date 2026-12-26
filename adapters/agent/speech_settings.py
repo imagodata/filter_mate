@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Microphone preferences, independent of the chat provider.
+"""Microphone preferences, independent of the chat.
 
 No key of its own any more (decided on 23/12/2026): FilterMate Cloud transcribes with the session of the account the
 agent signed in with. A setting of an earlier version that named OpenAI or Mistral is read as no choice, and the key
@@ -12,7 +12,7 @@ from dataclasses import asdict, fields
 from qgis.core import QgsSettings
 
 from ...core.agent.speech import REMOVED, SpeechSettings, validate_settings
-from .settings import CLOUD_PRESET, KeyStoreError, delete_own_key, load_settings
+from .settings import KeyStoreError, delete_own_key, load_settings
 
 KEY = 'filter_mate/agent/speech'
 logger = logging.getLogger('FilterMate')
@@ -28,7 +28,7 @@ def _forget_old_key(raw):
         return True
     try:
         if authcfg == load_settings().authcfg:
-            return True  # the key of the chat: never the dictation's to delete
+            return True  # the session of the account: never the dictation's to delete
         delete_own_key(authcfg)
         return True
     except KeyStoreError:
@@ -68,10 +68,10 @@ def cloud_account():
     with.
 
     Raises:
-        ValueError: The agent is not on FilterMate Cloud, or not signed in: what to do, for the user.
+        ValueError: FilterMate is not signed in: what to do, for the user.
     """
     values = load_settings()
-    if values.preset != CLOUD_PRESET or not values.has_key:
+    if not values.has_key:
         raise ValueError('Sign in to FilterMate Cloud in the agent settings to have your dictation transcribed.')
     from .cloud_account import access_token_source
     return values.target, access_token_source(values)
@@ -80,7 +80,6 @@ def cloud_account():
 def cloud_signed_in():
     """Whether FilterMate Cloud can transcribe now (the agent signed in to it), without reading any key."""
     try:
-        values = load_settings()
-        return values.preset == CLOUD_PRESET and values.has_key
+        return load_settings().has_key
     except Exception:  # the settings unreadable: no Cloud to offer
         return False
