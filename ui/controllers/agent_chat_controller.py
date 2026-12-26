@@ -48,7 +48,7 @@ from ...core.agent.families import CORE
 from ...core.agent.chat_engine import OUTCOME_CANCELLED, OUTCOME_DONE, OUTCOME_FAILED, OUTCOME_STOPPED, ChatEngine, ChatOutcome
 from ...core.agent.connectors import PREFIX as CONNECTOR_PREFIX, ConnectorLoader, connector_entries, shown_title
 from ...core.agent.mcp_client import McpError
-from ...core.agent.mcp_shared import EXTERNAL_MARK, NO_UNDO_POINT, one_line
+from ...core.agent.shown_text import NO_UNDO_POINT, one_line
 from ...core.agent.basemaps import shown as basemap_shown
 from ...core.agent.elevation import known as elevation_known
 from ...core.agent.osm import SERVERS as OVERPASS_SERVERS
@@ -336,36 +336,10 @@ def _holds_web_service_layers() -> bool:
         return False
 
 
-class _NoMcpServer:
-    """What the chat reads of the MCP server, in the copy that works with FilterMate Cloud only: it never listens."""
-
-    listening = False
-    busy = False
-    error = ""
-
-    def sync(self) -> None:
-        pass
-
-    def close(self) -> None:
-        pass
-
-    def forget_change(self, *_args, **_kwargs) -> None:
-        pass
-
-
 def _consent_words() -> str:
     """What is missing before a request can go: the account may be connected already (one that is not is said by
     ``_build_engine``)."""
     return _tr("Agree to send your data to FilterMate Cloud to use the agent.")
-
-
-def _mcp_bridge(controller):
-    """The bridge that lets another application drive QGIS, or, in the Cloud copy, one that never listens."""
-    from ...core.agent.served import CLOUD_ONLY
-    if CLOUD_ONLY:
-        return _NoMcpServer()
-    from .agent_mcp_bridge import AgentMcpBridge  # not in the Cloud zip
-    return AgentMcpBridge(controller, controller)
 
 
 class AgentChatController(QObject):
@@ -401,8 +375,7 @@ class AgentChatController(QObject):
         self._live_timer.setInterval(LIVE_DELAY_MS)
         self._live_timer.timeout.connect(self._run_live)
         # The questions of the permissions are cards of the thread during a turn of the chat (2026-11-24), dialogs
-        # otherwise (another application asks, the panel is out of view, nothing runs): see _ask_in_thread.
-        self._asking_external = False
+        # otherwise (the panel is out of view, nothing runs): see _ask_in_thread.
         self._dismiss_permission = None
         self._ask_user = ask_user or self._ask_yes_no
         if ask_choice is None:  # a yes / no given alone answers the questions with three answers too
@@ -410,11 +383,11 @@ class AgentChatController(QObject):
                           else self._ask_three)
         self._ask_choice = ask_choice
         # The level of the settings, and what the user allowed for the conversation under way.
-        # The layers the user protected in the open project: refused to the chat, the recipes and other applications.
+        # The layers the user protected in the open project: refused to the chat and the recipes.
         self._protection = ProjectProtection()
         self._policy = PermissionPolicy(posture_level(posture_or_default(read_posture())), protector=self._protection,
                                         rules=load_settings().rules)
-        self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes and MCP read none
+        self._policy.standing = self._standing_of(load_settings())  # the chat only: recipes read none
         self._policy.agent_script = _agent_script  # each run of a script the agent wrote is asked
         # Code is read in a dialog of its own; a test that answers the questions gets it in the text.
         self._ask_code = ((lambda title, text, code: ask_code(parent_widget, title, text, code)) if ask_user is None
@@ -461,7 +434,7 @@ class AgentChatController(QObject):
         self._seen = None  # project_state when the last answer ended
         self._suggested = set()  # the keys of the map suggestions offered in this conversation (core/agent/map_advice.py)
         self._layers_before_request = set()
-        # Changes of the sources, the MCP server or the model asked for during a request: applied when it ends.
+        # Changes of the sources or the model asked for during a request: applied when it ends.
         self._pending_options = []
         self._interface_handoffs = []
         # Token diet, lot 3: what the requests of this conversation sent already (core/agent/request_context.py).
@@ -544,19 +517,9 @@ class AgentChatController(QObject):
         self.panel.thread.on_code = self._code_of_answer  # Copy and Save as of a code block of an answer
         self._restore_transcript()
         self._refresh_history()
-        self._mcp = _mcp_bridge(self)
-        self._journal_later = []
         trailer = add_page(self.panel)  # last: a failure before leaves the accordion untouched
         self._header_label = trailer if hasattr(trailer, "setText") else None
-        try:
-            self._sync_mcp()
-        except Exception:  # the chat does not depend on it
-            logger.exception("MCP server could not be set up")
-        try:
-            self._refresh_ready()
-        except Exception:
-            self._mcp.close()  # a controller that failed is never shut down: no server of it may stay listening
-            raise
+        self._refresh_ready()
         # Last: a controller that failed before is never shut down, and must not follow the project.
         QgsProject.instance().cleared.connect(self._on_project_cleared)
         QgsProject.instance().readProject.connect(self._on_project_read)
@@ -709,14 +672,12 @@ class AgentChatController(QObject):
         destination = destination_text(values.model)
         if getattr(self, "_posture", "") == AUTO:  # in view beside the model, as the level of autonomy was
             destination += " · " + QCoreApplication.translate("AgentPanel", "Auto")
-        if self._mcp.listening:
-            destination += " · MCP"
         if self._header_label is not None:
             try:
                 from ..styles.mockup_design import tokens
                 muted = tokens(bool(getattr(getattr(self._parent_widget, "_icon_manager", None), "is_dark_mode", False)))
                 self._header_label.setStyleSheet(f"color: {muted['fm_text_muted']}; font-weight: normal; font-size: 11px;")
-                self._header_label.setText(destination if values.ready else ("MCP" if self._mcp.listening else ""))
+                self._header_label.setText(destination if values.ready else "")
             except RuntimeError:  # the header is gone with its dock
                 self._header_label = None
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
@@ -742,7 +703,7 @@ class AgentChatController(QObject):
         enabled = bool(enabled)
         if enabled == self._designer_mode:
             return  # nothing asked: saving the settings says nothing of the workspace
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             self.panel.set_designer_mode(self._designer_mode)
             self._say(_tr('Wait for the current request to finish before changing the Designer workspace.'))
             return
@@ -757,7 +718,7 @@ class AgentChatController(QObject):
         """The dock closes: it can reopen on this same conversation. A recipe stops before its next step."""
         self._look.cancel()
         self._cancel_speech()  # a dictation under way would go on recording behind a closed dock, then be sent
-        abort_active(CHAT_WAITS)  # not the call of another application the MCP server is answering
+        abort_active(CHAT_WAITS)
         self._replay_stop = True
         self._recipe_after = None  # a recipe the agent was asked to run does not start either
         welcome = getattr(self, "_welcome_cloud", None)
@@ -776,11 +737,11 @@ class AgentChatController(QObject):
         drop_page()
 
     def shutdown(self) -> None:
-        """The plugin unloads: nothing may arrive afterwards, not even the answer of a call of another application.
+        """The plugin unloads: nothing may arrive afterwards.
 
         Each step runs even when one before failed.
         """
-        for step in (self.stop, self._cloud_cost.close, abort_active, self._mcp.close, self._unfollow_layers,
+        for step in (self.stop, self._cloud_cost.close, abort_active, self._unfollow_layers,
                      self._unfollow_welcome_facts,
                      self._disconnect_project, self._charts.unwatch_all, self._drop_chart_page,
                      lambda: self._welcome_cloud.close() if self._welcome_cloud is not None else None,
@@ -1075,7 +1036,7 @@ class AgentChatController(QObject):
 
     def _follow_card(self, card, call: ToolCallPart) -> None:
         """A card of the turn under way, for the step begun for its call: it offers Compare once the turn is recorded
-        (``_bind_cards``). A card no step was begun for (a read, another application) never does."""
+        (``_bind_cards``). A card no step was begun for (a read) never does."""
         step = self._checkpoint.step_of(call)
         if card is not None and step is not None:
             self._turn_cards.append((card, step))
@@ -1161,7 +1122,7 @@ class AgentChatController(QObject):
         turns = TurnCheckpoint.turns()
         applied = [turn for turn in turns if turn.get("applied")]
         undone = [turn for turn in turns if not turn.get("applied")]
-        busy = self.chat_busy() or self._mcp.busy
+        busy = self.chat_busy()
         can_undo, can_redo = TurnCheckpoint.can_undo() and not busy, TurnCheckpoint.can_redo() and not busy
         last = (applied[-1].get("request") or "") if applied and can_undo else ""
         following = (undone[0].get("request") or "") if undone and can_redo else ""
@@ -1179,7 +1140,7 @@ class AgentChatController(QObject):
 
     def _on_undo_to_step(self, step: int) -> None:
         """Back to before a step of the last turn: a step of the history of its own, that Undo takes back."""
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             return
         busy = self._checkpoint.busy()
         if busy:
@@ -1251,7 +1212,7 @@ class AgentChatController(QObject):
                 or (look is not None and look.busy))  # the look at the map is a request: no other runs beside it
 
     def _on_redo(self) -> None:
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             return
         busy = self._checkpoint.busy()
         if busy:
@@ -1265,7 +1226,7 @@ class AgentChatController(QObject):
         self._refresh_history()
 
     def _on_resend(self, text: str) -> None:
-        if text and not self.chat_busy() and not text.startswith(EXTERNAL_MARK):
+        if text and not self.chat_busy():
             self.panel.show_thread()
             self._on_send(text, queued=self.panel.input.text().strip() != text.strip())
 
@@ -1295,7 +1256,6 @@ class AgentChatController(QObject):
         self._turn_cards, self._auto_pin = [], None  # the map read for the pin was the closed project's
         # What the agent queued was asked in the project that went away; a click of the user in the menu was not.
         self._pending_options = [change for change in self._pending_options if not change.by_agent]
-        self._mcp.forget_change()
         self._replay_stop = True  # a recipe stops before its next step
         self._recipe_after = None  # one the agent was asked to run was of the project closed
         if self._replaying:
@@ -1308,7 +1268,6 @@ class AgentChatController(QObject):
         self._follow_sources([])
         if self._engine is not None:
             self._engine.cancel()
-        self._journal_later = []  # what other applications did in the closed project, kept for its thread
         self._transcript, self._transcript_key = [], ""
         self.panel.input.forget()
         self._reset_view()
@@ -1476,9 +1435,6 @@ class AgentChatController(QObject):
         if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then start the setup again."), error=True)
             return False
-        if self._mcp.busy:
-            self._say(_tr("Another application is changing the project: try again in a moment."))
-            return False
         self._wizard.start()  # cards of choices: no model, nothing sent
         return True
 
@@ -1555,7 +1511,7 @@ class AgentChatController(QObject):
         Otherwise nothing is sent: ``(False, words)`` for the welcome (a request under way, a project without a vector
         layer, the consent refused), or ``(False, "")`` when the line under the thread already says why
         (``_build_engine``)."""
-        if self.chat_busy() or self._mcp.busy or self._settings_open:
+        if self.chat_busy() or self._settings_open:
             return False, QCoreApplication.translate("AgentChat", "Wait for the end of the request, then try again.")
         if not self.has_vector_layer():
             return False, QCoreApplication.translate("AgentWidgets",
@@ -1580,7 +1536,7 @@ class AgentChatController(QObject):
 
     def start_model_setup(self) -> bool:
         """After the setup: the agent looks at the project, asks its own questions and proposes more settings."""
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then try again."), error=True)
             return False
         self._on_send(_tr("Help me set FilterMate up for my computer and my data: look at what this project holds, "
@@ -1806,7 +1762,6 @@ class AgentChatController(QObject):
         from ..styles import accent_color  # here: the tests of the controller load it without the styles
         dialog = AgentSettingsDialog(values, target_of, self._parent_widget, tester=self._test_source,
                                      databases=qgis_databases(),
-                                     mcp_error=self._mcp.error,
                                      project_layers=project_layers,
                                      memory=memory, memory_error=memory_error, memory_sources=memory_sources,
                                      memory_active=memory_active, memory_file=str(memory_path() or ""),
@@ -1848,7 +1803,6 @@ class AgentChatController(QObject):
                                         send_values=dialog.send_values.isChecked(), enabled_sources=dialog.chosen_sources(),
                                         custom_sources=dialog.chosen_custom_sources(),
                                         consent_target=target,
-                                        **dict(zip(("mcp_enabled", "mcp_port", "mcp_token"), dialog.chosen_mcp(values))),
                                         expert_python=dialog.expert_python.isChecked(),
                                         tool_families=dialog.tool_families.isChecked(),
                                         haiku_optimized=dialog.haiku_optimized.isChecked(),
@@ -1878,7 +1832,6 @@ class AgentChatController(QObject):
         elif not same_tools:
             self._restart_engine()  # the thread stays: a source ticked on the advice of the agent is asked again
         self._on_designer_mode_changed(designer)  # restarts the conversation with other tools, once
-        self._sync_mcp()
         self._refresh_ready()
         return True
 
@@ -1899,8 +1852,6 @@ class AgentChatController(QObject):
         from ...core.agent.agent_options import apply_change
         values = load_settings()
         changes = {"enabled_sources": apply_change(values.enabled_sources, change)}
-        if change.mcp_server is not None:
-            changes["mcp_enabled"] = change.mcp_server
         if change.model:
             changes["model"] = change.model
         wanted = replace(values, **changes)
@@ -1915,20 +1866,12 @@ class AgentChatController(QObject):
                 destination_text(wanted.model)))
         elif wanted.enabled_sources != values.enabled_sources:
             self._restart_engine()  # other tools: another conversation with the model, under the same thread
-        server_switched = wanted.mcp_enabled != values.mcp_enabled
-        if server_switched or wanted.enabled_sources != values.enabled_sources:
-            # A source unticked must leave the tools the server offers to other applications at once, as it does
-            # when the settings box is saved.
-            self._sync_mcp()
-            mcp = getattr(self, "_mcp", None)
-            if server_switched and wanted.mcp_enabled and mcp is not None and getattr(mcp, "error", ""):
-                save_settings(replace(wanted, mcp_enabled=False))  # it did not start: the box says so
         self._refresh_ready()
 
     def _choose_export_folder(self, parent=None):
         """The folder of the exports, asked from the settings (the Permissions tab): its path, None when none was
         chosen. Not while the agent works: an export under way would change folder."""
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             self.panel.set_status(_tr('Wait for the current request to finish before changing the export folder.'))
             return None
         from .agent_exports import choose_export_folder
@@ -1980,9 +1923,8 @@ class AgentChatController(QObject):
 
     def _click_option(self, change) -> None:
         """A click in the menu: applied at once, or when the request or the recipe under way ends (its tools stay
-        meanwhile); the MCP server of the plugin has nothing to do with them, and follows at once."""
-        mcp_only = change.mcp_server is not None and not (change.sources_on or change.sources_off or change.model)
-        if not mcp_only and self.chat_busy():
+        meanwhile)."""
+        if self.chat_busy():
             self._pending_options.append(change)
             self.panel.set_status(_tr("Applied when the request under way ends."))
             return
@@ -2004,17 +1946,17 @@ class AgentChatController(QObject):
         """agent_options: what the agent reaches, as the settings hold it."""
         from ...core.agent.agent_options import options_view
         values = load_settings()
-        return options_view(self._options_sources(values), values.enabled_sources, values.mcp_enabled)
+        return options_view(self._options_sources(values), values.enabled_sources)
 
     def _turn_off_options_tool(self, arguments) -> dict:
         """turn_off_agent_options: queued, made when the request ends (its tools stay meanwhile)."""
-        from ...core.agent.agent_options import Change, plan_off
-        if not arguments.get("sources") and "mcp_server" not in arguments:
-            raise ToolFailure("Name the sources to untick, or give mcp_server false.")
+        from ...core.agent.agent_options import NO_MCP_SERVER, Change, plan_off
+        if not arguments.get("sources"):
+            raise ToolFailure(NO_MCP_SERVER if "mcp_server" in arguments else "Name the sources to untick.")
         values = load_settings()
         try:
             change, answer = plan_off(self._options_sources(values), values.enabled_sources,
-                                      arguments.get("sources") or [], arguments.get("mcp_server"))
+                                      arguments.get("sources") or [])
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         if change != Change():
@@ -2023,14 +1965,13 @@ class AgentChatController(QObject):
 
     def _turn_on_options_tool(self, arguments) -> dict:
         """turn_on_agent_options, once the user said yes: queued, made when the request ends."""
-        from ...core.agent.agent_options import Change, plan_on
-        if not arguments.get("sources") and "mcp_server" not in arguments and not arguments.get("provider"):
-            raise ToolFailure("Name the sources to tick, or give mcp_server true.")
+        from ...core.agent.agent_options import NO_MCP_SERVER, Change, plan_on
+        if not arguments.get("sources") and not arguments.get("provider"):
+            raise ToolFailure(NO_MCP_SERVER if "mcp_server" in arguments else "Name the sources to tick.")
         values = load_settings()
         try:
             change, answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                     arguments.get("sources") or [], arguments.get("mcp_server"),
-                                     str(arguments.get("provider") or ""))
+                                     arguments.get("sources") or [], str(arguments.get("provider") or ""))
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         if change != Change():
@@ -2039,7 +1980,7 @@ class AgentChatController(QObject):
 
     def _turn_on_question(self, change) -> str:
         """What turning on means, for the user to decide: each source with its group, where a connector sends what
-        the agent asks, what the MCP server lets other applications do."""
+        the agent asks."""
         from ...core.agent.sources import source_group
         values = load_settings()
         sources = {source.id: source for source in self._options_sources(values)}
@@ -2056,9 +1997,6 @@ class AgentChatController(QObject):
             elif source.kind == KIND_WEB_SEARCH:
                 line += ' — ' + _tr('sends the search query to DuckDuckGo; result sites are not visited')
             lines.append(line)
-        if change.mcp_server:
-            lines.append("• " + _tr("The MCP server of the plugin: other applications on this computer can then drive "
-                                    "FilterMate and QGIS with its tools."))
         return _tr("The agent wants to turn these on:\n{}\n\nDo you agree?").format("\n".join(lines))
 
     def _apply_pending_options(self) -> None:
@@ -2067,17 +2005,11 @@ class AgentChatController(QObject):
         for change in pending:
             self.apply_agent_options(change)
 
-    def _sync_mcp(self) -> None:
-        self._mcp.sync()
-        if self._mcp.error:
-            self._say(_tr("The MCP server could not start: {}").format(self._mcp.error), error=True, offer_settings=True)
-
     def tools_and_handlers(self, values: AgentSettings, for_chat: bool = True):
         """The tools of the plugin under the ticks of the settings, without those of the external connectors.
 
-        ``for_chat``: False for another application (the MCP server of the plugin), which gets no connector: in the
-        chat, load_skill lists the connectors the user ticked (``connector-...``), and nothing connects before the model
-        loads one.
+        ``for_chat``: False for a recipe played again, which gets no connector: in the chat, load_skill lists the
+        connectors the user ticked (``connector-...``), and nothing connects before the model loads one.
         """
         active = enabled(all_sources(custom_from_json(values.custom_sources)) + qgis_databases(),
                          values.enabled_sources)
@@ -2128,8 +2060,7 @@ class AgentChatController(QObject):
         if KIND_GEOCODER not in kinds and KIND_GEOCODER not in configured_kinds.values():
             left_out.add(PLACE_TOOL)
         if for_chat and not _holds_web_service_layers():
-            # Nothing to copy: it would only weigh on every request of the chat. Another application (the MCP server
-            # of the plugin, set up before a project is open) always has it.
+            # Nothing to copy: it would only weigh on every request of the chat. A recipe always has it.
             left_out.add(COPY_TOOL)
         if for_chat:
             self._copy_offered = COPY_TOOL not in left_out  # else offered once a web service layer comes in
@@ -2170,7 +2101,7 @@ class AgentChatController(QObject):
         handlers = build_handlers(accessor, self._agent_export_root, share_values=values.send_values,
                                   allow_remote_sources=opens_web,
                                   # The panel shows a cross filter of a request of the chat only: a recipe (live
-                                  # or not) or another application must not change the layer under the user's hands.
+                                  # or not) must not change the layer under the user's hands.
                                   follow_panel=for_chat,
                                   request_text=(lambda: getattr(self, "_last_request", "")) if for_chat else None,
                                   # By the names a model knows them by, only: the address of a service the user
@@ -2184,7 +2115,7 @@ class AgentChatController(QObject):
         policy = getattr(self, "_policy", None)
         if for_chat and policy is not None:
             # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,
-            # with their kind (core/agent/permissions.py, SOURCE_KINDS). A recipe and another application get none.
+            # with their kind (core/agent/permissions.py, SOURCE_KINDS). A recipe gets none.
             enabled_kinds = {model_name(source).lower(): source.kind for source in data_sources}
             for name, kind in configured_kinds.items():
                 enabled_kinds.setdefault(name.lower(), kind)
@@ -2708,7 +2639,7 @@ class AgentChatController(QObject):
             return
         if key == "project":
             # Written outside the turn, so that undoing the turn leaves it (turn_effects.rebased_notes).
-            if self.chat_busy() or self._mcp.busy:
+            if self.chat_busy():
                 self._say(_tr("Wait for the end of the request, then click again."), error=True)
                 return
             notes = read_notes()
@@ -2744,7 +2675,7 @@ class AgentChatController(QObject):
             ok = note_of(memory, state.get("id")) == state.get("note") and bool(state.get("id"))
             changes = [(MEMORY_REMOVE, state["id"])] if ok else []
         elif done == "project":
-            if self.chat_busy() or self._mcp.busy:
+            if self.chat_busy():
                 self._say(_tr("Wait for the end of the request, then click again."), error=True)
                 return
             notes = read_notes()
@@ -3103,7 +3034,7 @@ class AgentChatController(QObject):
         return ""
 
     def _live_busy(self) -> str:
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             return "chat"
         try:
             from ...adapters.public_api.operations import busy_reason
@@ -3239,7 +3170,7 @@ class AgentChatController(QObject):
         undoable ones of ``LIVE_TOOLS``), at the usual level whatever the chosen one, and asks nothing: a step that
         would ask stops it.
         """
-        if self.chat_busy() or self._mcp.busy or self._recipes_closed():
+        if self.chat_busy() or self._recipes_closed():
             return False
         recipe = find_recipe(read_recipes(), recipe_id)
         if recipe is None or (live and not self._armed(recipe)):
@@ -3259,7 +3190,7 @@ class AgentChatController(QObject):
         return bool(refusal)
 
     def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
-        if self.chat_busy() or self._mcp.busy or self._recipes_closed():
+        if self.chat_busy() or self._recipes_closed():
             return False
         busy = self._checkpoint.busy()
         if busy:
@@ -3506,7 +3437,6 @@ class AgentChatController(QObject):
                 self.panel.add_note(note)
                 self._record("note", note)
                 self._say("")
-            self._flush_journal()  # what other applications did meanwhile (in the next project, when abandoned)
             self._save_transcript()
             self._refresh_history()
         # Not _remember_project: what the recipe changed is the user's doing, and the next request is told so.
@@ -3743,7 +3673,7 @@ class AgentChatController(QObject):
             values = load_settings()
             facts = self._preoffer_facts(values, posture)
             joinable = {name for name, skill in skill_registry.all_skills().items()
-                        if skill.trust == "builtin" and "chat" in skill.audience
+                        if skill.trust == "builtin"
                         and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else set()
             loaded = set(skill_registry.loaded_skills(engine.session.messages))
             held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
@@ -4128,9 +4058,6 @@ class AgentChatController(QObject):
         waited in nested event loops): nothing is sent when it says no (``send_on_cloud``)."""
         if self.chat_busy():
             return False
-        if self._mcp.busy:
-            self._say(_tr("Another application is changing the project: try again in a moment."))
-            return False
         skill = requested_skill(text)
         if skill is not None and skill not in {name for _label, name in self._skill_command_rows()}:
             self._say(_tr('Skill /{} is unavailable. Type / to see the available skills.').format(skill), error=True)
@@ -4347,7 +4274,7 @@ class AgentChatController(QObject):
             return ""
 
     def pin_layers(self, tool: str, arguments: Dict[str, Any], before: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """``arguments`` with the layers of a removal, a deletion, an export or a local copy fixed, for the MCP server too.
+        """``arguments`` with the layers of a removal, a deletion, an export or a local copy fixed.
 
         Left as they are when one of the layers they may mean is protected: the call is then refused, as it was."""
         if self.protection_refusal(ToolCallPart("", tool, arguments)):
@@ -4356,8 +4283,7 @@ class AgentChatController(QObject):
         return layer_names.pinned(arguments, tool, before, made)
 
     def protection_refusal(self, call: ToolCallPart) -> str:
-        """What a call that would change a protected layer, or of a tool turned off, is answered, for the MCP server
-        too; "" otherwise."""
+        """What a call that would change a protected layer, or of a tool turned off, is answered; "" otherwise."""
         try:
             if self._policy.turned_off(call.name):
                 return self._policy.refusal_text(call.name, call.arguments)
@@ -4379,7 +4305,7 @@ class AgentChatController(QObject):
         self._set_activity('stopping')
         self.panel.pause_queued()
         self._leave_memory_cards(self._memory_request)
-        abort_active(CHAT_WAITS)  # a connector or a platform the chat waits for, not a call of another application
+        abort_active(CHAT_WAITS)  # a connector or a platform the chat waits for
         if self._replaying:  # a recipe stops before its next step
             self._replay_stop = True
         self._recipe_after = None  # and one the agent was asked to run does not start
@@ -4387,7 +4313,7 @@ class AgentChatController(QObject):
             self._engine.cancel()
 
     def _on_undo(self) -> None:
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             return
         busy = self._checkpoint.busy()
         if busy:
@@ -4641,9 +4567,6 @@ class AgentChatController(QObject):
             "search_imagery": lambda: _tr("Searching satellite imagery on {}").format(args.get("platform", "")),
             "find_place": lambda: _tr("Searching {} for the place {}").format(
                 args.get("platform", "ign_geocoder"), args.get("query", "")),
-            # The MCP server alone serves them: the images go to the application that asked.
-            "map_image": lambda: _tr("Image of the map sent"),
-            "contact_sheet": lambda: _tr("Contact sheet of {} sent").format(args.get("layer", "")),
             LIST_TABLES: lambda: _tr("Reading the tables of {}").format(self._database_title(args.get("connection", ""))),
             ADD_TABLE: lambda: _tr("Table added: {}").format(args.get("name") or args.get("table", "")),
             "add_service_layer": lambda: _tr("Layer added: {}").format(args.get("name") or args.get("typename", "")),
@@ -4671,9 +4594,9 @@ class AgentChatController(QObject):
             "show_settings_link": lambda: _tr("Reading the settings of FilterMate"),
             AGENT_OPTIONS: lambda: _tr("Reading the options of the agent"),
             TURN_OFF_OPTIONS: lambda: _tr("Turning off: {}").format(", ".join(
-                [str(name) for name in args.get("sources") or []] + (["MCP server"] if "mcp_server" in args else []))),
+                str(name) for name in args.get("sources") or [])),
             TURN_ON_OPTIONS: lambda: _tr("Turning on: {}").format(", ".join(
-                [str(name) for name in args.get("sources") or []] + (["MCP server"] if "mcp_server" in args else [])
+                [str(name) for name in args.get("sources") or []]
                 + ([str(args["provider"])] if args.get("provider") else []))),
             "export_settings_profile": lambda: _tr("Profile of settings saved: {}").format(args.get("name", "")),
             "apply_settings_profile": lambda: _tr("Profile of settings applied: {}").format(args.get("name", "")),
@@ -5216,47 +5139,9 @@ class AgentChatController(QObject):
                 offer_search_references(self, result.content, qgis_plugins=qgis_plugins)
             self._outputs.from_result(call, result, record=keep)
 
-    # --- what another application does (AgentMcpBridge) --------------------------
-
-    def label_of(self, call: ToolCallPart, client: str) -> str:
-        return one_line(labelled(client, self._describe(call)))
-
-    def said_of(self, call: ToolCallPart, client: str) -> Tuple[str, Tuple[str, ...]]:
-        """The line of a call of another application, and the layers it names: read before it runs, as the project may not
-        have them any more after."""
-        return self.label_of(call, client), self._layer_names(call)
-
-    def journal(self, call: ToolCallPart, result: ToolResultPart, client: str,
-                said: Optional[Tuple[str, Tuple[str, ...]]] = None) -> None:
-        """A line in the thread, without cutting an answer being written. ``said``: what ``said_of`` read before it ran."""
-        label, names = said or self.said_of(call, client)
-        if self.chat_busy():
-            self._journal_later.append((call, result, client, (label, names)))
-            return
-        spec = self._tools.get(call.name)
-        if spec is not None and not spec.read_only:
-            self.panel.begin_step()  # a change of another application is a step of the history on its own
-        # No project key: one is closing or opening, and a line kept now would replace what is stored for it.
-        self._log_action(call, result, label, keep=bool(self._transcript_key), strong=names)
-        self._save_transcript()
-
-    def _flush_journal(self) -> None:
-        waiting, self._journal_later = self._journal_later, []
-        for item in waiting:
-            self.journal(*item)
-
     def history_changed(self) -> None:
         if not self.chat_busy():
             self._refresh_history()
-
-    def confirm_external(self, call: ToolCallPart, client: str) -> bool:
-        """The usual question, under the name of the application that asks: in a dialog, which comes in front of
-        the application that asked, never in the thread of the chat."""
-        previous, self._asking_external = self._asking_external, True
-        try:
-            return self._confirm(call, _tr("Another application: {}").format(client))
-        finally:
-            self._asking_external = previous
 
     def _ask_yes_no(self, title: str, text: str, call=None) -> bool:
         answer = self._ask_in_thread(title, text, with_conversation=False, call=call)
@@ -5296,10 +5181,10 @@ class AgentChatController(QObject):
         stays usable and the thread readable while it waits (a dialog of the system stopped both).
 
         Returns ANSWER_ONCE, ANSWER_CONVERSATION or ANSWER_NO; None when the card cannot be seen or does not belong
-        in the thread (another application asks, nothing runs, the panel is closed): the caller asks in a dialog.
+        in the thread (nothing runs, the panel is closed): the caller asks in a dialog.
         Stop, or the card taken away (a new conversation, another project), answers No.
         """
-        if self._asking_external or not self.chat_busy():
+        if not self.chat_busy():
             return None
         try:
             self._show_agent()  # a question nobody sees would hold the turn until Stop
@@ -5523,11 +5408,11 @@ class AgentChatController(QObject):
     def confirm_each(self, calls) -> Optional[Dict[int, bool]]:
         """One tick per action of a turn, in the thread (S3): Allow or Refuse each, then Answer.
 
-        Returns ``{position in calls: yes}``; None when no card can ask (another application asks,
-        nothing runs, the panel is closed): the engine falls back to ``confirm_many``. ✕ or Stop
+        Returns ``{position in calls: yes}``; None when no card can ask (nothing runs, the panel
+        is closed): the engine falls back to ``confirm_many``. ✕ or Stop
         refuses everything.
         """
-        if self._asking_external or not self.chat_busy() or not self._card_questions:
+        if not self.chat_busy() or not self._card_questions:
             return None
         allow = _tr("Yes")  # one vocabulary for the questions of the permissions: Yes and No
         questions = []
@@ -5588,11 +5473,10 @@ class AgentChatController(QObject):
             values = load_settings()
             try:
                 change, _answer = plan_on(self._options_sources(values), values.enabled_sources,
-                                          call.arguments.get("sources") or [], call.arguments.get("mcp_server"),
-                                          str(call.arguments.get("provider") or ""))
+                                          call.arguments.get("sources") or [], str(call.arguments.get("provider") or ""))
             except ValueError:
                 return True
-            if not (change.sources_on or change.mcp_server):
+            if not change.sources_on:
                 return True
             return bool(self._ask_user(title, self._turn_on_question(change)))
         gate = connector_gate(call)
@@ -6131,7 +6015,7 @@ class AgentChatController(QObject):
 
     def _apply_settings_card(self, card, changes, reason: str) -> None:
         """Apply clicked: the change as shown, as a step of the history of its own (undoable), outside any request."""
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             self._say(_tr("Wait for the end of the request, then click Apply again."), error=True)
             return
         now = plugin_settings.current_values([row["path"] for row in changes])
@@ -6247,7 +6131,6 @@ class AgentChatController(QObject):
             self._turn_cards, self._auto_pin = [], None  # its cards went with the thread
             self.panel.set_working(False)
             self.panel.clear_steps()
-            self._flush_journal()
             self._refresh_history()
             return
         if not dropped:
@@ -6267,7 +6150,6 @@ class AgentChatController(QObject):
         self.panel.clear_steps()
         self._flush_answer()
         self.panel.end_answer()
-        self._flush_journal()
         self._save_transcript()
         self._save_session()
         self._log_request(outcome)
@@ -6475,16 +6357,15 @@ class AgentChatController(QObject):
 
     def _look_ended(self) -> None:
         """What waited for the end of a request while the look at the map ran, as the end of a request does: the changes
-        of options clicked meanwhile, the lines of other applications, the History and its buttons."""
+        of options clicked meanwhile, the History and its buttons."""
         if self._pending_options:
             QTimer.singleShot(0, self._apply_pending_options)
-        self._flush_journal()
         self._refresh_history()
 
     def _start_look(self) -> bool:
         """A click on the network mark at rest: the agent looks at the map, then proposes (agent_look.py). False when it
         cannot (the menu opens): a request runs, nothing is set up, nothing on the map."""
-        if self.chat_busy() or self._mcp.busy:
+        if self.chat_busy():
             return False
         values = load_settings()
         if not values.ready:

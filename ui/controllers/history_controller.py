@@ -1339,7 +1339,7 @@ class HistoryController(QObject):
         """Why the project cannot be changed now ("" when it can): the agent at work, a filter running."""
         chat = self._chat()
         try:
-            if chat is not None and (chat.chat_busy() or chat._mcp.busy):
+            if chat is not None and chat.chat_busy():
                 return _agent_tr("The agent is working: wait until it is done.")
         except Exception:  # a chat half set up: the filters below still say whether one runs
             logger.debug("History: state of the chat not read", exc_info=True)

@@ -1,7 +1,6 @@
-"""The tools of the chat, running inside QGIS on the same accessor as the REST routes.
+"""The tools of the chat, running inside QGIS on an accessor (``accessors/``).
 
-They answer what the routes answer and keep their checks. No FastAPI, no pydantic:
-the argument schemas are enforced by ``core.agent.tool_executor`` before a handler runs.
+The argument schemas are enforced by ``core.agent.tool_executor`` before a handler runs.
 """
 
 from __future__ import annotations
@@ -201,8 +200,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     ``share_values`` False: what an algorithm answers besides its layers (statistics) is not sent.
     ``export_root`` may choose the folder lazily, only when a tool actually needs to write an export.
     ``follow_panel``: a cross filter is then shown in FilterMate's panel (its source, its options): for a request the
-    user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or not, another
-    application through the MCP server).
+    user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or
+    not).
     ``request_text`` resolves request-scoped references in the chat.
     """
     enabled_platforms = {name.lower() for name in platforms}
@@ -245,7 +244,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def describe_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         details = asdict(_found(accessor.describe_layer(args["layer"]), "Layer not found."))
-        # Compact only what the model reads; accessor and REST clients retain the complete field rows.
+        # Compact only what the model reads; the accessor keeps the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
                                        row.get("filterable", True), row.get("avoid") or "")
                              for row in details.get("fields") or ()]
@@ -297,7 +296,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return answer
 
     def run_algorithm(args: Dict[str, Any]) -> Dict[str, Any]:
-        # The policy of the chat and of the MCP server of the plugin asked the user before a run of a script the
+        # The policy of the chat asked the user before a run of a script the
         # agent wrote (core/agent/permissions.py): the accessor refuses it to any other caller.
         answer = asdict(accessor.run_algorithm(args["algorithm_id"], parameters=args.get("parameters") or {},
                                                names=args.get("names"), share_values=share_values,
@@ -428,8 +427,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def _follow_in_panel(args: Dict[str, Any], filtered: Sequence[str]) -> bool:
         """FilterMate's panel says the cross filter just made, as if the user had set it (the FILTERING options of its
-        source, with the targets it filtered, the source shown); True when it does. Nothing without the panel (REST
-        API, standalone app, headless), never a failure of the filter, which is made."""
+        source, with the targets it filtered, the source shown); True when it does. Nothing without the panel
+        (standalone app, headless), never a failure of the filter, which is made."""
         if args.get("centroid_targets"):
             return False  # this panel handoff does not represent per-target point-on-surface settings
         follow = getattr(accessor, "follow_cross_filter", None)

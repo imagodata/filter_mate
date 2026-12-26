@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Layers protected from the agent, through the REST API and the MCP server built on it (``python -m
-filtermate_api.mcp``): the rule of the chat (core/agent/permissions.py), checked by QGISFilterMateAccessor on the
-main thread, answered 403."""
+"""Layers protected from the agent: the rule of the chat (core/agent/permissions.py), checked again by
+QGISFilterMateAccessor on the main thread."""
 from __future__ import annotations
 
 import types
@@ -9,16 +8,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-pytest.importorskip("fastapi")
-
-from fastapi.testclient import TestClient  # noqa: E402
-
-from core.agent.permissions import PROTECTION_UNREADABLE  # noqa: E402
-from filtermate_api.accessors import qgis as qgis_accessor  # noqa: E402
-from filtermate_api.accessors import InMemoryAccessor, LayerProtected, LayerSummary  # noqa: E402
-from filtermate_api.agent_tools import build_handlers  # noqa: E402
-from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
-from filtermate_api.server import create_app  # noqa: E402
+from core.agent.permissions import PROTECTION_UNREADABLE
+from filtermate_api.accessors import qgis as qgis_accessor
+from filtermate_api.accessors import LayerProtected, LayerSummary
+from tests.memory_accessor import InMemoryAccessor
+from filtermate_api.agent_tools import build_handlers
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
 
 class Protection:
@@ -77,8 +72,8 @@ def _sys_qgis(monkeypatch):
 
 
 WRITES = [
-    ("apply_filter", lambda a: a.apply_filter("cadastre", '"a" = 1', "rest")),
-    ("apply_filter by id", lambda a: a.apply_filter("L1", '"a" = 1', "rest")),
+    ("apply_filter", lambda a: a.apply_filter("cadastre", '"a" = 1', "test")),
+    ("apply_filter by id", lambda a: a.apply_filter("L1", '"a" = 1', "test")),
     ("cross_filter target", lambda a: a.cross_filter("routes", ["cadastre"], ["Intersect"])),
     ("cross_filter masked source", lambda a: a.cross_filter("cadastre", ["routes"], ["Intersect"], filter_source=True)),
     ("cross_filter source criteria", lambda a: a.cross_filter("cadastre", [], ["Intersect"],
@@ -162,79 +157,13 @@ class TestTheAccessorRefusesAChangeOfAProtectedLayer:
         assert str(refused.value) == PROTECTION_UNREADABLE and not operations.remove_layers.called
 
 
-class TestTheHistoryOfTheDock:
-    """``/filters/undo`` and ``/filters/redo`` (``undo_filter`` / ``redo_filter`` of the MCP server on this API) set
-    the filters of the layers of a step of the dock again."""
-
-    class History:
-        def __init__(self, entry):
-            self.entry, self.moved = entry, []
-
-        def peek_undo(self):
-            return self.entry
-
-        def undo(self):
-            self.moved.append("undo")
-            return self.entry
-
-    def _accessor(self, monkeypatch, layer_ids):
-        import sys
-        layers = {layer_id: MagicMock() for layer_id in layer_ids}
-        core = types.ModuleType("qgis.core")
-        core.QgsProject = types.SimpleNamespace(instance=lambda: types.SimpleNamespace(mapLayer=layers.get))
-        monkeypatch.setitem(sys.modules, "qgis.core", core)
-        monkeypatch.setattr(qgis_accessor, "_project_protection", Protection)
-        entry = types.SimpleNamespace(previous_filters=tuple((layer_id, "") for layer_id in layer_ids),
-                                      expression='"a" = 1', layer_ids=tuple(layer_ids))
-        history = self.History(entry)
-        app = types.SimpleNamespace(history_manager=history, favorites_manager=None)
-        return QGISFilterMateAccessor(public_api=MagicMock(), plugin=types.SimpleNamespace(app=app)), history, layers
-
-    def test_a_step_on_a_protected_layer_is_refused_and_the_history_stays(self, monkeypatch):
-        accessor, history, layers = self._accessor(monkeypatch, ["L2", "L1"])
-        with pytest.raises(LayerProtected, match="'cadastre'"):
-            accessor.undo_filter()
-        assert history.moved == [] and not any(layer.setSubsetString.called for layer in layers.values())
-
-    def test_a_step_on_other_layers_runs(self, monkeypatch):
-        accessor, history, layers = self._accessor(monkeypatch, ["L2"])
-        layers["L2"].setSubsetString.return_value = True
-        assert accessor.undo_filter() is not None and history.moved == ["undo"]
-
-
 class Refusing(InMemoryAccessor):
-    """The REST routes over an accessor that refuses, as the QGIS one does for a protected layer."""
+    """An accessor that refuses, as the QGIS one does for a protected layer."""
 
     def _refuse(self, *args, **kwargs):
         raise LayerProtected("Not done: the user protected 'cadastre' from the agent in this project.")
 
     apply_filter = set_layer_style = rename_layer = clear_filters = _refuse
-
-
-class TestTheRoutesAnswer403:
-    @pytest.fixture
-    def client(self):
-        accessor = Refusing(layers=[LayerSummary("L1", "cadastre", "ogr")])
-        return TestClient(create_app(accessor=accessor), base_url="http://127.0.0.1:8000")
-
-    @pytest.mark.parametrize("path, body", [
-        ("/filters/apply", {"layer_name": "cadastre", "expression": '"a" = 1'}),
-        ("/layers/style", {"layer": "cadastre", "mode": "single"}),
-        ("/layers/rename", {"layer": "cadastre", "name": "parcelles"}),
-    ])
-    def test_403_with_the_refusal(self, client, path, body):
-        response = client.post(path, json=body)
-        assert response.status_code == 403, response.text
-        assert "protected 'cadastre'" in response.json()["detail"]
-        assert response.headers.get("X-FilterMate-Refusal") == "protected-layer"
-
-    def test_the_mcp_server_on_the_rest_api_passes_the_refusal_on(self):
-        from filtermate_api.mcp.rest_client import FilterMateClient
-        client = FilterMateClient("http://127.0.0.1:1", "key")
-        error = client._http_error("POST", "/layers/style", 403, {"X-FilterMate-Refusal": "protected-layer"},
-                                   b'{"detail": "Not done: the user protected \'cadastre\' from the agent."}')
-        assert "protected 'cadastre'" in str(error) and "key" not in str(error)
-        assert "Check that the key" in str(client._http_error("POST", "/layers/style", 403, {}, b'{"detail": "x"}'))
 
 
 def test_the_chat_tools_answer_the_refusal(tmp_path):

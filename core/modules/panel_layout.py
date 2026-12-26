@@ -100,8 +100,8 @@ def _window(value: Any, in_panels: set) -> Optional[dict]:
         rect = [_pixels(item) for item in geometry]
         if all(item is not None for item in rect) and rect[2] > 0 and rect[3] > 0:
             out["geometry"] = rect
-            if value.get("sized") is True:  # by the user; absent: as it was opened, or by a version that did not say
-                out["sized"] = True
+            if isinstance(value.get("sized"), bool):  # by the user or not; absent: by a version that did not say
+                out["sized"] = value["sized"]
     for flag in ("maximized", "full_screen"):
         out[flag] = value.get(flag) is True
     from .panels_window import clean_adjustments, clean_map, layout_of

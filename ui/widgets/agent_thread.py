@@ -1511,7 +1511,7 @@ class AgentThread(QScrollArea):
         self.end_answer()
 
     def begin_step(self) -> None:
-        """A change made outside a turn of the chat (another application) starts a step of its own."""
+        """A change made outside a turn of the chat (a settings card applied, a panel made from the gallery) starts a step of its own."""
         self._step_cards = []
         self._refresh_undo()
 

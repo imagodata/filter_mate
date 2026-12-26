@@ -5,7 +5,6 @@ description: Missing algorithms or providers
 metadata:
   version: 5
   plugin_min: 5.2.0
-  audience: chat
   tools: diagnose_processing, processing_catalogue, processing_history, propose_processing_extension, find_algorithms, describe_algorithm, describe_layer, search_processing_extensions, agent_options, show_settings_link, show_code
   requires: diagnose_processing
   trust: builtin

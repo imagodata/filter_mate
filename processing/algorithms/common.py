@@ -2,7 +2,7 @@
 Base commune des algorithmes Processing FilterMate 5.
 
 Tous les algorithmes délèguent à ``adapters.public_api.operations`` (le même
-code que l'API Python et l'API REST) et :
+code que l'API Python et l'agent) et :
 
 * s'exécutent dans le fil principal (``FlagNoThreading``) : ils modifient les
   couches du projet sur place, comme le dock ;

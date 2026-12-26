@@ -31,7 +31,6 @@ def _load():
     sys.modules.update({name: MagicMock() for name in stubs})
     try:  # bound at import; taken out again so that no other test sees them
         return (importlib.import_module(f"{_PKG}.ui.controllers.agent_chat_controller"),
-                importlib.import_module(f"{_PKG}.ui.controllers.agent_mcp_bridge"),
                 importlib.import_module(f"{_PKG}.adapters.agent.plugin_settings"),
                 importlib.import_module(f"{_PKG}.filtermate_api.export_root"))
     finally:
@@ -39,7 +38,7 @@ def _load():
             sys.modules.pop(name, None)
 
 
-chat_controller, mcp_bridge, plugin_settings, export_root = _load()
+chat_controller, plugin_settings, export_root = _load()
 ToolFailure = plugin_settings.ToolFailure
 needs_links = pytest.mark.skipif(os.name != "posix", reason="links and O_NOFOLLOW as on Linux and macOS")
 
@@ -195,8 +194,8 @@ class _Host:
         return None
 
 
-class TestTheMcpServerTakesEveryTool:
-    def test_the_chat_and_another_application_are_offered_the_same_tools(self, monkeypatch):
+class TestTheToolsOfARecipe:
+    def test_a_recipe_has_the_tools_of_the_chat(self, monkeypatch):
         monkeypatch.setattr(chat_controller, "enabled", lambda sources, ticked: [])
         monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: {})
         monkeypatch.setattr(chat_controller, "settings_handlers", lambda *args, **kwargs: {})
@@ -206,21 +205,6 @@ class TestTheMcpServerTakesEveryTool:
         tools_and_handlers = chat_controller.AgentChatController.tools_and_handlers
         other = {tool.name for tool in tools_and_handlers(_Host(), values, for_chat=False)[0]}
         assert "change_settings" in other
-        # local_copy: the chat gets it when the project holds a web service layer (none here), another application
-        # always (its tools are set up before a project is open).
+        # local_copy: the chat gets it when the project holds a web service layer (none here), a recipe always.
         assert {tool.name for tool in tools_and_handlers(_Host(), values)[0]} == other - {"local_copy"}
         assert "local_copy" in other
-
-    def test_the_server_asks_the_tools_for_another_application(self, monkeypatch):
-        """No connector of the chat, whose load_skill lists them, and local_copy whatever the project holds."""
-        asked = []
-        bridge = object.__new__(mcp_bridge.AgentMcpBridge)  # no server: sync alone
-        bridge._host = SimpleNamespace(
-            tools_and_handlers=lambda values, for_chat=True: asked.append(for_chat) or ([], {}, []),
-            pin_layers=lambda tool, arguments, before=None: arguments)
-        bridge._server = SimpleNamespace(serves=lambda port, token: True, close=lambda: None)
-        monkeypatch.setattr(mcp_bridge, "load_settings",
-                            lambda: SimpleNamespace(mcp_enabled=True, mcp_port=1, mcp_token="t"))
-        monkeypatch.setattr(mcp_bridge, "image_handlers", lambda: {})
-        bridge.sync()
-        assert asked == [False] and bridge.error == ""

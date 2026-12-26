@@ -331,21 +331,15 @@ def _diagnose(_arguments: Dict[str, Any]) -> Dict[str, Any]:
 SkillApprover = Callable[["skills.Skill"], bool]
 
 
-def skill_loader(offered: Optional[set], approve: Optional[SkillApprover] = None, audience: str = "chat"):
-    """The handler of load_skill for ``audience``: the chat, or ``mcp`` for another application.
-
-    A skill from elsewhere is of the chat only (``skills.set_extra``): another application is never asked about one
-    and never receives one. 2026-11-13: the MCP server of the plugin served the handler of the chat, so a client
-    listed these skills, opened the question of the chat ("The agent wants to follow...") and got the text.
-    """
+def skill_loader(offered: Optional[set], approve: Optional[SkillApprover] = None):
+    """The handler of load_skill."""
     def load_skill(arguments: Dict[str, Any]) -> Dict[str, Any]:
         name = str(arguments.get("name", ""))
         skill = skills.all_skills().get(name)
         try:
             # What the skill needs is checked before the user is asked: a yes kept for a skill then refused
             # ("No skill") asked for nothing (2026-11-13).
-            if skill is None or audience not in skill.audience \
-                    or (offered is not None and not set(skill.requires) <= offered):
+            if skill is None or (offered is not None and not set(skill.requires) <= offered):
                 raise KeyError(name)
             if skill.trust != "builtin":
                 from .skill_sources import approved, decline, declined, remember
@@ -357,12 +351,12 @@ def skill_loader(offered: Optional[set], approve: Optional[SkillApprover] = None
                                           f"not from FilterMate). Go on without it; do not ask for it again.")
                     remember(skill)
             # The skill the user was asked about, not one read again by name while the question was open.
-            answer = skills.answer(skill, offered, audience)
+            answer = skills.answer(skill, offered)
             # Its instructions are the same everywhere: a tool this version leaves out is named beside them.
             left_out = sorted(DISABLED_TOOLS.intersection(skill.tools))
             return dict(answer, not_in_this_version=left_out) if left_out else answer
         except KeyError:
-            raise ToolFailure(f"No skill {name!r}: {', '.join(skills.names(offered, audience))}.") from None
+            raise ToolFailure(f"No skill {name!r}: {', '.join(skills.names(offered))}.") from None
     return load_skill
 
 

@@ -113,27 +113,6 @@ class FakeCheckpoint:
     busy = staticmethod(lambda: "")
 
 
-class FakeBridge:
-    made = []
-
-    def __init__(self, host, parent):
-        self.listening, self.busy, self.error = False, False, ""
-        self.close_error = None
-        self.closed = self.forgotten = 0
-        FakeBridge.made.append(self)
-
-    def forget_change(self):
-        self.forgotten += 1
-
-    def sync(self):
-        pass
-
-    def close(self):
-        self.closed += 1
-        if self.close_error is not None:
-            raise self.close_error
-
-
 SETTINGS = types.SimpleNamespace(rules={}, model="m", target="https://filtermate.cloud", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
                                  enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False)
@@ -226,7 +205,6 @@ def ctrl_module(monkeypatch):
     _module(monkeypatch, ".filtermate_api.config", _qgis_profile_dir=lambda: '')
     _load(monkeypatch, 'filtermate_api.export_root', 'filtermate_api/export_root.py')
     _module(monkeypatch, ".filtermate_api.accessors.qgis")
-    _module(monkeypatch, ".ui.controllers.agent_mcp_bridge", AgentMcpBridge=FakeBridge)
     _module(monkeypatch, ".ui.controllers.agent_charts", AgentCharts=FakeCharts, file_stem=str)
     _module(monkeypatch, ".ui.controllers.agent_data", AgentDataController=MagicMock())
     _module(monkeypatch, ".ui.controllers.agent_look", LookTurn=lambda host: types.SimpleNamespace(
@@ -287,7 +265,6 @@ def test_designer_preference_rebuilds_guidance_without_changing_authorization(ct
     saved, rebuilt = [], []
     monkeypatch.setattr(ctrl_module, 'write_designer_mode', saved.append)
     monkeypatch.setattr(controller, '_restart_engine', lambda: rebuilt.append(True))
-    controller._mcp.busy = False
     mode, posture = controller._mode, controller._posture
     controller._on_designer_mode_changed(True)
     assert controller._designer_mode and saved == [True] and rebuilt == [True]
@@ -298,12 +275,10 @@ def test_designer_preference_rebuilds_guidance_without_changing_authorization(ct
     assert saved == [True, False] and not controller._designer_mode
 
 
-@pytest.mark.parametrize('busy_kind', ['chat', 'mcp'])
-def test_designer_preference_cannot_change_during_a_request(ctrl_module, controller, monkeypatch, busy_kind):
+def test_designer_preference_cannot_change_during_a_request(ctrl_module, controller, monkeypatch):
     saved = []
     monkeypatch.setattr(ctrl_module, 'write_designer_mode', saved.append)
-    controller._mcp.busy = busy_kind == 'mcp'
-    controller._building = busy_kind == 'chat'
+    controller._building = True
     controller._on_designer_mode_changed(True)
     assert not saved and not controller._designer_mode
     controller.panel.set_designer_mode.assert_called_with(False)
@@ -342,7 +317,6 @@ def test_unknown_slash_skill_leaves_the_draft_without_building_a_model(ctrl_modu
     monkeypatch.setattr(controller, '_skill_command_rows', lambda: [('/designer', 'designer')])
     builder = MagicMock()
     monkeypatch.setattr(controller, '_build_engine', builder)
-    controller._mcp.busy = False
     assert controller._on_send('/unknown my request') is False
     builder.assert_not_called()
     controller.panel.clear_input.assert_not_called()
@@ -737,7 +711,6 @@ def test_a_conversation_left_while_its_tool_runs_ends_before_another_starts(ctrl
 
 def test_another_project_during_a_tool_records_no_turn(ctrl_module, controller):
     project = FakeQgsProject.project
-    controller._journal_later.append(("call", "result", "client"))
 
     def tool(arguments):
         project.cleared.emit()  # the user opens another project while the tool waits
@@ -749,7 +722,6 @@ def test_another_project_during_a_tool_records_no_turn(ctrl_module, controller):
     transport.starts[0](_tool_turn(ctrl_module))
     checkpoint = controller._checkpoint
     assert checkpoint.discarded == 1 and checkpoint.committed == 0  # nothing compared with the next project
-    assert controller._journal_later == []  # the lines of the closed project do not reach the next thread
     assert not engine.busy and controller._engine is None
 
 
@@ -788,59 +760,6 @@ def test_another_project_ends_what_the_chat_waits_for(ctrl_module, controller):
     controller._on_send("go")
     transport.starts[0](_tool_turn(ctrl_module))
     assert stopped == ["chat"]
-
-
-def test_another_project_forgets_the_change_of_another_application(ctrl_module, controller):
-    FakeQgsProject.project.cleared.emit()
-    assert controller._mcp.forgotten == 1  # its undo point is not recorded either
-
-
-def test_a_change_of_another_application_during_another_project_is_not_recorded(ctrl_module, monkeypatch):
-    """2026-11-12: committed after the project changed, every layer of the new project was "added" by the change."""
-    _module(monkeypatch, ".adapters.agent.native_mcp")
-    _module(monkeypatch, ".adapters.public_api.map_images", handlers=lambda: {})
-    bridge_module = _load(monkeypatch, "ui.controllers.real_agent_mcp_bridge", "ui/controllers/agent_mcp_bridge.py")
-    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
-    executor = sys.modules[f"{_PKG}.core.agent.tool_executor"]
-    messages = sys.modules[f"{_PKG}.core.agent.messages"]
-    made = []
-    monkeypatch.setattr(bridge_module, "TurnCheckpoint", lambda: made.append(FakeCheckpoint()) or made[-1])
-    host = types.SimpleNamespace(describe_call=str, label_of=lambda call, client: client, history_changed=lambda: None)
-    bridge = bridge_module.AgentMcpBridge(host, None)
-    write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}})
-
-    def tool(arguments):
-        bridge.forget_change()  # what the chat does when the project is cleared during the change
-        return {"ok": True}
-
-    bridge._executor = executor.ToolExecutor([write], {"write": tool})
-    bridge._change(messages.ToolCallPart("c1", "write", {}), "client")
-    assert made[0].discarded == 1 and made[0].committed == 0
-    bridge.forget_change()  # between two changes: nothing to forget
-    bridge._executor = executor.ToolExecutor([write], {"write": lambda arguments: {"ok": True}})
-    bridge._change(messages.ToolCallPart("c2", "write", {}), "client")
-    assert made[1].committed == 1
-
-
-def test_an_abandoned_recipe_lets_the_lines_of_other_applications_through(ctrl_module, controller, monkeypatch):
-    catalog = sys.modules[f"{_PKG}.core.agent.tool_catalog"]
-    write = catalog.ToolSpec("write", "Change something here.", {"type": "object", "properties": {}})
-    project, flushed = FakeQgsProject.project, []
-    monkeypatch.setattr(controller, "_log_action", lambda call, result, label, keep=True, strong=None: flushed.append(label))
-    monkeypatch.setattr(controller, "label_of", lambda call, client: client)
-
-    def tool(arguments):
-        project.cleared.emit()
-        project.readProject.emit()
-        call = types.SimpleNamespace(name="apply_filter", arguments={})
-        controller.journal(call, "result", "client")  # queued: the chat works
-        return {"ok": True}
-
-    monkeypatch.setattr(controller, "tools_and_handlers", lambda values, for_chat=True: ([write], {"write": tool}, []))
-    ctrl_module._test_recipes.recipes = [{"id": "r1", "name": "R", "request": "", "steps": [
-        {"tool": "write", "arguments": {"n": 1}, "label": "one"}]}]
-    controller.run_recipe("r1")
-    assert controller._journal_later == [] and flushed == ["client"]
 
 
 def test_closing_the_dock_stops_a_recipe(ctrl_module, controller, monkeypatch):
@@ -1218,14 +1137,14 @@ def test_a_new_try_of_an_abandoned_request_says_nothing(ctrl_module, controller)
     assert log == [("step",)]
 
 
-# --- 7: Stop ends the waits of the chat, not those of another application ------------------------------------
+# --- 7: Stop ends the waits of the chat, not those of a panel or of the settings -----------------------------
 
 
 @pytest.mark.parametrize("stop", ["_on_stop", "stop"])
-def test_stop_leaves_the_calls_of_other_applications(ctrl_module, controller, stop):
+def test_stop_leaves_the_waits_the_chat_did_not_start(ctrl_module, controller, stop):
     bounded_http = ctrl_module._test_bounded_http
     stopped = []
-    forget_client = bounded_http.on_abort(lambda: stopped.append("mcp client"))  # answered by the MCP server
+    forget_other = bounded_http.on_abort(lambda: stopped.append("settings"))  # a connector tested in the settings
 
     def tool(arguments):
         forget = bounded_http.on_abort(lambda: stopped.append("chat"))
@@ -1236,8 +1155,8 @@ def test_stop_leaves_the_calls_of_other_applications(ctrl_module, controller, st
     controller._chat_owned({"tool": tool})["tool"]({})
     assert stopped == ["chat"]
     bounded_http.abort_active()  # without an owner: every wait, as before
-    assert stopped == ["chat", "mcp client"]
-    forget_client()
+    assert stopped == ["chat", "settings"]
+    forget_other()
 
 
 # --- 8: the summary of a request does not count web services ---------------------------------------------------
@@ -1343,16 +1262,16 @@ def test_a_controller_failing_at_its_end_leaves_no_server_and_does_not_follow_th
         ctrl_module.AgentChatController(lambda page: None, MagicMock(), dock, ask_user=lambda title, text: True)
     project = FakeQgsProject.project
     assert not project.cleared.slots and not project.readProject.slots and not project.fileNameChanged.slots
-    assert FakeBridge.made[-1].closed == 1
 
 
 def test_shutdown_goes_on_when_a_step_fails(ctrl_module, controller):
     project, stopped = FakeQgsProject.project, []
-    forget = ctrl_module._test_bounded_http.on_abort(lambda: stopped.append("mcp client"))
-    controller._mcp.close_error = RuntimeError("wrapped C/C++ object has been deleted")
+    forget = ctrl_module._test_bounded_http.on_abort(lambda: stopped.append("settings"))
+    controller._cloud_cost = types.SimpleNamespace(
+        close=MagicMock(side_effect=RuntimeError("wrapped C/C++ object has been deleted")))
     controller.shutdown()
-    assert stopped == ["mcp client"]  # unloading, nothing may arrive afterwards
-    assert controller._mcp.closed == 1
+    controller._cloud_cost.close.assert_called_once()
+    assert stopped == ["settings"]  # unloading, nothing may arrive afterwards
     assert not project.cleared.slots and not project.readProject.slots and not project.fileNameChanged.slots
     forget()
 
@@ -2710,7 +2629,6 @@ def test_undo_back_to_here_marks_the_cards_of_the_steps_it_took_back_and_unmarks
         {"applied": True, "steps": ["a", "b", "c"]}]), raising=False)
     monkeypatch.setattr(controller, "_save_transcript", lambda: None)
     monkeypatch.setattr(controller, "chat_busy", lambda: False)
-    controller._mcp.busy = False
     controller._checkpoint.busy = lambda: ""
 
     def back_to(step, description=""):

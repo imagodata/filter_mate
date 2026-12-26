@@ -11,7 +11,8 @@ import pytest
 
 from core.agent.sources import make_source, model_name, platform_aliases, platform_domains, platform_name
 from core.agent.tool_executor import ToolFailure
-from filtermate_api.accessors import FilterRejected, InMemoryAccessor
+from filtermate_api.accessors import FilterRejected
+from tests.memory_accessor import InMemoryAccessor
 from filtermate_api.agent_tools import build_handlers
 
 pytestmark = pytest.mark.unit

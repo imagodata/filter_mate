@@ -1,19 +1,13 @@
-"""Safe Qt main-thread dispatch for FastAPI worker threads — P0-B.
+"""Safe Qt main-thread dispatch.
 
-QGIS layer mutations (``setSubsetString`` and the ``PublicAPI.apply_filter``
-chain it sits behind) are **not thread-safe** outside the Qt main thread.
-``uvicorn`` runs FastAPI request handlers in a worker pool, so calling
-``self._public_api.apply_filter(...)`` directly from
-:class:`QGISFilterMateAccessor.apply_filter` (the deep-audit 2026-04-29
-P0-B finding) lets the worker mutate Qt-owned state from the wrong
-thread. Symptoms range from silent state corruption to a hard QGIS
-crash under concurrent load.
+QGIS layer mutations (``setSubsetString`` and the ``PublicAPI.apply_filter`` chain it sits behind) are **not
+thread-safe** outside the Qt main thread (audit 2026-04-29): from another thread, they range from silent state
+corruption to a crash of QGIS.
 
 This module exposes :func:`run_on_main_thread` which:
 
-* runs the call inline when invoked **from** the main thread (cheap
-  fast path, e.g. when the API is driven from a unit test that already
-  owns the QGIS event loop);
+* runs the call inline when invoked **from** the main thread (the
+  usual case: the chat lives there);
 * otherwise marshals the call via ``QMetaObject.invokeMethod`` to a
   hidden ``QObject`` living on the main thread, and waits via a
   :class:`threading.Event` for the result. Exceptions raised on the
@@ -21,7 +15,7 @@ This module exposes :func:`run_on_main_thread` which:
 
 The timeout bounds the wait for the main thread to *start* the call. A
 call still queued then is abandoned — it never runs, not even late and out
-of order — and :class:`QGISBusy` is raised (REST: 503, retry later). A call
+of order — and :class:`QGISBusy` is raised (retry later). A call
 the main thread already started is waited for until it ends, so the caller
 reports what really happened rather than an error for a change that lands
 anyway.

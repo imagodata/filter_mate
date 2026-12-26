@@ -19,7 +19,7 @@ pytestmark = pytest.mark.unit
 
 TOOLS = {tool.name: tool for tool in chat_tools()}
 HELD = {name: tool for name, tool in TOOLS.items() if name not in CORE and name not in DISABLED_TOOLS}
-SKILL_SIZES = {name: len(skill.body) for name, skill in SKILLS.items() if skill.trust == "builtin" and "chat" in skill.audience}
+SKILL_SIZES = {name: len(skill.body) for name, skill in SKILLS.items() if skill.trust == "builtin"}
 VECTOR = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr", "ign_wfs"}), posture="act")
 
 

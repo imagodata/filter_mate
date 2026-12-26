@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""The tools of FilterMate, as data: what the chat offers a model and a native MCP server will list.
+"""The tools of FilterMate, as data: what the chat offers a model.
 
-``tool_catalog.json`` is generated from the declarations of the stdio MCP server
-(``scripts/export_agent_tools.py``), the single place where a tool is described. It is
-JSON because that server needs pydantic and the MCP SDK, which QGIS does not have.
+``tool_catalog.json`` holds the tools that act on the project through ``filtermate_api/agent_tools.py``; it is edited by
+hand, and checked by tests/api/test_agent_tools.py. The tools of the chat alone and of the settings are declared here.
 """
 from __future__ import annotations
 
@@ -35,15 +34,6 @@ SEARCH_DATASETS = "search_datasets"
 CHECK_DATASET_FILE = "check_dataset_file"
 PROPOSE_PROCESSING_MAP = "propose_processing_map"
 
-# Left out of the chat. undo_filter / redo_filter only walk the dock's history, not what
-# the agent did (a turn is undone as a whole by the dock); filter_status is a vector-only
-# subset of filter_state.
-NOT_IN_CHAT = frozenset({"undo_filter", "redo_filter", "filter_status"})
-# Arguments left out of what the chat lists (and the MCP server of the plugin, which serves the same tools): their
-# handlers never read them. source of apply_filter is the tag a REST or stdio MCP caller leaves in the FilterMate
-# log, the filter_applied signal and last_applied_source; here the tag is always filtermate_api/agent_tools.SOURCE.
-# A call that still gives one passes, whatever it holds, and its tag is ignored as before.
-NOT_IN_CHAT_ARGUMENTS = {"apply_filter": ("source",)}
 # Two names of one argument: apply_filter and preview_filter say layer_name where the other tools say layer, and a
 # model that wrote layer lost a turn ("$.layer_name: required"). The documented name stays the only one a schema
 # says; the calls of a turn are handed with it (AgentSession.accept_turn), so that what reads their arguments (the
@@ -74,7 +64,7 @@ class ToolSpec:
     open_world: bool = False
     # Walks the history of the agent itself: no undo point is taken for it, or it would undo itself.
     manages_history: bool = False
-    # Belongs to the conversation of the chat (its notes): not served to another application.
+    # Belongs to the conversation of the chat (its notes): a recipe does not play it again.
     chat_only: bool = False
     # One line for the index of the tools a conversation may add (core/agent/tool_index.py).
     summary: str = ""
@@ -107,20 +97,17 @@ def _for_chat(tool: ToolSpec, *, chat_descriptions: bool) -> ToolSpec:
             "When the current request names one namespace:layer WFS ID, set query to @request_layer to use it exactly. "
             "Otherwise give the exact service layer ID. Always give area. Returns availability without adding a layer. "
             "For a portal file use check_dataset_file. For catalogue keywords use search_datasets."))
-    left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name, ())
-    if not left_out and tool.name != "export_layers":
+    if tool.name != "export_layers":
         return tool
-    properties = {name: value for name, value in tool.input_schema.get("properties", {}).items()
-                  if name not in left_out}
-    if tool.name == "export_layers":
-        properties["expected_subset"] = {"type": "string", "minLength": 1, "maxLength": 500000,
-                                         "description": "Optional exact current filter for one vector layer."}
-        if chat_descriptions:
-            raster = properties["raster_format"]
-            properties["raster_format"] = {
-                **raster, "enum": [*raster["enum"], "none"],
-                "description": "Omit for a vector-only delivery. The value 'none' is valid only for vector layers.",
-            }
+    properties = dict(tool.input_schema.get("properties", {}))
+    properties["expected_subset"] = {"type": "string", "minLength": 1, "maxLength": 500000,
+                                     "description": "Optional exact current filter for one vector layer."}
+    if chat_descriptions:
+        raster = properties["raster_format"]
+        properties["raster_format"] = {
+            **raster, "enum": [*raster["enum"], "none"],
+            "description": "Omit for a vector-only delivery. The value 'none' is valid only for vector layers.",
+        }
     return replace(tool, input_schema={**tool.input_schema, "properties": properties})
 
 
@@ -278,7 +265,7 @@ _SET_WIDGET_PROPERTIES = {
     "title": {"type": "string", "maxLength": 60, "description": "User's words; alone, renames"}}
 
 
-# Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
+# Tools of the chat alone: the history of the agent lives in QGIS, not behind the accessor.
 CHAT_ONLY = (
     ToolSpec(
         SEARCH_DATASETS,
@@ -496,8 +483,7 @@ CHAT_ONLY = (
             "definition": {"type": "object", "description": "New draft: name, inputs, steps, outputs; see processing-models"}},
             "additionalProperties": False},
         manages_history=True, chat_only=True),
-    # The PostgreSQL connections of QGIS the user ticked. Of the chat alone: another application (REST, MCP) holds
-    # a key of FilterMate, not the databases of the user.
+    # The PostgreSQL connections of QGIS the user ticked.
     ToolSpec(
         name=LIST_TABLES, title="List the tables of a database",
         description=("List the tables of a PostgreSQL connection of QGIS the user enabled: schema, table, whether it "
@@ -1040,8 +1026,7 @@ _PROFILE_NAME = {"type": "string", "minLength": 1, "maxLength": 60,
                  "description": "Name of the profile: letters, digits, spaces, dots, dashes, underscores"}
 _SETTING_PATH = {"type": "string", "minLength": 1, "maxLength": 200,
                  "description": "Path of the setting, e.g. APP.OPTIONS.QUERY_CACHE.enabled (or its last parts)"}
-# The settings of FilterMate itself (config.json), read in the plugin: served by the chat and by the MCP server of the
-# plugin, not by the REST API.
+# The settings of FilterMate itself (config.json), read in the plugin.
 SETTINGS_TOOLS = (
     ToolSpec(
         name=DESCRIBE_SETTINGS, title="Find settings of FilterMate",
@@ -1144,21 +1129,21 @@ USE_TOOLS_TOOL = ToolSpec(
 
 # Instructions for one kind of task, sent when the task comes rather than with every request (skills/<name>/, read by
 # core/agent/skills.py).
-def skill_tool(offered: Optional[set] = None, approved: Optional[Approved] = None, audience: str = "chat",
+def skill_tool(offered: Optional[set] = None, approved: Optional[Approved] = None,
                connectors: Sequence[Tuple[str, str]] = (), with_skills: bool = True,
                declined: Optional[Approved] = None) -> ToolSpec:
-    """load_skill, listing the skills of ``audience`` whose required tools are among ``offered`` (the pyqgis skill:
+    """load_skill, listing the skills whose required tools are among ``offered`` (the pyqgis skill:
     the expert mode). ``approved`` tells which skills from elsewhere the user allowed, ``declined`` which they said no
     to: the others are named, and none of their words is in the description (core/agent/skills.skill_list).
 
     ``connectors``: pairs ``(entry name, line)`` of the MCP connectors the user enabled (core/agent/connectors.py),
     listed after the skills. ``with_skills`` False: the connectors alone."""
-    names = list(skill_names(offered, audience)) if with_skills else []
+    names = list(skill_names(offered)) if with_skills else []
     listed = "; ".join(f"{name}: {line}" for name, line in connectors)
     if with_skills:
         description = ("Load the instructions of a task of several steps, once per task, before doing it, and follow "
                        "them; its tools come with it. Skills: "
-                       + skill_list(offered, approved, audience, declined) + ".")
+                       + skill_list(offered, approved, declined) + ".")
         if connectors:
             description += (" Connectors the user enabled, loaded the same way when the request needs their data (the "
                             "user is asked the first time; their tools come from the next turn on): " + listed + ".")
@@ -1173,11 +1158,11 @@ def skill_tool(offered: Optional[set] = None, approved: Optional[Approved] = Non
         read_only=True, idempotent=True)
 
 
-def with_skill_tool(tools, offered: Optional[set] = None, approved: Optional[Approved] = None, audience: str = "chat",
+def with_skill_tool(tools, offered: Optional[set] = None, approved: Optional[Approved] = None,
                     declined: Optional[Approved] = None) -> List[ToolSpec]:
     """``tools`` with load_skill as ``skill_tool`` makes it, or without it when it would list no skill (skills/ missing
     or unreadable): some providers refuse an empty enum, and the whole request with it (2026-11-13)."""
-    listed = skill_tool(offered, approved, audience, declined=declined)
+    listed = skill_tool(offered, approved, declined=declined)
     if not listed.input_schema["properties"]["name"]["enum"]:
         return [tool for tool in tools if tool.name != LOAD_SKILL]
     return [listed if tool.name == LOAD_SKILL else tool for tool in tools]
@@ -1187,10 +1172,10 @@ SKILL_TOOLS = (skill_tool(),)
 
 
 def chat_tools(path: Optional[Path] = None, *, chat_descriptions: bool = True) -> Tuple[ToolSpec, ...]:
-    """The tool registry. Embedded MCP uses the shared catalogue descriptions."""
+    """The tools of the chat. ``chat_descriptions``: False for a recipe played again, which reads the catalogue as it is."""
     from .tool_index import SUMMARIES
     tools = (tuple(_for_chat(tool, chat_descriptions=chat_descriptions)
-                   for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
+                   for tool in load_catalog(path)) + SETTINGS_TOOLS
              + SKILL_TOOLS + CHAT_ONLY)
     offered = with_skill_tool(tools, {tool.name for tool in tools})
     return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in offered)
@@ -1284,46 +1269,3 @@ TOOL_DISPLAY_NAMES = {
 def display_title(name: str, title: str = "") -> str:
     """The title of a tool as the user reads it: the plainer words when it has some, else its catalog title."""
     return TOOL_DISPLAY_NAMES.get(str(name or ""), title or str(name or ""))
-
-
-MAP_IMAGE = "map_image"
-CONTACT_SHEET = "contact_sheet"
-_EXTENT = {"type": "string", "maxLength": 100000,
-           "description": "Extent as WKT, e.g. extent_wkt of map_context; empty: the visible map"}
-_CRS = {"type": "string", "maxLength": 64, "description": "CRS of the WKT, e.g. EPSG:2154; empty: the CRS of the map"}
-# Tools of the MCP server of the plugin alone (2026-11-11, decided with the user): an image of the map goes to the
-# application that asked for it, never to the provider of the chat. Read-only: they draw, they change nothing; open
-# world: the image leaves QGIS (the application may send it to its own provider), so each one shows in the thread.
-MCP_ONLY = (
-    ToolSpec(
-        name=MAP_IMAGE, title="Image of the map",
-        description=("An image (JPEG) of the map of QGIS as the user sees it, with the layers shown: the visible map, "
-                     "or the extent given. Returns the image with width, height, extent_wkt, crs and scale. The image "
-                     "is made on the computer of the user and sent to you, the application that asked; it may show "
-                     "private data: ask before sending it further."),
-        input_schema={"type": "object", "properties": {
-            "extent_wkt": _EXTENT, "crs": _CRS,
-            "width": {"type": "integer", "minimum": 128, "maximum": 1600, "default": 1024,
-                      "description": "Width in pixels; the height follows the extent"}},
-            "additionalProperties": False},
-        read_only=True, idempotent=True, open_world=True),
-    ToolSpec(
-        name=CONTACT_SHEET, title="Contact sheet of objects",
-        description=("A contact sheet (JPEG) to judge objects by eye: tile E is the example (the one selected feature of "
-                     "example_layer, or none), tiles 1 to n the features of layer (its selected features, or all it "
-                     "shows), each cut out of raster around the object and outlined in red. Use it to tell, for "
-                     "example, which objects found by similar_objects are really like the example, then "
-                     "select_features on the ones meant (fids gives the feature id of each tile). At most 30 tiles. "
-                     "Returns the image with tiles [{tile, fid}] and example_fid."),
-        input_schema={"type": "object", "properties": {
-            "raster": {"type": "string", "minLength": 1, "maxLength": 1000,
-                       "description": "Raster the tiles are cut from (an orthophoto): layer id or name"},
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000,
-                      "description": "Polygon or point layer of the objects to show: layer id or name"},
-            "example_layer": {"type": "string", "maxLength": 1000, "default": "",
-                              "description": "Layer whose one selected feature is the example (tile E); empty: none"},
-            "tile": {"type": "integer", "minimum": 96, "maximum": 256, "default": 160,
-                     "description": "Side of a tile in pixels"}},
-            "required": ["raster", "layer"], "additionalProperties": False},
-        read_only=True, idempotent=True, open_world=True),
-)

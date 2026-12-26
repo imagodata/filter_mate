@@ -5,7 +5,6 @@ description: hot spots, clusters, multi-criteria scores
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: describe_layer, layer_statistics, find_algorithms, describe_algorithm, propose_processing, run_algorithm, set_layer_style
   trust: builtin
 ---

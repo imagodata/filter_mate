@@ -5,7 +5,6 @@ description: flood, fire, clay: what is exposed, and how much
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: list_layers, describe_layer, field_values, layer_statistics, find_algorithms, describe_algorithm, run_algorithm, apply_filter, cross_filter, set_layer_style, set_labels
   trust: builtin
 ---

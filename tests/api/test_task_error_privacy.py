@@ -1,11 +1,11 @@
-"""Internal task diagnostics are classified before REST serializes a report."""
+"""Internal task diagnostics are classified before a report leaves the accessor."""
+from dataclasses import asdict
 from types import SimpleNamespace
 import json
 
 import pytest
 
 from filtermate_api.accessors import qgis as qgis_accessor
-from fastapi.encoders import jsonable_encoder
 
 
 @pytest.mark.parametrize('surface', ['cross', 'operation'])
@@ -19,7 +19,7 @@ def test_internal_source_and_target_errors_are_private(surface):
     result = mapper(report)
     assert result.error == qgis_accessor.INTERNAL_ERROR
     assert result.failed == {'target': qgis_accessor.INTERNAL_ERROR}
-    serialized = json.dumps(jsonable_encoder(result))
+    serialized = json.dumps(asdict(result))
     assert '/private/' not in serialized and 'private_table' not in serialized
 
 

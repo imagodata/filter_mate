@@ -5,7 +5,6 @@ description: attribute forms, constraints, relations
 metadata:
   version: 1
   plugin_min: 5.1.2
-  audience: chat, mcp
   tools: describe_layer, field_values, list_layers, set_form, relations, add_field
   trust: builtin
 ---

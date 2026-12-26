@@ -11,7 +11,7 @@ from core.agent.providers import create_provider
 from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import IMAGE_GONE, AgentSession
-from core.agent.tool_catalog import MCP_ONLY, VIEW_MAP, ToolSpec, chat_tools
+from core.agent.tool_catalog import VIEW_MAP, ToolSpec, chat_tools
 from core.agent.tool_executor import ToolExecutor, WithImages
 
 pytestmark = pytest.mark.unit
@@ -86,4 +86,3 @@ def test_an_image_left_out_takes_the_reasoning_that_followed_it():
 def test_view_map_belongs_to_the_chat_and_only_reads():
     tool = {item.name: item for item in chat_tools()}[VIEW_MAP]
     assert tool.chat_only and tool.read_only and not tool.requires_confirmation
-    assert VIEW_MAP not in {item.name for item in MCP_ONLY}

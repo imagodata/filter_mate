@@ -73,8 +73,7 @@ proposal kept or rejected on, the proposals left that look more like the rejecte
 (and the clicked object) are taken away, and the status says how many.
 
 The objects are polygons in the CRS of the raster, stored with the filter like any other raster selection.
-Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer)<!--private-->,
-the REST API and the MCP tools of the repository (`segments` in `raster_selection`)<!--/private--> accepts them too: see `docs/AUTOMATION.md`.
+Processing (the `SEGMENTS` parameter of *Filter layers of any type by the pixels of a raster*, a polygon layer) accepts them too: see `docs/AUTOMATION.md`.
 *To layer* turns them into a memory layer of the project, numbered, with their area in m²: the layer to give
 Processing, to export or to edit. It is not saved with the project: *Make Permanent* in QGIS keeps it.
 
@@ -210,7 +209,7 @@ The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any al
 
 ## With the agent
 
-The AGENT section<!--private-->, and in the repository the REST API and the MCP servers (`docs/AUTOMATION.md`)<!--/private--> reaches these objects too:
+The AGENT section reaches these objects too:
 
 - **Objects drawn in the dock.** `map_context` lists the rasters that have some (`drawn_objects`: count, area, extent),
   and the project summary sent with each request says so. "The buildings under what I drew" becomes a `cross_filter`
@@ -242,7 +241,7 @@ The AGENT section<!--private-->, and in the repository the REST API and the MCP 
 <!--/private-->
 
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
-and says how far it went<!--private-->, and other changes from the API are refused meanwhile<!--/private-->. Only the objects that select in the
+and says how far it went. Only the objects that select in the
 dock are listed: with the colour engine, the objects SAM drew wait in the panel and are not offered. Undo of the turn
 removes the layer, Redo opens its file again. The agent never installs SAM: it tells the user to do it from the
 PIPETTE group.
@@ -311,8 +310,8 @@ the first ten), none of the buildings they held lost.
 
 <!--private-->
 **Sorting by a model that looks, not adopted** (2026-11-11, `scripts/sam_vision_judge.py`, rule set before any
-call). The proposals of the search above were shown to Claude Haiku 5.5 as contact sheets made by the
-`contact_sheet` tool of the MCP server (tile E the clicked object, then the proposals), with the question "which are
+call). The proposals of the search above were shown to Claude Haiku 5.5 as contact sheets (tile E the clicked
+object, then the proposals), with the question "which are
 the same kind of object as the example?". It kept almost all of them: on the ten others, precision 0.36 for all the
 proposals, 0.34 for those it kept (the rule asked +0.10). What SAM gets wrong here is mostly the outline, a part of a
 roof or two roofs in one, not the kind of object: a judge of the kind cannot see it.

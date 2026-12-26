@@ -5,7 +5,6 @@ description: QGIS tables, properties, panels, tools
 metadata:
   version: 1
   plugin_min: 5.1.3
-  audience: chat
   tools: qgis_capabilities, control_qgis, list_layers, describe_layer, map_context, find_algorithms, describe_algorithm, run_algorithm
   requires: qgis_capabilities, control_qgis
   trust: builtin

@@ -2,7 +2,7 @@
 """Objects on a raster for the agent (2026-11-10): those drawn in the dock, read; SAM run on guide features.
 
 The QGIS side (``adapters/public_api/drawn_objects.py``) is checked in a real QGIS by
-``tests/qgis_headless/check_segmentation.py``; here the accessor, the chat tool and the REST route.
+``tests/qgis_headless/check_segmentation.py``; here the accessor and the chat tool.
 """
 from __future__ import annotations
 
@@ -13,20 +13,16 @@ from unittest.mock import MagicMock
 
 import pytest
 
-pytest.importorskip("fastapi")
-
-from fastapi.testclient import TestClient  # noqa: E402
-
-from core.agent.messages import ToolCallPart  # noqa: E402
-from core.agent.tool_catalog import chat_tools  # noqa: E402
-from core.agent.tool_executor import ToolExecutor  # noqa: E402
-from filtermate_api.accessors import (  # noqa: E402
-    FilterRejected, InMemoryAccessor, LayerSummary, SegmentResult, SimilarResult,
+from core.agent.messages import ToolCallPart
+from core.agent.tool_catalog import chat_tools
+from core.agent.tool_executor import ToolExecutor
+from filtermate_api.accessors import (
+    FilterRejected, LayerSummary, SegmentResult, SimilarResult,
 )
-from filtermate_api.agent_tools import build_handlers  # noqa: E402
-from filtermate_api.accessors.main_thread import QGISBusy  # noqa: E402
-from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
-from filtermate_api.server import create_app  # noqa: E402
+from tests.memory_accessor import InMemoryAccessor
+from filtermate_api.agent_tools import build_handlers
+from filtermate_api.accessors.main_thread import QGISBusy
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
 ROOF = "POLYGON((0 0,10 0,10 10,0 10,0 0))"
 DRAWN_ROW = {"layer_id": "R1", "name": "ortho", "crs_authid": "EPSG:2154", "count": 2, "area_m2": 200.0,
@@ -168,7 +164,7 @@ class TestSegmentObjectsThroughTheAccessor:
 
     def test_add_service_layer_carries_its_note(self, plugin_modules):
         # 2026-11-23: a BD TOPO layer of the Géoplateforme is drawn only from a scale, said in a note; LayerSummary
-        # had no such field, a TypeError in the chat and a 500 in REST. The lists of layers carry no note.
+        # had no such field, a TypeError in the chat. The lists of layers carry no note.
         control = MagicMock()
         control.add_service_layer.return_value = {"layer_id": "L8", "name": "batiments", "provider_type": "WFS",
                                                   "note": "drawn only closer than 1:25,000"}
@@ -230,60 +226,6 @@ class TestChatTools:
         failed, message = _run(InMemoryAccessor(layers=_layers()), tmp_path, "cross_filter", source_layer="ortho",
                                target_layers=["bati"], raster_selection={"dock_objects": True})
         assert failed and "no object is drawn on 'ortho'" in message
-
-
-# --- REST ---------------------------------------------------------------------------------------------------------
-
-@pytest.fixture
-def client():
-    accessor = InMemoryAccessor(layers=_layers(), drawn_objects=[DRAWN_ROW])
-    return TestClient(create_app(accessor=accessor), base_url="http://127.0.0.1:8000")
-
-
-class TestRoutes:
-    def test_segment(self, client):
-        response = client.post("/objects/segment", json={"raster": "ortho", "guide_layer": "bati", "name": "toits"})
-        assert response.status_code == 200, response.text
-        assert response.json()["layer"]["name"] == "toits" and response.json()["drawn"] == 12
-
-    def test_segment_refused_is_a_400(self, client):
-        response = client.post("/objects/segment", json={"raster": "bati", "guide_layer": "bati"})
-        assert response.status_code == 400 and "raster layer" in response.json()["detail"]
-
-    @pytest.mark.parametrize("body", [{"raster": "ortho"}, {"raster": "ortho", "guide_layer": "bati", "limit": 0},
-                                      {"raster": "ortho", "guide_layer": "bati", "limit": 201}])
-    def test_segment_body_is_checked(self, client, body):
-        assert client.post("/objects/segment", json=body).status_code == 422
-
-    def test_map_context_has_the_drawn_objects(self, client):
-        assert client.get("/map/context").json()["drawn_objects"] == [DRAWN_ROW]
-
-    def test_cross_filter_with_dock_objects(self, client):
-        response = client.post("/filters/cross", json={"source_layer": "ortho", "target_layers": ["bati"],
-                                                       "raster_selection": {"dock_objects": True}})
-        assert response.status_code == 200, response.text
-
-    @pytest.mark.parametrize("selection", [{"dock_objects": True, "segments": [ROOF]},
-                                           {"dock_objects": True, "minimum": 3},
-                                           {"dock_objects": True, "derivative": "aspect"}])
-    def test_dock_objects_are_a_selection_of_their_own(self, client, selection):
-        response = client.post("/filters/cross", json={"source_layer": "ortho", "target_layers": ["bati"],
-                                                       "raster_selection": selection})
-        assert response.status_code == 422
-
-    def test_similar(self, client):
-        response = client.post("/objects/similar", json={"raster": "ortho", "use_dock_object": True, "name": "toits"})
-        assert response.status_code == 200, response.text
-        assert response.json()["layer"]["name"] == "toits" and response.json()["objects"] == 3
-
-    @pytest.mark.parametrize("body", [{"raster": "ortho"}, {"raster": "ortho", "example_layer": "bati", "use_dock_object": True},
-                                      {"raster": "ortho", "use_dock_object": True, "unknown": 1}])
-    def test_similar_needs_one_example(self, client, body):
-        assert client.post("/objects/similar", json=body).status_code == 422
-
-    def test_similar_refused_is_a_400(self, client):
-        response = client.post("/objects/similar", json={"raster": "bati", "example_layer": "bati"})
-        assert response.status_code == 400 and "raster layer" in response.json()["detail"]
 
 
 # --- objects like an example (2026-11-11) -------------------------------------------------------------------------
@@ -351,14 +293,12 @@ class TestDetectObjects:
     def test_the_names_are_those_of_the_model(self):
         import ast
         import pathlib
-        from typing import get_args
-        from filtermate_api.server.routers.project import DetectableClass
         source = pathlib.Path(__file__).resolve().parents[2] / "adapters" / "qgis" / "coverage_layers" / "flair_model.py"
         classes = next(ast.literal_eval(node.value) for node in ast.parse(source.read_text(encoding="utf-8")).body
                        if isinstance(node, ast.AnnAssign) and node.target.id == "CLASSES")
         tool = next(tool for tool in chat_tools() if tool.name == "detect_objects")
-        names = tuple(classes[code] for code in sorted(classes))
-        assert get_args(DetectableClass) == names == tuple(tool.input_schema["properties"]["classes"]["items"]["enum"])
+        names = [classes[code] for code in sorted(classes)]
+        assert names == list(tool.input_schema["properties"]["classes"]["items"]["enum"])
 
     def test_the_accessor_calls_its_module_and_tells_a_refusal(self, plugin_modules):
         module = plugin_modules["adapters.public_api.detected_objects"]
@@ -368,14 +308,3 @@ class TestDetectObjects:
         module.detect_objects.side_effect = ValueError("the area is 9.0 km²")
         with pytest.raises(FilterRejected, match="9.0 km²"):
             _accessor({}).detect_objects("ortho", ["water"])
-
-    def test_the_wait_of_the_mcp_client_outlasts_the_largest_area(self):
-        import ast
-        import pathlib
-        root = pathlib.Path(__file__).resolve().parents[2]
-
-        def constant(path, name):
-            return next(node.value.value for node in ast.parse((root / path).read_text(encoding="utf-8")).body
-                        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == name)
-        slowest = 158 * constant("adapters/public_api/detected_objects.py", "MAX_AREA_KM2")  # s a km2, measured 2026-12-16
-        assert constant("filtermate_api/mcp/server.py", "DETECT_TIMEOUT") >= 30 + slowest + 60

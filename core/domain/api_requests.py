@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 API requests - parameters shared by the public Python API, the Processing
-algorithms and the REST API of FilterMate 5.
+algorithms and the agent.
 
 The three entry points accept the same plain values (numbers, strings, lists)
-and turn them into domain objects here, so a model, a script and an HTTP call
+and turn them into domain objects here, so a model, a script and a tool call
 build exactly the same selection:
 
 * :func:`parse_class_codes` - ``"3, 4,5"`` or ``[3, 4, 5]`` -> ``frozenset``;
@@ -381,7 +381,7 @@ class OperationReport:
         return list(self.done.values())
 
     def to_dict(self) -> Dict:
-        """JSON-compatible view, layers by name (public API, REST); the keys of a package only when set."""
+        """JSON-compatible view, layers by name (public API, agent); the keys of a package only when set."""
         data = {
             "ok": self.ok,
             "done": self.done_names,

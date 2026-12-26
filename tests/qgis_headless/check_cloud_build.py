@@ -42,7 +42,6 @@ TOKEN = re.compile(r"\{\{fm:([A-Za-z0-9_.-]{1,80})\}\}")
 # Left out of the copy as prepare_plugin_zip.sh leaves them out of every zip; served_stubs.py removes the rest of what
 # stays in the repository (OUT_OF_CLOUD) and checks the copy.
 OUT_OF_COPY = {"tests", "scripts", "docs", "website", "standalone", "dist", "build", ".git", ".github"}
-OUT_OF_ZIP = {"skills/export"}
 
 
 def check(label, condition, detail=""):
@@ -213,7 +212,6 @@ def _out_of_copy(root):
         left = {name for name in names if name == "__pycache__"}
         if relative == ".":
             left |= OUT_OF_COPY & set(names)
-        left |= {name for name in names if f"{relative}/{name}".lstrip("./") in OUT_OF_ZIP}
         return left
     return ignore
 
@@ -255,10 +253,8 @@ def check_copy(copy, bundle):
               system_prompt.SYSTEM_PROMPT).group(1)]))
     stubs = _served_stubs()
     left = [str(path.relative_to(copy)) for path in stubs.out_of_cloud(copy)]
-    check("what stays in the repository is out of the copy (the APIs, the MCP servers)",
-          not left and (copy / "core" / "agent" / "providers" / "anthropic_messages.py").exists()
-          and not (copy / "filtermate_api" / "server").exists() and not (copy / "core" / "agent" / "mcp_server.py").exists(),
-          left)
+    check("what stays in the repository is out of the copy", not left
+          and (copy / "core" / "agent" / "providers" / "anthropic_messages.py").exists(), left)
     longest = sorted(bundle["texts"].values(), key=len)[-40:]
     words = [path for path in copy.rglob("*.py") if any(text in path.read_text(encoding="utf-8") for text in longest)]
     check("no Python file of the copy holds one of the longest texts", not words, words[:5])
@@ -279,7 +275,6 @@ def check_cloud_only():
     from qgis.PyQt.QtWidgets import QWidget
     from filter_mate.adapters.agent.settings import AgentSettings, load_settings, save_settings, target_of
     from filter_mate.core.agent import served
-    from filter_mate.core.agent.agent_options import plan_on
     from filter_mate.core.agent.providers import CLOUD_URL
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
 
@@ -298,22 +293,14 @@ def check_cloud_only():
         stored.setValue(prefix + name, value)
     values = load_settings()
     check("a profile of another provider reads as FilterMate Cloud, with no model, address nor key of the other",
-          (values.model, values.base_url, values.target, values.authcfg, values.has_consent, values.mcp_enabled)
-          == ("", "", CLOUD_URL, "", False, False), values)
-    save_settings(AgentSettings(model="claude-haiku-5-5", mcp_enabled=False, mcp_port=17823, mcp_token=""))
+          (values.model, values.base_url, values.target, values.authcfg, values.has_consent)
+          == ("", "", CLOUD_URL, "", False), values)
+    check("what the MCP server of the plugin kept in the profile is gone, its access token first",
+          not any(stored.contains(prefix + name) for name in ("mcp_enabled", "mcp_port", "mcp_token")))
+    save_settings(AgentSettings(model="claude-haiku-5-5"))
     check("saving the settings marks them as those of FilterMate Cloud, and leaves the providers of before as they were",
           (stored.value(prefix + "preset"), str(stored.value(prefix + "providers"))) == ("filtermate_cloud", remembered),
           (stored.value(prefix + "preset"), stored.value(prefix + "providers")))
-    check("saving the settings leaves the MCP server of a fuller copy as it was",
-          (stored.value(prefix + "mcp_enabled", type=bool), str(stored.value(prefix + "mcp_port")),
-           stored.value(prefix + "mcp_token")) == (True, "17900", "token1"),
-          (stored.value(prefix + "mcp_enabled"), stored.value(prefix + "mcp_port"), stored.value(prefix + "mcp_token")))
-    try:
-        plan_on((), (), (), True, "")
-        started = "planned"
-    except ValueError as exc:
-        started = str(exc)
-    check("the agent cannot start an MCP server in the copy", "no MCP server" in started, started)
 
     dialog = AgentSettingsDialog(load_settings(), target_of)
     mcp_widgets = [widget.objectName() for widget in dialog.findChildren(QWidget) if "mcp" in widget.objectName().lower()]
@@ -321,13 +308,11 @@ def check_cloud_only():
                      if hasattr(widget, "text") and isinstance(widget.text(), str))
     check("the settings speak of no other provider and ask for no key", not any(
         word in words.lower() for word in ("provider", "api key", "ollama")), words)
-    check("the settings hold no MCP server of the plugin", dialog.mcp_enabled is None and not mcp_widgets
-          and "MCP server" not in words and dialog.chosen_mcp(load_settings()) == (False, 17900, "token1"),
-          (mcp_widgets, dialog.chosen_mcp(load_settings())))
+    check("the settings hold no MCP server of the plugin", not mcp_widgets and "MCP server" not in words, mcp_widgets)
     dialog.deleteLater()
     QCoreApplication.processEvents()
-    for name in ("preset", "model", "base_url", "consent", "consent_target", "authcfg", "key_target", "mcp_enabled",
-                 "mcp_port", "mcp_token", "providers"):
+    for name in ("preset", "model", "base_url", "consent", "consent_target", "authcfg", "key_target",
+                 "providers"):
         stored.remove(prefix + name)
 
 
@@ -451,8 +436,6 @@ def check_chat(service, bundle):
             check("the service puts the instructions of the skill back", skill_key is not None and any(
                 json.dumps(bundle["texts"][skill_key], ensure_ascii=False)[1:-1] in str(block.get("content"))
                 for block in answers), str(answers)[:300])
-        check("the chat has no MCP server of the plugin", not chat._mcp.listening and not chat._mcp.error
-              and type(chat._mcp).__name__ == "_NoMcpServer", type(chat._mcp).__name__)
         # Another provider, saved by an earlier version: FilterMate Cloud here, not set up, and nothing is sent.
         from qgis.core import QgsSettings
         for name, value in (("preset", "anthropic"), ("model", "claude-sonnet-5-5"), ("base_url", service.url),

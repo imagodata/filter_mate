@@ -132,8 +132,8 @@ class WelcomeTour:
         """Tell it in the thread. False while a request runs: its answer is being written there."""
         from .setup_wizard import wait_for_chat
         chat = self._chat
-        if chat.chat_busy():  # another application at work does not keep the tour from being told
-            return not wait_for_chat(chat)
+        if wait_for_chat(chat):
+            return False
         facts = self.facts()
         texts, labels = _texts(", ".join(key.upper() for key in facts.off)), _links()
         runs: Dict[str, Callable[[], Any]] = {

@@ -241,16 +241,14 @@ def test_a_protected_layer_is_refused_whatever_was_allowed():
 
 # --- what never receives them ----------------------------------------------------------------------------------------------
 
-def test_a_policy_made_for_a_recipe_or_the_mcp_server_has_neither():
+def test_a_policy_made_for_a_recipe_has_neither():
     policy = PermissionPolicy("standard")
     assert not policy.rest and policy.standing == frozenset()
     assert policy.verdict(modes.spec("remove_layers"), {"layers": ["A"]}) == ASK
 
 
-def test_recipes_and_the_mcp_bridge_never_read_the_chat_s_answers():
+def test_recipes_never_read_the_chat_s_answers():
     root = pathlib.Path(__file__).resolve().parents[3]
-    bridge = (root / "ui/controllers/agent_mcp_bridge.py").read_text(encoding="utf-8")
-    assert "standing" not in bridge and "allow_rest" not in bridge
     controller = (root / "ui/controllers/agent_chat_controller.py").read_text(encoding="utf-8")
     recipe = controller[controller.index("    def _run_steps("):controller.index("    def _undo_tool(")]
     assert "standing" not in recipe and "allow_rest" not in recipe

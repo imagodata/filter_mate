@@ -16,9 +16,8 @@ SUGGESTIONS, DICTATION, OTHER = "suggestions", "dictation", "other"
 KINDS = (OUTPUT, PANEL, PROCESSING, DATA, FILTER, STYLE, SETTINGS, ANALYSIS, QUESTION, SUGGESTIONS, DICTATION, OTHER)
 
 _BY_KIND = {
-    OUTPUT: ("add_chart_to_layout", "contact_sheet", "create_layout", "edit_layout", "export_chart", "export_infographic",
-             "export_layers", "export_layout", "filter_and_export_zip", "open_layout", "preview_atlas", "set_atlas",
-             "set_export_options"),
+    OUTPUT: ("add_chart_to_layout", "create_layout", "edit_layout", "export_chart", "export_infographic", "export_layers",
+             "export_layout", "filter_and_export_zip", "open_layout", "preview_atlas", "set_atlas", "set_export_options"),
     PANEL: ("create_module", "create_widget", "propose_panels", "remove_module", "remove_widget", "run_chart_code",
             "set_module", "set_widget", "show_chart", "show_infographic", "split_module"),
     PROCESSING: ("add_features", "add_field", "contour_lines", "delete_features", "detect_objects", "duplicate_layer",
