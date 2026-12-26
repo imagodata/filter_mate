@@ -84,6 +84,9 @@ def test_they_are_looked_for_beyond_a_list_cut_at_its_limit(steps, provider):  #
     at.several.list_widgets["places"].setLimit(5)
     at.filtered("1-30")
     assert not ticked(at.several) and still_the_choice(at, 40, 50)
+    del at.several.read[:]
+    at.filtered("1-30")
+    assert at.several.read == ["1-30"]  # the same filter hides them still: not looked for again
     at.filtered("", step=True)
     assert ticked(at.several) == ["Tree 40", "Tree 50"] and len(shown(at.several)) == 7
 
@@ -95,7 +98,7 @@ def test_a_service_is_not_asked_for_them_while_the_filter_hides_them(steps):  # 
     at.filtered("1-30")
     assert at.several.read == ["1-30"]
     at.filtered("1-20")  # another filter that hides them: all its rows came, they are not among them
-    assert at.several.read == ["1-30", "1-20"] and still_the_choice(at, 40, 50)
+    assert at.several.read == ["1-30", "1-20"] and not ticked(at.several) and still_the_choice(at, 40, 50)
 
 
 @pytest.mark.parametrize("provider", ["ogr", "WFS"])
@@ -137,12 +140,14 @@ def test_the_same_rows_ticked_since_are_another_choice(steps):  # noqa: F811
     assert not ticked(at.several) and not chosen(at.several)
 
 
-def test_redo_hides_them_with_another_one_ticked(steps):  # noqa: F811
-    """Then the one left is the choice: this Filter was not made from the three."""
+@pytest.mark.parametrize("tick", [lambda several: click(several, "Louvre"),
+                                  lambda several: several.setCheckedFeatureIds([1, 2, 4], emit_signal=False)])
+def test_redo_hides_them_with_another_one_ticked(steps, tick):  # noqa: F811
+    """By a click, or from the map: then the one left is the choice, this Filter was not made from the three."""
     at = steps(Places(), [1, 2], "multiple_selection")
     at.filtered("museum")
     at.filtered("", step=True)
-    click(at.several, "Louvre")
+    tick(at.several)
     at.dock._last_multiple_selection_fids = chosen(at.several)  # as announced
     at.filtered("museum", step=True)
     assert ticked(at.several) == ["Louvre"] and still_the_choice(at, 4) and at.told == [([4], True)]
