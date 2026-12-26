@@ -209,7 +209,7 @@ class SavedBeforeOpening:
                 self._unread = now  # since 4.0 QGIS says the name of a file it could not read
             self._settle(but=now)  # of the last save, before another one takes its place
             copy = self._last(now)
-            if copy is not None and copy.waits:  # another extension wrote a file aside, and names the project back
+            if copy is not None:  # another extension wrote a file aside, and names the project back
                 copy.told = self._project.error()
         self._name = now
         self._brought_back(now)
@@ -243,7 +243,7 @@ class SavedBeforeOpening:
                 return
             if self._former:
                 self._changed(copy, another=True)
-                copy, self._former = self._copies[-1], False
+                copy = self._copies[-1]
         elif copy is None or copy.first is not self._first:  # read again since, it is another copy
             copy = SavedCopy(self._first, now, time.time(), self._like is None and self._is_itself(now),
                              self._former, self._like)
@@ -279,7 +279,7 @@ class SavedBeforeOpening:
             aside = on_screen and bool(error) and error == copy.told  # of another file; or QGIS says it of both
             refused = on_screen and bool(error) and not aside
             if copy.before != UNTOLD or not copy.saved.on_disk:
-                written = now != copy.before or now == UNTOLD and not aside
+                written = now != copy.before or now == UNTOLD
                 if not written and not refused and not aside and on_screen and not gone:
                     copy.kept = True
                     continue  # not done yet: the event loop turned as it said so

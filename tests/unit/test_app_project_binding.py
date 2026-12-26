@@ -375,6 +375,14 @@ class TestSavedInAnotherFile:
         self._turn(app)
         assert app.order == [] and app._saved_file is None and app._saved_since == {}
 
+    def test_saved_in_place_since_nothing_is_left_to_follow(self):
+        app = self._app()
+        app.running = ["filter"]
+        app._on_project_saved()
+        app._database_manager.file = self.A
+        app._on_project_saved()
+        assert app._saved_file is None and app._saved_since == {}
+
     def test_a_first_save_closed_at_once_is_followed(self):
         """QGIS says the name of the project it closes, as empty as the one of the project bound."""
         app = self._app(followed="named")

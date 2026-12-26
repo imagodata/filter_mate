@@ -327,8 +327,13 @@ def qgis_of(computer, monkeypatch):
     project.error, project.dirty = lambda: project.said, False
     project.isDirty = lambda: project.dirty
     project.layers = ("roads",)
-    project.mapLayers = lambda: {name: SimpleNamespace(name=lambda name=name: name, isValid=lambda: name != "lost", **(
-        {} if name == "tiles" else {"wkbType": None})) for name in project.layers}  # of vector tiles: no wkbType
+
+    def layer(name):
+        found = SimpleNamespace(name=lambda: name, isValid=lambda: name != "lost", wkbType=None)
+        if name == "tiles":
+            del found.wkbType  # vector tiles have none
+        return found
+    project.mapLayers = lambda: {name: layer(name) for name in project.layers}
 
     project.later = lambda callback, _delay=0: project.turns.append(callback)
     project.level = 0  # how many boxes are open, each with an event loop of its own
@@ -1035,8 +1040,11 @@ def test_written_over_and_repaired_twice_it_keeps_what_is_kept_of_it(computer, q
 
 
 @pytest.mark.parametrize("before, held", (((), "of a"), (("/work/c.qgz", "save /work/a.qgz"), "of c")))
-def test_a_backup_saved_back_on_its_first_file_is_the_project_it_was_then(computer, qgis, known, before, held):
+def test_a_backup_saved_back_on_its_first_file_is_the_project_it_was_then(
+        computer, qgis, known, monkeypatch, before, held):
     """A new project was saved there meanwhile."""
+    identity = importlib.import_module(computer.module.__name__.rsplit(".", 1)[0] + ".project_identity")
+    monkeypatch.setattr(identity, "_same_place", lambda one, other: one.file_name == other.file_name)
     for name in ("a.qgz", "c.qgz", "p.qgs"):
         known(f"/work/{name}", f"of {name[0]}")
     goes_through(qgis, (*before, "/work/a.qgz", "save /work/p.qgs", "new", "save /work/a.qgz", "save /work/p.qgs",
@@ -1140,6 +1148,19 @@ def test_of_a_project_with_a_layer_in_common_only_what_is_of_its_layers_stays(tm
             assert (found == place) is (path == "/work/p.qgz")
         else:  # another one, that has none of its layers, is known, or is new
             assert (settings, favorites) == ([], []) and found != place
+
+
+def test_a_copy_made_before_the_other_project_was_saved_there_has_all_of_it(computer, qgis, known):
+    """The project on screen is gone through first."""
+    place = known("/work/p.qgz")
+    computer.sql("INSERT INTO fm_project_layers_properties VALUES ('v2-more', datetime(), ?, 'rivers', 'filtering', "
+                 "'buffer', 'of the rivers')", (place,))
+    goes_through(qgis, ("/work/p.qgz", "save /work/d.qgz", "/work/b.qgz"))
+    qgis.layers = ("roads", "trees")
+    qgis.saves("/work/p.qgz")
+    qgis.opens()
+    assert sorted(computer.held(computer.opens("/work/d.qgz").project_uuid)[1]) == ["of p", "of the rivers"]
+    assert computer.held(place)[1] == ["of p"]
 
 
 # --- and the third one -----------------------------------------------------------------------------------------------
