@@ -6,8 +6,8 @@ instructions of the agent, the descriptions of its tools and the instructions of
 This bench makes such a copy of the repository it runs on, exports the texts of this version as the service is given
 them (scripts/export_agent_texts.py), loads the plugin from the copy and talks to a local service that composes each
 request as FilterMate Cloud does (filtermate_cloud/agent_texts.py, the same rules, copied below): the model of the
-service reads the texts, the copy holds none of them. The copy offers FilterMate Cloud alone: no other provider, no key
-of the user, no MCP server of the plugin, none of the modules that stay in the repository (served_stubs.OUT_OF_CLOUD).
+service reads the texts, the copy holds none of them. The copy has no MCP server of the plugin and none of the modules
+that stay in the repository (served_stubs.OUT_OF_CLOUD); what another provider left in the profile is not used.
 
 Run by python3 in a qgis/qgis image, on a copy of the repository (FM_REPO, default /src):
 
@@ -42,7 +42,6 @@ TOKEN = re.compile(r"\{\{fm:([A-Za-z0-9_.-]{1,80})\}\}")
 # Left out of the copy as prepare_plugin_zip.sh leaves them out of every zip; served_stubs.py removes the rest of what
 # stays in the repository (OUT_OF_CLOUD) and checks the copy.
 OUT_OF_COPY = {"tests", "scripts", "docs", "website", "standalone", "dist", "build", ".git", ".github"}
-OUT_OF_ZIP = {"skills/export"}
 
 
 def check(label, condition, detail=""):
@@ -218,7 +217,6 @@ def _out_of_copy(root):
         left = {name for name in names if name == "__pycache__"}
         if relative == ".":
             left |= OUT_OF_COPY & set(names)
-        left |= {name for name in names if f"{relative}/{name}".lstrip("./") in OUT_OF_ZIP}
         return left
     return ignore
 
@@ -260,10 +258,8 @@ def check_copy(copy, bundle):
               system_prompt.SYSTEM_PROMPT).group(1)]))
     stubs = _served_stubs()
     left = [str(path.relative_to(copy)) for path in stubs.out_of_cloud(copy)]
-    check("what stays in the repository is out of the copy (the APIs, the MCP servers, the other providers)",
-          not left and (copy / "core" / "agent" / "providers" / "anthropic_messages.py").exists()
-          and not (copy / "filtermate_api" / "server").exists() and not (copy / "core" / "agent" / "mcp_server.py").exists(),
-          left)
+    check("what stays in the repository is out of the copy", not left
+          and (copy / "core" / "agent" / "providers" / "anthropic_messages.py").exists(), left)
     longest = sorted(bundle["texts"].values(), key=len)[-40:]
     words = [path for path in copy.rglob("*.py") if any(text in path.read_text(encoding="utf-8") for text in longest)]
     check("no Python file of the copy holds one of the longest texts", not words, words[:5])
@@ -279,86 +275,49 @@ def _served_stubs():
 
 
 def check_cloud_only():
-    """The copy offers FilterMate Cloud alone: the settings, the options of the agent and the providers it can make."""
+    """What a profile keeps of another provider, and of the MCP server of a fuller copy: neither is used nor erased."""
     from qgis.core import QgsSettings
     from qgis.PyQt.QtWidgets import QWidget
-    from filter_mate.adapters.agent import settings as settings_module
-    from filter_mate.adapters.agent.settings import (AgentSettings, load_settings, read_providers, save_settings,
-                                                     target_of, write_providers)
+    from filter_mate.adapters.agent.settings import AgentSettings, load_settings, save_settings, target_of
     from filter_mate.core.agent import served
-    from filter_mate.core.agent.agent_options import ProviderEntry, plan_on
-    from filter_mate.core.agent.providers import ALL_PRESETS, CLOUD_ONLY_REFUSAL, PRESETS, create_provider
-    from filter_mate.core.agent.providers.base import ProviderConfig
+    from filter_mate.core.agent.providers import CLOUD_URL
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
 
-    check("the copy works with FilterMate Cloud alone", served.CLOUD_ONLY and list(PRESETS) == ["filtermate_cloud"],
-          list(PRESETS))
-    refused = {}
-    for preset, (kind, address) in ALL_PRESETS.items():
-        if preset == "filtermate_cloud":
-            continue
-        try:
-            create_provider(ProviderConfig(kind, "a-model", base_url=address, api_key="key"))
-            refused[preset] = "made"
-        except ValueError as exc:
-            refused[preset] = str(exc)
-    check("no other provider can be made in the copy", refused and all(
-        said == CLOUD_ONLY_REFUSAL for said in refused.values()), refused)
+    check("the copy goes with an account of FilterMate Cloud", served.CLOUD_ONLY)
 
-    # A profile a fuller copy saved: Anthropic with its key, the MCP server on, two providers remembered.
+    # A profile saved by a fuller copy, when the agent had other providers: Anthropic with its key, the MCP server on.
     prefix = "filter_mate/agent/"
     stored = QgsSettings()
-    anthropic = target_of("anthropic", "")
-    for name, value in (("preset", "anthropic"), ("model", "gpt-like-model"), ("base_url", ""), ("consent", True),
-                        ("consent_target", anthropic), ("authcfg", "key1"), ("key_target", anthropic),
-                        ("mcp_enabled", True), ("mcp_port", 17900), ("mcp_token", "token1")):
+    anthropic = "https://api.anthropic.com"
+    remembered = json.dumps([{"preset": "anthropic", "model": "claude-sonnet-5-5", "base_url": "", "authcfg": "key1",
+                              "consent_target": anthropic, "key_target": anthropic}])
+    for name, value in (("preset", "anthropic"), ("model", "claude-sonnet-5-5"), ("base_url", anthropic),
+                        ("consent", True), ("consent_target", anthropic), ("authcfg", "key1"),
+                        ("key_target", anthropic), ("mcp_enabled", True), ("mcp_port", 17900),
+                        ("mcp_token", "token1"), ("providers", remembered)):
         stored.setValue(prefix + name, value)
-    stored.setValue(prefix + "providers", json.dumps([
-        {"preset": "anthropic", "model": "claude-sonnet-5-5", "base_url": "", "authcfg": "key1",
-         "consent_target": anthropic, "key_target": anthropic},
-        {"preset": "filtermate_cloud", "model": "claude-haiku-5-5", "base_url": "", "authcfg": "",
-         "consent_target": target_of("filtermate_cloud", ""), "key_target": ""}]))
     values = load_settings()
-    check("a profile of another provider reads as FilterMate Cloud, with no model of the other",
-          (values.preset, values.model, values.base_url, values.mcp_enabled) == ("filtermate_cloud", "", "", False),
-          values)
-    check("the providers remembered list FilterMate Cloud alone", [entry.preset for entry in read_providers()]
-          == ["filtermate_cloud"], read_providers())
-    write_providers((ProviderEntry("filtermate_cloud", "claude-sonnet-5-5", ""),))
-    rows = json.loads(str(stored.value(prefix + "providers")))
-    check("saving the list keeps the providers of a fuller copy, and their keys",
-          [(row["preset"], row["authcfg"]) for row in rows] == [("filtermate_cloud", ""), ("anthropic", "key1")], rows)
-    save_settings(AgentSettings(preset="filtermate_cloud", model="claude-haiku-5-5", mcp_enabled=False, mcp_port=17823,
-                                mcp_token=""))
-    check("saving the settings leaves the MCP server of a fuller copy as it was",
-          (stored.value(prefix + "mcp_enabled", type=bool), str(stored.value(prefix + "mcp_port")),
-           stored.value(prefix + "mcp_token")) == (True, "17900", "token1"),
-          (stored.value(prefix + "mcp_enabled"), stored.value(prefix + "mcp_port"), stored.value(prefix + "mcp_token")))
-    check("the default provider is FilterMate Cloud", settings_module.DEFAULT_PRESET == "filtermate_cloud"
-          and AgentSettings().preset == "filtermate_cloud")
-    try:
-        plan_on((), (), (), True, "", (), ProviderEntry("filtermate_cloud", "claude-haiku-5-5", ""))
-        started = "planned"
-    except ValueError as exc:
-        started = str(exc)
-    check("the agent cannot start an MCP server in the copy", "no MCP server" in started, started)
+    check("a profile of another provider reads as FilterMate Cloud, with no model, address nor key of the other",
+          (values.model, values.base_url, values.target, values.authcfg, values.has_consent)
+          == ("", "", CLOUD_URL, "", False), values)
+    check("what the MCP server of the plugin kept in the profile is gone, its access token first",
+          not any(stored.contains(prefix + name) for name in ("mcp_enabled", "mcp_port", "mcp_token")))
+    save_settings(AgentSettings(model="claude-haiku-5-5"))
+    check("saving the settings marks them as those of FilterMate Cloud, and leaves the providers of before as they were",
+          (stored.value(prefix + "preset"), str(stored.value(prefix + "providers"))) == ("filtermate_cloud", remembered),
+          (stored.value(prefix + "preset"), stored.value(prefix + "providers")))
 
     dialog = AgentSettingsDialog(load_settings(), target_of)
-    offered = [dialog.preset.itemData(index) for index in range(dialog.preset.count())]
     mcp_widgets = [widget.objectName() for widget in dialog.findChildren(QWidget) if "mcp" in widget.objectName().lower()]
     words = " ".join(widget.text() for widget in dialog.findChildren(QWidget)
                      if hasattr(widget, "text") and isinstance(widget.text(), str))
-    check("the settings offer FilterMate Cloud alone", offered == ["filtermate_cloud"], offered)
-    check("the settings hold no MCP server of the plugin", dialog.mcp_enabled is None and not mcp_widgets
-          and "MCP server" not in words and dialog.chosen_mcp(load_settings()) == (False, 17900, "token1"),
-          (mcp_widgets, dialog.chosen_mcp(load_settings())))
-    check("the settings ask for no key and test no provider",
-          not dialog.key.isVisibleTo(dialog) and not dialog.key_link.isVisibleTo(dialog)
-          and not dialog.provider_test_button.isVisibleTo(dialog) and not dialog.key_label.isVisibleTo(dialog))
+    check("the settings speak of no other provider and ask for no key", not any(
+        word in words.lower() for word in ("provider", "api key", "ollama")), words)
+    check("the settings hold no MCP server of the plugin", not mcp_widgets and "MCP server" not in words, mcp_widgets)
     dialog.deleteLater()
     QCoreApplication.processEvents()
-    for name in ("preset", "model", "base_url", "consent", "consent_target", "authcfg", "key_target", "mcp_enabled",
-                 "mcp_port", "mcp_token", "providers"):
+    for name in ("preset", "model", "base_url", "consent", "consent_target", "authcfg", "key_target",
+                 "providers"):
         stored.remove(prefix + name)
 
 
@@ -391,7 +350,6 @@ def check_chat(service, bundle):
     from filter_mate.adapters.agent import cloud_account, cloud_usage_reader
     from filter_mate.adapters.agent.settings import AgentSettings, save_settings, set_cloud_ref, target_of
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
-    from filter_mate.core.agent.providers import PRESETS
     from filter_mate.core.agent.providers.base import ProviderConfig
     from filter_mate.ui.controllers import agent_chat_controller as controller_module
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
@@ -403,14 +361,12 @@ def check_chat(service, bundle):
     api = FilterMatePublicAPI(None)
     host = QToolBox()
     host.addItem(QLabel("filtering"), "FILTERING")
-    target = target_of("filtermate_cloud", service.url)
-    save_settings(AgentSettings(preset="filtermate_cloud", model="claude-sonnet-5-5", base_url=service.url,
-                                consent=True, consent_target=target))
+    target = target_of(service.url)
+    save_settings(AgentSettings(model="claude-sonnet-5-5", base_url=service.url, consent=True, consent_target=target))
     set_cloud_ref(target, "cloudref1")  # what signing in leaves: the reference of the session in the key store
 
     def config(values, key):  # a session of the account, signed in (check_cloud_account signs in for real)
-        return ProviderConfig(PRESETS[values.preset][0], values.model, base_url=service.url, api_key="access-token",
-                              max_tokens=4096)
+        return ProviderConfig(values.model, base_url=service.url, api_key="access-token", max_tokens=4096)
     session = json.dumps({
         "origin": service.url, "issuer": service.url + "/auth/realms/r", "client_id": "filtermate-qgis",
         "token_endpoint": service.url + "/auth/realms/r/protocol/openid-connect/token", "access_token": "access-token",
@@ -486,13 +442,10 @@ def check_chat(service, bundle):
                 json.dumps(bundle["texts"][skill_key], ensure_ascii=False)[1:-1] in str(block.get("content"))
                 for block in answers), str(answers)[:300])
         check_note(chat, service, bundle)
-        check("the chat has no MCP server of the plugin", not chat._mcp.listening and not chat._mcp.error
-              and type(chat._mcp).__name__ == "_NoMcpServer", type(chat._mcp).__name__)
-        # Another provider, saved by a fuller copy: FilterMate Cloud here, not set up, and nothing is sent.
+        # Another provider, saved by an earlier version: FilterMate Cloud here, not set up, and nothing is sent.
         from qgis.core import QgsSettings
         for name, value in (("preset", "anthropic"), ("model", "claude-sonnet-5-5"), ("base_url", service.url),
-                            ("consent_target", target_of("anthropic", service.url)), ("authcfg", "key1"),
-                            ("key_target", target_of("anthropic", service.url))):
+                            ("consent_target", target), ("authcfg", "key1"), ("key_target", target)):
             QgsSettings().setValue("filter_mate/agent/" + name, value)
         chat._refresh_ready()
         chat.new_conversation()
@@ -500,11 +453,10 @@ def check_chat(service, bundle):
         panel.input.setText("Bonjour")
         panel.input.returnPressed.emit()
         wait(lambda: False, 1)
-        check("another provider saved by a fuller copy is not used", not load_settings().ready
-              and load_settings().preset == "filtermate_cloud" and len(service.requests) == before,
+        check("another provider saved by an earlier version is not used, nor its address", not load_settings().ready
+              and load_settings().target != target and len(service.requests) == before,
               (load_settings(), service.seen[-3:]))
         check("the units of the account are gone with it", not panel.units_gauge.isVisibleTo(panel))
-        check("the welcome offers no other way to connect", not panel.configure_button.isVisibleTo(panel))
     host.close()
 
 

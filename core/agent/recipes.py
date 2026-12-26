@@ -20,7 +20,7 @@ which layer it needed (``missing_layer``).
 Only what changed the project and succeeded is kept: reads are the model's way to find its way, and a refused or
 failed call did nothing. Code (expert mode), the notes and widgets of the agent, its own history and the tools of
 external connectors are never kept: code is read and confirmed at each run by the user, the rest belongs to the
-conversation or to another application. The caller reads and writes the recipes
+conversation or to the service behind the connector. The caller reads and writes the recipes
 (``adapters/agent/recipes_store.py``) and runs them under the mode of the chat: from the panel, or when the user asks
 the agent (``run_recipe``, which runs it once that request ended, as a turn of its own).
 """

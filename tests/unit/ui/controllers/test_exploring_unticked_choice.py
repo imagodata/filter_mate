@@ -60,12 +60,17 @@ class _Feature:
     def geometry(self):
         return SimpleNamespace(isEmpty=lambda: False)
 
+    def attribute(self, _index):
+        """Its key is not its id in QGIS."""
+        return f'key {self._fid}'
+
 
 class _Layer:
     """QgsVectorLayer stand-in: five zones, nothing selected on the map."""
 
     def __init__(self):
         self.features = {fid: _Feature(fid) for fid in (11, 12, 13, 14, 15)}
+        self.selected, self.names = [], []
 
     def id(self):
         return 'zones'
@@ -74,7 +79,10 @@ class _Layer:
         return 'Zones'
 
     def selectedFeatures(self):
-        return []
+        return [self.features[fid] for fid in self.selected]
+
+    def fields(self):
+        return SimpleNamespace(indexOf=lambda name: self.names.index(name) if name in self.names else -1)
 
     def getFeature(self, fid):
         return self.features[fid]
@@ -211,7 +219,7 @@ def dock(monkeypatch):
         _setup_expression_widget_direct_connections=MagicMock())
 
     def get_exploring_features(items, identify_by_primary_key_name=False, custom_expression=None):
-        fids = [item[1] for item in items]
+        fids = [item.id() if isinstance(item, _Feature) else item[1] for item in items]
         return [layer.getFeature(fid) for fid in fids], '"pk" IN ({})'.format(', '.join(map(str, fids)))
 
     controller = SimpleNamespace(_dockwidget=dock, get_exploring_features=get_exploring_features,
@@ -219,7 +227,7 @@ def dock(monkeypatch):
                                  _keep_line_empty=lambda picker: None)
     in_controllers = {'__package__': f'{PACKAGE}.ui.controllers', 'QgsVectorLayer': _Layer,
                       'QgsFeature': _Feature}
-    for name in ('exploring_features_changed', 'get_current_features', '_get_multiple_selection_features'):
+    for name in ('exploring_features_changed', 'get_current_features', '_get_multiple_selection_features', '_keys_of'):
         setattr(controller, name, MethodType(
             _method('ui/controllers/exploring_controller.py', 'ExploringController', name, **in_controllers), controller))
     controller.reload = MethodType(_method(
@@ -228,7 +236,8 @@ def dock(monkeypatch):
         **in_controllers), controller)
 
     in_dock = {'__package__': PACKAGE, 'Qt': Qt, 'QgsExpression': _QgsExpression, 'show_warning': MagicMock()}
-    for name in ('get_current_features', '_fallback_get_current_features'):
+    for name in ('get_current_features', '_fallback_get_current_features', '_key_index', '_known_by_id',
+                 '_features_of_keys'):
         setattr(dock, name, MethodType(_method('filter_mate_dockwidget.py', 'FilterMateDockWidget', name, **in_dock), dock))
     dock._controller_integration = SimpleNamespace(delegate_get_current_features=controller.get_current_features)
     # updatingCheckedItemList is connected to the dock's exploring_features_changed, which hands it to the controller.
@@ -338,3 +347,78 @@ def test_the_widget_empties_itself_without_announcing_it(monkeypatch):
     widget.deselect_all.assert_not_called()
     widget._emit_checked_items_update.assert_not_called()
     widget.updatingCheckedItemList.emit.assert_not_called()
+
+
+# --- chosen on the map, no row ticked ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('fields, kept', [(['name', 'pk'], ['key 12', 'key 14']), (['name'], [12, 14])])
+def test_what_is_taken_on_the_map_is_kept_as_the_list_knows_it(dock, fields, kept):
+    """By its key: kept by its id in QGIS and read by its key, the next Filter started from other features. A layer
+    whose key is no field of it is read by these ids."""
+    dock.current_layer.names, dock.current_layer.selected = fields, [12, 14]
+
+    assert _chosen(dock) == [12, 14]
+
+    assert dock._last_multiple_selection_fids == kept
+
+
+def test_a_key_the_list_could_not_hold_is_kept_as_its_row_has_it(dock):
+    """NULL, of a feature added since: kept as QGIS gives it, it is no member of a set, and the list stayed empty."""
+    class Null:
+        __hash__ = None
+
+        def __str__(self):
+            return 'NULL'
+    layer = dock.current_layer
+    layer.names, layer.selected = ['pk'], [12, 13, 14]
+    for fid, key in ((12, 7), (13, Null()), (14, 1.5)):
+        layer.features[fid].attribute = lambda _index, key=key: key
+
+    dock.get_current_features()
+
+    assert dock._last_multiple_selection_fids == [7, 'NULL', 1.5]
+
+
+class _Shapefile(_Layer):
+    """Its key is no id of QGIS: one more. OGR answers an id with its feature even when the filter hides it."""
+
+    def __init__(self, hidden=(), shift=1, provider='ogr'):
+        super().__init__()
+        self.features = {fid: _Feature(fid) for fid in range(6)}
+        for fid, feature in self.features.items():
+            feature.attribute = lambda _index, key=fid + shift: key
+        self.names, self.hidden, self.providerType = ['pk'], hidden, lambda: provider
+        self.subsetString = lambda: 'a filter' if hidden else ''
+
+    def of_keys(self, keys):
+        return [feature for fid, feature in self.features.items()
+                if feature.attribute(0) in keys and fid not in self.hidden]
+
+
+@pytest.mark.parametrize('made, copy, ids, asked', [
+    pytest.param({}, True, [1, 2], 0, id='all shown'),
+    pytest.param({'hidden': (1, 2)}, True, [1, 2], 1, id='all hidden, by Exclude'),
+    pytest.param({'hidden': (1,)}, True, [1, 2], 1, id='one hidden'),
+    pytest.param({'hidden': (1,)}, False, [2], 1, id='being edited: no copy'),
+    pytest.param({'hidden': (1, 2), 'provider': 'postgres'}, True, [], 0, id='a database gives none of them'),
+    pytest.param({'hidden': (2, 3), 'shift': 0}, True, [2, 3], 0, id='the key is the id'),
+])
+def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, copy, ids, asked):
+    """The next Filter started from the features beside: those whose id in QGIS was the key of the ones chosen."""
+    layer, copies = _Shapefile(**made), []
+    choice = types.ModuleType(f'{PACKAGE}.adapters.native_filter.choice')
+    choice.key_expression = lambda name, keys, _numeric: (name, tuple(keys))
+    choice.features_matching = lambda read, expression: read.of_keys(expression[1])
+    whole = types.ModuleType(f'{PACKAGE}.ui.controllers.whole_choices')
+    whole.whole_choices = lambda _dock: SimpleNamespace(
+        without_filter=lambda _layer: copies.append(True) or (_Shapefile() if copy else None))
+    parent = types.ModuleType(f'{PACKAGE}.adapters.native_filter')
+    parent.__path__ = []
+    for module in (parent, choice, whole):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    dock.current_layer, dock._choice_layer = layer, lambda: layer
+    dock._last_multiple_selection_fids, dock._last_multiple_selection_layer_id = [2, 3], 'zones'
+
+    features, _expression = dock._fallback_get_current_features()
+
+    assert [feature.id() for feature in features] == ids and len(copies) == asked

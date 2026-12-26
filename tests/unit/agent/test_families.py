@@ -53,20 +53,18 @@ def test_the_session_and_the_executor_take_more_tools_after_the_others():
 # --- 2026-11-13: a tool is held only for a skill the chat can load, and the answer names that skill --------------
 
 def test_a_tool_named_by_a_skill_the_chat_cannot_load_stays_offered():
-    """A skill of another application, or one whose required tool is not offered, cannot be loaded by the chat: the
-    tools it named were hidden for good."""
-    for_mcp = skills.Skill(name="served", title="S", summary="x", body="b", tools=("run_algorithm",), audience=("mcp",))
+    """A skill whose required tool is not offered cannot be loaded: the tools it named were hidden for good."""
     expert = skills.Skill(name="expert", title="E", summary="x", body="b", tools=("create_layout",),
                           requires=("run_pyqgis",))
-    assert hidden_tools(TOOLS, [for_mcp, expert]) == set()
+    assert hidden_tools(TOOLS, [expert]) == set()
     with_python = TOOLS + [tool for tool in chat_tools() if tool.name == "run_pyqgis"]
-    assert hidden_tools(with_python, [for_mcp, expert]) == {"create_layout", "run_pyqgis"}
+    assert hidden_tools(with_python, [expert]) == {"create_layout", "run_pyqgis"}
 
 
 def test_every_hidden_tool_has_a_skill_the_chat_can_load():
     for tools in (TOOLS, list(chat_tools())):
         names = {tool.name for tool in tools}
-        loadable = skills.for_audience("chat", names)
+        loadable = skills.usable(names)
         for name in hidden_tools(tools, skills.SKILLS.values()):
             assert any(name in skill.tools or name in skill.requires for skill in loadable), name
 

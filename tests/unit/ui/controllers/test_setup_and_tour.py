@@ -486,19 +486,6 @@ def test_the_link_comes_back_in_the_thread_of_another_project(world, chat):
     assert chat.panel.said == []  # put back: nothing left to offer
 
 
-def test_apply_and_put_back_wait_for_another_application(world, chat):
-    card = _run(world, chat, pick=[("Layout", "Hybrid")])
-    chat._mcp = types.SimpleNamespace(busy=True)
-    card.apply_requested.emit()
-    assert not card.done and world.applied == [] and "Another application" in chat.status[-1]
-    chat._mcp.busy = False
-    card.apply_requested.emit()
-    chat._mcp.busy = True
-    assert chat.wizard.revert() is False and len(world.applied) == 1
-    chat._mcp.busy = False
-    assert chat.wizard.revert() is True
-
-
 def _follow_filtering(world, chat):
     """The panels follow FILTERING turned on or off by a setting, as the dock does."""
     panels = chat._parent_widget._fm_panels
@@ -631,7 +618,7 @@ def test_without_a_panel_the_window_is_told_and_not_opened(world, chat):
     assert any(text.startswith("**3.** The panels window") for kind, text in chat.panel.said if kind == "text")
     assert "Open all panels in the panels window" not in chat.panel.links and "See the ready duos" in chat.panel.links
     chat.panel.links["Connect to FilterMate Cloud"]()
-    assert chat.opened == ["provider"]
+    assert chat.opened == ["connect"]
 
 
 def test_the_panels_window_is_no_arrangement_of_the_setup(world, chat):

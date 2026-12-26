@@ -350,16 +350,6 @@ Do you agree?</source>
 동의하십니까?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>다른 제공자, {}: 사용자의 요청과 그에 필요한 데이터가 {}(으)로 전송됩니다.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>플러그인의 MCP 서버: 이 컴퓨터의 다른 애플리케이션이 그 도구로 FilterMate와 QGIS를 제어할 수 있게 됩니다.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>에이전트가 요청하는 내용을 {}(으)로 보냅니다</translation>
@@ -373,16 +363,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>대화는 {}과(와) 계속되며, 이전 내용은 전달되지 않습니다.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{}은(는) 이 주소에서 데이터를 받는 것에 대한 동의가 없습니다. 에이전트 설정의 제공자 탭에서 다시 동의하세요.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>{}의 키가 없습니다. 에이전트 설정의 제공자 탭에서 입력하세요.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -626,16 +606,6 @@ Do you agree?</source>
         <translation>무료 사용량 접근이 갱신되었습니다. 요청을 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>다른 애플리케이션이 프로젝트를 변경하고 있습니다. 잠시 후 다시 시도하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>다른 애플리케이션: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
         <source>Applied again: {}.</source>
         <translation>다시 적용됨: {}.</translation>
@@ -653,11 +623,6 @@ Do you agree?</source>
         <translation type="obsolete">변경됨: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>에이전트를 사용하려면 모델을 선택하고 데이터 전송에 동의하세요.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>에이전트를 사용하려면 FilterMate Cloud로의 데이터 전송에 동의하세요.</translation>
@@ -671,11 +636,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>이전 대화: 에이전트는 여기서부터 새로 시작합니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>에이전트 설정에서 API 키를 입력하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +696,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>타일을 제공합니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>먼저 API 키를 입력하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>응답합니다. 목록에서 모델을 선택하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>제공자가 모델을 나열하지 않았습니다. 모델 이름을 입력하세요.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1457,16 +1402,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <translation>{}에서 장소 검색 중: {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>지도 이미지를 보냈습니다</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{}의 밀착 시트를 보냈습니다</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>{}에서 검색 중: {}</translation>
@@ -1495,11 +1430,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>이번 요청: 토큰 {}개 읽음(그중 {}개는 캐시), {}개 작성</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP 서버를 시작할 수 없습니다: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -1539,15 +1469,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 작업 영역에서: 서버에 해당 영역의 객체가 적으면 레이어를 임시 파일로 복사하고, 그렇지 않으면 영역에 맞게 잘라 서비스에 그대로 둡니다. 허용하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>에이전트가 사용자의 데이터베이스 {}의 이 테이블을 프로젝트에 추가하려고 합니다:
 {}
 
-추가된 테이블의 행은 이후 에이전트의 도구가 다른 레이어와 똑같이 읽으며, 에이전트의 제공자에게 전송될 수 있습니다. 허용하시겠습니까?</translation>
+추가된 테이블의 행은 이후 에이전트의 도구가 다른 레이어와 똑같이 읽으며, FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1491,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 해당 서버는 지도를 움직일 때마다 지도를 그립니다. 서버는 사용자가 보는 영역은 알 수 있지만 레이어의 내용은 전혀 알 수 없습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>에이전트가 이 레이어를 프로젝트에 추가하려고 합니다:
 {}
 
-원격 소스는 QGIS가 해당 서버에서 읽으며, 레이어에 담긴 내용이 에이전트의 제공자에게 전송될 수 있습니다. 허용하시겠습니까?</translation>
+원격 소스는 QGIS가 해당 서버에서 읽으며, 레이어에 담긴 내용이 FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1665,9 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>키를 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>제공자에 연결할 수 없습니다: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>제공자가 API 키를 거부했습니다. 에이전트 설정에서 확인하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>제공자가 문제를 보고했습니다: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud가 문제를 보고했습니다: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1855,33 @@ Its tools will see of your project only what the agent sends them, and what they
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>에이전트가 사용자가 활성화한 소스 중 어디에도 속하지 않는 주소에서 이 레이어를 프로젝트에 추가하려고 합니다:
 {}
 
-QGIS가 해당 서버에서 읽어 오며, 레이어에 담긴 내용이 에이전트의 제공자에게 전송될 수 있습니다. 허용하시겠습니까?</translation>
+QGIS가 해당 서버에서 읽어 오며, 레이어에 담긴 내용이 FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>에이전트가 사용자가 활성화한 소스의 서버에서 이 레이어를 프로젝트에 추가하려고 합니다:
 {}
 
-QGIS가 해당 서버에서 읽어 오며, 레이어에 담긴 내용이 에이전트의 제공자에게 전송될 수 있습니다. 허용하시겠습니까?</translation>
+QGIS가 해당 서버에서 읽어 오며, 레이어에 담긴 내용이 FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>에이전트가 사용자 컴퓨터의 이 파일을 프로젝트에 추가하려고 합니다:
 {}
 
-추가하면 에이전트가 그 내용을 읽을 수 있으며, 읽은 내용이 에이전트의 제공자에게 전송될 수 있습니다. 허용하시겠습니까?</translation>
+추가하면 에이전트가 그 내용을 읽을 수 있으며, 읽은 내용이 FilterMate Cloud에 전송될 수 있습니다. 허용하시겠습니까?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2258,9 @@ Do you agree?</source>
         <translation>요청이 아래 대기열로 돌아왔습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>모델 다운로드…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>제공자에 연결할 수 없었습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud에 연결할 수 없었습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2283,9 @@ Do you agree?</source>
         <translation>설정에서 주소를 확인하고, 이 컴퓨터의 날짜와 시간도 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>제공자와의 보안 연결을 만들 수 없었습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>FilterMate Cloud와의 보안 연결을 만들 수 없었습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2293,9 @@ Do you agree?</source>
         <translation>설정에서 주소와 연결 상태를 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>제공자의 주소를 알 수 없습니다: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>FilterMate Cloud의 주소를 알 수 없습니다: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2303,24 @@ Do you agree?</source>
         <translation>{}에 대한 연결이 거부되었습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Ollama가 실행 중인가요? 실행한 후 요청을 다시 보내거나, 설정에서 주소를 확인하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>{}에서 응답이 없습니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>{}분 동안 응답이 없습니다. 연결을 확인한 후 요청을 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>제공자가 응답하는 데 너무 오래 걸렸습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud가 응답하는 데 너무 오래 걸렸습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>{}분 동안 응답이 없습니다. 이 컴퓨터에 너무 큰 모델은 특히 로드되는 동안 느립니다. 설정에서 더 작은 모델을 선택하거나 요청을 다시 보내세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>로컬 모델이 응답하는 데 너무 오래 걸렸습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>요청을 다시 보내세요. 계속 발생하면 설정에서 다른 모델이나 제공자를 선택하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>제공자의 응답을 읽을 수 없었습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>FilterMate Cloud의 응답을 읽을 수 없었습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>요청을 다시 보내거나, 설정에서 다른 모델을 선택하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>모델이 빈 응답을 보냈습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2338,14 @@ Do you agree?</source>
         <translation>사용자 쪽에는 문제가 없습니다. 잠시 기다린 후 요청을 다시 보내세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>제공자 쪽에 문제가 있습니다(오류 {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud 쪽에 문제가 있습니다(오류 {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama가 응답하지 못했습니다(오류 {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>요청을 다시 보내거나, 설정에서 더 작은 모델을 선택하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama의 메시지: &quot;{}&quot;. 요청을 다시 보내거나, 설정에서 더 작은 모델을 선택하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>설정에서 제공자의 최종 주소를 입력하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>제공자가 리디렉션으로 응답했으며, 이는 따라가지 않습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>설정에서 제공자의 주소를 확인하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>제공자가 이 주소에서 &quot;찾을 수 없음&quot;이라고 응답했습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud가 리디렉션으로 응답했으며, 이는 따라가지 않습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2353,9 @@ Do you agree?</source>
         <translation>설정에서 다른 모델을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>제공자가 모델 {}을(를) 알지 못합니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>제공자 탭에서 Ollama에 다운로드하거나, 이미 있는 모델을 선택할 수 있습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>모델 {}이(가) Ollama에 설치되어 있지 않습니다.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud가 모델 {}을(를) 알지 못합니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2546,14 @@ Do you agree?</source>
         <translation>이전 {}단계는 유지되며 실행 취소할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>제공자에 연결할 수 없습니다. {}초 후 다시 시도합니다…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud에 연결할 수 없습니다. {}초 후 다시 시도합니다…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>제공자가 바쁩니다. {}초 후 다시 시도합니다…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud가 바쁩니다. {}초 후 다시 시도합니다…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,14 +2647,9 @@ Do you agree to all of them? No runs none of them.</source>
 모두 동의하시나요? 아니요를 누르면 하나도 실행되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>메모는 이 컴퓨터의 에이전트 설정에 있는 메모리 탭에 보관됩니다. 관련 프로젝트의 요청과 함께 선택한 제공업체로 전송됩니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>허용</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>메모는 이 컴퓨터의 에이전트 설정에 있는 메모리 탭에 보관됩니다. 관련 프로젝트의 요청과 함께 FilterMate Cloud로 전송됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
@@ -3238,10 +3078,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>카탈로그를 사용할 수 없어 {}년을 확인하지 못했습니다</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>설정한 서버와 모델이 도구 호출을 지원하는지 확인하세요.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>{}에 명시된 날짜</translation>
     </message>
@@ -3314,18 +3150,6 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>에이전트의 권한이 변경되었습니다. 처리 제안을 다시 검토하세요.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>로컬 모델이 응답했으나 유효한 테스트 도구 호출을 반환하지 않았습니다.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>로컬 모델이 테스트 도구 호출을 반환했습니다.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>공급자가 에이전트의 도구 호출 요청을 거부했습니다.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3515,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>매달 소량의 무료 요청을 FilterMate의 Claude(Anthropic) 중계를 통해 Anthropic의 약관에 따라 제공합니다. 중계는 사용량만 집계하며 대화를 보관하지 않습니다. 소진되면 제공자를 선택하고 본인의 API 키를 입력하세요.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>API 키</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>추가</translation>
@@ -3777,24 +3596,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>에이전트 설정</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>다른 제공자 또는 모델…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>목록에서 제거</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
         <source>Source settings…</source>
         <translation>소스 설정…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>플러그인의 MCP 서버</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
@@ -3817,11 +3621,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>실행할 때마다 전체 코드를 보여 주고 먼저 묻습니다. 코드는 사용자의 권한으로 실행되어 데이터와 파일을 바꿀 수 있으며, 이 차례를 실행 취소해도 되돌려지지 않습니다. Python을 읽는 사용자용입니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>이미 설정된 애플리케이션은 다시 설정해야 합니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">에이전트에게 레이어 필터링을 요청하세요</translation>
@@ -3832,34 +3631,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>대화로 돌아가기</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>이 컴퓨터의 Claude Code 또는 다른 MCP 클라이언트가 FilterMate를 연 뒤 이 패널의 규칙(동일한 소스, 동일한 확인 절차, 필터는 여기서 실행 취소 가능)에 따라 레이어를 필터링할 수 있습니다. 해당 애플리케이션은 읽은 내용을 자체 AI 제공자에게 전송합니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">시작하려면 AI 제공자를 연결하세요. 동의하기 전에는 아무것도 전송되지 않습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>액세스 토큰과 함께 복사됨: 다른 사람에게 공개하지 마세요. 적용하려면 이 설정을 저장하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Claude Desktop용으로 복사</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Claude Code 명령 복사</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>구성 복사</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3890,11 +3664,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">이 제공자에게 이 데이터를 전송하는 데 동의합니다</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>이 컴퓨터의 다른 애플리케이션이 FilterMate를 제어하도록 허용(MCP 서버)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3957,11 +3726,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>에이전트 모드: 질문은 답만 하고 아무것도 바꾸지 않으며, 계획은 단계를 작성하고 승인을 기다리고, 실행은 작업을 수행합니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>새 액세스 토큰</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>새 대화</translation>
@@ -3975,11 +3739,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Offer every tool to the local model</source>
         <translation>로컬 모델에 모든 도구 제공</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>느린 컴퓨터를 위해 필터링 도구만</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -4000,21 +3759,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>더 가벼운 요청: 필터링과 읽기 도구는 항상 제공되며, Processing, 스타일, 레이아웃, 편집, SAM, 공개 데이터 도구는 에이전트가 해당 작업의 스킬을 불러올 때 제공됩니다. 다른 애플리케이션은 항상 모든 도구를 받습니다.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama가 {}에서 모델을 나열하지 않았습니다. 모델 이름을 입력하세요.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Ollama에 설치된 모델 ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>선택하면 로컬 모델은 프로젝트를 읽고 필터링하는 도구만 받아 요청마다 읽을 양이 약 절반이 됩니다. qwen3.5:4b로 측정했을 때 모든 도구로도 같거나 더 나은 답을 냈습니다.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4060,11 +3804,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · 라이브</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>새 토큰: 이 설정을 저장하면 적용됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4132,9 +3871,9 @@ Auto를 사용하시겠습니까?</translation>
         <translation>기본 내보내기 폴더</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>요청을 입력하는 대신 말로 받아쓰기: 이를 텍스트로 변환하는 서비스와 그 키.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>요청을 입력하는 대신 말로 받아쓰기: 이를 텍스트로 변환하는 서비스를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4175,11 +3914,6 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
         <source>Layers protected from the agent</source>
         <translation>에이전트로부터 보호되는 레이어</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP 서버</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
@@ -4245,15 +3979,6 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>스타일, 레이블, QGIS 지도 테마, 인쇄 레이아웃을 함께 설계합니다. 에이전트는 다른 도구로 다시 시작합니다. 편집 가능한 요청을 받으려면 채팅 줄에 /ideas, /styles, /layout 또는 /themes를 입력하세요.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>MCP 서버는 이 컴퓨터의 다른 애플리케이션이 FilterMate의 도구로 QGIS를 제어하도록 허용합니다. 범위는 실행 모드의 한도 내이며, 같은 소스, 보호된 레이어, 확인이 적용됩니다. 액세스 토큰이 있는 애플리케이션만 연결할 수 있습니다. 그 애플리케이션은 읽은 내용을 자체 AI 제공자에게 보냅니다.
-
-MCP 서버를 켜시겠습니까?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4336,9 +4061,9 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>클릭하면 에이전트가 지도를 보고 작업을 제안합니다. 모델에 요청이 몇 번 전송되며, 모델이 이미지를 읽을 수 있으면 지도 이미지도 함께 전송됩니다. 다른 작업은 오른쪽 클릭하세요.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>클릭하면 지도와 최근 대화를 살펴보고 다양한 다음 단계를 제안합니다. 모델에 몇 번의 요청을 보내며, 이미지를 읽을 수 있으면 지도 이미지도 보냅니다. 단계별 안내를 선택할 수 있습니다. 다른 작업은 마우스 오른쪽 버튼을 클릭하세요.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>클릭하면 지도와 최근 대화를 살펴보고 다양한 다음 단계를 제안합니다. 모델에 몇 번의 요청을 보내며, 속성 값을 보낼 수 있으면 지도 이미지도 보냅니다. 단계별 안내를 선택할 수 있습니다. 다른 작업은 마우스 오른쪽 버튼을 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4091,9 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>기록의 모든 프로젝트 탭: 무엇을, 어디서, 언제 요청했는지 이 컴퓨터에 보관됩니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>여기에 작성한 메모는 이 컴퓨터의 파일(agent_memory.json, QGIS 프로필의 FilterMate 폴더)에 보관됩니다. 메모는 요청과 함께 제공자에게 전송됩니다. 모든 프로젝트용 메모는 항상, 레이어의 메모는 같은 소스의 레이어가 열린 프로젝트에 있을 때 전송됩니다. 메모를 수정하려면 두 번 클릭하세요.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>여기에 작성한 메모는 이 컴퓨터의 파일(agent_memory.json, QGIS 프로필의 FilterMate 폴더)에 보관됩니다. 메모는 요청과 함께 FilterMate Cloud에 전송됩니다. 모든 프로젝트용 메모는 항상, 레이어의 메모는 같은 소스의 레이어가 열린 프로젝트에 있을 때 전송됩니다. 메모를 수정하려면 두 번 클릭하세요.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4416,11 +4141,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>프로젝트 간에 유지된 메모를 모두 삭제할까요?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>포트</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4436,11 +4156,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="930"/>
         <source>Remove</source>
         <translation>제거</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>저장된 키 삭제</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
@@ -4498,19 +4213,9 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>중지 (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>저장됨: 비워 두면 유지</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>테스트</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>키 만들기</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,149 +4223,14 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>새로 고침</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Ollama와 설치된 모델 찾기</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>다운로드</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>이 모델을 Ollama에 다운로드</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>먼저 API 키를 입력하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama에 아직 채팅 모델이 없습니다. 하나를 다운로드하세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama가 {}에서 응답하지 않습니다. 설치하고 시작한 다음 새로 고침을 누르세요.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Ollama 받기</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>이 주소는 웹 주소가 아닙니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>모델 다운로드</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>{}을(를) Ollama에 다운로드할까요? 모델은 수 GB이므로 시간이 걸리고 Ollama를 실행하는 컴퓨터의 디스크 공간을 차지합니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>{} 다운로드 중…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>{} 다운로드 중: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} / {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>다운로드가 취소되었습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama가 {}초 동안 아무것도 보내지 않아 다운로드를 중지했습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama가 {}을(를) 다운로드하지 못했습니다: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Ollama의 응답을 읽을 수 없습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{}을(를) 다운로드했습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>다운로드가 끝나기 전에 종료되었습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama가 {}의 다운로드를 거부했습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>{}의 다운로드에 실패했습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>{}에서 Ollama에 연결할 수 없습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>{} 다운로드 중에 Ollama와의 연결이 끊어졌습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>AI 공급자가 필요합니다: 본인의 API 키 또는 Ollama의 로컬 모델. 동의하기 전에는 아무것도 보내지 않습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>이 제공자에게 짧은 요청을 하나 보내고 모델을 나열합니다</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>테스트를 수행할 수 없었습니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
         <source>Testing…</source>
         <translation>테스트 중…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>MCP 서버를 시작할 수 없습니다: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
@@ -4671,11 +4241,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">에이전트는 사용자의 요청, 레이어와 필드의 이름, 필터 표현식, 도구 실행 결과를 여기서 선택한 제공자에게 해당 제공자의 약관에 따라 전송합니다. 아래 옵션을 켜지 않으면 에이전트는 필드의 값을 읽지 않지만, 이미 필터와 즐겨찾기에 적혀 있는 값은 계속 전송됩니다. 대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Node.js가 필요한 mcp-remote를 통해: Claude Desktop은 로컬 서버를 프로그램으로 실행합니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5170,14 +4735,9 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>에이전트가 무엇을 해야 하나요?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>공급자나 주소를 바꾸면 이 동의를 다시 묻습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>공급자 연결</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>주소를 바꾸면 이 동의를 다시 묻습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4790,9 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>AI 공급자가 필요합니다: FilterMate 무료 할당량, 본인의 키 또는 로컬 모델. 동의하기 전에는 아무것도 보내지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (로컬)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>에이전트가 프로젝트의 레이어를 읽고 필터를 작성해 적용합니다. 모든 차례는 실행 취소할 수 있습니다.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>키는 QGIS 인증 데이터베이스에 보관되며 설정 파일에는 절대 저장되지 않습니다. 이 주소로만 전송됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4805,24 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>이 옵션이 없으면 에이전트는 필드 값을 읽지 않습니다. 필터와 즐겨찾기에 이미 적힌 값은 그래도 전송됩니다.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>선택하면 지도 이미지도 전송될 수 있습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>다음 요청을 지금 입력할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>요청, 레이어와 필드 이름, 필터 식, 에이전트 도구의 결과가 이 공급자에게 그 약관에 따라 전송됩니다. 대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>요청, 레이어와 필드 이름, 필터 식, 에이전트 도구의 결과가 FilterMate Cloud로, 해당 약관에 따라 전송됩니다. 대화는 새 대화를 시작할 때까지 프로젝트별로 이 컴퓨터에 보관됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>이 프로젝트 · {}차례</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>모델이 이 컴퓨터에서 실행됩니다. 프로젝트와 요청은 AI 서비스로 전송되지 않습니다.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5410,11 +4960,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation type="vanished">이 작업은 새 대화를 시작하거나, 다른 프로젝트를 열거나, 자율성 수준을 변경할 때까지 다시 묻지 않고 실행됩니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">에이전트가 확인을 요청할 때 “예, 이 대화에서는 허용”를 선택하면 새 대화, 다른 프로젝트 또는 다른 수준이 되기 전까지 해당 작업이 다시 묻지 않고 실행됩니다. 전문가 모드의 Python 코드는 실행할 때마다 확인합니다. 다른 애플리케이션(MCP)은 표준 수준과 마찬가지로 항상 확인합니다.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>예, 이 대화에서는 허용</translation>
@@ -5423,11 +4968,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>에이전트로부터 보호된 레이어(이 프로젝트)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">에이전트는 이를 읽고 소스로 사용하지만 절대 변경하지 않습니다. 필터, 스타일, 편집, 필드, 조인, 새 이름, 제거 모두 어떤 수준에서도, 레시피에서도, 다른 애플리케이션에서도 하지 않습니다. 프로젝트에 저장됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5443,11 +4983,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">수준에 따름</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">기본적으로 각 도구는 자율성 탭의 수준을 따릅니다. 예외는 해당 도구에만 적용됩니다. 안 함은 에이전트에게서도 도구를 숨기고 레시피와 다른 애플리케이션에서의 사용을 거부합니다. 항상 허용은 어드바이저 수준을 넘지 않으며, Python 코드는 실행할 때마다 계속 읽고 확인합니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5701,19 +5236,19 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>모드에 따름</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>기본적으로 각 도구는 채팅 입력줄 아래에서 고른 모드를 따릅니다. 예외는 해당 도구에만 적용됩니다. 안 함은 에이전트에게서도 도구를 숨기고 레시피와 다른 애플리케이션에서의 사용을 거부합니다. 항상 허용은 답변 모드를 넘지 않으며, Python 코드는 실행할 때마다 계속 읽고 확인합니다.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>기본적으로 각 도구는 채팅 입력줄 아래에서 고른 모드를 따릅니다. 예외는 해당 도구에만 적용됩니다. 안 함은 에이전트에게서도 도구를 숨기고 레시피에서의 사용을 거부합니다. 항상 허용은 답변 모드를 넘지 않으며, Python 코드는 실행할 때마다 계속 읽고 확인합니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>에이전트는 이를 읽고 소스로 사용하지만 절대 변경하지 않습니다. 필터, 스타일, 편집, 필드, 조인, 새 이름, 제거 모두 어떤 모드에서도, 레시피에서도, 다른 애플리케이션에서도 하지 않습니다. 프로젝트에 저장됩니다.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>에이전트는 이를 읽고 소스로 사용하지만 절대 변경하지 않습니다. 필터, 스타일, 편집, 필드, 조인, 새 이름, 제거 모두 어떤 모드에서도, 레시피에서도 하지 않습니다. 프로젝트에 저장됩니다.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>채팅 입력줄 아래에서 고른 모드가 에이전트가 할 수 있는 작업을 정합니다: 답변, 제안, 실행 또는 자동. 에이전트가 확인을 요청할 때 “예, 이 대화에서는 허용”을 선택하면 새 대화, 다른 프로젝트 또는 다른 모드가 되기 전까지 해당 작업이 다시 묻지 않고 실행됩니다. 전문가 모드의 Python 코드는 실행할 때마다 확인합니다. 레시피와 다른 애플리케이션(MCP)은 외부에 접근하기 전에 항상 묻습니다.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>채팅 입력줄 아래에서 고른 모드가 에이전트가 할 수 있는 작업을 정합니다: 답변, 제안, 실행 또는 자동. 에이전트가 확인을 요청할 때 “예, 이 대화에서는 허용”을 선택하면 새 대화, 다른 프로젝트 또는 다른 모드가 되기 전까지 해당 작업이 다시 묻지 않고 실행됩니다. 전문가 모드의 Python 코드는 실행할 때마다 확인합니다. 레시피는 외부에 접근하기 전에 항상 묻습니다.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -8524,16 +8059,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>FilterMate Cloud 계정의 요금제와 결제는 에이전트 설정에서 확인합니다</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>다른 연결 방법…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>직접 발급한 API 키 또는 Ollama 로컬 모델은 에이전트 설정에서 설정합니다</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>스레드의 몇 가지 질문으로 FilterMate가 표시하고 실행할 내용을 고릅니다. 아무것도 전송되지 않습니다.</translation>
@@ -8622,6 +8147,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>FilterMate 설정</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>데이터 품질 점검 및 복구</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>데이터셋과 알맞은 출처 찾기</translation>
@@ -8647,6 +8177,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>배전망</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>환경과 보호 구역</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>GIS, 데이터 시각화 및 관련 스킬 찾기</translation>
@@ -8662,6 +8197,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>위성 영상과 NDVI 준비</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>지역별 지표 만들기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>토지와 지적 필지</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>인쇄 레이아웃과 도곽집</translation>
@@ -8670,6 +8215,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>사용자 패널과 위젯 만들기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>자연재해와 노출</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8240,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>사용자 패널 정리 또는 나누기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>패널과 대시보드 함께 설계하기</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8282,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>QGIS 창 사용</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>태양광·풍력 입지 조사</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>핫스팟, 군집, 점수</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>래스터 위의 객체, SAM과 FLAIR</translation>
@@ -8750,6 +8315,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>지형 그리기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>도시 계획과 용도 지역</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8355,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>네트워크</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>지역</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -13728,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>FilterMate 5의 새로운 기능</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;이제 FilterMate가 래스터 및 포인트 클라우드 레이어를 지원합니다.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; 는 현재 레이어에 맞춰 바뀝니다: 래스터의 값 범위와 클래스, LiDAR 포인트 클라우드의 클래스, 고도, 속성.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; 는 그 선택을 평소의 공간 조건과 버퍼로 모든 유형의 레이어와 연결합니다: 고도 범위 안의 필지, 건물 아래의 LiDAR 포인트, 시군구 경계로 자른 DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; 는 필터링된 래스터(GeoTIFF, COG)와 포인트 클라우드(LAZ, COPC)를 저장합니다.&lt;/li&gt;&lt;li&gt;Processing 알고리즘과 모델, qgis_process, Python 및 REST API.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>
@@ -26434,10 +26004,6 @@ Folder: {6}</source>
     <message>
         <source>Microphone</source>
         <translation>마이크</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>API 키</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

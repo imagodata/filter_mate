@@ -124,8 +124,8 @@ AGENT_OWN = frozenset({"undo_agent_step", "add_project_note", "remove_project_no
 # The settings of FilterMate itself (config.json, a file of this machine, kept beyond the project): always shown to
 # the user before and after, at every level, advisor included. Even display settings and tools marked Allow
 # require confirmation: the user approves the actual change. The settings of the agent are refused by the tool itself.
-# turn_on_agent_options (2026-11-16): ticking a source, a connector or the MCP server, or another provider, widens
-# what the agent reaches: the user says yes each time, as for the settings of FilterMate.
+# turn_on_agent_options (2026-11-16): ticking a source or a connector widens what the agent reaches:
+# the user says yes each time, as for the settings of FilterMate.
 SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_on_agent_options"})
 # Tools whose question holds what the one question for several actions has no room for: the address of a source and
 # what reading it implies, the service a layer comes from, the features deleted, the file written, the settings
@@ -284,8 +284,7 @@ def grant_key(name: str, arguments: Optional[Dict[str, Any]] = None) -> str:
 # The answers a card offers beyond Yes and No (2026-11-30), from the narrowest to the widest reach:
 # - ``rest``: Yes to this question and to the other questions of the request under way (not the next one);
 # - ``conversation``: Yes for this conversation, for this tool (or this host, this layer: ``grant_key``);
-# - ``always``: Yes in every conversation, written in the settings (``standing``), chat only: recipes and the MCP server
-#   of the plugin never read it.
+# - ``always``: Yes in every conversation, written in the settings (``standing``), chat only: recipes never read it.
 ANSWER_REST, ANSWER_CONVERSATION, ANSWER_ALWAYS = "rest", "conversation", "always"
 # The tools whose yes is for what the call reaches, not for the tool as a whole: an address read in a dataset must not
 # ride a yes given to another one, nor the deletion in a layer a yes given to another layer.
@@ -382,7 +381,7 @@ class PermissionPolicy:
 
     ``sources``: the sources the user enabled, as the chat offers them to its tools, ``{name in lower case: kind}``
     (a platform by the name a model gives, a database of QGIS by its id); ``{}`` when the chat has none. None for
-    every other host (a recipe, another application): none of their calls is then the data of an enabled source.
+    every other host (a recipe): none of their calls is then the data of an enabled source.
     ``hosts``: ``(host, port)`` of the sources of data ticked (port None for 443), where add_layer may read alone.
     """
 
@@ -552,7 +551,7 @@ class PermissionPolicy:
         """Whether the call reads a source the user enabled, as ``sources`` holds them, of the kind the tool reads; or,
         for add_layer, an https address on the very host of a source ticked (another host, a redirect asked by the
         model elsewhere: an unknown address). In doubt (a name not listed, another kind), it does not."""
-        if self.sources is None:  # not the chat: a recipe, another application
+        if self.sources is None:  # not the chat: a recipe
             return False
         if spec.name == "add_layer":
             return bool(self.hosts) and _https_host(arguments) in self.hosts

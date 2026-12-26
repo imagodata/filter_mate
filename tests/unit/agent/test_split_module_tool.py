@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TOOLS = {tool.name: tool for tool in chat_tools()}
 VECTOR = Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset(), posture="act")
 HELD = {name: tool for name, tool in TOOLS.items() if name not in CORE}
-SKILL_SIZES = {name: len(skill.body) for name, skill in SKILLS.items() if skill.trust == "builtin" and "chat" in skill.audience}
+SKILL_SIZES = {name: len(skill.body) for name, skill in SKILLS.items() if skill.trust == "builtin"}
 
 
 def offer(text):
@@ -61,7 +61,8 @@ def test_its_arguments(arguments, valid):
 
 
 def test_it_comes_with_the_skills_of_the_panels():
-    assert set(bringing(list(TOOLS.values()), SKILLS.values())[SPLIT_MODULE]) == {"modules", "panel-design"}
+    assert set(bringing(list(TOOLS.values()), SKILLS.values())[SPLIT_MODULE]) == {
+        "modules", "panel-design", "panel-studio"}
     assert "split_module" in SKILLS["modules"].body and "split_module" in SKILLS["panel-design"].body
 
 

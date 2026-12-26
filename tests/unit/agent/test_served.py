@@ -2,7 +2,7 @@
 """The texts of the agent FilterMate Cloud holds: a request names them, the service puts them back (core/agent/served.py).
 
 The service's own composition is filtermate_cloud/agent_texts.py, in its repository; ``served.expand`` follows the same
-rule, so that a request named here and put back equals the request sent to another provider with the texts."""
+rule, so that a request named here and put back equals the request that would hold the texts."""
 import json
 
 import pytest
@@ -12,6 +12,7 @@ from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_TOOL_USE, Message, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from core.agent.providers import create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import AgentSession
 from core.agent.tool_catalog import USE_TOOLS_TOOL, chat_tools, load_catalog
@@ -23,12 +24,12 @@ TEXTS = served.local_texts()
 
 
 def cloud(haiku=False):
-    return create_provider(ProviderConfig('filtermate_cloud', 'claude-haiku-5-5', base_url='https://filtermate.cloud',
+    return create_provider(ProviderConfig('claude-haiku-5-5', base_url='https://filtermate.cloud',
                                           api_key='personal-access', haiku_optimized=haiku))
 
 
 def plain(haiku=False):
-    return create_provider(ProviderConfig('anthropic', 'claude-haiku-5-5', api_key='k', haiku_optimized=haiku))
+    return AnthropicProvider(ProviderConfig('claude-haiku-5-5', api_key='k', haiku_optimized=haiku))
 
 
 def put_back(body):
@@ -277,13 +278,6 @@ def test_an_answer_of_load_skill_is_the_one_of_the_latest_call_of_its_id():
     assert body not in named[2].parts[0].content and named[4] is messages[4]
     assert put_back(cloud().build_request(system_prompt.SYSTEM_PROMPT, messages, []).body)['messages'] == \
         json.loads(plain().build_request('x', messages, []).body)['messages']
-
-
-def test_the_published_plugin_answers_through_the_service_only(monkeypatch):
-    monkeypatch.setattr(served, 'STUBBED', True)
-    with pytest.raises(ValueError, match='FilterMate Cloud'):
-        plain()
-    assert cloud() is not None
 
 
 def test_the_texts_given_to_the_server_keep_those_published_plugins_still_name():

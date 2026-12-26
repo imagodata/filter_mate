@@ -350,16 +350,6 @@ Do you agree?</source>
 هل توافق؟</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>مزوّد آخر، {}: سيتم إرسال طلباتك والبيانات التي تحتاجها إلى {}.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>خادم MCP للإضافة: يمكن حينئذٍ لتطبيقات أخرى على هذا الحاسوب التحكم في FilterMate وQGIS بأدواته.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>يرسل ما يطلبه الوكيل إلى {}</translation>
@@ -373,16 +363,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>تستمر المحادثة مع {}؛ فهو لا يعرف ما سبق.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} ليس لديه موافقتك على تلقي بياناتك على هذا العنوان: امنحها له مجددًا في تبويب المزوّد ضمن إعدادات الوكيل.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>مفتاح {} مفقود: أدخله في تبويب المزوّد ضمن إعدادات الوكيل.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -626,16 +606,6 @@ Do you agree?</source>
         <translation>تم تجديد الوصول إلى الحصة المجانية: أعد إرسال طلبك.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>يقوم تطبيق آخر بتعديل المشروع: حاول مجدداً بعد قليل.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>تطبيق آخر: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
         <source>Applied again: {}.</source>
         <translation>تم التطبيق مجدداً: {}.</translation>
@@ -653,11 +623,6 @@ Do you agree?</source>
         <translation type="obsolete">تم التعديل: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>اختر نموذجاً ووافق على إرسال بياناتك لاستخدام الوكيل.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>وافق على إرسال بياناتك إلى FilterMate Cloud لاستخدام الوكيل.</translation>
@@ -671,11 +636,6 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>محادثة سابقة: يبدأ الوكيل من جديد من هنا.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>أدخل مفتاح API في إعدادات الوكيل.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +696,6 @@ Do you agree?</source>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>يوفّر بلاطات الخريطة.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>أدخل مفتاح API أولاً.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>يستجيب: اختر نموذجًا من القائمة.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>لم يعرض المزوّد أي نموذج: اكتب اسم أحدها.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1457,16 +1402,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <translation>البحث في {} عن المكان {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>تم إرسال صورة الخريطة</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>تم إرسال لوحة صور {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>البحث في {} عن {}</translation>
@@ -1495,11 +1430,6 @@ They stay in the edit buffer until you save the layer edits, and undoing the tur
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>هذا الطلب: قراءة {} من الرموز (منها {} من ذاكرة التخزين المؤقت) وكتابة {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>تعذر تشغيل خادم MCP: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -1539,15 +1469,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 على منطقة العمل: تُنسخ الطبقة إلى الملفات المؤقتة عندما يحتوي الخادم على عدد قليل من المعالم فيها، وإلا فإنها تبقى على الخدمة مقصوصة على المنطقة. هل توافق؟</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>يريد الوكيل إضافة هذا الجدول من قاعدة بياناتك {} إلى المشروع:
 {}
 
-تُقرأ صفوفه بعد ذلك بواسطة أدوات الوكيل كما تُقرأ صفوف أي طبقة، وقد تُرسَل إلى مزوّد الوكيل. هل توافق؟</translation>
+تُقرأ صفوفه بعد ذلك بواسطة أدوات الوكيل كما تُقرأ صفوف أي طبقة، وقد تُرسَل إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1491,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 يرسم خادمها الخريطة أثناء تحريكك لها: فهو يرى المناطق التي تنظر إليها، ولا يرى شيئًا من طبقاتك. هل توافق؟</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>يريد الوكيل إضافة هذه الطبقة إلى المشروع:
 {}
 
-يقرأ QGIS المصدر البعيد من خادمه، وقد يُرسَل محتوى الطبقة إلى مزوّد الوكيل. هل توافق؟</translation>
+يقرأ QGIS المصدر البعيد من خادمه، وقد يُرسَل محتوى الطبقة إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1665,9 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>تعذر تخزين المفتاح.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>تعذر الوصول إلى المزوّد: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>رفض المزوّد مفتاح API: تحقق منه في إعدادات الوكيل.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>أبلغ المزوّد عن مشكلة: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>أبلغ FilterMate Cloud عن مشكلة: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1855,33 @@ Its tools will see of your project only what the agent sends them, and what they
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>يريد الوكيل إضافة هذه الطبقة إلى المشروع، من عنوان لا ينتمي إلى أي من مصادرك المفعّلة:
 {}
 
-يقرأها QGIS من هذا الخادم، وقد يُرسَل محتوى الطبقة إلى مزوّد الوكيل. هل توافق؟</translation>
+يقرأها QGIS من هذا الخادم، وقد يُرسَل محتوى الطبقة إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>يريد الوكيل إضافة هذه الطبقة إلى المشروع، من خادم مصدر فعّلته:
 {}
 
-يقرأها QGIS من هذا الخادم، وقد يُرسَل محتوى الطبقة إلى مزوّد الوكيل. هل توافق؟</translation>
+يقرأها QGIS من هذا الخادم، وقد يُرسَل محتوى الطبقة إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>يريد الوكيل إضافة هذا الملف من جهازك إلى المشروع:
 {}
 
-يستطيع الوكيل بعد ذلك قراءة محتواه، وقد يُرسَل ما يقرؤه إلى مزوّد الوكيل. هل توافق؟</translation>
+يستطيع الوكيل بعد ذلك قراءة محتواه، وقد يُرسَل ما يقرؤه إلى FilterMate Cloud. هل توافق؟</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2258,9 @@ Do you agree?</source>
         <translation>عاد الطلب إلى السطر أدناه.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>تنزيل النموذج…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>تعذّر الوصول إلى المزوّد.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>تعذّر الوصول إلى FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2283,9 @@ Do you agree?</source>
         <translation>تحقّق من العنوان في الإعدادات، ومن تاريخ هذا الكمبيوتر ووقته.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>تعذّر إنشاء الاتصال الآمن بالمزوّد.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>تعذّر إنشاء الاتصال الآمن بـ FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2293,9 @@ Do you agree?</source>
         <translation>تحقّق من العنوان في الإعدادات ومن اتصالك.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>عنوان المزوّد غير معروف: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>عنوان FilterMate Cloud غير معروف: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2303,24 @@ Do you agree?</source>
         <translation>رُفض الاتصال بـ {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>هل Ollama قيد التشغيل؟ شغّله، ثم أعد إرسال الطلب، أو تحقّق من العنوان في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>لا شيء يستجيب على {}.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>لم يصل أي رد خلال {} دقيقة. تحقّق من اتصالك، ثم أعد إرسال الطلب.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>استغرق المزوّد وقتًا طويلًا للرد.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>استغرق FilterMate Cloud وقتًا طويلًا للرد.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>لم يصل أي رد خلال {} دقيقة. النموذج الأكبر من اللازم لهذا الكمبيوتر بطيء، خصوصًا أثناء تحميله: اختر نموذجًا أصغر في الإعدادات، أو أعد إرسال الطلب.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>استغرق النموذج المحلي وقتًا طويلًا للرد.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>أعد إرسال الطلب؛ وإذا تكرّر ذلك، فاختر نموذجًا أو مزوّدًا آخر في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>تعذّرت قراءة إجابة المزوّد.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>تعذّرت قراءة إجابة FilterMate Cloud.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>أعد إرسال الطلب، أو اختر نموذجًا آخر في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>أرسل النموذج إجابة فارغة.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2338,14 @@ Do you agree?</source>
         <translation>لا توجد أي مشكلة من جانبك. انتظر قليلًا، ثم أعد إرسال الطلب.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>يواجه المزوّد مشكلة من جانبه (الخطأ {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>يواجه FilterMate Cloud مشكلة من جانبه (الخطأ {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>تعذّر على Ollama الرد (الخطأ {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>أعد إرسال الطلب، أو اختر نموذجًا أصغر في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>يقول Ollama: &quot;{}&quot;. أعد إرسال الطلب، أو اختر نموذجًا أصغر في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>أدخل العنوان النهائي للمزوّد في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>ردّ المزوّد بإعادة توجيه، ولا تتم متابعتها.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>تحقّق من عنوان المزوّد في الإعدادات.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>ردّ المزوّد بـ &quot;غير موجود&quot; على هذا العنوان.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>ردّ FilterMate Cloud بإعادة توجيه، ولا تتم متابعتها.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2353,9 @@ Do you agree?</source>
         <translation>اختر نموذجًا آخر في الإعدادات.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>المزوّد لا يعرف النموذج {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>تتيح علامة تبويب المزوّد تنزيله في Ollama، أو اختيار نموذج لديك بالفعل.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>النموذج {} غير مثبّت في Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud لا يعرف النموذج {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2546,14 @@ Do you agree?</source>
         <translation>تبقى الخطوات {} السابقة ويمكن التراجع عنها.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>تعذر الوصول إلى المزوّد، إعادة المحاولة خلال {} ث…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>تعذر الوصول إلى FilterMate Cloud، إعادة المحاولة خلال {} ث…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>المزوّد مشغول، إعادة المحاولة خلال {} ث…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud مشغول، إعادة المحاولة خلال {} ث…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,14 +2647,9 @@ Do you agree to all of them? No runs none of them.</source>
 هل توافق عليها كلها؟ «لا» لا تنفّذ أيًّا منها.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>تُحفظ الملاحظة على هذا الحاسوب، في علامة تبويب الذاكرة ضمن إعدادات الوكيل. وتُرسل إلى المزوّد الذي اخترته مع طلبات المشاريع التي تخصّها.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>السماح</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>تُحفظ الملاحظة على هذا الحاسوب، في علامة تبويب الذاكرة ضمن إعدادات الوكيل. وتُرسل إلى FilterMate Cloud مع طلبات المشاريع التي تخصّها.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
@@ -3238,10 +3078,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>الكتالوج غير متاح، ولم تُتحقق بيانات سنة {}</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>تحقّق من أن الخادم والنموذج المضبوطين يدعمان استدعاء الأدوات.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>التواريخ المصرّح بها في {}</translation>
     </message>
@@ -3314,18 +3150,6 @@ Do you agree to all of them? No runs none of them.</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>تغيّرت أذونات الوكيل. راجع مقترح المعالجة مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>ردّ النموذج المحلي دون استدعاء تجريبي صالح للأداة.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>أعاد النموذج المحلي استدعاء الأداة التجريبي.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>رفض المزوّد طلب الوكيل لاستدعاء الأداة.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3515,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>بضعة طلبات مجانية شهرياً، عبر وسيط FilterMate إلى Claude (Anthropic)، وفق شروط Anthropic. يحتسب الوسيط ما يُستهلك ولا يحتفظ بأي محادثة. عند نفاد الحصة، اختر مزوّداً وأدخل مفتاح API الخاص بك.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>مفتاح API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>إضافة</translation>
@@ -3777,24 +3596,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>إعدادات الوكيل</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>مزوّد أو نموذج آخر…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>إزالة من القائمة</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
         <source>Source settings…</source>
         <translation>إعدادات المصادر…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>خادم MCP للإضافة</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
@@ -3817,11 +3621,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>كل تشغيل يعرض لك الشيفرة كاملة ويسألك أولًا. تعمل الشيفرة بصلاحياتك: يمكنها تغيير بياناتك وملفاتك، والتراجع عن الدورة لا يستعيدها. لمن يقرأ Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>ستحتاج التطبيقات التي سبق إعدادها إلى إعدادها من جديد.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">اطلب من الوكيل تصفية طبقاتك</translation>
@@ -3832,34 +3631,9 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>العودة إلى المحادثة</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>يمكن حينئذٍ لـ Claude Code أو لأي عميل MCP آخر على هذا الكمبيوتر تصفية طبقاتك، بعد فتح FilterMate، وفق قواعد هذه اللوحة: المصادر نفسها، والتأكيدات نفسها، ويمكن التراجع عن التصفيات هنا. يرسل هذا التطبيق ما يقرؤه إلى مزوّد الذكاء الاصطناعي الخاص به.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">اربط مزوّد ذكاء اصطناعي للبدء. لا يُرسَل شيء قبل موافقتك.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>تم النسخ مع رمز الوصول: احتفظ به لنفسك. احفظ هذه الإعدادات لكي يُطبَّق.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>نسخ لـ Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>نسخ أمر Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>نسخ التكوين</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3890,11 +3664,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">أوافق على إرسال هذه البيانات إلى هذا المزوّد</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>السماح للتطبيقات الأخرى على هذا الكمبيوتر بتشغيل FilterMate (خادم MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3957,11 +3726,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>وضع الوكيل: «اسأل» يجيب ولا يغيّر شيئًا، «خطّط» يكتب الخطوات وينتظر موافقتك، «نفّذ» ينجز العمل.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>رمز وصول جديد</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>محادثة جديدة</translation>
@@ -3975,11 +3739,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Offer every tool to the local model</source>
         <translation>إتاحة كل الأدوات للنموذج المحلي</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>أدوات التصفية فقط، لحاسوب بطيء</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -4000,21 +3759,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>طلبات أخف: تُعرض أدوات التصفية والقراءة دائمًا؛ أما أدوات Processing والأنماط والتخطيطات والتحرير وSAM والبيانات المفتوحة فتأتي عندما يحمّل الوكيل مهارة تلك المهمة. تحصل التطبيقات الأخرى دائمًا على جميع الأدوات.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>لم يعرض Ollama أي نموذج على {}: اكتب اسم أحدها.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>النماذج المثبتة في Ollama ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>عند التحديد، لا يحصل النموذج المحلي إلا على أدوات قراءة المشروع وتصفيته: نحو نصف ما يُقرأ في كل طلب. وبالقياس مع qwen3.5:4b، أجابت كل الأدوات بالجودة نفسها أو أفضل.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4060,11 +3804,6 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · حية</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>رمز جديد: يُطبَّق بعد حفظ هذه الإعدادات.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4132,9 +3871,9 @@ Use Auto?</source>
         <translation>مجلد التصدير الافتراضي</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>أملِ طلبًا بدلًا من كتابته: الخدمة التي تحوّله إلى نص، ومفتاحها.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>أملِ طلبًا بدلًا من كتابته: اختر الخدمة التي تحوّله إلى نص.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4175,11 +3914,6 @@ Use Auto?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
         <source>Layers protected from the agent</source>
         <translation>طبقات محمية من الوكيل</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>خادم MCP</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
@@ -4245,15 +3979,6 @@ Use Auto?</source>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>الأنماط والتسميات ومواضيع خريطة QGIS وتخطيطات الطباعة، مصمّمة معًا. يبدأ الوكيل من جديد بأدوات أخرى. اكتب /ideas أو /styles أو /layout أو /themes في سطر المحادثة للحصول على طلب قابل للتعديل.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>يتيح خادم MCP لتطبيقات أخرى على هذا الحاسوب التحكم في QGIS بأدوات FilterMate، ضمن حدود وضع نفّذ: المصادر نفسها والطبقات المحمية نفسها وعمليات التأكيد نفسها. لا يمكن الاتصال إلا لتطبيق يملك رمز الوصول. يرسل هذا التطبيق ما يقرؤه إلى مزوّد AI الخاص به.
-
-هل تريد تشغيل خادم MCP؟</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4336,9 +4061,9 @@ Turn the MCP server on?</source>
         <translation>النقر يجعل الوكيل ينظر إلى الخريطة ويقترح إجراءات: تُرسل بضعة طلبات إلى النموذج، مع صورة للخريطة إذا كان يستطيع قراءة الصور. انقر بزر الماوس الأيمن للاطلاع على الإجراءات الأخرى.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>تفحص النقرة الخريطة والمحادثة الأخيرة لاقتراح خطوات تالية متنوعة: تُرسل بضعة طلبات إلى النموذج مع صورة للخريطة إذا كان قادرًا على قراءتها. يمكنك اختيار الإرشاد خطوة بخطوة. انقر بزر الفأرة الأيمن لإجراءات أخرى.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>تفحص النقرة الخريطة والمحادثة الأخيرة لاقتراح خطوات تالية متنوعة: تُرسل بضعة طلبات إلى النموذج مع صورة للخريطة عندما يكون إرسال قيم السمات مسموحًا. يمكنك اختيار الإرشاد خطوة بخطوة. انقر بزر الفأرة الأيمن لإجراءات أخرى.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4091,9 @@ Turn the MCP server on?</source>
         <translation>علامة التبويب كل المشاريع في السجل: ما تم طلبه وأين ومتى، محفوظ على هذا الكمبيوتر.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>الملاحظات التي تكتبها هنا تبقى في ملف على هذا الكمبيوتر (agent_memory.json، في مجلد FilterMate ضمن ملف تعريف QGIS). تُرسل إلى مزوّدك مع الطلب: ملاحظات جميع المشاريع دائمًا، وملاحظات الطبقة عندما توجد طبقة من المصدر نفسه في المشروع المفتوح. انقر نقرًا مزدوجًا على ملاحظة لتصحيحها.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>الملاحظات التي تكتبها هنا تبقى في ملف على هذا الكمبيوتر (agent_memory.json، في مجلد FilterMate ضمن ملف تعريف QGIS). تُرسل إلى FilterMate Cloud مع الطلب: ملاحظات جميع المشاريع دائمًا، وملاحظات الطبقة عندما توجد طبقة من المصدر نفسه في المشروع المفتوح. انقر نقرًا مزدوجًا على ملاحظة لتصحيحها.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4416,11 +4141,6 @@ Turn the MCP server on?</source>
         <translation>هل تريد نسيان كل الملاحظات المحفوظة من مشروع إلى آخر؟</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>المنفذ</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4436,11 +4156,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="930"/>
         <source>Remove</source>
         <translation>إزالة</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>حذف المفتاح المخزَّن</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
@@ -4498,19 +4213,9 @@ Turn the MCP server on?</source>
         <translation>إيقاف (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>مخزَّن: اتركه فارغاً للإبقاء عليه</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>اختبار</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>إنشاء مفتاح</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,149 +4223,14 @@ Turn the MCP server on?</source>
         <translation>تحديث</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>البحث عن Ollama والنماذج المثبّتة فيه</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>تنزيل</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>تنزيل هذا النموذج في Ollama</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>إلغاء</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>أدخل مفتاح API أولاً.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>ليس لدى Ollama نموذج محادثة بعد: نزّل واحدًا.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>لا يستجيب Ollama على {}: ثبّته وشغّله ثم اضغط تحديث.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>الحصول على Ollama</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>هذا العنوان ليس عنوان ويب.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>تنزيل نموذج</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>هل تريد تنزيل {} في Ollama؟ يبلغ حجم النموذج عدة غيغابايت: يستغرق ذلك وقتًا ويشغل مساحة على قرص الحاسوب الذي يشغّل Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>جارٍ تنزيل {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>جارٍ تنزيل {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} من {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>أُلغي التنزيل.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>لم يرسل Ollama شيئًا خلال {} ثانية: تم إيقاف التنزيل.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>تعذّر على Ollama تنزيل {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>تعذّرت قراءة ردّ Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>تم تنزيل {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>انتهى التنزيل قبل اكتماله.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>رفض Ollama تنزيل {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>فشل تنزيل {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>تعذّر الوصول إلى Ollama على {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>فُقد الاتصال بـ Ollama أثناء تنزيل {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>يحتاج إلى مزوّد ذكاء اصطناعي: مفتاح API الخاص بك أو نموذج محلي عبر Ollama. لا يُرسل شيء قبل موافقتك.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>أرسل طلبًا قصيرًا واحدًا إلى هذا المزوّد واعرض نماذجه</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>تعذّر إجراء الاختبار.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
         <source>Testing…</source>
         <translation>جارٍ الاختبار…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>تعذر تشغيل خادم MCP: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
@@ -4671,11 +4241,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">يرسل الوكيل طلبك وأسماء طبقاتك وحقولك وتعابير التصفية ونتائج أدواته إلى المزوّد المختار هنا، وفق شروط هذا المزوّد. من دون الخيار أدناه، لا يقرأ الوكيل قيم حقولك؛ أما القيم المكتوبة أصلاً في تصفياتك ومفضلاتك فتبقى مُرسَلة. تُحفظ المحادثة على هذا الكمبيوتر لكل مشروع، حتى تبدأ محادثة جديدة.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>عبر mcp-remote الذي يتطلب Node.js: يشغّل Claude Desktop الخوادم المحلية كبرامج.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5170,14 +4735,9 @@ Turn the MCP server on?</source>
         <translation>ماذا يجب أن يفعل الوكيل؟</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>تغيير المزوّد أو العنوان يطلب هذه الموافقة من جديد.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>ربط مزوّد</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>اختيار عنوان آخر يطلب هذه الموافقة من جديد.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4790,9 @@ Turn the MCP server on?</source>
         <translation>يحتاج إلى مزوّد ذكاء اصطناعي: الحصة المجانية من FilterMate أو مفتاحك الخاص أو نموذج محلي. لا يُرسل شيء قبل موافقتك.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (محلي)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>يقرأ الوكيل طبقات مشروعك ويكتب المرشّحات ويطبّقها. يمكن التراجع عن كل دور.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>يُحفظ المفتاح في قاعدة المصادقة في QGIS، وليس أبدًا في ملف إعدادات. لا يُرسل إلا إلى هذا العنوان.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4805,24 @@ Turn the MCP server on?</source>
         <translation>من دون ذلك لا يقرأ الوكيل قيم حقولك. أما القيم المكتوبة مسبقًا في مرشّحاتك ومفضّلاتك فتُرسل على أي حال.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>عند تحديده، يمكن أيضًا إرسال صورة للخريطة.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>يمكنك من الآن كتابة الطلب التالي.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>طلبك وأسماء طبقاتك وحقولك وتعابير المرشّحات ونتائج أدوات الوكيل، إلى هذا المزوّد ووفق شروطه. تُحفظ المحادثة على هذا الحاسوب لكل مشروع، إلى أن تبدأ محادثة جديدة.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>طلبك وأسماء طبقاتك وحقولك وتعابير المرشّحات ونتائج أدوات الوكيل، إلى FilterMate Cloud ووفق شروطه. تُحفظ المحادثة على هذا الحاسوب لكل مشروع، إلى أن تبدأ محادثة جديدة.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>هذا المشروع · {} دور</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>يعمل النموذج على هذا الحاسوب: لا يُرسَل مشروعك ولا طلباتك إلى أي خدمة ذكاء اصطناعي.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5410,11 +4960,6 @@ Turn the MCP server on?</source>
         <translation type="vanished">يُنفَّذ هذا الإجراء دون سؤال آخر إلى أن تبدأ محادثة جديدة أو تفتح مشروعًا آخر أو تغيّر مستوى الاستقلالية.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو مستوى آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما التطبيقات الأخرى (MCP) فيُسأل عنها دائمًا كما في المستوى قياسي.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>نعم، لهذه المحادثة</translation>
@@ -5423,11 +4968,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>الطبقات المحمية من الوكيل (هذا المشروع)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان المستوى، وفي الوصفة أيضًا ولسائر التطبيقات. تُحفظ في المشروع.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5443,11 +4983,6 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">حسب المستوى</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">افتراضيًا تتبع كل أداة مستوى تبويب الاستقلالية. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات ولدى التطبيقات الأخرى؛ و«السماح دائمًا» لا يتجاوز مستوى المستشار، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5701,19 +5236,19 @@ Turn the MCP server on?</source>
         <translation>حسب الوضع</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>افتراضيًا تتبع كل أداة الوضع المختار تحت سطر المحادثة. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات ولدى التطبيقات الأخرى؛ و«السماح دائمًا» لا يتجاوز وضع «رد»، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>افتراضيًا تتبع كل أداة الوضع المختار تحت سطر المحادثة. ويسري الاستثناء على تلك الأداة وحدها: «أبدًا» يخفيها أيضًا عن الوكيل ويرفضها في الوصفات؛ و«السماح دائمًا» لا يتجاوز وضع «رد»، ويظل كود Python يُقرأ ويُؤكَّد عند كل تشغيل.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان الوضع، وفي الوصفة أيضًا ولسائر التطبيقات. تُحفظ في المشروع.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>يقرأها الوكيل ويستخدمها كمصدر، لكنه لا يغيّرها أبدًا: لا تصفية ولا نمط ولا تحرير ولا حقل ولا ربط ولا اسم جديد ولا إزالة، مهما كان الوضع، وفي الوصفة أيضًا. تُحفظ في المشروع.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>الوضع المختار تحت سطر المحادثة يحدد ما يمكن للوكيل فعله: «رد» أو «اقترح» أو «نفّذ» أو «تلقائي». عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو وضع آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما الوصفات والتطبيقات الأخرى (MCP) فتسأل دائمًا قبل الوصول إلى الخارج.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>الوضع المختار تحت سطر المحادثة يحدد ما يمكن للوكيل فعله: «رد» أو «اقترح» أو «نفّذ» أو «تلقائي». عندما يسأل الوكيل، يتيح «نعم، لهذه المحادثة» تنفيذ ذلك الإجراء دون سؤال آخر، حتى محادثة جديدة أو مشروع آخر أو وضع آخر. يُسأل عن شيفرة Python في وضع الخبير عند كل تشغيل. أما الوصفات فتسأل دائمًا قبل الوصول إلى الخارج.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -8524,16 +8059,6 @@ Turn the MCP server on?</source>
         <translation>خطط حساب FilterMate Cloud وفوترته، في إعدادات الوكيل</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>طرق اتصال أخرى…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>مفتاح API الخاص بك، أو نموذج محلي عبر Ollama، في إعدادات الوكيل</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>بضعة أسئلة في المحادثة تحدّد ما يعرضه FilterMate وما يفعله. لا يُرسل شيء.</translation>
@@ -8622,6 +8147,11 @@ Turn the MCP server on?</source>
         <translation>إعداد FilterMate</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>فحص جودة البيانات وإصلاحها</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>العثور على مجموعات بيانات ومصادر مناسبة</translation>
@@ -8647,6 +8177,11 @@ Turn the MCP server on?</source>
         <translation>شبكات توزيع الكهرباء</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>البيئة والمناطق المحمية</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>العثور على مهارات GIS وعرض البيانات وما يتصل بها</translation>
@@ -8662,6 +8197,16 @@ Turn the MCP server on?</source>
         <translation>تجهيز صور الأقمار الصناعية وNDVI</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>بناء مؤشرات لكل منطقة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>الأراضي والقطع المساحية</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>تخطيطات الطباعة والأطالس</translation>
@@ -8670,6 +8215,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>إنشاء لوحات مخصصة وعناصرها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>المخاطر الطبيعية والتعرّض لها</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8240,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>ترتيب لوحاتك المخصصة أو تقسيمها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>تصميم اللوحات ولوحات المعلومات معًا</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8282,16 @@ Turn the MCP server on?</source>
         <translation>استخدام نافذة QGIS</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>دراسات مواقع الطاقة الشمسية والرياح</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>البؤر الساخنة والتجمعات والدرجات</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>الكائنات على صورة نقطية، SAM وFLAIR</translation>
@@ -8750,6 +8315,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>رسم التضاريس</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>التخطيط العمراني وتقسيم المناطق</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8355,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>الشبكات</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>الإقليم</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -13728,11 +13303,6 @@ First attribute: {1}</source>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>الجديد في FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;يعمل FilterMate الآن مع طبقات الراستر وسحابة النقاط.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; يتكيّف مع الطبقة الحالية: نطاق القيم وفئات طبقة الراستر، والفئات والارتفاع وسمات سحابة نقاط LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; يربط هذا التحديد بطبقات من أي نوع، مع المسندات والمنطقة العازلة المعتادة: قطع أراضٍ ضمن نطاق ارتفاع، ونقاط LiDAR تحت المباني، ونموذج تضاريس رقمي مقصوص على حدود بلدية.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; يكتب طبقات الراستر (GeoTIFF، COG) وسحب النقاط (LAZ، COPC) بعد تصفيتها.&lt;/li&gt;&lt;li&gt;خوارزميات ونماذج Processing، و qgis_process، وواجهات برمجة Python و REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>
@@ -26434,10 +26004,6 @@ Folder: {6}</source>
     <message>
         <source>Microphone</source>
         <translation>الميكروفون</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>مفتاح API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

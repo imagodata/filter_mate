@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
-"""The two wire formats: what is sent, and how a stream cut anywhere is put back together."""
+"""The Messages format of Anthropic, which FilterMate Cloud speaks: what is sent, and how a stream cut anywhere is put
+back together. And where the session of the account may go."""
 import json
 
 import pytest
 
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart,
+    ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_TOOL_USE, Message, OpaquePart,
     StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
-from core.agent.providers import PRESETS, create_provider
+from core.agent.providers import CLOUD_URL, create_provider
+from core.agent.providers.anthropic_messages import AnthropicProvider
 from core.agent.providers.base import (
     ProviderConfig, SseDecoder, check_base_url, error_from_response, without_credentials)
 from core.agent.tool_catalog import ToolSpec
@@ -20,20 +22,11 @@ SECRET = "sk-secret-value"
 
 
 def claude(model="claude-haiku-5-5", **kwargs):
-    return create_provider(ProviderConfig("anthropic", model, api_key=SECRET, **kwargs))
-
-
-def compatible(**kwargs):
-    return create_provider(ProviderConfig("openai_compatible", "m", base_url="https://api.mistral.ai/v1",
-                                          api_key=SECRET, **kwargs))
+    return AnthropicProvider(ProviderConfig(model, api_key=SECRET, **kwargs))
 
 
 def sse(*events):
     return "".join(f"event: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n" for e in events).encode()
-
-
-def chunks(*payloads):
-    return "".join(f"data: {json.dumps(p, ensure_ascii=False)}\n\n" for p in payloads).encode() + b"data: [DONE]\n\n"
 
 
 def run(parser, data, step=None):
@@ -83,22 +76,13 @@ class TestAnthropicRequest:
         assert not {"temperature", "top_p", "top_k", "tool_choice"} & set(body)
 
     def test_no_tools_means_no_tools_key(self):
-        """An empty list is left out: the Test of the Provider tab sends none, and some servers refuse []."""
+        """An empty list is left out: some servers refuse []."""
         request = claude().build_request("S", [Message(ROLE_USER, (TextPart("hi"),))], [])
         assert "tools" not in json.loads(request.body)
 
     def test_same_conversation_same_bytes(self):
         messages = [Message(ROLE_USER, (TextPart("é"),))]
         assert claude().build_request("S", messages, [TOOL]).body == claude().build_request("S", messages, [TOOL]).body
-
-    def test_fallback_only_on_covered_models_and_official_api(self):
-        covered = claude("claude-opus-5-5").build_request("S", [], [])
-        assert json.loads(covered.body)["fallbacks"] == "default"
-        assert covered.headers["anthropic-beta"] == "server-side-fallback-2026-07-01"
-        assert "fallbacks" not in json.loads(claude("claude-haiku-5-5").build_request("S", [], []).body)
-        assert json.loads(claude("claude-fable-5-2").build_request("S", [], []).body)["fallbacks"] == "default"
-        relay = claude("claude-opus-5-5", base_url="https://relay.example.org").build_request("S", [], [])
-        assert "fallbacks" not in json.loads(relay.body)
 
     def test_history_round_trip(self):
         thinking = OpaquePart("anthropic", {"type": "thinking", "thinking": "x", "signature": "s"})
@@ -154,7 +138,6 @@ class TestAnthropicStream:
     @pytest.mark.parametrize("line", [b"data: null\n\n", b"data: [1]\n\n"])
     def test_a_chunk_that_is_no_object_is_a_failure(self, line):
         assert isinstance(run(claude().new_parser(), line)[0], StreamFailure)
-        assert isinstance(run(compatible().new_parser(), line)[0], StreamFailure)
 
     def test_a_lone_surrogate_does_not_break_the_request(self):
         messages = [Message(ROLE_ASSISTANT, (ToolCallPart("c", "x", {"a": "\ud83d"}),))]
@@ -182,85 +165,6 @@ class TestAnthropicStream:
         parts = turn_of(run(claude().new_parser(), data)).message.parts
         assert [type(part).__name__ for part in parts] == ["TextPart", "ToolCallPart"]
         assert parts[1].call_id == "t1"
-
-
-class TestOpenAICompatible:
-    def test_request(self):
-        messages = [
-            Message(ROLE_USER, (TextPart("hello"),)),
-            Message(ROLE_ASSISTANT, (OpaquePart("anthropic", {"type": "thinking"}), TextPart("let me see"),
-                                     ToolCallPart("c1", "x", {"a": "é"}))),
-            Message(ROLE_USER, (ToolResultPart("c1", "result"),)),
-        ]
-        request = compatible().build_request("SYS", messages, [TOOL])
-        body = json.loads(request.body)
-        assert request.url == "https://api.mistral.ai/v1/chat/completions"
-        assert request.headers["authorization"] == f"Bearer {SECRET}"
-        assert "max_tokens" not in body
-        assert [m["role"] for m in body["messages"]] == ["system", "user", "assistant", "tool"]
-        assistant = body["messages"][2]
-        assert assistant["content"] == "let me see"
-        assert json.loads(assistant["tool_calls"][0]["function"]["arguments"]) == {"a": "é"}
-        assert body["messages"][3] == {"role": "tool", "tool_call_id": "c1", "content": "result"}
-        assert body["tools"][0]["function"]["parameters"] == TOOL.input_schema
-
-    def test_no_tools_means_no_tools_key(self):
-        """OpenAI answers 400 (empty_array) to "tools": []: the key is left out when there is no tool."""
-        request = compatible().build_request("SYS", [Message(ROLE_USER, (TextPart("hi"),))], [])
-        assert "tools" not in json.loads(request.body)
-
-    @pytest.mark.parametrize("step", [None, 3])
-    def test_streamed_tool_call(self, step):
-        data = chunks(
-            {"choices": [{"delta": {"content": "ok "}}]},
-            {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "x", "arguments": "{\"a\""}}]}}]},
-            {"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"arguments": ":1}"}}]}}]},
-            {"choices": [{"delta": {}, "finish_reason": "tool_calls"}],
-             "usage": {"prompt_tokens": 20, "completion_tokens": 4, "prompt_tokens_details": {"cached_tokens": 15}}})
-        turn = turn_of(run(compatible().new_parser(), data, step))
-        assert turn.stop_reason == STOP_TOOL_USE and turn.message.text == "ok "
-        assert turn.message.tool_calls[0].arguments == {"a": 1}
-        assert turn.usage.input_tokens == 5 and turn.usage.cache_read_tokens == 15 and turn.usage.output_tokens == 4
-
-    def test_whole_calls_sharing_an_index(self):
-        data = chunks(
-            {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "a", "function": {"name": "x", "arguments": "{}"}}]}}]},
-            {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "b", "function": {"name": "y", "arguments": "{}"}}]}}]},
-            {"choices": [{"delta": {}, "finish_reason": "tool_calls"}]})
-        assert [c.call_id for c in turn_of(run(compatible().new_parser(), data)).message.tool_calls] == ["a", "b"]
-
-    def test_no_index_no_id_and_decoded_arguments(self):
-        data = chunks(
-            {"choices": [{"delta": {"tool_calls": [{"function": {"name": "x", "arguments": {"a": 1}}},
-                                                   {"function": {"name": "y", "arguments": {"b": 2}}}]}}]},
-            {"choices": [{"delta": {}, "finish_reason": "stop"}]})
-        turn = turn_of(run(compatible().new_parser(), data))
-        assert turn.stop_reason == STOP_TOOL_USE  # "stop" after calls, as Ollama says
-        assert [(c.call_id, c.name, c.arguments) for c in turn.message.tool_calls] == [
-            ("call_0", "x", {"a": 1}), ("call_1", "y", {"b": 2})]
-
-    @pytest.mark.parametrize("reason", ["tool_call", "eos"])
-    def test_complete_calls_with_an_unusual_finish_reason(self, reason):
-        data = chunks({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "a", "function": {"name": "x", "arguments": "{}"}}]}}]},
-                      {"choices": [{"delta": {}, "finish_reason": reason}]})
-        assert turn_of(run(compatible().new_parser(), data)).stop_reason == STOP_TOOL_USE
-
-    def test_a_call_without_a_name_and_odd_arguments_are_dropped(self):
-        data = chunks({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "a", "function": {"arguments": ["x"]}}]}}]},
-                      {"choices": [{"delta": {"content": "hi"}, "finish_reason": "stop"}]})
-        turn = turn_of(run(compatible().new_parser(), data))
-        assert turn.stop_reason == STOP_END and not turn.message.tool_calls
-
-    def test_end_without_done(self):
-        data = b'data: {"choices":[{"delta":{"content":"hi"},"finish_reason":"stop"}]}\n\n'
-        turn = turn_of(run(compatible().new_parser(), data))
-        assert turn.stop_reason == STOP_END and turn.message.text == "hi"
-
-    def test_cut_and_error_chunk(self):
-        assert isinstance(run(compatible().new_parser(), b'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n')[-1],
-                          StreamFailure)
-        event = run(compatible().new_parser(), b'data: {"error":{"message":"nope"}}\n\n')[0]
-        assert isinstance(event, StreamFailure) and event.error.message == "nope"
 
 
 class TestShared:
@@ -312,8 +216,7 @@ class TestShared:
 
     def test_a_relay_token_is_not_sent_in_clear_either(self):
         with pytest.raises(ValueError):
-            create_provider(ProviderConfig("anthropic", "m", base_url="http://relay.example.org",
-                                           extra_headers={"x-relay": SECRET}))
+            AnthropicProvider(ProviderConfig("m", base_url="http://relay.example.org", extra_headers={"x-relay": SECRET}))
 
     @pytest.mark.parametrize("url, shown", [
         ("http://user:secret@gpu.lan:11434/api/tags", "http://gpu.lan:11434/api/tags"),
@@ -334,17 +237,30 @@ class TestShared:
         assert "secret" not in str(refused.value) and "host/x" in str(refused.value)
 
     def test_key_never_in_repr(self):
-        config = ProviderConfig("anthropic", "m", api_key=SECRET, extra_headers={"x-relay": SECRET})
+        config = ProviderConfig("m", api_key=SECRET, extra_headers={"x-relay": SECRET})
         assert SECRET not in repr(config)
         request = claude().build_request("S", [], [])
         assert SECRET not in repr(request)
 
-    def test_presets_build(self):
-        for kind, base_url in PRESETS.values():
-            create_provider(ProviderConfig(kind, "m", base_url=base_url))
 
-    @pytest.mark.parametrize("config", [ProviderConfig("anthropic", ""), ProviderConfig("nope", "m"),
-                                        ProviderConfig("openai_compatible", "m")])
-    def test_bad_config(self, config):
+class TestFilterMateCloud:
+    """The one provider ``create_provider`` makes."""
+
+    @pytest.mark.parametrize("base_url, address", [
+        ("", CLOUD_URL),  # no address: the service, never the API of Anthropic AnthropicProvider goes to by itself
+        ("https://cloud.example.org", "https://cloud.example.org"),
+    ])
+    def test_the_session_goes_to_the_service_alone(self, base_url, address):
+        request = create_provider(ProviderConfig("claude-haiku-5-5", base_url=base_url, api_key=SECRET)).build_request(
+            "S", [Message(ROLE_USER, (TextPart("hi"),))], [TOOL])
+        assert request.url == address + "/v1/agent/messages"
+        assert request.headers["Authorization"] == f"Bearer {SECRET}" and "x-api-key" not in request.headers
+        assert SECRET not in repr(request) and SECRET.encode() not in request.body
+
+    def test_the_session_is_not_sent_in_clear(self):
         with pytest.raises(ValueError):
-            create_provider(config)
+            create_provider(ProviderConfig("m", base_url="http://cloud.example.org", api_key=SECRET))
+
+    def test_a_model_is_needed(self):
+        with pytest.raises(ValueError):
+            create_provider(ProviderConfig(""))

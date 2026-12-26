@@ -65,8 +65,6 @@ def fake_qgs_settings(monkeypatch):
 class _Host:
     """What tools_and_handlers reads of the controller: a portal-less accessor, every handler a placeholder."""
 
-    local_filtering = staticmethod(chat_controller.AgentChatController.local_filtering)
-
     def _accessor(self):
         return SimpleNamespace(configured_domains=lambda: "")
 
@@ -74,32 +72,26 @@ class _Host:
         return None
 
 
-def test_presets_have_no_free_quota():
-    assert "free" not in providers.PRESETS
+def test_nothing_is_left_of_the_free_quota():
     assert not hasattr(providers, "FREE_PRESET") and not hasattr(providers, "FREE_QUOTA_URL")
     assert not hasattr(providers, "FREE_MODEL") and not hasattr(agent_settings, "free_quota_url")
 
 
-def test_free_profile_reads_as_no_provider(fake_qgs_settings):
+def test_a_free_profile_reads_as_one_without_an_account(fake_qgs_settings):
     fake_qgs_settings.update({"filter_mate/agent/preset": "free", "filter_mate/agent/model": "claude-haiku-5-5",
                               "filter_mate/agent/consent": True, "filter_mate/agent/consent_target": RELAY})
     values = agent_settings.load_settings()
-    assert values.preset == "anthropic"
-    assert not values.has_consent and not values.ready
+    assert values.model == ""
+    assert not values.has_consent and not values.has_key and not values.ready
 
 
-def test_the_address_of_the_relay_does_not_follow_a_free_profile_to_anthropic(fake_qgs_settings):
-    """The old dialog saved the hidden relay address under "free": Test would have sent the new key there."""
+def test_the_address_of_the_relay_does_not_follow_a_free_profile_to_the_cloud(fake_qgs_settings):
+    """The old dialog saved the hidden relay address under "free": the session of the account must not go there."""
     fake_qgs_settings.update({"filter_mate/agent/preset": "free", "filter_mate/agent/base_url": RELAY,
                               "filter_mate/agent/authcfg": "cfg", "filter_mate/agent/key_target": RELAY})
     values = agent_settings.load_settings()
-    assert values.preset == "anthropic" and values.base_url == ""
-    assert values.target == "https://api.anthropic.com" and not values.has_key
-
-
-def test_the_address_of_a_known_provider_is_kept(fake_qgs_settings):
-    fake_qgs_settings.update({"filter_mate/agent/preset": "openai", "filter_mate/agent/base_url": "https://relay.example.com/v1"})
-    assert agent_settings.load_settings().base_url == "https://relay.example.com/v1"
+    assert values.base_url == ""
+    assert values.target == "https://filtermate.cloud" and not values.has_key
 
 
 def test_the_relay_token_is_removed_from_the_profile(fake_qgs_settings):
@@ -111,14 +103,23 @@ def test_the_relay_token_is_removed_from_the_profile(fake_qgs_settings):
     agent_settings.load_settings()  # nothing left: loading again is harmless
 
 
+def test_the_token_of_the_former_mcp_server_is_removed_from_the_profile(fake_qgs_settings):
+    """The plugin had an MCP server until 2026-12-26: its access token is of no use any more."""
+    fake_qgs_settings.update({"filter_mate/agent/mcp_enabled": True, "filter_mate/agent/mcp_port": 17900,
+                              "filter_mate/agent/mcp_token": "token1", "filter_mate/agent/enabled_sources": '["osm_mcp"]'})
+    values = agent_settings.load_settings()
+    assert not [key for key in fake_qgs_settings if key.startswith("filter_mate/agent/mcp_")]
+    assert values.enabled_sources == ("osm_mcp",)  # the connectors of the agent stay
+
+
 def test_view_map_offered_with_values(monkeypatch):
     monkeypatch.setattr(chat_controller, "enabled", lambda sources, ticked: [])
     monkeypatch.setattr(chat_controller, "build_handlers", lambda *args, **kwargs: {})
     monkeypatch.setattr(chat_controller, "settings_handlers", lambda *args, **kwargs: {})
     monkeypatch.setattr(chat_controller, "_default_export_root", lambda: None)
-    values = agent_settings.AgentSettings(preset="anthropic", send_values=True)
+    values = agent_settings.AgentSettings(send_values=True)
     tools_and_handlers = chat_controller.AgentChatController.tools_and_handlers
     offered = {tool.name for tool in tools_and_handlers(_Host(), values)[0]}
     assert "view_map" in offered
     assert "view_map" not in {tool.name for tool in tools_and_handlers(
-        _Host(), agent_settings.AgentSettings(preset="anthropic", send_values=False))[0]}
+        _Host(), agent_settings.AgentSettings(send_values=False))[0]}

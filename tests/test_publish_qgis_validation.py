@@ -140,15 +140,14 @@ def test_the_zip_of_the_whole_repository_is_never_published(tmp_path):
 
 
 @pytest.mark.parametrize("name", [
-    "filtermate_api/server/app.py", "filtermate_api/run_api.py", "core/agent/providers/openai_chat.py",
-    "adapters/agent/native_mcp.py", "skills/charts/evals.json"])
+    "filtermate_api/README.md", "skills/charts/evals.json"])
 def test_what_stays_in_the_repository_is_refused(tmp_path, name):
     with pytest.raises(ValueError, match="out of the plugin of FilterMate Cloud: filter_mate/" + name):
         publish_qgis.validate(_build(tmp_path, {"filter_mate/" + name: "{}"}))
 
 
 def test_a_name_that_only_looks_like_it_is_accepted(tmp_path):
-    extra = {"filter_mate/filtermate_api/server_name.py": "x = 1\n", "filter_mate/skills/charts/SKILL.md": "x"}
+    extra = {"filter_mate/filtermate_api/README_name.py": "x = 1\n", "filter_mate/skills/charts/SKILL.md": "x"}
     assert publish_qgis.validate(_build(tmp_path, extra)) == "5.0.2"
 
 

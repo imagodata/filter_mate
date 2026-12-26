@@ -2185,8 +2185,12 @@ SAM = boot5(['ortho', 'parcelle']) + fm5_scene() + to_exploring('ortho') \
 ] + run_filter() + [(0, lambda: counts(['parcelle']))] + show_map(4000, 1.05) + ending(['parcelle'])
 
 
-# agent (teaser 5.1.1): one request typed in AGENT, answered by a local Ollama model, then Undo this turn.
-AGENT_MODEL = os.environ.get('FM_AGENT_MODEL', 'qwen3:8b')
+# The agent answers with a FilterMate Cloud account. FM_AGENT_SESSION: the session of the account as the plugin keeps it,
+# core/agent/cloud_session.Session.serialize(), read in a profile signed in for the take alone (its refresh token changes
+# at each use: a session shared with another QGIS signs that one out). It travels in the environment only, into the
+# authentication database of the container, never in a file. FM_AGENT_URL: another address than the official service.
+AGENT_MODEL = os.environ.get('FM_AGENT_MODEL', 'claude-haiku-5-5')
+AGENT_URL = os.environ.get('FM_AGENT_URL', '')
 AGENT_REQUEST = os.environ.get('FM_AGENT_REQUEST', 'Keep the communes with more than 20000 inhabitants')
 
 
@@ -2202,15 +2206,28 @@ def agent_panel():
     return agent_chat().panel
 
 
+def agent_account(session='', url='', model='', **options):
+    """Settings of the agent signed in to FilterMate Cloud (a throwaway password on the database of the container, so
+    that no prompt of the wallet stalls the take)."""
+    from qgis.core import QgsApplication
+    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, set_cloud_ref, store_key, target_of
+    session, url = session or os.environ.get('FM_AGENT_SESSION', ''), url or AGENT_URL
+    if not session:
+        raise RuntimeError('the agent needs FM_AGENT_SESSION, the session of a FilterMate Cloud account')
+    QgsApplication.authManager().setMasterPassword('fm-video-take', True)
+    target = target_of(url)
+    set_cloud_ref(target, store_key(session))
+    save_settings(AgentSettings(model=model or AGENT_MODEL, base_url=url, consent=True, consent_target=target, **options))
+
+
+# agent (teaser 5.1.1): one request typed in AGENT, then Undo this turn.
 def agent_setup():
     from qgis.core import QgsSettings
-    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, load_settings
+    from filter_mate.adapters.agent.settings import load_settings
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
     QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
-    save_settings(AgentSettings(preset='ollama', model=AGENT_MODEL, consent=True,
-                                consent_target='http://localhost:11434', local_filtering_only=True,
-                                tool_families=False))
+    agent_account(tool_families=False)
     chat._settings_dialog = lambda: False
     chat.open_settings = lambda: False
     chat._refresh_ready()
@@ -2247,13 +2264,10 @@ AGENT = boot(['epci', 'commune', 'surface_hydrographique'], 'commune', '"nom_off
 
 # ------------------------------------------------------------------ urumea: flood screening of the Urumea (teaser)
 # Six agent requests, one per take (the 7th take is the D3 end card, off QGIS).
-# Recorded with: FM_AGENT_KEY=<revocable Claude key> scripts/site_videos_headless.sh clip urumea
-# The key travels in the environment only; store_key() puts it in the container's auth
-# database, never in a file. Needs network in the container (Overpass, Copernicus DEM,
-# api.anthropic.com). A network service area must never be replaced by a radial buffer.
+# Recorded with: FM_AGENT_SESSION=<session> scripts/site_videos_headless.sh clip urumea (agent_account)
+# Needs network in the container (Overpass, Copernicus DEM, FilterMate Cloud). A network service area must never be
+# replaced by a radial buffer.
 URUMEA_PLACE = os.environ.get('FM_URUMEA_PLACE', 'San Sebastián')
-URUMEA_MODEL = os.environ.get('FM_AGENT_MODEL', '')  # exact id from the provider's live model list
-URUMEA_KEY = os.environ.get('FM_AGENT_KEY', '')
 URUMEA_SOURCES = ('overpass_fr', 'copernicus_dem', 'photon')
 URUMEA_TAKES = [
     (f'Bring the buildings, roads, bridges and the Urumea river around {URUMEA_PLACE}, Spain, '
@@ -2291,11 +2305,13 @@ def install_demo_trace(scene):
     from filter_mate.infrastructure.logging.redaction import mask_sensitive_text, mask_uri_secrets
     chat = agent_chat()
     original = chat.on_tool_end
+    session = json.loads(os.environ.get('FM_AGENT_SESSION') or '{}')
+    secrets = [session[name] for name in ('access_token', 'refresh_token') if session.get(name)]
 
     def clean(value):
         text = json.dumps(value, ensure_ascii=False, default=str)
-        if URUMEA_KEY:
-            text = text.replace(URUMEA_KEY, '[REDACTED]')
+        for secret in secrets:
+            text = text.replace(secret, '[REDACTED]')
         return json.loads(mask_sensitive_text(mask_uri_secrets(text)))
 
     def logged_end(call, result):
@@ -2328,27 +2344,14 @@ def demo_snapshot(scene):
 
 
 def urumea_agent_setup():
-    from qgis.core import QgsApplication, QgsSettings
-    from filter_mate.adapters.agent.settings import (
-        AgentSettings, save_settings, load_settings, store_key)
-    if not URUMEA_MODEL or not URUMEA_KEY:
-        raise RuntimeError('urumea requires FM_AGENT_MODEL and FM_AGENT_KEY; no model id is guessed')
+    from qgis.core import QgsSettings
     agent_chat()
     QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', agent_chat().plugin_version())
-    # Headless take: set the auth database password programmatically (as check_agent_chat.py
-    # does), so no wallet prompt can stall the recording. Throwaway password of the container.
-    QgsApplication.authManager().setMasterPassword("fm-video-take", True)
-    authcfg = store_key(URUMEA_KEY) if URUMEA_KEY else ''
     # Headless take: no one clicks the per-tool questions, so the outside tools the six
     # requests need run pre-approved (a code tool could not be: still asked at every run).
     allowed = {"add_osm_features": "allow", "add_elevation": "allow", "run_algorithm": "allow"}
-    save_settings(AgentSettings(preset='anthropic', model=URUMEA_MODEL, consent=True,
-                                consent_target='https://api.anthropic.com',
-                                authcfg=authcfg,
-                                key_target='https://api.anthropic.com' if authcfg else '',
-                                enabled_sources=URUMEA_SOURCES,
-                                tool_rules=json.dumps(allowed)))
+    agent_account(enabled_sources=URUMEA_SOURCES, tool_rules=json.dumps(allowed))
     agent_chat().panel.set_mode('auto')  # 5.1.4: the mode under the line, the autonomous level before
     agent_chat()._on_posture_changed('auto')
     agent_chat()._settings_dialog = lambda: False
@@ -2356,7 +2359,7 @@ def urumea_agent_setup():
     agent_chat()._refresh_ready()
     agent_chat().new_conversation()
     install_demo_trace('urumea')
-    log(f'urumea model={URUMEA_MODEL}, sources={URUMEA_SOURCES}, mode=auto')
+    log(f'urumea model={AGENT_MODEL}, sources={URUMEA_SOURCES}, mode=auto')
 
 
 def urumea_note():
@@ -2387,7 +2390,7 @@ for _take in URUMEA_TAKES:
 URUMEA += ending()
 
 
-# report (article of 2026-11-25): three requests typed in AGENT, answered by a local Ollama model with the tools
+# report (article of 2026-11-25): three requests typed in AGENT, with the tools
 # offered by task (the default settings): layers made with Processing, two charts, a print layout and its PDF. The
 # question of the export is answered Yes on screen. Nothing is scripted but the requests: the calls of each turn are
 # logged, with what they answered, for the numbers the article quotes. Charts need QtWebEngine in the image.
@@ -2403,12 +2406,11 @@ REPORT_FAST = float(os.environ.get('FM_REPORT_FAST', '8'))
 
 def report_setup():
     from qgis.core import QgsSettings
-    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, load_settings
+    from filter_mate.adapters.agent.settings import load_settings
     chat = agent_chat()
     QgsSettings().setValue('FilterMate/agent/setup_offered_version', chat.plugin_version())
     QgsSettings().setValue('FilterMate/agent/starter_sources_offered', '1')
-    save_settings(AgentSettings(preset='ollama', model=AGENT_MODEL, consent=True,
-                                consent_target='http://localhost:11434'))
+    agent_account()
     chat._settings_dialog = lambda: False
     chat.open_settings = lambda: False
     install_demo_trace('report')

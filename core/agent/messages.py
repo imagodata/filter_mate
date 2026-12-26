@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Provider-neutral conversation model and stream events of the agent."""
+"""The conversation model and the stream events of the agent, apart from the format they travel in."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,7 +12,6 @@ STOP_END = "end"
 STOP_TOOL_USE = "tool_use"
 STOP_MAX_TOKENS = "max_tokens"
 STOP_REFUSAL = "refusal"
-STOP_THINKING_ONLY = "thinking_only"
 STOP_OTHER = "other"
 
 ERROR_AUTH = "auth"
@@ -26,15 +25,13 @@ ERROR_STREAM = "stream"
 # Why a failure happened, when ``kind`` is too wide for the panel to word it (ProviderError.reason): what to do is not
 # the same for a server not started, an address that does not exist and a model that is slow.
 REASON_TIMEOUT = "timeout"  # nothing came back in time (``waited`` seconds)
-REASON_REFUSED = "refused"  # nothing listens at the address (a local server not started)
+REASON_REFUSED = "refused"  # nothing listens at the address (a service not started)
 REASON_HOST = "host"  # the name of the host is not known
 REASON_TLS = "tls"  # the secure connection could not be made
 REASON_MODEL = "model"  # the server does not know the model
-REASON_TOOL_SUPPORT = "tool_support"  # the model or its server refuses tool calls
 REASON_NOT_FOUND = "not_found"  # 404 from the address, the model not named
 REASON_REDIRECT = "redirect"
 REASON_CUT = "cut"  # the answer stopped before its end
-REASON_EMPTY = "empty"  # the model said nothing
 REASON_UNREADABLE = "unreadable"  # an answer no parser expected
 REASON_SESSION = "session"  # the personal session of the service must be opened again (``message`` says why)
 REASON_IDENTITY = "identity"  # the session could not be renewed for now (``message`` says why)
@@ -68,18 +65,16 @@ class ToolResultPart:
     call_id: str
     content: str
     is_error: bool = False
-    # ``(mime type, base64 data)`` of images that go with the answer: to the application that asked through the MCP
-    # server of the plugin, or to the model of the chat (view_map) with the request it was taken in only.
+    # ``(mime type, base64 data)`` of images that go with the answer (view_map), with the request it was taken in only.
     images: Tuple[Tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
 class OpaquePart:
-    """A block only its provider understands (reasoning...), sent back unchanged to that provider."""
+    """A block only the format named by ``provider`` understands (reasoning...), sent back unchanged in that format."""
 
     provider: str
     data: Dict[str, Any] = field(default_factory=dict, repr=False)
-    transient: bool = False  # keep it only for the current request, outside the saved conversation
 
 
 Part = Union[TextPart, ToolCallPart, ToolResultPart, OpaquePart]
@@ -119,8 +114,7 @@ class Usage:
 def request_usage(before: Optional["Usage"], after: "Usage") -> Optional[Tuple[int, int, int]]:
     """Tokens one request added to a conversation: read (the cache included), read from the cache, written.
 
-    None when the provider counted nothing (a local server that does not say), so nothing is shown rather than zeros.
-    ``input_tokens`` leaves the cache out with every adapter (the OpenAI one takes it off what the server counts).
+    None when the service counted nothing, so nothing is shown rather than zeros. ``input_tokens`` leaves the cache out.
     """
     before = before or Usage()
     cached = after.cache_read_tokens - before.cache_read_tokens

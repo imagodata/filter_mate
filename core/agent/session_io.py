@@ -5,7 +5,7 @@ Only the display (``core/agent/transcript.py``) was kept until now: reopening th
 changing the settings started the model afresh, with a recap of a few lines. What is dumped here is the real
 conversation (``AgentSession.messages``: requests, tool calls and their results), so the model truly remembers.
 
-Tool images and transient provider parts are left out. They belong to the current request.
+Tool images are left out: they belong to the current request.
 Anything odd is dropped, never interpreted, and nothing is ever raised: a stored conversation that cannot be read is
 simply not resumed.
 """
@@ -45,7 +45,7 @@ def _part_to_dict(part: Any) -> Optional[Dict[str, Any]]:
     if isinstance(part, ToolResultPart):
         # Images belong to the request they were taken in: never stored.
         return {"type": "result", "call_id": part.call_id, "content": part.content, "is_error": part.is_error}
-    if isinstance(part, OpaquePart) and not part.transient:
+    if isinstance(part, OpaquePart):
         return {"type": "opaque", "provider": part.provider, "data": part.data}
     return None
 

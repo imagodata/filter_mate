@@ -21,7 +21,7 @@ Then the copy is checked, and nothing is zipped if one check fails:
 
 - a request it sends to FilterMate Cloud (chat, Haiku, look at the map; every tool, every skill loaded) is, byte for
   byte, the one this repository sends;
-- nothing of ``OUT_OF_CLOUD`` is left, and the copy offers FilterMate Cloud alone;
+- nothing of ``OUT_OF_CLOUD`` is left, and the copy goes with an account (``served.CLOUD_ONLY``);
 - none of the texts is left in its words: a description the code still writes out, or a piece of a text anywhere in
   the copy (a file that repeats it);
 - ``--served``: the file of the texts the service holds names every reference (otherwise the service answers 422
@@ -54,19 +54,12 @@ ANYWHERE = 40
 PIECE = 48
 # The files of the copy read for those pieces (pictures, translations and fonts hold no text of the agent).
 READ = (".py", ".json", ".md", ".txt", ".ui", ".qml", ".html", ".js", ".yaml", ".yml", ".toml", ".cfg", ".csv")
-# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns). The plugin
-# imports none of them when core/agent/served_sizes.json is there (core/agent/served.py, ``CLOUD_ONLY``).
+# Kept in the repository, out of the plugin of FilterMate Cloud (paths of the copy, ``Path.glob`` patterns).
 OUT_OF_CLOUD = (
-    # The REST API and the MCP server that run outside QGIS (the MCP server also declares every tool in words).
-    "filtermate_api/server", "filtermate_api/mcp", "filtermate_api/run_api.py", "filtermate_api/__main__.py",
+    # For who works on this repository.
     "filtermate_api/README.md",
     # The eval cases of the skills (scripts/agent_eval.py).
     "skills/*/evals.json",
-    # The providers other than FilterMate Cloud, with the personal keys and the lists of models they go with (decided
-    # on 18/12/2026: the agent works with an account of FilterMate Cloud).
-    "core/agent/providers/openai_chat.py", "core/agent/providers/ollama_chat.py", "core/agent/providers/model_list.py",
-    # The MCP server built into the plugin, for another application of this computer.
-    "core/agent/mcp_server.py", "adapters/agent/native_mcp.py", "ui/controllers/agent_mcp_bridge.py",
 )
 
 
@@ -293,7 +286,7 @@ def probe(root: Path) -> Dict[str, Any]:
     from agent.tool_executor import MAX_SKILL_RESULT_CHARS, bounded_json
 
     def cloud(haiku: bool):
-        return create_provider(ProviderConfig("filtermate_cloud", "claude-haiku-5-5", base_url="https://filtermate.cloud",
+        return create_provider(ProviderConfig("claude-haiku-5-5", base_url="https://filtermate.cloud",
                                               api_key="personal-access", haiku_optimized=haiku))
 
     messages = [Message(ROLE_USER, (TextPart("Colore les communes par population"),))]
@@ -320,8 +313,7 @@ def probe(root: Path) -> Dict[str, Any]:
     words = [text for text in (tool.description for tool in served.static_tools()) if not served.holds_reference(text)]
     for tool in served.static_tools():
         words += [text for text in served.descriptions(tool.input_schema) if not served.holds_reference(text)]
-    from agent.providers import PRESETS
-    return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "presets": sorted(PRESETS), "bodies": bodies,
+    return {"stubbed": served.STUBBED, "cloud_only": served.CLOUD_ONLY, "bodies": bodies,
             "texts": served.local_texts() if not served.STUBBED else {},
             "instructions": sorted([*served._system_texts(), *served._note_texts()]), "skills": sorted(served._skill_texts()),
             "descriptions": sorted(set(words)), "sizes": served.sizes()}
@@ -373,8 +365,8 @@ def check(build: Path, served_file: Optional[Path]) -> List[str]:
     problems = []
     if source["stubbed"] or not copy["stubbed"]:
         problems.append("the repository must hold the texts and the copy served_sizes.json")
-    if not copy["cloud_only"] or copy["presets"] != ["filtermate_cloud"]:
-        problems.append(f"the copy offers other providers than FilterMate Cloud: {copy['presets']}")
+    if not copy["cloud_only"]:
+        problems.append("the copy does not go with an account of FilterMate Cloud")
     left_out = out_of_cloud(build)
     if left_out:
         problems.append("the copy holds what stays in the repository: "

@@ -5,7 +5,6 @@ description: Widgets of rasters, clouds, photos, statistics
 metadata:
   version: 1
   plugin_min: 5.2.0
-  audience: chat
   tools: create_module, create_widget, remove_widget, set_widget, describe_layer, layer_statistics
   trust: builtin
 ---

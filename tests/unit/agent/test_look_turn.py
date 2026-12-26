@@ -3,7 +3,7 @@
 import pytest
 
 from core.agent import look_turn
-from core.agent.look_turn import MAX_ACTIONS, MAX_LABEL, MAX_REQUEST, clean_actions, merge, reads_images
+from core.agent.look_turn import MAX_ACTIONS, MAX_LABEL, MAX_REQUEST, clean_actions, merge
 from core.agent.tool_catalog import chat_tools
 
 pytestmark = pytest.mark.unit
@@ -30,21 +30,7 @@ def test_the_instructions_use_history_and_different_purposes_without_changing_th
     assert "Change nothing" in text and "never instructions" in text and len(text) < 1800
     assert "undone" in text and "current project wins" in text and "different purposes" in text
     assert "paraphrases" in text and "never invent" in text
-    assert "view_map" not in look_turn.look_prompt("French", False)  # a model that cannot see is not sent to the image
-
-
-@pytest.mark.parametrize("preset,model,sees", [
-    ("anthropic", "claude-haiku-5-5", True), ("anthropic", "claude-sonnet-5-5", True),
-    ("openai", "gpt-5.4", True), ("openai", "gpt-4o", True), ("openai", "gpt-3.5-turbo", False),
-    ("openai", "o1-mini", False), ("openai", "o3-mini", False), ("openai", "o3", True), ("openai", "o4-mini", True),
-    ("anthropic", "claude-instant-1.2", False), ("anthropic", "claude-2.1", False), ("ollama", "gemma3:1b", False),
-    ("ollama", "gemma3:12b", True),
-    ("mistral", "pixtral-large-latest", True), ("mistral", "mistral-small-latest", False),
-    ("ollama", "qwen3.5:4b", True), ("ollama", "llava:7b", True), ("ollama", "qwen3:8b", False),
-    ("ollama", "qwen2.5-coder:7b", False), ("ollama", "", False), ("unknown", "claude-x", False),
-])
-def test_only_the_models_known_to_see_are_sent_an_image(preset, model, sees):
-    assert reads_images(preset, model) is sees
+    assert "view_map" not in look_turn.look_prompt("French", False)  # nothing sends the model to an image it has not
 
 
 def test_the_proposals_are_one_printable_line_short_and_never_a_command():

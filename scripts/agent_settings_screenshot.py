@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Retake the screenshots of the agent settings used by the user guide (website/img/guide/agent-settings*.png).
 
-The real AgentSettingsDialog is opened in a real QGIS, without a screen: Provider tab, Claude (Anthropic) with its
-default model, no key typed, the consent unticked. One image in English, one in French (the translations of
+The real AgentSettingsDialog is opened in a real QGIS, without a screen: Model tab, with Claude Haiku 5.5, no
+account signed in, the consent unticked. One image in English, one in French (the translations of
 i18n/FilterMate_fr.qm). TAB_SHOTS adds the pages of the guide that had no picture (20 November 2026): the Sources
-tab with three sources ticked, the Autonomy tab, the Other applications tab with the MCP server on, and the dialog
+tab with three sources ticked, the Permissions tab, and the dialog
 that asks before the agent follows a skill of the team. Run it in a QGIS image, on a writable copy of the repository:
 
     docker run --rm --network none -v "$PWD:/src:ro" -e FM_REPO=/tmp/copy -e FM_OUT=/tmp/out qgis/qgis:ltr bash -c \\
@@ -20,7 +20,7 @@ import tempfile
 
 HOME = tempfile.mkdtemp()
 os.environ["QGIS_CUSTOM_CONFIG_PATH"] = HOME
-os.environ["QGIS_AUTH_DB_DIR_PATH"] = HOME  # no stored key, no stored consent: the dialog opens as on a first run
+os.environ["QGIS_AUTH_DB_DIR_PATH"] = HOME  # no stored session, no stored consent: the dialog opens as on a first run
 
 from qgis.core import QgsApplication  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QLibraryInfo, QTimer, QTranslator, Qt  # noqa: E402
@@ -38,8 +38,7 @@ SHOTS = (("agent-settings.png", None, 712), ("agent-settings-fr.png", "fr", 766)
 HEIGHT = 660
 # (name, tab key of AgentSettingsDialog, what to set first, height): each one in English and in French. The height is
 # the one of the page, so that the picture holds no empty half (a tab as tall as the Sources list would).
-TAB_SHOTS = (("agent-sources", "sources", "sources", 660), ("agent-permissions", "permissions", None, 440),
-             ("agent-mcp", "integrations", "mcp", 270))
+TAB_SHOTS = (("agent-sources", "sources", "sources", 660), ("agent-permissions", "permissions", None, 440))
 SKILL_TEXT = ("The agent wants to follow the skill \"Delivery to the town hall\" (town-hall-delivery). It comes from the "
               "folder of this project, not from FilterMate: read it before. It gives the agent no right: every change "
               "stays asked as your settings say. Let the agent use it? It is not asked again until it changes.")
@@ -74,13 +73,13 @@ def shoot(out_dir, repo, file_name, lang, width):
             translators.append(qt_translator)
         for item in translators:
             QCoreApplication.installTranslator(item)
-    dialog = AgentSettingsDialog(AgentSettings(preset="anthropic", model="claude-haiku-5-5"), target_of, None)
+    dialog = AgentSettingsDialog(AgentSettings(model="claude-haiku-5-5"), target_of, None)
     dialog.tabs.setCurrentIndex(0)
     dialog.resize(width, HEIGHT)
     dialog.show()
     for _ in range(5):
         QCoreApplication.processEvents()
-    assert not dialog.key.text() and not dialog.consent.isChecked()
+    assert not dialog.consent.isChecked()
     path = os.path.join(out_dir, file_name)
     dialog.grab().save(path, "PNG")
     print(path, dialog.size().width(), dialog.size().height(), flush=True)
@@ -109,10 +108,7 @@ def shoot_tab(out_dir, repo, name, key, prepare, height, lang, width):
     from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
 
     items = translators_for(lang, repo)
-    values = AgentSettings(preset="anthropic", model="claude-haiku-5-5")
-    if prepare == "mcp":  # a made-up token, only to fill the field the way a real one does
-        values = AgentSettings(preset="anthropic", model="claude-haiku-5-5", mcp_enabled=True, mcp_port=17823,
-                               mcp_token="fm_" + "a1b2c3d4" * 4)
+    values = AgentSettings(model="claude-haiku-5-5")
     dialog = AgentSettingsDialog(values, target_of, None)
     dialog.tabs.setCurrentWidget(dialog._tab_pages[key])
     if prepare == "sources":

@@ -14,12 +14,13 @@ from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
                                                          layer_fingerprint, prepare, prepare_chain, recipe_steps,
                                                          reviewed, revise, revise_chain, service_area)
-from ...core.agent.mcp_shared import one_line
+from ...core.agent.shown_text import one_line
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.processing_policy import (
     PROCESSING_REPORT_NOTE, local_catalogue_scope, local_plugin_diagnosis, normalize_proposal)
 from ...core.agent.tool_executor import ToolFailure
+from .agent_error_texts import ACCOUNT_TAB
 
 
 def _tr(text):
@@ -200,7 +201,7 @@ def processing_closed(chat):
     """Whether a Processing run of the agent waits for an account of FilterMate Cloud here: said, with the way to it."""
     refusal = processing_refusal()
     if refusal:
-        chat._say(refusal, error=True, offer_settings=True)
+        chat._say(refusal, error=True, offer_settings=ACCOUNT_TAB)
     return bool(refusal)
 
 
@@ -285,7 +286,7 @@ def _review(chat, card, plan, generation):
     from ...adapters.agent.source_metadata import layer_coverage_notes
     from ..widgets.agent_processing import ProcessingProposalDialog
 
-    if chat.chat_busy() or chat._mcp.busy or generation != chat._memory_generation:
+    if chat.chat_busy() or generation != chat._memory_generation:
         chat._say(_tr("The Processing proposal is unavailable while the project or Agent is busy."), error=True)
         return
     if processing_closed(chat):
@@ -965,7 +966,7 @@ def _show_model_from_trace(chat, run_id):
     from ...core.agent.messages import ToolCallPart, ToolResultPart
     from ...core.agent.tool_catalog import SHOW_CODE
 
-    if chat.chat_busy() or chat._mcp.busy or load_settings().rules.get(SHOW_CODE) == "never":
+    if chat.chat_busy() or load_settings().rules.get(SHOW_CODE) == "never":
         raise ValueError(_tr("Processing model review is unavailable in the current Agent settings."))
     generation = chat._memory_generation
     name, okay = QInputDialog.getText(chat.panel, _tr("Prepare a reusable model"), _tr("Model name"),

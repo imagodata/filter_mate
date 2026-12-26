@@ -5,7 +5,6 @@ description: Python for run_pyqgis (expert mode)
 metadata:
   version: 2
   plugin_min: 5.1.0
-  audience: chat
   tools: run_pyqgis, show_code, run_algorithm, apply_filter, list_layers, describe_layer, map_context, zoom_to, set_layers_visibility, group_layers, set_layer_style, create_widget, change_settings
   trust: builtin
   requires: run_pyqgis

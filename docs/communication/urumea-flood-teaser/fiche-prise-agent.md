@@ -9,9 +9,9 @@ jetable propre à la prise. Le lanceur headless en crée un par exécution, avec
 séparé, sans effacer une base d'authentification personnelle.
 
 - Fournisseur : `anthropic`, consentement pour `https://api.anthropic.com`.
-- Modèle : identifiant exact renvoyé par la liste du fournisseur, dans `FM_AGENT_MODEL`.
-  L'ancien identifiant codé en dur n'est plus supposé valide.
-- Clé : `FM_AGENT_KEY` injectée dans l'environnement, puis base d'authentification QGIS.
+- Modèle : un modèle de FilterMate Cloud, dans `FM_AGENT_MODEL` (Claude Haiku 5.5 par défaut).
+- Compte : la session d'un compte FilterMate Cloud ouverte pour la prise, dans `FM_AGENT_SESSION` (environnement
+  seulement), puis base d'authentification QGIS.
   Ne jamais filmer ni archiver l'environnement complet, le wallet ou le profil.
 - Sources : `overpass_fr`, `copernicus_dem`, `photon`. L'acquisition en Espagne
   utilise le géocodeur mondial. Inclure rues locales et chemins piétons pour la desserte.

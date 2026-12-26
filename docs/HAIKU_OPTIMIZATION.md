@@ -4,9 +4,9 @@ Date : 4 décembre 2026.
 
 ## Activation
 
-Dans **AGENT → Réglages → Fournisseur**, choisir Anthropic et `claude-haiku-5-5`, puis cocher **Haiku optimisé pour FilterMate** et enregistrer.
+Dans **AGENT → Réglages → Modèle**, choisir `claude-haiku-5-5`, puis cocher **Haiku optimisé pour FilterMate** et enregistrer.
 
-Le profil est facultatif et désactivé par défaut. Il s'applique à Haiku 5.5, y compris ses identifiants datés et `-latest`. Un autre modèle ou fournisseur conserve son fonctionnement habituel, même si le choix du profil reste mémorisé. Le changement de profil reconstruit le moteur de conversation.
+Le profil est facultatif et désactivé par défaut. Il s'applique à Haiku 5.5, y compris ses identifiants datés et `-latest`. Un autre modèle conserve son fonctionnement habituel, même si le choix du profil reste mémorisé. Le changement de profil reconstruit le moteur de conversation.
 
 Ce profil spécialise les requêtes envoyées à un modèle existant ; il ne modifie pas les poids du modèle et ne réalise pas de fine-tuning.
 
@@ -63,7 +63,7 @@ python3 -m pytest tests/unit/agent/test_haiku_optimization.py tests/unit/agent/t
 Pour un essai API réel, le banc existant lit la clé dans `FILTERMATE_AGENT_API_KEY`. Les options suivantes consomment des crédits :
 
 ```bash
-python3 scripts/agent_eval.py --live --provider anthropic --model claude-haiku-5-5 --haiku-optimized --repeat 3 --json /tmp/filtermate-agent-haiku-live.json
+python3 scripts/agent_eval.py --live --model claude-haiku-5-5 --haiku-optimized --repeat 3 --json /tmp/filtermate-agent-haiku-live.json
 ```
 
 Comparer avec une exécution sans `--haiku-optimized`, avec `--families`, sur les mêmes cas et avec le même nombre de répétitions. Une facture inférieure ne suffit pas si le taux de réussite ou le temps de support se dégrade.

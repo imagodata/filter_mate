@@ -7,15 +7,14 @@ follow the links it holds. Nothing here ever parses HTML.
 """
 from __future__ import annotations
 
-import html
 import re
 import time
 import unicodedata
 from contextlib import contextmanager
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple, Union
 
 from qgis.PyQt.QtCore import (
-    QByteArray, QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, Qt, QTimer,
+    QCoreApplication, QEvent, QLocale, QModelIndex, QRectF, QSettings, QSize, Qt, QTimer,
     QUrl, pyqtSignal,
 )
 from qgis.PyQt.QtGui import (
@@ -27,10 +26,10 @@ try:
 except ImportError:  # Qt5 keeps actions in QtWidgets
     from qgis.PyQt.QtWidgets import QActionGroup
 from qgis.PyQt.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QMenu,
     QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-    QScrollArea, QSizePolicy, QSpinBox, QStackedWidget, QStyle,
+    QScrollArea, QSizePolicy, QStackedWidget, QStyle,
     QTabBar, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -56,15 +55,11 @@ from ...core.agent.memory import (
     ADD, EDIT, MAX_NOTES, MAX_SOURCE_NOTES, MAX_USER_NOTES, REMOVE, SCOPE_SOURCE, SCOPE_USER, Memory, Note,
     chosen as memory_chosen,
 )
-from ...core.agent.mcp_shared import EXTERNAL_MARK
 from ...core.agent.open_data import (
     KIND_CKAN, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_OVERPASS, KIND_WFS, KIND_WMS,
     KIND_WMTS, KIND_XYZ,
 )
 from ...core.agent.project_notes import MAX_NOTE_CHARS
-from ...core.agent.providers import ALL_PRESETS, PRESETS
-from ...core.agent.providers.base import check_base_url, without_credentials, without_key
-from ...core.agent.served import CLOUD_ONLY
 from ...core.agent.sources import (
     KIND_MCP, KIND_STAC, MAX_CUSTOM, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, ORIGIN_USER, SOURCE_GROUPS, all_sources,
     custom_from_json, source_group,
@@ -96,18 +91,9 @@ HISTORY_PROJECT, HISTORY_ALL, HISTORY_CONVERSATIONS, HISTORY_RECIPES = 0, 1, 2, 
 _CONVERSATION_ROLE = int(Qt.ItemDataRole.UserRole) + 20
 _RECIPE_ROLE = int(Qt.ItemDataRole.UserRole) + 30
 
-PRESET_LABELS = {"filtermate_cloud": "FilterMate Cloud", "anthropic": "Claude (Anthropic)", "mistral": "Mistral", "openai": "OpenAI", "ollama": "Ollama (local)"}
-# Only what can be named without going stale: the user can type any model.
-MODEL_SUGGESTIONS = {"anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
-                     "filtermate_cloud": ("claude-haiku-5-5", "claude-sonnet-5-5"),
-                     "mistral": ("mistral-small-latest", "mistral-medium-latest", "mistral-large-latest")}
-OLLAMA_TAGS_TIMEOUT_MS = 2000  # a local server answers at once; a missing one must not hold the dialog
-OLLAMA_TAGS_MAX_BYTES = 1_000_000  # the list of the installed models: a few KB
-OLLAMA_PULL_IDLE_MS = 60_000  # a download has no total timeout (several GB): only a silence of this long ends it
-OLLAMA_PULL_MAX_LINE = 1_000_000  # a line of progress is a few hundred bytes: more is not Ollama
-PULL_PERMILLE = 1000  # the progress bar of a download counts in thousandths: a size in bytes overflows its int
-
-
+# The models of FilterMate Cloud (filtermate_cloud/plans.py of the service): what the settings and the menu propose. The
+# user can type another.
+MODEL_SUGGESTIONS = ("claude-haiku-5-5", "claude-sonnet-5-6")
 MAX_REQUEST_CHARS = 4000  # what the history keeps of a request (adapters/agent/turn_checkpoint.MAX_LABEL)
 MAX_ACTIVITY_ENTRIES = 4  # what a click on the activity mark proposes, at most
 MAX_ACTIVITY_PROPOSALS = 2  # of them, the improvements of the map the controller offers
@@ -177,26 +163,6 @@ class _MultiSelectMenu(QMenu):
             event.accept()
             return
         super().keyPressEvent(event)
-
-
-def _belongs_to_another(model: str, preset: str) -> bool:
-    """Is ``model`` a model of a provider other than ``preset``, one the dialog knows (suggested, or a Claude name)?"""
-    if not model:
-        return False
-    if any(model in names for name, names in MODEL_SUGGESTIONS.items() if name != preset):
-        return True
-    return model.startswith("claude-") and preset != "anthropic"
-
-
-def _size_text(size: int) -> str:
-    """A size in bytes as a person reads it: 3.4 GB, 820 MB."""
-    return f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{size / 1e6:.0f} MB"
-
-
-def preset_label(name: str) -> str:
-    """The name of a provider preset as the settings show it, in the language of QGIS."""
-    translated = {"ollama": _tr("Ollama (local)")}
-    return translated.get(name) or PRESET_LABELS.get(name, name)
 
 
 def _example_context(key: str, facts: Facts) -> Tuple[Tuple[str, ...], str]:
@@ -765,7 +731,7 @@ def ask_plain(parent, title: str, text: str) -> bool:
     box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
     box.setDefaultButton(QMessageBox.StandardButton.No)
     box.show()
-    box.raise_()  # the question can come from another application, the one in front
+    box.raise_()
     box.activateWindow()
     answer = box.exec()
     box.deleteLater()
@@ -860,7 +826,7 @@ class AgentPanel(QFrame):
     queued_push_requested = pyqtSignal(str, str)
     mode_changed = pyqtSignal(str)  # the legacy mode of the one picked: Ask, Plan or Act (core/agent/modes.py)
     posture_changed = pyqtSignal(str)  # respond, propose, act or auto, picked under the line (core/agent/postures.py)
-    effort_changed = pyqtSignal(str)  # empty: provider default, otherwise a supported reasoning level
+    effort_changed = pyqtSignal(str)  # empty: default of the model, otherwise a supported reasoning level
     stop_requested = pyqtSignal()
     undo_requested = pyqtSignal()
     settings_requested = pyqtSignal()
@@ -883,8 +849,7 @@ class AgentPanel(QFrame):
     # The options of the agent from its network icon: the controller fills them when the menu opens.
     options_requested = pyqtSignal()
     source_toggled = pyqtSignal(str, bool)
-    provider_chosen = pyqtSignal(str)  # the ``ident`` of the provider: the list may have changed since the menu opened
-    provider_forgotten = pyqtSignal(str)
+    model_chosen = pyqtSignal(str)
     settings_tab_requested = pyqtSignal(str)
     resend_requested = pyqtSignal(str)
     history_clear_requested = pyqtSignal()  # the list of the tab "All projects" emptied
@@ -967,7 +932,7 @@ class AgentPanel(QFrame):
         self.status = QLabel(self)
         self.status.setObjectName("label_agent_status")
         self.status.setWordWrap(True)
-        self.status.setTextFormat(Qt.TextFormat.PlainText)  # it can quote a provider or a model
+        self.status.setTextFormat(Qt.TextFormat.PlainText)  # it can quote the service or the model
         # A wrapping label reports a tall minimum at its narrowest: it must not push the input out of the section.
         self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.status.setMaximumHeight(STATUS_MAX_HEIGHT)
@@ -976,7 +941,8 @@ class AgentPanel(QFrame):
         self.fix_button = QPushButton(_tr("Open the settings"), self)
         self.fix_button.setObjectName("pushButton_agent_fix")
         self.fix_button.setVisible(False)
-        self.fix_button.clicked.connect(self.settings_requested)
+        self._fix_tab = ""  # the tab of the settings it opens (``set_status``)
+        self.fix_button.clicked.connect(lambda: self._open_settings_on(self._fix_tab))
         self.undo_button = QPushButton(_tr("Undo this turn"), self)
         self.undo_button.setObjectName("pushButton_agent_undo")
         self.undo_button.clicked.connect(self.undo_requested)
@@ -1002,7 +968,7 @@ class AgentPanel(QFrame):
         self.activity_menu.setToolTipsVisible(True)
         self._activity_menu_filled = False  # filled by ``open_activity_menu`` already: placed by its real size
         self.activity_menu.aboutToShow.connect(self._on_activity_menu_about_to_show)
-        # At rest with a provider and something on the map, a click makes the agent look at the map and propose
+        # At rest with an account and something on the map, a click makes the agent look at the map and propose
         # (the controller sets ``look_starter``: True when the turn began); otherwise it opens the menu.
         self.look_starter: Callable[[], bool] = lambda: False
         self.activity_icon.clicked.connect(self._on_activity_clicked)
@@ -1076,7 +1042,7 @@ class AgentPanel(QFrame):
         self.microphone_button.setAccessibleName(_tr('Dictate with the microphone'))
 
         # The menu of the button "\u22ef" (5.1.4): seven entries, two levels. What the row under the line holds (mode,
-        # effort, History, New conversation) and what the settings hold (the export folder, the MCP server, the
+        # effort, History, New conversation) and what the settings hold (the export folder, the
         # microphone, the Designer workspace, the recipes of the History) is not repeated here. The network mark above
         # it only shows what the agent does: no menu of its own.
         menu = _MultiSelectMenu(self)
@@ -1098,7 +1064,6 @@ class AgentPanel(QFrame):
         self.settings_action = menu.addAction(_tr("Settings\u2026"))
         self.settings_action.triggered.connect(self.settings_requested)
         self.cloud_action = menu.addAction(_tr('Cloud account…'))
-        self.cloud_action.setVisible(False)
         self.cloud_action.triggered.connect(lambda: self.settings_tab_requested.emit('cloud'))
         menu.addSeparator()
         self.help_menu = menu.addMenu(_tr("Help"))
@@ -1165,7 +1130,7 @@ class AgentPanel(QFrame):
         self.destination.setTextFormat(Qt.TextFormat.PlainText)
         self.destination.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         destination_policy = self.destination.sizePolicy()
-        destination_policy.setRetainSizeWhenHidden(True)  # keep the groups apart without a provider
+        destination_policy.setRetainSizeWhenHidden(True)  # keep the groups apart without an account
         self.destination.setSizePolicy(destination_policy)
         self.destination.setVisible(False)
 
@@ -1210,7 +1175,7 @@ class AgentPanel(QFrame):
         self.set_effort_options((), "")
 
         # Enter while the agent works guides the running request, or queues: the default is a setting now (Settings,
-        # Provider tab), the other way is Ctrl+Shift+Enter. Nothing of it on the row.
+        # Model tab), the other way is Ctrl+Shift+Enter. Nothing of it on the row.
         self._followup_actions = {}
 
         # A new conversation in one click once something was asked, and the History next to it, as words.
@@ -1743,8 +1708,7 @@ class AgentPanel(QFrame):
                                                     items[0].data(_CONVERSATION_ROLE + 1) else _tr('Read conversation'))
         self.open_conversation_button.setAccessibleName(self.open_conversation_button._full)
         step = items[0].data(_STEP_ROLE) if items else None
-        typed_here = (bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
-                      and not str(items[0].data(_TURN_ROLE) or "").startswith(EXTERNAL_MARK))
+        typed_here = bool(items) and step is None and bool(items[0].data(_TURN_ROLE))
         self.resend_button.setEnabled(typed_here and not self._working)
         self.step_button.setEnabled(step is not None and not self._working)
         # A turn undone is no longer on the map; while the agent works, the map is changing under the comparison.
@@ -1936,7 +1900,7 @@ class AgentPanel(QFrame):
         self.welcome_text.setObjectName("label_agent_welcome_text")
         self.welcome_text.setWordWrap(True)
         # Without a model (mockup « Panneaux hybrides », 18/12/2026): the agent with a FilterMate Cloud account, first
-        # in the keyboard order. The other ways in (a key of one's own, Ollama) and the setup stay, as links under it.
+        # in the keyboard order. The setup stays, as a link under it.
         self.try_button = QPushButton(_tr("Try it on this project"), page)
         self.try_button.setObjectName("pushButton_agent_try_cloud")
         self.try_button.setToolTip(_tr("With your FilterMate Cloud account, the agent reads this project and proposes "
@@ -1960,11 +1924,6 @@ class AgentPanel(QFrame):
         self.plans_button.setObjectName("pushButton_agent_cloud_plans")
         self.plans_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.plans_button.clicked.connect(lambda: self.settings_tab_requested.emit("cloud"))
-        self.configure_button = QPushButton(_tr("Other ways to connect…"), page)
-        self.configure_button.setObjectName("pushButton_agent_other_providers")
-        self.configure_button.setToolTip(_tr("Your own API key, or a local model with Ollama, in the agent settings"))
-        self.configure_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.configure_button.clicked.connect(self.settings_requested)
         # The setup needs no model: cards of choices in the thread (ui/controllers/setup_wizard.py).
         self.setup_button = QPushButton(_tr("Set up FilterMate, no account needed"), page)
         self.setup_button.setObjectName("pushButton_agent_setup")
@@ -2000,12 +1959,6 @@ class AgentPanel(QFrame):
         self.testers_button.setObjectName("pushButton_agent_testers")
         self.testers_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.testers_button.clicked.connect(lambda: self.feedback_requested.emit("testers", "agent-welcome"))
-        # A model that runs on this computer is a reason to choose it: the welcome says so (2026-11-24).
-        self.welcome_local = QLabel(_tr("The model runs on this computer: your project and your requests are not sent "
-                                        "to an AI service."), page)
-        self.welcome_local.setObjectName("label_agent_welcome_local")
-        self.welcome_local.setWordWrap(True)
-        self.welcome_local.setVisible(False)
         self.try_label = QLabel(_tr("TRY"), page)
         self.try_label.setObjectName("label_agent_try")
         page.setObjectName("widget_agent_welcome")
@@ -2027,14 +1980,12 @@ class AgentPanel(QFrame):
         links.setContentsMargins(0, 0, 0, 0)
         links.setSpacing(0)
         links.addWidget(self.plans_button, 0, Qt.AlignmentFlag.AlignLeft)
-        links.addWidget(self.configure_button, 0, Qt.AlignmentFlag.AlignLeft)
         links.addWidget(self.setup_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addLayout(links)
         layout.addWidget(self.hand_line)
         layout.addWidget(self.hand_title)
         layout.addWidget(self.hand_text)
         layout.addWidget(self.hand_button)
-        layout.addWidget(self.welcome_local)
         layout.addSpacing(4)
         layout.addWidget(self.try_label)
         self.example_buttons = []
@@ -2058,8 +2009,8 @@ class AgentPanel(QFrame):
         layout.addWidget(self.testers_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         # The keyboard goes as the eye does: « Try it on this project » first, its links, then the duo by hand.
-        for before, after in ((self.try_button, self.plans_button), (self.plans_button, self.configure_button),
-                              (self.configure_button, self.setup_button), (self.setup_button, self.hand_button)):
+        for before, after in ((self.try_button, self.plans_button), (self.plans_button, self.setup_button),
+                              (self.setup_button, self.hand_button)):
             QWidget.setTabOrder(before, after)
         self.set_ready(False)
         return page
@@ -2204,19 +2155,16 @@ class AgentPanel(QFrame):
             " border-color: transparent; }"
             f"QPushButton#pushButton_agent_tour, QPushButton#pushButton_agent_testers,"
             f" QPushButton#pushButton_agent_reconfigure, QPushButton#pushButton_agent_other_ideas,"
-            f" QPushButton#pushButton_agent_other_providers, QPushButton#pushButton_agent_setup,"
-            f" QPushButton#pushButton_agent_cloud_plans {{ padding: 4px 0; font-size: 12px;"
+            f" QPushButton#pushButton_agent_setup, QPushButton#pushButton_agent_cloud_plans {{ padding: 4px 0; font-size: 12px;"
             f" font-weight: 500; border: none; background: transparent; color: {palette['fm_accent']}; text-align: left; }}"
             f"QPushButton#pushButton_agent_tour:hover, QPushButton#pushButton_agent_testers:hover,"
             f" QPushButton#pushButton_agent_reconfigure:hover, QPushButton#pushButton_agent_other_ideas:hover,"
-            f" QPushButton#pushButton_agent_other_providers:hover, QPushButton#pushButton_agent_setup:hover,"
-            f" QPushButton#pushButton_agent_cloud_plans:hover {{ text-decoration: underline; }}"
-            f"QPushButton#pushButton_agent_other_providers:focus, QPushButton#pushButton_agent_setup:focus,"
-            f" QPushButton#pushButton_agent_cloud_plans:focus {{ text-decoration: underline; }}"
+            f" QPushButton#pushButton_agent_setup:hover, QPushButton#pushButton_agent_cloud_plans:hover"
+            f" {{ text-decoration: underline; }}"
+            f"QPushButton#pushButton_agent_setup:focus, QPushButton#pushButton_agent_cloud_plans:focus"
+            f" {{ text-decoration: underline; }}"
             f"QLabel#label_agent_welcome_account {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
             f" {palette['fm_group_border']}; padding: 0 0 0 10px; }}"
-            f"QLabel#label_agent_welcome_local {{ font-size: 12px; color: {muted}; border: none; border-left: 2px solid"
-            f" {palette['fm_accent']}; padding: 0 0 0 10px; }}"
             f"QFrame#frame_agent_reader {{ background: {palette['fm_list']}; border: 1px solid"
             f" {palette['fm_group_border']}; border-radius: 6px; }}"
             f"QWidget#widget_agent_reader_header {{ background: transparent; border: none; border-bottom: 1px solid"
@@ -2419,9 +2367,9 @@ class AgentPanel(QFrame):
         if before != value:
             self.effort_changed.emit(value)
 
-    def fill_options(self, sources, providers) -> None:
+    def fill_options(self, sources, models) -> None:
         """The menu of the button "\u22ef" opens: ``sources`` ``[(source id, name)]``, the ones ticked (the whole catalog
-        is in the settings), ``providers`` ``[(label, current, ident)]``."""
+        is in the settings), ``models`` ``[(name, current)]``."""
         for submenu in self._option_menus:  # clear() leaves the submenus alive: they would pile up
             submenu.deleteLater()
         self._option_menus = []
@@ -2437,22 +2385,14 @@ class AgentPanel(QFrame):
         self.sources_menu.addAction(_tr("Choose sources\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("sources"))
         self.models_menu.clear()
-        others = []
-        for label, current, ident in providers:
-            action = self.models_menu.addAction(label.replace("&", "&&"))
+        for name, current in models:
+            action = self.models_menu.addAction(name.replace("&", "&&"))
             action.setCheckable(True)
             action.setChecked(bool(current))
             if current:  # chosen again: it stays the one in use
                 action.triggered.connect(lambda checked, action=action: action.setChecked(True))
             else:
-                action.triggered.connect(lambda checked, ident=ident: self.provider_chosen.emit(ident))
-                others.append((ident, label))
-        if others:
-            forget = self.models_menu.addMenu(_tr("Remove from the list"))
-            self._option_menus.append(forget)
-            for ident, label in others:
-                forget.addAction(label.replace("&", "&&")).triggered.connect(
-                    lambda checked=False, ident=ident: self.provider_forgotten.emit(ident))
+                action.triggered.connect(lambda checked, name=name: self.model_chosen.emit(name))
         if self._effort_levels:  # what the button of the row offers, where the model is chosen too
             self.models_menu.addSeparator()
             effort = self.models_menu.addMenu(_tr("Reasoning effort"))
@@ -2467,17 +2407,15 @@ class AgentPanel(QFrame):
                     action.setIcon(level_icon)
                 action.triggered.connect(lambda _checked=False, chosen=level: self._pick_effort(chosen))
         self.models_menu.addSeparator()
-        self.models_menu.addAction(_tr("Other provider or model\u2026")).triggered.connect(
+        self.models_menu.addAction(_tr("Settings\u2026")).triggered.connect(
             lambda: self.settings_tab_requested.emit("provider"))
 
-    def set_ready(self, ready: bool, destination: str = "", local: bool = False) -> None:
-        """Whether a provider is set up; ``destination`` says where the requests go, ``local`` whether its model runs
-        on this computer (core/agent/local_model.py)."""
+    def set_ready(self, ready: bool, destination: str = "") -> None:
+        """Whether the agent can answer (an account, its model and the consent); ``destination`` says where the requests
+        go."""
         self._ready = ready
         if ready:  # what the account said of « Try it on this project » is over: never back when the model goes
             self._cloud_words, self._cloud_way_out, self._cloud_offer = "", "", False
-        if hasattr(self, "welcome_local"):
-            self.welcome_local.setVisible(bool(ready and local))
         if ready:
             # What the agent does goes beyond filters (2026-11-24): open data, relief, styles, charts, layouts.
             self.welcome_title.setText(_tr("What should the agent do?"))
@@ -2492,12 +2430,11 @@ class AgentPanel(QFrame):
         self.welcome_icon.setVisible(not ready)
         self.try_button.setVisible(not ready)
         self.cloud_note.setVisible(not ready)
-        self.configure_button.setVisible(not ready and not CLOUD_ONLY)  # the Cloud copy has no other way
         self.setup_button.setVisible(not ready)
         self._say_cloud()
         self._say_by_hand()
         self.reconfigure_button.setVisible(ready)  # without a model, the button above does the same
-        # Nothing can be asked before a provider is set up (mockup: Welcome board); the menu still opens the settings.
+        # Nothing can be asked before an account is set up (mockup: Welcome board); the menu still opens the settings.
         if hasattr(self, "send_button"):
             self.input.setEnabled(ready)
             self._refresh_placeholder()
@@ -2749,8 +2686,8 @@ class AgentPanel(QFrame):
         if not hasattr(self, "input"):
             return
         if not self._ready:
-            # The welcome above says the same: the agent comes with a FilterMate Cloud account (2026-12-23: the line
-            # read "Connect a provider to start"). The line is disabled; its tooltip and screen readers say why.
+            # The welcome above says the same: the agent comes with a FilterMate Cloud account. The line is disabled; its
+            # tooltip and screen readers say why.
             hint = _tr("Connect to FilterMate Cloud to start")
             self.input.setPlaceholderText(hint)
             self.input.setToolTip(hint)
@@ -2875,7 +2812,7 @@ class AgentPanel(QFrame):
 
     @property
     def designer_mode(self):
-        """The Designer workspace is on (a setting of the Provider tab; the controller keeps the choice)."""
+        """The Designer workspace is on (a setting of the Model tab; the controller keeps the choice)."""
         return self._designer_mode
 
     def set_designer_mode(self, enabled):
@@ -2906,14 +2843,24 @@ class AgentPanel(QFrame):
         self.redo_button.setVisible(bool(possible))
         self._redo_possible = bool(possible)
 
-    def set_status(self, text: str, error: bool = False, offer_settings: bool = False, tooltip: str = "") -> None:
+    def _open_settings_on(self, tab: str = "") -> None:
+        if tab:
+            self.settings_tab_requested.emit(tab)
+        else:
+            self.settings_requested.emit()
+
+    def set_status(self, text: str, error: bool = False, offer_settings: Union[bool, str] = False,
+                   tooltip: str = "") -> None:
+        """The line under the thread. ``offer_settings``: the button that opens the settings, on the tab named (True: on
+        the first one)."""
         danger = tokens(self._dark())["fm_danger"]
         self.status.setStyleSheet(f"color: {danger};" if error else "")
         self.status.setText(text)
         self.status.setToolTip(plain_tooltip(tooltip))
         self.status.setAccessibleDescription(tooltip)  # a tooltip is not read by a screen reader
         self.status.setVisible(bool(text))
-        self.fix_button.setVisible(offer_settings)
+        self._fix_tab = offer_settings if isinstance(offer_settings, str) else ""
+        self.fix_button.setVisible(bool(offer_settings))
 
     def set_units(self, left, cost=None) -> str:
         """The units left of the Cloud account (``cloud_usage.Balance``, None hides them) and what the last request cost
@@ -2963,7 +2910,7 @@ class AgentPanel(QFrame):
             self._refresh_look()
 
     def look_possible(self) -> bool:
-        """A click on the mark can make the agent look at the map: a provider is set up, no request runs, no dictation,
+        """A click on the mark can make the agent look at the map: an account is set up, no request runs, no dictation,
         and there is a layer to look at."""
         if not self._ready or self._working or self._speech_state != "idle" or self.history_shown:
             return False
@@ -2975,7 +2922,7 @@ class AgentPanel(QFrame):
         if not self.look_possible():
             return ""
         return _tr("A click makes the agent look at the map and recent conversation to propose varied next steps: "
-                   "a few requests go to the model, with an image of the map when it can read one. "
+                   "a few requests go to the model, with an image of the map when attribute values may be sent. "
                    "You can choose step-by-step guidance. Right-click for the other actions.")
 
     @property
@@ -3015,7 +2962,7 @@ class AgentPanel(QFrame):
 
         * a request is running: stop it, and what the panel already offers for a message waiting (send it now, take it
           back to the line); never a second request in parallel;
-        * no provider set up: connect one, set FilterMate up (no account needed), how it works;
+        * no account set up: connect one, set FilterMate up (no account needed), how it works;
         * otherwise three or four requests true of the project now, the very ones of the welcome (written in the line,
           as a click on them there does), after the improvements of the map the controller proposes (sent, as the
           buttons under an answer are); in a project with no layer, the last entry chooses the sources.
@@ -3030,12 +2977,9 @@ class AgentPanel(QFrame):
         processing = (_tr("Processing catalogue"), "", self.processing_catalogue_requested.emit)
         library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
-            # The Cloud copy has no key of the user nor Ollama to offer.
-            return [(_tr("Connect to FilterMate Cloud") if CLOUD_ONLY else _tr("Connect a provider"),
-                     QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.') if CLOUD_ONLY
-                     else _tr("It needs an AI provider: your own API key, or a local model with "
-                              "Ollama. Nothing is sent before you agree."),
-                     self.settings_requested.emit),
+            return [(_tr("Connect to FilterMate Cloud"),
+                     QCoreApplication.translate("AgentChat", 'Connect to FilterMate in the agent settings.'),
+                     lambda: self.settings_tab_requested.emit("connect")),
                     (_tr("Set up FilterMate, no account needed"), "", self.setup_requested.emit),
                     (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]
         entries = []
@@ -3183,7 +3127,7 @@ class AgentPanel(QFrame):
     def _send_queued(self) -> None:
         """The request under way ended: the first one waiting goes, from the line (the controller empties it once
         sent; refused, it stays there). What was typed meanwhile waits behind the pile, not in the bin (audit of
-        2026-11-24: the waiting request overwrote the draft, and after a provider error the returned request too)."""
+        2026-11-24: the waiting request overwrote the draft, and after an error of the service the returned request too)."""
         if getattr(self, "_queue_paused", False) or self._queue_holds:
             return  # stopped: they wait for the user
         if not self._queue or self._working:
@@ -3318,17 +3262,18 @@ class AgentPanel(QFrame):
         self.thread.add_output(path, name, is_dir)
         self._in_answer = False
 
-    def show_error(self, title: str, detail: str = "", offer_settings: bool = False, action: str = "",
+    def show_error(self, title: str, detail: str = "", offer_settings: Union[bool, str] = False, action: str = "",
                    on_action=None, second: str = "", on_second=None) -> None:
         """A request that failed, as a card in the thread (mockup: Error board).
 
-        Every error carries its recourse (S5): opening the settings, or ``action`` running ``on_action``
-        (sending the returned request again), never bare text. ``second``: a link in the card beside the button (the
-        settings, when sending again may work too).
+        Every error carries its recourse (S5): opening the settings (``offer_settings``, as in ``set_status``), or
+        ``action`` running ``on_action`` (sending the returned request again), never bare text. ``second``: a link in
+        the card beside the button (the settings, when sending again may work too).
         """
         self._show_conversation()
         label = _tr("Open the settings") if offer_settings else action
-        callback = self.settings_requested.emit if offer_settings else on_action
+        tab = offer_settings if isinstance(offer_settings, str) else ""
+        callback = (lambda: self._open_settings_on(tab)) if offer_settings else on_action
         self.thread.add_error(title, detail, label, callback, second, on_second)
         self._in_answer = False
 
@@ -3413,21 +3358,10 @@ class AgentPanel(QFrame):
         self.thread.clear_steps()
 
 
-def _key_page(preset: str) -> Optional[str]:
-    """Where the user makes a key for ``preset``; None for none (FilterMate Cloud, Ollama), and in the plugin of
-    FilterMate Cloud, which has no other provider (model_list.py is not in its zip)."""
-    try:
-        from ...core.agent.providers.model_list import KEY_PAGES
-    except ImportError:
-        return None
-    return KEY_PAGES.get(preset)
-
-
 class AgentSettingsDialog(QDialog):
-    """Provider, model, key and what may leave this machine."""
+    """The model, the account and what may leave this machine."""
 
-    def __init__(self, values, target_of, parent=None, tester=None, mcp_error="",
-                 project_layers=(), tools=(), provider_tester=None, databases=(), memory=None, memory_error="",
+    def __init__(self, values, target_of, parent=None, tester=None, project_layers=(), tools=(), databases=(), memory=None, memory_error="",
                  memory_sources=(), memory_active="", memory_file="", designer=False, followup="push",
                  export_folder="", folder_chooser=None, microphone_setup=None, confirm=None, accent="auto",
                  auto_accent=None, custom_accent=None, color_picker=None, cloud_library=None,
@@ -3435,8 +3369,7 @@ class AgentSettingsDialog(QDialog):
         super().__init__(parent)
         # What the menu of the agent held before 5.1.4 and the settings hold now: the Designer workspace, what Enter
         # does while the agent works, the folder of the exports (``folder_chooser`` asks for another and returns its
-        # path or None), the microphone (``microphone_setup`` opens its own dialog). ``confirm(title, text)``
-        # answers the question asked before the MCP server is turned on (a check answers it without a window).
+        # path or None), the microphone (``microphone_setup`` opens its own dialog).
         self._designer_before = bool(designer)
         self._followup_before = followup if followup in ("push", "queue") else "push"
         # The accent color: its mode, what ``auto`` follows now as (``#rrggbb``, ``qgis`` or ``system``) or None when
@@ -3467,97 +3400,16 @@ class AgentSettingsDialog(QDialog):
         self.setProperty(OWN_STYLE_PROPERTY, True)  # styled as the mockup draws it: the dock must not reset it
         self.setWindowTitle(_tr("FilterMate agent"))
         self._tester = tester
-        # (preset, model, address, typed key) -> (it answers, what to say, the chat models it lists): the Test button.
-        self._provider_tester = provider_tester
-        self._testing = False  # a provider is being tested: the wait spins the event loop, a second click is ignored
-        self._close_asked = None  # the result of a Save, a Cancel or an Esc that came during a test: done() waits for its end
         self._values = values
         self._target_of = target_of
-        self.forget_key = False
-        self.preset = QComboBox(self)
-        for name in PRESETS:
-            self.preset.addItem(preset_label(name), name)
-        self.preset.setCurrentIndex(max(self.preset.findData(values.preset), 0))
         self.model_label = QLabel(_tr("Model"), self)
         self.model = QComboBox(self)
         self.model.setEditable(True)
+        self.model.addItems(MODEL_SUGGESTIONS)
+        self.model.setEditText(values.model or MODEL_SUGGESTIONS[0])
         self.base_url = QLineEdit(values.base_url, self)
+        self.base_url.setPlaceholderText(target_of(""))
         self.address_label = QLabel(_tr("Address"), self)
-        self.key_label = QLabel(_tr("API key"), self)
-        self.key = QLineEdit(self)
-        self.key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.forget_button = QPushButton(_tr("Remove"), self)
-        self.forget_button.setObjectName("pushButton_agent_forget_key")
-        self.forget_button.setToolTip(_tr("Remove the stored key"))
-        self.forget_button.clicked.connect(self._on_forget)
-        self.key_link = QLabel(self)
-        self.key_link.setObjectName("label_agent_key_link")
-        self.key_link.setTextFormat(Qt.TextFormat.RichText)  # the one address is ours (KEY_PAGES), the text escaped
-        self.key_link.setOpenExternalLinks(True)
-        self.provider_test_button = QPushButton(_tr("Test"), self)
-        self.provider_test_button.setObjectName("pushButton_agent_provider_test")
-        self.provider_test_button.setToolTip(_tr("Send one short request to this provider, and list its models"))
-        self.provider_test_button.setEnabled(provider_tester is not None)
-        self.provider_test_button.clicked.connect(self._on_test_provider)
-        # Ollama: where to install it when it does not answer, and a model to download when it lacks the one wanted.
-        self.ollama_install_note = QLabel(self)
-        self.ollama_install_note.setObjectName("label_agent_ollama_install")
-        self.ollama_install_note.setTextFormat(Qt.TextFormat.RichText)  # the page is ours, the rest escaped
-        self.ollama_install_note.setOpenExternalLinks(True)
-        self.ollama_install_note.setWordWrap(True)
-        self.ollama_refresh_button = QPushButton(_tr("Refresh"), self)
-        self.ollama_refresh_button.setObjectName("pushButton_agent_ollama_refresh")
-        self.ollama_refresh_button.setToolTip(_tr("Look for Ollama and the models it has installed"))
-        self.ollama_refresh_button.clicked.connect(self._fetch_ollama_models)
-        self.ollama_install_row = QWidget(self)
-        install_layout = QHBoxLayout(self.ollama_install_row)
-        install_layout.setContentsMargins(0, 0, 0, 0)
-        install_layout.setSpacing(6)
-        install_layout.addWidget(self.ollama_install_note, 1)
-        install_layout.addWidget(self.ollama_refresh_button)
-        self.ollama_download_button = QPushButton(_tr("Download"), self)
-        self.ollama_download_button.setObjectName("pushButton_agent_ollama_download")
-        self.ollama_download_button.setToolTip(_tr("Download this model into Ollama"))
-        self.ollama_download_button.clicked.connect(self._on_download_model)
-        self.ollama_progress = QProgressBar(self)
-        self.ollama_progress.setObjectName("progressBar_agent_ollama_pull")
-        self.ollama_progress.setTextVisible(False)
-        self.ollama_cancel_button = QPushButton(_tr("Cancel"), self)
-        self.ollama_cancel_button.setObjectName("pushButton_agent_ollama_cancel")
-        self.ollama_cancel_button.clicked.connect(self._on_cancel_download)
-        self.ollama_download_row = QWidget(self)
-        download_layout = QHBoxLayout(self.ollama_download_row)
-        download_layout.setContentsMargins(0, 0, 0, 0)
-        download_layout.setSpacing(6)
-        download_layout.addWidget(self.ollama_download_button)
-        download_layout.addWidget(self.ollama_progress, 1)
-        download_layout.addWidget(self.ollama_cancel_button)
-        self._ollama_up = None  # None: not asked yet; False: no answer at the address; True: it lists its models
-        self._ollama_installed = ()  # the chat models it listed
-        self._pull_reply = None  # the download of a model, while it runs
-        self._pull_model = ""
-        self._pull_address = ""
-        self._pull_buffer = bytearray()
-        self._pull_end = None  # why it ended: "success", "failed", "cancelled", "silent" or "closing"
-        self._pull_idle = QTimer(self)
-        self._pull_idle.setSingleShot(True)
-        self._pull_idle.setInterval(OLLAMA_PULL_IDLE_MS)
-        self._pull_idle.timeout.connect(self._on_pull_idle)
-        self.provider_result = QLabel(self)
-        self.provider_result.setObjectName("label_agent_settings_note")
-        self.provider_result.setTextFormat(Qt.TextFormat.PlainText)  # a provider words its errors: never read as HTML
-        self.provider_result.setWordWrap(True)
-        self.provider_result.setVisible(False)
-        self.key_note = QLabel(_tr("The key is kept in the authentication database of QGIS, never in a settings file. "
-                                   "It is only sent to this address."), self)
-        self.key_note.setObjectName("label_agent_settings_note")
-        self.key_note.setWordWrap(True)
-        self.local_filtering_only = QCheckBox(_tr("Only the tools that filter, for a slow computer"), self)
-        self.local_filtering_only.setObjectName("checkBox_agent_local_filtering_only")
-        self.local_filtering_only.setChecked(values.local_filtering_only)
-        self.local_filtering_only.setToolTip(_tr(
-            "Ticked, the local model gets only the tools that read and filter the project: about half as much to read "
-            "at each request. Measured with qwen3.5:4b, every tool answered as well, or better."))
         self.haiku_optimized = QCheckBox(_tr("Haiku optimized for FilterMate"), self)
         self.haiku_optimized.setObjectName("checkBox_agent_haiku_optimized")
         self.haiku_optimized.setChecked(bool(getattr(values, 'haiku_optimized', False)))
@@ -3567,7 +3419,8 @@ class AgentSettingsDialog(QDialog):
         self.send_values = QCheckBox(_tr("Allow attribute values to be sent"), self)
         self.send_values.setChecked(values.send_values)
         values_note = QLabel(_tr("Without it, the agent does not read the values of your fields. Those already written "
-                                 "in your filters and favorites are still sent."), self)
+                                 "in your filters and favorites are still sent.")
+                             + " " + _tr("When it is ticked, an image of the map can be sent too."), self)
         values_note.setObjectName("label_agent_settings_sub")
         values_note.setWordWrap(True)
         self.expert_python = QCheckBox(_tr("Expert: let the agent run Python code in QGIS"), self)
@@ -3583,11 +3436,11 @@ class AgentSettingsDialog(QDialog):
         leaving.setObjectName("label_agent_settings_heading")
         notice = QLabel(_tr(
             "Your request, the names of your layers and fields, your filter expressions and the results of the tools "
-            "of the agent, to this provider and under its terms. The conversation is kept on this computer for each "
+            "of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each "
             "project, until you start a new one."), self)
         notice.setWordWrap(True)
-        self.consent = QCheckBox(self)
-        consent_note = QLabel(_tr("Choosing another provider or address asks for this agreement again."), self)
+        self.consent = QCheckBox(_tr("I agree to send this data to {}").format("FilterMate Cloud"), self)
+        consent_note = QLabel(_tr("Choosing another address asks for this agreement again."), self)
         consent_note.setObjectName("label_agent_consent_note")
         consent_note.setWordWrap(True)
         consent_box = QFrame(self)
@@ -3597,11 +3450,8 @@ class AgentSettingsDialog(QDialog):
         consent_layout.setSpacing(2)
         consent_layout.addWidget(self.consent)
         consent_layout.addWidget(consent_note)
-        self._models_reply = None  # the request listing the models of Ollama, while it runs
-        self._closing = False  # done() has begun: no new request (the address loses the focus while it hides)
-        self._key_target = None  # the server the key field is for: another one starts with an empty field
         from ...adapters.agent.cloud_account import CloudAccountWidget
-        self.cloud_account = CloudAccountWidget(self._cloud_origin, self, cloud_before_change)
+        self.cloud_account = CloudAccountWidget(self.chosen_target, self, cloud_before_change)
         if cloud_library is not None:
             self.cloud_account.enable_library(*cloud_library)
         if cloud_changed:
@@ -3609,42 +3459,13 @@ class AgentSettingsDialog(QDialog):
         self.finished.connect(lambda _result: self.cloud_account.close_account_page())
         self.cloud_link = QPushButton(_tr('Cloud account…'), self)
         self.cloud_link.clicked.connect(lambda: self.select_tab('cloud'))
-        self.preset.currentIndexChanged.connect(self._on_preset)
         self.base_url.textChanged.connect(self._on_destination)
-        self.base_url.editingFinished.connect(self._fetch_ollama_models)
-        self._on_preset()
-        self.model.setEditText(values.model or ('claude-haiku-5-5' if values.preset == 'filtermate_cloud' else ''))
-        self.model.editTextChanged.connect(self._update_ollama_widgets)
+        self._on_destination()
         self.model.editTextChanged.connect(self._update_haiku_optimization)
-        self._update_ollama_widgets()
         self._update_haiku_optimization()
 
-        key_row = QHBoxLayout()
-        key_row.setContentsMargins(0, 0, 0, 0)
-        key_row.setSpacing(6)
-        key_row.addWidget(self.key, 1)
-        key_row.addWidget(self.forget_button)
-        key_box = QVBoxLayout()
-        key_box.setContentsMargins(0, 0, 0, 0)
-        key_box.setSpacing(2)
-        key_box.addLayout(key_row)
-        key_box.addWidget(self.key_link)
-        model_row = QHBoxLayout()
-        model_row.setContentsMargins(0, 0, 0, 0)
-        model_row.setSpacing(6)
-        model_row.addWidget(self.model, 1)
-        model_row.addWidget(self.provider_test_button)
-        model_box = QVBoxLayout()
-        model_box.setContentsMargins(0, 0, 0, 0)
-        model_box.setSpacing(2)
-        model_box.addLayout(model_row)
-        model_box.addWidget(self.ollama_install_row)
-        model_box.addWidget(self.ollama_download_row)
-        model_box.addWidget(self.provider_result)
         form = QFormLayout()
-        form.addRow(_tr("Provider"), self.preset)
-        form.addRow(self.model_label, model_box)
-        form.addRow(self.key_label, key_box)
+        form.addRow(self.model_label, self.model)
         form.addRow(self.address_label, self.base_url)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, self)
         self.save_button = buttons.button(QDialogButtonBox.StandardButton.Save)
@@ -3659,8 +3480,6 @@ class AgentSettingsDialog(QDialog):
         general_layout.setSpacing(10)
         general_layout.addLayout(form)
         general_layout.addWidget(self.cloud_link)
-        general_layout.addWidget(self.key_note)
-        general_layout.addWidget(self.local_filtering_only)
         general_layout.addWidget(self.haiku_optimized)
         self.tool_families = QCheckBox(_tr("Offer only the tools a request needs (the agent adds the others)"), self)
         self.tool_families.setObjectName("checkBox_agent_tool_families")
@@ -3699,9 +3518,10 @@ class AgentSettingsDialog(QDialog):
         general_layout.addWidget(consent_box)
         general_layout.addStretch(1)
         self.tabs = QTabWidget(self)
-        # Pages by key, for a link of the agent (show_settings_link) that opens one of them.
+        # Pages by key, for a link of the agent (show_settings_link) that opens one of them: its name for the tab of the
+        # model is "provider".
         self._tab_pages = {"provider": general}
-        self.tabs.addTab(general, _tr("Provider"))
+        self.tabs.addTab(general, _tr("Model"))
         self._tab_pages['cloud'] = self.cloud_account
         self.tabs.addTab(self.cloud_account, _tr('Cloud account'))
         self._tab_pages["sources"] = self._build_sources(values)
@@ -3713,8 +3533,6 @@ class AgentSettingsDialog(QDialog):
         self._tab_pages["integrations"] = self._build_applications(values)
         self.tabs.addTab(self._tab_pages["integrations"], _tr("Integrations"))
         self.tabs.currentChanged.connect(self._settings_tab_changed)
-        if mcp_error and self.mcp_enabled is not None:
-            self.mcp_result.setText(_tr("The MCP server could not start: {}").format(mcp_error))
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
         layout.addWidget(buttons)
@@ -3758,8 +3576,7 @@ class AgentSettingsDialog(QDialog):
         note = QLabel(_tr('The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act '
                           'or Auto. When the agent asks, "Yes for this conversation" lets that action run without '
                           "asking again, until a new conversation, another project or another mode. Python code of "
-                          "the expert mode is asked at every run. Recipes and other applications (MCP) always ask "
-                          "before reaching outside."), page)
+                          "the expert mode is asked at every run. Recipes always ask before reaching outside."), page)
         note.setObjectName("label_agent_settings_note")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -3781,7 +3598,7 @@ class AgentSettingsDialog(QDialog):
             item.setCheckState(Qt.CheckState.Checked if protected else Qt.CheckState.Unchecked)
         protected_note = QLabel(_tr("The agent reads them and uses them as a source, but never changes them: no "
                                     "filter, style, edit, field, join, new name or removal, whatever the mode, in a "
-                                    "recipe too, and for other applications. Kept in the project."), page)
+                                    "recipe too. Kept in the project."), page)
         protected_note.setObjectName("label_agent_settings_sub")
         protected_note.setWordWrap(True)
         for widget in (protected_title, self.protected_layers, protected_note):
@@ -3830,8 +3647,7 @@ class AgentSettingsDialog(QDialog):
 
     def _build_standing(self, page, layout, values) -> None:
         """What the user allowed from a card with "Never ask again": listed here, each one ticked, to untick (it is
-        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes and the MCP server of the
-        plugin never read these."""
+        asked again once saved). Nothing in the list: nothing shown. The chat only: recipes never read these."""
         keys = list(getattr(values, "standing_keys", []) or [])
         self._standing_title_label = QLabel(_tr("NEVER ASK AGAIN"), page)
         self._standing_title_label.setObjectName("label_agent_settings_heading")
@@ -3875,9 +3691,9 @@ class AgentSettingsDialog(QDialog):
         self.tool_rules_toggle.setStyleSheet("QToolButton { border: none; font-weight: 600; text-align: left;"
                                              " min-width: 0; max-width: 4000px; }")
         hint = QLabel(_tr("By default each tool follows the mode picked under the line of the chat. An exception holds "
-                          "for that tool alone: Never also hides it from the agent and refuses it in recipes and to "
-                          "other applications; Always allow does not go past the Answer mode, and Python code is "
-                          "still read and confirmed at every run."), page)
+                          "for that tool alone: Never also hides it from the agent and refuses it in recipes; "
+                          "Always allow does not go past the Answer mode, and Python code is still read and "
+                          "confirmed at every run."), page)
         hint.setObjectName("label_agent_settings_note")
         hint.setWordWrap(True)
         self.tool_filter = QLineEdit(page)
@@ -3968,7 +3784,7 @@ class AgentSettingsDialog(QDialog):
                                          "kept on this computer"))
         note = QLabel(_tr(
             "Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the "
-            "QGIS profile). They are sent to your provider with a request: those for every project always, those of a "
+            "QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a "
             "layer when a layer of the same source is in the open project. Double-click a note to correct it."), page)
         note.setObjectName("label_agent_settings_sub")
         note.setWordWrap(True)
@@ -4192,7 +4008,7 @@ class AgentSettingsDialog(QDialog):
             QTimer.singleShot(0, self.cloud_account.refresh_when_open)
 
     def select_tab(self, key: str) -> None:
-        """Open the tab ``key`` (provider, sources, permissions, memory, integrations; the names of before 5.1.4,
+        """Open the tab ``key`` (provider: the model; sources, permissions, memory, integrations; the names of before 5.1.4,
         autonomy, tools and other_applications, still lead to their new tab); an unknown one is ignored."""
         page = self._tab_pages.get(self.TAB_ALIASES.get(key, key))
         if page is not None:
@@ -4205,18 +4021,12 @@ class AgentSettingsDialog(QDialog):
         return self.tabs.tabText(self.tabs.indexOf(page)) if page is not None else ""
 
     def _build_applications(self, values) -> QWidget:
-        """The MCP server of the plugin (off by default, and only ever reachable from this computer), then the
-        microphone. The plugin of FilterMate Cloud has no MCP server of its own: the microphone alone."""
-        self._mcp_token = self._mcp_token_start = values.mcp_token
+        """The microphone."""
         page = QWidget(self)
         layout = QVBoxLayout(page)
-        self.mcp_enabled = None
-        if not CLOUD_ONLY:
-            self._build_mcp(page, layout, values)
         mic_title = QLabel(_tr("MICROPHONE"), page)
         mic_title.setObjectName("label_agent_settings_heading")
-        mic_note = QLabel(_tr("Dictate a request instead of typing it: the service that transcribes it, and its key."),
-                          page)
+        mic_note = QLabel(_tr("Dictate a request instead of typing it: choose the service that transcribes it."), page)
         mic_note.setObjectName("label_agent_settings_sub")
         mic_note.setWordWrap(True)
         self.microphone_button = QPushButton(_tr("Set up the microphone\u2026"), page)
@@ -4228,105 +4038,6 @@ class AgentSettingsDialog(QDialog):
         layout.addWidget(self.microphone_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         return page
-
-    def _build_mcp(self, page, layout, values) -> None:
-        """The MCP server of the plugin, above the microphone (core/agent/mcp_server.py, in the repository only)."""
-        from ...core.agent.mcp_server import claude_code_command, claude_desktop_config, client_config
-        hint = QLabel(_tr("Claude Code or another MCP client on this computer can then filter your layers, once FilterMate "
-                          "has been opened, under the rules of this panel: the same sources, the same confirmations, and "
-                          "filters can be undone here. That application sends what it reads to its own AI provider."), page)
-        hint.setWordWrap(True)
-        self.mcp_enabled = QCheckBox(_tr("Let other applications on this computer drive FilterMate (MCP server)"), page)
-        self.mcp_enabled.setChecked(values.mcp_enabled)
-        self.mcp_enabled.toggled.connect(self._on_mcp_toggled)
-        self.mcp_enabled.clicked.connect(self._confirm_mcp)  # a click of the user, not the state read from the settings
-        self.mcp_port = QSpinBox(page)
-        self.mcp_port.setRange(1024, 65535)
-        self.mcp_port.setValue(values.mcp_port)
-        self.mcp_address = QLabel(page)
-        self.mcp_address.setTextFormat(Qt.TextFormat.PlainText)
-        self.mcp_address.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.mcp_port.valueChanged.connect(self._refresh_mcp_address)
-        self.copy_config_button = QPushButton(_tr("Copy the configuration"), page)
-        self.copy_config_button.setObjectName("pushButton_agent_mcp_copy_config")
-        self.copy_config_button.clicked.connect(lambda: self._copy_mcp(client_config))
-        self.copy_desktop_button = QPushButton(_tr("Copy for Claude Desktop"), page)
-        self.copy_desktop_button.setObjectName("pushButton_agent_mcp_copy_desktop")
-        self.copy_desktop_button.setToolTip(_tr("Through mcp-remote, which needs Node.js: Claude Desktop starts local servers "
-                                                "as programs."))
-        self.copy_desktop_button.clicked.connect(lambda: self._copy_mcp(claude_desktop_config))
-        self.copy_command_button = QPushButton(_tr("Copy the Claude Code command"), page)
-        self.copy_command_button.setObjectName("pushButton_agent_mcp_copy_command")
-        self.copy_command_button.clicked.connect(lambda: self._copy_mcp(claude_code_command))
-        self.new_token_button = QPushButton(_tr("New access token"), page)
-        self.new_token_button.setObjectName("pushButton_agent_mcp_new_token")
-        self.new_token_button.setToolTip(_tr("Applications already set up will have to be set up again."))
-        self.new_token_button.clicked.connect(self._on_new_mcp_token)
-        self.mcp_result = QLabel(page)
-        self.mcp_result.setTextFormat(Qt.TextFormat.PlainText)
-        self.mcp_result.setWordWrap(True)
-        form = QFormLayout()
-        form.addRow(_tr("Port"), self.mcp_port)
-        form.addRow(_tr("Address"), self.mcp_address)
-        row = QHBoxLayout()
-        row.addWidget(self.copy_config_button)
-        row.addWidget(self.copy_desktop_button)
-        row.addWidget(self.copy_command_button)
-        row.addWidget(self.new_token_button)
-        row.addStretch(1)
-        line = QFrame(page)
-        line.setObjectName("frame_agent_settings_line")
-        line.setFixedHeight(1)
-        layout.addWidget(hint)
-        layout.addWidget(self.mcp_enabled)
-        layout.addLayout(form)
-        layout.addLayout(row)
-        layout.addWidget(self.mcp_result)
-        layout.addSpacing(10)
-        layout.addWidget(line)
-        self._refresh_mcp_address()
-        self._on_mcp_toggled(values.mcp_enabled)
-
-    def _refresh_mcp_address(self, _value: int = 0) -> None:
-        from ...core.agent.mcp_server import server_url
-        self.mcp_address.setText(server_url(self.mcp_port.value()))
-
-    def _confirm_mcp(self, on: bool) -> None:
-        """Turned on by the user: told what it lets other applications do; a refusal leaves it off."""
-        if on and not self._confirm(_tr("MCP server"), _tr(
-                "The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, "
-                "within the limits of the Act mode: the same sources, protected layers and confirmations. Only an "
-                "application that has the access token can connect. That application sends what it reads to its own "
-                "AI provider.\n\nTurn the MCP server on?")):
-            self.mcp_enabled.setChecked(False)
-            self._mcp_token = self._mcp_token_start  # the token the click made is not kept
-
-    def _on_mcp_toggled(self, on: bool) -> None:
-        from ...core.agent.mcp_server import new_token
-        if on and not self._mcp_token:
-            self._mcp_token = new_token()
-        for widget in (self.mcp_port, self.copy_config_button, self.copy_desktop_button, self.copy_command_button,
-                       self.new_token_button):
-            widget.setEnabled(on)
-
-    def _on_new_mcp_token(self) -> None:
-        from ...core.agent.mcp_server import new_token
-        self._mcp_token = new_token()
-        self.mcp_result.setText(_tr("New token: it applies once these settings are saved."))
-
-    def _copy_mcp(self, text_for) -> None:
-        QApplication.clipboard().setText(text_for(self.mcp_port.value(), self._mcp_token))
-        self.mcp_result.setText(_tr("Copied, with the access token: keep it to yourself. Save these settings for it to apply."))
-
-    def chosen_mcp_token(self) -> str:
-        return self._mcp_token
-
-    def chosen_mcp(self, values) -> Tuple[bool, int, str]:
-        """The MCP server as set here (on, its port, its token); as ``values`` holds it in the plugin of FilterMate
-        Cloud, which shows no such setting."""
-        if self.mcp_enabled is None:
-            return values.mcp_enabled, values.mcp_port, values.mcp_token
-        return self.mcp_enabled.isChecked(), self.mcp_port.value(), self._mcp_token
 
     def chosen_designer(self) -> bool:
         return self.designer_workspace.isChecked()
@@ -4692,392 +4403,17 @@ class AgentSettingsDialog(QDialog):
     def chosen_custom_sources(self) -> str:
         return custom_to_json(self._custom)
 
-    def _on_preset(self, _index: int = 0) -> None:
-        """What depends on the provider: its models, its address, whether it needs a key."""
-        name = self.preset.currentData()
-        typed = self.model.currentText()
-        listed = {self.model.itemText(index) for index in range(self.model.count())}  # the former provider's list
-        self.key.clear()  # typed for the former provider: it must not be sent to this one, nor stored for it
-        self.model.clear()
-        self.model.addItems(MODEL_SUGGESTIONS.get(name, ()))
-        # The name of a model of another provider is not one of this one: Ollama would offer to download it.
-        other = _belongs_to_another(typed.strip(), name) or (typed in listed and typed not in MODEL_SUGGESTIONS.get(name, ()))
-        model = "" if other else typed
-        self.model.setEditText(model or ('claude-haiku-5-5' if name == 'filtermate_cloud' else ''))
-        self.base_url.setPlaceholderText(PRESETS[name][1])
-        no_key = name in ("ollama", "filtermate_cloud")
-        self.cloud_link.setVisible(name == 'filtermate_cloud')
-        self.provider_test_button.setVisible(name != 'filtermate_cloud')
-        self.local_filtering_only.setVisible(name == "ollama")
-        self.key_label.setVisible(not no_key)
-        self.key.setVisible(not no_key)
-        self.key_note.setVisible(not no_key)
-        link = _key_page(name)
-        self.key_link.setVisible(link is not None)
-        if link is not None:
-            # The text is translated, so it is escaped; the address is ours (KEY_PAGES).
-            self.key_link.setText(f'<a href="{link}">{html.escape(_tr("Create a key"))}</a>')
-        self._show_provider_result("")  # what the test said was about the former provider
-        self._ollama_up, self._ollama_installed = None, ()  # what was known of Ollama was about another address
-        self._update_ollama_widgets()
-        self._on_destination()
-        self._fetch_ollama_models()
-
-    def _cloud_origin(self) -> str:
-        return self.chosen_target() if self.chosen_preset() == 'filtermate_cloud' else PRESETS['filtermate_cloud'][1]
-
     def _update_haiku_optimization(self, _text: str = "") -> None:
         from ...core.agent.haiku_optimization import supported
-        self.haiku_optimized.setEnabled(supported(self.chosen_preset(), self.chosen_model()))
-
-    def _fetch_ollama_models(self) -> None:
-        """List the models Ollama has installed, without waiting for it: the typed name stays, a missing server is
-        said in the tooltip of the field."""
-        if self._models_reply is not None:
-            # Forgotten first: abort() says "finished" at once, and the reply must not be taken for the current one.
-            reply, self._models_reply = self._models_reply, None
-            reply.abort()
-        if self._closing:
-            return
-        if self.preset.currentData() != "ollama":
-            self.model.setToolTip("")
-            return
-        from qgis.core import QgsNetworkAccessManager
-        from qgis.PyQt.QtNetwork import QNetworkRequest
-        from ...core.agent.providers.ollama_chat import tags_url
-        url = tags_url(self._ollama_address())
-        try:
-            check_base_url(url, None)  # http(s) only: a file:// address typed here was read as it was
-        except ValueError:
-            self._forget_listed_models()
-            self.model.setToolTip(_tr("Ollama did not list any model at {}: type the name of one.").format(
-                without_credentials(self._ollama_address())))
-            self._set_ollama_state(False, (), self._ollama_address())
-            return
-        request = QNetworkRequest(QUrl(url))
-        if hasattr(request, "setTransferTimeout"):
-            request.setTransferTimeout(OLLAMA_TAGS_TIMEOUT_MS)
-        reply = QgsNetworkAccessManager.instance().get(request)
-        self._models_reply = reply
-        # Qt keeps all of a reply until it is finished, and the timeout is one of silence: a server that never
-        # stops sending is cut at the limit, not read for a minute.
-        reply.downloadProgress.connect(
-            lambda received, _total, answered=reply: answered.abort() if received > OLLAMA_TAGS_MAX_BYTES else None)
-        reply.finished.connect(
-            lambda answered=reply, address=self._ollama_address(): self._on_ollama_models(answered, address))
-
-    def _ollama_address(self) -> str:
-        """The address of Ollama as typed in the dialog (its default when empty), not the URL of one of its routes."""
-        return self.base_url.text().strip().rstrip("/") or ALL_PRESETS["ollama"][1]
-
-    def _show_provider_result(self, text: str) -> None:
-        self.provider_result.setText(text)
-        self.provider_result.setVisible(bool(text))
-
-    def _on_test_provider(self) -> None:
-        """Test: does this provider answer with this key and this model, and which chat models does it list?
-
-        The tester waits for the provider, so the event loop runs: nothing else is started, and what comes back is
-        dropped if the user chose another provider meanwhile. The key is typed here, and never shown."""
-        if self._provider_tester is None or self._testing or self._closing or self._pull_reply is not None:
-            return
-        preset, model = self.preset.currentData(), self.model.currentText().strip()
-        base_url, key = self.base_url.text().strip(), self.key.text().strip()
-        if self.forget_key and not key and preset != "ollama":
-            # The stored key was removed here: the tester would still read it, and say it answers.
-            self._show_provider_result(_tr("Enter your API key first."))
-            return
-        self._testing = True
-        self.provider_test_button.setEnabled(False)
-        self._show_provider_result(_tr("Testing…"))
-        QCoreApplication.processEvents()
-        message, models = "", ()
-        try:
-            if self._close_asked is None:  # a close that came with that click: nothing is sent
-                try:
-                    _answers, message, models = self._provider_tester(preset, model, base_url, key)
-                except Exception:  # a tester that fails is said, not raised from a slot
-                    message, models = _tr("The test could not be made."), ()
-        finally:
-            self._testing = False
-            self.provider_test_button.setEnabled(True)
-        asked, self._close_asked = self._close_asked, None
-        if asked is not None:  # Save, Cancel or Esc came meanwhile: it closes now
-            self.done(asked)
-            return
-        if (self.preset.currentData(), self.base_url.text().strip(), self.key.text().strip()) != (preset, base_url, key):
-            self._show_provider_result("")  # the answer is about another provider, address or key than the fields now
-            return
-        # A provider may echo what it was sent in its errors.
-        self._show_provider_result(without_key(str(message), key))
-        if models:
-            typed = self.model.currentText()
-            self.model.clear()
-            self.model.addItems(models)
-            self.model.setEditText(typed)
-
-    def _forget_listed_models(self) -> None:
-        """The models of a server listed before are not offered for one that lists none; the typed name stays."""
-        typed = self.model.currentText()
-        self.model.clear()
-        self.model.setEditText(typed)
-
-    def done(self, result) -> None:  # noqa: D401 - Qt name
-        """Closed: a list of models still on its way must not reach a dialog that is gone.
-
-        2026-11-13: the address loses the focus while super().done() hides the dialog, and editingFinished then
-        sent a new request, answered once the dialog was deleted. None is sent once done() has begun.
-
-        During a Test (the wait spins the event loop) it closes when the test ends: closed at once, the dialog would
-        hide while the controller stays blocked in its event loop, a second dialog could be opened, and this one would save
-        last. A Save during a download is refused: it would abort it and keep a model that is not there."""
-        if self._testing:
-            self._close_asked = result
-            return
-        if self._pull_reply is not None and result == QDialog.DialogCode.Accepted:
-            return
-        self._closing = True
-        if self._models_reply is not None:
-            reply, self._models_reply = self._models_reply, None
-            reply.abort()
-        self._end_pull("closing")  # Ollama keeps the part it got, and resumes it at the next download
-        super().done(result)
-
-    def _on_ollama_models(self, reply, address: str) -> None:
-        if reply is not self._models_reply:  # replaced by a newer request, or the dialog moved on
-            reply.deleteLater()
-            return
-        self._models_reply = None
-        names, every_name, answers = [], [], False
-        try:
-            import json
-            from ...core.agent.providers.ollama_chat import installed_models
-            payload = json.loads(bytes(reply.read(OLLAMA_TAGS_MAX_BYTES) or b"").decode("utf-8", "replace") or "{}")
-            names = installed_models(payload)
-            every_name = installed_models(payload, limit=None)  # the list shown is cut; "is it installed?" is not
-            answers = isinstance(payload, dict) and isinstance(payload.get("models"), list)  # Ollama says its models
-        except Exception:  # whatever a server answers (read() gives None without a body): this is a slot
-            names, every_name, answers = [], [], False
-        finally:
-            reply.deleteLater()
-        if self.preset.currentData() != "ollama":
-            return
-        self._set_ollama_state(answers, every_name, address)
-        if not names:
-            self._forget_listed_models()
-            if answers:  # Ollama is there and has no chat model: the one that fits a small GPU is proposed
-                from ...core.agent.providers.ollama_chat import RECOMMENDED_LOCAL_MODEL
-                self.model.setToolTip(_tr("Ollama has no chat model yet: download one."))
-                if not self.model.currentText().strip():
-                    self.model.setEditText(RECOMMENDED_LOCAL_MODEL)
-            else:
-                self.model.setToolTip(_tr("Ollama did not list any model at {}: type the name of one.").format(
-                    without_credentials(address)))
-            return
-        typed = self.model.currentText().strip()
-        self.model.clear()
-        self.model.addItems(names)
-        self.model.setEditText(typed or names[0])
-        self.model.setToolTip(_tr("Models installed in Ollama ({}).").format(len(names)))
-
-    def _set_ollama_state(self, answers: bool, names, address: str) -> None:
-        """What the last list said: Ollama answers or not, and which models it has. The note shows the address."""
-        from ...core.agent.providers.ollama_chat import OLLAMA_DOWNLOAD_PAGE
-        self._ollama_up, self._ollama_installed = bool(answers), tuple(names)
-        text = html.escape(_tr("Ollama does not answer at {}: install it, start it, then Refresh.").format(
-            without_credentials(address)))
-        self.ollama_install_note.setText(
-            f'{text} <a href="{OLLAMA_DOWNLOAD_PAGE}">{html.escape(_tr("Get Ollama"))}</a>')
-        self._update_ollama_widgets()
-
-    def _update_ollama_widgets(self, _text: str = "") -> None:
-        """The install note and Refresh, the Download button, and the progress of a download: shown by what is known."""
-        ollama = self.preset.currentData() == "ollama"
-        pulling = self._pull_reply is not None
-        wanted = self.model.currentText().strip()
-        offer = False
-        if ollama and self._ollama_up is True and wanted and not pulling:
-            from ...core.agent.providers.ollama_chat import canonical_model
-            installed = {canonical_model(name) for name in self._ollama_installed}  # "llama3" is "llama3:latest"
-            offer = canonical_model(wanted) not in installed
-        self.ollama_install_row.setVisible(ollama and self._ollama_up is False and not pulling)
-        self.ollama_download_button.setVisible(offer)
-        self.ollama_progress.setVisible(ollama and pulling)
-        self.ollama_cancel_button.setVisible(ollama and pulling)
-        self.ollama_download_row.setVisible(offer or (ollama and pulling))
-
-    # -- the download of a model into Ollama ---------------------------------------------------------------------
-
-    def _on_download_model(self) -> None:
-        """Download: ask first (several GB), then post to the Ollama of this dialog and follow the lines it streams."""
-        from ...core.agent.providers.ollama_chat import pull_body, pull_url
-        model = self.model.currentText().strip()
-        if (self._pull_reply is not None or self._testing or self._closing or self.preset.currentData() != "ollama"
-                or not model):
-            return  # a Test spins the event loop: a click let through must not start a download beside it
-        url = pull_url(self._ollama_address())
-        try:
-            check_base_url(url, None)  # the same address as the list, http(s) only
-        except ValueError:
-            self._show_provider_result(_tr("This address is not a web address."))
-            return
-        if not ask_plain(self, _tr("Download a model"), _tr(
-                "Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of "
-                "the computer that runs Ollama.").format(model)):
-            return
-        from qgis.core import QgsNetworkAccessManager
-        from qgis.PyQt.QtNetwork import QNetworkRequest
-        request = QNetworkRequest(QUrl(url))
-        request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/json")
-        # Only to the address typed here: a redirection is not followed.
-        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
-                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
-        if hasattr(request, "setTransferTimeout"):
-            request.setTransferTimeout(OLLAMA_PULL_IDLE_MS)  # the silence limit, not a default that cuts a long download
-        self._pull_model, self._pull_address, self._pull_end = model, self._ollama_address(), None
-        self._pull_buffer = bytearray()
-        reply = QgsNetworkAccessManager.instance().post(request, QByteArray(pull_body(model)))
-        self._pull_reply = reply
-        reply.readyRead.connect(self._on_pull_data)
-        reply.finished.connect(lambda answered=reply: self._on_pull_finished(answered))
-        self._pull_idle.start()
-        self.ollama_progress.setRange(0, 0)  # busy until a size is known
-        for widget in (self.preset, self.model, self.base_url, self.provider_test_button, self.save_button):
-            widget.setEnabled(False)  # Save too: it would abort the download and keep a model that is not there
-        self._show_provider_result(_tr("Downloading {}…").format(model))
-        self._update_ollama_widgets()
-
-    def _on_cancel_download(self) -> None:
-        self._end_pull("cancelled", _tr("Download cancelled."))
-
-    def _on_pull_idle(self) -> None:
-        self._end_pull("silent", _tr("Ollama sent nothing for {} seconds: the download was stopped.").format(
-            OLLAMA_PULL_IDLE_MS // 1000))
-
-    def _end_pull(self, why: str, message: str = "") -> None:
-        """Stop the download for ``why``; its reply finishes, and ``_on_pull_finished`` puts the dialog back."""
-        reply = self._pull_reply
-        if reply is None or self._pull_end is not None:
-            return
-        self._pull_end = why
-        self._pull_idle.stop()
-        if message:
-            self._show_provider_result(message)
-        reply.abort()
-
-    def _on_pull_data(self) -> None:
-        reply = self._pull_reply
-        if reply is None or self._pull_end is not None:
-            return
-        self._pull_idle.start()
-        self._feed_pull(bytes(reply.readAll()))
-
-    def _feed_pull(self, data: bytes, last: bool = False) -> None:
-        """Take what came of the stream: every complete line says where the download is."""
-        self._pull_buffer.extend(data)
-        *lines, rest = bytes(self._pull_buffer).split(b"\n")
-        self._pull_buffer = bytearray(rest)
-        if last and rest.strip():
-            lines.append(rest)
-            self._pull_buffer = bytearray()
-        from ...core.agent.providers.ollama_chat import PullError, pull_progress
-        for line in lines:
-            if self._pull_end is not None:
-                return
-            if not line.strip():
-                continue
-            try:
-                progress = pull_progress(line)
-            except PullError as exc:
-                self._end_pull("failed", _tr("Ollama could not download {}: {}").format(
-                    self._pull_model, exc.error.message))
-                return
-            if progress is not None:
-                self._show_pull_progress(*progress)
-        if len(self._pull_buffer) > OLLAMA_PULL_MAX_LINE:  # no end of line in a megabyte: not a stream of Ollama
-            self._end_pull("failed", _tr("The answer of Ollama could not be read."))
-
-    def _show_pull_progress(self, status: str, received: int, total: int) -> None:
-        if status == "success":
-            self._end_pull("success", _tr("{} is downloaded.").format(self._pull_model))
-            return
-        if total > 0:
-            self.ollama_progress.setRange(0, PULL_PERMILLE)
-            self.ollama_progress.setValue(received * PULL_PERMILLE // total)
-            detail = _tr("{} of {}").format(_size_text(received), _size_text(total))
-        else:
-            self.ollama_progress.setRange(0, 0)
-            detail = status
-        self._show_provider_result(_tr("Downloading {}: {}").format(self._pull_model, detail))
-
-    def _on_pull_finished(self, reply) -> None:
-        if reply is not self._pull_reply:  # not the current download: forgotten
-            reply.deleteLater()
-            return
-        from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
-        if self._pull_end is None:  # it ended by itself: what is left of the stream may say why
-            try:
-                self._feed_pull(bytes(reply.readAll()), last=True)
-            except Exception:  # whatever came: this is a slot
-                self._pull_end = "failed"
-                self._show_provider_result(_tr("The answer of Ollama could not be read."))
-            if self._pull_end is None:
-                self._pull_end = "failed"
-                status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
-                if reply.error() == QNetworkReply.NetworkError.NoError:
-                    self._show_provider_result(_tr("The download ended before its end."))
-                elif isinstance(status, int) and status >= 400:
-                    self._show_provider_result(_tr("Ollama refused the download of {}.").format(self._pull_model))
-                elif isinstance(status, int) and status >= 300:  # a redirection is not followed: not a download
-                    self._show_provider_result(_tr("The download of {} failed.").format(self._pull_model))
-                elif isinstance(status, int) and status > 0:  # answered, then the stream was cut
-                    self._show_provider_result(_tr("The connection to Ollama was lost during the download of {}.")
-                                               .format(self._pull_model))
-                else:
-                    self._show_provider_result(_tr("Ollama could not be reached at {}.").format(
-                        without_credentials(self._pull_address)))
-        self._pull_idle.stop()
-        self._pull_reply = None
-        self._pull_buffer = bytearray()
-        reply.deleteLater()
-        for widget in (self.preset, self.model, self.base_url, self.save_button):
-            widget.setEnabled(True)
-        self.provider_test_button.setEnabled(self._provider_tester is not None)
-        if self._pull_end == "success" and not self._closing:
-            self._ollama_installed += (self._pull_model,)  # installed, whatever the next list says
-            self.model.setEditText(self._pull_model)
-            self._fetch_ollama_models()  # the list now has it
-        self._update_ollama_widgets()
+        self.haiku_optimized.setEnabled(supported(self.chosen_model()))
 
     def _on_destination(self, _text: str = "") -> None:
-        """A key and a consent are for one server: another one starts without them."""
+        """A session and a consent are for one server: another one starts without them."""
         self.cloud_account.destination_changed()
-        target = self.chosen_target()
-        if self._key_target is not None and target != self._key_target:
-            self.key.clear()  # typed for another server: it must not be sent to this one, nor stored for it
-        self._key_target = target
-        stored = (self._values.preset != 'filtermate_cloud' and bool(self._values.authcfg)
-                  and self._values.key_target == target and not self.forget_key)
-        self.key.setPlaceholderText(_tr("Stored: leave empty to keep it") if stored else "")
-        self.forget_button.setVisible(stored and self.key.isVisibleTo(self))
-        stored_target = self._values.consent_target
-        if self.preset.currentData() == "ollama":  # an Ollama address saved with /v1, up to 5.1, is the same server
-            stored_target = self._target_of("ollama", stored_target) if stored_target else ""
-        same_provider = (self.chosen_preset() == self._values.preset or
-                         'filtermate_cloud' not in (self.chosen_preset(), self._values.preset))
-        self.consent.setChecked(self._values.consent and stored_target == target and same_provider)
-        name = preset_label(self.preset.currentData()) if self.preset.currentData() else self.preset.currentText()
-        self.consent.setText(_tr("I agree to send this data to {}").format(name))
-
-    def _on_forget(self) -> None:
-        self.forget_key = True
-        self._on_destination()
+        self.consent.setChecked(self._values.consent and self._values.consent_target == self.chosen_target())
 
     def chosen_target(self) -> str:
-        return self._target_of(self.preset.currentData(), self.base_url.text())
-
-    def chosen_preset(self) -> str:
-        return self.preset.currentData()
+        return self._target_of(self.base_url.text())
 
     def chosen_model(self) -> str:
         return self.model.currentText().strip()

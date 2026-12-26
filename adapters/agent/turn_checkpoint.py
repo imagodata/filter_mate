@@ -353,7 +353,7 @@ class TurnCheckpoint:
         """Record the turn when it changed something; names of the layers it changed.
 
         A pass a call asked that still waits (one not run by the engine, which ``settle`` first: a recipe, a panel
-        proposed, a change of another application) starts now, after the record, as it did before 24/12/2026."""
+        proposed) starts now, after the record, as it did before 24/12/2026."""
         self.recorded = None
         _release_passes()
         if not self._open:

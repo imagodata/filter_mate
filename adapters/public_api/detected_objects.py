@@ -22,8 +22,8 @@ from .operations import layer_kind, running
 
 logger = logging.getLogger('FilterMate.DetectedObjects')
 
-# The most one call reads: a km2 took 76 to 158 s in QGIS for Windows, and an MCP client waits DETECT_TIMEOUT
-# (filtermate_api/mcp/server.py). filtermate:detect_classes takes more.
+# The most one call reads: a km2 took 76 to 158 s in QGIS for Windows, and the chat waits for it.
+# filtermate:detect_classes takes more.
 MAX_AREA_KM2 = 3.0
 RUNTIME_MISSING = ("onnxruntime is not installed. The user installs it from the FilterMate dock: PIPETTE group of a raster, "
                    "Clicked object, then accept the installation. It cannot be installed from here: tell the user, and do "

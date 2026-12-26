@@ -19,9 +19,10 @@ from .messages import (
 )
 from .preoffer import requested_read_tools, requested_report_layer
 from .providers.base import HttpRequest
-from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_CONTINUE, STATUS_DONE, STATUS_RUN_TOOLS,
+from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_DONE, STATUS_RUN_TOOLS,
                       AgentSession, TurnDecision)
 from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, RULE_ASK, RUN, TURNED_OFF, PermissionPolicy, asked_alone
+from .shown_text import NO_UNDO_POINT
 from .tool_catalog import FILTER_AND_EXPORT_ZIP
 from .tool_executor import Handler, ToolExecutor, connector_gate, skill_noted
 from .skill_commands import requested_skill
@@ -32,8 +33,6 @@ OUTCOME_DONE = "done"
 OUTCOME_STOPPED = "stopped"
 OUTCOME_FAILED = "failed"
 OUTCOME_CANCELLED = "cancelled"
-
-_NO_UNDO_POINT = "The undo point could not be made, so nothing was done."
 
 # A model turn that failed for a reason that may pass (the provider busy or rate limited, a network failure that may
 # pass) is asked again, once after each of these waits in seconds, unless the provider said how long (Retry-After):
@@ -414,8 +413,6 @@ class ChatEngine:
     def _after_turn(self, generation: int, decision: TurnDecision) -> None:
         if decision.status == STATUS_RUN_TOOLS:
             self._defer(lambda: self._run_tools(generation, decision.calls))
-        elif decision.status == STATUS_CONTINUE:
-            self._defer(lambda: self._request_model(generation))
         elif decision.status == STATUS_DONE:
             if self._steering_reason():
                 self._defer(lambda: self._request_model(generation))
@@ -543,7 +540,7 @@ class ChatEngine:
                 self._checkpoint.begin(call)
             except Exception:
                 logger.exception("Agent undo point failed")
-                return ToolResultPart(call.call_id, _NO_UNDO_POINT, is_error=True)
+                return ToolResultPart(call.call_id, NO_UNDO_POINT, is_error=True)
         self._notify(self._listener.on_tool_start, call)
         stale = self._cancelled or generation != self._generation
         reason = NOT_RUN if stale else self._steering_reason()

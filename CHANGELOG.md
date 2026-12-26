@@ -4,6 +4,29 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- AGENT works with a FilterMate Cloud account, and with nothing else: the code of the other AI services (Anthropic,
+  Mistral, OpenAI, a local Ollama model) and of a personal API key is gone. The **Provider** tab of its settings is now
+  **Model**: a model of FilterMate Cloud, and the agreement to send the data. **⋯ > Model** lists these models. A
+  profile that used another service starts on FilterMate Cloud: its model, its address and its key are not used there.
+  The key stays in the authentication database of QGIS, where you can delete it (Settings > Options > Authentication).
+- AGENT: a click on its mark, which makes the agent look at the map and propose what to do next, sends an image of the
+  map too, when « Allow attribute values to be sent » is ticked: a map shows its labels.
+- AGENT: that click renews the session of the account first, as a request of the chat does. Some minutes after the last
+  request it ended on an error about the session.
+- AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
+  plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
+  signed in.
+- AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
+  to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
+  footprint crosses), natural hazards (what a hazard map covers, one scenario at a time) and solar and wind sites
+  (exclusions, slopes, distance to the grid); the quality of data (invalid geometries, duplicates, gaps, counted before
+  anything is repaired), hot spots, clusters and scores, and indicators per area (rates, densities, shares). Each says
+  what to read first, what the result means and what the layers cannot answer, and ends with the duo of panels that suits
+  it. Type `/` in AGENT to find them under « Territory », « Data » and « Analysis », or ask in the words of the trade.
+- Panels and dashboards can be worked out with AGENT: ask it to help you design one (« Aide-moi à concevoir un tableau de
+  bord pour suivre les travaux ») and it reads your layers, asks three questions at most, writes the plan in the thread,
+  builds it once you tell it to, then adjusts each widget in its place as you ask. A precise order is still built at
+  once.
 - The algorithms of FilterMate in Processing (`filtermate:*`, its models included) and the recipes of AGENT run with a
   FilterMate Cloud account, signed in once in the AGENT section; no plan is needed, and it works without a network. Without
   an account, an algorithm of FilterMate started from the toolbox, a model, a script or `qgis_process` stops before it does
@@ -37,6 +60,13 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Exclude »: the features it hid, ticked in « Several », are ticked again once they are shown again, by Undo,
+  Unfilter or the Query Builder of QGIS. They came back unticked, while Filter, Zoom and Identify still went to them.
+  When a filter shows some of them alone, the others stay ticked, greyed. Going from « Exclude » to « Add » and back
+  keeps the choice.
+- EXPLORING, « Several » with nothing ticked: features taken from the selection of the map are kept by their key, and
+  what is kept is read again by its key. On a layer whose key is not its feature id (a Shapefile), a second Filter
+  started from other features.
 - EXPLORING, « Select » on: several features selected on the map stay selected. They fell to one when the list of « One »
   was read again. With the two lists linked, a feature chosen in « One » is let go once others are ticked in « Several »:
   « One » showed one of these, while the map and Filter kept the first.
@@ -112,8 +142,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT, « remove the filters »: a layer of a web service added over a work area keeps the cut of that area, and the
   answer says so. The cut went with the filters, or with a filter of another layer that replaced it, and the next
   filter read the whole service: 10 million parcels instead of those of a commune. A local copy asked over another area
-  moves the layer there; it was refused, or reduced to where the two areas meet. The REST API and the MCP server do the
-  same. The Unfilter button still takes everything off, and the agent does not cut again a layer it opened.
+  moves the layer there; it was refused, or reduced to where the two areas meet. The Unfilter button
+  still takes everything off, and the agent does not cut again a layer it opened.
 - Local copies: a project saved while a layer of a web service reads its local copy keeps the extent that layer was cut
   to. Back on its service, or opened without the copy, the layer read the whole service.
 - AGENT, « Stop » while a layer of a web service is being added over an area: the answer says the layer was not added.
@@ -385,9 +415,10 @@ All notable changes to FilterMate will be documented in this file.
   made by the agent take their conditions back from the layers, then write them where they went, as a move or a split
   in the dock: they stayed on the layers before. A panel deleted in a layout session of every panel and given back by
   its Undo keeps the pass a move or a split asked of it for the end of the session.
-- The agent offers FilterMate Cloud alone: no other provider (Anthropic, Mistral, OpenAI, Ollama), no API key of the
-  user, no MCP server of the plugin; the REST API is gone too. What an earlier version saved (another provider and its
-  key, the MCP server turned on) stays in the settings of QGIS and is not read.
+- The plugin has no MCP server and no REST API of its own any more: other applications no longer drive QGIS through
+  FilterMate, and it opens no port for them. The access token an earlier version kept in the settings of QGIS is removed.
+  A program set up on that server stops reaching it; Processing (`qgis_process` included) and the Python API of the
+  plugin run the same filters and exports. The connectors AGENT connects to (**Sources** tab) stay.
 - The instructions of the agent, the descriptions of its tools and those of its skills are held by FilterMate Cloud: the
   plugin names them by references the service puts back.
 - The texts say what the published plugin does: its agent works with a FilterMate Cloud account. The listing
@@ -761,18 +792,15 @@ All notable changes to FilterMate will be documented in this file.
   when it can be used, FilterMate Cloud becomes where the requests go and the agent reads the project and proposes
   its duos, the card of « + », in any language of QGIS (a Send it again too). After the switch, the settings ask for
   the consent before the request, unless the settings in use already hold a consent for this address and this
-  model; a consent is never taken from the list of the providers. The provider of before never joins that list,
-  which holds only the providers agreed to: it is put back as it was when the consent is refused or nothing is sent.
-  The request goes only to FilterMate Cloud: another provider chosen in the settings it opened gets it back in the
-  line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
-  click that no longer holds once the settings and the session are through: another provider set up meanwhile,
+  model. The request goes only to the FilterMate Cloud signed in to: another address given in the settings it opened
+  gets it back in the line, to send there. A sign-in or a reading that ends once the click no longer holds sends nothing, nor does a
+  click that no longer holds once the settings and the session are through: another address set up meanwhile,
   another project, the dock closed, the settings open, a request sent another way. A click while the account is
   signed in to or read is the same click; after 30 s in the browser, a click signs in again. A project without a
   valid vector layer with geometries (said before any sign-in), a request under way, the consent refused: the
   welcome says so. An account it cannot use yet says why in the words of the account page, with « See the plans »
   when the offers can be bought, « Cloud account… » for its billing, and « Build a duo by hand » below. Nothing is
-  read from the service before the click. A key of one's own and Ollama stay, behind the link « Other ways to
-  connect… » beside « Set up FilterMate, no account needed »; « Without the agent » closes the welcome: filter,
+  read from the service before the click. Beside it, « Set up FilterMate, no account needed »; « Without the agent » closes the welcome: filter,
   explore, export and build the panels by hand, free, no account. From a dock of 300 px every text wraps: an e-mail
   address after its punctuation, a long word every 24 characters, never before a combining mark (Thai, Hindi).
 - After Filter of FILTERING under a panel of widgets, the charts of that panel on the layer chosen in keep all
@@ -1432,18 +1460,9 @@ All notable changes to FilterMate will be documented in this file.
   The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
 - The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
   published vertical datums and dated QGIS checks of all three numerical products.
-- The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
-  `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
-  that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.
-- `filtermate_api` is reorganised; what it does is unchanged. The accessors are in `filtermate_api/accessors/`
-  (`protocol`, `results`, `errors`, `memory`, `qgis`, `main_thread`) and the REST surface in
-  `filtermate_api/server/` (`factory`, `middleware`, `auth`, `routers/`). **A script that starts the REST API
-  from the Python console changes one import**: `from filter_mate.filtermate_api.accessors.qgis import
-  QGISFilterMateAccessor` (formerly `filtermate_api.qgis_accessor`). `filtermate_api.server` (`create_app`,
-  `app`), `filtermate_api.config` and `filtermate_api/mcp/__main__.py` are where they were. No alias is left at the
-  former paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`, `.auth`, `.routers`); the middlewares
-  are imported from `filtermate_api.server.middleware`, and two loggers follow their module
-  (`filtermate_api.accessors.qgis`, `filtermate_api.accessors.main_thread`).
+- `filtermate_api` is reorganised: it holds the tools of AGENT (`agent_tools.py`) and the accessors they call, in
+  `filtermate_api/accessors/` (`protocol`, `results`, `errors`, `qgis`, `main_thread`). No alias is left at the former
+  paths (`filtermate_api.accessor`, `.qgis_accessor`, `.main_thread`).
 - `filtermate_core` loses six modules nothing called (about 2,900 lines, with their aliases in `core/`): the two
   `MultiStepFilterOptimizer` (`strategies/multi_step_filter`, `optimization/multi_step_filter`),
   `strategies/progressive_filter`, `optimization/auto_backend_selector`, `services/point_cloud_filter_service` and
@@ -1469,7 +1488,7 @@ All notable changes to FilterMate will be documented in this file.
   scrolls, EXPLORING included. Custom panels lose their own edit button and say why Filter waits while they are
   edited.
 - **BBOX** is a spatial predicate everywhere: the FILTERING tab (ninth choice of the list), custom panels, the
-  Python API, Processing (index 8; the eight others keep theirs), REST, MCP and the agent. It keeps a target whose
+  Python API, Processing (index 8; the eight others keep theirs) and the agent. It keeps a target whose
   bounding box meets the bounding box of one source element, after its buffer, never the box of all of them
   together: the index operator `&&` in PostGIS, a comparison of the boxes feature by feature elsewhere. A
   GeoPackage, a Shapefile or another file is then read whole (GDAL gives a rectangle the features whose shape

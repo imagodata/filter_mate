@@ -350,16 +350,6 @@ Do you agree?</source>
 Egyetért?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Másik szolgáltató, {}: a kéréseit és a hozzájuk szükséges adatokat a(z) {} címre küldi el a rendszer.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>A bővítmény MCP-kiszolgálója: a számítógép más alkalmazásai ekkor az eszközeivel irányíthatják a FilterMate-et és a QGIS-t.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>elküldi a(z) {} címre, amit az ügynök kér</translation>
@@ -373,16 +363,6 @@ Egyetért?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>A beszélgetés a(z) {} szolgáltatóval folytatódik; nem tudja, mi előzte meg.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>A(z) {} nem rendelkezik az Ön hozzájárulásával ahhoz, hogy ezen a címen megkapja az adatait: adja meg újra az ügynök beállításainak Szolgáltató lapján.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>A(z) {} kulcsa hiányzik: adja meg az ügynök beállításainak Szolgáltató lapján.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -626,16 +606,6 @@ Egyetért?</translation>
         <translation>Az ingyenes keret elérése megújult: küldje el újra a kérését.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Egy másik alkalmazás módosítja a projektet: próbálja újra egy pillanat múlva.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Másik alkalmazás: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
         <source>Applied again: {}.</source>
         <translation>Újra alkalmazva: {}.</translation>
@@ -653,11 +623,6 @@ Egyetért?</translation>
         <translation type="obsolete">Módosítva: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Válasszon modellt, és fogadja el az adatai küldését az ügynök használatához.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Fogadja el az adatai küldését a FilterMate Cloudnak az ügynök használatához.</translation>
@@ -671,11 +636,6 @@ Egyetért?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Korábbi beszélgetés: az ügynök innen újrakezdi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Adja meg az API-kulcsát az ügynök beállításaiban.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +696,6 @@ Egyetért?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>A forrás szolgáltatja a csempéit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Először adja meg az API-kulcsát.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Válaszol: válasszon egy modellt a listából.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>A szolgáltató nem listázott modellt: írja be egy modell nevét.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1457,16 +1402,6 @@ A szerkesztési pufferben maradnak, amíg nem menti a réteg szerkesztéseit, é
         <translation>Keresés itt: {}, hely: {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>A térkép képe elküldve</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>{} kontaktlapja elküldve</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Keresés itt: {}, erre: {}</translation>
@@ -1495,11 +1430,6 @@ A szerkesztési pufferben maradnak, amíg nem menti a réteg szerkesztéseit, é
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Ez a kérés: {} token olvasva (ebből {} a gyorsítótárból), {} írva</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Az MCP-kiszolgálót nem sikerült elindítani: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -1539,15 +1469,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 A munkaterületen: a réteg az ideiglenes fájlokba másolódik, ha a szerver kevés elemet tart ott; különben a szolgáltatáson marad, a területre vágva. Elfogadja?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Az ügynök hozzá szeretné adni a projekthez az Ön adatbázisának ({}) ezt a tábláját:
 {}
 
-Sorait ezután az ügynök eszközei úgy olvassák, mint bármely réteg sorait, és elküldhetők az ügynök szolgáltatójának. Elfogadja?</translation>
+Sorait ezután az ügynök eszközei úgy olvassák, mint bármely réteg sorait, és elküldhetők a FilterMate Cloud szolgáltatásnak. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1491,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 A kiszolgálója a térképet a mozgatása közben rajzolja meg: látja, mely területeket nézi, de a rétegeiből semmit sem. Elfogadja?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Az ügynök hozzá szeretné adni a projekthez ezt a réteget:
 {}
 
-A távoli forrást a QGIS a kiszolgálójáról olvassa, és a réteg tartalma elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+A távoli forrást a QGIS a kiszolgálójáról olvassa, és a réteg tartalma elküldhető a FilterMate Cloud szolgáltatásnak. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1665,9 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>A kulcsot nem sikerült eltárolni.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>A szolgáltatót nem sikerült elérni: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>A szolgáltató elutasította az API-kulcsot: ellenőrizze az ügynök beállításaiban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>A szolgáltató problémát jelzett: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>A FilterMate Cloud problémát jelzett: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1855,33 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Az ügynök hozzá szeretné adni a projekthez ezt a réteget egy olyan címről, amely egyik engedélyezett forrásához sem tartozik:
 {}
 
-A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető a FilterMate Cloud szolgáltatásnak. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Az ügynök hozzá szeretné adni a projekthez ezt a réteget egy Ön által engedélyezett forrás szerveréről:
 {}
 
-A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+A QGIS erről a szerverről olvassa be, és a réteg tartalma elküldhető a FilterMate Cloud szolgáltatásnak. Elfogadja?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Az ügynök hozzá szeretné adni a projekthez a számítógépének ezt a fájlját:
 {}
 
-Az ügynök ezután el tudja olvasni a tartalmát, és amit elolvas, az elküldhető az ügynök szolgáltatójának. Elfogadja?</translation>
+Az ügynök ezután el tudja olvasni a tartalmát, és amit elolvas, az elküldhető a FilterMate Cloud szolgáltatásnak. Elfogadja?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2258,9 @@ Elfogadja?</translation>
         <translation>A kérés visszakerült az alábbi sorba.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Modell letöltése…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>A szolgáltató nem érhető el.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>A FilterMate Cloud nem érhető el.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2283,9 @@ Elfogadja?</translation>
         <translation>Ellenőrizze a címet a beállításokban, valamint a számítógép dátumát és időpontját.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>A szolgáltatóval a biztonságos kapcsolat nem hozható létre.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>A FilterMate Cloud szolgáltatással a biztonságos kapcsolat nem hozható létre.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2293,9 @@ Elfogadja?</translation>
         <translation>Ellenőrizze a címet a beállításokban, valamint a kapcsolatot.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>A szolgáltató címe ismeretlen: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>A FilterMate Cloud címe ismeretlen: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2303,24 @@ Elfogadja?</translation>
         <translation>A(z) {} felé irányuló kapcsolatot elutasították.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Fut az Ollama? Indítsa el, majd küldje el újra a kérést, vagy ellenőrizze a címet a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>A(z) {} címen semmi nem válaszol.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>{} percig nem érkezett semmi. Ellenőrizze a kapcsolatot, majd küldje el újra a kérést.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>A szolgáltató túl sokáig válaszolt.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>A FilterMate Cloud túl sokáig válaszolt.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>{} percig nem érkezett semmi. A számítógép számára túl nagy modell lassú, különösen betöltés közben: válasszon kisebbet a beállításokban, vagy küldje el újra a kérést.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>A helyi modell túl sokáig válaszolt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Küldje el újra a kérést; ha ez ismétlődik, válasszon másik modellt vagy szolgáltatót a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>A szolgáltató válaszát nem sikerült beolvasni.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>A FilterMate Cloud válaszát nem sikerült beolvasni.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Küldje el újra a kérést, vagy válasszon másik modellt a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>A modell üres választ küldött.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2338,14 @@ Elfogadja?</translation>
         <translation>Az Ön oldalán nincs hiba. Várjon egy kicsit, majd küldje el újra a kérést.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>A szolgáltatónál probléma van (hiba: {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>A FilterMate Cloud oldalán probléma van (hiba: {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Az Ollama nem tudott válaszolni (hiba: {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Küldje el újra a kérést, vagy válasszon kisebb modellt a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Az Ollama azt jelzi: &quot;{}&quot;. Küldje el újra a kérést, vagy válasszon kisebb modellt a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Adja meg a beállításokban a szolgáltató végleges címét.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>A szolgáltató átirányítással válaszolt, amelyet nem követ a program.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Ellenőrizze a szolgáltató címét a beállításokban.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>A szolgáltató ezen a címen &quot;nem található&quot; választ adott.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>A FilterMate Cloud átirányítással válaszolt, amelyet nem követ a program.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2353,9 @@ Elfogadja?</translation>
         <translation>Válasszon másik modellt a beállításokban.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>A szolgáltató nem ismeri a(z) {} modellt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>A Szolgáltató lap letölti az Ollama programba, vagy lehetővé teszi egy már meglévő modell kiválasztását.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>A(z) {} modell nincs telepítve az Ollama programban.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>A FilterMate Cloud nem ismeri a(z) {} modellt.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2546,14 @@ Egyetért?</translation>
         <translation>Az előző {} lépés megmarad, és visszavonható.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>A szolgáltatót nem sikerült elérni, újabb próbálkozás {} s múlva…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>A FilterMate Cloud szolgáltatást nem sikerült elérni, újabb próbálkozás {} s múlva…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>A szolgáltató foglalt, újabb próbálkozás {} s múlva…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>A FilterMate Cloud foglalt, újabb próbálkozás {} s múlva…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,14 +2647,9 @@ Do you agree to all of them? No runs none of them.</source>
 Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>A jegyzet ezen a számítógépen, az ügynök beállításainak Memória lapján marad. Az érintett projektek kéréseivel együtt elküldjük a választott szolgáltatónak.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Engedélyezés</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>A jegyzet ezen a számítógépen, az ügynök beállításainak Memória lapján marad. Az érintett projektek kéréseivel együtt elküldjük a FilterMate Cloud szolgáltatásnak.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
@@ -3238,10 +3078,6 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <translation>A katalógus nem érhető el, a(z) {} év nincs ellenőrizve</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Ellenőrizze, hogy a beállított kiszolgáló és modell támogatja-e az eszközhívásokat.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>A(z) {} megadott dátumai</translation>
     </message>
@@ -3314,18 +3150,6 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Az ügynök jogosultságai megváltoztak. Nézze át újra a feldolgozási javaslatot.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>A helyi modell érvényes teszteszközhívás nélkül válaszolt.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>A helyi modell visszaadta a teszteszközhívást.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>A szolgáltató elutasította az ügynök eszközhívási kérelmét.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3515,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Havonta néhány ingyenes kérés a FilterMate Claude (Anthropic) felé irányuló átjátszóján keresztül, az Anthropic feltételei szerint. Az átjátszó számolja a felhasznált mennyiséget, és nem őriz meg beszélgetést. A keret elfogyása után válasszon szolgáltatót, és adja meg saját API-kulcsát.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>API-kulcs</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Hozzáadás</translation>
@@ -3777,24 +3596,9 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Az ügynök beállításai</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Másik szolgáltató vagy modell…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Eltávolítás a listáról</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
         <source>Source settings…</source>
         <translation>Forrásbeállítások…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>A bővítmény MCP-kiszolgálója</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
@@ -3817,11 +3621,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Minden futtatás megmutatja a teljes kódot, és előbb rákérdez. A kód az Ön jogaival fut: módosíthatja az adatait és fájljait, és a kör visszavonása nem hozza vissza. Python-olvasóknak.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>A már beállított alkalmazásokat újra be kell állítani.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Kérje meg az ügynököt a rétegei szűrésére</translation>
@@ -3832,34 +3631,9 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Vissza a beszélgetéshez</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>A Claude Code vagy egy másik MCP-kliens ezen a számítógépen ekkor szűrheti a rétegeit, a FilterMate megnyitása után, a panel szabályai szerint: ugyanazok a források, ugyanazok a megerősítések, és a szűrők itt visszavonhatók. Ez az alkalmazás a beolvasottakat a saját MI-szolgáltatójának küldi.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">A kezdéshez csatlakoztasson egy MI-szolgáltatót. Az Ön jóváhagyása nélkül semmi nem kerül elküldésre.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Másolva a hozzáférési tokennel: tartsa titokban. Mentse el ezeket a beállításokat, hogy érvénybe lépjenek.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Másolás Claude Desktophoz</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>A Claude Code parancs másolása</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>A konfiguráció másolása</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3890,11 +3664,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Elfogadom, hogy ezeket az adatokat elküldik ennek a szolgáltatónak</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Engedélyezés, hogy a számítógép más alkalmazásai vezéreljék a FilterMate-et (MCP-kiszolgáló)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3957,11 +3726,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Az ügynök módja: a Kérdezz válaszol és semmit sem módosít, a Terv leírja a lépéseket és várja a jóváhagyását, a Cselekvés elvégzi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Új hozzáférési token</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Új beszélgetés</translation>
@@ -3975,11 +3739,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Offer every tool to the local model</source>
         <translation>Minden eszköz a helyi modellnek</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Csak a szűrő eszközök, lassú számítógéphez</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -4000,21 +3759,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Könnyebb kérések: a szűrő és olvasó eszközök mindig elérhetők; a Processing, a stílusok, a nyomtatási elrendezések, a szerkesztés, a SAM és a nyílt adatok eszközei akkor jönnek, amikor az ügynök betölti az adott feladat készségét. A többi alkalmazás mindig minden eszközt megkap.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Az Ollama nem listázott modellt itt: {}. Írja be egy modell nevét.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Az Ollamában telepített modellek ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Bejelölve a helyi modell csak a projektet olvasó és szűrő eszközöket kapja: kérésenként nagyjából fele annyit kell olvasnia. A qwen3.5:4b-vel mérve minden eszközzel ugyanolyan jól vagy jobban válaszolt.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4060,11 +3804,6 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · élő</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Új token: a beállítások mentése után lép érvénybe.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4132,9 +3871,9 @@ Használja az Autót?</translation>
         <translation>Alapértelmezett exportmappa</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Kérés diktálása begépelés helyett: az azt átíró szolgáltatás és annak kulcsa.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Kérés diktálása begépelés helyett: válassza ki az azt átíró szolgáltatást.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4175,11 +3914,6 @@ Használja az Autót?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
         <source>Layers protected from the agent</source>
         <translation>Az ügynöktől védett rétegek</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>MCP-kiszolgáló</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
@@ -4245,15 +3979,6 @@ Használja az Autót?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Stílusok, feliratok, QGIS-térképtémák és nyomtatási elrendezések, együtt megtervezve. Az ügynök más eszközökkel indul újra. Írja be a /ideas, /styles, /layout vagy /themes parancsot a csevegősorba egy szerkeszthető kéréshez.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Az MCP-kiszolgáló lehetővé teszi, hogy a számítógép más alkalmazásai a FilterMate eszközeivel vezéreljék a QGIS-t a Cselekvés mód keretein belül: ugyanazok a források, védett rétegek és megerősítések. Csak a hozzáférési tokennel rendelkező alkalmazás csatlakozhat. Ez az alkalmazás elküldi, amit olvas, a saját AI-szolgáltatójának.
-
-Bekapcsolja az MCP-kiszolgálót?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4336,9 +4061,9 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Egy kattintás hatására az ügynök megnézi a térképet, és műveleteket javasol: néhány kérés megy a modellnek, a térkép képével együtt, ha a modell tud képet olvasni. A többi művelethez kattintson jobb gombbal.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>A kattintás áttekinti a térképet és a legutóbbi beszélgetést, hogy változatos következő lépéseket javasoljon: néhány kérést küld a modellnek, térképképpel, ha képes azt olvasni. Választhat lépésenkénti útmutatást. További műveletekhez kattintson a jobb gombbal.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>A kattintás áttekinti a térképet és a legutóbbi beszélgetést, hogy változatos következő lépéseket javasoljon: néhány kérést küld a modellnek, térképképpel, ha küldhetők attribútumértékek. Választhat lépésenkénti útmutatást. További műveletekhez kattintson a jobb gombbal.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4091,9 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Az előzmények Minden projekt lapja: mit kértek, hol és mikor, ezen a számítógépen tárolva.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Az ide írt jegyzetek egy fájlban maradnak ezen a számítógépen (agent_memory.json, a QGIS-profil FilterMate mappájában). A kéréssel együtt elküldjük őket az Ön szolgáltatójának: a minden projektre vonatkozókat mindig, egy réteg jegyzeteit pedig akkor, ha a megnyitott projektben van ugyanabból a forrásból származó réteg. A javításhoz kattintson duplán a jegyzetre.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Az ide írt jegyzetek egy fájlban maradnak ezen a számítógépen (agent_memory.json, a QGIS-profil FilterMate mappájában). A kéréssel együtt elküldjük őket a FilterMate Cloud szolgáltatásnak: a minden projektre vonatkozókat mindig, egy réteg jegyzeteit pedig akkor, ha a megnyitott projektben van ugyanabból a forrásból származó réteg. A javításhoz kattintson duplán a jegyzetre.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4416,11 +4141,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Elfelejti az egyik projektről a másikra megőrzött összes jegyzetet?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4436,11 +4156,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="930"/>
         <source>Remove</source>
         <translation>Eltávolítás</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>A tárolt kulcs törlése</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
@@ -4498,19 +4213,9 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Leállítás (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Tárolva: hagyja üresen a megtartáshoz</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Teszt</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Kulcs létrehozása</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,149 +4223,14 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Frissítés</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Az Ollama és a benne telepített modellek keresése</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Letöltés</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Ennek a modellnek a letöltése az Ollamába</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Mégse</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Először adja meg az API-kulcsát.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Az Ollamában még nincs csevegőmodell: töltsön le egyet.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Az Ollama nem válaszol a(z) {} címen: telepítse, indítsa el, majd kattintson a Frissítés gombra.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Ollama beszerzése</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Ez a cím nem webcím.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Modell letöltése</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Letölti a(z) {} modellt az Ollamába? Egy modell több GB méretű: eltart egy ideig, és helyet foglal az Ollamát futtató számítógép lemezén.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>{} letöltése…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>{} letöltése: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} / {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>A letöltés megszakítva.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Az Ollama {} másodpercig nem küldött semmit: a letöltés leállt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Az Ollama nem tudta letölteni a(z) {} modellt: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Az Ollama válaszát nem lehetett elolvasni.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} letöltve.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>A letöltés a vége előtt véget ért.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Az Ollama elutasította a(z) {} letöltését.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>A(z) {} letöltése sikertelen volt.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Az Ollama nem érhető el a(z) {} címen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Megszakadt a kapcsolat az Ollamával a(z) {} letöltése közben.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>MI-szolgáltató kell hozzá: a saját API-kulcsa vagy egy helyi modell az Ollamával. A hozzájárulása előtt semmi sem kerül elküldésre.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Egy rövid kérés küldése ehhez a szolgáltatóhoz, és a modelljeinek listázása</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>A tesztet nem sikerült elvégezni.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
         <source>Testing…</source>
         <translation>Tesztelés…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Az MCP-kiszolgálót nem sikerült elindítani: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
@@ -4671,11 +4241,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Az ügynök a kérését, a rétegei és mezői nevét, a szűrőkifejezéseit és az eszközei eredményeit elküldi az itt kiválasztott szolgáltatónak, annak feltételei szerint. Az alábbi beállítás nélkül az ügynök nem olvassa a mezői értékeit; a szűrőiben és kedvenceiben már szereplő értékek továbbra is elküldésre kerülnek. A beszélgetést ezen a számítógépen őrizzük projektenként, amíg újat nem kezd.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Az mcp-remote-on keresztül, amelyhez Node.js szükséges: a Claude Desktop a helyi kiszolgálókat programként indítja el.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5170,14 +4735,9 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Mit tegyen az ügynök?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Más szolgáltató vagy cím választásakor újra kérjük ezt a hozzájárulást.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Szolgáltató csatlakoztatása</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Más cím választásakor újra kérjük ezt a hozzájárulást.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4790,9 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>MI-szolgáltató kell hozzá: a FilterMate ingyenes kerete, a saját kulcsa vagy egy helyi modell. A hozzájárulása előtt semmi sem kerül elküldésre.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (helyi)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Az ügynök beolvassa a projekt rétegeit, megírja a szűrőket és alkalmazza őket. Minden kör visszavonható.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>A kulcsot a QGIS hitelesítési adatbázisa őrzi, soha nem beállításfájl. Csak erre a címre küldjük.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4805,24 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Enélkül az ügynök nem olvassa a mezők értékeit. A szűrőkben és kedvencekben már szereplő értékek így is elküldésre kerülnek.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Ha be van jelölve, a térkép képe is elküldhető.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Már beírhatja a következő kérést.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>A kérése, a rétegek és mezők nevei, a szűrőkifejezések és az ügynök eszközeinek eredményei ehhez a szolgáltatóhoz, annak feltételei szerint. A beszélgetést projektenként ez a számítógép őrzi, amíg újat nem kezd.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>A kérése, a rétegek és mezők nevei, a szűrőkifejezések és az ügynök eszközeinek eredményei a FilterMate Cloud szolgáltatáshoz, annak feltételei szerint. A beszélgetést projektenként ez a számítógép őrzi, amíg újat nem kezd.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>ez a projekt · {} kör</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>A modell ezen a számítógépen fut: a projektje és a kérései nem jutnak el semmilyen MI-szolgáltatáshoz.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5410,11 +4960,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation type="vanished">Ez a művelet további kérdés nélkül lefut, amíg új beszélgetést nem kezd, másik projektet nem nyit meg, vagy az önállósági szintet nem módosítja.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik szintig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A többi alkalmazást (MCP) mindig megkérdezi, ahogy a Szokásos szinten.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Igen, ehhez a beszélgetéshez</translation>
@@ -5423,11 +4968,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>AZ ÜGYNÖK ELŐL VÉDETT RÉTEGEK (EZ A PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely szinten, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5443,11 +4983,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">A szint szerint</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Alapértelmezés szerint minden eszköz az Autonómia lap szintjét követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Tanácsadó szintet, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5701,19 +5236,19 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A mód szerint</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Alapértelmezés szerint minden eszköz a csevegés sora alatt választott módot követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben és más alkalmazások felé; a Mindig engedélyez nem lépi túl a Válasz módot, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Alapértelmezés szerint minden eszköz a csevegés sora alatt választott módot követi. A kivétel csak az adott eszközre vonatkozik: a Soha az ügynök elől is elrejti, és elutasítja a receptekben; a Mindig engedélyez nem lépi túl a Válasz módot, a Python-kód pedig minden futtatáskor továbbra is elolvasásra és megerősítésre kerül.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely módban, receptben és más alkalmazások számára sem. A projektben tárolva.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Az ügynök olvassa és forrásként használja őket, de soha nem módosítja: sem szűrő, sem stílus, sem szerkesztés, sem mező, sem összekapcsolás, sem új név, sem eltávolítás, bármely módban, receptben sem. A projektben tárolva.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>A csevegés sora alatt választott mód mondja meg, mit tehet az ügynök: Válasz, Javaslat, Cselekvés vagy Auto. Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik módig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A receptek és a többi alkalmazás (MCP) mindig kérdez, mielőtt kifelé csatlakozna.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>A csevegés sora alatt választott mód mondja meg, mit tehet az ügynök: Válasz, Javaslat, Cselekvés vagy Auto. Ha az ügynök kérdez, a „Igen, ehhez a beszélgetéshez” lehetővé teszi, hogy a művelet további kérdés nélkül lefusson egy új beszélgetésig, másik projektig vagy másik módig. A szakértői mód Python-kódját minden futtatás előtt megkérdezi. A receptek mindig kérdeznek, mielőtt kifelé csatlakoznának.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -8524,16 +8059,6 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A FilterMate Cloud-fiókja csomagjai és számlázása, az ügynök beállításaiban</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>További csatlakozási módok…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>A saját API-kulcsa vagy egy helyi modell az Ollamával, az ügynök beállításaiban</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>A beszélgetésben feltett néhány kérdés dönti el, mit jelenít meg és mit tesz a FilterMate. Semmi sem kerül elküldésre.</translation>
@@ -8622,6 +8147,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A FilterMate beállítása</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>Adatminőség ellenőrzése és javítása</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Adatkészletek és megfelelő források keresése</translation>
@@ -8647,6 +8177,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Villamosenergia-elosztó hálózatok</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Környezet és védett területek</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>Térinformatikai, dataviz és rokon skillek keresése</translation>
@@ -8662,6 +8197,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Műholdképek és NDVI előkészítése</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Mutatók készítése területenként</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Földterületek és kataszteri telkek</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Nyomtatási elrendezések és atlaszok</translation>
@@ -8670,6 +8215,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Egyéni panelek és widgetjeik készítése</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Természeti veszélyek és kitettség</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8240,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Egyéni panelek rendezése vagy felosztása</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Panelek és irányítópultok közös megtervezése</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8282,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A QGIS ablakának használata</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Nap- és szélerőművek helyszínvizsgálata</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Gócpontok, klaszterek és pontszámok</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objektumok raszteren, SAM és FLAIR</translation>
@@ -8750,6 +8315,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>A domborzat megrajzolása</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Településrendezés és övezetek</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8355,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Hálózatok</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Terület</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -13728,11 +13303,6 @@ Első attribútum: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>A FilterMate 5 újdonságai</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;A FilterMate mostantól raszter- és pontfelhőrétegekkel is működik.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; az aktuális réteghez igazodik: egy raszter értéktartománya és osztályai, egy LiDAR-pontfelhő osztályai, magassága és attribútumai.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; ezt a kijelölést bármilyen típusú réteghez kapcsolja a szokásos predikátumokkal és pufferrel: egy magassági tartományba eső parcellák, épületek alatti LiDAR-pontok, egy településre vágott DTM.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; kiírja a szűrt rasztereket (GeoTIFF, COG) és pontfelhőket (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing-algoritmusok és -modellek, qgis_process, Python- és REST API-k.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>
@@ -26434,10 +26004,6 @@ Mappa: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Mikrofon</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>API-kulcs</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

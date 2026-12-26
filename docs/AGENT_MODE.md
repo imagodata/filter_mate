@@ -2,29 +2,28 @@
 
 Status: the steps below are in the code, first published in 5.1.0 (experimental). The chat is on by default
 (`APP.OPTIONS.AGENT.enabled`, read when the panel opens; a configuration written while it was off is turned on once).
-The published plugin, the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`), works with a FilterMate
-Cloud account alone (`core/agent/served.py`, `CLOUD_ONLY`). The repository also holds a fuller copy: the user's own
-key for other providers, a local Ollama model, the MCP server of the plugin; `OUT_OF_CLOUD` of
-`scripts/served_stubs.py` leaves them out of that zip, and the sections below on them describe the repository. For
-developers of FilterMate; the user guide has a chapter for users (https://www.filtermate.cloud/guide.html#agent).
+The agent works with a FilterMate Cloud account and nothing else, in the published plugin and in the repository: the
+code of the other providers (a personal key for Anthropic, Mistral or OpenAI, a local Ollama model) was taken out on
+2026-12-26. The published plugin, the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`), also leaves out
+the texts of the agent (`core/agent/served.py`). For developers of FilterMate; the user guide has a chapter for users
+(https://www.filtermate.cloud/guide.html#agent).
 
 ## Goal
 
-A paid FilterMate Cloud connection, the only one of the published plugin, is implemented locally, with browser PKCE sign-in,
+A paid FilterMate Cloud connection, the only one of the agent, is implemented locally, with browser PKCE sign-in,
 QGIS authentication storage, server-enforced quotas and Stripe subscriptions. Sales start closed;
 see the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html) and
 [data handling](AI_AND_DATA.md#what-filtermate-cloud-keeps). The server is deployed separately from the QGIS plugin.
 
 An AGENT section, first in the upper stack of the dock, before EXPLORING: the user writes "buildings above 1200 m in the selected commune" and the agent filters.
-In the published plugin, through a FilterMate Cloud account; in the repository, also any provider with the user's own
-key, a local Ollama model, and external MCP clients on the same tools.
+It works through a FilterMate Cloud account.
 
 | Step | Content | State |
 |---|---|---|
-| 1. Foundations | Neutral conversation, provider adapters, tool catalog, read tools, evaluation bench | done |
-| 2. Chat | Panel, Qt transport, key in `QgsAuthManager`, undo of a whole turn | done |
-| 3. Free quota | A relay holding a key, for a few free requests (removed on 2026-11-13: the agent works with the user's own key or a local model) | removed |
-| 4. Native MCP | Local MCP server without dependencies, shared activity log | done |
+| 1. Foundations | Neutral conversation, model adapter, tool catalog, read tools, evaluation bench | done |
+| 2. Chat | Panel, Qt transport, session in `QgsAuthManager`, undo of a whole turn | done |
+| 3. Free quota | A relay holding a key, for a few free requests (removed on 2026-11-13) | removed |
+| 4. Native MCP | A local MCP server for other applications (removed on 2026-12-26) | removed |
 | 5. Map context | The map, the layer tree and what changed, sent with each request; style, joins, relations on demand | done |
 | 6. Reading the data | Statistics by group, lengths and areas, a sample of features, what lies at a point | done |
 | 7. Processing | Find, describe and run the algorithms of QGIS that make layers, undone with the turn | done |
@@ -35,7 +34,7 @@ key, a local Ollama model, and external MCP clients on the same tools.
 | 12. Layouts | A print layout of the map added to the project, exported as PDF or PNG (confirmed) | done |
 | 13. Project CRS | The CRS of the project and of the map, undone with the turn | done |
 | 14. Expert mode | Python code in QGIS, off by default, read and confirmed at each run, not undone | done |
-| 15. Vision | The map as an image for the model of the chat, with a key of the user and shared values only | done |
+| 15. Vision | The map as an image for the model of the chat, with shared values only | done |
 | 16. Modes of the chat | Each tool in a risk class; four modes (Answer, Propose, Act, Auto) on one axis since 5.1.4; "yes for this conversation" | done |
 | 17. Widgets | Controls the agent makes for the user (range, ticked values, a number), kept in the project, undone with the turn | done |
 | 18. Layer tree | Groups, names of layers and map themes, undone with the turn | done |
@@ -49,9 +48,9 @@ Python dependencies and runs from QGIS 3.22.
 ```
 core/agent/                 no QGIS, no Qt, no network (load it alone outside QGIS: core/__init__.py imports QGIS)
   messages.py               Message, parts (text, tool call, tool result, opaque), stream events, errors
-  providers/                one adapter per wire format: builds requests, parses response bytes
+  providers/                FilterMate Cloud and the Messages format it speaks: builds requests, parses response bytes
   session.py                AgentSession: what to send next, what to do with a turn
-  tool_catalog.json/.py     the tools, as data
+  tool_catalog.json/.py     the tools, as data (the JSON is written by hand)
   tool_executor.py          validates arguments, runs a handler, always answers
   json_schema.py            the JSON Schema subset the catalog uses
   sql_guard.py              checks on filters written by a model
@@ -61,98 +60,59 @@ adapters/agent/             Qt network transport, key and settings, undo of a tu
 ui/widgets/agent_panel.py   the section and its settings dialog (plain text only)
 ui/controllers/agent_chat_controller.py   connects the section to the conversation
 adapters/public_api/introspection.py   fields, values, trial run, map state, on real layers
-filtermate_api/agent_tools.py          the chat tools, on the accessor used by the REST routes
-scripts/export_agent_tools.py          regenerates the catalog
+filtermate_api/agent_tools.py          the chat tools, on a FilterMateAccessor (accessors/)
 scripts/agent_eval.py                  evaluation bench (agent_eval_policy.py: the modes and permissions it plays)
 ```
 
-## Providers
+## The model
 
-The published plugin offers FilterMate Cloud alone (`providers.PRESETS = offered(served.CLOUD_ONLY)`); its other
-presets, their keys, the Test button and the model lists stay in the repository (see the status above).
+`create_provider` makes the one adapter there is, `FilterMateCloudProvider` (`core/agent/providers/filtermate_cloud.py`).
+It wraps `AnthropicProvider` (`anthropic_messages.py`), since the service speaks the Messages format: the instructions,
+the descriptions of the tools and the skills leave as references, and the service puts its texts back. Claude goes
+through plain HTTP because the official SDK needs Python 3.10 and third-party packages.
 
 An optional [Haiku optimization profile](HAIKU_OPTIMIZATION.md) specializes the instructions for FilterMate,
 shortens the tool index and history, compacts tool-result JSON and defaults to low effort with a 4,096-token output
-cap. Enable it in the Provider tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
+cap. Enable it in the Model tab with Claude Haiku 5.5. Permissions and tool schemas remain enforced as before.
 
-A provider never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
+An adapter never touches the network. `build_request` gives URL, headers and body; `new_parser` turns the bytes of the
 response into events. The transport is the caller's: `QgsNetworkAccessManager` in the dock (it follows the proxy settings
 of QGIS), `urllib` in the bench. `AgentSession` holds no thread, so a Qt transport can drive it from signals.
 
-`anthropic` speaks the Messages API, `openai_compatible` the `/chat/completions` format of OpenAI, Mistral and
-others, `ollama` Ollama's own `/api/chat`. Claude goes through plain HTTP because the official SDK needs Python 3.10 and
-third-party packages.
-
-Why Ollama has its own adapter: Ollama loads a model with 4096 tokens of context unless the request asks for more, and
-its OpenAI-compatible endpoint ignores any such request (measured with Ollama 0.30.10, 2026-11-11: `options.num_ctx`
-sent to `/v1/chat/completions` left `context_length` at 4096 in `/api/ps`). The system prompt and the tools of the chat
-weigh about 71,000 characters, near 18,000 tokens, before the conversation: through `/v1` a local model never saw the
-tools nor the request. `core/agent/providers/ollama_chat.py` asks for `num_ctx` 32,768, or 65,536 for a longer
-request (two sizes only: each new size makes Ollama load the model again), and reads the lines of JSON Ollama streams.
-An address saved with `/v1` still works, and a consent given for it still counts.
-During a request, tool results go back to Ollama with the model's preceding tool turn, including its reasoning field.
-The reasoning stays out of the thread and the saved conversation. If Ollama stops with reasoning alone, the Agent
-can ask for the next turn once more with reduced reasoning. It keeps the original tool results and pauses for review
-if the request already attempted a write or the second response still has no answer. [Ollama streaming tool calls](https://docs.ollama.com/capabilities/tool-calling#tool-calling-with-streaming)
-The settings list the models Ollama has installed (`GET /api/tags`, `installed_models`; 2 s at most, read while the
-dialog stays usable), embedding models left out; a name already typed is kept.
-The Provider tab guides Ollama: when nothing answers at the address typed, a note says to install it (with the link of
-its download page) and Refresh asks again; when the model typed is not installed, Download posts it to `<address>/api/pull`
-(`pull_url`, `pull_body`, `pull_progress` of `ollama_chat.py`) after a question, as the download weighs several GB. The
-progress is read line by line, Cancel stops it, and the request has no total timeout: only a silence of 60 s ends it
-(the transfer timeout of the request is that silence). A Test and a download never run together.
-
-What a local model can run, measured on 2026-11-11 (Ollama 0.30.10, RTX 5070 Laptop GPU of 8 GB, WSL 2):
-
-| | Every tool (53) | Filtering tools (22) |
-|---|---|---|
-| Prompt and tools, tokens | 15,300 (qwen3) to 17,600 (qwen3.5) | 8,300 to 9,400 |
-| qwen3.5:4b, memory | 3.7 GB at 32k tokens, all on the GPU | 3.2 GB at 16k |
-| qwen3:8b, memory | 14.3 GB at 32k, 5.6 GB on the GPU | 9.6 GB at 16k, 5.7 GB on the GPU |
-| qwen3.5:4b, `agent_eval.py --live` | 42/69 cases; 33 of the 48 the filtering tools cover | 29/48 |
-
-The memory of the model and of its context decides what runs, more than the tools: `qwen3.5:4b` (hybrid attention)
-holds every tool with room to spare, `qwen3:8b` does not fit a GPU of 8 GB even with the filtering tools and crawls on
-the processor. With fewer tools a small model did not answer better (sampling at temperature 1: a few cases either
-way are noise). So every tool is the default. **Only the tools that filter, for a slow computer** (Provider tab, for
-Ollama) gives the model `FILTERING_TOOLS` of `core/agent/tool_catalog.py` (read and filter the project, select, show or
-hide, zoom, export, undo, keep a recipe): half as much to read at each request, which matters on a processor without a
-GPU; the system prompt says the rest exists. `scripts/agent_eval.py --tools filtering` plays the same set.
+A profile that used another provider starts on FilterMate Cloud: its model and its address are not taken for those of the
+service, and the first save of the settings replaces them. The key it had stored stays in the authentication database of
+QGIS, which the user can delete there: FilterMate no longer knows its identifier.
 
 Rules worth keeping:
 
-- Reasoning blocks come back to the provider that wrote them, unchanged, as `OpaquePart`. Without its signature a block
+- Reasoning blocks come back to the model that wrote them, unchanged, as `OpaquePart`. Without its signature a block
   makes the next request invalid.
 - A refused turn, or tool calls cut by `max_tokens`, stay out of the history: a call with no result breaks every later
   request.
 - Tools and system prompt are constant and serialized in a fixed order: a prompt cache needs identical bytes.
-- `max_tokens` is only sent to Claude, where it is required; OpenAI-compatible servers disagree on its name.
-- An API key is sent over https, or to this machine. It never appears in a `repr`.
+- The token of the session is sent over https, or to this machine. It never appears in a `repr`.
 
 ## The chat
 
-- **Consent** is for one server: nothing leaves before the user has chosen a model and agreed, and changing the provider
-  or its address asks again. Without attribute values, `field_values`, `layer_statistics`, `sample_features` and
+- **Consent** is for one server: nothing leaves before the user has chosen a model and agreed, and another address
+  of the service asks again. Without attribute values, `field_values`, `layer_statistics`, `sample_features` and
   `identify_at` are not offered; values already written in filters
   and favorites are still sent, and the dialog says so.
-- **The key** lives in the QGIS authentication database, which asks for the master password, never in a settings file.
-  It is only sent to the server it was typed for, and can be removed from the settings. It shows in the network log of
-  QGIS if the user turns that log on.
+- **The session** of the account lives in the QGIS authentication database, which asks for the master password, never in a
+  settings file. It is only sent to the service that opened it, and Disconnect removes it. Its token shows in the network
+  log of QGIS if the user turns that log on.
 - **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 180 s without a
   byte of the answer), not the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is
   made and ignores the one of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
-  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. A slow local model (Ollama without a GPU, loading) is waited for. Measured on
-  QGIS 3.22, LTR and 4.2: a provider that answers after 65 s is read to its end.
+  not in the profile is removed again. A timeout the user set higher (or 0) stays untouched. Measured on
+  QGIS 3.22, LTR and 4.2: a service that answers after 65 s is read to its end.
 - **A failure says what happened and what to do** (`ui/controllers/agent_error_texts.py`, `ProviderError.reason`), with
-  the button that helps: a silence (*took too long*: how many minutes, a smaller model for Ollama; *Send it again*, and
-  *Open the settings* for a local model), a refused connection (Ollama: *Nothing answers at the address, is it running?*;
-  a service: the settings), an unknown host or a TLS failure (the settings), a model Ollama does not have (*Download the
-  model…*, which opens the Provider tab: the download asks before it starts), a model a service does not know (the
-  settings), a 5xx (*not on your side*, *Send it again*; for Ollama what it says, quoted), an answer cut, empty or
-  unreadable (*Send it again*). The key, the quota and the rate limit keep their words. *Send it again* is offered only
+  the button that helps: a silence (*took too long*, *Send it again*), a refused connection, an unknown host or a TLS
+  failure (the settings), a model the service does not know (the settings), a 5xx (*not on your side*, *Send it again*), an
+  answer cut, empty or unreadable (*Send it again*). The account, the units and the rate limit keep their words. *Send it again* is offered only
   where sending again can work; what only the settings fix opens them.
-- **A busy provider is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
+- **A busy service is asked again** (`core/agent/chat_engine.py`): after a 429, a 5xx or 529, an `overloaded_error`
   or `rate_limit_error` in the stream, or a connection reset or timed out, the model turn is sent again, twice at most,
   after the `Retry-After` of the server (30 s at most) or 2 s then 6 s. The wait is a `QTimer`, the status line says
   it, and Stop during it ends the request. Never once text of the turn was shown (it would show twice), nor for a
@@ -167,7 +127,7 @@ Rules worth keeping:
   the calls that changed something: readings do not count. A request that changed nothing (nothing ran, readings
   only, calls refused or failed) is forgotten and comes back in the line, to be sent again. So is a request the
   server refused for what it holds (400: too long for the model), which would fail again with every later one, and a
-  request stopped by a refused key or a used-up quota, since fixing the settings starts another conversation: the
+  request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
   thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
   messages of the user in a row as one.
 - **Redirections are not followed**, since the key is in the headers.
@@ -176,9 +136,9 @@ Rules worth keeping:
   derived files of the turn stay alive. Stopping a request keeps what was done and it can still be undone.
   A layer counts as added by the turn when it came during one of its tool calls (`TurnCheckpoint.end`, called by the
   engine once the tool ran): a layer the user loads while the model thinks stays at undo. Who runs changes without
-  saying when they end (the MCP server of the plugin, a recipe) is compared over the whole turn, as before.
-- **Saving the settings** starts another conversation only when the provider changed (preset, model, address, key,
-  consent): the thread is then cleared. Other sources, tools or the sending of values under the same provider drop
+  saying when they end (a recipe) is compared over the whole turn, as before.
+- **Saving the settings** starts another conversation only when the model, the address of the service, the account or
+  the consent changed: the thread is then cleared. Other sources, tools or the sending of values drop
   the engine alone (`_restart_engine`): the thread and what was allowed for the conversation stay, and the next
   request tells the model what the thread holds (the recap).
 - **Answers use escaped Markdown** (`ui/widgets/agent_markdown.py`); raw HTML and embedded images are never
@@ -201,19 +161,19 @@ Rules worth keeping:
   layer or missing output gives a status message. Links are also accessible from the keyboard.
 - **Conversations resume across sessions** (`core/agent/session_io.py`, `adapters/agent/session_store.py`): the real
   model history is stored separately for each saved project in the QGIS settings, for the latest 20 projects.
-  Reopening a project or restarting QGIS resumes it only for the same provider, model, server, account and value
+  Reopening a project or restarting QGIS resumes it only for the same model, server, account and value
   sharing choice. The first request after restoring always refreshes the project context and shared memory; later
   requests send changes. When the destination differs, the first request receives a recap of the last six requests
   and panel actions (`transcript.recap`), without earlier answers that may contain attribute values.
 - **A long conversation is summed up** (`core/agent/compaction.py`): every request sends the whole conversation
-  again, so past the history budget (60,000 characters remotely; derived from the context size for Ollama) the oldest requests are dropped, whole, before a new
+  again, so past the history budget (60,000 characters) the oldest requests are dropped, whole, before a new
   one, and the first request kept starts with a few lines saying what each asked, which tools changed what, and
   how its answer ended. Written here, without asking a model. A cut falls only before a request of the user: no
   tool call loses its result. Older tool results are trimmed first, keeping the three most recently used skill
   bodies. Repeated skill loads omit instructions still in the history; compaction names skills to reload when
   their requests are dropped. The prompt cache misses once, then holds again. The thread says so in a note.
 - **Project notes** (`core/agent/project_notes.py`, `adapters/agent/project_notes_store.py`): `add_project_note`
-  and `remove_project_note`, tools of the chat alone (not served by the MCP servers), keep up to 20 facts of 300
+  and `remove_project_note`, tools of the chat alone, keep up to 20 facts of 300
   characters in an entry of the project (`FilterMateAgent/notes`), saved in the `.qgz`. They go with each request
   under a header saying they are data. A note comes back in every later conversation, so a text met in a tool
   result that asked to be kept would come back too: the prompt keeps notes to what the user asks, each note shows
@@ -249,8 +209,8 @@ Rules worth keeping:
   The option `filter_mate/agent/memory` (on by default) stops
   the sending. `scripts/agent_eval.py` plays four words of the trade without and with their note (`vocab_*` and
   `vocab_*_memory`) and prints, for each, how often it passed and the median of the requests sent to the model.
-  Measured on 2026-11-22 with `--live --provider ollama --model qwen3.5:4b --families --repeat 3` (a small local
-  model, three runs: an order of magnitude, not a rate): 12 passes of 12 with the note against 5 of 12 without.
+  Measured on 2026-11-22 with qwen3.5:4b, a small local model the bench could still call, three runs each (an order of
+  magnitude, not a rate): 12 passes of 12 with the note against 5 of 12 without.
   Over the runs that passed, the median of the requests to the model went from 5 to 4 (cours d'eau permanents) and
   stayed at 4 (logements, cadastre); RD never passed without its note (3 requests with it). Over every run,
   logements went from 14 to 4: without the note the model searched until it gave up. So the note makes the answer
@@ -296,8 +256,8 @@ Rules worth keeping:
   on every feature with a QGIS expression when given (the guard of `update_features` applies; a refused formula
   leaves the field empty and says why). `join_layers` shows the fields of another layer or table beside each
   feature, matched by a field, as the Joins tab does (memory cache, prefix the name of the joined layer and `_` by
-  default, a subset of its fields); nothing is written. In the chat, the REST API (`POST /layers/fields`,
-  `/layers/join`) and both MCP servers. The turn keeps the undo stack index (the field) and each join it added:
+  default, a subset of its fields); nothing is written. The turn keeps the undo stack index (the field) and each join
+  it added:
   undoing it removes them. `add_field` is of the class *edit buffer*, `join_layers` of the class *project*.
 - **Forms and relations** (`adapters/public_api/forms.py`): `set_form` sets, field by field and all or none (50
   entries), how a vector layer shows in its attribute form: an alias, a widget (`value_map`, `value_relation`,
@@ -307,7 +267,7 @@ Rules worth keeping:
   type of its field, an option of another widget, a lookup layer or field missing, an expression that does not parse
   or names a field the layer lacks, a constraint the source itself sets. `relations` lists, adds (a child layer
   linked to a parent by a field, association or composition) or removes (by id or name) a relation of the project.
-  Nothing is written to the data; REST `POST /layers/form` and `/project/relations`. The turn keeps the form of the
+  Nothing is written to the data. The turn keeps the form of the
   layer as the XML of its style categories Fields and Forms, and each relation added or removed. Both of the class
   *project*; a relation is refused when one of its two layers is protected. Skill `forms`.
 - **Layer tree and map themes** (`adapters/public_api/layer_tree.py`): `group_layers` puts layers in a group, made
@@ -316,23 +276,21 @@ Rules worth keeping:
   their styles, replacing a theme of that name), applies or removes a map theme. `group_layers` with `above` puts layers just above another
   layer, in its group; `rename_layer` with `group` renames a group (its path changes: the turn keeps the tree).
   `bookmark` lists, adds (the visible map or an extent, replacing one of that name), zooms to or removes a spatial
-  bookmark; its zoom needs the map window. In the chat, the REST API
-  (`POST /layers/group`, `/layers/rename`, `/map/themes`, `/map/bookmarks`) and both MCP servers. The turn keeps the place of each layer
+  bookmark; its zoom needs the map window. The turn keeps the place of each layer
   and the groups with their check state, the names, the themes and the bookmarks as XML and, for a theme applied, the visibility and
   the current style of every layer: undoing it brings them back and removes the groups it made.
 - **Expert mode** (`adapters/agent/expert_python.py`): `run_pyqgis`, a tool of the chat alone, is offered only when
   the user ticks *Expert: let the agent run Python code in QGIS* in the settings (off by default). Each run opens
   a dialog with its purpose and the whole code, No by default; the code is written to the log, then run on the
   main thread with `iface` and `project` defined, and the answer gives what it printed, `result`, or its
-  traceback. It runs with the rights of the user and is not undone with the turn; the MCP servers never offer it.
+  traceback. It runs with the rights of the user and is not undone with the turn.
   The one `exec` of the plugin is marked `nosec B102` for Bandit, with that reason. The evaluation bench leaves the
   tool out, as the default settings do.
 - **Vision**: `view_map`, a tool of the chat alone, answers with the map rendered by `map_images.map_image` (the
-  view, an extent as WKT, or the whole of a layer), a JPEG in `ToolResultPart.images` (`WithImages`, as the
-  MCP-only `map_image` and `contact_sheet`). Offered only with a provider that takes an image and when attribute values are shared (a map shows its labels): a decision of the user, 2026-11-11.
-  Claude gets the image in the `tool_result`; an OpenAI-compatible server, whose tool messages hold text only, in
-  a user message right after. An image goes with the request it was taken in only: before the next request it
-  is replaced by a line saying it was there. A model that reads no image may refuse the request.
+  view, an extent as WKT, or the whole of a layer), a JPEG in `ToolResultPart.images` (`WithImages`). Offered only when
+  attribute values are shared (a map shows its labels): a
+  decision of the user, 2026-11-11. The model gets the image in the `tool_result`. An image goes with the request it was
+  taken in only: before the next request it is replaced by a line saying it was there.
 - **Showing the user** (`adapters/public_api/gui_control.py`): `flash_features`, `set_active_layer` and
   `show_message`, tools of the chat alone, point at what the agent means while the user watches: features
   matching an expression blink on the map (selecting nothing, 500 at most), a layer becomes active and is shown
@@ -344,21 +302,21 @@ Rules worth keeping:
     tree with kind, feature count, CRS when it is not the project's, group, hidden, filter; the selections;
   - what changed since the last answer, when something did: layers added or removed, filters, visibility, selections,
     active layer, view. The project is read when an answer ends and compared at the next request, so these are changes
-    made outside the conversation (the user, or another application through the MCP server);
+    made outside the conversation;
   - on demand, `describe_layer`: place in the tree, extent, style (renderer, its field, how many classes, labels,
     opacity, scale range), joins and relations. No attribute value is in the style: class values and labels stay out,
     as `field_values` does when values are not shared. The extent of a web service is not read.
 - **What a request took** shows under the thread when it ends: *Took 14 s*, and *· 12 740 tokens* (read and written,
-  as the provider counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
-  detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and a local model
-  has none. With FilterMate Cloud the line says *· 1.3 units* instead, and the tokens stay in the tooltip: every call of
+  as the service counted them: `messages.request_usage`) when it counted; nothing of tokens when it counted none. The
+  detail (tokens read, from the cache, written) is the tooltip of the line. No price: prices change, and the
+  plan counts in units. With an account the line says *· 1.3 units* instead, and the tokens stay in the tooltip: every call of
   a request carries its identifier and its kind (`core/agent/request_kind.py`: twelve, the same list and order as the
   service, read from the tools that answered), and `GET /v1/usage` gives what they cost together. It is read a moment
   after the end, from the event loop (`ui/controllers/agent_cloud_cost.py`), again while a call is still counted
   (*≈* before an estimate), and never renews the session. Beside it, a thin bar and *412 left of 1,500* (the bar alone
   under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
   thread says what Enter and Ctrl+Shift+Enter do (*Enter: tell the agent now…*); the longer sentence is its tooltip.
-- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Provider tab,
+- **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Model tab,
   under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
   panel and of the thread (`AgentPanel._tokens`) then take the accent of the system: on Windows the one the user picked in
   the Windows settings, read in the registry (`DWM\AccentColor`, then `Explorer\Accent\AccentColorMenu`, then
@@ -385,7 +343,7 @@ Rules worth keeping:
   asks only missing questions that change the choice, preserves prior decisions and refines a concrete proposal.
   Selecting an option does not apply it. An existing explicit implementation request still follows its normal
   permissions without another redundant approval loop. The skill works with only `ask_user` available.
-  The setting **Advanced Designer workspace** (Settings > Provider tab) remembers an independent preference.
+  The setting **Advanced Designer workspace** (Settings > Model tab) remembers an independent preference.
   The commands of the line, `/ideas`, `/styles`, `/layout` and `/themes` (type `/` in the line: they are listed with
   the skills), write an editable request in place of what was typed, without sending it or changing
   Answer/Propose/Act; `/brainstorm` loads the skill. The switch is applied when the settings are saved, which is not
@@ -404,7 +362,7 @@ Rules worth keeping:
   remain text. Only commands from the actual `load_skill` schema are suggested; disabled tools and missing
   requirements still apply. Custom skills show a generic review notice until loading through their normal
   review/authorization flow; enabled connector entries retain their connection confirmation.
-  An explicit command runs `load_skill` through the ordinary executor before the first provider request, so the
+  An explicit command runs `load_skill` through the ordinary executor before the first request to the model, so the
   first model turn receives its instructions and available task tools. It consumes no model turn. A failed,
   unavailable or refused skill stops that request without falling back to a plain model request. Repeated loads
   recheck authorization and reuse instructions already kept in the conversation. A command sent while the chat
@@ -475,10 +433,6 @@ handlers accept, and their kind):
   (`postures.posture_note`).
 - Recipes run at the level of the mode picked, never past standard and without the sources of the chat: what reaches
   outside is asked in a recipe whatever the mode. A live recipe runs by itself in Act and Auto only.
-- The native MCP server runs at the level of the mode picked under the line now, never past standard, without the
-  sources of the chat and its mode: in Auto another application gets what Act asks (files, removals, deletions and
-  whatever reaches outside asked). Up to 5.1.3 it followed the level of the last request, autonomous included. The
-  REST API and `python -m filtermate_api.mcp` hold a key of FilterMate and ask nothing: no mode.
 - `standard` without sources asks exactly what the chat asked before the levels (`ToolSpec.requires_confirmation`); a unit
   test holds it.
 - The notes of the project and `undo_agent_step` run at every level: the user asks for them, and they change only
@@ -494,7 +448,7 @@ handlers accept, and their kind):
   tools of the connectors (a connector tool has "this conversation" only) and the loading of one, a tool turned to
   Always ask, a protected layer (refused before any question), a tool turned to Never, the profile of the settings
   (`export_settings_profile`: "this conversation" only); no `always` for
-  `delete_features`; nothing at all in Propose. Recipes and the MCP server read none of it (their policies are their own:
+  `delete_features`; nothing at all in Propose. Recipes read none of it (their policy is their own:
   `tests/unit/agent/test_permission_answers.py` holds it). Several questions of one turn are asked together as ticks,
   which have no such answers.
 - A question offers "Yes for this conversation": that tool then runs alone until a new conversation, another project or
@@ -530,8 +484,6 @@ handlers accept, and their kind):
 - The level is read at each call (`ChatEngine(policy=...)`), and the mode sent with each request, after the project
   summary, when it is not Act (the system prompt stays constant for the cache).
 - An invalid call is never asked nor refused: it runs to answer its mistake.
-- The native MCP server follows the *Always ask* and *Never* rules of the Permissions tab too (`AgentMcpBridge._policy`);
-  *Always allow* does not take its confirmations away.
 - **One question for a turn** (`ChatEngine._confirm_together`, `confirm_many` of the listener): when the model calls
   several tools in one turn and two or more of them would be asked, the user gets one question listing them, all or
   none; a recipe does the same for its steps. Code (`run_pyqgis`) keeps its own dialog, one run at a time; a listener
@@ -540,15 +492,13 @@ handlers accept, and their kind):
 - **Exceptions by tool** (Permissions tab, `AgentSettings.tool_rules`): *As the mode says* (default), *Always ask* (at
   every call; never allowed for a conversation), *Always allow* (not past Answer, never for code) or
   *Never*: the tool is left out of the tools offered to the model and answered `TURNED_OFF` if it is called anyway,
-  in a recipe, or by another application through the native MCP server. The notes and `undo_agent_step` have no
+  or in a recipe. The notes and `undo_agent_step` have no
   exception. A protected layer is refused before any exception.
 - **Protected layers** (`adapters/agent/protected_layers.py`, kept in the project by their ids, ticked in the Permissions
   tab): a call that would change one (`permissions.CHANGED_LAYERS`: its filter, style, labels, features, fields, join,
   name, or the layer itself) gets the verdict `PROTECTED`, refused in every mode, never turned into a question nor
-  allowed for a conversation; in a recipe it stops the replay; the native MCP server answers it the same way, and
-  `QGISFilterMateAccessor` checks every change again on the main thread, so the REST API and the MCP server built on
-  it (`python -m filtermate_api.mcp`) answer 403 (`X-FilterMate-Refusal: protected-layer`), an undo or redo of the
-  dock history that would set the filter of a protected layer included. Protected layers that cannot be read refuse
+  allowed for a conversation; in a recipe it stops the replay; `QGISFilterMateAccessor` checks every change again on
+  the main thread. Protected layers that cannot be read refuse
   a change (`PROTECTION_UNREADABLE`), never let it through. Reading
   one, using it as the source of a cross filter or the table of a join, zooming, selecting or showing it stays
   allowed. Their names go with each request. A favorite is checked on the layers applying it would change (its
@@ -658,15 +608,14 @@ and the agent's tools use the same project descriptions, controls and layer driv
   the model has it), **History**, **New** (a new conversation) and the button **⋯**. In a dock too narrow for the words
   of History and New, they keep their icon and their accessible name. The network mark above the line only shows what
   the agent does (it has no menu); **⋯** works during a request.
-- **The menu ⋯** (six entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
-  Sources tab), **Model** ▸ (the providers set up, *Remove from the list* ▸ for the others, *Reasoning effort* ▸ when
-  the model has it, *Other provider or model…*), **Save project and layers…** (enabled when layers of the agent live
-  in the temporary folder), **Settings…**, **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
-- **Settings, five tabs**: **Provider** (provider, model, key, what leaves the machine; *Advanced*: the tools sent, the
+- **The menu ⋯** (seven entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
+  Sources tab), **Model** ▸ (the models of FilterMate Cloud, *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
+  in the temporary folder), **Settings…**, **Cloud account…** (its tab of the settings), **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
+- **Settings, six tabs**: **Model** (the model, the consent, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
-  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan, units), **Sources** (the catalog, with a search), **Permissions** (expert mode,
   protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
-  (the MCP server, the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
+  (the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
   `integrations`).
 - **The effort chip and the network mark**: the icon of the chip is a gauge that shows the level
@@ -675,35 +624,35 @@ and the agent's tools use the same project descriptions, controls and layer driv
   effort. The network mark (`activity_icon`) animates at `effort_speed(levels, level)`: 0.6 at the lowest level of the
   model, 1.8 at the highest (geometric), 1.0 for Automatic and for a model without an effort; it is fixed when a request
   begins (`set_working(True)`). A click on the mark opens `activity_menu` (by hand: `activity_icon.menu()` is `None`), filled by
-  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no provider: connect, set up, how it
+  `activity_entries()` when it opens, when the agent cannot look at the map (below): a request running: Stop (and Send now / take back the messages waiting); no account: connect, set up, how it
   works; otherwise up to four requests of the welcome after at most two map improvements the controller supplies
   (`activity_proposals`, `_map_proposals` in the controller), and Choose sources… in a project with no layer.
 - **Look at the map, then propose** (a click on the mark at rest, `core/agent/look_turn.py`, `ui/controllers/agent_look.py`):
   a second `ChatEngine` beside the one of the chat, with its own session. Instructions of a few sentences
   (`look_prompt`), reads `map_context`, `list_layers`, `describe_layer`, `filter_state`, `view_map` only when
-  `reads_images(preset, model)` (anthropic `claude-*`, the vision models of openai, mistral and ollama listed there) and
-  `send_values` is on, and `propose_actions`, which is not in the catalog and is offered to this turn only. The policy is
+  `send_values` is on (a map shows its labels), and `propose_actions`, which is not in the catalog and is offered to this turn only. The policy is
   the Answer mode's (`PermissionPolicy(posture_level(RESPOND))`), `confirm` answers no: nothing changes and no card is
   asked, and the mode picked is not touched. Its messages are not in the conversation of the chat, nor in its
   transcript, nor sent to the model of the chat. What `propose_actions` returns goes through `clean_actions` (one
   printable line, 60 and 240 characters, no `/` or `@` at the start, no repeat) and `merge` with the map advice of the
   plugin (two first), then `panel.add_note` and `panel.add_link` (with the request as the tooltip). `chat_busy()` is true
-  during the turn, Stop (`_on_stop`), a project closing and the dock closing cancel it. Without a provider, with no layer
+  during the turn, Stop (`_on_stop`), a project closing and the dock closing cancel it. The session of the account is
+  renewed first, as before a request of the chat; refused, the words of the chat say why. Without an account, with no layer
   or during a request a click opens the menu of the mark (`open_activity_menu`, `activity_entries`).
 - For code: `AgentPanel.mode_button` (its menu and `_mode_actions[posture][0]` are unchanged), `effort_button`,
   `history_button`, `new_button`, `more_button` (its menu is `more_menu`), `help_menu`, `feedback_action`;
-  `fill_options(sources, providers)`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
+  `fill_options`; `set_recipes(recipes, can_save, last_request)`; the History: `history_tabs` (four),
   `recipe_list`, `recipe_run_button`, `recipe_live_button`, `recipe_remove_button`, `save_recipe_button`,
   `show_conversation_reader(...)`. Removed: `new_action`, `history_action`, `recipes_menu`, `recipes_button`,
   `recipe_actions`, `recipe_lines`, `recipe_live`, `save_recipe_action`, `export_folder_action`, `designer_action`,
-  `designer_frame`, `designer_buttons`, `brainstorm_action`, `mcp_action`, `microphone_settings_action`,
+  `designer_frame`, `designer_buttons`, `brainstorm_action`, `microphone_settings_action`,
   `feedback_menu`, `followup_button`, the signals `export_folder_requested`, `designer_mode_changed`,
-  `microphone_settings_requested` and `mcp_toggled`.
+  `microphone_settings_requested`.
 
 ## Recipes
 
 A recipe keeps the changes of one request of the agent under a name, and runs them again later **without any model**:
-nothing is sent, nothing is paid, and it works with no provider set up. In the published plugin a run needs a FilterMate
+nothing is sent, nothing is paid, and it works without a network. In the published plugin a run needs a FilterMate
 Cloud account, signed in, and nothing more (`adapters/agent/account_gate.py`). `core/agent/recipes.py` (plain Python),
 `adapters/agent/recipes_store.py`, and the tab **Recipes** of the History of the panel.
 
@@ -756,10 +705,10 @@ Cloud account, signed in, and nothing more (`adapters/agent/account_gate.py`). `
   agent is undone with the turn (`("recipes", "", before, after)` in `adapters/agent/turn_effects.py`), unless the
   recipes were changed from the History since: those are left as they are. From the History, removing asks first and is not
   a step of the history.
-- The MCP servers do not offer these tools: recipes live in the panel of the dock. The model cannot run a recipe.
+- Recipes live in the panel of the dock. The model cannot run a recipe.
 - A favorite, unlike a recipe, the agent can also keep: `save_favorite` stores the current filter of the project
-  under the name the user gives (as the star of the dock does, with its remote layers and clips), through the chat,
-  `POST /favorites` and both MCP servers. Refused when nothing is filtered or when the name is taken; never replayed
+  under the name the user gives (as the star of the dock does, with its remote layers and clips). Refused when nothing
+  is filtered or when the name is taken; never replayed
   by a recipe (it would keep a duplicate); kept when the turn is undone, and said so.
 
 ### Live recipes
@@ -835,20 +784,20 @@ each time the edits of one of its source layers are saved in QGIS (`afterCommitC
   Processing on a layer) is not in its effects.
 - **The action bar.** While AGENT is open, Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk this history; their
   tooltip names the request. Folded, they are the dock ones again.
-- **In the conversation.** `undo_agent_step`, a tool of the chat alone (not in REST nor in the MCP servers), takes back the
+- **In the conversation.** `undo_agent_step`, a tool of the chat alone, takes back the
   last request when the user asks for it, before any other change of the request; it can be redone.
 - New conversation forgets what was kept for the project; only the 20 latest projects are kept.
 
 ## Driving QGIS and open data
 
 `zoom_to`, `select_features` (QGIS expression, parsed by `QgsExpression`, never SQL), `set_layers_visibility`,
-`add_layer`, `remove_layers`, `search_open_data`, in `adapters/public_api/project_control.py`, with the REST routes of
-`filtermate_api/server/routers/project.py`. Open data (`core/agent/open_data.py`, pure): data.gouv.fr and the Opendatasoft hub are built in,
+`add_layer`, `remove_layers`, `search_open_data`, in `adapters/public_api/project_control.py`. Open data
+(`core/agent/open_data.py`, pure): data.gouv.fr and the Opendatasoft hub are built in,
 other portals come from `APP.OPTIONS.AGENT.open_data_domains`; a platform not in the list is refused. In the chat the
 whole thing is behind the "open data" setting: without it `search_open_data` is not offered and `add_layer` takes local
 files only. `add_layer` and `remove_layers` ask the user; a search stays in the thread.
 
-Two allowlists hold, on every path (chat, REST, MCP), because QGIS and GDAL interpret these strings:
+Two allowlists hold, because QGIS and GDAL interpret these strings:
 
 - `add_layer` (`open_data.source_problem`): a plain local data file, or a public https URL of one. No provider URI, no
   `PG:`, `/vsi...`, UNC path, inline XML or `|subset=`. A service (WFS, WMS) cannot be added by a model. A local
@@ -875,8 +824,6 @@ address, else its content type), its size, and whether the server gives parts of
 - Every failure says its step: the status of the server, a web page (at the probe or for the file itself), a file
   too large, too slow or cut, an archive with no layer. The error of an invalid layer is never read (it crashed QGIS
   3.22).
-- The stdio MCP server waits 330 s for `add_layer` (redirects, download, opening) instead of its usual 45 s: a
-  client that gave up earlier would retry a download QGIS is still making.
 
 `search_open_data` blocks the interface until the platform answers or the network timeout of QGIS runs out.
 For a WFS, passing its exact layer identifier as `query` and a layer, WKT or bounding box as `area` checks the
@@ -1065,12 +1012,11 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   tool again in this request. A query refused (400), too many features or an answer too large are said at once:
   another server says the same; so is an answer that could not be kept (a full disk, the store past its size).
   A project closed while a server is waited for or answers is said as such: the call keeps the store of the
-  project it started in, no other server is asked, and no layer goes to the project opened since. Another
-  application (MCP, REST) names one server and gets no other one: its wait counts one. The wait of an MCP client counts it all (`ADD_LAYER_TIMEOUT`, 555 s).
+  project it started in, no other server is asked, and no layer goes to the project opened since.
 - An area whose points are written with no comma between them (`POLYGON((x y x y ...))`) is read two by two
   when the ring closes, and the answer says so; otherwise (a ring that does not close, one that also reads three
   by three, a WKT that says Z or M) the refusal says what to write (`core/agent/work_area.repaired_wkt`). The
-  extent of `zoom_to`, `map_image`, a bookmark and the search of objects in an image is read the same way
+  extent of `zoom_to`, `view_map`, a bookmark and the search of objects in an image is read the same way
   (`work_area.wkt_geometry`); the WKT of a feature to write is left as written.
 - A part of an answer is never given as the whole. An answer without its `</osm>` is refused before it is read.
   One GDAL cannot read to its end is refused too, and that is asked after every feature: GDAL tells that it
@@ -1166,15 +1112,15 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
 
 ## Objects on a raster
 
-`adapters/public_api/drawn_objects.py`, with `POST /objects/segment` and `GET /map/context`:
+`adapters/public_api/drawn_objects.py`:
 
 - `map_context` adds `drawn_objects`, read from the dock (`CoverageModeController.drawn_objects`: the panel of the raster
   shown, the state kept for the others). Only counts, areas and extents go to the model; `raster_selection.dock_objects`
   makes `cross_filter` read the polygons in QGIS (`QGISFilterMateAccessor._dock_selection`). The project summary of each
   request has a line for them.
 - `segment_objects` runs `filtermate:segment_from_features` on the main thread, as every tool, with a feedback that
-  stops the run between two windows past 20 s, and marks it as the operation running (`operations.running`): a REST or
-  MCP change queued meanwhile is refused instead of running nested. A guide that gives more than `limit` features, or
+  stops the run between two windows past 20 s, and marks it as the operation running (`operations.running`): a
+  change queued meanwhile is refused instead of running nested. A guide that gives more than `limit` features, or
   whose count is unknown (a web service), is refused, never cut: the model selects fewer. The errors of the algorithm
   stay in the log; the model reads its own messages only, never a traceback or a path. The objects are written to a
   temporary GeoPackage, as the outputs of `run_algorithm`: not confirmed, since it adds a layer and changes none; Undo
@@ -1182,7 +1128,7 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
   without a definition, so Redo says it cannot come back instead of bringing back an empty layer.
 - `drawn_objects` only offers the objects that select in the dock: object target and SAM engine. With the colour
   engine the panel keeps SAM's objects for later, and they are left out.
-- `similar_objects` (`POST /objects/similar`) runs on the main thread too, marked as running, with the same 20 s: the
+- `similar_objects` runs on the main thread too, marked as running, with the same 20 s: the
   example is drawn on its window, then `search_windows` cuts the area searched in windows of 1024 pixels at the
   cell of the example (overlapping by 64 pixels, the example's first, then nearest first; more than 64 is refused).
   In each, the 40 best peaks of `similarity_peaks` (cosine at least 0.7) are drawn and kept as in the dock (same object
@@ -1192,10 +1138,10 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
   `use_dock_object` the accessor reads the objects of the dock on the main thread and every one of them is an
   example: peaks and appearance take the best cosine over the examples, the area and shape bounds run over all of
   them (2026-11-13: the last one alone, a small pool, found nothing anywhere; see `docs/SEGMENTATION.md`).
-- `detect_objects` (`adapters/public_api/detected_objects.py`, `POST /objects/detect`) runs `filtermate:detect_classes` in a
+- `detect_objects` (`adapters/public_api/detected_objects.py`) runs `filtermate:detect_classes` in a
   background task, as `run_algorithm` does: Stop cancels it between two tiles, changes from elsewhere are refused
-  meanwhile. 3 km² at most in a call, so that the slowest measure (158 s a km²) ends before the 600 s the MCP client
-  waits. The answer counts each class and gives the part hidden under a mosaic. The model missing: no path is told.
+  meanwhile. 3 km² at most in a call (the slowest measure: 158 s a km²). The answer counts each class and gives the
+  part hidden under a mosaic. The model missing: no path is told.
 - `render_window` waits for the rendering without user input when it runs on the main thread: a click during the run
   must not start another tool.
 - SAM missing: the tool says how the user installs it. The agent cannot install it, on purpose (pip and a download
@@ -1213,7 +1159,7 @@ When a task needs a disabled source, the agent can inspect `agent_options` and p
 the interface names the sources and asks for confirmation before queuing activation. Sources become available
 after the current request; the next request uses their tools. A refusal leaves the sources disabled. Settings
 changes through `change_settings` or `apply_settings_profile` always show their before/after values for approval,
-including display settings in Auto and tools marked Allow. API keys and provider consent remain in manual settings.
+including display settings in Auto and tools marked Allow. The account and the consent remain in manual settings.
 
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
   Géorisques, IBGE, PRG).
@@ -1263,8 +1209,7 @@ including display settings in Auto and tools marked Allow. API keys and provider
   names of its tables (schema, table, geometry or not, comment: no row; the schemas of the database itself left out)
   and `add_database_table` adds one as a layer, asked alone in its own words; the source is built by QGIS for a table
   the connection lists, and the address and the credentials never leave QGIS (a model names a connection by an id).
-  Tools of the chat alone: the REST API and the MCP servers do not offer them, a caller there holds a key of
-  FilterMate, not the databases of the user. A view opens with the first key QGIS proposes, a column of several
+  Tools of the chat alone. A view opens with the first key QGIS proposes, a column of several
   kinds of geometries with the first kind, a table of several geometry columns by the one named. The id of a
   connection follows its name and what it connects to: one made again elsewhere under the same name is not ticked.
   The password QGIS keeps for the connection is in the source of the layer, as when the user adds the table from
@@ -1305,8 +1250,8 @@ including display settings in Auto and tools marked Allow. API keys and provider
   https or on this machine. Their tools join the conversation as `mcp_<server>__<tool>`, bounded in number and size.
   A plugin starts no process: a stdio-only server has to be run in HTTP mode by the user, as IGN's geocontext can be.
 
-Rules: in the chat, only what is ticked can be used (REST and MCP callers hold the API key and are not limited by the
-ticks); a connector alone does not let `add_layer` read the web; a WFS layer must be listed by the service, which must keep
+Rules: in the chat, only what is ticked can be used; a connector alone does not let `add_layer` read the web; a WFS
+layer must be listed by the service, which must keep
 its operations on its own host, and its URI is built by the plugin; every connector call stays in the thread; a connector
 tool is a call outside even when the server declares it read-only (asked in every mode, Auto included, refused in Answer); a call is sent once, again only when the server lost the session; a server
 that does not answer is left out of the conversation and said so.
@@ -1347,8 +1292,7 @@ current map. It tries at most two tiles, the current view when available and a c
 
 For another region or a survey year, the skill searches the portals the user enabled and the layers of configured
 WMS/WMTS services. The native chat has no general internet search unless an enabled connector provides it; the
-skill explains that limit instead of inventing a search or a service address. Its exported MCP version also guides
-external clients with web search toward official regional geoportals and GetCapabilities documents.
+skill explains that limit instead of inventing a search or a service address.
 
 For files already on disk, it reuses project rasters or opens a user-provided raster GeoTIFF, MBTiles or GeoPackage.
 It does not treat vector MBTiles as a raster or claim to have scanned folders. A permitted `local_copy` of a web
@@ -1356,31 +1300,26 @@ background remains an image of an area at one resolution; its notes and saving r
 
 ## Tools
 
-`filtermate_api/mcp/server.py` is the one place where a tool is described. After changing one:
+`core/agent/tool_catalog.json` is where the tools of the catalog are described. It is edited by hand. The tools of the
+chat alone are declared in `core/agent/tool_catalog.py`, and the handlers are in `filtermate_api/agent_tools.py`. After
+changing a tool:
 
-    pip install -r requirements-mcp.txt
-    python scripts/export_agent_tools.py
-    python scripts/agent_request_weight.py     # what every tool weighs in a request of a local model
+    python scripts/agent_request_weight.py     # what every tool weighs in a request
     python scripts/agent_request_weight.py --conversation   # what a conversation of ten requests costs, call by
                                                             # call, against the reference before the token diet
 
-A description is read at every request. With every tool offered to a local model (the families off), the
-instructions and the tools no longer hold in the 32k context: since 2026-11-26 Ollama is asked for 64k there, which
-doubles the memory of the model. No model is sent what only checks an argument (`maxLength`, `minLength`,
+A changed description is a changed text of the agent: export the texts for the service
+(`scripts/export_agent_texts.py --merge`, see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+A description is read at every request. No model is sent what only checks an argument (`maxLength`, `minLength`,
 `maxItems`, `minItems`, `additionalProperties`, `title`), an empty default or a bound beyond a million, and an
-optional value (`anyOf` a type or null) is written as its type (`core/agent/tool_schema.for_model`; Ollama only
-until lot 2 of the token diet, 2026-11-16): the plugin checks every call against the whole schema of the catalog
-and takes its defaults from it, so nothing is lost. On 2026-11-29, 108 tools and the instructions
-weigh 109,435 characters for the 100,352 the 32k step holds: about 9,000 too many (71 tools and 94,343 characters
-on 2026-11-15), which `scripts/agent_request_weight.py` reports by failing. A test keeps the two steps in use
-(`test_ollama_provider.py`): 64k with every tool, 16k with the filtering tools alone; the default request (the
-families on) stays at 16k too.
+optional value (`anyOf` a type or null) is written as its type (`core/agent/tool_schema.for_model`): the plugin checks
+every call against the whole schema of the catalog and takes its defaults from it, so nothing is lost.
 
 That measure is the tools and the instructions alone. The notes about the sources ticked come on top, and are
 written by the chat controller, which needs QGIS: measured on 2026-11-15, 864 characters for a basemap, a
 geocoder, an elevation source, an OpenStreetMap server and a population grid, 2,086 with one source of every kind
-ticked: on top of a request already past the 32k step with the families off. With the families on (the default),
-a request is far under it. The conversation itself is not weighed either.
+ticked. The conversation itself is not weighed either.
 
 ### Only the tools a request needs (token diet, lot 1, 2026-11-16)
 
@@ -1390,8 +1329,7 @@ cross_filter, clear_filters, zoom_to, set_layers_visibility, export_layers, undo
 use_tools). The instructions end with an index, one line per other tool of the conversation (`ToolSpec.summary`,
 `core/agent/tool_index.py`); `use_tools` adds the tools named, at the end of the list, and a skill loaded still brings
 its own. A tool added and not called for 3 requests leaves the request at a compaction only (the cache is lost then
-anyway), and use_tools may add it again. The option off offers every tool, without index nor use_tools; the filtering
-tools of a local model stay as they are. The core was chosen on the conversation of
+anyway), and use_tools may add it again. The option off offers every tool, without index nor use_tools. The core was chosen on the conversation of
 `scripts/agent_request_weight.py --conversation`: 9 tools only cost more (each added tool rewrites the cache of
 Anthropic), these 14 cost 36 % less than the 25 offered before, with a largest request 39 % smaller.
 
@@ -1399,7 +1337,7 @@ Anthropic), these 14 cost 36 % less than the 25 offered before, with a largest r
 
 Asking for its tools cost the model a request in 54 % of the cases of the bench ("Ajoute les bâtiments de Toulouse",
 "Colore les communes par population" and "Mise en page A3 et export PDF" took 4 requests, 2 or 3 with the tools offered at
-once), and every tool added in the course of a conversation rewrites the cache of the provider from the tools on. So the
+once), and every tool added in the course of a conversation rewrites the cache of the model from the tools on. So the
 plugin reads the words of the request (French and English), the state of the project and the mode, **before the first
 request to the model**, and puts in it what they call for (`core/agent/preoffer.py`, plain Python, no model, no network):
 
@@ -1416,7 +1354,7 @@ identifiers. The output layer or the run identifier retrieves the recorded check
 Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
 "propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
 that the settings left out (a source not ticked has no tool, nor a tool the user turned off); never more than 7 tools or 8,000
-characters of tools, a skill only if the 16k step of a local model has room for it (`Facts.room`), and never one already in
+characters of tools, and never a skill already in
 the conversation. What is offered stays offered, so the next request starts like this one. The rule the model reads is the
 same: one more tool, `use_tools`; a task of several steps, `load_skill`, once; and what the request arrives with is used.
 The table of words is `RULES`; `tests/unit/agent/test_preoffer.py` holds a phrase of each in both languages, the
@@ -1429,17 +1367,10 @@ load_skill sends is one line of at most 66 characters for each skill, the words 
 (`tests/unit/agent/test_skill_economy.py`). `scripts/agent_eval.py --no-preoffer` plays the cases as before (the A/B). Measured on the 317 cases of `--families`
 (scripted model): 900 requests to the model before, 734 after (-18 %); 22.26 M characters sent before, 19.82 M after (-11 %).
 
-The catalog is JSON because that server needs pydantic and the MCP SDK, which QGIS does not have. A test fails when the
-two disagree. The chat leaves out `undo_filter`, `redo_filter` and `filter_status`: the first two only walk the dock's
-history, which is not what the agent did.
+Count (2026-12-26): 70 tools in `tool_catalog.json`. The chat adds its own, some only under their setting.
 
-Counts (2026-11-12): 47 tools in the catalog; the chat offers 61 at most (the catalog without those three, plus the 7
-tools of the plugin's own settings, profiles and skills, plus 10 of its own: `undo_agent_step`, the notes,
-`run_pyqgis`, `view_map`, the widgets, the recipes and `show_settings_link`, some only under their setting); the MCP
-server of the plugin serves 53 (the chat's tools without its own, plus `map_image` and `contact_sheet`).
-
-- **Layers of the same name** (`agent_tools._one_layer_per_name`): a call of the chat or of the MCP server of the
-  plugin that names a layer by a name several layers have is refused with their ids. Each tool used to pick one its
+- **Layers of the same name** (`agent_tools._one_layer_per_name`): a call that names a layer by a name several layers
+  have is refused with their ids. Each tool used to pick one its
   own way (the first vector one, the first of the kind wanted, the first of any kind), in no order the user sees.
 - **`set_layer_style` mode `keep`**: the opacity alone; every other mode replaces the style. An image drawn by its
   service (WMS, WMTS, tiles) takes no other mode: it has no band value to stretch.
@@ -1447,7 +1378,7 @@ server of the plugin serves 53 (the chat's tools without its own, plus `map_imag
 ### Shorter tools and instructions (token diet, lot 2, 2026-11-16)
 
 The fixed part of a request with the default settings (the instructions with the index, and the tools of the core)
-went from 32,491 (30,941 once the light form of the schemas was sent to every provider) to 19,966 characters
+went from 32,491 (30,941 once the light form of the schemas was sent) to 19,966 characters
 (`test_tool_weight.py` bounds it under 20,000). The light form keeps a bound that guides a call (a length of 100 at
 most, a number of items of 20 at most that is not the size of an enum, the schema of the values of a map) and drops the
 guards; `test_tool_constraints.py` keeps a snapshot of what every tool accepts, so that a rewritten description never
@@ -1468,7 +1399,7 @@ runs of 12 of `narrow_with_and` (`dep`, `department`, `code_dep` for `dept`); wi
 
 ### The start of a request stays the same (token diet, lot 4, 2026-11-16)
 
-Each provider's cache serves the start a request shares with an earlier one. The instructions are the way of working,
+The cache of the model serves the start a request shares with an earlier one. The instructions are the way of working,
 then the index, then what a setting says (values not shared, sources ticked or not, connectors): nothing that depends
 on a setting comes before what does not. The tools a setting brings or changes (`chat_setup.SETTING_TOOLS`: the sources,
 the expert mode, the values shared, load_skill and the skills it lists) come after the others, and a tool added by use_tools or load_skill goes at the end. Anthropic gets a
@@ -1476,10 +1407,9 @@ second breakpoint at the end of the instructions (the tools come before them), n
 the request: the tools and the instructions are read again after a compaction rewrites the history (unless that
 compaction takes out tools added and left unused, which then costs one write of the cache), and by the next
 conversation of the same settings within the five minutes of the cache (19,539 characters of its first request on the
-bench). Ollama keeps the largest `num_ctx` of a conversation: a smaller one after a compaction would load the model
-again. `agent_request_weight.py --conversation` fails when, between two calls of one request with the same tools and
-the same `num_ctx`, a provider's cache does not serve the whole call before. A tool added still costs Anthropic its
-cache: the tools come first in its request.
+bench). `agent_request_weight.py --conversation` fails when, between two calls of one request with the same tools, the
+cache does not serve the whole call before. A tool added still costs the whole cache: the tools come first in the
+request.
 
 ### The options of the panels (2026-11-16)
 
@@ -1496,7 +1426,7 @@ changed them since). The skill `panels` brings them (families of tools): they do
 
 `describe_settings`, `get_setting`, `change_settings` and `diagnose_performance` work on FilterMate itself, not on the
 project; `load_skill` loads the instructions of a task. They are declared in `core/agent/tool_catalog.py`
-(`SETTINGS_TOOLS`, `SKILL_TOOLS`), served by the chat and the MCP server of the plugin, not by the REST API.
+(`SETTINGS_TOOLS`, `SKILL_TOOLS`), served by the chat.
 
 - The settings are the leaves of `config/config.default.json` under `APP`, hidden ones left out
   (`core/agent/settings_reference.py`); the values come from the configuration in use. A name and local paths
@@ -1516,7 +1446,7 @@ project; `load_skill` loads the instructions of a task. They are declared in `co
   before and after (and what a profile leaves out), with Apply and Cancel, and the tool answers `proposed` without
   changing anything. Apply applies exactly what the card shows, as a step of the history of its own (Undo takes it
   back), and is refused when one of those settings changed since; the next request tells the model what the user
-  chose. Another application (MCP) and the question for several actions of a turn keep their dialog; the plan shown
+  chose. The question for several actions of a turn keeps its dialog; the plan shown
   there is frozen, and a profile changed on disk since is refused.
 - Undo: the value "after" is what the agent applied (a value the user set meanwhile stays theirs); back to before a
   step of the turn restores the settings changed from it.
@@ -1532,10 +1462,7 @@ project; `load_skill` loads the instructions of a task. They are declared in `co
   FilterMate under `metadata`, then the instructions) and `evals.json` (its cases for the bench); the standard is
   `skills/README.md`, checked by `tests/unit/agent/test_skills_standard.py`, read by `core/agent/skills.py` without
   YAML. `configuration` says how to find, explain and change a setting, what never to change, and how to read the
-  timings of a slow filter. The MCP server of the plugin serves the skills of audience `mcp` as prompts
-  (`filtermate_configuration`) and the settings reference as the resource `filtermate://settings/reference`;
-  `skills/export/filtermate-<name>/SKILL.md` is the same text as an Agent Skill for an application connected to it
-  (`scripts/export_agent_skills.py`, checked by a test; not in the plugin zip).
+  timings of a slow filter.
 - Skills of the work itself (2026-11-14): `workflows` gives the short chain for a request of several steps (near or
   inside something, around a place, several criteria, a count by category, a thematic map, data fetched then
   filtered) and what makes a turn cost less (read once, one call for several layers, a filter rather than a layer);
@@ -1549,14 +1476,18 @@ project; `load_skill` loads the instructions of a task. They are declared in `co
   own there; unknown to `processing_policy`, a heatmap was refused in 4.2 and the interpolations in 4.3. The rows
   are written again by FilterMate under either name (`INTERPOLATION_TYPES`).
 
-What the chat adds to the REST checks, because a model can be steered by what it reads:
+What the chat checks, because a model can be steered by what it reads:
 
 - arguments are validated against the schema before a handler runs;
 - a filter must be a plain condition, read token by token against a list of what is accepted (`sql_guard.py`): no
   subquery, no function outside the list, no E-string or dollar quoting. A filter reaches the database with the rights of
-  the user. `preview_filter` applies the same rule everywhere, REST and MCP included, because it is announced as read-only;
+  the user. `preview_filter` applies the same rule, because it is announced as read-only;
 - on OGR and SpatiaLite, `apply_filter` tries the expression first: those providers accept invalid SQL and the layer then
   shows nothing, and SQLite reads an unknown `"name"` as the text `'name'`;
+- an export is written below one export folder, in a sub-folder the model names, never at a path it gives
+  (`filtermate_api/export_root.py`). Without a folder chosen by the user it is `~/Documents/FilterMate/exports`. A
+  folder inside a QGIS profile is refused, links resolved. So is a root that is a link, a junction, a file or, on
+  POSIX, a folder of another user;
 - the text of an unexpected exception stays in the log.
 
 `preview_filter` and `field_values` run on the main thread: on a very large PostgreSQL table they hold the interface
@@ -1811,9 +1742,9 @@ or its fields, never without the fields the style reads; the variants `gris` and
 the colours of the QML when it is applied. The categories Symbology, Labeling and Rendering are loaded, undone with
 the turn as `set_layer_style`; refused on a protected layer. Bench: `tests/qgis_headless/check_agent_style_presets.py`.
 
-`apply_filter` and `preview_filter` take the same plain clauses through REST and both MCP servers: a subquery or a function
-outside the list answers 400. A filter still reaches the database with the rights of the user, so an external agent exposed to
-untrusted data is best run with a database role that cannot write.
+`apply_filter` and `preview_filter` take plain clauses only: a subquery or a function outside the list is refused. A
+filter still reaches the database with the rights of the user, so an agent exposed to untrusted data is best run with a
+database role that cannot write.
 
 ## Where the time of a request goes
 
@@ -1855,12 +1786,12 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     python scripts/agent_eval.py --release --families                   # the 23 Agent release cases
     python scripts/agent_eval.py --coverage                             # the tools of the chat no case expects
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
-        --provider anthropic --model claude-haiku-5-5                    # real model, costs money
+        --model claude-haiku-5-5                                         # the API of Anthropic, costs money
 
-384 cases in French and English (54 shared, 225 with the skills, 71 of the modes and permissions, 34 of coverage; 384
+414 cases in French and English (54 shared, 255 with the skills, 71 of the modes and permissions, 34 of coverage; 414
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
-filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
+filters finally applied. It is what decides whether a model is good enough to offer.
 `--json` records each case's calls and arguments on the simulated project. A case may also check the live model's text
 for specific source identifiers or contradictions, such as a date incorrectly reported outside the requested period.
 `--release` records the selected case IDs in that JSON and reports an incomplete run if a release case is skipped.
@@ -1935,52 +1866,6 @@ already filtered or a road selected. Without that, a model that checks its work 
 | Claude Haiku 5.5, direct, 82 cases, A/B of the skills (2026-11-13) | the prompt of 5.1.0, every domain in it: 80/82; the prompt with analysis, cartography, editing, raster-objects and open-data taken out into skills (`--prompt skills`, about 1,000 tokens lighter): 77/82, with load_skill called 16 times against 7. One run each, within the noise (cross_nothing_kept fails now and then), so the prompt of 5.1.0 stays. Two new cases were too strict for both: a scale reached with zoom_to on an extent (as right as code: a tool first), and a deletion read as hiding (the prompt now says it is the data). About 0.8 $ for both |
 
 The first live run gave 31/39 on a project that kept no state: every failure came from the bench.
-
-## Other applications (MCP server of the plugin)
-
-**In the repository only.** The published plugin is the zip of FilterMate Cloud (`scripts/prepare_plugin_zip.sh --cloud`): it leaves out what `OUT_OF_CLOUD` of `scripts/served_stubs.py` lists: the MCP server of the plugin is not in it (`core/agent/mcp_server.py`, `adapters/agent/native_mcp.py`,
-`ui/controllers/agent_mcp_bridge.py`), its Integrations tab holds the microphone alone and the agent cannot turn the
-server on.
-
-Settings, tab **Integrations** (the MCP server; the microphone is there too). Off by default; turning it on asks first
-(other applications of the computer drive QGIS with the tools of FilterMate, within the limits of Act; refused, it
-stays off). Once on, FilterMate listens on `http://127.0.0.1:17823/mcp`
-(port configurable) and needs no Python package, unlike the stdio server of `filtermate_api/mcp`, which stays.
-
-Buttons copy the JSON most clients read, the entry for `claude_desktop_config.json`, or the `claude mcp add` command. All
-contain the access token. Claude Desktop starts local servers as programs, so its entry goes through `mcp-remote` (Node.js),
-with the header written without a space, as Claude Desktop on Windows does not quote arguments. That entry has not been tried
-with Claude Desktop itself.
-
-`tests/mcp_client_check.py` drives the server with the official MCP Python SDK, against a QGIS started by
-`tests/qgis_headless/serve_agent_mcp.py` (`docker run --network host`). The server starts when FilterMate is opened and keeps running while its panel is
-closed, until QGIS closes or the plugin unloads.
-
-It listens on `127.0.0.1` of the machine running QGIS. With QGIS on Windows and the client in WSL 2, that address is not the same
-machine unless WSL uses mirrored networking.
-
-Rules of a call, in `ui/controllers/agent_mcp_bridge.py`:
-
-- The tools of the chat but its own (history, notes, expert code, `view_map`, widgets, recipes), plus `map_image` and
-  `contact_sheet`, under the same Sources ticks and the same "attribute values" option. External connectors are not relayed.
-- Same SQL allowlist and same confirmations (export, adding or removing a layer), under the name of the application that asks.
-- One change is one step of the history of the panel, and shows in the thread with the name of the application.
-- A change is refused while the chat is working or while a QGIS dialog is open; reads go on.
-- After a refusal, the same tool from the same client is declined for 20 s without a new dialog. A confirmation that comes after
-  the client left does nothing.
-- Two tools are this server's alone (`MCP_ONLY` in `core/agent/tool_catalog.py`, `adapters/public_api/map_images.py`):
-  `map_image`, a JPEG of the map as the user sees it (or of an extent), and `contact_sheet`, the objects of a layer cut out of a
-  raster tile by tile, numbered, outlined in red, with tile E an example. Their image goes beside the JSON as an MCP `image`
-  block (`ToolResultPart.images`, `WithImages`); the chat never offers them, so no image of the map reaches the provider of the
-  chat (decided with the user, 2026-11-11). They are read-only and marked open world: each one shows in the thread, unconfirmed.
-  A model judging the proposals of the similar objects on such sheets did not sort them better (`docs/SEGMENTATION.md`).
-
-Access rules, in `core/agent/mcp_server.py`: loopback only, a `Host` of this machine, no `Origin` from elsewhere, a Bearer token
-compared in constant time, `application/json` only, one request per connection, heads of 16 KiB and bodies of 4 MiB at most.
-Requests are served one at a time, on the Qt main thread, where the tools have to run.
-
-The token is kept in the QGIS settings, not in the authentication database: reading it at startup must not ask for the master
-password, and the client's own configuration holds a copy anyway. **New access token** replaces it.
 
 ## Custom tabs from the agent
 

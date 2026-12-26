@@ -350,16 +350,6 @@ Do you agree?</source>
 Apakah Anda setuju?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Penyedia lain, {}: permintaan Anda dan data yang dibutuhkannya akan dikirim ke {}.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Server MCP plugin: aplikasi lain di komputer ini kemudian dapat mengendalikan FilterMate dan QGIS dengan alatnya.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>mengirim apa yang diminta agen ke {}</translation>
@@ -373,16 +363,6 @@ Apakah Anda setuju?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Percakapan dilanjutkan dengan {}; ia tidak mengetahui apa yang terjadi sebelumnya.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} tidak memiliki persetujuan Anda untuk menerima data Anda di alamat ini: berikan lagi di tab Penyedia pada pengaturan agen.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>Kunci {} tidak ada: masukkan di tab Penyedia pada pengaturan agen.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -626,16 +606,6 @@ Apakah Anda setuju?</translation>
         <translation>Akses ke kuota gratis telah diperbarui: kirim ulang permintaan Anda.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Aplikasi lain sedang mengubah proyek: coba lagi sebentar lagi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Aplikasi lain: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
         <source>Applied again: {}.</source>
         <translation>Diterapkan lagi: {}.</translation>
@@ -653,11 +623,6 @@ Apakah Anda setuju?</translation>
         <translation type="obsolete">Diubah: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Pilih model dan setujui pengiriman data Anda untuk menggunakan agen.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Setujui pengiriman data Anda ke FilterMate Cloud untuk menggunakan agen.</translation>
@@ -671,11 +636,6 @@ Apakah Anda setuju?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Percakapan sebelumnya: agen memulai dari awal mulai dari sini.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Masukkan kunci API Anda di pengaturan agen.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +696,6 @@ Apakah Anda setuju?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Sumber menyajikan ubinnya.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Masukkan kunci API Anda terlebih dahulu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Penyedia menjawab: pilih model dari daftar.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Penyedia tidak menampilkan model apa pun: ketik nama salah satunya.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1457,16 +1402,6 @@ Fitur tetap di penyangga suntingan sampai Anda menyimpan suntingan lapisan, dan 
         <translation>Mencari di {} untuk tempat {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Gambar peta dikirim</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Lembar kontak {} dikirim</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Mencari di {} untuk {}</translation>
@@ -1495,11 +1430,6 @@ Fitur tetap di penyangga suntingan sampai Anda menyimpan suntingan lapisan, dan 
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Permintaan ini: {} token dibaca ({} dari cache), {} ditulis</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP tidak dapat dimulai: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -1539,15 +1469,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Pada zona kerja: lapisan disalin ke berkas sementara bila server memiliki sedikit fitur di sana, jika tidak, lapisan tetap berada di layanan, dipotong sesuai zona. Apakah Anda setuju?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agen ingin menambahkan tabel ini dari basis data Anda {} ke proyek:
 {}
 
-Baris-barisnya kemudian dibaca oleh alat agen seperti baris lapisan mana pun, dan dapat dikirim ke penyedia agen. Apakah Anda setuju?</translation>
+Baris-barisnya kemudian dibaca oleh alat agen seperti baris lapisan mana pun, dan dapat dikirim ke FilterMate Cloud. Apakah Anda setuju?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1491,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Servernya menggambar peta saat Anda menggesernya: server melihat area mana yang Anda lihat, dan tidak ada apa pun dari lapisan Anda. Apakah Anda setuju?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agen ingin menambahkan lapisan ini ke proyek:
 {}
 
-Sumber jarak jauh dibaca dari servernya oleh QGIS, dan isi lapisan dapat dikirim ke penyedia agen. Apakah Anda setuju?</translation>
+Sumber jarak jauh dibaca dari servernya oleh QGIS, dan isi lapisan dapat dikirim ke FilterMate Cloud. Apakah Anda setuju?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1665,9 @@ Alat-alatnya hanya akan melihat dari proyek Anda apa yang dikirim agen kepadanya
         <translation>Kunci tidak dapat disimpan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Penyedia tidak dapat dijangkau: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Penyedia menolak kunci API: periksa di pengaturan agen.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Penyedia melaporkan masalah: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud melaporkan masalah: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1855,33 @@ Alat-alatnya hanya akan melihat dari proyek Anda apa yang dikirim agen kepadanya
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agen ingin menambahkan lapisan ini ke proyek, dari alamat yang bukan salah satu sumber yang Anda aktifkan:
 {}
 
-QGIS membacanya dari server tersebut, dan isi lapisan dapat dikirim ke penyedia agen. Apakah Anda setuju?</translation>
+QGIS membacanya dari server tersebut, dan isi lapisan dapat dikirim ke FilterMate Cloud. Apakah Anda setuju?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agen ingin menambahkan lapisan ini ke proyek, dari server sumber yang Anda aktifkan:
 {}
 
-QGIS membacanya dari server tersebut, dan isi lapisan dapat dikirim ke penyedia agen. Apakah Anda setuju?</translation>
+QGIS membacanya dari server tersebut, dan isi lapisan dapat dikirim ke FilterMate Cloud. Apakah Anda setuju?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agen ingin menambahkan berkas dari komputer Anda ini ke proyek:
 {}
 
-Setelah itu agen dapat membaca isinya, dan apa yang dibacanya dapat dikirim ke penyedia agen. Apakah Anda setuju?</translation>
+Setelah itu agen dapat membaca isinya, dan apa yang dibacanya dapat dikirim ke FilterMate Cloud. Apakah Anda setuju?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2258,9 @@ Apakah Anda setuju?</translation>
         <translation>Permintaan kembali ke antrean di bawah.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Unduh model…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Penyedia tidak dapat dijangkau.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud tidak dapat dijangkau.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2283,9 @@ Apakah Anda setuju?</translation>
         <translation>Periksa alamat di pengaturan, serta tanggal dan waktu komputer ini.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Koneksi aman ke penyedia tidak dapat dibuat.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>Koneksi aman ke FilterMate Cloud tidak dapat dibuat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2293,9 @@ Apakah Anda setuju?</translation>
         <translation>Periksa alamat di pengaturan, dan koneksi Anda.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Alamat penyedia tidak dikenal: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Alamat FilterMate Cloud tidak dikenal: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2303,24 @@ Apakah Anda setuju?</translation>
         <translation>Koneksi ke {} ditolak.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Apakah Ollama sedang berjalan? Jalankan, lalu kirim ulang permintaan, atau periksa alamat di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>Tidak ada yang menjawab di {}.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Tidak ada balasan selama {} menit. Periksa koneksi Anda, lalu kirim ulang permintaan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Penyedia terlalu lama menjawab.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud terlalu lama menjawab.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Tidak ada balasan selama {} menit. Model yang terlalu besar untuk komputer ini lambat, terutama saat dimuat: pilih yang lebih kecil di pengaturan, atau kirim ulang permintaan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Model lokal terlalu lama menjawab.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Kirim ulang permintaan; jika terus terjadi, pilih model atau penyedia lain di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Jawaban penyedia tidak dapat dibaca.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Jawaban FilterMate Cloud tidak dapat dibaca.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Kirim ulang permintaan, atau pilih model lain di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Model mengirim jawaban kosong.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2338,14 @@ Apakah Anda setuju?</translation>
         <translation>Tidak ada masalah di sisi Anda. Tunggu sebentar, lalu kirim ulang permintaan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>Penyedia mengalami masalah di sisinya (kesalahan {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud mengalami masalah di sisinya (kesalahan {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama tidak dapat menjawab (kesalahan {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Kirim ulang permintaan, atau pilih model yang lebih kecil di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama menyatakan: &quot;{}&quot;. Kirim ulang permintaan, atau pilih model yang lebih kecil di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Masukkan alamat akhir penyedia di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Penyedia menjawab dengan pengalihan, yang tidak diikuti.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Periksa alamat penyedia di pengaturan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Penyedia menjawab &quot;tidak ditemukan&quot; di alamat ini.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud menjawab dengan pengalihan, yang tidak diikuti.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2353,9 @@ Apakah Anda setuju?</translation>
         <translation>Pilih model lain di pengaturan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Penyedia tidak mengenal model {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Tab Penyedia mengunduhnya ke Ollama, atau membiarkan Anda memilih model yang sudah ada.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Model {} belum terpasang di Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud tidak mengenal model {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2546,14 @@ Apakah Anda setuju?</translation>
         <translation>{} langkah sebelumnya tetap ada, dan dapat diurungkan.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Penyedia tidak dapat dijangkau, mencoba lagi dalam {} detik…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud tidak dapat dijangkau, mencoba lagi dalam {} detik…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Penyedia sedang sibuk, mencoba lagi dalam {} detik…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud sedang sibuk, mencoba lagi dalam {} detik…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,14 +2647,9 @@ Do you agree to all of them? No runs none of them.</source>
 Apakah Anda setuju dengan semuanya? Tidak berarti tidak ada yang dijalankan.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Catatan disimpan di komputer ini, pada tab Memori di pengaturan agen. Catatan dikirim ke penyedia yang dipilih bersama permintaan proyek yang terkait.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Izinkan</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Catatan disimpan di komputer ini, pada tab Memori di pengaturan agen. Catatan dikirim ke FilterMate Cloud bersama permintaan proyek yang terkait.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
@@ -3238,10 +3078,6 @@ Apakah Anda setuju dengan semuanya? Tidak berarti tidak ada yang dijalankan.</tr
         <translation>Katalog tidak tersedia, tahun {} belum diverifikasi</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Periksa apakah server dan model yang dikonfigurasi mendukung pemanggilan alat.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Tanggal yang dinyatakan di {}</translation>
     </message>
@@ -3314,18 +3150,6 @@ Apakah Anda setuju dengan semuanya? Tidak berarti tidak ada yang dijalankan.</tr
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Izin agen telah berubah. Tinjau kembali usulan pemrosesan.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Model lokal merespons tanpa panggilan uji alat yang valid.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Model lokal mengembalikan panggilan uji alat.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Penyedia menolak permintaan agen untuk memanggil alat.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3515,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Beberapa permintaan gratis per bulan, melalui relai FilterMate ke Claude (Anthropic), sesuai ketentuan Anthropic. Relai menghitung yang terpakai dan tidak menyimpan percakapan. Setelah kuota habis, pilih penyedia dan masukkan kunci API Anda sendiri.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>Kunci API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Tambah</translation>
@@ -3777,24 +3596,9 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Pengaturan agen</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Penyedia atau model lain…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Hapus dari daftar</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
         <source>Source settings…</source>
         <translation>Pengaturan sumber…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Server MCP plugin</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
@@ -3817,11 +3621,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Setiap eksekusi menampilkan seluruh kode dan menanyakan Anda dulu. Kode berjalan dengan hak Anda: dapat mengubah data dan berkas Anda, dan membatalkan giliran tidak mengembalikannya. Untuk yang membaca Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Aplikasi yang sudah diatur harus diatur ulang.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Minta agen memfilter lapisan Anda</translation>
@@ -3832,34 +3631,9 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Kembali ke percakapan</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code atau klien MCP lain di komputer ini kemudian dapat memfilter lapisan Anda, setelah FilterMate dibuka, sesuai aturan panel ini: sumber yang sama, konfirmasi yang sama, dan filter dapat diurungkan di sini. Aplikasi tersebut mengirim apa yang dibacanya ke penyedia AI-nya sendiri.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Hubungkan penyedia AI untuk memulai. Tidak ada yang dikirim sebelum Anda setuju.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Disalin, beserta token akses: simpan untuk Anda sendiri. Simpan pengaturan ini agar berlaku.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Salin untuk Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Salin perintah Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Salin konfigurasi</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3890,11 +3664,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Saya setuju mengirim data ini ke penyedia ini</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Izinkan aplikasi lain di komputer ini mengendalikan FilterMate (server MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3957,11 +3726,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <translation>Mode agen: Tanya menjawab dan tidak mengubah apa pun, Rencana menulis langkah-langkahnya dan menunggu persetujuan Anda, Kerjakan melakukannya.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Token akses baru</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Percakapan baru</translation>
@@ -3975,11 +3739,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Offer every tool to the local model</source>
         <translation>Tawarkan semua alat ke model lokal</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Hanya alat yang memfilter, untuk komputer lambat</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -4000,21 +3759,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Permintaan lebih ringan: alat yang memfilter dan membaca selalu ditawarkan; alat Processing, gaya, tata letak, penyuntingan, SAM, dan data terbuka datang saat agen memuat keterampilan tugas tersebut. Aplikasi lain selalu mendapatkan semua alat.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama tidak menampilkan model apa pun di {}: ketik nama salah satunya.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Model yang terpasang di Ollama ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Jika dicentang, model lokal hanya mendapat alat yang membaca dan memfilter proyek: sekitar separuh bacaan di setiap permintaan. Diukur dengan qwen3.5:4b, semua alat menjawab sama baiknya atau lebih baik.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4060,11 +3804,6 @@ Jika memilih Tidak, data tetap di folder sementara QGIS dan akan hilang saat pro
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · langsung</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Token baru: berlaku setelah pengaturan ini disimpan.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4132,9 +3871,9 @@ Gunakan Auto?</translation>
         <translation>Folder ekspor default</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Dikte permintaan alih-alih mengetiknya: layanan yang mentranskripsikannya, beserta kuncinya.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Dikte permintaan alih-alih mengetiknya: pilih layanan yang mentranskripsikannya.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4175,11 +3914,6 @@ Gunakan Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
         <source>Layers protected from the agent</source>
         <translation>Lapisan yang dilindungi dari agen</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Server MCP</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
@@ -4245,15 +3979,6 @@ Gunakan Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Gaya, label, tema peta QGIS, dan tata letak cetak, dirancang bersama. Agen memulai lagi dengan alat lain. Ketik /ideas, /styles, /layout, atau /themes di baris obrolan untuk mendapatkan permintaan yang dapat diedit.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Server MCP memungkinkan aplikasi lain di komputer ini mengendalikan QGIS dengan alat FilterMate, dalam batas mode Kerjakan: sumber, lapisan terlindungi, dan konfirmasi yang sama. Hanya aplikasi yang memiliki token akses yang dapat terhubung. Aplikasi itu mengirim apa yang dibacanya ke penyedia AI miliknya sendiri.
-
-Aktifkan server MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4336,9 +4061,9 @@ Aktifkan server MCP?</translation>
         <translation>Satu klik membuat agen melihat peta dan mengusulkan tindakan: beberapa permintaan dikirim ke model, disertai gambar peta jika model dapat membaca gambar. Klik kanan untuk tindakan lainnya.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Satu klik meninjau peta dan percakapan terbaru untuk mengusulkan beragam langkah berikutnya: beberapa permintaan dikirim ke model, dengan gambar peta jika dapat membacanya. Anda dapat memilih panduan langkah demi langkah. Klik kanan untuk tindakan lain.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Satu klik meninjau peta dan percakapan terbaru untuk mengusulkan beragam langkah berikutnya: beberapa permintaan dikirim ke model, dengan gambar peta bila nilai atribut boleh dikirim. Anda dapat memilih panduan langkah demi langkah. Klik kanan untuk tindakan lain.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4091,9 @@ Aktifkan server MCP?</translation>
         <translation>Tab Semua proyek pada riwayat: apa yang diminta, di mana dan kapan, disimpan di komputer ini.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Catatan yang Anda tulis di sini tersimpan dalam sebuah berkas di komputer ini (agent_memory.json, di folder FilterMate pada profil QGIS). Catatan dikirim ke penyedia Anda bersama permintaan: catatan untuk semua proyek selalu dikirim, catatan sebuah lapisan dikirim bila lapisan dari sumber yang sama ada di proyek yang terbuka. Klik dua kali sebuah catatan untuk memperbaikinya.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Catatan yang Anda tulis di sini tersimpan dalam sebuah berkas di komputer ini (agent_memory.json, di folder FilterMate pada profil QGIS). Catatan dikirim ke FilterMate Cloud bersama permintaan: catatan untuk semua proyek selalu dikirim, catatan sebuah lapisan dikirim bila lapisan dari sumber yang sama ada di proyek yang terbuka. Klik dua kali sebuah catatan untuk memperbaikinya.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4416,11 +4141,6 @@ Aktifkan server MCP?</translation>
         <translation>Lupakan semua catatan yang disimpan dari satu proyek ke proyek berikutnya?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4436,11 +4156,6 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="930"/>
         <source>Remove</source>
         <translation>Hapus</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Hapus kunci yang tersimpan</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
@@ -4498,19 +4213,9 @@ Aktifkan server MCP?</translation>
         <translation>Hentikan (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Tersimpan: biarkan kosong untuk mempertahankannya</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Uji</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Buat kunci</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,149 +4223,14 @@ Aktifkan server MCP?</translation>
         <translation>Segarkan</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Cari Ollama dan model yang terpasang di dalamnya</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Unduh</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Unduh model ini ke Ollama</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Masukkan kunci API Anda terlebih dahulu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama belum memiliki model obrolan: unduh satu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama tidak menjawab di {}: pasang, jalankan, lalu klik Segarkan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Dapatkan Ollama</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Alamat ini bukan alamat web.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Unduh model</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Unduh {} ke Ollama? Satu model berukuran beberapa GB: butuh waktu dan ruang di disk komputer yang menjalankan Ollama.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>Mengunduh {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>Mengunduh {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} dari {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Pengunduhan dibatalkan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama tidak mengirim apa pun selama {} detik: pengunduhan dihentikan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama tidak dapat mengunduh {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Jawaban Ollama tidak dapat dibaca.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} telah diunduh.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>Pengunduhan berakhir sebelum selesai.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama menolak pengunduhan {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>Pengunduhan {} gagal.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollama tidak dapat dihubungi di {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Koneksi ke Ollama terputus saat mengunduh {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Diperlukan penyedia AI: kunci API Anda sendiri, atau model lokal dengan Ollama. Tidak ada yang dikirim sebelum Anda setuju.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Kirim satu permintaan singkat ke penyedia ini, dan tampilkan daftar modelnya</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Pengujian tidak dapat dilakukan.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
         <source>Testing…</source>
         <translation>Menguji…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP tidak dapat dimulai: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
@@ -4671,11 +4241,6 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agen mengirim permintaan Anda, nama lapisan dan bidang Anda, ekspresi filter Anda, dan hasil alatnya ke penyedia yang dipilih di sini, sesuai ketentuan penyedia tersebut. Tanpa opsi di bawah, agen tidak membaca nilai bidang Anda; nilai yang sudah tertulis di filter dan favorit Anda tetap dikirim. Percakapan disimpan di komputer ini untuk setiap proyek, hingga Anda memulai yang baru.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Melalui mcp-remote, yang memerlukan Node.js: Claude Desktop menjalankan server lokal sebagai program.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5170,14 +4735,9 @@ Aktifkan server MCP?</translation>
         <translation>Apa yang harus dilakukan agen?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Mengganti penyedia atau alamat akan meminta persetujuan ini lagi.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Hubungkan penyedia</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Memilih alamat lain akan meminta persetujuan ini lagi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4790,9 @@ Aktifkan server MCP?</translation>
         <translation>Diperlukan penyedia AI: kuota gratis FilterMate, kunci Anda sendiri, atau model lokal. Tidak ada yang dikirim sebelum Anda setuju.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (lokal)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Agen membaca lapisan proyek Anda, menulis filter, dan menerapkannya. Setiap giliran dapat diurungkan.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Kunci disimpan di basis data autentikasi QGIS, tidak pernah di berkas pengaturan. Kunci hanya dikirim ke alamat ini.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4805,24 @@ Aktifkan server MCP?</translation>
         <translation>Tanpa ini, agen tidak membaca nilai bidang Anda. Nilai yang sudah tertulis di filter dan favorit Anda tetap dikirim.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Jika dicentang, gambar peta juga dapat dikirim.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Anda sudah bisa mengetik permintaan berikutnya.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Permintaan Anda, nama lapisan dan bidang Anda, ekspresi filter Anda, dan hasil alat agen, ke penyedia ini dan sesuai ketentuannya. Percakapan disimpan di komputer ini untuk setiap proyek, sampai Anda memulai yang baru.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Permintaan Anda, nama lapisan dan bidang Anda, ekspresi filter Anda, dan hasil alat agen, ke FilterMate Cloud dan sesuai ketentuannya. Percakapan disimpan di komputer ini untuk setiap proyek, sampai Anda memulai yang baru.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>proyek ini · {} giliran</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Model berjalan di komputer ini: proyek dan permintaan Anda tidak dikirim ke layanan AI.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5410,11 +4960,6 @@ Aktifkan server MCP?</translation>
         <translation type="vanished">Tindakan ini berjalan tanpa bertanya lagi sampai Anda memulai percakapan baru, membuka proyek lain, atau mengubah tingkat otonomi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau tingkat lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Aplikasi lain (MCP) selalu ditanyakan, seperti pada tingkat Standar.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ya, untuk percakapan ini</translation>
@@ -5423,11 +4968,6 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>LAPISAN YANG DILINDUNGI DARI AGEN (PROYEK INI)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada level apa pun, juga dalam resep dan untuk aplikasi lain. Disimpan di proyek.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5443,11 +4983,6 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Sesuai level</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Secara default setiap alat mengikuti level tab Otonomi. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep serta untuk aplikasi lain; Selalu izinkan tidak melampaui level Penasihat, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5701,19 +5236,19 @@ Aktifkan server MCP?</translation>
         <translation>Sesuai mode</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Secara default setiap alat mengikuti mode yang dipilih di bawah baris obrolan. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep serta untuk aplikasi lain; Selalu izinkan tidak melampaui mode Jawab, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Secara default setiap alat mengikuti mode yang dipilih di bawah baris obrolan. Pengecualian hanya berlaku untuk alat itu: Jangan pernah juga menyembunyikannya dari agen dan menolaknya di resep; Selalu izinkan tidak melampaui mode Jawab, dan kode Python tetap dibaca dan dikonfirmasi pada setiap eksekusi.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada mode apa pun, juga dalam resep dan untuk aplikasi lain. Disimpan di proyek.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agen membacanya dan memakainya sebagai sumber, tetapi tidak pernah mengubahnya: tanpa filter, gaya, penyuntingan, bidang, gabungan, nama baru, atau penghapusan, pada mode apa pun, juga dalam resep. Disimpan di proyek.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Mode yang dipilih di bawah baris obrolan menentukan yang boleh dilakukan agen: Jawab, Usulkan, Kerjakan, atau Auto. Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau mode lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Resep dan aplikasi lain (MCP) selalu bertanya sebelum menjangkau ke luar.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Mode yang dipilih di bawah baris obrolan menentukan yang boleh dilakukan agen: Jawab, Usulkan, Kerjakan, atau Auto. Saat agen bertanya, “Ya, untuk percakapan ini” membuat tindakan itu berjalan tanpa bertanya lagi, sampai ada percakapan baru, proyek lain, atau mode lain. Kode Python mode pakar ditanyakan pada setiap eksekusi. Resep selalu bertanya sebelum menjangkau ke luar.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -8524,16 +8059,6 @@ Aktifkan server MCP?</translation>
         <translation>Paket dan penagihan akun FilterMate Cloud Anda, di pengaturan agen</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Cara lain untuk terhubung…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Kunci API Anda sendiri, atau model lokal dengan Ollama, di pengaturan agen</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>Beberapa pertanyaan di utas menentukan apa yang ditampilkan dan dilakukan FilterMate. Tidak ada yang dikirim.</translation>
@@ -8622,6 +8147,11 @@ Aktifkan server MCP?</translation>
         <translation>Konfigurasikan FilterMate</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>Periksa dan perbaiki kualitas data</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Cari dataset dan sumber yang sesuai</translation>
@@ -8647,6 +8177,11 @@ Aktifkan server MCP?</translation>
         <translation>Jaringan distribusi listrik</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Lingkungan dan kawasan lindung</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>Cari skill SIG, dataviz, dan yang terkait</translation>
@@ -8662,6 +8197,16 @@ Aktifkan server MCP?</translation>
         <translation>Siapkan citra satelit dan NDVI</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Susun indikator per wilayah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Lahan dan persil kadaster</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Tata letak cetak dan atlas</translation>
@@ -8670,6 +8215,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Buat panel khusus dan widgetnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Bahaya alam dan keterpaparan</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8240,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Tata atau bagi panel khusus Anda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Rancang panel dan dasbor bersama</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8282,16 @@ Aktifkan server MCP?</translation>
         <translation>Gunakan jendela QGIS</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Studi lokasi tenaga surya dan angin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Titik panas, klaster, dan skor</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objek pada raster, SAM dan FLAIR</translation>
@@ -8750,6 +8315,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>Gambar relief</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Tata kota dan zonasi</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8355,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Jaringan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Wilayah</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -13728,11 +13303,6 @@ Atribut pertama: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Yang baru di FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate kini bekerja dengan layer raster dan point cloud.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; menyesuaikan dengan layer saat ini: rentang nilai dan kelas sebuah raster, kelas, elevasi, dan atribut sebuah point cloud LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; menghubungkan seleksi itu dengan layer jenis apa pun, dengan predikat dan buffer yang biasa: persil dalam rentang elevasi, titik LiDAR di bawah bangunan, DTM yang dipotong sesuai batas kota.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; menulis raster (GeoTIFF, COG) dan point cloud (LAZ, COPC) yang telah difilter.&lt;/li&gt;&lt;li&gt;Algoritma dan model Processing, qgis_process, API Python dan REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>
@@ -26434,10 +26004,6 @@ Folder: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Mikrofon</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>Kunci API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

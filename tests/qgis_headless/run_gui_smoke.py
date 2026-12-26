@@ -2094,7 +2094,7 @@ def capture_boards(d, chat, folder):
     panel = chat.panel
     shot = lambda name, widget=None: (QApplication.processEvents(), (widget or d).grab().save(
         os.path.join(folder, f"{name}.png")))
-    destination = 'Claude · haiku-5-5'
+    destination = 'FilterMate Cloud · haiku-5-5'
     was_floating, size = d.isFloating(), d.size()
     d.setFloating(True)
     d.resize(int(os.environ.get('FM_BOARD_W', '360')), int(os.environ.get('FM_BOARD_H', '720')))
@@ -2132,7 +2132,7 @@ def capture_boards(d, chat, folder):
     panel.clear_thread()
     panel.add_user(t['parcels'])
     panel.input.setText(t['parcels'])
-    panel.show_error('The provider refused the API key (401).',
+    panel.show_error('Your Cloud session expired. Sign in again.',
                      'The request is back in the line below: fix the settings, then send it again.', True)
     panel.show_thread()
     shot('Error')
@@ -2307,7 +2307,7 @@ def s_agent_panel():
           str([b.height() for b in headers]))
     if shots:
         d.grab().save(os.path.join(shots, 'agent_welcome.png'))
-    panel.set_ready(True, 'Claude (Anthropic) · claude-haiku-5-5')
+    panel.set_ready(True, 'FilterMate Cloud · haiku-5-5')
     QApplication.processEvents()
     if shots:
         d.grab().save(os.path.join(shots, 'agent_ready.png'))
@@ -2694,7 +2694,7 @@ PANEL_STEPS = [s_panels_setup, s_panels_zones, s_panels_set, s_panels_check, s_p
                s_panels_recipe, s_panels_recipe_check]
 
 
-# --- sources, model and MCP server from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ----------
+# --- sources and model from the menu "⋯" of the AGENT panel (2026-11-16), on the real panel ------------------------
 
 OPTIONS = {}
 
@@ -2729,8 +2729,7 @@ def s_options_menu_check():
     chat._on_source_toggled(added[0] if added else '', False)  # and untick it again
     check('options: an untick puts it back', settings.load_settings().enabled_sources ==
           OPTIONS['before'].enabled_sources, str(settings.load_settings().enabled_sources))
-    check('options: the model is in the menu, the MCP server is not', bool(panel.models_menu.actions())
-          and not hasattr(panel, 'mcp_action'), str([action.text() for action in panel.models_menu.actions()]))
+    check('options: the model is in the menu', bool(panel.models_menu.actions()), str([action.text() for action in panel.models_menu.actions()]))
 
 
 OPTION_STEPS = [s_options_menu, s_options_menu_check]
@@ -3983,7 +3982,7 @@ def s_welcome_by_state():
     chat.new_conversation()
     d._fm_sections.open_top('agent')
     panel.facts_provider = facts
-    panel.set_ready(True, 'Claude (Anthropic) · claude-haiku-5-5')  # a model is connected
+    panel.set_ready(True, 'FilterMate Cloud · haiku-5-5')  # a model is connected
     QApplication.processEvents()
     empty = drawn()
     check('welcome by state: nothing open offers only ways to bring data in',

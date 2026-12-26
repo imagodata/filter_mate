@@ -74,6 +74,7 @@ class ChoiceCard(CardTitles):
 
     used = pyqtSignal()  # the user chose here: not a list read again after a filter
     switched = pyqtSignal(str)  # to another group, by its segments
+    listed = pyqtSignal()  # the rows of the list of several features came
 
     def __init__(self, dock: Any) -> None:
         super().__init__(dock)
@@ -267,6 +268,7 @@ class ChoiceCard(CardTitles):
         if not picker.property("fm_measured"):
             picker.setProperty("fm_measured", True)
             picker.populationFinished.connect(self._fit_open_list)
+            picker.populationFinished.connect(self._rows_came)
         for part in picker.list_widgets.values():
             if part.spacing() != (2 if self.on else 0):
                 part.setSpacing(2 if self.on else 0)
@@ -280,6 +282,11 @@ class ChoiceCard(CardTitles):
                 part.itemChanged.connect(lambda _item=None: self._later.start())
                 part.installEventFilter(self._hand)
                 part.viewport().installEventFilter(self._hand)
+
+    def _rows_came(self) -> None:
+        """One that comes ticked is no change of a row: the field and the band still said that nothing was chosen."""
+        self._say_several()
+        self.listed.emit()
 
     def _say_several(self) -> None:
         picker = getattr(self._dock, SEVERAL, None)
@@ -437,6 +444,7 @@ class NativeDuo(QObject):
             launching.connect(self._on_task)
         self.choice.used.connect(self.choose_here)
         self.choice.switched.connect(lambda _group: self.follow_expression())
+        self.choice.listed.connect(self._settings_changed)
         button = getattr(dock, SELECT, None)
         if button is not None:
             button.pressed.connect(self.choose_here)

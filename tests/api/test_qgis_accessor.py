@@ -16,9 +16,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-pytest.importorskip("fastapi")
-
-from filtermate_api.accessors import HistoryStep, LayerSummary  # noqa: E402
+from filtermate_api.accessors import LayerSummary
 
 
 # ---------------------------------------------------------------------------
@@ -36,7 +34,7 @@ class _DefaultVectorLayer:
     can be exercised under the test mocks."""
 
 
-from filtermate_api.accessors.qgis import QGISFilterMateAccessor  # noqa: E402
+from filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
 
 def _install_qgis_stubs(project, vector_layer_cls):
@@ -306,10 +304,10 @@ class TestListLayers:
 
 
 # ---------------------------------------------------------------------------
-# apply_filter / get_active_filters / get_filter_status
+# apply_filter / get_active_filters
 # ---------------------------------------------------------------------------
 
-class TestApplyAndStatus:
+class TestApply:
     def test_apply_delegates_to_public_api(self, accessor, public_api):
         ok = accessor.apply_filter("communes", '"x" = 1', "narractive")
         assert ok is True
@@ -319,106 +317,14 @@ class TestApplyAndStatus:
             source_plugin="narractive",
         )
 
-    def test_apply_failure_records_error(self, accessor, public_api):
+    def test_apply_failure_is_said(self, accessor, public_api):
         public_api.apply_filter.return_value = False
-        ok = accessor.apply_filter("ghost", "expr", "rest_api")
-        assert ok is False
-        status = accessor.get_filter_status()
-        assert status.status == "error"
-        assert "ghost" in status.last_error
-
-    def test_status_reflects_apply_metadata(self, accessor, public_api):
-        public_api.get_active_filters.return_value = {"communes": '"x" = 1'}
-        accessor.apply_filter("communes", '"x" = 1', "narractive")
-        status = accessor.get_filter_status()
-        assert status.status == "completed"
-        assert status.active_filters_count == 1
-        assert status.last_applied_layer == "communes"
-        assert status.last_applied_source == "narractive"
-        assert status.last_applied_at is not None
-
-    def test_status_names_the_layer_a_filter_by_id_went_to(self, accessor, public_api):
-        # The chat applies by id (a name may be shared): the status shows the name.
-        accessor.apply_filter("L1", '"x" = 1', "agent_chat")
-        assert accessor.get_filter_status().last_applied_layer == "communes"
-        accessor.apply_filter("roads", '"x" = 1', "rest_api")
-        assert accessor.get_filter_status().last_applied_layer == "roads"
-
-    def test_status_idle_when_no_active_filters(self, accessor):
-        status = accessor.get_filter_status()
-        assert status.status == "idle"
-        assert status.active_filters == {}
+        assert accessor.apply_filter("ghost", "expr", "test") is False
 
     def test_get_active_filters_swallows_exceptions(self, accessor, public_api):
         public_api.get_active_filters.side_effect = RuntimeError("boom")
-        # Must not raise — REST API can't 500 because of a plugin glitch.
+        # Must not raise because of a plugin glitch.
         assert accessor.get_active_filters() == {}
-
-
-# ---------------------------------------------------------------------------
-# undo / redo
-# ---------------------------------------------------------------------------
-
-class TestUndoRedo:
-    def test_undo_returns_none_when_history_empty(self, accessor, plugin):
-        plugin.app.history_manager.undo.return_value = None
-        assert accessor.undo_filter() is None
-
-    def test_undo_reapplies_previous_filters_on_layers(self, accessor, plugin,
-                                                      project_with_layers):
-        _, layer_a, _ = project_with_layers
-        entry = MagicMock()
-        entry.previous_filters = (("L1", '"prev" = 1'),)
-        entry.expression = '"x" = 1'
-        entry.layer_ids = ("L1",)
-        plugin.app.history_manager.undo.return_value = entry
-
-        step = accessor.undo_filter()
-
-        assert isinstance(step, HistoryStep)
-        layer_a.setSubsetString.assert_called_once_with('"prev" = 1')
-        assert step.layer_name == "communes"
-        assert step.expression == '"prev" = 1'
-        assert step.is_clear is False
-
-    def test_undo_clear_step_marks_is_clear(self, accessor, plugin,
-                                            project_with_layers):
-        _, layer_a, _ = project_with_layers
-        entry = MagicMock()
-        entry.previous_filters = (("L1", ""),)
-        entry.layer_ids = ("L1",)
-        entry.expression = ""
-        plugin.app.history_manager.undo.return_value = entry
-
-        step = accessor.undo_filter()
-        layer_a.setSubsetString.assert_called_once_with("")
-        assert step.is_clear is True
-
-    def test_a_step_of_the_api_refreshes_the_buttons_of_the_dock(self, accessor, plugin, project_with_layers):
-        """H2 (audit of 2026-12-08): the dock showed Undo and Redo as before the step the API took."""
-        entry = MagicMock()
-        entry.previous_filters = (("L1", '"prev" = 1'),)
-        entry.expression, entry.layer_ids = '"x" = 1', ("L1",)
-        plugin.app.history_manager.undo.return_value = entry
-        accessor.undo_filter()
-        plugin.app.update_undo_redo_buttons.assert_called_once_with()
-
-    def test_no_step_leaves_the_buttons_alone(self, accessor, plugin):
-        plugin.app.history_manager.undo.return_value = None
-        assert accessor.undo_filter() is None
-        plugin.app.update_undo_redo_buttons.assert_not_called()
-
-    def test_redo_calls_history_redo(self, accessor, plugin):
-        plugin.app.history_manager.redo.return_value = None
-        accessor.redo_filter()
-        plugin.app.history_manager.redo.assert_called_once()
-
-    def test_undo_handles_missing_history_manager_gracefully(self, public_api,
-                                                             plugin):
-        # Plugin without history_manager — undo returns None without raising.
-        del plugin.app.history_manager
-        accessor = QGISFilterMateAccessor(public_api=public_api, plugin=plugin)
-        assert accessor.undo_filter() is None
 
 
 # ---------------------------------------------------------------------------
@@ -477,8 +383,6 @@ class TestFavorites:
         assert step.expression == '"x" = 1'
         operations.apply_favorite.assert_called_once_with("fav-1", plugin.app.favorites_manager)
         public_api.apply_filter.assert_not_called()
-        # The bridge stamps the apply with `favorite:<id>` in /filters/status.
-        assert accessor.get_filter_status().last_applied_source == "favorite:fav-1"
 
     def test_apply_unknown_favorite_returns_none(self, accessor, plugin):
         plugin.app.favorites_manager.get_favorite.return_value = None
@@ -497,7 +401,7 @@ class TestFavorites:
 # ---------------------------------------------------------------------------
 
 class TestServicesOnThePluginApp:
-    """The real plugin carries no favorites_manager / history_manager: its app does."""
+    """The real plugin carries no favorites_manager of its own: its app does."""
 
     def test_plugin_without_app_has_no_favorites_store(self, public_api):
         from filtermate_api.accessors import FavoritesUnavailable
@@ -508,12 +412,9 @@ class TestServicesOnThePluginApp:
     def test_services_found_on_the_plugin_itself_too(self, public_api):
         # An embedding that passes the app (or a plugin carrying them) keeps working.
         app = MagicMock()
-        app.history_manager.undo.return_value = None
         app.favorites_manager.get_all_favorites.return_value = []
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=app)
         assert accessor.list_favorites() == []
-        assert accessor.undo_filter() is None
-        app.history_manager.undo.assert_called_once()
 
 
 class TestSaveFavorite:
@@ -610,25 +511,15 @@ class TestEverythingOnTheMainThread:
         accessor = QGISFilterMateAccessor(public_api=public_api, plugin=plugin)
         assert [layer.name for layer in accessor.list_layers()] == ["communes", "roads"]
 
-    def test_active_filters_and_status(self, spy, accessor, public_api):
+    def test_active_filters(self, spy, accessor, public_api):
         public_api.get_active_filters.side_effect = spy.guard({"communes": "x = 1"})
         assert accessor.get_active_filters() == {"communes": "x = 1"}
-        assert accessor.get_filter_status().active_filters_count == 1
 
     def test_favorites(self, spy, accessor, plugin):
         plugin.app.favorites_manager.get_all_favorites.side_effect = spy.guard([])
         plugin.app.favorites_manager.get_favorite.side_effect = spy.guard(None)
         assert accessor.list_favorites() == []
         assert accessor.apply_favorite("fav-1") is None
-
-    def test_undo_and_redo_pop_the_shared_history_on_the_main_thread(self, spy, accessor, plugin):
-        # The history is shared with the dock (buttons, change callbacks).
-        plugin.app.history_manager.undo.side_effect = spy.guard(None)
-        plugin.app.history_manager.redo.side_effect = spy.guard(None)
-        assert accessor.undo_filter() is None
-        assert accessor.redo_filter() is None
-        plugin.app.history_manager.undo.assert_called_once()
-        plugin.app.history_manager.redo.assert_called_once()
 
 
 class TestBusyIsNeverAnsweredAsEmpty:
@@ -754,41 +645,17 @@ class TestOperationsThroughTheAccessor:
         from filtermate_api.accessors.main_thread import QGISBusy
         operations.busy_reason.return_value = "a FilterMate filter is still running"
         with pytest.raises(QGISBusy):
-            accessor.apply_filter("communes", "x = 1", "rest_api")
+            accessor.apply_filter("communes", "x = 1", "test")
         public_api.apply_filter.assert_not_called()
 
-    def test_undo_refused_while_filtermate_is_busy(self, accessor, operations, plugin):
-        from filtermate_api.accessors.main_thread import QGISBusy
-        operations.busy_reason.return_value = "a FilterMate filter is still running"
-        with pytest.raises(QGISBusy):
-            accessor.undo_filter()
-        plugin.app.history_manager.undo.assert_not_called()
-
-    def test_apply_filter_and_undo_refused_while_the_user_rearranges_filtering(self, accessor, operations,
-                                                                               public_api, plugin):
-        # Audit 2026-12-06 (E3): the dock holds its Filter, Undo and Redo while FILTERING is edited; REST, MCP and
-        # the agent wait as well, told why.
+    def test_apply_filter_refused_while_the_user_rearranges_filtering(self, accessor, operations, public_api):
+        # Audit 2026-12-06 (E3): the dock holds its Filter while FILTERING is edited; the agent waits as well, told why.
         from filtermate_api.accessors.main_thread import QGISBusy
         reason = "the user is rearranging the FILTERING panel of FilterMate"
         operations.editing_reason.side_effect = lambda panel: reason if panel == "filtering" else ""
         with pytest.raises(QGISBusy, match="rearranging"):
-            accessor.apply_filter("communes", "x = 1", "rest_api")
-        with pytest.raises(QGISBusy, match="rearranging"):
-            accessor.undo_filter()
+            accessor.apply_filter("communes", "x = 1", "test")
         public_api.apply_filter.assert_not_called()
-        plugin.app.history_manager.undo.assert_not_called()
-
-    def test_undo_is_the_dock_undo_whatever_the_api_did_before(self, accessor, operations, plugin,
-                                                               project_with_layers):
-        # Review 2026-10: no guard pretending the API's changes are in this
-        # history (apply_filter records nothing there either): /filters/undo
-        # is the dock's vector Undo, documented as such.
-        operations.resolve_layer.return_value = project_with_layers[1]
-        operations.cross_filter.return_value = _report(done={"L2": "roads"})
-        accessor.cross_filter("communes", ["roads"], ["Intersect"])
-        plugin.app.history_manager.undo.return_value = None
-        assert accessor.undo_filter() is None
-        plugin.app.history_manager.undo.assert_called_once()
 
 
 class TestGeometryTypeNames:
@@ -870,7 +737,7 @@ class TestPanelOptions:
             getattr(accessor, method)(arguments)
 
     def test_a_panel_the_user_rearranges_is_busy_not_a_wrong_request(self, public_api, monkeypatch):
-        """A client tries again after 503; after 400 it takes its request for a wrong one."""
+        """Busy is tried again; a rejection says the request is wrong."""
         from filtermate_api.accessors import qgis as qgis_accessor
         from filtermate_api.accessors import FilterRejected
         from filtermate_api.accessors.main_thread import QGISBusy

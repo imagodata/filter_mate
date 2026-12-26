@@ -64,14 +64,13 @@ TOOLS = [("apply_filter", "Filter a layer", 2), ("export_layers", "Export layers
 def _dialog(tools=TOOLS, **kwargs):
     values = kwargs.pop("values", None) or settings_module.AgentSettings()
     dialog = AgentSettingsDialog(values, settings_module.target_of, None, tools=tools, **kwargs)
-    dialog._fetch_ollama_models = lambda: None
     return dialog
 
 
 def test_six_tabs_in_this_order_and_the_names_of_before_lead_to_their_new_tab():
     dialog = _dialog()
     assert [dialog.tabs.tabText(index) for index in range(dialog.tabs.count())] == [
-        "Provider", "Cloud account", "Sources", "Permissions", "Memory && history", "Integrations"]
+        "Model", "Cloud account", "Sources", "Permissions", "Memory && history", "Integrations"]
     for old, new in (("autonomy", "permissions"), ("tools", "permissions"), ("other_applications", "integrations")):
         dialog.select_tab(old)
         assert dialog.tabs.currentWidget() is dialog._tab_pages[new]
@@ -152,37 +151,6 @@ def test_the_microphone_is_set_up_from_the_integrations_tab():
     dialog.microphone_button.click()
     assert opened == [True]
     assert not _dialog().microphone_button.isEnabled()
-    dialog.deleteLater()
-
-
-def test_turning_the_mcp_server_on_asks_what_it_lets_others_do_and_a_refusal_leaves_it_off():
-    asked = []
-    dialog = _dialog(confirm=lambda title, text: asked.append((title, text)) or False)
-    assert not dialog.mcp_enabled.isChecked()
-    dialog.mcp_enabled.click()
-    assert len(asked) == 1 and asked[0][0] == "MCP server"
-    for words in ("other applications", "drive QGIS", "Act mode", "access token"):
-        assert words in asked[0][1]
-    assert not dialog.mcp_enabled.isChecked() and not dialog.mcp_port.isEnabled()
-    assert dialog.chosen_mcp_token() == ""  # the token the click made is not kept, to be saved with the settings
-    dialog.deleteLater()
-
-
-def test_an_agreement_turns_it_on_and_turning_it_off_asks_nothing():
-    asked = []
-    dialog = _dialog(confirm=lambda title, text: asked.append(title) or True)
-    dialog.mcp_enabled.click()
-    assert dialog.mcp_enabled.isChecked() and dialog.mcp_port.isEnabled() and asked == ["MCP server"]
-    assert dialog.chosen_mcp_token()  # agreed: the server has its token
-    dialog.mcp_enabled.click()
-    assert not dialog.mcp_enabled.isChecked() and asked == ["MCP server"]
-    dialog.deleteLater()
-
-
-def test_a_server_already_on_in_the_settings_is_not_asked_about_when_the_dialog_opens():
-    asked = []
-    dialog = _dialog(values=settings_module.AgentSettings(mcp_enabled=True), confirm=lambda *a: asked.append(a) or False)
-    assert dialog.mcp_enabled.isChecked() and asked == []
     dialog.deleteLater()
 
 

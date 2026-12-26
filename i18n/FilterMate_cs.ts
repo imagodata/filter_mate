@@ -350,16 +350,6 @@ Do you agree?</source>
 Souhlasíte?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1003"/>
-        <source>Another provider, {}: your requests and the data they need will be sent to {}.</source>
-        <translation>Jiný poskytovatel, {}: vaše požadavky a data, která potřebují, budou odeslány na {}.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1000"/>
-        <source>The MCP server of the plugin: other applications on this computer can then drive FilterMate and QGIS with its tools.</source>
-        <translation>Server MCP zásuvného modulu: ostatní aplikace v tomto počítači pak mohou ovládat FilterMate a QGIS pomocí jeho nástrojů.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="996"/>
         <source>sends what the agent asks to {}</source>
         <translation>odešle na {} to, oč agent požádá</translation>
@@ -373,16 +363,6 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="874"/>
         <source>The conversation goes on with {}; it is not told what came before.</source>
         <translation>Konverzace pokračuje s {}; ten neví, co bylo předtím.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="854"/>
-        <source>{} has no consent to receive your data at this address: give it again in the Provider tab of the agent settings.</source>
-        <translation>{} nemá váš souhlas s přijímáním vašich dat na této adrese: udělte jej znovu na kartě Poskytovatel v nastavení agenta.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="852"/>
-        <source>The key of {} is missing: enter it in the Provider tab of the agent settings.</source>
-        <translation>Klíč pro {} chybí: zadejte ho na kartě Poskytovatel v nastavení agenta.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1261"/>
@@ -626,16 +606,6 @@ Souhlasíte?</translation>
         <translation>Přístup k bezplatnému limitu byl obnoven: odešlete svůj požadavek znovu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="501"/>
-        <source>Another application is changing the project: try again in a moment.</source>
-        <translation>Jiná aplikace mění projekt: zkuste to znovu za chvíli.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="679"/>
-        <source>Another application: {}</source>
-        <translation>Jiná aplikace: {}</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="269"/>
         <source>Applied again: {}.</source>
         <translation>Použito znovu: {}.</translation>
@@ -653,11 +623,6 @@ Souhlasíte?</translation>
         <translation type="obsolete">Změněno: {}.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="389"/>
-        <source>Choose a model and agree to send your data to use the agent.</source>
-        <translation>Pro použití agenta vyberte model a souhlaste s odesláním svých dat.</translation>
-    </message>
-    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="380"/>
         <source>Agree to send your data to FilterMate Cloud to use the agent.</source>
         <translation>Pro použití agenta souhlaste s odesláním svých dat do FilterMate Cloud.</translation>
@@ -671,11 +636,6 @@ Souhlasíte?</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Dřívější konverzace: agent zde začíná od začátku.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="397"/>
-        <source>Enter your API key in the agent settings.</source>
-        <translation>Zadejte svůj klíč API v nastavení agenta.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="602"/>
@@ -736,21 +696,6 @@ Souhlasíte?</translation>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1572"/>
         <source>It serves its tiles.</source>
         <translation>Zdroj poskytuje své dlaždice.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1442"/>
-        <source>Enter your API key first.</source>
-        <translation>Nejprve zadejte svůj klíč API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1479"/>
-        <source>It answers: choose a model in the list.</source>
-        <translation>Odpovídá: vyberte model ze seznamu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1478"/>
-        <source>The provider listed no model: type the name of one.</source>
-        <translation>Poskytovatel nevypsal žádný model: zadejte název modelu.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="607"/>
@@ -1457,16 +1402,6 @@ Zůstanou ve vyrovnávací paměti úprav, dokud úpravy vrstvy neuložíte, a z
         <translation>Hledání v {}: místo {}</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="682"/>
-        <source>Image of the map sent</source>
-        <translation>Obrázek mapy odeslán</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="683"/>
-        <source>Contact sheet of {} sent</source>
-        <translation>Náhledový arch vrstvy {} odeslán</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="609"/>
         <source>Searching {} for {}</source>
         <translation>Hledání v {}: {}</translation>
@@ -1495,11 +1430,6 @@ Zůstanou ve vyrovnávací paměti úprav, dokud úpravy vrstvy neuložíte, a z
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2410"/>
         <source>This request: {} tokens read ({} from the cache), {} written</source>
         <translation>Tento požadavek: přečteno {} tokenů (z toho {} z mezipaměti), zapsáno {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="340"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP se nepodařilo spustit: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="159"/>
@@ -1539,15 +1469,15 @@ Over the work area: the layer is copied to the temporary files when the server h
 Nad pracovní zónou: vrstva se zkopíruje do dočasných souborů, pokud server má v zóně málo prvků, jinak zůstane na službě, oříznutá na zónu. Souhlasíte?</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="2307"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6017"/>
         <source>The agent wants to add this table of your database {} to the project:
 {}
 
-Its rows are then read by the tools of the agent as those of any layer, and can be sent to the provider of the agent. Do you agree?</source>
+Its rows are then read by the tools of the agent as those of any layer, and can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agent chce do projektu přidat tuto tabulku vaší databáze {}:
 {}
 
-Její řádky pak nástroje agenta čtou jako řádky jakékoli vrstvy a mohou být odeslány poskytovateli agenta. Souhlasíte?</translation>
+Její řádky pak nástroje agenta čtou jako řádky jakékoli vrstvy a mohou být odeslány do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2219"/>
@@ -1561,15 +1491,15 @@ Its server draws the map as you move it: it sees which areas you look at, and no
 Její server kreslí mapu, jak s ní pohybujete: vidí, na které oblasti se díváte, a nic z vašich vrstev. Souhlasíte?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="715"/>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6048"/>
         <source>The agent wants to add this layer to the project:
 {}
 
-A remote source is read from its server by QGIS, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+A remote source is read from its server by QGIS, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agent chce do projektu přidat tuto vrstvu:
 {}
 
-QGIS čte vzdálený zdroj z jeho serveru a obsah vrstvy může být odeslán poskytovateli agenta. Souhlasíte?</translation>
+QGIS čte vzdálený zdroj z jeho serveru a obsah vrstvy může být odeslán do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="722"/>
@@ -1735,19 +1665,9 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <translation>Klíč se nepodařilo uložit.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="783"/>
-        <source>The provider could not be reached: {}</source>
-        <translation>Poskytovatele se nepodařilo kontaktovat: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="780"/>
-        <source>The provider refused the API key: check it in the agent settings.</source>
-        <translation>Poskytovatel odmítl klíč API: zkontrolujte ho v nastavení agenta.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="787"/>
-        <source>The provider reported a problem: {}</source>
-        <translation>Poskytovatel nahlásil problém: {}</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
+        <source>FilterMate Cloud reported a problem: {}</source>
+        <translation>FilterMate Cloud nahlásil problém: {}</translation>
     </message>
     <message>
         <location filename="../adapters/agent/settings.py" line="208"/>
@@ -1935,33 +1855,33 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <source>The agent wants to add this layer to the project, from an address that is none of your enabled sources:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agent chce do projektu přidat tuto vrstvu z adresy, která nepatří k žádnému z vašich povolených zdrojů:
 {}
 
-QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán poskytovateli agenta. Souhlasíte?</translation>
+QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="192"/>
         <source>The agent wants to add this layer to the project, from the server of a source you enabled:
 {}
 
-QGIS reads it from that server, and what the layer holds can be sent to the provider of the agent. Do you agree?</source>
+QGIS reads it from that server, and what the layer holds can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agent chce do projektu přidat tuto vrstvu ze serveru zdroje, který jste povolili:
 {}
 
-QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán poskytovateli agenta. Souhlasíte?</translation>
+QGIS ji čte z tohoto serveru a obsah vrstvy může být odeslán do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_card_texts.py" line="188"/>
+        <location filename="../ui/controllers/agent_card_texts.py" line="189"/>
         <source>The agent wants to add this file of your computer to the project:
 {}
 
-The agent can then read what it holds, and what it reads can be sent to the provider of the agent. Do you agree?</source>
+The agent can then read what it holds, and what it reads can be sent to FilterMate Cloud. Do you agree?</source>
         <translation>Agent chce do projektu přidat tento soubor z vašeho počítače:
 {}
 
-Agent pak bude moci přečíst jeho obsah a přečtené může být odesláno poskytovateli agenta. Souhlasíte?</translation>
+Agent pak bude moci přečíst jeho obsah a přečtené může být odesláno do FilterMate Cloud. Souhlasíte?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_card_texts.py" line="344"/>
@@ -2338,14 +2258,9 @@ Souhlasíte?</translation>
         <translation>Požadavek je zpět ve frontě níže.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="5185"/>
-        <source>Download the model…</source>
-        <translation>Stáhnout model…</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="145"/>
-        <source>The provider could not be reached.</source>
-        <translation>Poskytovatele se nepodařilo zastihnout.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="175"/>
+        <source>FilterMate Cloud could not be reached.</source>
+        <translation>FilterMate Cloud se nepodařilo zastihnout.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="143"/>
@@ -2368,9 +2283,9 @@ Souhlasíte?</translation>
         <translation>Zkontrolujte adresu v nastavení a také datum a čas v tomto počítači.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="140"/>
-        <source>The secure connection to the provider could not be made.</source>
-        <translation>Zabezpečené připojení k poskytovateli se nepodařilo navázat.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="170"/>
+        <source>The secure connection to FilterMate Cloud could not be made.</source>
+        <translation>Zabezpečené připojení k FilterMate Cloud se nepodařilo navázat.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="138"/>
@@ -2378,9 +2293,9 @@ Souhlasíte?</translation>
         <translation>Zkontrolujte adresu v nastavení a své připojení.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="137"/>
-        <source>The address of the provider is not known: {}.</source>
-        <translation>Adresa poskytovatele není známa: {}.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The address of FilterMate Cloud is not known: {}.</source>
+        <translation>Adresa FilterMate Cloud není známa: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="134"/>
@@ -2388,54 +2303,24 @@ Souhlasíte?</translation>
         <translation>Připojení k {} bylo odmítnuto.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
-        <source>Is Ollama running? Start it, then send the request again, or check the address in the settings.</source>
-        <translation>Běží Ollama? Spusťte ji a pak odešlete požadavek znovu, nebo zkontrolujte adresu v nastavení.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
-        <source>Nothing answers at {}.</source>
-        <translation>Na adrese {} nikdo neodpovídá.</translation>
-    </message>
-    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="127"/>
         <source>Nothing came back for {} min. Check your connection, then send the request again.</source>
         <translation>Po dobu {} min nepřišlo nic. Zkontrolujte připojení a pak odešlete požadavek znovu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="126"/>
-        <source>The provider took too long to answer.</source>
-        <translation>Poskytovatel odpovídal příliš dlouho.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="160"/>
+        <source>FilterMate Cloud took too long to answer.</source>
+        <translation>FilterMate Cloud odpovídal příliš dlouho.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="123"/>
-        <source>Nothing came back for {} min. A model too large for this computer is slow, most of all while it loads: choose a smaller one in the settings, or send the request again.</source>
-        <translation>Po dobu {} min nepřišlo nic. Model příliš velký pro tento počítač je pomalý, zejména při načítání: vyberte v nastavení menší, nebo odešlete požadavek znovu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="122"/>
-        <source>The local model took too long to answer.</source>
-        <translation>Místní model odpovídal příliš dlouho.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="112"/>
-        <source>Send the request again; if it keeps happening, choose another model or provider in the settings.</source>
-        <translation>Odešlete požadavek znovu; pokud se to opakuje, vyberte v nastavení jiný model nebo poskytovatele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="111"/>
-        <source>The answer of the provider could not be read.</source>
-        <translation>Odpověď poskytovatele se nepodařilo přečíst.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="121"/>
+        <source>The answer of FilterMate Cloud could not be read.</source>
+        <translation>Odpověď od FilterMate Cloud se nepodařilo přečíst.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="109"/>
         <source>Send the request again, or choose another model in the settings.</source>
         <translation>Odešlete požadavek znovu, nebo vyberte v nastavení jiný model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
-        <source>The model sent an empty answer.</source>
-        <translation>Model poslal prázdnou odpověď.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
@@ -2453,44 +2338,14 @@ Souhlasíte?</translation>
         <translation>Na vaší straně je vše v pořádku. Chvíli počkejte a pak odešlete požadavek znovu.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="100"/>
-        <source>The provider has a problem on its side (error {}).</source>
-        <translation>Poskytovatel má na své straně problém (chyba {}).</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="113"/>
+        <source>FilterMate Cloud has a problem on its side (error {}).</source>
+        <translation>FilterMate Cloud má na své straně problém (chyba {}).</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="98"/>
-        <source>Ollama could not answer (error {}).</source>
-        <translation>Ollama nemohla odpovědět (chyba {}).</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
-        <source>Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Odešlete požadavek znovu, nebo vyberte v nastavení menší model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="95"/>
-        <source>Ollama says: &quot;{}&quot;. Send the request again, or choose a smaller model in the settings.</source>
-        <translation>Ollama hlásí: &quot;{}&quot;. Odešlete požadavek znovu, nebo vyberte v nastavení menší model.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="89"/>
-        <source>Give the final address of the provider in the settings.</source>
-        <translation>Zadejte v nastavení konečnou adresu poskytovatele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="88"/>
-        <source>The provider answered with a redirection, which is not followed.</source>
-        <translation>Poskytovatel odpověděl přesměrováním, které se nenásleduje.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="86"/>
-        <source>Check the address of the provider in the settings.</source>
-        <translation>Zkontrolujte v nastavení adresu poskytovatele.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="85"/>
-        <source>The provider answered &quot;not found&quot; at this address.</source>
-        <translation>Poskytovatel na této adrese odpověděl &quot;nenalezeno&quot;.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="108"/>
+        <source>FilterMate Cloud answered with a redirection, which is not followed.</source>
+        <translation>FilterMate Cloud odpověděl přesměrováním, které se nenásleduje.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="83"/>
@@ -2498,19 +2353,9 @@ Souhlasíte?</translation>
         <translation>Vyberte v nastavení jiný model.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="82"/>
-        <source>The provider does not know the model {}.</source>
-        <translation>Poskytovatel model {} nezná.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="80"/>
-        <source>The Provider tab downloads it into Ollama, or lets you pick a model you already have.</source>
-        <translation>Karta Poskytovatel jej stáhne do Ollama, nebo vám umožní vybrat model, který již máte.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_error_texts.py" line="79"/>
-        <source>The model {} is not installed in Ollama.</source>
-        <translation>Model {} není nainstalován v Ollama.</translation>
+        <location filename="../ui/controllers/agent_error_texts.py" line="105"/>
+        <source>FilterMate Cloud does not know the model {}.</source>
+        <translation>FilterMate Cloud model {} nezná.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="769"/>
@@ -2701,14 +2546,14 @@ Souhlasíte?</translation>
         <translation>Předchozích {} kroků zůstává a lze je vrátit zpět.</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1943"/>
-        <source>The provider could not be reached, trying again in {} s…</source>
-        <translation>Poskytovatele se nepodařilo kontaktovat, další pokus za {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4472"/>
+        <source>FilterMate Cloud could not be reached, trying again in {} s…</source>
+        <translation>FilterMate Cloud se nepodařilo kontaktovat, další pokus za {} s…</translation>
     </message>
     <message>
-        <location filename="../../ui/controllers/agent_chat_controller.py" line="1944"/>
-        <source>The provider is busy, trying again in {} s…</source>
-        <translation>Poskytovatel je vytížený, další pokus za {} s…</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4473"/>
+        <source>FilterMate Cloud is busy, trying again in {} s…</source>
+        <translation>FilterMate Cloud je vytížený, další pokus za {} s…</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="2454"/>
@@ -2802,14 +2647,9 @@ Do you agree to all of them? No runs none of them.</source>
 Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="1816"/>
-        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to the provider you chose with the requests of a project it concerns.</source>
-        <translation>Poznámka se ukládá v tomto počítači na kartě Paměť v nastavení agenta. Odesílá se zvolenému poskytovateli s požadavky projektů, kterých se týká.</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_chat_controller.py" line="4068"/>
-        <source>Allow</source>
-        <translation>Povolit</translation>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2618"/>
+        <source>A note is kept on this computer, in the Memory tab of the settings of the agent. It goes to FilterMate Cloud with the requests of a project it concerns.</source>
+        <translation>Poznámka se ukládá v tomto počítači na kartě Paměť v nastavení agenta. Odesílá se do FilterMate Cloud s požadavky projektů, kterých se týká.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1832"/>
@@ -3238,10 +3078,6 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
         <translation>Katalog není dostupný, rok {} nebyl ověřen</translation>
     </message>
     <message>
-        <source>Check that the configured server and model support tool calls.</source>
-        <translation>Ověřte, zda nastavený server a model podporují volání nástrojů.</translation>
-    </message>
-    <message>
         <source>Declared dates in {}</source>
         <translation>Uvedená data v {}</translation>
     </message>
@@ -3314,18 +3150,6 @@ Souhlasíte se všemi? Ne: neprovede se žádná.</translation>
         <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
         <source>The Agent permissions changed. Review the Processing proposal again.</source>
         <translation>Oprávnění agenta se změnila. Znovu zkontrolujte návrh zpracování.</translation>
-    </message>
-    <message>
-        <source>The local model answered without a valid test tool call.</source>
-        <translation>Místní model odpověděl bez platného testovacího volání nástroje.</translation>
-    </message>
-    <message>
-        <source>The local model returned the test tool call.</source>
-        <translation>Místní model vrátil testovací volání nástroje.</translation>
-    </message>
-    <message>
-        <source>The provider rejected the Agent tool request.</source>
-        <translation>Poskytovatel odmítl požadavek agenta na volání nástroje.</translation>
     </message>
     <message>
         <source>Year {} absent from the returned results</source>
@@ -3691,11 +3515,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Několik bezplatných požadavků měsíčně prostřednictvím relé FilterMate k Claude (Anthropic) za podmínek společnosti Anthropic. Relé počítá, kolik se spotřebuje, a neuchovává žádnou konverzaci. Po vyčerpání limitu vyberte poskytovatele a zadejte vlastní klíč API.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="726"/>
-        <source>API key</source>
-        <translation>Klíč API</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Přidat</translation>
@@ -3777,24 +3596,9 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Nastavení agenta</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="804"/>
-        <source>Other provider or model…</source>
-        <translation>Jiný poskytovatel nebo model…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="798"/>
-        <source>Remove from the list</source>
-        <translation>Odebrat ze seznamu</translation>
-    </message>
-    <message>
         <location filename="../../ui/widgets/agent_panel.py" line="784"/>
         <source>Source settings…</source>
         <translation>Nastavení zdrojů…</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="389"/>
-        <source>MCP server of the plugin</source>
-        <translation>Server MCP zásuvného modulu</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="325"/>
@@ -3817,11 +3621,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Každé spuštění vám ukáže celý kód a nejdřív se zeptá. Kód běží s vašimi právy: může změnit vaše data a soubory a zrušení kola to nevrátí. Pro ty, kdo čtou Python.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="866"/>
-        <source>Applications already set up will have to be set up again.</source>
-        <translation>Již nastavené aplikace bude nutné nastavit znovu.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="184"/>
         <source>Ask the agent to filter your layers</source>
         <translation type="obsolete">Požádejte agenta o filtrování vrstev</translation>
@@ -3832,34 +3631,9 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Zpět do konverzace</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="839"/>
-        <source>Claude Code or another MCP client on this computer can then filter your layers, once FilterMate has been opened, under the rules of this panel: the same sources, the same confirmations, and filters can be undone here. That application sends what it reads to its own AI provider.</source>
-        <translation>Claude Code nebo jiný klient MCP v tomto počítači pak může filtrovat vaše vrstvy, jakmile je FilterMate otevřen, podle pravidel tohoto panelu: stejné zdroje, stejná potvrzení a filtry lze zde vrátit zpět. Tato aplikace odesílá to, co přečte, svému vlastnímu poskytovateli AI.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="472"/>
         <source>Connect an AI provider to start. Nothing is sent before you agree.</source>
         <translation type="obsolete">Pro zahájení připojte poskytovatele AI. Bez vašeho souhlasu se nic neodesílá.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="907"/>
-        <source>Copied, with the access token: keep it to yourself. Save these settings for it to apply.</source>
-        <translation>Zkopírováno včetně přístupového tokenu: nikomu ho neukazujte. Uložte toto nastavení, aby se použilo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="856"/>
-        <source>Copy for Claude Desktop</source>
-        <translation>Kopírovat pro Claude Desktop</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="861"/>
-        <source>Copy the Claude Code command</source>
-        <translation>Kopírovat příkaz Claude Code</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="853"/>
-        <source>Copy the configuration</source>
-        <translation>Kopírovat konfiguraci</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="469"/>
@@ -3890,11 +3664,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../ui/widgets/agent_panel.py" line="631"/>
         <source>I agree to send this data to this provider</source>
         <translation type="obsolete">Souhlasím s odesláním těchto dat tomuto poskytovateli</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="843"/>
-        <source>Let other applications on this computer drive FilterMate (MCP server)</source>
-        <translation>Povolit ostatním aplikacím v tomto počítači ovládat FilterMate (server MCP)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="942"/>
@@ -3957,11 +3726,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Režim agenta: Zeptat se odpovídá a nic nemění, Plán sepíše kroky a čeká na váš souhlas, Jednat to provede.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="864"/>
-        <source>New access token</source>
-        <translation>Nový přístupový token</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="214"/>
         <source>New conversation</source>
         <translation>Nová konverzace</translation>
@@ -3975,11 +3739,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../../ui/widgets/agent_panel.py" line="888"/>
         <source>Offer every tool to the local model</source>
         <translation>Nabídnout místnímu modelu všechny nástroje</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="888"/>
-        <source>Only the tools that filter, for a slow computer</source>
-        <translation>Jen nástroje, které filtrují, pro pomalý počítač</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="993"/>
@@ -4000,21 +3759,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../ui/widgets/agent_panel.py" line="1093"/>
         <source>Lighter requests: the tools that filter and read are always offered; those of Processing, styles, layouts, editing, SAM and open data come when the agent loads the skill of that task. Other applications always get every tool.</source>
         <translation>Lehčí požadavky: nástroje, které filtrují a čtou, se nabízejí vždy; nástroje pro Processing, styly, tiskové sestavy, editaci, SAM a otevřená data přicházejí, když agent načte dovednost dané úlohy. Ostatní aplikace dostávají vždy všechny nástroje.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1396"/>
-        <source>Ollama did not list any model at {}: type the name of one.</source>
-        <translation>Ollama na {} nevypsala žádný model: zadejte název modelu.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1402"/>
-        <source>Models installed in Ollama ({}).</source>
-        <translation>Modely nainstalované v Ollamě ({}).</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="891"/>
-        <source>Ticked, the local model gets only the tools that read and filter the project: about half as much to read at each request. Measured with qwen3.5:4b, every tool answered as well, or better.</source>
-        <translation>Zaškrtnuto: místní model dostane jen nástroje, které čtou a filtrují projekt, takže při každém požadavku čte zhruba polovinu. Měřeno s qwen3.5:4b odpovídaly všechny nástroje stejně dobře nebo lépe.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="891"/>
@@ -4060,11 +3804,6 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <location filename="../../ui/widgets/agent_panel.py" line="680"/>
         <source>{} · live</source>
         <translation>{} · živý</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="903"/>
-        <source>New token: it applies once these settings are saved.</source>
-        <translation>Nový token: použije se po uložení tohoto nastavení.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="980"/>
@@ -4132,9 +3871,9 @@ Použít Auto?</translation>
         <translation>Výchozí složka exportu</translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3551"/>
-        <source>Dictate a request instead of typing it: the service that transcribes it, and its key.</source>
-        <translation>Nadiktovat požadavek místo psaní: služba, která jej přepisuje, a její klíč.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="4041"/>
+        <source>Dictate a request instead of typing it: choose the service that transcribes it.</source>
+        <translation>Nadiktovat požadavek místo psaní: zvolte službu, která jej přepíše.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3174"/>
@@ -4175,11 +3914,6 @@ Použít Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3119"/>
         <source>Layers protected from the agent</source>
         <translation>Vrstvy chráněné před agentem</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>MCP server</source>
-        <translation>Server MCP</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="3549"/>
@@ -4245,15 +3979,6 @@ Použít Auto?</translation>
         <location filename="../../ui/widgets/agent_panel.py" line="3023"/>
         <source>Styles, labels, QGIS map themes and print layouts, designed together. The agent starts again with other tools. Type /ideas, /styles, /layout or /themes in the line of the chat for an editable request.</source>
         <translation>Styly, popisky, motivy mapy QGIS a tiskové sestavy, navržené společně. Agent začne znovu s jinými nástroji. Zadejte /ideas, /styles, /layout nebo /themes do řádku chatu pro upravitelný požadavek.</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="3583"/>
-        <source>The MCP server lets other applications on this computer drive QGIS with the tools of FilterMate, within the limits of the Act mode: the same sources, protected layers and confirmations. Only an application that has the access token can connect. That application sends what it reads to its own AI provider.
-
-Turn the MCP server on?</source>
-        <translation>Server MCP umožňuje jiným aplikacím v tomto počítači ovládat QGIS pomocí nástrojů FilterMate, v mezích režimu Jednat: stejné zdroje, chráněné vrstvy a potvrzení. Připojit se může jen aplikace, která má přístupový token. Tato aplikace posílá to, co přečte, svému vlastnímu poskytovateli AI.
-
-Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1319"/>
@@ -4336,9 +4061,9 @@ Zapnout server MCP?</translation>
         <translation>Kliknutí způsobí, že agent prohlédne mapu a navrhne akce: modelu se odešle několik požadavků, s obrázkem mapy, pokud model umí obrázky číst. Pravým tlačítkem myši zobrazíte další akce.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1"/>
-        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when it can read one. You can choose step-by-step guidance. Right-click for the other actions.</source>
-        <translation>Kliknutí prohlédne mapu a nedávnou konverzaci a navrhne různé další kroky: modelu se odešle několik požadavků, včetně obrázku mapy, pokud jej umí číst. Můžete zvolit vedení krok za krokem. Pravé tlačítko zobrazí další akce.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="2926"/>
+        <source>A click makes the agent look at the map and recent conversation to propose varied next steps: a few requests go to the model, with an image of the map when attribute values may be sent. You can choose step-by-step guidance. Right-click for the other actions.</source>
+        <translation>Kliknutí prohlédne mapu a nedávnou konverzaci a navrhne různé další kroky: modelu se odešle několik požadavků, včetně obrázku mapy, pokud smějí být odesílány hodnoty atributů. Můžete zvolit vedení krok za krokem. Pravé tlačítko zobrazí další akce.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="799"/>
@@ -4366,9 +4091,9 @@ Zapnout server MCP?</translation>
         <translation>Karta Všechny projekty historie: co bylo požadováno, kde a kdy, uchováno v tomto počítači.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1741"/>
-        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to your provider with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
-        <translation>Poznámky, které zde napíšete, zůstávají v souboru v tomto počítači (agent_memory.json, ve složce FilterMate profilu QGIS). Odesílají se vašemu poskytovateli s požadavkem: poznámky pro všechny projekty vždy, poznámky k vrstvě tehdy, když je v otevřeném projektu vrstva ze stejného zdroje. Poznámku opravíte dvojitým kliknutím.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3793"/>
+        <source>Notes you write here stay in a file of this computer (agent_memory.json, in the FilterMate folder of the QGIS profile). They are sent to FilterMate Cloud with a request: those for every project always, those of a layer when a layer of the same source is in the open project. Double-click a note to correct it.</source>
+        <translation>Poznámky, které zde napíšete, zůstávají v souboru v tomto počítači (agent_memory.json, ve složce FilterMate profilu QGIS). Odesílají se do FilterMate Cloud s požadavkem: poznámky pro všechny projekty vždy, poznámky k vrstvě tehdy, když je v otevřeném projektu vrstva ze stejného zdroje. Poznámku opravíte dvojitým kliknutím.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1757"/>
@@ -4416,11 +4141,6 @@ Zapnout server MCP?</translation>
         <translation>Zapomenout všechny poznámky uchovávané z jednoho projektu do dalšího?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="872"/>
-        <source>Port</source>
-        <translation>Port</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="772"/>
         <location filename="../ui/widgets/agent_panel.py" line="797"/>
         <source>Provider</source>
@@ -4436,11 +4156,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="930"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="731"/>
-        <source>Remove the stored key</source>
-        <translation>Odstranit uložený klíč</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="981"/>
@@ -4498,19 +4213,9 @@ Zapnout server MCP?</translation>
         <translation>Zastavit (Esc)</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1074"/>
-        <source>Stored: leave empty to keep it</source>
-        <translation>Uloženo: ponechte prázdné pro zachování</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="928"/>
         <source>Test</source>
         <translation>Testovat</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1441"/>
-        <source>Create a key</source>
-        <translation>Vytvořit klíč</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="953"/>
@@ -4518,149 +4223,14 @@ Zapnout server MCP?</translation>
         <translation>Obnovit</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="955"/>
-        <source>Look for Ollama and the models it has installed</source>
-        <translation>Vyhledat Ollamu a modely, které má nainstalované</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="963"/>
-        <source>Download</source>
-        <translation>Stáhnout</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="965"/>
-        <source>Download this model into Ollama</source>
-        <translation>Stáhnout tento model do Ollamy</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="970"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1563"/>
-        <source>Enter your API key first.</source>
-        <translation>Nejprve zadejte svůj klíč API.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1626"/>
-        <source>Ollama has no chat model yet: download one.</source>
-        <translation>Ollama zatím nemá žádný model pro chat: stáhněte nějaký.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1642"/>
-        <source>Ollama does not answer at {}: install it, start it, then Refresh.</source>
-        <translation>Ollama neodpovídá na adrese {}: nainstalujte ji, spusťte ji a pak klikněte na Obnovit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1645"/>
-        <source>Get Ollama</source>
-        <translation>Získat Ollamu</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1673"/>
-        <source>This address is not a web address.</source>
-        <translation>Tato adresa není webová adresa.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1675"/>
-        <source>Download a model</source>
-        <translation>Stáhnout model</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1676"/>
-        <source>Download {} into Ollama? A model weighs several GB: it takes a while, and the space on the disk of the computer that runs Ollama.</source>
-        <translation>Stáhnout {} do Ollamy? Model má několik GB: chvíli to trvá a zabere to místo na disku počítače, na němž Ollama běží.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1698"/>
-        <source>Downloading {}…</source>
-        <translation>Stahuje se {}…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1761"/>
-        <source>Downloading {}: {}</source>
-        <translation>Stahuje se {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1757"/>
-        <source>{} of {}</source>
-        <translation>{} z {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1702"/>
-        <source>Download cancelled.</source>
-        <translation>Stahování bylo zrušeno.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1705"/>
-        <source>Ollama sent nothing for {} seconds: the download was stopped.</source>
-        <translation>Ollama {} s nic neposlala: stahování bylo zastaveno.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1742"/>
-        <source>Ollama could not download {}: {}</source>
-        <translation>Ollama nemohla stáhnout {}: {}</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1748"/>
-        <source>The answer of Ollama could not be read.</source>
-        <translation>Odpověď Ollamy nešlo přečíst.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1752"/>
-        <source>{} is downloaded.</source>
-        <translation>{} je staženo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
-        <source>The download ended before its end.</source>
-        <translation>Stahování skončilo před koncem.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1780"/>
-        <source>Ollama refused the download of {}.</source>
-        <translation>Ollama odmítla stažení {}.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1811"/>
-        <source>The download of {} failed.</source>
-        <translation>Stažení {} se nezdařilo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1785"/>
-        <source>Ollama could not be reached at {}.</source>
-        <translation>Ollamu se na adrese {} nepodařilo kontaktovat.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1782"/>
-        <source>The connection to Ollama was lost during the download of {}.</source>
-        <translation>Spojení s Ollamou se při stahování {} přerušilo.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="549"/>
-        <source>It needs an AI provider: your own API key, or a local model with Ollama. Nothing is sent before you agree.</source>
-        <translation>Potřebuje poskytovatele AI: váš vlastní klíč API nebo místní model s Ollamou. Bez vašeho souhlasu se nic neodešle.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="932"/>
-        <source>Send one short request to this provider, and list its models</source>
-        <translation>Odeslat tomuto poskytovateli jeden krátký požadavek a vypsat jeho modely</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1501"/>
-        <source>The test could not be made.</source>
-        <translation>Test se nepodařilo provést.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1021"/>
         <source>Testing…</source>
         <translation>Testování…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="801"/>
-        <source>The MCP server could not start: {}</source>
-        <translation>Server MCP se nepodařilo spustit: {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="916"/>
@@ -4671,11 +4241,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="624"/>
         <source>The agent sends your request, the names of your layers and fields, your filter expressions and the results of its tools to the provider chosen here, under that provider&apos;s terms. Without the option below, the agent does not read the values of your fields; values already written in your filters and favorites are still sent. The conversation is kept on this computer for each project, until you start a new one.</source>
         <translation type="obsolete">Agent odesílá váš požadavek, názvy vašich vrstev a polí, vaše filtrační výrazy a výsledky svých nástrojů poskytovateli zvolenému zde, za podmínek tohoto poskytovatele. Bez níže uvedené volby agent hodnoty vašich polí nečte; hodnoty již zapsané ve vašich filtrech a oblíbených se však odesílají. Konverzace se pro každý projekt uchovává v tomto počítači, dokud nezačnete novou.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="858"/>
-        <source>Through mcp-remote, which needs Node.js: Claude Desktop starts local servers as programs.</source>
-        <translation>Přes mcp-remote, které vyžaduje Node.js: Claude Desktop spouští místní servery jako programy.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1033"/>
@@ -5170,14 +4735,9 @@ Zapnout server MCP?</translation>
         <translation>Co má agent udělat?</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="751"/>
-        <source>Choosing another provider or address asks for this agreement again.</source>
-        <translation>Změna poskytovatele nebo adresy si tento souhlas vyžádá znovu.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="429"/>
-        <source>Connect a provider</source>
-        <translation>Připojit poskytovatele</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3446"/>
+        <source>Choosing another address asks for this agreement again.</source>
+        <translation>Volba jiné adresy si tento souhlas vyžádá znovu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="645"/>
@@ -5230,19 +4790,9 @@ Zapnout server MCP?</translation>
         <translation>Potřebuje poskytovatele AI: bezplatnou kvótu FilterMate, váš vlastní klíč nebo místní model. Bez vašeho souhlasu se nic neodešle.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="56"/>
-        <source>Ollama (local)</source>
-        <translation>Ollama (místní)</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="558"/>
         <source>The agent reads the layers of your project, writes the filters and applies them. Each turn can be undone.</source>
         <translation>Agent přečte vrstvy projektu, napíše filtry a použije je. Každé kolo lze vrátit.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="733"/>
-        <source>The key is kept in the authentication database of QGIS, never in a settings file. It is only sent to this address.</source>
-        <translation>Klíč je uložen v ověřovací databázi QGIS, nikdy v souboru nastavení. Odesílá se jen na tuto adresu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="743"/>
@@ -5255,24 +4805,24 @@ Zapnout server MCP?</translation>
         <translation>Bez této volby agent nečte hodnoty vašich polí. Hodnoty již zapsané ve filtrech a oblíbených se odešlou i tak.</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
+        <source>When it is ticked, an image of the map can be sent too.</source>
+        <translation>Je-li zaškrtnuto, může se odeslat i obrázek mapy.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Další požadavek už můžete psát.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="745"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to this provider and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Váš požadavek, názvy vrstev a polí, výrazy filtrů a výsledky nástrojů agenta, tomuto poskytovateli a podle jeho podmínek. Konverzace se uchovává na tomto počítači pro každý projekt, dokud nezačnete novou.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
+        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Váš požadavek, názvy vrstev a polí, výrazy filtrů a výsledky nástrojů agenta, do FilterMate Cloud a podle jeho podmínek. Konverzace se uchovává na tomto počítači pro každý projekt, dokud nezačnete novou.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
         <source>this project · {} turn(s)</source>
         <translation>tento projekt · kola: {}</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widgets/agent_panel.py" line="1"/>
-        <source>The model runs on this computer: your project and your requests are not sent to an AI service.</source>
-        <translation>Model běží na tomto počítači: váš projekt ani vaše požadavky se neodesílají žádné službě AI.</translation>
     </message>
     <message>
         <location filename="../../ui/widgets/agent_panel.py" line="1"/>
@@ -5410,11 +4960,6 @@ Zapnout server MCP?</translation>
         <translation type="vanished">Tato akce se provede bez dalšího dotazu, dokud nezačnete novou konverzaci, neotevřete jiný projekt nebo nezměníte úroveň autonomie.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="916"/>
-        <source>When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another level. Python code of the expert mode is asked at every run. Other applications (MCP) are always asked as at the Standard level.</source>
-        <translation type="vanished">Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiné úrovně. Python kód z expertního režimu se ptá při každém spuštění. Ostatní aplikace (MCP) se ptají vždy, jako na úrovni Standardní.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="128"/>
         <source>Yes for this conversation</source>
         <translation>Ano, pro tuto konverzaci</translation>
@@ -5423,11 +4968,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1029"/>
         <source>LAYERS PROTECTED FROM THE AGENT (THIS PROJECT)</source>
         <translation>VRSTVY CHRÁNĚNÉ PŘED AGENTEM (TENTO PROJEKT)</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1040"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the level, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation type="vanished">Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, na jakékoli úrovni, ani v receptu, ani pro jiné aplikace. Uloženo v projektu.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
@@ -5443,11 +4983,6 @@ Zapnout server MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="1074"/>
         <source>As the level says</source>
         <translation type="vanished">Podle úrovně</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1059"/>
-        <source>By default each tool follows the level of the Autonomy tab. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Advisor level, and Python code is still read and confirmed at every run.</source>
-        <translation type="vanished">Ve výchozím nastavení se každý nástroj řídí úrovní z karty Autonomie. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech i pro jiné aplikace; Vždy povolit nepřekročí úroveň Poradce a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1069"/>
@@ -5701,19 +5236,19 @@ Zapnout server MCP?</translation>
         <translation>Podle režimu</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2990"/>
-        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes and to other applications; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
-        <translation>Ve výchozím nastavení se každý nástroj řídí režimem zvoleným pod řádkem chatu. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech i pro jiné aplikace; Vždy povolit nepřekročí režim Odpovědět a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3693"/>
+        <source>By default each tool follows the mode picked under the line of the chat. An exception holds for that tool alone: Never also hides it from the agent and refuses it in recipes; Always allow does not go past the Answer mode, and Python code is still read and confirmed at every run.</source>
+        <translation>Ve výchozím nastavení se každý nástroj řídí režimem zvoleným pod řádkem chatu. Výjimka platí jen pro daný nástroj: Nikdy ho navíc skryje před agentem a odmítne v receptech; Vždy povolit nepřekročí režim Odpovědět a kód Pythonu se při každém spuštění stále čte a potvrzuje.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2975"/>
-        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too, and for other applications. Kept in the project.</source>
-        <translation>Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, v jakémkoli režimu, ani v receptu, ani pro jiné aplikace. Uloženo v projektu.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3599"/>
+        <source>The agent reads them and uses them as a source, but never changes them: no filter, style, edit, field, join, new name or removal, whatever the mode, in a recipe too. Kept in the project.</source>
+        <translation>Agent je čte a používá jako zdroj, ale nikdy je nemění: žádný filtr, styl, úprava, pole, spojení, nový název ani odebrání, v jakémkoli režimu, ani v receptu. Uloženo v projektu.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="2952"/>
-        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes and other applications (MCP) always ask before reaching outside.</source>
-        <translation>Režim zvolený pod řádkem chatu určuje, co smí agent dělat: Odpovědět, Navrhnout, Jednat nebo Auto. Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiného režimu. Na Python kód z expertního režimu se ptá při každém spuštění. Recepty a ostatní aplikace (MCP) se vždy zeptají, než sáhnou ven.</translation>
+        <location filename="../ui/widgets/agent_panel.py" line="3576"/>
+        <source>The mode picked under the line of the chat says what the agent may do: Answer, Propose, Act or Auto. When the agent asks, &quot;Yes for this conversation&quot; lets that action run without asking again, until a new conversation, another project or another mode. Python code of the expert mode is asked at every run. Recipes always ask before reaching outside.</source>
+        <translation>Režim zvolený pod řádkem chatu určuje, co smí agent dělat: Odpovědět, Navrhnout, Jednat nebo Auto. Když se agent zeptá, „Ano, pro tuto konverzaci“ umožní provést tuto akci bez dalšího dotazu, do nové konverzace, jiného projektu nebo jiného režimu. Na Python kód z expertního režimu se ptá při každém spuštění. Recepty se vždy zeptají, než sáhnou ven.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2170"/>
@@ -8524,16 +8059,6 @@ Zapnout server MCP?</translation>
         <translation>Tarify a fakturace vašeho účtu FilterMate Cloud v nastavení agenta</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1817"/>
-        <source>Other ways to connect…</source>
-        <translation>Jiné způsoby připojení…</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="1819"/>
-        <source>Your own API key, or a local model with Ollama, in the agent settings</source>
-        <translation>Vlastní klíč API nebo místní model (Ollama) v nastavení agenta</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="1825"/>
         <source>A few questions in the thread choose what FilterMate shows and does. Nothing is sent.</source>
         <translation>Několik otázek ve vlákně určí, co FilterMate zobrazí a udělá. Nic se neodesílá.</translation>
@@ -8622,6 +8147,11 @@ Zapnout server MCP?</translation>
         <translation>Nastavit FilterMate</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>Zkontrolovat a opravit kvalitu dat</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Najít datové sady a vhodné zdroje</translation>
@@ -8647,6 +8177,11 @@ Zapnout server MCP?</translation>
         <translation>Sítě rozvodu elektřiny</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Životní prostředí a chráněná území</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>Najít skilly pro GIS, dataviz a příbuzné</translation>
@@ -8662,6 +8197,16 @@ Zapnout server MCP?</translation>
         <translation>Připravit družicové snímky a NDVI</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Sestavit ukazatele podle území</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Pozemky a katastrální parcely</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Tisková rozvržení a atlasy</translation>
@@ -8670,6 +8215,11 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Vytvořit vlastní panely a jejich widgety</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Přírodní rizika a expozice</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8240,11 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Uspořádat nebo rozdělit vlastní panely</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Společně navrhnout panely a řídicí panely</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8282,16 @@ Zapnout server MCP?</translation>
         <translation>Používat okno QGIS</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Studie lokalit pro slunce a vítr</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Ohniska, shluky a skóre</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Objekty na rastru, SAM a FLAIR</translation>
@@ -8750,6 +8315,11 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>Vykreslit reliéf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Územní plánování a zónování</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8355,11 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Sítě</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Území</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>
@@ -13727,11 +13302,6 @@ První atribut: {1}</translation>
         <location filename="../filter_mate.py" line="1760"/>
         <source>What&apos;s new in FilterMate 5</source>
         <translation>Novinky ve FilterMate 5</translation>
-    </message>
-    <message>
-        <location filename="../filter_mate.py" line="1766"/>
-        <source>&lt;p style=&apos;font-size:13px;&apos;&gt;&lt;b&gt;FilterMate now works with raster and point cloud layers.&lt;/b&gt;&lt;/p&gt;&lt;ul style=&apos;margin-left:10px; font-size:12px;&apos;&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; adapts to the current layer: value range and classes of a raster, classes, elevation and attributes of a LiDAR point cloud.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; relates that selection to layers of any kind, with the usual predicates and buffer: parcels within an elevation range, LiDAR points under buildings, a DTM clipped to a municipality.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; writes filtered rasters (GeoTIFF, COG) and point clouds (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Processing algorithms and models, qgis_process, Python and REST APIs.&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>&lt;p style='font-size:13px;'&gt;&lt;b&gt;FilterMate nyní pracuje s rastrovými vrstvami a vrstvami mračen bodů.&lt;/b&gt;&lt;/p&gt;&lt;ul style='margin-left:10px; font-size:12px;'&gt;&lt;li&gt;&lt;b&gt;EXPLORING&lt;/b&gt; se přizpůsobí aktuální vrstvě: rozsah hodnot a třídy rastru, třídy, výška a atributy mračna bodů LiDAR.&lt;/li&gt;&lt;li&gt;&lt;b&gt;FILTERING&lt;/b&gt; propojí tento výběr s vrstvami libovolného typu pomocí obvyklých predikátů a obalové zóny: parcely v rozsahu nadmořské výšky, body LiDAR pod budovami, DMT oříznutý podle obce.&lt;/li&gt;&lt;li&gt;&lt;b&gt;EXPORTING&lt;/b&gt; zapisuje filtrované rastry (GeoTIFF, COG) a mračna bodů (LAZ, COPC).&lt;/li&gt;&lt;li&gt;Algoritmy a modely Processing, qgis_process, API pro Python a REST.&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1782"/>
@@ -26427,10 +25997,6 @@ Složka: {6}</translation>
     <message>
         <source>Microphone</source>
         <translation>Mikrofon</translation>
-    </message>
-    <message>
-        <source>API key</source>
-        <translation>Klíč API</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="68"/>

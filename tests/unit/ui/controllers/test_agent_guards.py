@@ -33,14 +33,13 @@ def _load():
     try:  # bound at import; taken out again so that no other test sees them
         return (importlib.import_module(f"{_PKG}.adapters.agent.protected_layers"),
                 importlib.import_module(f"{_PKG}.ui.controllers.agent_chat_controller"),
-                importlib.import_module(f"{_PKG}.ui.controllers.agent_mcp_bridge"),
                 importlib.import_module(f"{_PKG}.adapters.public_api.layer_tree"))
     finally:
         for name in stubs:
             sys.modules.pop(name, None)
 
 
-protected_layers, chat_controller, mcp_bridge, layer_tree = _load()
+protected_layers, chat_controller, layer_tree = _load()
 
 
 def _layer(layer_id, style="default"):
@@ -169,119 +168,6 @@ class TestProtectionFailsClosed:
             == PROTECTION_UNREADABLE
         assert refusal(host, ToolCallPart("c", "apply_favorite", {"favorite_id": "f"})) == PROTECTION_UNREADABLE
         assert refusal(host, ToolCallPart("c", "list_layers", {})) == ""
-
-
-class _Host:
-    """What the bridge asks of the chat: nothing protected, nothing turned off there, the user answers ``answer``."""
-
-    def __init__(self, answer):
-        self.answer = answer
-        self.asked = []
-
-    def chat_busy(self):
-        return False
-
-    def protection_refusal(self, call):
-        return ""
-
-    def confirm_external(self, call, client):
-        self.asked.append(call.name)
-        return self.answer
-
-    def label_of(self, call, client):
-        return f"{client}: {call.name}"
-
-    def said_of(self, call, client):
-        return self.label_of(call, client), ()
-
-    def journal(self, call, result, client, said=None):
-        pass
-
-
-class TestMcpBridgeFollowsTheToolsTab:
-    @pytest.fixture
-    def bridge(self, monkeypatch):
-        from core.agent.tool_catalog import chat_tools
-        from core.agent.tool_executor import ToolExecutor
-
-        def make(rules, answer=False):
-            ran = []
-            tools = {tool.name: tool for tool in chat_tools()}
-            handlers = {name: (lambda arguments, name=name: ran.append(name) or {}) for name in tools}
-            bridge = object.__new__(mcp_bridge.AgentMcpBridge)  # no server: _run alone
-            bridge._host, bridge._declined, bridge.busy = _Host(answer), {}, False
-            bridge._executor = ToolExecutor(tuple(tools.values()), handlers)
-            bridge._server = SimpleNamespace(client_still_there=lambda: True)
-            bridge._change = lambda call, client: bridge._executor.execute(call)  # no undo point here
-            monkeypatch.setattr(mcp_bridge, "load_settings", lambda: SimpleNamespace(rules=dict(rules)))
-            monkeypatch.setattr(mcp_bridge, "QApplication", SimpleNamespace(activeModalWidget=lambda: None))
-            return bridge, tools, ran
-        return make
-
-    def test_always_ask_asks_even_for_what_the_standard_level_runs(self, bridge):
-        server, tools, ran = bridge({"list_layers": "ask", "apply_filter": "ask"})
-        for name, arguments in (("list_layers", {}), ("apply_filter", {"layer_name": "a", "expression": '"x" = 1'})):
-            result = server._run(tools[name], arguments, "Claude")
-            assert result.is_error and name in server._host.asked, name
-        assert ran == []
-
-    def test_never_refuses_without_asking(self, bridge):
-        server, tools, ran = bridge({"zoom_to": "never"})
-        result = server._run(tools["zoom_to"], {"layer": "a"}, "Claude")
-        assert result.is_error and "turned the tool 'zoom_to' off" in result.content
-        assert server._host.asked == [] and ran == []
-
-    def test_always_allow_does_not_take_a_confirmation_away_from_another_application(self, bridge):
-        server, tools, ran = bridge({"remove_layers": "allow"})
-        result = server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude")
-        assert result.is_error and server._host.asked == ["remove_layers"] and ran == []
-
-    def test_the_server_inherits_the_level_of_the_chat(self, bridge):
-        """Audit of 2026-11-24, decided with the user: the server ran at the standard level whatever the level
-        of the chat (Ask and Plan ask here too now)."""
-        server, tools, ran = bridge({})
-        server._host._posture = "respond"
-        result = server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude")
-        assert result.is_error and "Answer mode" in result.content
-        assert server._host.asked == [] and ran == []
-
-    @pytest.mark.parametrize("posture", ["act", "auto"])
-    def test_auto_gives_another_application_no_more_than_act(self, bridge, posture):
-        """5.1.4: the mode picked now, never past standard: a removal or an export of another application is asked
-        in Auto too, and a file of the web whatever its host (no sources, no posture here)."""
-        server, tools, ran = bridge({})
-        server._host._posture = posture
-        server._host._policy = SimpleNamespace(level="autonomous")  # the level of a request in Auto, left since
-        for name, arguments in (("remove_layers", {"layers": ["a"]}), ("export_layers", {"layers": ["a"]}),
-                                ("add_layer", {"source": "https://data.geopf.fr/a.gpkg"})):
-            server._host.asked.clear()
-            result = server._run(tools[name], arguments, "Claude")
-            assert result.is_error and server._host.asked == [name], name
-        assert ran == []
-
-    def test_leaving_auto_takes_effect_for_another_application_at_once(self, bridge):
-        server, tools, ran = bridge({})
-        server._host._policy = SimpleNamespace(level="autonomous")
-        server._host._posture = "respond"  # picked after a request in Auto, nothing sent since
-        result = server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude")
-        assert result.is_error and "Answer mode" in result.content and ran == []
-
-    def test_no_question_while_the_chat_works_or_a_dialog_is_open_even_for_a_read(self, bridge, monkeypatch):
-        server, tools, ran = bridge({"list_layers": "ask"}, answer=True)
-        server._host.chat_busy = lambda: True
-        assert server._run(tools["list_layers"], {}, "Claude").content == mcp_bridge.CHAT_IS_WORKING
-        server._host.chat_busy = lambda: False
-        monkeypatch.setattr(mcp_bridge, "QApplication", SimpleNamespace(activeModalWidget=lambda: object()))
-        assert server._run(tools["list_layers"], {}, "Claude").content == mcp_bridge.DIALOG_OPEN
-        assert server._host.asked == [] and ran == []
-        server._host.chat_busy = lambda: True  # a read nobody is asked about still runs
-        assert not server._run(tools["describe_layer"], {"layer": "a"}, "Claude").is_error
-
-    def test_without_rules_the_standard_level_stays(self, bridge):
-        server, tools, ran = bridge({}, answer=True)
-        assert not server._run(tools["list_layers"], {}, "Claude").is_error
-        assert not server._run(tools["remove_layers"], {"layers": ["a"]}, "Claude").is_error
-        assert server._host.asked == ["remove_layers"] and ran == ["list_layers", "remove_layers"]
 
 
 def _snapshot(layer_id):
@@ -427,31 +313,6 @@ class TestSkillFromElsewhere:
         loaded = settings.skill_loader(set(), swapped_while_asked)({"name": "naming"})
         assert loaded["instructions"].endswith("Theme first.\n")
 
-    def test_another_application_is_never_asked_and_never_served_it(self, loader, project_skill, monkeypatch):
-        settings, kept = loader
-        project_skill()
-        asked = []
-        tools = sys.modules[f"{_PKG}.core.agent.tool_catalog"].chat_tools()
-        offered = {tool.name for tool in tools}
-        handlers = {tool.name: (lambda arguments: {}) for tool in tools}
-        handlers["load_skill"] = settings.skill_loader(offered, lambda skill: asked.append(skill.name) or True)
-        bridge = object.__new__(mcp_bridge.AgentMcpBridge)  # no server: sync alone
-        bridge._host = SimpleNamespace(tools_and_handlers=lambda values, for_chat=True: (list(tools), handlers, []),
-                                       pin_layers=lambda tool, arguments, before=None: arguments)
-        bridge._server = SimpleNamespace(close=lambda: None, serves=lambda port, token: True)
-        monkeypatch.setattr(mcp_bridge, "load_settings",
-                            lambda: SimpleNamespace(mcp_enabled=True, mcp_port=17823, mcp_token="t"))
-        monkeypatch.setattr(mcp_bridge, "image_handlers", lambda: {})
-        bridge.sync()
-        tool = next(tool for tool in bridge._tools if tool.name == "load_skill")
-        listed = tool.input_schema["properties"]["name"]["enum"]
-        assert "naming" not in listed and "naming" not in tool.description and "zz-team" not in tool.description
-        # the skills written for another application, by the tools it is served: not the ones of the chat alone
-        assert "qgis" in listed and "pyqgis" not in listed and "modules" not in listed
-        refused = bridge._executor.execute(ToolCallPart("c1", "load_skill", {"name": "naming"}))
-        assert refused.is_error and asked == [] and kept == []
-        assert not bridge._executor.execute(ToolCallPart("c2", "load_skill", {"name": "qgis"})).is_error
-
     def test_the_skills_of_a_project_are_next_to_its_file_not_in_its_home_path(self, monkeypatch, tmp_path):
         sources = importlib.import_module(f"{_PKG}.adapters.agent.skill_sources")
         project = SimpleNamespace(absoluteFilePath=lambda: str(tmp_path / "town.qgz"), homePath=lambda: "//host/share",
@@ -521,10 +382,10 @@ def test_the_address_kept_with_a_conversation_carries_no_secret():
     """The identity of a session is written in the project and in the archive: no user:password@, no ?api-key=."""
     def context(url):
         return chat_controller.AgentChatController._session_context(
-            SimpleNamespace(base_url=url, preset="custom", authcfg="cfg1", send_values=True))
-    kept = context("https://user:s3cretpass@models.example.org/v1/?api-key=K123456789#frag")
-    assert "s3cretpass" not in kept and "K123456789" not in kept and "models.example.org/v1" in kept
-    assert context("https://models.example.org/v1/") == context("https://models.example.org/v1")
+            SimpleNamespace(target=url, authcfg="cfg1", send_values=True))
+    kept = context("https://user:s3cretpass@cloud.example.org/v1/?api-key=K123456789#frag")
+    assert "s3cretpass" not in kept and "K123456789" not in kept and "cloud.example.org/v1" in kept
+    assert context("https://cloud.example.org/v1/") == context("https://cloud.example.org/v1")
 
 
 def test_the_layout_menu_of_a_chart_shows_an_ampersand_and_goes_once_closed(monkeypatch):

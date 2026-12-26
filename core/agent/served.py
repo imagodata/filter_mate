@@ -32,9 +32,8 @@ broken (``neutral``): the service never puts a text, nor refuses a request, for 
 
 The plugin as published holds the references already (scripts/served_stubs.py writes them in the copy that is zipped),
 and ``served_sizes.json`` says how long each text is: what a request weighs is counted as if the texts were there.
-A copy that holds the texts (one that is not the published zip) sends them to the other providers
-as they are; the provider of FilterMate Cloud puts the references in their place itself (``tokenized``), so that what
-leaves is the same in both copies.
+In a copy that holds the texts (one that is not the published zip), the provider of FilterMate Cloud puts the
+references in their place itself (``tokenized``), so that what leaves is the same in both copies.
 
 Plain Python, no QGIS.
 """
@@ -70,8 +69,8 @@ FORMAT = 1
 SIZES_PATH = Path(__file__).with_name("served_sizes.json")
 # The plugin as published: the texts are references, their sizes written beside them.
 STUBBED = SIZES_PATH.exists()
-# The plugin of FilterMate Cloud (decided on 18/12/2026): its agent answers through the service alone. No other provider,
-# no key of the user, no MCP server of its own; their code is not in its zip (scripts/served_stubs.py).
+# The plugin as published goes with an account (decided on 18/12/2026): the recipes and the algorithms ask for it
+# (adapters/agent/account_gate.py). A copy of the repository keeps them open.
 CLOUD_ONLY = STUBBED
 # The search by class on an orthophoto (FLAIR: filtermate:detect_classes, detect_objects, "Find in the view"). Its model
 # is hosted nowhere yet (flair_model.BASE_URL): the published plugin does not offer what cannot run (26/12/2026).
@@ -183,12 +182,12 @@ def descriptions(node: Any) -> List[str]:
 
 
 def static_tools() -> List[Any]:
-    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools, the
-    tools of the MCP server and the one of the look at the map. load_skill is left out: it lists the skills at run
+    """The tools whose descriptions are written in the plugin: the catalogue, the chat, the settings, use_tools and
+    the one of the look at the map. load_skill is left out: it lists the skills at run
     time (tool_catalog.skill_tool)."""
     from . import look_turn
-    from .tool_catalog import MCP_ONLY, USE_TOOLS_TOOL, chat_tools, load_catalog
-    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + list(MCP_ONLY) + [look_turn.propose_tool()]
+    from .tool_catalog import USE_TOOLS_TOOL, chat_tools, load_catalog
+    found = list(load_catalog()) + list(chat_tools()) + [USE_TOOLS_TOOL] + [look_turn.propose_tool()]
     return [tool for tool in found if tool.name != LOAD_SKILL]
 
 
@@ -304,8 +303,8 @@ def _asked_skill(call: Any) -> Optional[str]:
 def tokenized_messages(messages: Sequence[Any]) -> List[Any]:
     """``messages`` with the instructions of a skill of FilterMate named in each answer of load_skill that asked for
     it, and the notes beside answers of tools (``tokenized_note``); every other "{{fm:" of the answers of load_skill
-    and of the texts of the user's side broken. An answer is the one of the latest call with its id (Ollama numbers
-    its calls call_0, call_1... again in every turn)."""
+    and of the texts of the user's side broken. An answer is the one of the latest call with its id: an id may come
+    back in a later turn."""
     from .messages import ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
     skills = _skill_texts()
     latest: Dict[str, Any] = {}

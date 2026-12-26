@@ -47,7 +47,8 @@ def test_it_runs_in_every_mode(posture):
 def test_it_comes_with_the_skill_of_the_custom_panels():
     assert PROPOSE_PANELS not in CORE
     assert PROPOSE_PANELS in SKILLS["modules"].tools and "propose_panels" in SKILLS["modules"].body
-    assert bringing(list(TOOLS.values()), SKILLS.values())[PROPOSE_PANELS] == ["modules"]
+    # The skill that makes the panels, and the one that works them out with the user first (26/12/2026)
+    assert bringing(list(TOOLS.values()), SKILLS.values())[PROPOSE_PANELS] == ["modules", "panel-studio"]
 
 
 def test_no_recipe_keeps_it():

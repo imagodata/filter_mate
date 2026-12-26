@@ -159,8 +159,8 @@ def trim_results(messages: Sequence[Message], keep: int = 2, writes: Sequence[st
         message = messages[index]
         if message.role != ROLE_USER or not any(isinstance(part, ToolResultPart) for part in message.parts):
             continue
-        # By id when it is the only one of its turn, else by position, like the answers of the engine: Ollama numbers
-        # its calls call_0, call_1... in every turn, so a table of ids for the whole conversation names the last turn.
+        # By id when it is the only one of its turn, else by position, like the answers of the engine. Turn by turn: an
+        # id may come back in another turn, and a table of ids for the whole conversation would name the last one.
         calls = messages[index - 1].tool_calls if index and messages[index - 1].role == ROLE_ASSISTANT else ()
         ids = [call.call_id for call in calls]
         parts = []
