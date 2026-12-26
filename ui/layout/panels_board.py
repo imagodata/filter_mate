@@ -2134,6 +2134,15 @@ class Board(Banner):
             fold.setObjectName("action_panels_window_fold")
             fold.triggered.connect(lambda _checked=False, item=lent, now=folded: self._fold(item, not now))
             out.append(fold)
+        # 26/12/2026: the widget of the tile, named in a request to the agent that the user ends
+        modules = self._modules()
+        label = getattr(modules, "ask_label", None)
+        text = label(lent.row_id) if callable(label) else ""  # by its own id: a tile may stand in another panel
+        if isinstance(text, str) and text:
+            ask = QAction(text, menu)
+            ask.setObjectName("action_panels_window_ask_agent")
+            ask.triggered.connect(lambda _checked=False, item=lent: modules.ask_agent(item.row_id))
+            out.append(ask)
         return out
 
     @staticmethod

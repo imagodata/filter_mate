@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt
+from qgis.PyQt.QtGui import QContextMenuEvent
 from qgis.PyQt.QtWidgets import QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import kinds, model
@@ -89,6 +90,9 @@ class SharedCard(RowCard):
     def __init__(self, name: str, members: Sequence[Member], parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.members: Tuple[Member, ...] = tuple(members)
+        # What a right click on one of its widgets asks (``SharedCards``): (row id, the card, where the pointer is,
+        # None from the keyboard) -> whether a menu was shown
+        self.menu_asked: Any = None
         self.setObjectName("groupBox_module_card_" + self.members[0].row_id.replace(".", "_"))
         self.setTitle(name)
         # Without a title, the names of its widgets say what it is to who does not see it
@@ -112,6 +116,7 @@ class SharedCard(RowCard):
         grid = None
         for member in self.members:
             cell = QWidget(self.body)
+            cell.setProperty("fm_card_row", member.row_id)
             lines = QVBoxLayout(cell)
             lines.setContentsMargins(0, 0, 0, 0)
             lines.setSpacing(2)
@@ -135,6 +140,31 @@ class SharedCard(RowCard):
                 self._lines.addWidget(grid)
             grid.add(cell)
         self.line_up()
+
+    def row_at(self, point: Any) -> str:
+        """The widget of the card under ``point``, "" on its title or between two of them."""
+        child = self.childAt(point)
+        while child is not None and child is not self:
+            row_id = child.property("fm_card_row")
+            if row_id:
+                return str(row_id)
+            child = child.parentWidget()
+        return ""
+
+    def contextMenuEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        """A right click on one of its widgets that the widget did not take: the menu of that widget, as on a card of
+        its own (26/12/2026, « Ask the agent about … »: the card of each is hidden while this one holds them)."""
+        row_id = self.row_at(event.pos())
+        by_key = event.reason() == QContextMenuEvent.Reason.Keyboard
+        try:
+            shown = bool(row_id and callable(self.menu_asked)
+                         and self.menu_asked(row_id, self, None if by_key else event.globalPos()))
+        except Exception:  # noqa: BLE001 - a menu that cannot open leaves the click to Qt
+            shown = False
+        if shown:
+            event.accept()
+        else:
+            super().contextMenuEvent(event)
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
@@ -180,6 +210,12 @@ class SharedCards:
     def cards(self) -> List[SharedCard]:
         return list(self._cards)
 
+    def _ask_menu(self, row_id: str, card: Any, place: Any) -> bool:
+        """The menu of a widget of a shared card, out of a session: the one a card of its own would open
+        (``LayoutEditor.ask_menu``). False in a dock that edits no layout."""
+        ask = getattr(getattr(self._tab, "_layout_editor", None), "ask_menu", None)
+        return bool(callable(ask) and ask(row_id, card, place))
+
     def of(self, row_id: str) -> Optional[SharedCard]:
         """The card that holds the widget ``row_id`` now."""
         return next((card for card in self._cards if any(member.row_id == row_id for member in card.members)), None)
@@ -201,6 +237,7 @@ class SharedCards:
             card = kept.get(signature)
             if card is None:
                 card = SharedCard(name, members, self._tab.values)
+                card.menu_asked = self._ask_menu
                 if hasattr(card, "collapsedStateChanged"):
                     card.collapsedStateChanged.connect(
                         lambda folded, key=members[0].row_id: self._tab._collapsed(key, folded))
