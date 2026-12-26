@@ -5926,6 +5926,16 @@ Auto इस्तेमाल करें?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>क्या आपने अपने ई-मेल की पुष्टि किसी दूसरे डिवाइस पर की है? रद्द करें, फिर दोबारा कनेक्ट करें।</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>एजेंट काम कर रहा है: उसके पूरा होने पर खाता बदल जाएगा।</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
         <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
         <translation>साइन-इन का समय समाप्त हो गया। अगर इस बीच आपने अपना खाता बना लिया है, तो वह शायद पहले से मौजूद है: उसी से साइन इन करें।</translation>
