@@ -1344,7 +1344,7 @@ def s_agent_panel_meanwhile():
     was = store.direct() is True
     if was:
         controller().set_direct(False)
-    wide = [('range', bat, dict(field='n'), {}), ('range', bat, dict(field='n'), dict(low=3, title='Second'))]
+    wide = [('range', bat, dict(field='n'), {}), ('values', bat, dict(field='name'), dict(title='Second'))]
     first, second = panel('Meanwhile 1', wide), panel('Meanwhile 2', [('range', bat, dict(field='n'), {})])
     yield settled(1.0)
 
