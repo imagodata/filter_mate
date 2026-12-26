@@ -1009,7 +1009,7 @@ l'archive validée, fusionnées au fur et à mesure.
   lecture (`count_up_to`) ne passe plus grâce à elles. La couche `/vsimem/`, troisième point laissé, était faite par la
   #220. Contrôles ajoutés au banc `check_gpkg_feature_count`. Une relecture Opus, dix-sept constats, corrigés ou laissés
   plus bas. Aucune chaîne nouvelle, aucune description d'outil changée.
-- **#PRNUM** (ce que les relectures de la #218 avaient laissé) : le nombre manquant d'une table entière de GeoPackage est
+- **#240** (ce que les relectures de la #218 avaient laissé) : le nombre manquant d'une table entière de GeoPackage est
   redemandé par les couches à filtrer à leurs regards, une fois par seconde au plus (`feature_count.counts_table`), et
   `count_table` décide seul quand la table est relue. `ShownCounts` ne le redemandait qu'une fois, une minute après son essai : si le bandeau en avait fait
   un autre entre-temps, parce que le fichier avait été écrit, c'était trop tôt, et la couche restait sans nombre alors
@@ -1192,14 +1192,14 @@ Suites encore à faire :
   et `_table_seconds` ne sont pas protégés pour plusieurs fils (aucun appelant hors du fil principal trouvé) ; les
   premiers essais de plusieurs tables froides restent faits au même tour (une fois par fichier : les espacer ferait
   venir les nombres l'un après l'autre à l'ouverture d'un projet).
-- relevés par les relectures de la #218, relus un à un le 26/12/2026 (la #PRNUM en fait trois) et **laissés pour ces
+- relevés par les relectures de la #218, relus un à un le 26/12/2026 (la #240 en fait trois) et **laissés pour ces
   raisons** : après deux échecs, un nouvel état du fichier attend jusqu'à une minute, même si l'utilisateur vient de
-  retirer son filtre (c'est ce qui borne un fichier écrit sans cesse ; depuis la #PRNUM, le nombre vient ensuite tout seul) ;
+  retirer son filtre (c'est ce qui borne un fichier écrit sans cesse ; depuis la #240, le nombre vient ensuite tout seul) ;
   les autres lectures sans le filtre (moteurs, `target_counts`) ouvrent encore une seconde couche en écriture
   (`source_refusal.unfiltered_copy`) : mesuré le 25/12/2026 dans QGIS, la couche du projet étant ouverte, cela ne change
   pas le fichier, et ces lectures ont besoin des entités, pas d'un nombre ; le nombre manquant d'une couche **filtrée**
   n'est toujours redemandé qu'une fois (chaque essai peut prendre une seconde de l'interface).
-- relevés par la relecture de la #PRNUM, laissés : la liste des couches de l'agent et celle de l'API ne refont qu'un quart de
+- relevés par la relecture de la #240, laissés : la liste des couches de l'agent et celle de l'API ne refont qu'un quart de
   seconde de nouveaux essais par appel, les autres tables en échec y restent sans nombre jusqu'à l'appel suivant
   (choisi : elles n'en avaient pas avant, et `describe_layer` compte la sienne) ; dans une transaction, la table est lue
   alors que le nombre n'est pas dit (il faut savoir si GDAL le tient) ; une grande couche dont le fichier a disparu
