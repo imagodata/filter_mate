@@ -8622,6 +8622,11 @@ Turn the MCP server on?</source>
         <translation>Настройване на FilterMate</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="51"/>
+        <source>Check and repair the quality of data</source>
+        <translation>Проверка и поправяне на качеството на данните</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="48"/>
         <source>Find datasets and suitable sources</source>
         <translation>Намиране на набори от данни и подходящи източници</translation>
@@ -8647,6 +8652,11 @@ Turn the MCP server on?</source>
         <translation>Електроразпределителни мрежи</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
+        <source>Environment and protected areas</source>
+        <translation>Околна среда и защитени територии</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="53"/>
         <source>Find GIS, dataviz and related skills</source>
         <translation>Намиране на скилове за ГИС, dataviz и сродни</translation>
@@ -8662,6 +8672,16 @@ Turn the MCP server on?</source>
         <translation>Подготовка на сателитни изображения и NDVI</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
+        <source>Build indicators per area</source>
+        <translation>Изграждане на показатели по територии</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
+        <source>Land and cadastral parcels</source>
+        <translation>Поземлени имоти и кадастър</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="56"/>
         <source>Print layouts and atlases</source>
         <translation>Печатни оформления и атласи</translation>
@@ -8670,6 +8690,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="57"/>
         <source>Create custom panels and their widgets</source>
         <translation>Създаване на собствени панели и техните уиджети</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="65"/>
+        <source>Natural hazards and exposure</source>
+        <translation>Природни опасности и изложеност</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="58"/>
@@ -8690,6 +8715,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="61"/>
         <source>Arrange or split your custom panels</source>
         <translation>Подреждане или разделяне на собствените панели</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Design panels and dashboards together</source>
+        <translation>Заедно да проектираме панели и табла</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="62"/>
@@ -8727,6 +8757,16 @@ Turn the MCP server on?</source>
         <translation>Работа с прозореца на QGIS</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="79"/>
+        <source>Solar and wind site studies</source>
+        <translation>Проучване на площадки за слънце и вятър</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="80"/>
+        <source>Hot spots, clusters and scores</source>
+        <translation>Горещи точки, клъстери и оценки</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Обекти върху растер, SAM и FLAIR</translation>
@@ -8750,6 +8790,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="72"/>
         <source>Draw the relief</source>
         <translation>Изобразяване на релефа</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="84"/>
+        <source>Urban planning and zoning</source>
+        <translation>Градоустройство и зониране</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="73"/>
@@ -8785,6 +8830,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="93"/>
         <source>Networks</source>
         <translation>Мрежи</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="106"/>
+        <source>Territory</source>
+        <translation>Територия</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="94"/>

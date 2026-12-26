@@ -11,6 +11,7 @@ load_skill has its own bound since 2026-11-29: its description is the list of th
 each, and its schema names them again. Twenty-two skills with every tool offered: 2,890 on main that day (2,000
 allowed, the test red since 2026-11-27), 2,616 once the summaries of the six skills added on 27 November were cut to
 their words as the others are. A skill more costs about 100: the bound is set just above, so that one more is weighed.
+3,073 on 2026-12-26 with nine skills more (46), the five trades of a territory sharing one line as the networks do.
 """
 import importlib.util
 import json
@@ -27,7 +28,7 @@ pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TOOL = 2000
-LARGER = {"cross_filter": 3530, "set_layer_style": 3200, "load_skill": 2650}
+LARGER = {"cross_filter": 3530, "set_layer_style": 3200, "load_skill": 3100}
 
 
 def weight_of(tool) -> int:
