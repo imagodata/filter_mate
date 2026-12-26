@@ -425,3 +425,30 @@ def test_what_is_kept_by_its_key_is_not_read_as_an_id(dock, monkeypatch, made, c
     features, _expression = dock._fallback_get_current_features()
 
     assert [feature.id() for feature in features] == ids and len(copies) == asked
+
+
+@pytest.mark.parametrize("delegated", [True, False])
+def test_select_turned_off_is_told_to_the_field(delegated):
+    """The layer is told to say nothing as its selection goes: the field of « Several » still said how many of it the
+    filter hides (26/12/2026)."""
+    done = []
+
+    class Quiet:
+        def __init__(self, _layer):
+            pass
+
+        def __enter__(self):
+            done.append("quiet")
+
+        def __exit__(self, *_error):
+            done.append("heard")
+    layer = SimpleNamespace(removeSelection=lambda: done.append("removed"), triggerRepaint=lambda: None)
+    dock = SimpleNamespace(
+        _coverage_action=lambda _action: False, _is_layer_valid=lambda: True, current_layer=layer,
+        _controller_integration=SimpleNamespace(
+            delegate_exploring_clear_selection=lambda: delegated and not done.append("removed")),
+        _sync_groupbox_state_with_selecting=lambda on: done.append(on),
+        refresh_selection_strip=lambda: done.append("said again"))
+    _method("filter_mate_dockwidget.py", "FilterMateDockWidget", "exploring_deselect_features",
+            SignalBlocker=Quiet)(dock)
+    assert done == ["quiet", "removed", "heard", False, "said again"]

@@ -118,6 +118,15 @@ def keys_let_through(layer, infos: Mapping, keys: Sequence, at_most: int = 2) ->
     return expression, sum(1 for _feature in layer.getFeatures(request))
 
 
+def read_for_key(layer, infos: Mapping, ids: Sequence) -> List:
+    """The features ``ids`` (their ids in QGIS), with their key alone: neither geometry nor another field is read."""
+    name = _key_name(layer, infos)
+    request = QgsFeatureRequest().setFilterFids(ids)
+    request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    request.setSubsetOfAttributes([layer.fields().indexOf(name)] if name else [])
+    return list(layer.getFeatures(request))
+
+
 @dataclass(frozen=True)
 class ChoiceReading:
     """A choice read: its features and selection expression; ``empty`` (nothing chosen: the filter is skipped);

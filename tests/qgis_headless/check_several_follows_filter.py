@@ -661,8 +661,16 @@ def steps(dock, places, many):
     group("multiple_selection")
     settle(600)
     check("that layer left and opened again in « One »: the field says what Filter starts from",
-          (choice.several.text(), used()) in (("2 hidden by the filter", two), ("Nothing chosen", [])),
+          (choice.several.text(), used()) == ("2 hidden by the filter", two),
           (choice.several.text(), used()))
+    leave_and_return()
+    key.click()  # « Select » off: what was selected on the map no longer is, unless the dock took it as its choice
+    settle(600)
+    check("« Select » turned off: the field says what Filter starts from",
+          (choice.several.text(), used()) in (("Nothing chosen", []), ("2 hidden by the filter", two)),
+          (choice.several.text(), used()))
+    key.click()
+    settle(600)
     query("")
     tick(*two)
     act("filter")
