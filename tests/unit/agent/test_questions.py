@@ -85,3 +85,34 @@ class TestCatalogEntry:
         assert (questions["minItems"], questions["maxItems"]) == (1, 4)
         option = questions["items"]["properties"]["options"]
         assert (option["minItems"], option["maxItems"]) == (2, 4)
+
+
+# --- the recommended choice (26/12/2026): its mark is no part of the 60 characters, and is said in the user's words
+
+@pytest.mark.parametrize("given, kept", [
+    ("x" * 60 + " (Recommended)", "x" * 60 + " (Recommended)"),
+    ("x" * 60 + " (recommended)", "x" * 60 + " (recommended)"),
+    ("x" * 74, "x" * 60),  # no mark: 60, as before
+    ("x" * 61 + " (Recommended)", "x" * 60),  # a choice too long is cut, mark or not
+])
+def test_the_mark_of_the_recommended_choice_is_kept_beside_sixty_characters(given, kept):
+    question, = parse_questions([_question(options=[{"label": given}, {"label": "All"}])])
+    assert question.options[0].label == kept
+
+
+@pytest.mark.parametrize("label, shown", [
+    ("Main only (Recommended)", "Main only (conseillé)"),
+    ("Main only (RECOMMENDED)", "Main only (conseillé)"),
+    ("Main only", "Main only"),
+    ("(Recommended) first", "(Recommended) first"),
+    ("Principales (Recommandé)", "Principales (Recommandé)"),
+])
+def test_the_recommended_choice_is_shown_in_the_words_of_the_user(label, shown):
+    assert Option(label).shown("{} (conseillé)") == shown
+    assert Option(label).shown("") == label  # the setup words no mark
+
+
+def test_the_schema_of_ask_user_takes_a_choice_of_sixty_characters_and_its_mark():
+    tool = next(tool for tool in chat_tools() if tool.name == ASK_USER)
+    label = tool.input_schema["properties"]["questions"]["items"]["properties"]["options"]["items"]["properties"]["label"]
+    assert label["maxLength"] == len("x" * 60 + " (Recommended)")

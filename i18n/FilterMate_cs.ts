@@ -1179,6 +1179,11 @@ Spustit?</translation>
         <translation>Zavřít bez odpovědi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (doporučeno)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Platí pro všechny projekty; vrácením tohoto kola se obnoví původní hodnoty.</translation>

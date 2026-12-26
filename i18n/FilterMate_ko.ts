@@ -1179,6 +1179,11 @@ Run it?</source>
         <translation>답변하지 않고 닫기</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (권장)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>모든 프로젝트에 적용됩니다. 이 턴을 실행 취소하면 이전 값으로 돌아갑니다.</translation>

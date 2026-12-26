@@ -1179,6 +1179,11 @@ Patakbuhin?</translation>
         <translation>Isara nang hindi sumasagot</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (inirerekomenda)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Nananatili ang mga ito para sa bawat proyekto; ibabalik ang mga ito kapag in-undo ang turn.</translation>

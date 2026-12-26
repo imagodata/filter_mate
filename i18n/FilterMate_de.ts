@@ -1179,6 +1179,11 @@ Ausführen?</translation>
         <translation>Schließen, ohne zu antworten</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (empfohlen)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Sie gelten für alle Projekte; wird die Runde rückgängig gemacht, werden sie zurückgesetzt.</translation>

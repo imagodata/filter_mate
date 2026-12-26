@@ -1179,6 +1179,11 @@ Jalankan?</translation>
         <translation>Tutup tanpa menjawab</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (disarankan)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Pengaturan ini berlaku untuk semua proyek; membatalkan giliran ini akan mengembalikannya.</translation>
