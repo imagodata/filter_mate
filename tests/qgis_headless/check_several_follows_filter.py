@@ -123,7 +123,9 @@ def steps(dock, places, many):
     everything = sorted(NAMES)
     museums = [name for name in everything if NAMES[name] == "museum"]
     said = []
-    several.updatingCheckedItemList.connect(lambda *_args: said.append(several.getCheckedFeatureIds()))
+
+    def spy(*_args):
+        said.append(several.getCheckedFeatureIds())
 
     def press(button):
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
@@ -230,7 +232,7 @@ def steps(dock, places, many):
     choice.several.popup.grab().save(str(SHOTS / "02_unfiltered.png"))
 
     # --- the Query Builder of QGIS, the list open ---
-    del said[:]
+    several.updatingCheckedItemList.connect(spy)
     chosen = several.getCheckedFeatureIds()
     query("\"kind\" = 'museum'")
     follows("a filter set in QGIS: the list offers the museums, and the place ticked it hides",
@@ -239,6 +241,7 @@ def steps(dock, places, many):
           and greyed() == ["Bastille"], (ticked(), greyed()))
     check("what is chosen has not changed, and nobody is told it has",
           several.getCheckedFeatureIds() == chosen and not said, (several.getCheckedFeatureIds(), chosen, said))
+    several.updatingCheckedItemList.disconnect(spy)  # the dock takes any listener for its own, and would not come back
     choice.several.popup.grab().save(str(SHOTS / "03_hidden_ticked.png"))
     query("")
     follows("taken off: every place", everything)
@@ -355,6 +358,130 @@ def steps(dock, places, many):
     if key.isChecked():
         key.click()
     settle(600)
+
+    # --- ticked, then unticked, one click after the other: « One » offers what is ticked ---
+    def one_offers(label, expected):
+        """Then « Several » again, with the same places ticked."""
+        before = ticked()
+        close_list()
+        group("single_selection")
+        check(label, singles() == expected, (singles(), one.filterExpression()))
+        group("multiple_selection")
+        open_list()
+        check(label + "; back to « Several », the same are ticked", ticked() == before, (ticked(), before))
+
+    press(choice.several.popup.buttons[1])  # « None »: letting go of the map leaves what is ticked
+    settle(600)
+    check("nothing is ticked nor selected", not ticked() and not places.selectedFeatureCount(), ticked())
+    one_offers("nothing ticked: « One » offers every place", everything)
+    tick("Bastille", "Louvre", "Orsay")
+    one_offers("three ticked by hand: « One » offers these", ["Bastille", "Louvre", "Orsay"])
+    tick("Bastille", "Orsay")
+    one_offers("one of them unticked: the two that stay", ["Bastille", "Orsay"])
+    tick("Bastille", "Vosges")
+    query("\"kind\" = 'museum'")
+    one_offers("a filter hides the two ticked: « One » offers the museums", museums)
+    close_list()
+    query("")
+    group("single_selection")
+    check("the filter taken off: the two ticked", singles() == ["Bastille", "Vosges"], singles())
+    query("\"kind\" = 'museum'")
+    settle(600)
+    check("a filter that hides them while « One » is open: the museums too", singles() == museums, singles())
+    query("")
+    group("multiple_selection")
+    open_list()
+    tick("Bastille", "Orsay")
+    tick("Bastille")
+    tick()
+    one_offers("the last ones unticked: every place", everything)
+    if not key.isChecked():
+        key.click()
+    settle(600)
+    places.selectByIds(wanted)
+    settle(1500)
+    check("two places selected on the map are ticked, and stay selected", ticked() == ["Concorde", "Vosges"]
+          and sorted(places.selectedFeatureIds()) == sorted(wanted), (ticked(), places.selectedFeatureIds()))
+    one_offers("selected on the map: « One » offers these", ["Concorde", "Vosges"])
+    tick("Vosges")
+    tick()
+    settle(600)
+    check("unticked, they are no longer selected on the map", not places.selectedFeatureCount(),
+          places.selectedFeatureIds())
+    one_offers("unticked by hand: every place", everything)
+
+    # --- a feature chosen in « One », then others ticked: what is shown is what is used ---
+    close_list()
+    group("single_selection")
+    orsay = next(feature for feature in places.getFeatures() if feature["name"] == "Orsay")
+    singles()
+    one.setFeature(orsay.id())
+    settle(900)
+    check("chosen in « One », it is selected on the map", places.selectedFeatureIds() == [orsay.id()],
+          places.selectedFeatureIds())
+    group("multiple_selection")
+    open_list()
+    tick("Concorde", "Vosges")
+    close_list()
+    group("single_selection")
+    offered_now = singles()
+    now = one.feature()
+    check("« One » shows the feature selected on the map",
+          [now.id()] == places.selectedFeatureIds() if now.isValid() else not places.selectedFeatureCount(),
+          (now.isValid() and now["name"], places.selectedFeatureIds(), offered_now))
+    query("\"kind\" = 'museum'")
+    check("a filter hides the two ticked: « One » offers the museums", singles() == museums, singles())
+    one.setFeature(orsay.id())
+    settle(900)
+    query("")
+    offered_now = singles()
+    check("chosen meanwhile, the filter taken off: it stays the choice, on the map too",
+          offered_now == everything and one.feature().id() == orsay.id()
+          and places.selectedFeatureIds() == [orsay.id()],
+          (offered_now, one.feature().id(), places.selectedFeatureIds()))
+    group("multiple_selection")
+    open_list()
+    check("« Several » opened again: the two are still ticked", ticked() == ["Concorde", "Vosges"], ticked())
+    close_list()
+    group("single_selection")
+    offered_now = singles()
+    now = one.feature()
+    check("back in « One »: these two, and the one shown is the one on the map",
+          offered_now == ["Concorde", "Vosges"] and [now.id()] == places.selectedFeatureIds(),
+          (offered_now, now.isValid() and now["name"], places.selectedFeatureIds()))
+    group("multiple_selection")
+    open_list()
+    press(choice.several.popup.buttons[1])  # « None »
+    if key.isChecked():
+        key.click()
+    settle(600)
+
+    # --- Filter, Undo, others ticked, Redo: the rows it hides are no longer ticked ---
+    def act(name):
+        close_list()
+        press(getattr(dock, f"pushButton_action_{name}"))
+        settle(300)
+        until(idle, 60)
+        settle(2500)
+        open_list()
+
+    tick("Louvre", "Orsay")
+    act("filter")
+    follows("filtered on two museums", ["Louvre", "Orsay"])
+    act("undo_filter")
+    follows("undone: every place", everything)
+    tick("Bastille", "Concorde")
+    one_offers("two others ticked: « One » offers these", ["Bastille", "Concorde"])
+    act("redo_filter")
+    follows("done again: the two museums", ["Louvre", "Orsay"])
+    check("those it hides are no longer ticked", not ticked(), ticked())
+    one_offers("done again: « One » offers the two museums", ["Louvre", "Orsay"])
+    act("undo_filter")
+    follows("undone again: every place", everything)
+    if not ticked():
+        one_offers("undone again, nothing ticked: « One » offers every place", everything)
+    press(choice.several.popup.buttons[1])  # « None »
+    query("")
 
     # --- a layer longer than its list ---
     assert many.setSubsetString("\"id\" <= 20")

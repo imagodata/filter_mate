@@ -68,6 +68,47 @@ def test_a_pick_in_the_single_group_still_drives_the_selection(local_layer):
     dock.exploring_features_changed.assert_called_once_with(dock.current_layer.getFeature.return_value)
 
 
+class _Feature:
+    """A QgsFeature the picker announces: one of the layer, or none while it reads its list again."""
+
+    def __init__(self, fid=None):
+        self.fid = fid
+
+    def id(self):
+        return self.fid
+
+    def isValid(self):
+        return self.fid is not None
+
+
+@pytest.mark.parametrize('announced', [_Feature(7), _Feature()])
+@pytest.mark.parametrize('group, chosen', [
+    ('single_selection', True), ('multiple_selection', False), ('custom_selection', False)])
+def test_the_picker_connected_without_delay_chooses_in_its_own_group_only(monkeypatch, group, chosen, announced):
+    """2026-12-26: two features selected on the map fell to one, once a property had changed: PropertyController
+    connects the signal of the picker to this method."""
+    import builtins
+    original_import = builtins.__import__
+
+    def fake_import(module, globals=None, locals=None, fromlist=(), level=0):
+        if module.endswith('source_capability_probe'):
+            return SimpleNamespace(counts_cheaply=lambda layer: True)
+        return original_import(module, globals, locals, fromlist, level)
+    monkeypatch.setattr(builtins, '__import__', fake_import)
+    layer = MagicMock(**{'id.return_value': 'zones'})
+    dock = MagicMock(current_layer=layer, current_exploring_groupbox=group, widgets_initialized=True,
+                     _syncing_from_qgis=False, _configuring_groupbox=False, _sync_protection_until=0,
+                     PROJECT_LAYERS={'zones': {}})
+    dock._is_layer_truly_deleted.return_value = False
+    controller = MagicMock(_dockwidget=dock, **{'get_exploring_features.return_value': ([announced], '"fid" = 7')})
+    changed = _method('ui/controllers/exploring_controller.py', 'exploring_features_changed',
+                      QgsFeature=_Feature, QgsVectorLayer=MagicMock)
+
+    changed(controller, announced)
+
+    assert controller.handle_exploring_features_result.called is chosen
+
+
 # --- the features checked in the multiple list from the map ---------------------------------------------------------
 
 Qt = SimpleNamespace(CheckState=SimpleNamespace(Checked=2, Unchecked=0))

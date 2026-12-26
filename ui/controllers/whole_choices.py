@@ -208,13 +208,10 @@ class WholeChoices(QObject):
             return
         if several.isVisible():  # else as it is shown: a large layer takes a while
             several.follow_filter()
-        if controller is None or several.currentSelectedFeatures() is not False:
-            return
-        from ...adapters.qgis.source_capability_probe import counts_cheaply
-        if several.currentVisibleFeatures() is not False and not counts_cheaply(layer):
-            return  # a web service would be asked for the rows a text lets through, and its answer be the choice
-        # Linked to it, the list of one feature offered what a text searched there had let through before
-        controller.exploring_link_widgets()
+        if controller is not None:
+            # Linked to it, the list of one feature offered what a text searched there had let through before, or
+            # nothing when the filter hides all that is ticked there
+            controller.exploring_link_widgets()
 
     def _read_one_again(self, layer: Any) -> None:
         picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl

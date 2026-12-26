@@ -323,7 +323,8 @@ def test_the_widget_empties_itself_without_announcing_it(monkeypatch):
     rows = [SimpleNamespace(state=Qt.CheckState.Checked) for _ in range(3)]
     for row in rows:
         row.setCheckState = MethodType(lambda self, state: setattr(self, 'state', state), row)
-    list_widget = SimpleNamespace(count=lambda: len(rows), item=lambda index: rows[index])
+    list_widget = SimpleNamespace(count=lambda: len(rows), item=lambda index: rows[index],
+                                  setSelectedFeaturesList=MagicMock())
     widget = SimpleNamespace(layer=layer, list_widgets={'zones': list_widget}, items_le=MagicMock(),
                              deselect_all=MagicMock(), _emit_checked_items_update=MagicMock(),
                              updatingCheckedItemList=MagicMock())
@@ -333,6 +334,7 @@ def test_the_widget_empties_itself_without_announcing_it(monkeypatch):
     set_checked(widget, [], emit_signal=False)
 
     assert all(row.state == Qt.CheckState.Unchecked for row in rows)
+    list_widget.setSelectedFeaturesList.assert_called_once_with([])
     widget.deselect_all.assert_not_called()
     widget._emit_checked_items_update.assert_not_called()
     widget.updatingCheckedItemList.emit.assert_not_called()
