@@ -498,6 +498,7 @@ class AgentChatController(QObject):
         self.panel.setup_requested.connect(self.start_setup)
         self._welcome_cloud = None  # « Try it on this project » (agent_welcome_cloud.py): nothing of it before a click
         self.panel.try_cloud_requested.connect(self.try_cloud)
+        self.panel.cancel_cloud_requested.connect(lambda: self.welcome_cloud().cancel())
         self.panel.panels_requested.connect(self.build_by_hand)
         self.panel.tour_requested.connect(self.show_tour)
         self.panel.feedback_requested.connect(self._open_feedback)
@@ -1765,7 +1766,11 @@ class AgentChatController(QObject):
         return self._settings_dialog(tab, source_draft=source_draft) if source_draft is not None else self._settings_dialog(tab)
 
     def _settings_dialog(self, tab: str = "", source_draft=None) -> bool:
-        """The settings dialog; True when saved."""
+        """The settings dialog; True when saved. Not while the account is read, some seconds at most: its page waits for
+        the answer in an event loop under the one of the dialog, and could do nothing before it is closed."""
+        if self.welcome_cloud().busy:
+            self._say(_tr("Stop the request, or wait for its end, to open the settings."), error=True)
+            return False
         values = load_settings()
         protected = set(read_protected())
         project_layers = sorted(((layer.id(), layer.name(), layer.id() in protected)
@@ -1796,7 +1801,7 @@ class AgentChatController(QObject):
                                      folder_chooser=self._choose_export_folder,
                                      microphone_setup=lambda: self._speech_controller().settings(),
                                      cloud_library=(self._favorites_service(), self._refresh_recipes),
-                                     cloud_before_change=self._cloud_before_change, cloud_changed=self._refresh_ready,
+                                     cloud_account=self.welcome_cloud().account(),
                                      confirm=None if self._ask_user == self._ask_yes_no else self._ask_user,
                                      tools=[(tool.name, tool.title or tool.name, risk_of(tool))
                                             for tool in chat_tools() if tool.name not in AGENT_OWN | DISABLED_TOOLS])
@@ -1850,6 +1855,7 @@ class AgentChatController(QObject):
             designer = dialog.chosen_designer()
         finally:
             self._settings_open = False
+            self.welcome_cloud().settings_closed()  # before the box goes: its page of the account is not to go with it
             dialog.deleteLater()
         if not same_model:
             self._reset_view()  # another model cannot continue this conversation

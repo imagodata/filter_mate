@@ -47,8 +47,14 @@ class Request:
 
 
 class Places(Layer):
-    """Counts the rows it gives."""
-    given = 0
+    """Counts the rows it gives. ``selected``: the ids in QGIS of what is selected on the map, hidden or not."""
+    given, selected = 0, ()
+
+    def selectedFeatureIds(self):  # noqa: N802 - QGIS name
+        return list(self.selected)
+
+    def selectedFeatures(self):  # noqa: N802 - QGIS name
+        return [self.feature(fid) for fid in self.selected]
 
     def fields(self):
         return SimpleNamespace(indexOf=lambda name: {"id": 0, "name": 1}.get(name, -1),
@@ -88,7 +94,8 @@ def linked(offers, monkeypatch):  # noqa: F811
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
     space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsExpression": Text}
-    names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart", "forget_ticks")
+    names = ("exploring_link_widgets", "_expression_of_rows", "_multiple_filter", "_chosen_apart", "forget_ticks",
+             "_keys_of")
     found = [node for node in controller.body if getattr(node, "name", "") in names]
     assert len(found) == len(names)
     exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)

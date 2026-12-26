@@ -5846,6 +5846,56 @@ Vols utilitzar Auto?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="195"/>
+        <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
+        <translation>El temps per iniciar la sessió s'ha exhaurit. Si mentrestant heu creat el compte, potser ja existeix: connecteu-vos-hi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="615"/>
+        <source>You are signed in to FilterMate Cloud</source>
+        <translation>Heu iniciat la sessió a FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="249"/>
+        <source>You are not signed in to FilterMate Cloud</source>
+        <translation>No heu iniciat la sessió a FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="636"/>
+        <source>Return to QGIS to finish signing in</source>
+        <translation>Torneu a QGIS per acabar l'inici de sessió</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="637"/>
+        <source>QGIS asks for the master password of its authentication database, where your session is kept.</source>
+        <translation>QGIS demana la contrasenya principal de la seva base de dades d'autenticació, on es desa la vostra sessió.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="230"/>
+        <source>Sign-in cancelled</source>
+        <translation>Inici de sessió cancel·lat</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="354"/>
+        <source>QGIS is not waiting for this page</source>
+        <translation>QGIS no espera aquesta pàgina</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="262"/>
+        <source>You can close this page and return to QGIS.</source>
+        <translation>Podeu tancar aquesta pàgina i tornar a QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="350"/>
+        <source>The sign-in was not completed in the browser. Connect again.</source>
+        <translation>L'inici de sessió no s'ha completat al navegador. Torneu a connectar-vos.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="678"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>No s'ha pogut contactar amb FilterMate Cloud. Comproveu la connexió i torneu-ho a provar.</translation>
+    </message>
+    <message>
         <source>Haiku optimized for FilterMate</source>
         <translation>Haiku optimized for FilterMate</translation>
     </message>
@@ -5956,10 +6006,6 @@ Vols utilitzar Auto?</translation>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
         <translation>Sign-in could not be completed. Check your connection and try again.</translation>
-    </message>
-    <message>
-        <source>Sign-in timed out. Connect again.</source>
-        <translation>Sign-in timed out. Connect again.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
@@ -6104,10 +6150,6 @@ Vols utilitzar Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>Your session is being refreshed. Try again in a moment.</source>
-        <translation>Your session is being refreshed. Try again in a moment.</translation>
     </message>
     <message>
         <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
@@ -11184,6 +11226,16 @@ Vols utilitzar Auto?</translation>
         <location filename="../ui/layout/native_duo.py" line="580"/>
         <source>Nothing chosen</source>
         <translation>Res triat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Una amagada pel filtre</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} amagades pel filtre</translation>
     </message>
     <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>

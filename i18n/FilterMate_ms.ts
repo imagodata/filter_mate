@@ -5846,6 +5846,56 @@ Gunakan Auto?</translation>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="195"/>
+        <source>Sign-in timed out. If you created your account meanwhile, it may already exist: connect with it.</source>
+        <translation>Masa log masuk telah tamat. Jika anda telah mencipta akaun sementara itu, akaun itu mungkin sudah wujud: log masuk dengannya.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="615"/>
+        <source>You are signed in to FilterMate Cloud</source>
+        <translation>Anda telah log masuk ke FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="249"/>
+        <source>You are not signed in to FilterMate Cloud</source>
+        <translation>Anda belum log masuk ke FilterMate Cloud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="636"/>
+        <source>Return to QGIS to finish signing in</source>
+        <translation>Kembali ke QGIS untuk menyelesaikan log masuk</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="637"/>
+        <source>QGIS asks for the master password of its authentication database, where your session is kept.</source>
+        <translation>QGIS meminta kata laluan utama pangkalan data pengesahannya, tempat sesi anda disimpan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="230"/>
+        <source>Sign-in cancelled</source>
+        <translation>Log masuk dibatalkan</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="354"/>
+        <source>QGIS is not waiting for this page</source>
+        <translation>QGIS tidak menunggu halaman ini</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="262"/>
+        <source>You can close this page and return to QGIS.</source>
+        <translation>Anda boleh menutup halaman ini dan kembali ke QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="350"/>
+        <source>The sign-in was not completed in the browser. Connect again.</source>
+        <translation>Log masuk tidak diselesaikan dalam pelayar. Sambung semula.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="678"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloud tidak dapat dihubungi. Semak sambungan anda, kemudian cuba lagi.</translation>
+    </message>
+    <message>
         <source>Haiku optimized for FilterMate</source>
         <translation>Haiku optimized for FilterMate</translation>
     </message>
@@ -5956,10 +6006,6 @@ Gunakan Auto?</translation>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
         <translation>Sign-in could not be completed. Check your connection and try again.</translation>
-    </message>
-    <message>
-        <source>Sign-in timed out. Connect again.</source>
-        <translation>Sign-in timed out. Connect again.</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
@@ -6104,10 +6150,6 @@ Gunakan Auto?</translation>
     <message>
         <source>Your current plan has no space for this item.</source>
         <translation>Your current plan has no space for this item.</translation>
-    </message>
-    <message>
-        <source>Your session is being refreshed. Try again in a moment.</source>
-        <translation>Your session is being refreshed. Try again in a moment.</translation>
     </message>
     <message>
         <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
@@ -11184,6 +11226,16 @@ Gunakan Auto?</translation>
         <location filename="../ui/layout/native_duo.py" line="580"/>
         <source>Nothing chosen</source>
         <translation>Tiada yang dipilih</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>One hidden by the filter</source>
+        <translation>Satu disembunyikan oleh penapis</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/check_field.py" line="36"/>
+        <source>{count} hidden by the filter</source>
+        <translation>{count} disembunyikan oleh penapis</translation>
     </message>
     <message>
         <location filename="../ui/layout/native_duo.py" line="587"/>

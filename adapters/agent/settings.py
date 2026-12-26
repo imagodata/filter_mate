@@ -278,6 +278,17 @@ def read_key(authcfg: str) -> str:
     return config.config(_KEY_FIELD)
 
 
+def key_in_reach(authcfg: str) -> str:
+    """The stored key when QGIS already has its master password, "" otherwise: the user is never asked for it."""
+    manager = QgsApplication.authManager()
+    if manager is None or manager.isDisabled() or not manager.masterPasswordIsSet():
+        return ""
+    try:
+        return read_key(authcfg)
+    except KeyStoreError:
+        return ""
+
+
 def delete_own_key(authcfg: str) -> bool:
     """Delete ``authcfg`` when it is a configuration FilterMate made for a key (its name, its method and the user
     name it sets); True when it went.
