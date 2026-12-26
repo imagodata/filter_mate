@@ -120,6 +120,9 @@ Rules worth keeping:
   it, and Stop during it ends the request. Never once text of the turn was shown (it would show twice), nor for a
   refused key, a bad request (400, 404), a used-up quota or a refusal, nor when the server asks to come back in more
   than 120 s (a quota of the day): the failure is shown at once.
+- **The longest answer** is the one the service announces for the model (`max_output_tokens` of `/v1/me`, `/v1/usage` or
+  its public document, kept by `settings.remember_service`), else 16,000 tokens. The reasoning is counted in it: *High* is
+  offered from 16,000, *Very high* and *Maximum* from 64,000 (`core/agent/providers/effort.py`).
 - **A request that breaks off keeps what it changed** (`AgentSession.interrupt_request`): after a failure, Stop or a
   refusal, when a tool that changes something ran, the conversation is cut after the last tool results, so every
   call kept has its result (a call that Stop left unrun in its turn is answered "not run"), and a note in that

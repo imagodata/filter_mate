@@ -16,6 +16,8 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT: « Open the settings » of an error opens the tab where it is put right: **Cloud account** for the session, the
   plan or the units, **Model** for a model refused. « Connect to FilterMate Cloud » opens **Cloud account** until you are
   signed in.
+- AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, and **Reasoning effort** offers only
+  the levels that leave room for an answer.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
   footprint crosses), natural hazards (what a hazard map covers, one scenario at a time) and solar and wind sites

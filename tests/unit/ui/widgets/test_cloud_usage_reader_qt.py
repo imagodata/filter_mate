@@ -42,7 +42,7 @@ def _load():
             sys.modules[_PKG + name] = package
         settings = types.ModuleType(_PKG + ".adapters.agent.settings")
         settings.KeyStoreError = type("KeyStoreError", (Exception,), {})
-        settings.cloud_ref = settings.read_key = None  # given by each test
+        settings.cloud_ref = settings.read_key = settings.remember_service = None  # given by each test
         sys.modules[settings.__name__] = settings
         return app, importlib.import_module(_PKG + ".adapters.agent.cloud_usage_reader")
     finally:
@@ -67,17 +67,18 @@ def turn(seconds, until=lambda: False):
 @pytest.fixture
 def service(monkeypatch):
     """A server on this computer; ``reply`` is what it answers, ``asked`` what it got."""
-    state = types.SimpleNamespace(reply=(200, json.dumps(USAGE).encode()), asked=[], wait=0)
+    state = types.SimpleNamespace(reply=(200, json.dumps(USAGE).encode()), asked=[], wait=0, remembered=[], document=None)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802 - name of http.server
             state.asked.append((self.path, self.headers.get("Authorization")))
             time.sleep(state.wait)
+            reply = state.document if self.path == reader.DOCUMENT_ROUTE else state.reply
             try:
-                self.send_response(state.reply[0])
-                self.send_header("Content-Length", str(len(state.reply[1])))
+                self.send_response(reply[0])
+                self.send_header("Content-Length", str(len(reply[1])))
                 self.end_headers()
-                self.wfile.write(state.reply[1])
+                self.wfile.write(reply[1])
             except OSError:  # the reader left
                 pass
 
@@ -89,6 +90,8 @@ def service(monkeypatch):
     state.origin = f"http://127.0.0.1:{server.server_port}"
     monkeypatch.setattr(bounded_http, "_qgis_proxy_factory", Direct)
     monkeypatch.setattr(reader, "cloud_ref", lambda origin: "ref")
+    monkeypatch.setattr(reader, "remember_service", lambda origin, said: state.remembered.append((origin, said)))
+    monkeypatch.setattr(reader, "_documents", {state.origin})  # read already, but for the test of it
     state.expires_at = time.time() + 200
     monkeypatch.setattr(reader, "read_key", lambda ref: json.dumps({
         "origin": state.origin, "issuer": state.origin + "/auth/realms/r", "client_id": "filtermate-qgis",
@@ -107,6 +110,27 @@ def test_the_usage_comes_later_with_the_token_of_the_session(service):
     turn(5, lambda: got)
     assert got == [USAGE] and service.asked == [("/v1/usage", "Bearer access-test")]
     assert not bounded_http._ACTIVE
+
+
+def test_the_limits_of_the_service_are_learned_with_the_usage_else_once_from_its_public_document(service):
+    """An account signed in before the service said its limits never read them again, but for a look at its page."""
+    reader._documents.clear()
+    limits = {"max_output_tokens": {"claude-haiku-5-5": 16_000}}
+    service.document = (200, json.dumps(limits).encode())
+    for _request in range(2):
+        got = []
+        reader.read_usage(service.values, got.append)
+        turn(5, lambda: got and not bounded_http._ACTIVE)
+    assert [path for path, _token in service.asked] == ["/v1/usage", "/.well-known/filtermate-agent", "/v1/usage"]
+    assert service.asked[1][1] is None  # public: the token of the session does not go with it
+    assert service.remembered == [(service.origin, USAGE), (service.origin, limits), (service.origin, USAGE)]
+
+    reader._documents.clear()
+    service.reply = (200, json.dumps(dict(USAGE, **limits)).encode())
+    got = []
+    reader.read_usage(service.values, got.append)
+    turn(5, lambda: got and not bounded_http._ACTIVE)
+    assert len(service.asked) == 4 and not reader._documents  # said with the usage: nothing more to ask
 
 
 @pytest.mark.parametrize("status, content", [

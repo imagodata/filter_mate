@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from core.agent.providers.effort import effort_levels
 from .test_agent_chat_lifecycle import controller, ctrl_module, dock  # noqa: F401
 
 pytestmark = pytest.mark.unit
@@ -14,6 +15,7 @@ pytestmark = pytest.mark.unit
 def effort_controller(ctrl_module, controller, monkeypatch):  # noqa: F811
     values = types.SimpleNamespace(model='claude-haiku-5-5')
     monkeypatch.setattr(ctrl_module, 'load_settings', lambda: values)
+    monkeypatch.setattr(ctrl_module, 'effort_choices', lambda values: effort_levels(values.model, 16_000))
     monkeypatch.setattr(ctrl_module, 'read_effort', lambda _values: '')
     monkeypatch.setattr(ctrl_module, 'write_effort', MagicMock())
     monkeypatch.setattr(controller, 'chat_busy', lambda: False)
@@ -46,3 +48,10 @@ def test_an_invalid_effort_is_not_saved(effort_controller):
     ctrl._on_effort_changed('high')
     module.write_effort.assert_not_called()
     ctrl._restart_engine.assert_not_called()
+
+
+def test_an_effort_the_service_leaves_no_room_for_is_not_saved(effort_controller):
+    ctrl, module, _values = effort_controller
+    ctrl._on_effort_changed('max')
+    module.write_effort.assert_not_called()
+    ctrl._refresh_ready.assert_called_once_with()

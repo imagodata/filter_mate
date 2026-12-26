@@ -24,6 +24,23 @@ def test_only_known_model_controls_are_offered(model, levels):
     assert effort_levels(model) == levels
 
 
+@pytest.mark.parametrize('model,limit,levels', [
+    ('claude-haiku-5-5', 16_000, ('low', 'medium', 'high')),
+    ('claude-sonnet-5-6', 8_192, ('low', 'medium')),
+    ('claude-sonnet-5-6', 64_000, ('low', 'medium', 'high', 'xhigh', 'max')),
+    ('claude-unknown', 64_000, ()),
+])
+def test_an_effort_whose_reasoning_can_fill_the_answer_alone_is_not_offered(model, limit, levels):
+    """The reasoning is counted in the output: at a high effort it used up a small limit, and the answer came empty."""
+    assert effort_levels(model, limit) == levels
+
+
+def test_an_effort_too_high_for_the_limit_becomes_the_highest_that_holds():
+    assert valid_effort('claude-sonnet-5-6', 'max', 8_192) == 'medium'
+    assert valid_effort('claude-sonnet-5-6', 'low', 8_192) == 'low'
+    assert valid_effort('claude-sonnet-5-6', '', 8_192) == '' and valid_effort('claude-unknown', 'max', 8_192) == ''
+
+
 def test_unsupported_or_stale_effort_is_the_provider_default():
     assert valid_effort('claude-opus-5-5', 'max') == ''
     assert valid_effort('claude-sonnet-5-6', 'extreme') == ''

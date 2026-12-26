@@ -15,7 +15,7 @@ from ...core.agent.cloud_session import (
     DEFAULT_URL, SUBSCRIBED, Discovery, Login, Session, service_url, trial_units,
 )
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch
-from .settings import KeyStoreError, cloud_ref, delete_own_key, read_key, set_cloud_ref, store_key
+from .settings import KeyStoreError, cloud_ref, delete_own_key, read_key, remember_service, set_cloud_ref, store_key
 
 
 def _tr(text):
@@ -213,6 +213,7 @@ class CloudLogin(QObject):
     def _discovered(self, value):
         discovery = Discovery.read(value, self.origin)
         self.trial_units = trial_units(value)
+        remember_service(self.origin, value)
         if not self.server.listen(QHostAddress('127.0.0.1'), 0):
             self._fail(_tr('The local sign-in callback could not start.'))
             return
@@ -549,6 +550,7 @@ class CloudAccountWidget(QWidget):
         try:
             value = self._account_request('/v1/me')
             self._status, self._expired = value, False
+            remember_service(self._origin(), value)
             state = value.get('subscription_status')
             if state in SUBSCRIBED and value.get('plan'):
                 words = _tr('Subscription: {} · {} units remaining').format(
