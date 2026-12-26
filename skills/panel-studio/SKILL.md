@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.2.0
   tools: ask_user, propose_panels, describe_layer, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -29,8 +29,9 @@ Then one ask_user call, three questions at most, only those the request left ope
 - the question the dashboard answers, as two or three concrete choices drawn from the layers ("Follow the works
   by state", "Find a site and what is around it"), never an abstract one;
 - the layer it is about, when several could be;
-- its form: a duo (above, what is chosen; below, what filters and counts), a panel above FILTERING, or one panel
-  on its own.
+- its form: a panel above FILTERING (above, a choice; below, FILTERING and its list of the layers to filter),
+  first when what is chosen filters other layers; that list under the choice itself, in the panel; a duo (above,
+  what is chosen; below, what filters and counts); or one panel on its own.
 Put first the choice you would make, marked as recommended. When the user answers "you choose" or declines,
 choose, and say what you chose and why in one line. Never ask the same thing twice in a conversation.
 
