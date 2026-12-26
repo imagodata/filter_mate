@@ -14,6 +14,7 @@ from typing import Dict, Tuple
 from qgis.PyQt.QtCore import QCoreApplication
 
 from ...core.agent import skills
+from ...core.agent.served import CLASS_DETECTION
 
 CONNECTORS, OWN = "connectors", "own"
 # The families of the list, in its order, and their skills in theirs: what one starts with first.
@@ -66,7 +67,7 @@ def titles() -> Dict[str, str]:
         "projections": _tr("Choose the projection of the map"),
         "pyqgis": _tr("Write PyQGIS for the expert mode"),
         "qgis-interface": _tr("Use the QGIS window"),
-        "raster-objects": _tr("Objects on a raster, SAM and FLAIR"),
+        "raster-objects": _tr("Objects on a raster, SAM and FLAIR") if CLASS_DETECTION else _tr("Objects on a raster, SAM"),
         "styles": _tr("Compose a finished style: palette, look, icons"),
         "telecom-fiber": _tr("Telecom and fibre networks"),
         "terrain": _tr("Draw the relief"),

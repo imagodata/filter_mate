@@ -3120,6 +3120,21 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <translation>Tarif saklandı: {} ({} adım). Geçmiş &gt; Tarifler bölümünden çalıştırın.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/account_gate.py" line="35"/>
+        <source>The FilterMate algorithms need a FilterMate Cloud account. Connect it in the AGENT section of FilterMate, then run the algorithm again.</source>
+        <translation>FilterMate algoritmaları bir FilterMate Cloud hesabı gerektirir. Hesabı FilterMate'in AGENT bölümünde bağlayın, ardından algoritmayı yeniden çalıştırın.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="41"/>
+        <source>Recipes need a FilterMate Cloud account. Connect it, then run the recipe again.</source>
+        <translation>Tarifler bir FilterMate Cloud hesabı gerektirir. Hesabı bağlayın, ardından tarifi yeniden çalıştırın.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/account_gate.py" line="46"/>
+        <source>Running Processing from AGENT needs a FilterMate Cloud account. Connect it, then start again.</source>
+        <translation>AGENT bölümünden işlem çalıştırmak bir FilterMate Cloud hesabı gerektirir. Hesabı bağlayın, ardından yeniden başlayın.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="1506"/>
         <source>Default export folder: {}</source>
         <translation>Öntanımlı ihracat klasörü: {}</translation>
@@ -8715,6 +8730,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="69"/>
         <source>Objects on a raster, SAM and FLAIR</source>
         <translation>Raster üzerindeki nesneler, SAM ve FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
+        <source>Objects on a raster, SAM</source>
+        <translation>Raster üzerindeki nesneler, SAM</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="70"/>
@@ -26123,8 +26143,8 @@ Klasör: {6}</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="68"/>
-        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. Everything else works without an account.</source>
-        <translation>AGENT, FilterMate Cloud hesabıyla bir cümleden filtreler, stil verir ve veri getirir. Geri kalan her şey hesapsız çalışır.</translation>
+        <source>AGENT filters, styles and brings in data from a sentence, with a FilterMate Cloud account. The Processing algorithms of FilterMate need it too. Filtering, exploring, exporting and your panels work without an account.</source>
+        <translation>AGENT, FilterMate Cloud hesabıyla bir cümleden filtreler, stil verir ve veri getirir. FilterMate'in Processing algoritmaları da bu hesabı gerektirir. Filtreleme, keşfetme, dışa aktarma ve panelleriniz hesapsız çalışır.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/welcome_tour.py" line="31"/>

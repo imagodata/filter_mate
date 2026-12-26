@@ -83,6 +83,7 @@ SOURCES = \
     ../ui/managers/configuration_manager.py \
     ../core/export/layer_exporter.py \
     ../adapters/agent/settings.py \
+    ../adapters/agent/account_gate.py \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
     ../adapters/qgis/point_cloud_classes.py \
     ../ui/controllers/action_tips.py \
