@@ -91,7 +91,8 @@ def noise_raster(path, side=1600):
     """An image that no JPEG makes short, as an aerial photo at full scale."""
     from osgeo import gdal
     made = gdal.GetDriverByName("GTiff").Create(path, side, side, 3, gdal.GDT_Byte)
-    made.SetGeoTransform((0, 1, 0, side, 0, -1))
+    made.SetProjection("EPSG:2154")  # view_map draws no layer without a CRS
+    made.SetGeoTransform((650000, 1, 0, 6860000, 0, -1))
     for band in (1, 2, 3):
         made.GetRasterBand(band).WriteRaster(0, 0, side, side, os.urandom(side * side))
     made = None
@@ -336,7 +337,7 @@ def main():
     provider.reset(*[(200, {}, tool_turn("view_map", {"layer": "noise", "width": 1600}, f"toolu_{rank}"))
                      for rank in range(5)], (200, {}, text_turn("Tout est vu.")))
     check("five large images: the agent goes to its end", ask(seconds=90) and "Tout est vu." in panel.thread.toPlainText(),
-          last_error(panel) and last_error(panel)[0])
+          [str(request["body"]["messages"][-1])[:300] for request in provider.requests])
     shoot("images_left_out", panel)
     sizes = [request["size"] for request in provider.requests]
     images = [[part["source"]["data"] for message in request["body"]["messages"] for block in message["content"]

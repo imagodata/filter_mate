@@ -993,7 +993,8 @@ def test_the_first_send_that_had_arrived_is_said_with_the_request_given_back(ctr
 @pytest.mark.parametrize("code", ["service_budget_exhausted", "inference_not_configured"])
 @pytest.mark.parametrize("steps", [0, 1])
 def test_a_service_that_is_out_offers_no_new_try(ctrl_module, controller, code, steps):
-    _engine_, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine, transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.retrying = lambda error: False  # as FilterMateCloudProvider.retry_request: a 503 without its wait
     controller.panel.input.text.return_value = ""
     controller._on_send("add the parks")
     for rank in range(steps):
