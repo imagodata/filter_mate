@@ -411,6 +411,44 @@ def test_what_the_dock_keeps_goes_before_what_is_selected_on_the_map(steps):  # 
     layer.selected = (104,)
     at.filtered("museum")
     assert said(at) == HIDDEN
+    at.dock._last_multiple_selection_fids = [2]  # another choice, the map is the same
+    assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "Concorde"])
+
+
+@pytest.mark.parametrize("group", ["single_selection", "custom_selection"])
+@pytest.mark.parametrize("on", [True, False])
+def test_what_is_selected_on_the_map_is_that_of_several_alone(steps, group, on):  # noqa: F811
+    """One chosen in « One », then hidden: the line of « Several » said it. Filter reads the map for « Several »."""
+    layer = Places()
+    at = steps(layer, [], group)
+    layer.selected = (102,)
+    at.filtered("museum")
+    layer.getFeatures = at.follower._copy = None  # nothing is opened nor read to learn it
+    assert said(at, on) == (NOTHING if on else "")
+
+
+def test_without_a_choice_nothing_is_opened(steps):  # noqa: F811
+    """A second reading of the file was opened for each filtered layer made current."""
+    at = steps(Places(), [], "multiple_selection")
+    at.filtered("museum")
+    at.follower._copy = None
+    assert said(at) == NOTHING
+    click(at.several, "Louvre")
+    assert said(at) == ("Louvre", ["Louvre"])
+
+
+def test_a_large_selection_that_is_shown_is_not_read(steps, monkeypatch):  # noqa: F811
+    layer, asked, read = Places(TREES), [], Places.getFeatures
+    at = steps(layer, [], "multiple_selection")
+    at.filtered("1-40")
+    monkeypatch.setattr(Places, "getFeatures", lambda read_one, request: asked.append(request.ids) or read(
+        read_one, request))
+    layer.selected = range(140, 100, -1)
+    for _turn in range(3):
+        assert said(at) == NOTHING
+    assert asked == [[101], None]  # one of them, and whether it is shown
+    layer.selected = range(150, 140, -1)
+    assert said(at)[0] == "10 hidden by the filter"
 
 
 def test_a_key_that_reads_as_an_id_is_not_taken_for_it(steps):  # noqa: F811
@@ -420,7 +458,7 @@ def test_a_key_that_reads_as_an_id_is_not_taken_for_it(steps):  # noqa: F811
     at.dock._last_multiple_selection_fids, layer.selected = [1, 2], (1, 2)
     assert said(at) == HIDDEN
     at.dock._last_multiple_selection_fids = None
-    layer.feature = lambda fid: SimpleNamespace(attribute=lambda _index: 4)
+    layer.feature = lambda _fid: SimpleNamespace(attribute=lambda _index: 4)
     assert said(at) == NOTHING
 
 
