@@ -17,7 +17,7 @@ about=Select something on one layer and the other layers keep only what relates 
     🔍 FILTERING: keep what intersects, touches or lies within a distance of the selection. Layers are filtered by their own definition query: nothing is copied, styles stay.
     📦 EXPORTING: save the filtered layers (GeoPackage, Shapefile, GeoTIFF, LAZ...). Undo and redo every filter, keep favorites, compare before and after.
 
-    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. It works with a FilterMate Cloud account, signed in from its settings: https://www.filtermate.cloud/cloud.html. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
+    🤖 AGENT (experimental, optional): type or dictate "buildings above 1200 m in the selected commune". It filters, styles, brings data in (OpenStreetMap, cadastre, elevation, open data, WFS, WMS), draws charts, makes print layouts and exports, step by step and undoable. Answer, Propose, Act or Auto decide what it may change without asking. It works with a FilterMate Cloud account, signed in from its settings, with trial credit then a monthly plan: https://www.filtermate.cloud/cloud.html. No telemetry. What is sent and when: https://github.com/imagodata/filter_mate/blob/main/docs/AI_AND_DATA.md
 
     PostGIS, GeoPackage, Spatialite, files, WFS, WMS and tile basemaps. QGIS 3.22 to 4.x, Qt5 and Qt6, 34 languages. Processing algorithms and a Python API.
     Optional, installed only if you agree: psycopg2 for PostgreSQL, PDAL for heights above the ground, onnxruntime to draw objects on images with SAM.
@@ -48,15 +48,15 @@ tags=filter,spatial filter,spatial query,select by location,multi-layer,subset,d
 python_dependencies=onnxruntime
 
 changelog=5.2.0: panels of your own with their window, layouts by name, an agent that works with a FilterMate Cloud account
-    - AGENT now works with a FilterMate Cloud account. Your own API key (Anthropic, Mistral, OpenAI), Ollama and the MCP server of the plugin are no longer offered. Filtering, exploring, exporting and the panels you make by hand stay free, with no account.
+    - AGENT now works with a FilterMate Cloud account. Your own API key (Anthropic, Mistral, OpenAI), Ollama, the MCP server and the REST API of the plugin are no longer offered. A new account comes with trial credit; after it, the agent needs a monthly plan. Filtering, exploring, exporting and the panels you make by hand stay free, with no account.
     - Custom panels: from the + of the row of tabs, with ranges, values, lists to choose from, spatial filters, figures and charts. They share the Filter, Undo, Redo, Unfilter and Compare buttons and travel with the project.
     - Filter directly: one option for the whole dock, each choice then filters at once.
     - Panels window: every panel on one page beside a map, and a Relations tab that draws which widget filters which layer.
     - Rasters and point clouds in the panels: a range or the classes of a raster, a zone drawn on the map, the section of a point cloud, the objects of an orthophoto that look like the one clicked.
     - Layouts by name: Classic, Hybrid or Separate panels. Rows, buttons and tools move by drag while a panel is edited.
-    - EXPLORING shows five tools plus More. Unfilter asks which layers when the target is not obvious. Export writes the ticked lines and nothing else.
+    - EXPLORING shows five tools plus More. Unfilter asks which layers when the target is not obvious. Export writes the lines that are ticked.
     - Agent: scripts and models come in a card to install, save or copy, each request says what it cost in units, and a dashboard is offered as a choice before it is built.
-    - Dictation by the system, else by a local Whisper installed on consent, else by FilterMate Cloud after your yes.
+    - Dictation by the system (Windows, macOS), else by a local Whisper installed on consent, else by FilterMate Cloud after your yes.
     - Fixes: crashes of QGIS 4.5 when layers are added, counts of filtered GeoPackage and PostgreSQL layers, Save as keeps what the project held.
     - Security: the filter history binds every value it writes in its queries, and the loading of SQLite extensions is shut again after Spatialite.
     5.1.4: four agent modes, a map that stays coherent, web layers sized to the work area
@@ -78,7 +78,7 @@ changelog=5.2.0: panels of your own with their window, layouts by name, an agent
     - Favorites and layer settings travel with the project (.qgz) and follow the project on screen; a redesigned favorites manager; shared repos follow their configured URL, branch, bundle name and commit e-mail.
     5.1.1
     - Any section of the panel can become a QGIS panel; Compare the map before and after a filter; one history to go back to any step.
-    - AGENT works with your own API key or a local Ollama model, with new data sources: elevation, OpenStreetMap, population, WMS and WMTS, PostgreSQL tables.
+    - AGENT gets new data sources: elevation, OpenStreetMap, population, WMS and WMTS, PostgreSQL tables.
     - Web maps (WMS, WMTS, tiles) can be filtered; undo and redo per layer.
     5.1.0: the experimental AGENT chat and objects drawn by SAM.
     All release notes: https://github.com/imagodata/filter_mate/blob/main/CHANGELOG.md

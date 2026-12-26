@@ -74,37 +74,48 @@ jobs:
           echo "ZIP_NAME=filter_mate_v${VERSION}-cloud.zip" >> $GITHUB_OUTPUT
           echo "Version détectée : $VERSION"
 
-      # ── Vérifier la cohérence tag / metadata ───────────────────────────────
-      - name: Vérifier la cohérence tag / metadata.txt
-        if: github.event_name == 'push'
+      # ── Vérifier la cohérence tag / metadata / CHANGELOG ────────────────────
+      # Un lancement à la main construit la branche choisie : son tag doit être celui de la version qu'elle porte.
+      - name: Vérifier la cohérence tag / metadata.txt / CHANGELOG.md
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}   # ex: v4.6.2
+          VERSION: ${{ steps.meta.outputs.VERSION }}                                 # ex: 4.6.2
         run: |
-          TAG="${GITHUB_REF_NAME}"          # ex: v4.6.2
-          META_VERSION="${{ steps.meta.outputs.VERSION }}"   # ex: 4.6.2
-          EXPECTED_TAG="v${META_VERSION}"
-          if [ "$TAG" != "$EXPECTED_TAG" ]; then
-            echo "❌ Le tag '$TAG' ne correspond pas à la version '$META_VERSION' dans metadata.txt"
-            echo "   Attendu : $EXPECTED_TAG"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "❌ Le tag '$TAG' ne correspond pas à la version '$VERSION' dans metadata.txt (attendu : v$VERSION)"
             exit 1
           fi
-          echo "✅ Tag '$TAG' cohérent avec metadata.txt ($META_VERSION)"
+          if ! grep -qF "## [$VERSION]" CHANGELOG.md; then
+            echo "❌ CHANGELOG.md n'a pas de section « ## [$VERSION] » : la version y est encore « Unreleased »"
+            exit 1
+          fi
+          echo "✅ Tag '$TAG' cohérent avec metadata.txt et CHANGELOG.md"
 
       # ── Textes de l'agent ────────────────────────────────────────────────────
       # Seul le plugin de FilterMate Cloud est publié : ses textes restent au service, qui en tient le fichier dans son
-      # propre dépôt. Sans la variable et le jeton (lecture seule de ce dépôt), rien n'est construit ni publié.
-      - name: Vérifier l'accès aux textes du service
+      # propre dépôt (son nom est un secret : une variable se lirait dans le journal). Tout ce qu'il faut pour aller au bout
+      # est vérifié d'abord : rien ne doit être public quand un accès manque.
+      - name: Vérifier les accès
         env:
-          SERVICE_REPOSITORY: ${{ vars.CLOUD_SERVICE_REPOSITORY }}
+          SERVICE_REPOSITORY: ${{ secrets.CLOUD_SERVICE_REPOSITORY }}
           SERVICE_TOKEN: ${{ secrets.CLOUD_SERVICE_TOKEN }}
+          UPLOAD_USER: ${{ secrets.OSGEO_USERNAME }}
+          UPLOAD_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ -z "$SERVICE_REPOSITORY" ] || [ -z "$SERVICE_TOKEN" ]; then
-            echo "❌ Variable CLOUD_SERVICE_REPOSITORY ou secret CLOUD_SERVICE_TOKEN absent : rien n'est publié (voir CONTRIBUTING.md)"
+            echo "❌ Secret CLOUD_SERVICE_REPOSITORY ou CLOUD_SERVICE_TOKEN absent : rien n'est publié (voir CONTRIBUTING.md)"
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && { [ -z "$UPLOAD_USER" ] || [ -z "$UPLOAD_PASSWORD" ]; }; then
+            echo "❌ Secret OSGEO_USERNAME ou OSGEO_PASSWORD absent : rien n'est publié"
             exit 1
           fi
 
       - name: Récupérer les textes du service
         uses: actions/checkout@v4
         with:
-          repository: ${{ vars.CLOUD_SERVICE_REPOSITORY }}
+          repository: ${{ secrets.CLOUD_SERVICE_REPOSITORY }}
           token: ${{ secrets.CLOUD_SERVICE_TOKEN }}
           path: service
           sparse-checkout: filtermate_cloud/agent_texts.json
@@ -154,12 +165,24 @@ jobs:
           if [ -z "$NOTES" ]; then
             NOTES="Release v${VERSION} — voir CHANGELOG.md pour les détails."
           fi
-          # Échapper pour GitHub output (délimiteur EOF)
+          # Une ligne des notes ne doit pas pouvoir fermer la valeur
+          END="notes-$(openssl rand -hex 16)"
           {
-            echo "NOTES<<EOF"
+            echo "NOTES<<$END"
             echo "$NOTES"
-            echo "EOF"
+            echo "$END"
           } >> $GITHUB_OUTPUT
+
+      # ── Publier sur plugins.qgis.org ─────────────────────────────────────────
+      # Avant la GitHub Release : un envoi refusé ne doit pas laisser une version annoncée que QGIS n'a pas.
+      - name: Publier sur plugins.qgis.org
+        if: ${{ !inputs.dry_run }}
+        env:
+          OSGEO_USERNAME: ${{ secrets.OSGEO_USERNAME }}
+          OSGEO_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
+        run: |
+          ZIP_PATH="dist/${{ steps.meta.outputs.ZIP_NAME }}"
+          python3 scripts/publish_qgis.py "$ZIP_PATH"
 
       # ── Créer la GitHub Release ──────────────────────────────────────────────
       - name: Créer la GitHub Release
@@ -182,19 +205,13 @@ jobs:
           prerelease: ${{ contains(steps.meta.outputs.VERSION, 'rc') || contains(steps.meta.outputs.VERSION, 'alpha') || contains(steps.meta.outputs.VERSION, 'beta') }}
           generate_release_notes: false
 
-      # ── Publier sur plugins.qgis.org ─────────────────────────────────────────
-      - name: Publier sur plugins.qgis.org
-        if: ${{ !inputs.dry_run }}
-        env:
-          OSGEO_USERNAME: ${{ secrets.OSGEO_USERNAME }}
-          OSGEO_PASSWORD: ${{ secrets.OSGEO_PASSWORD }}
-        run: |
-          ZIP_PATH="dist/${{ steps.meta.outputs.ZIP_NAME }}"
-          python3 scripts/publish_qgis.py "$ZIP_PATH"
-
       - name: Résumé de la release
         run: |
-          echo "### ✅ FilterMate v${{ steps.meta.outputs.VERSION }} publiée" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "### FilterMate v${{ steps.meta.outputs.VERSION }} : essai, rien de publié" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ✅ FilterMate v${{ steps.meta.outputs.VERSION }} publiée" >> $GITHUB_STEP_SUMMARY
+          fi
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Cible | Statut |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY

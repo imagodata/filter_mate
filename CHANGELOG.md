@@ -366,8 +366,9 @@ All notable changes to FilterMate will be documented in this file.
   its Undo keeps the pass a move or a split asked of it for the end of the session.
 - Build: only the plugin of FilterMate Cloud can be published. `release.yml` built the zip of the whole repository, with
   the texts of the agent in words: it builds the one of `--cloud` now, checked against the texts the service holds
-  (`scripts/check_service_texts.py`), and `scripts/publish_qgis.py` refuses any other zip, whatever built it. Its notes
-  come from `docs/releases/<version>.md`, and a dry run no longer makes a GitHub release.
+  (`scripts/check_service_texts.py`), and `scripts/publish_qgis.py` looks for those texts in the zip itself, whatever
+  built it. The GitHub release comes after the upload, no longer before, with the notes of `docs/releases/<version>.md`;
+  a dry run makes none.
 - Build: `scripts/prepare_plugin_zip.sh --cloud` makes the zip of FilterMate Cloud, whose agent holds references in
   place of its instructions, the descriptions of its tools and its skills (`scripts/served_stubs.py`); the build stops
   if a request would differ from the one of the repository or if a text is left in words. The REST API, the MCP server

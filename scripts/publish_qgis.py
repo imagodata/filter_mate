@@ -46,8 +46,7 @@ def _load_served_stubs():
 
 
 def check_cloud_copy(archive):
-    """The zip is the plugin of FilterMate Cloud. The texts of its agent stay with the service, so what is published once
-    in words cannot be taken back: this is checked on the zip itself, whatever built it."""
+    """The zip is the plugin of FilterMate Cloud, by the names of its files. ``check_agent_texts`` reads what they hold."""
     stubs = _load_served_stubs()
     names = archive.namelist()
     if f'{PLUGIN_FOLDER}/{stubs.SIZES.as_posix()}' not in names:
@@ -56,6 +55,15 @@ def check_cloud_copy(archive):
     return [f'stays in the repository, out of the plugin of FilterMate Cloud: {name}' for name in names
             if any(fnmatch.fnmatchcase(name, f'{PLUGIN_FOLDER}/{pattern}')
                    or fnmatch.fnmatchcase(name, f'{PLUGIN_FOLDER}/{pattern}/*') for pattern in stubs.OUT_OF_CLOUD)]
+
+
+def check_agent_texts(archive):
+    """None of the texts of the agent is in words in the zip, and its requests are those of this repository: the checks of
+    the build (``served_stubs.check``) on the files of the zip itself, whatever built it. What is published once cannot be
+    taken back. Run from a copy that holds the texts, never from the published plugin."""
+    with tempfile.TemporaryDirectory() as work:
+        archive.extractall(work)
+        return _load_served_stubs().check(Path(work).resolve() / PLUGIN_FOLDER, None)
 
 
 def check_archive_content(archive):
@@ -191,7 +199,7 @@ def check_security(archive):
     return problems
 
 
-def validate(path, security=False):
+def validate(path, security=False, agent=False):
     path = Path(path)
     if path.stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError(f'Archive larger than {MAX_ARCHIVE_BYTES // 2**20} MB')
@@ -214,6 +222,8 @@ def validate(path, security=False):
         archive.getinfo(f'{PLUGIN_FOLDER}/filter_mate.py')
         problems = (check_cloud_copy(archive) + check_archive_content(archive) + check_metadata(metadata, archive)
                     + check_python_sources(archive))
+        if agent and not problems:  # it runs the agent of the archive, so only once the archive has its shape
+            problems += check_agent_texts(archive)
         if security:
             problems += check_security(archive)
         if problems:
@@ -230,9 +240,9 @@ def main():
     parser.add_argument('--skip-security-scan', action='store_true',
                         help='do not run Bandit and detect-secrets (the repository runs them on every upload)')
     args = parser.parse_args()
-    version = validate(args.archive, security=not args.skip_security_scan)
-    print(f'Validated FilterMate {version}: plugin of FilterMate Cloud, ZIP structure, entry point, metadata keys, file types, size, '
-          'Python 3.8 syntax and Qt enums' + ('' if args.skip_security_scan else ', Bandit, detect-secrets and flake8'))
+    version = validate(args.archive, security=not args.skip_security_scan, agent=True)
+    print(f'Validated FilterMate {version}: plugin of FilterMate Cloud without the texts of its agent, ZIP structure, '
+          'entry point, metadata keys, file types, size, Python 3.8 syntax and Qt enums' + ('' if args.skip_security_scan else ', Bandit, detect-secrets and flake8'))
     if args.validate_only:
         return
     username = os.environ.get('OSGEO_USERNAME', '')

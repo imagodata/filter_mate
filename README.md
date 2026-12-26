@@ -72,10 +72,11 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
 - **A window for the panels.** Every panel on one page beside a map, and a *Relations* tab that draws which widget
   filters which layer. Panels also read rasters, point clouds and orthophotos.
 - **Layouts by name.** Classic, Hybrid or Separate panels; *Filter directly* makes each choice filter at once.
-- **Dictation.** By the system, else by a local Whisper downloaded only on consent, else by FilterMate Cloud after
+- **Dictation.** By the system (Windows, macOS), else by a local Whisper downloaded only on consent, else by FilterMate Cloud after
   your yes.
 - **FilterMate Cloud for the agent.** An account tab with browser sign-in, plan, usage and a private library of
-  favorites and recipes. The agent works with this account; filtering, exploring, exporting and the panels you set
+  favorites and recipes. The agent works with this account, with trial
+  credit then a monthly plan; filtering, exploring, exporting and the panels you set
   up by hand stay free and open source, with no account.
 
 See [the 5.2.0 release notes](docs/releases/5.2.0.md) and [the agent documentation](docs/AGENT_MODE.md) for details.
