@@ -2682,6 +2682,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
             logger.debug("exploring_features_changed: SKIPPED (_configuring_groupbox=True)")
             return []
 
+        # 2026-12-26: a feature alone comes from the list of one feature, which chooses only while its group is in use.
+        # Any property changed connects its signal here, without the delay that knew it (2026-11-22,
+        # _execute_debounced_feature_change): read again as the ticked rows change, it took their place on the map.
+        if (isinstance(input, QgsFeature)
+                and self._dockwidget.current_exploring_groupbox in ('multiple_selection', 'custom_selection')):
+            return []
+
         # FIX 2026-01-18 v14: Check sync protection timestamp
         # After QGIS sync completes, there's a protection window to prevent immediate signals from clearing the list
         import time
@@ -2951,6 +2958,48 @@ class ExploringController(BaseController, LayerSelectionMixin):
         except (RuntimeError, AttributeError):
             return ''
 
+    def _expression_of_rows(self, multiple_widget, rows):
+        """``(expression, how many)``: what keeps the list of one feature to ``rows`` of the other list, and how many
+        of them the filter of the layer lets it offer (2 stands for more). 0 when that is not known.
+
+        Nothing is read of a web service here: ``get_exploring_features`` reads one in a task, whose answer is taken for
+        the choice made in the group in use. With several rows ticked, « One » closed again as it opened."""
+        from ...adapters.native_filter.choice import keys_let_through
+        from ...adapters.qgis.source_capability_probe import capability_for_layer, counts_cheaply
+        layer = self._dockwidget.current_layer
+        if counts_cheaply(layer):
+            try:
+                return keys_let_through(self._choice_layer(), self._dockwidget.PROJECT_LAYERS[layer.id()]["infos"],
+                                        [row[1] for row in rows])
+            except Exception as error:
+                logger.warning(f"exploring_link_widgets: the rows could not be read: {error}")
+                return None, 0
+        capability = capability_for_layer(layer)
+        limit = capability.key_list_limit if capability is not None and capability.is_remote_service else None
+        offered = multiple_widget.letThrough(rows)
+        if not offered or (limit is not None and len(rows) > limit):
+            return None, 0
+        _request, expression = self._remote_selection_plan(layer, rows)
+        return (expression, offered) if expression else (None, 0)
+
+    def _chosen_apart(self, rows) -> bool:
+        """Whether the feature kept as the choice of « One » is none of ``rows``, ticked in the other list. Of a web
+        service, nothing is read: it is the one « One » shows, or it is not known."""
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        dw = self._dockwidget
+        layer, kept = dw.current_layer, getattr(dw, '_last_single_selection_fid', None)
+        if kept is None or getattr(dw, '_last_single_selection_layer_id', None) != layer.id():
+            return False
+        if counts_cheaply(layer):
+            feature = self._choice_layer().getFeature(kept)
+        else:
+            feature = dw.widgets["EXPLORING"]["SINGLE_SELECTION_FEATURES"]["WIDGET"].feature()
+        if not feature.isValid() or feature.id() != kept:
+            return False
+        key = layer.fields().indexOf(dw.PROJECT_LAYERS[layer.id()]["infos"].get("primary_key_name") or "")
+        chosen = str(feature.attribute(key) if key >= 0 else kept)
+        return all(str(row[1]) != chosen for row in rows)
+
     def exploring_link_widgets(self, expression=None, change_source=None):
         """
         Link single and multiple selection widgets based on IS_LINKING state.
@@ -3009,24 +3058,33 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 def _within_custom(other):
                     return f"({custom_filter}) AND ({other})" if custom_filter is not None else other
 
-                checked = multiple_widget.currentSelectedFeatures()
+                checked = multiple_widget.stillTicked()
                 if expression is not None:
                     _safe_set_single_filter(_within_custom(expression) if expression else custom_filter)
                 elif checked is not False:
-                    features, checked_expression = self.get_exploring_features(checked, True)
-                    if len(features) == 1 and self._dockwidget.current_exploring_groupbox == "single_selection":
+                    checked_expression, offered = self._expression_of_rows(multiple_widget, checked)
+                    if not offered or (
+                            offered == 1 and self._dockwidget.current_exploring_groupbox == "single_selection"):
                         # 2026-12-16: one feature clicked on the map is checked in the multiple list too: the single
                         # list went down to that feature, and no other one could be chosen in it.
+                        # 2026-12-26: nor is it left empty when the filter of the layer hides all those checked.
                         _safe_set_single_filter(custom_filter)
-                    elif len(features) > 0 and checked_expression is not None:
-                        _safe_set_single_filter(_within_custom(checked_expression))
+                    else:
+                        # 2026-12-26: the last gesture is the choice. A feature chosen in « One » while the ones ticked
+                        # were hidden stays, with the list it was chosen in; others ticked since take its place: kept,
+                        # it was selected on the map and used by Filter while « One » showed one of these.
+                        apart = self._chosen_apart(checked)
+                        if not apart or self._dockwidget.current_exploring_groupbox != "single_selection":
+                            _safe_set_single_filter(_within_custom(checked_expression))
+                            if apart:
+                                self._dockwidget._last_single_selection_fid = None
+                                self._dockwidget._last_single_selection_layer_id = None
                 elif custom_filter is not None:
                     _safe_set_single_filter(custom_filter)
                 elif not custom_invalid and multiple_widget.currentVisibleFeatures() is not False:
-                    features, visible_expression = self.get_exploring_features(
-                        multiple_widget.currentVisibleFeatures(), True)
-                    if len(features) > 0 and visible_expression is not None:
-                        _safe_set_single_filter(visible_expression)
+                    visible_expression, offered = self._expression_of_rows(
+                        multiple_widget, multiple_widget.currentVisibleFeatures())
+                    _safe_set_single_filter(visible_expression if offered else '')
                 elif not custom_invalid:
                     _safe_set_single_filter('')
 

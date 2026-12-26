@@ -70,6 +70,23 @@ def test_key_expression_strings(choice):
     assert key("code", [], True) is None
 
 
+def test_how_many_keys_a_layer_lets_through_is_read_lightly(choice, monkeypatch):
+    asked = []
+
+    class Light(_Request):
+        Flag = SimpleNamespace(NoGeometry="no geometry")
+
+        def __getattr__(self, name):
+            return lambda *args: asked.append((name, *args))
+    monkeypatch.setattr(choice, "QgsFeatureRequest", Light)
+    infos = {"primary_key_name": "code", "primary_key_is_numeric": True}
+    two = _Layer(lambda _expression: ["a", "b"])
+    assert choice.keys_let_through(two, infos, [1, 2, 3]) == ('"code" IN (1, 2, 3)', 2)
+    assert asked == [("setFlags", "no geometry"), ("setNoAttributes",), ("setLimit", 2)]
+    assert choice.keys_let_through(_Layer(lambda _expression: []), {}, [4]) == ("$id IN (4)", 0)
+    assert choice.keys_let_through(_Layer(), infos, []) == (None, 0)
+
+
 @pytest.mark.parametrize("mode, expression, keys", [
     ("custom_selection", "", ()),
     ("custom_selection", '"nom"', ()),

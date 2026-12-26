@@ -9,7 +9,7 @@ not here: ``read_choice`` refuses a web service source.
 """
 import logging
 from dataclasses import dataclass, field
-from typing import Any, List, Mapping, Optional, Sequence
+from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 from qgis.core import QgsFeatureRequest
 
@@ -102,6 +102,20 @@ def features_matching(layer, expression: str) -> list:
     """The features of ``layer`` the expression keeps, evaluated with the variables of the layer."""
     request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
     return list(layer.getFeatures(request))
+
+
+def keys_let_through(layer, infos: Mapping, keys: Sequence, at_most: int = 2) -> Tuple[Optional[str], int]:
+    """The expression that selects the features of ``keys``, and how many of them ``layer`` has, ``at_most``: its filter
+    may hide the others. Neither geometry nor field is read. Not for a web service."""
+    expression = key_expression(_key_name(layer, infos), keys, infos.get("primary_key_is_numeric", True),
+                                in_list_max=_in_list_max(layer))
+    if expression is None:
+        return None, 0
+    request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
+    request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    request.setNoAttributes()
+    request.setLimit(at_most)
+    return expression, sum(1 for _feature in layer.getFeatures(request))
 
 
 @dataclass(frozen=True)

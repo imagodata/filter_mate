@@ -60,8 +60,6 @@ def lists(real_qt, monkeypatch):  # noqa: F811
     whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
     monkeypatch.setattr(whole, "QgsVectorLayer", Layer)
     monkeypatch.setattr(whole, "is_layer_valid", lambda _layer: True)
-    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
-    monkeypatch.setattr(probe, "counts_cheaply", lambda layer: not getattr(layer, "service", False))
     layer = Layer()
     layer.subsetStringChanged = MagicMock()
     several = MagicMock(layer=layer)
@@ -94,7 +92,6 @@ def test_the_list_shown_follows_the_filter_and_nothing_else_is_read(lists):
     lists.several.follow_filter.assert_called_once_with()
     lists.follower._read_one_again.assert_not_called()
     lists.follower._read_several_again.assert_not_called()
-    lists.follower._dock._exploring_ctrl.exploring_link_widgets.assert_not_called()  # it offers what is ticked
 
 
 def test_the_list_out_of_sight_or_of_another_layer_is_not_read(lists):
@@ -105,25 +102,14 @@ def test_the_list_out_of_sight_or_of_another_layer_is_not_read(lists):
     lists.several.follow_filter.assert_not_called()
 
 
-def test_with_nothing_ticked_the_list_of_one_feature_is_let_go(lists):
-    """Linked, it offered what a text searched in the other list had let through under the filter before."""
+def test_the_list_of_one_feature_follows_in_any_case(lists):
+    """Linked, it offered what a text searched in the other list had let through under the filter before, or nothing
+    when the new one hides all that is ticked there."""
     lists.several.isVisible.return_value = False
-    lists.several.currentSelectedFeatures.return_value = False
     lists.follower.follow()
     lists.follower._dock._exploring_ctrl.exploring_link_widgets.assert_called_once_with()
     lists.follower._dock._exploring_ctrl = None  # the dock closes
     lists.follower.follow()
-
-
-@pytest.mark.parametrize("service, let_through, linked", [
-    (False, [["2", 2]], True), (True, [["2", 2]], False), (True, False, True)])
-def test_the_rows_a_text_lets_through_are_not_asked_of_a_web_service(lists, service, let_through, linked):
-    """Its answer was taken for the choice: these features selected on the map, the group changed."""
-    lists.layer.service = service
-    lists.several.currentSelectedFeatures.return_value = False
-    lists.several.currentVisibleFeatures.return_value = let_through
-    lists.follower.follow()
-    assert lists.follower._dock._exploring_ctrl.exploring_link_widgets.called is linked
 
 
 def test_the_list_made_again_offers_what_the_filter_hides_as_the_first_one_did(lists):
