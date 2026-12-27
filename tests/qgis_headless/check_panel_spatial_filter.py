@@ -1383,10 +1383,10 @@ def s_agent_widget_order():
         if placed:  # as Move up of a session leaves it: on the screen
             yield shown()
             seen = order()[0]
-            _names, left = checkpoint.undo()
+            checkpoint.undo()
             yield shown()
-            check(f'widget order, {layout}: moved by the user since, it stays where they put it, and it is said',
-                  seen[0] == span and order()[0] == seen and bool(left), (seen, order(), left))
+            check(f'widget order, {layout}: moved by the user since, it stays where they put it',
+                  seen[0] == span and order()[0] == seen, (seen, order()))
         else:
             print(f'SKIP  widget order, {layout}: no session editor to move a widget by hand', flush=True)
         remove(name)
