@@ -15529,6 +15529,16 @@ Fundet via: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>Kilden blev ændret under filtreringen: intet blev anvendt</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Denne modelfil findes allerede. Vælg dens fulde navn for at bekræfte overskrivning.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Modellen kunne ikke gemmes.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} objekter</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} objekter</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

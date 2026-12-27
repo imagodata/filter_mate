@@ -531,7 +531,7 @@ class RecommendationDialog(QDialog):
 
         # Layer info
         info = QLabel(
-            self.tr("{0} \u2022 {1} features").format(
+            self.tr("{0} • {1} features").format(
                 self._layer_name, "{:,}".format(self._feature_count)
             )
         )

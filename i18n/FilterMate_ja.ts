@@ -15529,6 +15529,16 @@ Resolved from: {1}</source>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>フィルタの実行中にソースが変更されました: 何も適用されていません</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>このモデルファイルは既に存在します。上書きを確認するには、完全なファイル名を選択してください。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>モデルを保存できませんでした。</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1}個の地物</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1}個の地物</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

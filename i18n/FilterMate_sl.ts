@@ -15529,6 +15529,16 @@ Razrešeno iz: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>vir se je med filtriranjem spremenil: nič ni bilo uporabljeno</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Ta datoteka modela že obstaja. Izberite njeno polno ime, da potrdite prepis.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Modela ni bilo mogoče shraniti.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} objektov</translation>
     </message>
     <message>

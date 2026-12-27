@@ -114,7 +114,10 @@ def test_the_session_of_another_address_is_refused(fake_qgs_settings):
     assert config.base_url == "https://cloud.example.org"
 
 
-@pytest.mark.parametrize("key", ["", "sk-a-key-of-the-user", stored_session(lifetime=-1)])
+# Named cases: the id of the third one held the time it was collected at, and pytest-xdist refuses workers
+# that do not collect the same ids ("Different tests were collected between gw0 and gw1").
+@pytest.mark.parametrize("key", ["", "sk-a-key-of-the-user", stored_session(lifetime=-1)],
+                         ids=["no-key", "a-key-of-the-user", "an-expired-session"])
 def test_without_a_session_there_is_no_request(fake_qgs_settings, key):
     with pytest.raises(ValueError):
         agent_settings.provider_config(agent_settings.AgentSettings(model="claude-haiku-5-5"), key)

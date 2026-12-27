@@ -15529,6 +15529,16 @@ Determinat din: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>Sursa s-a schimbat în timpul filtrării: nu s-a aplicat nimic</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Acest fișier de model există deja. Alegeți numele lui complet pentru a confirma suprascrierea.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Modelul nu a putut fi salvat.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} entități</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} entități</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

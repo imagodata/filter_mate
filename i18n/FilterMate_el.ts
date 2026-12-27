@@ -15529,6 +15529,16 @@ Resolved from: {1}</source>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>η πηγή άλλαξε κατά το φιλτράρισμα: δεν εφαρμόστηκε τίποτα</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Αυτό το αρχείο μοντέλου υπάρχει ήδη. Επιλέξτε το πλήρες όνομά του για να επιβεβαιώσετε την αντικατάσταση.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Το μοντέλο δεν μπόρεσε να αποθηκευτεί.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} οντότητες</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} οντότητες</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

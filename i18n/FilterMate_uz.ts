@@ -15529,6 +15529,16 @@ Aniqlangan joy: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>filtrlash vaqtida manba o'zgardi: hech narsa qo'llanmadi</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Bu model fayli allaqachon mavjud. Ustiga yozishni tasdiqlash uchun uning to'liq nomini tanlang.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Modelni saqlab bo'lmadi.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} xususiyat</translation>
     </message>
     <message>

@@ -15529,6 +15529,16 @@ Na-resolve mula sa: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>nagbago ang source habang tumatakbo ang filter: walang inilapat</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Umiiral na ang file ng modelong ito. Piliin ang buong pangalan nito upang kumpirmahin ang pag-overwrite.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Hindi ma-save ang modelo.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} feature</translation>
     </message>
     <message>

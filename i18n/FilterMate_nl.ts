@@ -15529,6 +15529,16 @@ Gevonden via: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>De bron is gewijzigd tijdens het filteren: er is niets toegepast</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Dit modelbestand bestaat al. Kies de volledige naam om het overschrijven te bevestigen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Het model kon niet worden bewaard.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} objecten</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} objecten</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

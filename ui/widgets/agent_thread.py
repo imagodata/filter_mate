@@ -971,10 +971,11 @@ class QuestionCard(QFrame):
         self._done = True
         if with_answers:
             mark = self._texts.get("recommended", "")
-            self._summary = [labelled(question.header, ", ".join([
-                *(option.shown(mark) for option in question.options if option.label in selected),
-                *([other] if other else [])]))
-                             for question, (selected, other) in zip(self._questions, self.selections())]
+            self._summary = [
+                labelled(question.header, ", ".join([
+                    *(option.shown(mark) for option in question.options if option.label in selected),
+                    *([other] if other else [])]))
+                for question, (selected, other) in zip(self._questions, self.selections())]
             self.result.setText("\n".join(self._summary))
         else:
             self._summary = [self._texts["no_answer"]]
