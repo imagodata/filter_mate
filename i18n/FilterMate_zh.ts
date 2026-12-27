@@ -8721,6 +8721,11 @@ Use Auto?</source>
         <translation>首次使用前，智能体会向您展示并询问。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>您已拒绝：智能体不会使用它，QGIS 重新启动后会再次询问。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
         <source>New skill…</source>
         <translation>新建技能…</translation>
@@ -8749,6 +8754,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
         <source>The skill could not be written: {}</source>
         <translation>无法写入技能：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>自您打开后，其文件已在别处更改，未被覆盖。请复制您的文本，关闭此窗口，然后重新打开该技能。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="110"/>

@@ -8721,6 +8721,11 @@ Auto इस्तेमाल करें?</translation>
         <translation>पहली बार उपयोग करने से पहले एजेंट इसे आपको दिखाएगा और पूछेगा।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>आपने मना किया: एजेंट इसका उपयोग नहीं करता, और QGIS के फिर शुरू होने पर दोबारा पूछेगा।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
         <source>New skill…</source>
         <translation>नया स्किल…</translation>
@@ -8749,6 +8754,11 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
         <source>The skill could not be written: {}</source>
         <translation>स्किल लिखा नहीं जा सका: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>आपके खोलने के बाद इसकी फ़ाइल कहीं और बदली गई, इसलिए उसे अधिलेखित नहीं किया गया। अपना पाठ कॉपी करें, यह विंडो बंद करें, फिर स्किल दोबारा खोलें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="110"/>

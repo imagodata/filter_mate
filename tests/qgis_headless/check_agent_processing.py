@@ -545,8 +545,8 @@ def your_skills_check():
         check('your skills: a text from a file is written too, and asked for at its first use',
               taken is not None and 'Count the trees of each street.' in taken.body and not skill_sources.approved(taken))
 
-        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
-                patch.object(QMessageBox, 'warning') as said, patch.object(yours, '_open'):
+        with patch.object(yours, '_asked', return_value=True), patch.object(yours, '_say') as said, \
+                patch.object(yours, '_open'):
             yours.refresh()
             yours.gone.trigger()
         gone = not (folder / 'count-the-trees').exists()

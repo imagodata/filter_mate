@@ -8721,6 +8721,11 @@ Utilizați Auto?</translation>
         <translation>Agentul vi-l va arăta și va întreba înainte de a-l folosi prima dată.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>Ați spus nu: agentul nu îl folosește și va întreba din nou după repornirea QGIS.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
         <source>New skill…</source>
         <translation>Skill nou…</translation>
@@ -8749,6 +8754,11 @@ Utilizați Auto?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
         <source>The skill could not be written: {}</source>
         <translation>Skillul nu a putut fi scris: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>Fișierul lui a fost modificat în altă parte de când l-ați deschis și nu a fost suprascris. Copiați textul, închideți această fereastră, apoi deschideți din nou skillul.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="110"/>

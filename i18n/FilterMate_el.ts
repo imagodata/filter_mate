@@ -8721,6 +8721,11 @@ Use Auto?</source>
         <translation>Ο πράκτορας θα σας το δείξει και θα ρωτήσει πριν το χρησιμοποιήσει για πρώτη φορά.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>Είπατε όχι: ο πράκτορας δεν το χρησιμοποιεί και θα ξαναρωτήσει μετά την επανεκκίνηση του QGIS.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
         <source>New skill…</source>
         <translation>Νέο skill…</translation>
@@ -8749,6 +8754,11 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
         <source>The skill could not be written: {}</source>
         <translation>Δεν ήταν δυνατή η εγγραφή του skill: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>Το αρχείο του άλλαξε αλλού από τότε που το ανοίξατε και δεν αντικαταστάθηκε. Αντιγράψτε το κείμενό σας, κλείστε αυτό το παράθυρο και ανοίξτε ξανά το skill.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="110"/>

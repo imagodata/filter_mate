@@ -8721,6 +8721,11 @@ Auto gebruiken?</translation>
         <translation>De agent toont hem u en vraagt het voordat hij hem de eerste keer gebruikt.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>U hebt nee gezegd: de agent gebruikt hem niet en vraagt het opnieuw nadat QGIS opnieuw is gestart.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
         <source>New skill…</source>
         <translation>Nieuwe skill…</translation>
@@ -8749,6 +8754,11 @@ Auto gebruiken?</translation>
         <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
         <source>The skill could not be written: {}</source>
         <translation>De skill kon niet worden geschreven: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>Het bestand is elders gewijzigd sinds u de skill opende en is niet overschreven. Kopieer uw tekst, sluit dit venster en open de skill opnieuw.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
