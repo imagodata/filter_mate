@@ -28,10 +28,8 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
   <img src="https://www.filtermate.cloud/img/guide/agent-chat.png?v=7" alt="AGENT: two requests in a sentence, each with a filter card that gives the features kept" width="260">
   &nbsp;
   <img src="https://www.filtermate.cloud/img/guide/agent-question.png?v=7" alt="AGENT asks which of two road layers is meant, with choices to click" width="260">
-  &nbsp;
-  <img src="https://www.filtermate.cloud/img/guide/agent-setup.png?v=7" alt="AGENT offers to set FilterMate up: look, data, what the agent may do alone" width="260">
 </p>
-<p align="center"><em>AGENT (experimental): a request in a sentence and its filters, a question with choices when the decision is yours, and the offer to set FilterMate up.</em></p>
+<p align="center"><em>AGENT (experimental): a request in a sentence and its filters, and a question with choices when the decision is yours.</em></p>
 
 🌐 [Website](https://www.filtermate.cloud) ·
 📖 [User guide](https://www.filtermate.cloud/guide.html) ·
@@ -71,10 +69,10 @@ exports from a typed or dictated request, with a FilterMate Cloud account.
   filters which layer. Panels also read rasters, point clouds and orthophotos.
 - **Layouts by name.** Classic, Hybrid or Separate panels; *Filter directly* makes each choice filter at once.
 - **Dictation.** By the system (Windows, macOS), else by a local Whisper downloaded only on consent, else by FilterMate Cloud after
-  your yes.
+  your yes, when the service offers it.
 - **FilterMate Cloud for the agent.** An account tab with browser sign-in, plan, usage and a private library of
-  favorites and recipes. The agent works with this account, with trial
-  credit then a monthly plan; its recipes and the Processing algorithms of FilterMate need the account too, without a
+  favorites and recipes. The agent works with this account and a monthly
+  plan, with trial credit first when the service offers one; its recipes and the Processing algorithms of FilterMate need the account too, without a
   plan; filtering, exploring, exporting and the panels you set
   up by hand stay free and open source, with no account.
 
@@ -143,7 +141,7 @@ the original source back, and project files are always saved with the original s
 - 🧩 **Processing models and providers.** The agent searches installed providers and registered models, describes
   their parameters and steps, and runs compatible treatments on project layers.
 - 🎙️ **Microphone dictation.** The dictation of your system (Windows, macOS), Whisper installed on this computer, or
-  FilterMate Cloud (counted in your units). Choose the device, the way and the language in
+  FilterMate Cloud when the service offers it (counted in your units). Choose the device, the way and the language in
   **⋯ → Settings… → Integrations → Set up the microphone…**. Test the microphone level and a short transcription there
   before saving. Click again to transcribe, or press Esc to discard or cancel.
   Audio stays in memory; recognized text is inserted in the editable draft. You press Send yourself.
@@ -208,7 +206,7 @@ administrator rights (`filtermate setup`). A Docker image serves it in a browser
 | 🧩 SAM (optional) | `onnxruntime`, installed into your QGIS profile after one confirmation, and the model (62 MB), downloaded on request. |
 | 🤖 AGENT, its recipes, Processing algorithms of FilterMate | A FilterMate Cloud account, signed in from the agent settings (its tokens stay in the QGIS authentication database). No provider SDK is required. |
 | 🧩 Agent Processing providers (optional) | The provider and its dependencies must be installed and active in QGIS. Agent runs that require files need QGIS 3.32+ to keep working files in the chosen project-data folder. |
-| 🎙️ Microphone dictation (optional) | The dictation of the system (Windows, macOS), or Qt Multimedia for the Qt version used by QGIS plus Whisper installed from the microphone settings, a FilterMate Cloud account, or a local OpenAI-compatible transcription server. |
+| 🎙️ Microphone dictation (optional) | The dictation of the system (Windows, macOS), or Qt Multimedia for the Qt version used by QGIS plus Whisper installed from the microphone settings, a FilterMate Cloud account when the service offers dictation, or a local OpenAI-compatible transcription server. |
 
 ## 🤖 Automation in two lines
 
@@ -230,7 +228,7 @@ Processing, also in `qgis_process`. See [docs/AUTOMATION.md](docs/AUTOMATION.md)
 | 📖 [User guide](https://www.filtermate.cloud/guide.html) · [Guide utilisateur](https://www.filtermate.cloud/guide.fr.html) | Step by step: first filter, exploring, predicates and buffers, rasters and point clouds, favorites, export, backends, configuration. |
 | 💡 [Use cases](https://www.filtermate.cloud/stories.html) · [Cas d'usage](https://www.filtermate.cloud/stories.fr.html) | Sixteen business questions covering all nine combinations: twelve QGIS recordings and four illustrated recipes, in English and French. |
 | 🤖 [docs/AGENT_MODE.md](docs/AGENT_MODE.md) | The AGENT section: the FilterMate Cloud account, modes and permissions, undo, recipes, sources, library. |
-| 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; what FilterMate Cloud keeps; no telemetry. |
+| 🔒 [docs/AI_AND_DATA.md](docs/AI_AND_DATA.md) | AI and data: what the AGENT sends, to whom and when; what FilterMate Cloud keeps; no plugin telemetry. |
 | 🧩 [docs/SEGMENTATION.md](docs/SEGMENTATION.md) | Objects drawn by SAM: set up, use, Processing, what it is good at, with measured results. |
 | 🖥️ [docs/STANDALONE.md](docs/STANDALONE.md) | FilterMate without the QGIS application: the `filtermate` command, its engine, the browser image. |
 | ⚙️ [docs/AUTOMATION.md](docs/AUTOMATION.md) | Processing algorithms and models, `qgis_process`, Python API. |
