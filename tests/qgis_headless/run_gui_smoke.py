@@ -9891,10 +9891,11 @@ def s_modules_manual():
     editor.layer.setCurrentIndex(editor.layer.findData(source.id()))
     editor.field.setField('name')
     d._fm_layout_editor.finish()  # the settings of a widget opened the session of its panel: Done keeps them
-    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4', seconds=5)
+    # A figure says what the choice keeps out of the whole layer, « 4 of 5 »: the range of « Chambres » is chosen
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5', seconds=5)
     controller.refresh_status()
     check('manual tabs: a separate dashboard reads the filtered layer', len(dashboard.widgets()) == 2
-          and dashboard.control(dashboard_id + '.w1').value.text() == '4'
+          and dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5'
           and not dashboard.buttons['filter'].isEnabled(),
           (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
            d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
@@ -9903,9 +9904,14 @@ def s_modules_manual():
     iface.setActiveLayer(source)  # Unfilter frees the active layer; another one active, it asks which
     tab.buttons['unfilter'].click()
     d._fm_sections.open_section(model.section_key(dashboard_id))
-    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '5', seconds=5)
+    pump(500)
     check('manual tabs: the originals own Unfilter releases its criteria', source.subsetString() == '')
-    check('manual tabs: dashboard counters follow another tabs filter',
+    check('manual tabs: Unfilter keeps the choice, which the dashboard goes on counting',
+          dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5',
+          dashboard.control(dashboard_id + '.w1').value.text())
+    controller.run('m1', 'reset')
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '5', seconds=5)
+    check('manual tabs: dashboard counters follow another tabs choice taken back',
           dashboard.control(dashboard_id + '.w1').value.text() == '5',
           (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
            d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
