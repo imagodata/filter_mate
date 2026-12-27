@@ -481,7 +481,8 @@ _ARRANGED = "|".join((
     r"\bmet(?:s|tre|tez|tons)? en page " + _THAT_PANEL,
     _ARRANGES + r"(?:-(?:le|la|les)\b| (?:it|them)\b|\s+(?:" + _THAT_PANEL + r"|" + _THOSE + r"(?:(?!(?:couches?|layers?|fichiers?|files?|groupes?|et|and|puis|then|"
     r"pour|to|dans|in|into)\b)[\w'-]+\s+){0,3}?" + _PART_SHOWN + r"))",
-    r"(?:\b(?:chang\w*|modifi\w*|invers\w*|revoi[rs]|swap) (?:l'|the ))?\b(?:ordre|order) (?:des|de mes|de ces|of (?:the|my|its|these)) (?:widgets|graphiques|charts|chiffres|figures)\b|\bwidgets? order\b|"
+    r"(?:\b(?:chang\w*|modifi\w*|invers\w*|revoi[rs]|swap) (?:l'|the ))?\b"
+    r"(?:ordre|order) (?:des|de mes|de ces|of (?:the|my|its|these)) (?:widgets|graphiques|charts|chiffres|figures)\b|\bwidgets? order\b|"
     r"\b(?:quel|which|what) (?:ordre|order)\b[^.;:!?\n]{0,40}?\bwidgets?\b",
     _SHOWS_AS + _THAT_PANEL + _ITS_NAME + r" " + _AS_ROWS,
     _SHOWS_AS + _AS_ROWS + r" " + _THAT_PANEL,
