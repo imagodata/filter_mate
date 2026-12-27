@@ -320,7 +320,10 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return answer
 
     def map_context(_: Dict[str, Any]) -> Dict[str, Any]:
-        return asdict(accessor.map_context())
+        answer = asdict(accessor.map_context())
+        if not answer.get("project_units"):  # said only when they are not metres
+            answer.pop("project_units", None)
+        return answer
 
     def _active_after_change() -> Dict[str, str]:
         """``{}`` when QGIS is too busy to read it back: the change is done, it must not look failed."""

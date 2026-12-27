@@ -58,6 +58,9 @@ SQUARE_METRES = _unit('AreaUnit', 'AreaSquareMeters', 'SquareMeters')
 DEGREES = _unit('DistanceUnit', 'DistanceDegrees', 'Degrees')
 SQUARE_DEGREES = _unit('AreaUnit', 'AreaSquareDegrees', 'SquareDegrees')
 FEET = _unit('DistanceUnit', 'DistanceFeet', 'Feet')
+MILES = _unit('DistanceUnit', 'DistanceMiles', 'Miles')
+SQUARE_FEET = _unit('AreaUnit', 'AreaSquareFeet', 'SquareFeet')
+ACRES = _unit('AreaUnit', 'AreaAcres', 'Acres')
 HECTARES = _unit('AreaUnit', 'AreaHectares', 'Hectares')
 KILOMETRES = _unit('DistanceUnit', 'DistanceKilometers', 'Kilometers')
 SQUARE_KILOMETRES = _unit('AreaUnit', 'AreaSquareKilometers', 'SquareKilometers')
@@ -173,16 +176,60 @@ def set_project(project, crs, ellipsoid, distance_unit, area_unit):
     project.setAreaUnits(area_unit)
 
 
+def as_qgis_reads(layer, expression):
+    """{name: value} of an expression kept in the project, read as QGIS does when it draws or fills a form."""
+    from qgis.core import QgsExpression, QgsExpressionContext, QgsExpressionContextUtils
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    parsed, values = QgsExpression(expression), {}
+    parsed.prepare(context)
+    for feature in layer.getFeatures():
+        context.setFeature(feature)
+        values[feature['name']] = parsed.evaluate(context)
+    return values
+
+
+def kept_rule(layer):
+    """The areas a rule compares: sent twice, the second time as it was read back from the style."""
+    from filter_mate.adapters.public_api import layer_style
+
+    def draw(expression):
+        layer_style.set_layer_style(layer.id(), 'rules', rules=[
+            {'expression': expression, 'color': '#ff0000', 'label': 'large'}, {'color': '#cccccc'}])
+        return layer.renderer().rootRule().children()[0].filterExpression()
+    kept = draw(draw('$area >= 20000'))
+    drawn = as_qgis_reads(layer, kept)
+    expected = {name: value >= 20000 for name, value in truth(layer, 'area').items()}
+    check(f'{layer.crs().authid()}: the rule {kept} draws the features of 20,000 m2 and more',
+          {name: bool(value) for name, value in drawn.items()} == expected)
+    return as_qgis_reads(layer, kept.split(' >= ')[0])
+
+
+def kept_label(layer):
+    from filter_mate.adapters.public_api import layer_style
+    return as_qgis_reads(layer, layer_style.set_labels(layer.id(), expression='$area', enabled=True)['expression'])
+
+
+def kept_default(layer):
+    from filter_mate.adapters.public_api import forms
+    forms.set_form(layer.id(), [{'field': 'a', 'default': '$area'}])
+    return as_qgis_reads(layer, layer.defaultValueDefinition(layer.fields().lookupField('a')).expression())
+
+
 def others(project):
     """The other tools of the agent that evaluate $area, $length or a buffer: metres, or a refusal that says why."""
     from qgis.core import QgsCoordinateReferenceSystem as Crs, QgsField
     from qgis.PyQt.QtCore import QVariant
-    from filter_mate.adapters.public_api import feature_edits, introspection, layer_style, project_control
-    configs = [('EPSG:4326 NONE', 'EPSG:4326', 'NONE', METRES, SQUARE_METRES, False),
-               ('EPSG:2154 EPSG:7030 feet/hectares', 'EPSG:2154', 'EPSG:7030', FEET, HECTARES, True),
-               ('EPSG:3857 NONE', 'EPSG:3857', 'NONE', METRES, SQUARE_METRES, False),
-               ('EPSG:4326 EPSG:7030 metres', 'EPSG:4326', 'EPSG:7030', METRES, SQUARE_METRES, False)]
-    for label, project_crs, ellipsoid, distance_unit, area_unit, other_units in configs:
+    from filter_mate.adapters.public_api import feature_edits, introspection, project_control
+    configs = [('EPSG:4326 NONE', 'EPSG:4326', 'NONE', METRES, SQUARE_METRES, ''),
+               ('EPSG:2154 EPSG:7030 feet/hectares', 'EPSG:2154', 'EPSG:7030', FEET, HECTARES,
+                'distances in feet, areas in hectares'),
+               ('EPSG:3857 EPSG:7030 feet/square feet', 'EPSG:3857', 'EPSG:7030', FEET, SQUARE_FEET,
+                'distances in feet, areas in square feet'),
+               ('EPSG:4326 EPSG:7030 miles/acres', 'EPSG:4326', 'EPSG:7030', MILES, ACRES,
+                'distances in miles, areas in acres'),
+               ('EPSG:3857 NONE', 'EPSG:3857', 'NONE', METRES, SQUARE_METRES, ''),
+               ('EPSG:4326 EPSG:7030 metres', 'EPSG:4326', 'EPSG:7030', METRES, SQUARE_METRES, '')]
+    for label, project_crs, ellipsoid, distance_unit, area_unit, units in configs:
         for layer_crs in ('EPSG:4326', 'EPSG:3857'):
             set_project(project, project_crs, ellipsoid, distance_unit, area_unit)
             polygons, lines = make_layer('polygon', layer_crs, project), make_layer('line', layer_crs, project)
@@ -226,23 +273,23 @@ def others(project):
             left = sorted(feature['name'] for feature in polygons.getFeatures())
             check(f'{tag}: delete_features $area < 20000 leaves {expected} (got {left})', left == expected)
             polygons.rollBack()
-            # a style or a label stores the expression: drawn later with the settings of the project; refused when
-            # they would not be in metres (units of the project), else kept
-            refused = None
-            try:
-                layer_style.set_layer_style(polygons.id(), 'rules', rules=[
-                    {'expression': '$area >= 20000', 'color': '#ff0000', 'label': 'large'}, {'color': '#cccccc'}])
-            except ValueError as exc:
-                refused = str(exc)
-            risky = other_units or (ellipsoid == 'NONE')
-            check(f'{tag}: a style rule on $area is {"refused, saying why" if risky else "kept"} (got {refused})',
-                  (refused is not None and 'metres' in refused) if risky else refused is None)
-            try:
-                layer_style.set_labels(polygons.id(), expression="$area", enabled=True)
-                labelled = True
-            except ValueError:
-                labelled = False
-            check(f'{tag}: a label of $area is {"refused" if risky else "kept"}', labelled != risky)
+            # a style, a label or a form keeps the expression, read later with the settings of the project: refused with
+            # no ellipsoid (these layers are in degrees or in Web Mercator), else in metres whatever its units
+            risky = ellipsoid == 'NONE'
+            for what, keep in (('a style rule', kept_rule), ('a label', kept_label), ('a default value', kept_default)):
+                try:
+                    read, refused = keep(polygons), None
+                except ValueError as exc:
+                    read, refused = {}, str(exc)
+                if risky:
+                    check(f'{tag}: {what} on $area is refused, saying why (got {refused})',
+                          refused is not None and 'metres' in refused)
+                else:
+                    check(f'{tag}: {what} on $area is read by QGIS in m2 (p300: {read.get("p300")} for '
+                          f'{wanted["p300"]:.0f}; {refused})',
+                          all(abs(read.get(key, -1) - value) < value * 0.005 for key, value in wanted.items()))
+            said = introspection.map_context()['project_units']
+            check(f'{tag}: the units of the project are said when they are not metres (got {said!r})', said == units)
             check(f'{tag}: the settings of the project are left as they were',
                   (project.ellipsoid(), project.crs().authid()) == (ellipsoid, project_crs))
             project.removeMapLayer(polygons.id())

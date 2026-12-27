@@ -602,7 +602,9 @@ def map_context() -> Dict[str, Any]:
     except ImportError:
         iface = None
     project = QgsProject.instance()
-    context: Dict[str, Any] = {'project_crs': _crs_label(project.crs())}
+    from .measures import project_units
+    context: Dict[str, Any] = {'project_crs': _crs_label(project.crs()),
+                               'project_units': str(_safe(project_units, '') or '')}
     selections: List[Dict[str, Any]] = []
     for layer in project.mapLayers().values():
         if isinstance(layer, QgsVectorLayer):

@@ -4779,6 +4779,36 @@ Use Auto?</source>
         <translation>เพิ่มเทศบาลของโปแลนด์จาก PRG</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="260"/>
+        <source>Add the PNOA aerial photos as a basemap</source>
+        <translation>เพิ่มภาพถ่ายทางอากาศ PNOA เป็นแผนที่ฐาน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="261"/>
+        <source>Add the urban areas of Sweden from SCB</source>
+        <translation>เพิ่มเขตเมืองของสวีเดนจาก SCB</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="262"/>
+        <source>Add the buildings of Flanders from the GRB</source>
+        <translation>เพิ่มอาคารของแฟลนเดอร์สจาก GRB</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="263"/>
+        <source>Add the departments of Argentina from the IGN</source>
+        <translation>เพิ่มเขตปกครองของอาร์เจนตินาจาก IGN</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="264"/>
+        <source>Show the county boundaries from the US Census</source>
+        <translation>แสดงขอบเขตเคาน์ตีจาก US Census</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="265"/>
+        <source>Add the USGS aerial photos as a basemap</source>
+        <translation>เพิ่มภาพถ่ายทางอากาศ USGS เป็นแผนที่ฐาน</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="195"/>
         <location filename="../ui/widgets/agent_panel.py" line="566"/>
         <source>Ask for a filter…</source>

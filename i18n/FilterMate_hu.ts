@@ -4779,6 +4779,36 @@ Használja az Autót?</translation>
         <translation>Add hozzá Lengyelország településeit a PRG-ből</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="260"/>
+        <source>Add the PNOA aerial photos as a basemap</source>
+        <translation>Add hozzá a PNOA légifelvételeit alaptérképként</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="261"/>
+        <source>Add the urban areas of Sweden from SCB</source>
+        <translation>Add hozzá Svédország városi területeit az SCB-ből</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="262"/>
+        <source>Add the buildings of Flanders from the GRB</source>
+        <translation>Add hozzá Flandria épületeit a GRB-ből</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="263"/>
+        <source>Add the departments of Argentina from the IGN</source>
+        <translation>Add hozzá Argentína megyéit az IGN-ből</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="264"/>
+        <source>Show the county boundaries from the US Census</source>
+        <translation>Mutasd a megyehatárokat az US Census alapján</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="265"/>
+        <source>Add the USGS aerial photos as a basemap</source>
+        <translation>Add hozzá a USGS légifelvételeit alaptérképként</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="195"/>
         <location filename="../ui/widgets/agent_panel.py" line="566"/>
         <source>Ask for a filter…</source>

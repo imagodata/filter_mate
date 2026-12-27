@@ -4779,6 +4779,36 @@ Use Auto?</source>
         <translation>Добавь муниципалитеты Польши из PRG</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="260"/>
+        <source>Add the PNOA aerial photos as a basemap</source>
+        <translation>Добавь аэрофотоснимки PNOA как подложку</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="261"/>
+        <source>Add the urban areas of Sweden from SCB</source>
+        <translation>Добавь городские территории Швеции из SCB</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="262"/>
+        <source>Add the buildings of Flanders from the GRB</source>
+        <translation>Добавь здания Фландрии из GRB</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="263"/>
+        <source>Add the departments of Argentina from the IGN</source>
+        <translation>Добавь департаменты Аргентины из IGN</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="264"/>
+        <source>Show the county boundaries from the US Census</source>
+        <translation>Покажи границы округов из US Census</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="265"/>
+        <source>Add the USGS aerial photos as a basemap</source>
+        <translation>Добавь аэрофотоснимки USGS как подложку</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="195"/>
         <location filename="../ui/widgets/agent_panel.py" line="566"/>
         <source>Ask for a filter…</source>

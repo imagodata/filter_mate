@@ -457,10 +457,7 @@ def _expression(layer, text: str, problem) -> str:
                      if name != QgsFeatureRequest.ALL_ATTRIBUTES and layer.fields().lookupField(name) < 0)
     if unknown:
         raise ValueError(f"unknown field(s): {', '.join(unknown)[:200]}")
-    unit_problem = measures.project_measure_problem(layer, text)  # drawn later, with the settings of the project
-    if unit_problem:
-        raise ValueError(unit_problem)
-    return text
+    return measures.kept_in_metres(layer, text)  # drawn later, with the settings of the project
 
 
 def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
@@ -480,6 +477,7 @@ def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
         condition = str(rule.get('expression') or '').strip()
         label = str(rule.get('label') or '')[:100]
         if condition:
+            label = label or condition[:100]  # as the model wrote it
             condition = _expression(layer, condition, expression_problem)
             # QGIS draws a feature with every rule it matches, one symbol over the other. Thresholds written one
             # after the other ("pop" > 1000, then "pop" > 10000) would stack: a feature is drawn by the first rule
@@ -487,7 +485,7 @@ def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
             taken = ''.join(f' AND NOT coalesce(({earlier}), false)' for earlier in before)
             before.append(condition)
             child = QgsRuleBasedRenderer.Rule(symbol, 0, 0, f'({condition}){taken}' if taken else condition,
-                                              label or condition[:100])
+                                              label)
         else:
             others += 1
             child = QgsRuleBasedRenderer.Rule(symbol, 0, 0, 'ELSE', label or 'Others', '', True)

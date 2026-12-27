@@ -11,7 +11,7 @@ to append last, which overrides them, without touching the settings of the proje
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 NO_ELLIPSOID = ('', 'NONE')
 # Web Mercator keeps no distance or area but at the equator (+87 % of an area at 43 degrees of latitude).
@@ -64,31 +64,88 @@ def square_metres():
     return getattr(holder, 'SquareMeters', None) or getattr(holder, 'AreaSquareMeters')
 
 
-_MEASURED = re.compile(r'\$(?:area|length|perimeter)\b')
+# A measure of an expression; the texts and the names of fields between quotes are matched first, to be left alone.
+_MEASURED = re.compile(r"""'(?:[^'\\]|\\.|'')*'|"(?:[^"]|"")*"|\$(?P<measure>area|length|perimeter)\b""", re.IGNORECASE)
+# How QGIS writes a unit (QgsUnitTypes.encodeUnit), said in words; another one is said as QGIS writes it.
+_UNIT_WORDS = {'km': 'kilometres', 'mi': 'miles', 'yd': 'yards', 'ft2': 'square feet', 'y2': 'square yards',
+               'ac': 'acres', 'mi2': 'square miles', 'ha': 'hectares', 'km2': 'square kilometres'}
+
+
+def _measures_in(text: str) -> bool:
+    return any(found.group('measure') for found in _MEASURED.finditer(text or ''))
+
+
+def project_units(project=None) -> str:
+    """The units the project shows its measures in, "distances in feet, areas in acres"; what is in metres is left out.
+
+    '' in metres and square metres, and for the units that measure nothing on the ground (degrees, unknown).
+    """
+    from qgis.core import QgsProject, QgsUnitTypes
+    project = project or QgsProject.instance()
+    said = []
+    for what, unit, plain in (('distances', _safe(project.distanceUnits, None), metres()),
+                              ('areas', _safe(project.areaUnits, None), square_metres())):
+        code = '' if unit in (None, plain) else str(_safe(lambda unit=unit: QgsUnitTypes.encodeUnit(unit)) or '')
+        if code and code not in ('degrees', 'deg2', '<unknown>'):
+            said.append(f"{what} in {_UNIT_WORDS.get(code, code)}")
+    return ', '.join(said)
 
 
 def project_measure_problem(layer, text: str) -> str:
-    """Why ``$area``, ``$length`` or ``$perimeter`` of ``text``, kept in a style or a filter, would not be in metres.
+    """Why ``$area``, ``$length`` or ``$perimeter`` of ``text``, kept in a style or a form, cannot be put in metres.
 
-    What QGIS stores is evaluated later, with the measure settings of the project: no ellipsoid on a layer in degrees,
-    or units other than metres, and the number means something else than the model wrote. '' when it is in metres.
+    What QGIS keeps is evaluated later, with the measure settings of the project. With no ellipsoid, a layer in degrees
+    or in Web Mercator is measured on the plane: no factor makes it right. '' otherwise: see :func:`kept_in_metres`.
     """
-    if not _MEASURED.search(text or ''):
+    if not _measures_in(text):
         return ''
+    if measure_ellipsoid() or not needs_metric_crs(layer.crs()):
+        return ''
+    return (f"$area, $length and $perimeter follow the measure settings of the project (no ellipsoid, on a layer in "
+            f"{crs_label(layer.crs())}): they would not be in metres. Choose an ellipsoid in Project Properties > General > "
+            "Measurements, or compute the value in a field first (add_field with a formula)")
+
+
+def with_factors(text: str, factors: Dict[str, str]) -> str:
+    """``text`` with each measure of ``factors`` multiplied by its factor: ``$area`` becomes ``($area * 0.09290304)``.
+
+    A measure already written with that factor is left as it is: an expression read back from a style and sent again
+    must not be converted twice.
+    """
+    def one(found) -> str:
+        factor = factors.get((found.group('measure') or '').lower())
+        if not factor:
+            return found.group(0)
+        by = f' * {factor})'
+        if text[:found.start()].endswith('(') and text.startswith(by, found.end()):
+            return found.group(0)
+        return f'({found.group(0)}{by}'
+    return _MEASURED.sub(one, text)
+
+
+def kept_in_metres(layer, text: str) -> str:
+    """``text``, an expression QGIS keeps (a rule, a label, a form), whose measures stay in metres and square metres.
+
+    The project of someone who works in feet gives ``$area`` in square feet there: it was refused until 2026-12-26.
+    The factor is that of the units the project has now.
+
+    Raises:
+        ValueError: The measures cannot be put in metres (:func:`project_measure_problem`).
+    """
+    problem = project_measure_problem(layer, text)
+    if problem:
+        raise ValueError(problem)
+    if not _measures_in(text):
+        return text
     from qgis.core import QgsProject, QgsUnitTypes
     project = QgsProject.instance()
-    reasons = []
-    if not measure_ellipsoid(None, project) and needs_metric_crs(layer.crs()):
-        reasons.append(f"no ellipsoid, on a layer in {crs_label(layer.crs())}")
-    if _safe(project.distanceUnits, None) not in (None, metres()):
-        reasons.append(f"distances in {QgsUnitTypes.toString(project.distanceUnits())}")
-    if _safe(project.areaUnits, None) not in (None, square_metres()):
-        reasons.append(f"areas in {QgsUnitTypes.toString(project.areaUnits())}")
-    if not reasons:
-        return ''
-    return (f"$area, $length and $perimeter follow the measure settings of the project ({'; '.join(reasons)}): they "
-            "would not be in metres. Change them in Project Properties > General > Measurements, or compute the "
-            "value in a field first (add_field with a formula)")
+
+    def factor(unit, plain) -> str:
+        value = 1.0 if unit in (None, plain) else float(QgsUnitTypes.fromUnitToUnitFactor(unit, plain))
+        return '' if value == 1.0 else format(value, '.9g')  # nine digits: longer numbers are refused in a style
+    length = factor(_safe(project.distanceUnits, None), metres())
+    return with_factors(text, {'area': factor(_safe(project.areaUnits, None), square_metres()),
+                               'length': length, 'perimeter': length})
 
 
 def measure_context(layer):

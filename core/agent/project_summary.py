@@ -62,9 +62,17 @@ def _crs(value: Any) -> str:
     return _cut(str(value or ""), MAX_CRS_CHARS)
 
 
+def _units(view: Mapping[str, Any]) -> str:
+    """The units the project shows its measures in when they are not metres ("distances in feet, areas in acres")."""
+    return _cut(str(view.get("project_units") or ""), MAX_CRS_CHARS)
+
+
 def _map_line(view: Mapping[str, Any]) -> str:
     project_crs = _crs(view.get("project_crs"))
     parts: List[str] = [f"CRS {project_crs}"] if project_crs else []
+    units = _units(view)
+    if units:
+        parts.append(f"measures shown to the user: {units}")
     if view.get("available"):
         scale = view.get("scale")
         if isinstance(scale, (int, float)) and math.isfinite(scale) and scale > 0:
@@ -139,7 +147,7 @@ def project_state(layers: Iterable[Mapping[str, Any]], selections: Iterable[Mapp
     return {**state,
             "lines": {str(row.get("layer_id") or row.get("name", "")): _layer_line(row, project_crs) for row in layers},
             "drawn": _drawn_line(view),
-            "crs": project_crs, "canvas_crs": _crs(view.get("canvas_crs")) or project_crs,
+            "crs": project_crs, "canvas_crs": _crs(view.get("canvas_crs")) or project_crs, "units": _units(view),
             "extent": _extent(view.get("extent")) if view.get("available") else None}
 
 
@@ -201,6 +209,9 @@ def _view_changes(before: Mapping[str, Any], after: Mapping[str, Any]) -> List[s
     project_moved = bool(crs and before.get("crs") and crs != before["crs"])
     if project_moved:
         lines.append(f"- project CRS is now: {crs}")
+    units = after.get("units", "")
+    if units != before.get("units", units):  # a state kept without them says nothing of a change
+        lines.append(f"- measures shown to the user are now: {units or 'in metres and square metres'}")
     was_canvas = before.get("canvas_crs", "")
     if canvas and was_canvas and canvas != was_canvas and not (project_moved and canvas == crs):
         lines.append(f"- map canvas CRS is now: {canvas}")

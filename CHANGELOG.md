@@ -4,6 +4,20 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **Official data of more countries in AGENT**: seven services to tick in the Sources tab, the units of Germany
+  (BKG) and of the Netherlands (PDOK), the neighbourhoods of the Netherlands (CBS), the units of Spain (IGN, needs a
+  recent QGIS), the urban areas of Sweden (SCB), the large-scale plan of Flanders (GRB) and the departments of
+  Argentina (IGN), and the maps of the US Census (counties, tracts and more, as images). A background of aerial
+  photographs of the United States (USGS). The topographic background of the USGS stops at the zoom level its server
+  draws: closer in, the map went blank.
+- The welcome of AGENT suggests a request of your country in Spain, Sweden, Belgium (Flanders), Argentina and the
+  United States too, near the places it knows.
+- **Feet, miles and acres**: in a project that shows its measures in other units than metres, AGENT now gives its
+  distances and areas in them. A style rule, a label or a field of a form that measures (`$area`, `$length`,
+  `$perimeter`) is made and written in metres, with the factor in the expression, where it was refused until you
+  changed the settings of the project. Filters, buffers and tools still count in metres. With no ellipsoid chosen, on
+  a layer in degrees or in Web Mercator, the refusal stays: no factor makes such a measure right.
+
 - **AGENT shows the plan of a dashboard on a card**: when it works a dashboard out with you, the plan it proposes is
   no longer lines in the thread only. Each panel is a line to tick with its widgets under it, then « Build » and
   « Dismiss ». Build sends your order as your next request, with the panels ticked (« Build these panels of the plan:

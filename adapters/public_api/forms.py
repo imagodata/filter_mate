@@ -69,9 +69,11 @@ def _constraints():
     return QgsFieldConstraints.Constraint, QgsFieldConstraints.ConstraintStrength
 
 
-def _check_expression(layer, text: str, role: str) -> None:
-    """Refuse an expression that does not parse, or that names a field ``layer`` does not have (a text written
-    without its quotes reads as a field)."""
+def _check_expression(layer, text: str, role: str) -> str:
+    """The expression to keep in the form: ``text``, its measures put in metres when the project shows other units.
+
+    Refuses one that does not parse, or that names a field ``layer`` does not have (a text written without its quotes
+    reads as a field)."""
     from qgis.core import QgsExpression
     from ...core.agent.sql_guard import layout_expression_problem
     # 2026-11-22 (review): a default value runs at each feature entered, with the rights of the user: env(),
@@ -88,6 +90,8 @@ def _check_expression(layer, text: str, role: str) -> None:
     if unknown:
         raise ValueError(f"{role} {text!r} names {', '.join(repr(name) for name in unknown)}, no field of "
                          f"'{layer.name()}': a text is written in single quotes ('Toulouse')")
+    from .measures import kept_in_metres
+    return kept_in_metres(layer, text)
 
 
 def _number(text: str, whole: bool) -> bool:
@@ -283,8 +287,7 @@ def _plan(layer, entry: Dict[str, Any], seen: Set[str]):
     if len(text) > MAX_TEXT:
         raise ValueError(f"constraint_text has {MAX_TEXT} characters at most")
     if expression is not None and str(expression).strip():
-        expression = str(expression).strip()
-        _check_expression(layer, expression, "expression")
+        expression = _check_expression(layer, str(expression).strip(), "expression")
         calls.append(lambda: layer.setConstraintExpression(index, expression, text))
         calls.append(lambda: layer.setFieldConstraint(index, constraint.ConstraintExpression, chosen))
         changed.append("expression")
@@ -303,7 +306,7 @@ def _plan(layer, entry: Dict[str, Any], seen: Set[str]):
     if default is not None:
         default = str(default).strip()
         if default:
-            _check_expression(layer, default, "default")
+            default = _check_expression(layer, default, "default")
         elif on_update:
             raise ValueError("default_on_update goes with default, the expression of the value")
         calls.append(lambda: layer.setDefaultValueDefinition(index, QgsDefaultValue(default, bool(on_update))))

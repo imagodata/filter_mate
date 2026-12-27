@@ -1211,6 +1211,12 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
 - `add_field` and `update_features` now measure `$area` in square metres and `$length` in metres on the ellipsoid,
   whatever the CRS of the layer: a density of a layer in degrees was computed on square degrees, 10 billion times
   too large.
+- **A project in feet, miles or acres** (2026-12-26): the calculations stay in metres. `map_context` and the state of
+  the project sent with a request say the units the project shows (`project_units`), and a served note asks for the
+  distances and areas of the answers in them. What QGIS keeps and reads later with the settings of the project (a
+  style rule, a label, a default or a constraint of a form) has its measures multiplied by their factor,
+  `($area * 0.09290304)`, instead of being refused. With no ellipsoid, on a layer in degrees or in Web Mercator, it is
+  still refused.
 - The numbers are a model of a census and of the buildings seen on satellite images (2015 to 2020 by country): the
   note of the answer says to say so.
 - Checked by `tests/qgis_headless/check_agent_population.py` in QGIS 3.22, 3.28 (GDAL 3.4), LTR and latest (38
@@ -1269,7 +1275,8 @@ changes through `change_settings` or `apply_settings_profile` always show their 
 including display settings in Auto and tools marked Allow. The account and the consent remain in manual settings.
 
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
-  Géorisques, IBGE, PRG).
+  Géorisques, IBGE, PRG, BKG, PDOK, CBS, IGN España, SCB, GRB, IGN Argentina) and the maps of the US Census (WMS,
+  images only).
 - **Replacing a catalogue product.** `add_layer` and `add_service_layer` accept `fallback_from` with the earlier
   result’s `platform`, exact `id` and an optional `bbox` in WGS84. Both products must come from catalogue searches in
   the current QGIS project. The tool opens the replacement and records the earlier citation without querying it again.
@@ -1391,7 +1398,7 @@ checked on 26 November 2026, without a key, against their official capabilities 
 | [Austria / basemap.at](https://basemap.at/en/) | Standard, grey, orthophotography | `basemap_at`, `basemap_at_gray`, `basemap_at_ortho` |
 | [Netherlands / PDOK](https://www.pdok.nl/achtergrondkaarten1) | BRT standard, grey, pastel, current orthophotography | `pdok_brt`, `pdok_brt_gray`, `pdok_brt_pastel`, `pdok_ortho` |
 | [Japan / GSI](https://maps.gsi.go.jp/development/ichiran.html) | Standard, pale, seamless orthophotography | `gsi_map`, `gsi_pale`, `gsi_ortho` |
-| [United States / USGS](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | The National Map topographic background | `usgs_topo` |
+| [United States / USGS](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | The National Map topographic background, aerial photographs | `usgs_topo`, `usgs_imagery` |
 
 They are separate sources to enable in **Settings > Sources > Basemaps**, subject to their producers' terms
 and attribution. Coverage, detail and imagery dates vary: the connection test does not establish coverage of the

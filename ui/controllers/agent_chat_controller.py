@@ -4273,6 +4273,8 @@ class AgentChatController(QObject):
             summary = ""
         else:
             summary = project_summary(*read, before=self._seen) if full else project_update(*read, before=self._seen)
+            if self._engine is not None:
+                self._engine.session.other_units = bool(read[2].get("project_units"))
         try:
             notes = notes_block(read_notes())
         except Exception:  # the request goes without them

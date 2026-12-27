@@ -199,6 +199,9 @@ class AgentSession:
         self._summary_only = False
         self._zip_pending = False
         self._requested_reads: set[str] = set()
+        # The project shows its measures in other units than metres: set by the host when it reads the project, before
+        # each request. The instructions change only when these units do (the cache of the instructions).
+        self.other_units = False
         self.usage = Usage()
         self.written = 0  # tokens of the last answer of the model, its reasoning included
         # Requests summed up so far, to say so in the interface.
@@ -443,6 +446,8 @@ class AgentSession:
         belongs_to = getattr(self._provider, 'belongs_to', None)
         if callable(belongs_to) and self.request_id:
             belongs_to(self.request_id, self.kind)
+        if self.other_units:
+            instructions += "\n\n" + notes.PROJECT_UNITS
         if self._summary_only:
             return self._build(instructions + "\n\n" + notes.SUMMARY_ONLY, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools

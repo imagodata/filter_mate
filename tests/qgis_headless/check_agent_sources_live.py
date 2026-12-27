@@ -135,7 +135,10 @@ def main():
         except ValueError as exc:
             check(f"{platform}: finds {query}", False, exc)
 
-    for platform, query in (("ibge_br", "municipio"), ("prg_pl", "gmina")):
+    for platform, query in (("ibge_br", "municipio"), ("prg_pl", "gmina"), ("bkg_de", "Gemeinden"),
+                            ("pdok_admin_nl", "gemeenten"), ("pdok_cbs_nl", "buurten"),
+                            ("ign_es", "unidad administrativa"), ("scb_se", "tatorter 2025"),
+                            ("grb_be", "gebouw aan de grond"), ("ign_ar", "departamento"), ("census_us", "counties")):
         listed = project_control.search_open_data(query, platform=platform, limit=3)
         check(f"{platform}: its capabilities are accepted", isinstance(listed.get("datasets"), list), listed)
 
