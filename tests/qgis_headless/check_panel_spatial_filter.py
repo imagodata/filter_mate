@@ -1350,11 +1350,18 @@ def s_agent_widget_order():
         def order():
             """(on the screen from the top, in the project, as the agent reads them)"""
             tab = controller().tab(name)
-            seen = [row_id for row_id in (count, span, other) if tab.control(row_id).isVisibleTo(tab)]
+            tops = {row_id: tab.control(row_id).mapTo(tab, QPoint(0, 0)).y() for row_id in (count, span, other)}
             read = next(item for item in modules_tools.as_read(dock(), controller().modules()) if item['id'] == name)
-            return (sorted(seen, key=lambda row_id: tab.control(row_id).mapTo(tab, QPoint(0, 0)).y()),
+            seen = (sorted(tops, key=tops.get) if tab.isVisible() and len(set(tops.values())) == 3
+                    else ('not laid out', tab.isVisible(), tops))
+            return (seen,
                     [row['id'] for row in stored(name)['rows']], [row['id'] for row in read['rows']])
+
+        def shown():
+            dock()._fm_sections.open_section(module('core.modules.model').section_key(name))
+            return settled(1.0, over)
         start, moved = [count, span, other], [other, count, span]
+        yield shown()
         check(f'widget order, {layout}: control, as they were made', order() == (start,) * 3, order())
         checkpoint = TurnCheckpoint()
         checkpoint.label = 'moved'
@@ -1362,22 +1369,22 @@ def s_agent_widget_order():
         answer = tools.run('set_widget', dict(widget_id=other, options=dict(position=0)))
         checkpoint.end()
         checkpoint.commit()
-        yield settled(1.0, over)
+        yield shown()
         check(f'widget order, {layout}: the widget moved by the agent moves on the screen too', order() == (moved,) * 3,
               (order(), answer.get('note')))
         _names, left = checkpoint.undo()
-        yield settled(1.0, over)
+        yield shown()
         check(f'widget order, {layout}: the Undo of the turn puts it back', order() == (start,) * 3 and not left,
               (order(), left))
         _names, left = checkpoint.redo()
-        yield settled(1.0, over)
+        yield shown()
         check(f'widget order, {layout}: its Redo moves it again', order() == (moved,) * 3 and not left, (order(), left))
         placed = dock()._fm_layout_editor.place_row(span, 0) if hasattr(dock(), '_fm_layout_editor') else None
         if placed:  # as Move up of a session leaves it: on the screen
-            yield settled(1.0, over)
+            yield shown()
             seen = order()[0]
             _names, left = checkpoint.undo()
-            yield settled(1.0, over)
+            yield shown()
             check(f'widget order, {layout}: moved by the user since, it stays where they put it, and it is said',
                   seen[0] == span and order()[0] == seen and bool(left), (seen, order(), left))
         else:
