@@ -324,3 +324,12 @@ def test_a_field_of_categories_names_nothing_and_a_row_number_of_an_export_measu
     found = ready.fits(own)
     assert "name" not in found
     assert found["numbers"] == ["Shape_Area"]
+
+
+@pytest.mark.parametrize("name, code", [
+    ("code_insee", True), ("insee", True), ("CP", True), ("siret", True), ("postal", True), ("pop_code", True), ("nb_id", True),
+    # review of 27/12/2026: a measure comes first in its name
+    ("pop_insee", False), ("population_insee", False), ("revenu_insee", False), ("nb_codes_postaux", False), ("nb_siret", False),
+    ("population", False), ("surface", False)])
+def test_a_measure_whose_name_holds_a_code_is_no_code(name, code):
+    assert ready.is_code(name) is code

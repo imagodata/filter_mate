@@ -145,7 +145,7 @@ class SimulatedPanels:
             whole = len(values) >= (layer.get("count") or 0)
             fields.append(profile.FieldProfile(name, kind, distinct=len(set(known)) if whole else None))
         said = widget_fit.misfit(row, profile.LayerProfile(str(layer.get("id")), "", feature_count=layer.get("count"),
-                                                           fields=tuple(fields)))
+                                                           fields=tuple(fields)), panel["rows"])
         return said or (widget_fit.piled(panel["rows"], row) if added else "")
 
     def _unseen(self, module_id, row_id, look):

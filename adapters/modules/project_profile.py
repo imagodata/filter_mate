@@ -363,13 +363,13 @@ _FITS = {"range": (profile.INTEGER, profile.REAL), "pick": (profile.TEXT,), "res
          "record": (profile.TEXT,)}
 
 
-def _flaw_of(layer, kind, field, project):
+def _flaw_of(layer, kind, field, project, read=None):
     """The flaw of ``field`` for a ``kind`` widget (one of ``WORTH_A_FIELD``) and the fields read worth one; ("", [])
     when it cannot be told: whatever fails then refuses nothing."""
     if kind not in WORTH_A_FIELD or not field:
         return "", []
     try:
-        read = _read_fields(layer, project)
+        read = _read_fields(layer, project) if read is None else read
         if read is None:
             return "", []
         flaws = profile.flaws(read)
@@ -393,35 +393,48 @@ def field_refusal(layer, kind, field, project=None):
             + (f" Fields worth one: {', '.join(worth[:6])}." if worth else ""))
 
 
-def field_note(layer, kind, field, project=None):
+def field_note(layer, kind, field, project=None, read=None):
     """One line on ``field`` of the ``kind`` widget the agent made, empty for most features or of one value; "" for a
     field worth it."""
-    found, _worth = _flaw_of(layer, kind, field, project)
+    found, _worth = _flaw_of(layer, kind, field, project, read)
     if found not in (profile.EMPTY, profile.CONSTANT):
         return ""
     return f"{field!r} of {layer.name()!r} {FLAWS_SAID[found]}: the {kind} is made as asked; tell the user."
 
 
-def widget_note(row, project=None):
+def widget_reading(row, project=None):
+    """The profile of the layer of ``row``, a widget the agent made, for ``widget_note`` and ``widget_fit``: read once for
+    the two (a layer being edited, or one the time ran out on, is not kept). Of a figure, the names and the kinds of its
+    fields are enough: nothing is read. None when it cannot be told: no failure of the widget."""
+    try:
+        from .store import layer_of
+        layer = layer_of(row, project)
+        if fitting.reads_field(row) and not fitting.reads_values(row):
+            return profile.LayerProfile(layer.id(), layer.name(), fields=tuple(
+                profile.FieldProfile(field.name(), _kind(field)) for field in layer.fields()))
+        return _read_fields(layer, project) if row.get("field") and row.get("kind") in WORTH_A_FIELD else None
+    except Exception:  # a word for the model, never a failure of the widget
+        logger.warning("The layer of a widget made could not be read", exc_info=True)
+        return None
+
+
+def widget_note(row, project=None, read=None):
     """``field_note`` of the widget ``row`` the agent made, its layer found as the panels find it; "" when it cannot be
-    told: a note not told is no failure of the widget."""
+    told: a note not told is no failure of the widget. ``read``: its layer as ``widget_reading`` read it."""
     try:
         from .store import layer_of
         layer = layer_of(row, project)
     except Exception:
         logger.debug("The layer of a widget made could not be found", exc_info=True)
         return ""
-    return field_note(layer, row.get("kind", ""), row.get("field") or "", project)
+    return field_note(layer, row.get("kind", ""), row.get("field") or "", project, read)
 
 
-def widget_fit(row, project=None):
-    """Whether the widget ``row`` the agent made suits its field (``core/modules/widget_fit.misfit``), from the reading
-    of its layer ``widget_note`` made just before; "" when it does, or when it cannot be told."""
-    if not fitting.reads_field(row):
-        return ""
+def widget_fit(row, read, beside=()):
+    """Whether the widget ``row`` the agent made suits its field (``core/modules/widget_fit.misfit``), its layer as
+    ``widget_reading`` read it, among the widgets ``beside`` it in its panel; "" when it does, or cannot be told."""
     try:
-        from .store import layer_of
-        return fitting.misfit(row, _read_fields(layer_of(row, project), project))
+        return fitting.misfit(row, read, beside)
     except Exception:  # a word for the model, never a failure of the widget
         logger.warning("Whether a widget suits its field could not be told", exc_info=True)
         return ""

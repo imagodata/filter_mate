@@ -115,7 +115,7 @@
       "id": "panel_placed_above_filtering",
       "prompt": "Place le panneau Explore au-dessus de FILTERING.",
       "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"}, {"id": "m1.w4", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
-      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "duo": "filtering"}, "call_args": {"module_id": "m1", "duo": "filtering", "place": "top"}}]],
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "place": "top", "duo": "filtering"}, "call_args": {"module_id": "m1", "duo": "filtering", "place": "top"}}]],
       "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_widget"],
       "project_after": {"modules": [{"id": "m1", "place": "top", "duo": "filtering", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}]}], "filters": {}},
       "max_model_calls": {"plain": 2, "families": 3}

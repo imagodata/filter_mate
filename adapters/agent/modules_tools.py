@@ -664,12 +664,14 @@ class ModuleTools:
         return bool(field) and same, same and shown
 
     @staticmethod
-    def _suits(row):
-        """``(flaw, fit)`` of a widget just made or remade: its field is worth none (``widget_note``), or another
-        widget shows it better (``widget_fit``); each "" when there is nothing to say."""
+    def _suits(row, beside):
+        """``(flaw, fit)`` of a widget just made or remade in the panel of the rows ``beside`` it: its field is worth
+        none (``widget_note``), or another widget shows it better (``widget_fit``); each "" when there is nothing to
+        say. The layer is read once for the two."""
         from ..modules import project_profile
-        flaw = project_profile.widget_note(row)
-        return flaw, "" if flaw else project_profile.widget_fit(row)
+        read = project_profile.widget_reading(row)
+        flaw = project_profile.widget_note(row, read=read)
+        return flaw, "" if flaw else project_profile.widget_fit(row, read, beside)
 
     def _open_panel(self, modules):
         """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one. A
@@ -886,8 +888,9 @@ class ModuleTools:
                         place = "own"
                     else:
                         note = OWN_FILTER
-                flaw, fit = self._suits(row)
-                fit = fit or widget_fit.piled(model.find_row(modules, made)[0]["rows"], row)
+                beside = model.find_row(modules, made)[0]["rows"]
+                flaw, fit = self._suits(row, beside)
+                fit = fit or widget_fit.piled(beside, row)
             elif name == "remove_widget":
                 module_id = arguments["widget_id"].split(".")[0]
                 modules = model.without_row(modules, arguments["widget_id"])
@@ -903,7 +906,7 @@ class ModuleTools:
                         note = NO_TARGETS
                     elif opened and module_id not in roles.explorers(modules):
                         note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
-                    flaw, fit = self._suits(row)
+                    flaw, fit = self._suits(row, model.find_row(modules, row["id"])[0]["rows"])
                 note = " ".join(word for word in (note, left) if word)
             elif name == "split_module":
                 modules = as_shown(self.dock, modules)

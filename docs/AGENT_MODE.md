@@ -564,10 +564,11 @@ that only when asked, or when the user says what each list filters (`skills/modu
 The widget the agent makes is checked against its field (27/12/2026, `core/modules/widget_fit.py`): when what the field
 holds is better shown by another widget, the answer of `create_widget` and `set_widget` says so in `fit`, a fact then
 the widget that reads better (a pie of more than 6 values: bars; bars of a number: a histogram; a histogram of a few
-whole numbers: bars; a chart of names or of more than 50 values: a list to choose from; more than 12 boxes to tick: a
-pick on Several; a sum, a mean, a range or a histogram of a code), and once at the third plain count of a panel. The
-widget is made as asked: a user may have named it. The words come from the reading of the layer the flaw of the field
-(`flaw`) already made, and nothing is said of a field that was not read whole.
+whole numbers: bars; a chart of names or of more than 50 values: a list to choose from; a chart of dates: a period;
+more than 12 boxes to tick: a pick on Several, a range for a number; a sum, a mean, a range or a histogram of a code),
+and once at the third layer counted in a panel. The widget is made as asked: a user may have named it. The layer is read
+once for this and for the flaw of the field (`flaw`); for a figure nothing is read, the name of the field is enough.
+Nothing is said from values that were not all read, and no second widget is advised on a field the panel filters already.
 
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it

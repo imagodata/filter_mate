@@ -1427,28 +1427,33 @@ def test_features_put_in_order_are_not_the_layer_tree(text):
 # --- 27/12/2026: how the panels that are there are laid out, and which chart suits a panel -----------------------------
 
 @pytest.mark.parametrize("text", [
-    "Quelle disposition pour mon panneau Sites ?", "Which layout suits my panel?", "What is the best layout for my dashboard?",
-    "Améliore la disposition du panneau Sites", "Improve the layout of my dashboard", "Réorganise les widgets du panneau Sites",
-    "Range mieux les widgets de mon panneau", "Rearrange the widgets of my Sites panel",
-    "Mets les chiffres du panneau Sites côte à côte", "Passe le panneau Sites en lignes", "Affiche le panneau Sites en groupes",
-    "Mon panneau est mal agencé", "Rends le panneau Sites plus compact", "Make my Sites panel more compact",
-    "Mets en page mon tableau de bord", "Dans quel ordre mettre les widgets de mon panneau ?",
-    "Place mon panneau Sites au-dessus de FILTERING",
+    "Quelle disposition pour mon panneau Sites ?", "Which layout suits my panel?",
+    "What is the best layout for my dashboard?", "Améliore la disposition du panneau Sites",
+    "Improve the layout of my dashboard", "Range mieux les widgets de mon panneau",
+    "Rearrange the widgets of my Sites panel", "Mets les chiffres du panneau Sites côte à côte",
+    "Passe le panneau Sites en lignes", "Affiche le panneau Sites en groupes", "Mon panneau est mal agencé",
+    "Rends le panneau Sites plus compact", "Make my Sites panel more compact", "Mets en page mon tableau de bord",
+    "Dans quel ordre mettre les widgets de mon panneau ?", "Place mon panneau Sites au-dessus de FILTERING",
+    "Met le choix en haut et les graphiques en dessous dans le panneau Sites",
+    "Replie les graphiques du panneau Sites",
+    "Exporte les communes en CSV, puis réorganise les widgets de mon panneau",
+    "Dans le panneau Explore, mets les deux chiffres côte à côte dans une même carte « Chiffres clés ».",
+    "Mets le graphique en haut du panneau Sites", "Mets les chiffres en haut de mon panneau",
+    "Move the chart to the top of my panel", "Change l'ordre des widgets du panneau Sites",
+    "Réorganise les widgets du panneau Sites", "Mets le panneau Sites en cartes", "Switch the Sites panel to rows",
+    "Ouvre le panneau Sites au-dessus de FILTERING", "Mets le panneau Sites en duo avec Zones", "Clean up my panel",
 ])
 def test_a_panel_to_lay_out_brings_the_skill_that_says_how(text):
     """On 30 requests of this kind, most brought no skill, or the one that makes panels."""
-    assert decide(text).skills == ("panel-design",), decide(text)
-
-
-def test_an_order_to_lay_out_brings_what_changes_a_panel_and_its_widgets():
-    found = decide("Réorganise les widgets du panneau Sites")
-    assert found.tools[:2] == ("set_module", "set_widget"), found
+    found = decide(text)
+    assert found.skills == ("panel-design",), found
+    reading = "?" in text
+    assert reading or {"set_module", "set_widget"} <= set(found.tools), found
 
 
 @pytest.mark.parametrize("text, skill", [
     # a panel made with a layout, or a widget added first, is made first
     ("Crée un panneau Zones en groupes avec une liste des communes", "modules"),
-    ("Ajoute un graphique au panneau Sites puis réorganise les widgets", "modules"),
     ("Aide-moi à concevoir un tableau de bord avec une bonne disposition", "panel-studio"),
     # words of a layout said of something else: a page to print, the layers, two maps, a roof
     ("Fais une mise en page A3 de la carte", "layouts"), ("Fais une mise en page avec la carte et une légende", "layouts"),
@@ -1458,18 +1463,92 @@ def test_an_order_to_lay_out_brings_what_changes_a_panel_and_its_widgets():
     ("Open the layout manager", None), ("Range les couches par groupe", None), ("Range les couches du projet par thème", None),
     ("Organise mes couches", None), ("Affiche deux cartes côte à côte", None),
     ("Mets le panneau solaire au-dessus du toit", None), ("Filtre les bâtiments dans l'ordre des communes", None),
+    ("Filtre les communes sans changer la disposition de mon panneau", None),
+    # Review of 27/12/2026 (260 requests played). A dashboard to make, widgets to add...
+    ("Crée un tableau de bord avec deux graphiques côte à côte", "modules"),
+    ("Make a dashboard with the figures side by side", "modules"),
+    ("Fais-moi un tableau de bord en groupes avec les compteurs des écoles", "modules"),
+    ("Build me a dashboard in rows with a list of the communes", "modules"),
+    ("Crée un tableau de bord sur la disposition des arbres", "modules"),
+    ("Crée un tableau de bord avec les bâtiments en groupes par usage", "modules"),
+    ("Génère un tableau de bord avec un agencement clair", "modules"),
+    ("Je voudrais un tableau de bord avec une bonne disposition", "modules"),
+    ("Ajoute deux compteurs côte à côte dans le panneau Sites", "modules"),
+    ("Add two counts side by side to my panel", "modules"),
+    ("Ajoute un graphique et un curseur côte à côte dans mon panneau", "modules"),
+    ("Je veux un panneau avec les chiffres côte à côte", None),
+    # ... what is wrong with a panel, said before a review is asked...
+    ("Mon panneau est mal organisé, qu'en penses-tu ?", "panel-review"),
+    ("Mon panneau est en vrac, relis-le", "panel-review"), ("My panel is messy, review it", "panel-review"),
+    ("My dashboard is cluttered, what do you think?", "panel-review"),
+    ("Le panneau Sites est mal présenté, qu'est-ce qui ne va pas ?", "panel-review"),
+    ("Review my panel, it is cluttered", "panel-review"),
+    # ... a form, whose tools were pushed out...
+    ("Organise les widgets du formulaire de la couche communes", "modules"),
+    ("Mets les widgets du formulaire côte à côte", "modules"),
+    ("Rearrange the widgets of the form of the buildings layer", "modules"),
+    ("Quelle disposition pour les widgets du formulaire de saisie ?", None),
+    # ... figures of no panel...
+    ("Montre les chiffres de la population et du logement côte à côte", None),
+    ("Compare the counts of schools and hospitals side by side", None),
+    ("Compare les compteurs d'eau et de gaz côte à côte", None),
+    ("Affiche les compteurs électriques côte à côte sur la carte", None),
+    ("Make a bar chart with the counts of both districts side by side", None),
+    # ... a threshold, not a place...
+    ("Mets le curseur du panneau Sites sous 200 m", "modules"), ("Passe le curseur du panneau sous 500", "modules"),
+    ("Mets le seuil du panneau au-dessus de 50", "modules"),
+    ("Passe le filtre du panneau Sites sous 100 mètres", "modules"),
+    ("Passe le panneau sous QGIS 4", None), ("Passe le panneau Sites sous Python", None),
+    # ... the panels of a road, of QGIS or of a page to print...
+    ("Regroupe les panneaux en groupes par commune", None), ("Classe les panneaux en groupes", None),
+    ("Convertis la couche des panneaux en lignes", None), ("Affiche les panneaux de chantier côte à côte", None),
+    ("Ma couche de panneaux est en désordre", None),
+    ("Etudie la disposition des panneaux électoraux par bureau de vote", None),
+    ("Range the panels layer in the Signs group", None), ("Move the panel layer below the roads", None),
+    ("Mets le panneau de légende en bas à droite de la mise en page", None),
+    ("Déplace le panneau de légende en bas de la page", None), ("Mets le panneau Traitement en bas", None),
+    ("Organise the bookmarks panel", None),
+    ("Range les signets dans le panneau", "modules"),
+    # ... what is printed, exported or sorted
+    ("Mets en page le tableau de bord pour l'imprimer en PDF", "modules"),
+    ("Les données du tableau de bord sont en vrac dans le CSV", "modules"),
+    ("Rends la carte du tableau de bord plus compacte", "modules"),
+    ("Order the results of the widget by name in my panel", "modules"),
+    ("Range les widgets du raster dans mon panneau", "panel-widgets"),
+    ("Which layout should I use to print my dashboard?", None),
+    ("Which layout is best for the print of my map in the dashboard?", None), ("Exporte le panneau en lignes", None),
+    ("Export the panel in groups of rows to CSV", None), ("Keep my panel and make the map more compact", None),
 ])
 def test_the_words_of_a_layout_said_of_something_else_bring_nothing_more(text, skill):
     found = decide(text)
     assert found.skills == (() if skill is None else (skill,)), found
+    assert "panel_layout" not in found.why, found
+
+
+@pytest.mark.parametrize("text", [
+    "Ajoute un graphique au panneau Sites puis réorganise les widgets", "J'ai ajouté deux widgets, réorganise mon panneau"])
+def test_a_widget_made_first_keeps_its_skill_and_the_tools_of_the_layout_come_too(text):
+    found = decide(text)
+    assert found.skills == ("modules",) and {"set_module", "set_widget"} <= set(found.tools), found
+
+
+def test_a_form_keeps_its_tools():
+    for text in ("Organise les widgets du formulaire de la couche communes", "Mets les widgets du formulaire côte à côte"):
+        assert {"set_form", "relations"} <= set(decide(text).tools), decide(text)
 
 
 @pytest.mark.parametrize("text, skill", [
     ("Quel graphique choisir pour les types de commerces dans mon panneau ?", "panel-studio"),
     ("Which chart is best for the road types in my dashboard?", "panel-studio"),
     ("Quel graphique est le meilleur pour les usages dans ce panneau ?", "panel-studio"),
-    # drawn in the thread, or a question on a chart that is there
-    ("Which chart is for the roads in my panel?", None), ("Quel graphique pour la population ?", None), ("Quel graphique du panneau Sites compte les maisons ?", None),
+    ("Dans mon panneau, quel graphique choisir pour les usages ?", "panel-studio"),
+    ("Quel graphique est adapté à la population dans mon tableau de bord ?", "panel-studio"),
+    # drawn in the thread, or a question on a chart that is there, or on the panels of a road
+    ("Which chart is for the roads in my panel?", None), ("Quel graphique pour la population ?", None),
+    ("Quel graphique du panneau Sites compte les maisons ?", None),
+    ("Quel graphique choisir pour comparer les panneaux par commune ?", None),
+    ("Which chart should I choose to show the panels by district?", None),
+    ("Quel affichage pour les étiquettes de la carte du panneau ?", None),
 ])
 def test_the_chart_that_suits_a_panel_is_advised_from_its_fields(text, skill):
     found = decide(text)
