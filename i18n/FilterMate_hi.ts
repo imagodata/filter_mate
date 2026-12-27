@@ -1640,7 +1640,7 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="157"/>
         <source>New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans once they open.</source>
-        <translation>नई सदस्यताएँ फ़िलहाल बंद हैं। खुलने पर एजेंट सेटिंग का Cloud account टैब योजनाएँ दिखाएगा।</translation>
+        <translation>नई सदस्यताएँ फ़िलहाल बंद हैं। खुलने पर एजेंट सेटिंग का Cloud खाता टैब योजनाएँ दिखाएगा।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="182"/>
@@ -1705,17 +1705,17 @@ Its tools will see of your project only what the agent sends them, and what they
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
-        <translation>एजेंट की सेटिंग के Cloud account टैब में कोई प्लान चुनें।</translation>
+        <translation>एजेंट की सेटिंग के Cloud खाता टैब में कोई प्लान चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
         <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
-        <translation>एजेंट की सेटिंग का Cloud account टैब आपका खाता और उसमें उपलब्ध विकल्प दिखाता है।</translation>
+        <translation>एजेंट की सेटिंग का Cloud खाता टैब आपका खाता और उसमें उपलब्ध विकल्प दिखाता है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
         <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
-        <translation>एजेंट की सेटिंग के Cloud account टैब से बिलिंग पोर्टल में अपना भुगतान जाँचें।</translation>
+        <translation>एजेंट की सेटिंग के Cloud खाता टैब से बिलिंग पोर्टल में अपना भुगतान जाँचें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
@@ -3193,7 +3193,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
-        <translation>Check your FilterMate session, subscription and selected model in the agent settings.</translation>
+        <translation>एजेंट की सेटिंग्स में अपना FilterMate सत्र, सदस्यता और चुना गया मॉडल जाँचें।</translation>
     </message>
     <message>
         <source>Connect to FilterMate in the agent settings.</source>
@@ -3201,7 +3201,7 @@ Do you agree to all of them? No runs none of them.</source>
     </message>
     <message>
         <source>Sign in to FilterMate Cloud again</source>
-        <translation>Sign in to FilterMate Cloud again</translation>
+        <translation>FilterMate Cloud में फिर से साइन इन करें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
@@ -5792,12 +5792,12 @@ Auto इस्तेमाल करें?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="781"/>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Dictate with the microphone</source>
-        <translation>माइक्रोफ़ोन से लिखें</translation>
+        <translation>माइक्रोफ़ोन से बोलकर लिखें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="824"/>
         <source>Microphone settings…</source>
-        <translation>माइक्रोफोन सेटिंग्स...</translation>
+        <translation>माइक्रोफ़ोन सेटिंग्स…</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="854"/>
@@ -5807,12 +5807,12 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2085"/>
         <source>Stop recording and transcribe</source>
-        <translation>रिकॉर्डिंग बंद करें और प्रतिलिपि</translation>
+        <translation>रिकॉर्डिंग बंद करें और ट्रांसक्राइब करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="2086"/>
         <source>Cancel transcription</source>
-        <translation>प्रतिलिपि रद्द करना</translation>
+        <translation>ट्रांसक्रिप्शन रद्द करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="800"/>
@@ -5917,11 +5917,11 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Account support…</source>
-        <translation>Account support…</translation>
+        <translation>खाता सहायता…</translation>
     </message>
     <message>
         <source>Cancellation scheduled for {}.</source>
-        <translation>Cancellation scheduled for {}.</translation>
+        <translation>रद्दीकरण {} के लिए तय है।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="629"/>
@@ -5930,11 +5930,11 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Change account</source>
-        <translation>Change account</translation>
+        <translation>खाता बदलें</translation>
     </message>
     <message>
         <source>Check your payment in the billing portal.</source>
-        <translation>Check your payment in the billing portal.</translation>
+        <translation>बिलिंग पोर्टल में अपना भुगतान जाँचें।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="641"/>
@@ -5948,15 +5948,15 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Choose a version</source>
-        <translation>Choose a version</translation>
+        <translation>संस्करण चुनें</translation>
     </message>
     <message>
         <source>Choose an item</source>
-        <translation>Choose an item</translation>
+        <translation>आइटम चुनें</translation>
     </message>
     <message>
         <source>Choose the vector layer for this favorite</source>
-        <translation>Choose the vector layer for this favorite</translation>
+        <translation>इस पसंदीदा के लिए वेक्टर परत चुनें</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5964,79 +5964,79 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Cloud account</source>
-        <translation>Cloud account</translation>
+        <translation>Cloud खाता</translation>
     </message>
     <message>
         <source>Cloud account…</source>
-        <translation>Cloud account…</translation>
+        <translation>Cloud खाता…</translation>
     </message>
     <message>
         <source>Cloud item deleted.</source>
-        <translation>Cloud item deleted.</translation>
+        <translation>Cloud आइटम हटाया गया।</translation>
     </message>
     <message>
         <source>Cloud library…</source>
-        <translation>Cloud library…</translation>
+        <translation>Cloud लाइब्रेरी…</translation>
     </message>
     <message>
         <source>Cloud session saved. Refresh your account.</source>
-        <translation>Cloud session saved. Refresh your account.</translation>
+        <translation>Cloud सत्र सहेजा गया। अपना खाता ताज़ा करें।</translation>
     </message>
     <message>
         <source>Complete the operation in Stripe, then refresh your account.</source>
-        <translation>Complete the operation in Stripe, then refresh your account.</translation>
+        <translation>Stripe में कार्रवाई पूरी करें, फिर अपना खाता ताज़ा करें।</translation>
     </message>
     <message>
         <source>Confirmed</source>
-        <translation>Confirmed</translation>
+        <translation>पुष्टि हो गई</translation>
     </message>
     <message>
         <source>Connect FilterMate</source>
-        <translation>Connect FilterMate</translation>
+        <translation>FilterMate कनेक्ट करें</translation>
     </message>
     <message>
         <source>Connect to your account, then refresh it.</source>
-        <translation>Connect to your account, then refresh it.</translation>
+        <translation>अपने खाते से कनेक्ट करें, फिर उसे ताज़ा करें।</translation>
     </message>
     <message>
         <source>Connected. Choose an offer to activate the hosted agent.</source>
-        <translation>Connected. Choose an offer to activate the hosted agent.</translation>
+        <translation>कनेक्ट हो गया। होस्ट किए गए एजेंट को सक्रिय करने के लिए कोई प्लान चुनें।</translation>
     </message>
     <message>
         <source>Connected. Save the settings to use this session.</source>
-        <translation>Connected. Save the settings to use this session.</translation>
+        <translation>कनेक्ट हो गया। इस सत्र का उपयोग करने के लिए सेटिंग्स सहेजें।</translation>
     </message>
     <message>
         <source>Copied to this project.</source>
-        <translation>Copied to this project.</translation>
+        <translation>इस प्रोजेक्ट में प्रतिलिपि बन गई।</translation>
     </message>
     <message>
         <source>Copy a version to this project…</source>
-        <translation>Copy a version to this project…</translation>
+        <translation>किसी संस्करण की प्रतिलिपि इस प्रोजेक्ट में बनाएँ…</translation>
     </message>
     <message>
         <source>Copy support reference</source>
-        <translation>Copy support reference</translation>
+        <translation>सहायता संदर्भ कॉपी करें</translation>
     </message>
     <message>
         <source>Copy “{}” to the current project?</source>
-        <translation>Copy “{}” to the current project?</translation>
+        <translation>“{}” की प्रतिलिपि मौजूदा प्रोजेक्ट में बनाएँ?</translation>
     </message>
     <message>
         <source>Create an account</source>
-        <translation>Create an account</translation>
+        <translation>खाता बनाएँ</translation>
     </message>
     <message>
         <source>Current period ends {} (local time).</source>
-        <translation>Current period ends {} (local time).</translation>
+        <translation>मौजूदा अवधि {} को समाप्त होगी (स्थानीय समय)।</translation>
     </message>
     <message>
         <source>Delete from Cloud…</source>
-        <translation>Delete from Cloud…</translation>
+        <translation>Cloud से हटाएँ…</translation>
     </message>
     <message>
         <source>Delete “{}” and all its Cloud versions?</source>
-        <translation>Delete “{}” and all its Cloud versions?</translation>
+        <translation>“{}” और उसके सभी Cloud संस्करण हटाएँ?</translation>
     </message>
     <message>
         <source>Deselect all</source>
@@ -6044,11 +6044,11 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Deselect all visible</source>
-        <translation>Deselect all visible</translation>
+        <translation>सभी दिखाई देने वाले अचयनित करें</translation>
     </message>
     <message>
         <source>Essentiel · €9/month excl. tax</source>
-        <translation>Essentiel · €9/month excl. tax</translation>
+        <translation>Essentiel · €9/माह, कर अतिरिक्त</translation>
     </message>
     <message>
         <source>Estimated</source>
@@ -6056,15 +6056,15 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Favorite</source>
-        <translation>Favorite</translation>
+        <translation>पसंदीदा</translation>
     </message>
     <message>
         <source>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</source>
-        <translation>Favorites: {} / {} · Recipes: {} / {}. Import and deletion remain available after expiry.</translation>
+        <translation>पसंदीदा: {} / {} · रेसिपी: {} / {}। अवधि समाप्त होने के बाद भी आयात और हटाना उपलब्ध रहते हैं।</translation>
     </message>
     <message>
         <source>FilterMate Cloud usage</source>
-        <translation>FilterMate Cloud usage</translation>
+        <translation>FilterMate Cloud का उपयोग</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="1005"/>
@@ -6073,7 +6073,7 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
-        <translation>Finish signing in in your browser, then return to QGIS.</translation>
+        <translation>अपने ब्राउज़र में साइन इन पूरा करें, फिर QGIS पर लौटें।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="697"/>
@@ -6137,27 +6137,27 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Haiku optimized for FilterMate</source>
-        <translation>Haiku optimized for FilterMate</translation>
+        <translation>FilterMate के लिए अनुकूलित Haiku</translation>
     </message>
     <message>
         <source>Manage billing</source>
-        <translation>Manage billing</translation>
+        <translation>बिलिंग प्रबंधित करें</translation>
     </message>
     <message>
         <source>Manage my profile</source>
-        <translation>Manage my profile</translation>
+        <translation>मेरी प्रोफ़ाइल प्रबंधित करें</translation>
     </message>
     <message>
         <source>Manage subscription</source>
-        <translation>Manage subscription</translation>
+        <translation>सदस्यता प्रबंधित करें</translation>
     </message>
     <message>
         <source>Model calls (local time)</source>
-        <translation>Model calls (local time)</translation>
+        <translation>मॉडल कॉल (स्थानीय समय)</translation>
     </message>
     <message>
         <source>New subscriptions are currently closed.</source>
-        <translation>New subscriptions are currently closed.</translation>
+        <translation>नई सदस्यताएँ फ़िलहाल बंद हैं।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="974"/>
@@ -6181,55 +6181,55 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>No charge</source>
-        <translation>No charge</translation>
+        <translation>कोई शुल्क नहीं</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>
-        <translation>Payment is being confirmed. Refresh your account after Checkout.</translation>
+        <translation>भुगतान की पुष्टि की जा रही है। भुगतान के बाद अपना खाता ताज़ा करें।</translation>
     </message>
     <message>
         <source>Pending</source>
-        <translation>Pending</translation>
+        <translation>लंबित</translation>
     </message>
     <message>
         <source>Personal Cloud library</source>
-        <translation>Personal Cloud library</translation>
+        <translation>निजी Cloud लाइब्रेरी</translation>
     </message>
     <message>
         <source>Pro · €29/month excl. tax</source>
-        <translation>Pro · €29/month excl. tax</translation>
+        <translation>Pro · €29/माह, कर अतिरिक्त</translation>
     </message>
     <message>
         <source>Recipe</source>
-        <translation>Recipe</translation>
+        <translation>रेसिपी</translation>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Reconnect</translation>
+        <translation>फिर से कनेक्ट करें</translation>
     </message>
     <message>
         <source>Refresh account</source>
-        <translation>Refresh account</translation>
+        <translation>खाता ताज़ा करें</translation>
     </message>
     <message>
         <source>Refresh library</source>
-        <translation>Refresh library</translation>
+        <translation>लाइब्रेरी ताज़ा करें</translation>
     </message>
     <message>
         <source>Remove session</source>
-        <translation>Remove session</translation>
+        <translation>सत्र हटाएँ</translation>
     </message>
     <message>
         <source>Review the exact content under Show Details.</source>
-        <translation>Review the exact content under Show Details.</translation>
+        <translation>“Show Details” के अंतर्गत सटीक सामग्री की समीक्षा करें।</translation>
     </message>
     <message>
         <source>Save the settings to disconnect this account.</source>
-        <translation>Save the settings to disconnect this account.</translation>
+        <translation>इस खाते को डिस्कनेक्ट करने के लिए सेटिंग्स सहेजें।</translation>
     </message>
     <message>
         <source>Saved to your Cloud library.</source>
-        <translation>Saved to your Cloud library.</translation>
+        <translation>आपकी Cloud लाइब्रेरी में सहेजा गया।</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -6237,51 +6237,51 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Select all visible</source>
-        <translation>Select all visible</translation>
+        <translation>सभी दिखाई देने वाले चुनें</translation>
     </message>
     <message>
         <source>Send a favorite…</source>
-        <translation>Send a favorite…</translation>
+        <translation>पसंदीदा भेजें…</translation>
     </message>
     <message>
         <source>Send a recipe…</source>
-        <translation>Send a recipe…</translation>
+        <translation>रेसिपी भेजें…</translation>
     </message>
     <message>
         <source>Send “{}” to your private library on {}?</source>
-        <translation>Send “{}” to your private library on {}?</translation>
+        <translation>“{}” को {} पर अपनी निजी लाइब्रेरी में भेजें?</translation>
     </message>
     <message>
         <source>Send “{}” to {} as a new version of the existing item?</source>
-        <translation>Send “{}” to {} as a new version of the existing item?</translation>
+        <translation>“{}” को {} पर मौजूदा आइटम के नए संस्करण के रूप में भेजें?</translation>
     </message>
     <message>
         <source>Sign in in your browser. The session is kept in the QGIS authentication database.</source>
-        <translation>Sign in in your browser. The session is kept in the QGIS authentication database.</translation>
+        <translation>अपने ब्राउज़र में साइन इन करें। सत्र QGIS के प्रमाणीकरण डेटाबेस में रखा जाता है।</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation>Sign out</translation>
+        <translation>साइन आउट</translation>
     </message>
     <message>
         <source>Sign-in could not be completed. Check your connection and try again.</source>
-        <translation>Sign-in could not be completed. Check your connection and try again.</translation>
+        <translation>साइन इन पूरा नहीं हो सका। अपना कनेक्शन जाँचें और फिर से प्रयास करें।</translation>
     </message>
     <message>
         <source>Signed in as {}</source>
-        <translation>Signed in as {}</translation>
+        <translation>{} के रूप में साइन इन किया गया</translation>
     </message>
     <message>
         <source>Signed out of FilterMate Cloud.</source>
-        <translation>Signed out of FilterMate Cloud.</translation>
+        <translation>FilterMate Cloud से साइन आउट हो गया।</translation>
     </message>
     <message>
         <source>Signed out of QGIS. Check active sessions in the browser if needed.</source>
-        <translation>Signed out of QGIS. Check active sessions in the browser if needed.</translation>
+        <translation>QGIS से साइन आउट हो गया। ज़रूरत हो तो ब्राउज़र में सक्रिय सत्र जाँचें।</translation>
     </message>
     <message>
         <source>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</source>
-        <translation>Specialized GIS instructions, shorter history and answers, and low reasoning effort by default. Your permissions and tools stay the same. Available with Claude Haiku 5.5.</translation>
+        <translation>विशेष GIS निर्देश, छोटा इतिहास और छोटे उत्तर, और डिफ़ॉल्ट रूप से कम तर्क प्रयास। आपकी अनुमतियाँ और उपकरण वही रहते हैं। Claude Haiku 5.5 के साथ उपलब्ध।</translation>
     </message>
     <message>
         <source>Status</source>
@@ -6289,59 +6289,59 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Subscription: {} · {} units remaining</source>
-        <translation>Subscription: {} · {} units remaining</translation>
+        <translation>सदस्यता: {} · {} यूनिट शेष</translation>
     </message>
     <message>
         <source>Support reference copied.</source>
-        <translation>Support reference copied.</translation>
+        <translation>सहायता संदर्भ कॉपी किया गया।</translation>
     </message>
     <message>
         <source>Test billing. No real payment is collected.</source>
-        <translation>Test billing. No real payment is collected.</translation>
+        <translation>परीक्षण बिलिंग। कोई वास्तविक भुगतान नहीं लिया जाता।</translation>
     </message>
     <message>
         <source>The Cloud account could not be refreshed. Try again.</source>
-        <translation>The Cloud account could not be refreshed. Try again.</translation>
+        <translation>Cloud खाता ताज़ा नहीं हो सका। फिर से प्रयास करें।</translation>
     </message>
     <message>
         <source>The Cloud account page was closed.</source>
-        <translation>The Cloud account page was closed.</translation>
+        <translation>Cloud खाते का पेज बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>The account profile could not be opened.</source>
-        <translation>The account profile could not be opened.</translation>
+        <translation>खाते की प्रोफ़ाइल नहीं खुल सकी।</translation>
     </message>
     <message>
         <source>The billing page could not open. Connect and check your subscription.</source>
-        <translation>The billing page could not open. Connect and check your subscription.</translation>
+        <translation>बिलिंग पेज नहीं खुल सका। कनेक्ट करें और अपनी सदस्यता जाँचें।</translation>
     </message>
     <message>
         <source>The browser could not be opened.</source>
-        <translation>The browser could not be opened.</translation>
+        <translation>ब्राउज़र नहीं खुल सका।</translation>
     </message>
     <message>
         <source>The current conversation could not be closed. Try again.</source>
-        <translation>The current conversation could not be closed. Try again.</translation>
+        <translation>मौजूदा बातचीत बंद नहीं हो सकी। फिर से प्रयास करें।</translation>
     </message>
     <message>
         <source>The identity service did not answer.</source>
-        <translation>The identity service did not answer.</translation>
+        <translation>पहचान सेवा ने उत्तर नहीं दिया।</translation>
     </message>
     <message>
         <source>The identity service returned an invalid answer.</source>
-        <translation>The identity service returned an invalid answer.</translation>
+        <translation>पहचान सेवा ने अमान्य उत्तर दिया।</translation>
     </message>
     <message>
         <source>The identity service returned too much data.</source>
-        <translation>The identity service returned too much data.</translation>
+        <translation>पहचान सेवा ने बहुत अधिक डेटा लौटाया।</translation>
     </message>
     <message>
         <source>The library operation could not be completed. Refresh and try again.</source>
-        <translation>The library operation could not be completed. Refresh and try again.</translation>
+        <translation>लाइब्रेरी की कार्रवाई पूरी नहीं हो सकी। ताज़ा करें और फिर से प्रयास करें।</translation>
     </message>
     <message>
         <source>The local sign-in callback could not start.</source>
-        <translation>The local sign-in callback could not start.</translation>
+        <translation>स्थानीय साइन-इन कॉलबैक शुरू नहीं हो सका।</translation>
     </message>
     <message>
         <source>The quota is currently exhausted.</source>
@@ -6349,47 +6349,47 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>The service could not complete this request. Check your account and try again.</source>
-        <translation>The service could not complete this request. Check your account and try again.</translation>
+        <translation>सेवा यह अनुरोध पूरा नहीं कर सकी। अपना खाता जाँचें और फिर से प्रयास करें।</translation>
     </message>
     <message>
         <source>The service returned an unreadable answer.</source>
-        <translation>The service returned an unreadable answer.</translation>
+        <translation>सेवा ने ऐसा उत्तर दिया जो पढ़ा नहीं जा सकता।</translation>
     </message>
     <message>
         <source>The usage report could not be opened. Check your connection and account.</source>
-        <translation>The usage report could not be opened. Check your connection and account.</translation>
+        <translation>उपयोग रिपोर्ट नहीं खुल सकी। अपना कनेक्शन और खाता जाँचें।</translation>
     </message>
     <message>
         <source>There is no current paid quota.</source>
-        <translation>There is no current paid quota.</translation>
+        <translation>फ़िलहाल कोई सशुल्क कोटा नहीं है।</translation>
     </message>
     <message>
         <source>This Cloud account has been suspended. Contact support.</source>
-        <translation>This Cloud account has been suspended. Contact support.</translation>
+        <translation>यह Cloud खाता निलंबित कर दिया गया है। सहायता से संपर्क करें।</translation>
     </message>
     <message>
         <source>This item changed on another device. Refresh the library before updating it.</source>
-        <translation>This item changed on another device. Refresh the library before updating it.</translation>
+        <translation>यह आइटम किसी दूसरे डिवाइस पर बदल गया है। इसे अपडेट करने से पहले लाइब्रेरी ताज़ा करें।</translation>
     </message>
     <message>
         <source>This item exceeds the library limits or uses unsupported content.</source>
-        <translation>This item exceeds the library limits or uses unsupported content.</translation>
+        <translation>यह आइटम लाइब्रेरी की सीमाओं से अधिक है या इसमें असमर्थित सामग्री है।</translation>
     </message>
     <message>
         <source>This project has no compatible items to send.</source>
-        <translation>This project has no compatible items to send.</translation>
+        <translation>इस प्रोजेक्ट में भेजने के लिए कोई संगत आइटम नहीं है।</translation>
     </message>
     <message>
         <source>This recipe needs compatible steps and uniquely named layers in the project.</source>
-        <translation>This recipe needs compatible steps and uniquely named layers in the project.</translation>
+        <translation>इस रेसिपी के लिए संगत चरण और प्रोजेक्ट में अद्वितीय नाम वाली परतें ज़रूरी हैं।</translation>
     </message>
     <message>
         <source>Units</source>
-        <translation>Units</translation>
+        <translation>यूनिट</translation>
     </message>
     <message>
         <source>View usage…</source>
-        <translation>View usage…</translation>
+        <translation>उपयोग देखें…</translation>
     </message>
     <message>
         <source>You have used at least 70% of your quota.</source>
@@ -6401,15 +6401,15 @@ Auto इस्तेमाल करें?</translation>
     </message>
     <message>
         <source>Your Cloud session changed. Sign in again.</source>
-        <translation>Your Cloud session changed. Sign in again.</translation>
+        <translation>आपका Cloud सत्र बदल गया है। फिर से साइन इन करें।</translation>
     </message>
     <message>
         <source>Your Cloud session expired. Sign in again.</source>
-        <translation>Your Cloud session expired. Sign in again.</translation>
+        <translation>आपका Cloud सत्र समाप्त हो गया है। फिर से साइन इन करें।</translation>
     </message>
     <message>
         <source>Your current plan has no space for this item.</source>
-        <translation>Your current plan has no space for this item.</translation>
+        <translation>आपके मौजूदा प्लान में इस आइटम के लिए जगह नहीं है।</translation>
     </message>
     <message>
         <source>{} · {} · v{}</source>
@@ -9251,177 +9251,177 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="46"/>
         <source>Filter a numeric field between two bounds.</source>
-        <translation>Filter a numeric field between two bounds.</translation>
+        <translation>किसी संख्यात्मक फ़ील्ड को दो सीमाओं के बीच फ़िल्टर करें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="47"/>
         <source>Filter a field by ticking the values to keep.</source>
-        <translation>Filter a field by ticking the values to keep.</translation>
+        <translation>रखे जाने वाले मानों पर टिक लगाकर फ़ील्ड फ़िल्टर करें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="48"/>
         <source>Show a count or a numeric summary.</source>
-        <translation>Show a count or a numeric summary.</translation>
+        <translation>गिनती या कोई संख्यात्मक सारांश दिखाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="49"/>
         <source>Explore the distribution of a field or expression.</source>
-        <translation>Explore the distribution of a field or expression.</translation>
+        <translation>किसी फ़ील्ड या व्यंजक के मानों का वितरण देखें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="92"/>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>पूर्वावलोकन</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="164"/>
         <source>The dashboard is full. Remove a widget to add another.</source>
-        <translation>The dashboard is full. Remove a widget to add another.</translation>
+        <translation>डैशबोर्ड भर गया है। नया विजेट जोड़ने के लिए कोई विजेट हटाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="166"/>
         <source>Add a vector layer to the project to create a widget.</source>
-        <translation>Add a vector layer to the project to create a widget.</translation>
+        <translation>विजेट बनाने के लिए प्रोजेक्ट में एक वेक्टर परत जोड़ें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="170"/>
         <source>Choose a local layer or make a local copy of this service.</source>
-        <translation>Choose a local layer or make a local copy of this service.</translation>
+        <translation>कोई स्थानीय परत चुनें या इस सेवा की स्थानीय प्रतिलिपि बनाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="172"/>
         <source>This field already has a filter widget. Choose another field or a chart or statistic.</source>
-        <translation>This field already has a filter widget. Choose another field or a chart or statistic.</translation>
+        <translation>इस फ़ील्ड का पहले से एक फ़िल्टर विजेट है। कोई दूसरा फ़ील्ड, या कोई चार्ट या आँकड़ा चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="176"/>
         <source>Choose a numeric field for the range.</source>
-        <translation>Choose a numeric field for the range.</translation>
+        <translation>परास के लिए कोई संख्यात्मक फ़ील्ड चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="178"/>
         <source>Check the chart field and any expressions in Widget options.</source>
-        <translation>Check the chart field and any expressions in Widget options.</translation>
+        <translation>विजेट विकल्पों में चार्ट का फ़ील्ड और कोई भी व्यंजक जाँचें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="180"/>
         <source>Choose a field or a valid expression.</source>
-        <translation>Choose a field or a valid expression.</translation>
+        <translation>कोई फ़ील्ड या मान्य व्यंजक चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="181"/>
         <source>Choose a field.</source>
-        <translation>Choose a field.</translation>
+        <translation>कोई फ़ील्ड चुनें।</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/dashboard_widget_creator.py" line="218"/>
         <source>Preview data is unavailable.</source>
-        <translation>Preview data is unavailable.</translation>
+        <translation>पूर्वावलोकन का डेटा उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="44"/>
         <source>The dashboard could not be saved in the project.</source>
-        <translation>The dashboard could not be saved in the project.</translation>
+        <translation>डैशबोर्ड को प्रोजेक्ट में सहेजा नहीं जा सका।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="194"/>
         <source>Clear this widget's filter before changing its field.</source>
-        <translation>Clear this widget's filter before changing its field.</translation>
+        <translation>इस विजेट का फ़ील्ड बदलने से पहले उसका फ़िल्टर हटाएँ।</translation>
     </message>
     <message>
         <location filename="../adapters/agent/agent_widgets.py" line="216"/>
         <source>The widget field is no longer available.</source>
-        <translation>The widget field is no longer available.</translation>
+        <translation>विजेट का फ़ील्ड अब उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="684"/>
         <source>The dashboard could not be saved or its filter restored.</source>
-        <translation>The dashboard could not be saved or its filter restored.</translation>
+        <translation>डैशबोर्ड सहेजा नहीं जा सका या उसका फ़िल्टर बहाल नहीं हो सका।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="782"/>
         <source>Direct filtering is available for field charts outside the map extent scope.</source>
-        <translation>Direct filtering is available for field charts outside the map extent scope.</translation>
+        <translation>सीधी फ़िल्टरिंग फ़ील्ड चार्ट के लिए उपलब्ध है, जब दायरा मानचित्र का विस्तार न हो।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="785"/>
         <source>The chart field is no longer available.</source>
-        <translation>The chart field is no longer available.</translation>
+        <translation>चार्ट का फ़ील्ड अब उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="788"/>
         <source>This chart choice cannot be saved as a filter.</source>
-        <translation>This chart choice cannot be saved as a filter.</translation>
+        <translation>चार्ट के इस चयन को फ़िल्टर के रूप में सहेजा नहीं जा सकता।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="823"/>
         <source>This widget changed. Open its settings again.</source>
-        <translation>This widget changed. Open its settings again.</translation>
+        <translation>यह विजेट बदल गया है। इसकी सेटिंग्स फिर से खोलें।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="494"/>
         <source>Chart data is unavailable.</source>
-        <translation>Chart data is unavailable.</translation>
+        <translation>चार्ट का डेटा उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="496"/>
         <source>No data in this scope.</source>
-        <translation>No data in this scope.</translation>
+        <translation>इस दायरे में कोई डेटा नहीं है।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="86"/>
         <source>Remove this widget and its filter</source>
-        <translation>Remove this widget and its filter</translation>
+        <translation>यह विजेट और उसका फ़िल्टर हटाएँ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh range bounds</source>
-        <translation>Refresh range bounds</translation>
+        <translation>परास की सीमाएँ ताज़ा करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="112"/>
         <source>Refresh available values</source>
-        <translation>Refresh available values</translation>
+        <translation>उपलब्ध मान ताज़ा करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="115"/>
         <source>Clear this widget's filter</source>
-        <translation>Clear this widget's filter</translation>
+        <translation>इस विजेट का फ़िल्टर हटाएँ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="136"/>
         <source>Filter this choice</source>
-        <translation>Filter this choice</translation>
+        <translation>इस चयन को फ़िल्टर करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="158"/>
         <source>Filter applied</source>
-        <translation>Filter applied</translation>
+        <translation>फ़िल्टर लागू किया गया</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="170"/>
         <source>{} values</source>
-        <translation>{} values</translation>
+        <translation>{} मान</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="259"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>डैशबोर्ड</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="262"/>
         <source>Undo dashboard change</source>
-        <translation>Undo dashboard change</translation>
+        <translation>डैशबोर्ड का बदलाव पूर्ववत करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="266"/>
         <source>Expand dashboard</source>
-        <translation>Expand dashboard</translation>
+        <translation>डैशबोर्ड फैलाएँ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="306"/>
         <source>Collapse dashboard</source>
-        <translation>Collapse dashboard</translation>
+        <translation>डैशबोर्ड समेटें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
@@ -9431,7 +9431,7 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="278"/>
         <source>Zoom to selected features</source>
-        <translation>Zoom to selected features</translation>
+        <translation>चुने गए फ़ीचर पर ज़ूम करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
@@ -9441,17 +9441,17 @@ Auto इस्तेमाल करें?</translation>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="281"/>
         <source>Clear map selection</source>
-        <translation>Clear map selection</translation>
+        <translation>मानचित्र का चयन साफ़ करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="314"/>
         <source>Map selection · {} on {}</source>
-        <translation>Map selection · {} on {}</translation>
+        <translation>मानचित्र चयन · {} / {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/row_controls.py" line="640"/>
         <source>Find a value</source>
-        <translation>Find a value</translation>
+        <translation>कोई मान खोजें</translation>
     </message>
     <message>
         <location filename="../ui/controllers/widgets_driver.py" line="464"/>
@@ -13600,18 +13600,18 @@ Do you want to disable this setting now?
 
 • Yes: Disable filtering (recommended for FilterMate)
 • No: Keep current setting</source>
-        <translation>The QGIS setting 'Invalid features filtering' is currently set to '{mode}'.
+        <translation>QGIS सेटिंग 'Invalid features filtering' इस समय '{mode}' पर है।
 
-FilterMate recommends disabling this setting (value 'Off') for the following reasons:
+FilterMate इन कारणों से इस सेटिंग को अक्षम करने (मान 'Off') की सलाह देता है:
 
-• Features with invalid geometries could be silently excluded from exports and filters
-• FilterMate handles geometry validation internally with automatic repair options
-• Some legitimate data may have geometries considered as 'invalid' according to strict OGC rules
+• अमान्य ज्यामिति वाले फ़ीचर निर्यात और फ़िल्टर से बिना सूचना के बाहर रह सकते हैं
+• FilterMate ज्यामिति की जाँच स्वयं करता है और स्वचालित सुधार के विकल्प देता है
+• कुछ सही डेटा में ऐसी ज्यामितियाँ हो सकती हैं जिन्हें OGC के सख्त नियमों के अनुसार 'अमान्य' माना जाता है
 
-Do you want to disable this setting now?
+क्या आप यह सेटिंग अभी अक्षम करना चाहते हैं?
 
-• Yes: Disable filtering (recommended for FilterMate)
-• No: Keep current setting</translation>
+• हाँ: फ़िल्टरिंग अक्षम करें (FilterMate के लिए अनुशंसित)
+• नहीं: वर्तमान सेटिंग रखें</translation>
     </message>
     <message>
         <location filename="../filter_mate.py" line="1573"/>
@@ -13874,17 +13874,17 @@ First attribute: {1}</source>
     <message>
         <location filename="../filter_mate_app.py" line="2095"/>
         <source>filter</source>
-        <translation>filter</translation>
+        <translation>फ़िल्टर करें</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2097"/>
         <source>unfilter</source>
-        <translation>unfilter</translation>
+        <translation>फ़िल्टर हटाएँ</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2100"/>
         <source>FilterMate – Edit Mode Detected</source>
-        <translation>FilterMate – Edit Mode Detected</translation>
+        <translation>FilterMate – संपादन मोड का पता चला</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2102"/>
@@ -13893,21 +13893,21 @@ First attribute: {1}</source>
 
 QGIS cannot apply filters while a layer is being edited.
 What would you like to do?</source>
-        <translation>The following layer(s) are currently in edit mode:
+        <translation>ये परतें अभी संपादन मोड में हैं:
 {0}
 
-QGIS cannot apply filters while a layer is being edited.
-What would you like to do?</translation>
+किसी परत के संपादन के दौरान QGIS फ़िल्टर लागू नहीं कर सकता।
+आप क्या करना चाहेंगे?</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2112"/>
         <source>Save Changes &amp; {0}</source>
-        <translation>Save Changes &amp; {0}</translation>
+        <translation>बदलाव सहेजें और {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2119"/>
         <source>Discard Changes &amp; {0}</source>
-        <translation>Discard Changes &amp; {0}</translation>
+        <translation>बदलाव त्यागें और {0}</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="2126"/>
@@ -13917,7 +13917,7 @@ What would you like to do?</translation>
     <message>
         <location filename="../filter_mate_app.py" line="2150"/>
         <source>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</source>
-        <translation>Could not save changes for layer &quot;{0}&quot;. Operation cancelled.</translation>
+        <translation>परत &quot;{0}&quot; के बदलाव सहेजे नहीं जा सके। कार्रवाई रद्द की गई।</translation>
     </message>
     <message>
         <location filename="../filter_mate_app.py" line="1331"/>
@@ -20857,12 +20857,12 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="194"/>
         <source>QFieldCloud Settings...</source>
-        <translation>QFieldCloud Settings...</translation>
+        <translation>QFieldCloud सेटिंग्स...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/extension.py" line="226"/>
         <source>Export filtered layers to QFieldCloud</source>
-        <translation>Export filtered layers to QFieldCloud</translation>
+        <translation>फ़िल्टर की गई परतें QFieldCloud में निर्यात करें</translation>
     </message>
 </context>
 <context>
@@ -20870,42 +20870,42 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="102"/>
         <source>Export to QFieldCloud</source>
-        <translation>Export to QFieldCloud</translation>
+        <translation>QFieldCloud में निर्यात करें</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="117"/>
         <source>Active Filter</source>
-        <translation>Active Filter</translation>
+        <translation>सक्रिय फ़िल्टर</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="120"/>
         <source>No active filter</source>
-        <translation>No active filter</translation>
+        <translation>कोई सक्रिय फ़िल्टर नहीं</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="121"/>
         <source>Filter:</source>
-        <translation>Filter:</translation>
+        <translation>फ़िल्टर:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="123"/>
         <source>0 layers</source>
-        <translation>0 layers</translation>
+        <translation>0 परतें</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="124"/>
         <source>Layers:</source>
-        <translation>Layers:</translation>
+        <translation>परतें:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="130"/>
         <source>QFieldCloud Project</source>
-        <translation>QFieldCloud Project</translation>
+        <translation>QFieldCloud प्रोजेक्ट</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="135"/>
         <source>Project name:</source>
-        <translation>Project name:</translation>
+        <translation>प्रोजेक्ट का नाम:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="139"/>
@@ -20915,22 +20915,22 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="143"/>
         <source>Create new</source>
-        <translation>Create new</translation>
+        <translation>नया बनाएँ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="144"/>
         <source>Update existing:</source>
-        <translation>Update existing:</translation>
+        <translation>मौजूदा अपडेट करें:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="148"/>
         <source>Mode:</source>
-        <translation>Mode:</translation>
+        <translation>मोड:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="158"/>
         <source>Layer Modes</source>
-        <translation>Layer Modes</translation>
+        <translation>परत मोड</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="163"/>
@@ -20950,82 +20950,82 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="209"/>
         <source>{0} layers ({1} features)</source>
-        <translation>{0} layers ({1} features)</translation>
+        <translation>{0} परतें ({1} फ़ीचर)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="217"/>
         <source>{0} layers (no filter active)</source>
-        <translation>{0} layers (no filter active)</translation>
+        <translation>{0} परतें (कोई फ़िल्टर सक्रिय नहीं)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Missing Name</source>
-        <translation>Missing Name</translation>
+        <translation>नाम नहीं है</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="290"/>
         <source>Please enter a project name.</source>
-        <translation>Please enter a project name.</translation>
+        <translation>कृपया प्रोजेक्ट का नाम डालें।</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>Not Connected</source>
-        <translation>Not Connected</translation>
+        <translation>कनेक्ट नहीं है</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="297"/>
         <source>QFieldCloud is not connected. Please configure credentials first.</source>
-        <translation>QFieldCloud is not connected. Please configure credentials first.</translation>
+        <translation>QFieldCloud कनेक्ट नहीं है। कृपया पहले क्रेडेंशियल कॉन्फ़िगर करें।</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No Layers</source>
-        <translation>No Layers</translation>
+        <translation>कोई परत नहीं</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="365"/>
         <source>No valid layers to export.</source>
-        <translation>No valid layers to export.</translation>
+        <translation>निर्यात के लिए कोई मान्य परत नहीं।</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>Export Error</source>
-        <translation>Export Error</translation>
+        <translation>निर्यात त्रुटि</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="393"/>
         <source>Failed to export layer &apos;{0}&apos;: {1}</source>
-        <translation>Failed to export layer '{0}': {1}</translation>
+        <translation>परत &apos;{0}&apos; निर्यात करने में विफल: {1}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="403"/>
         <source>GPKG export failed: {0}</source>
-        <translation>GPKG export failed: {0}</translation>
+        <translation>GPKG निर्यात विफल: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="420"/>
         <source>Push complete!</source>
-        <translation>Push complete!</translation>
+        <translation>भेजना पूरा हुआ!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project successfully pushed to QFieldCloud!</source>
-        <translation>Project successfully pushed to QFieldCloud!</translation>
+        <translation>प्रोजेक्ट QFieldCloud पर सफलतापूर्वक भेजा गया!</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Project: {0}</source>
-        <translation>Project: {0}</translation>
+        <translation>प्रोजेक्ट: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Files: {0}</source>
-        <translation>Files: {0}</translation>
+        <translation>फ़ाइलें: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
         <source>Duration: {0:.1f}s</source>
-        <translation>Duration: {0:.1f}s</translation>
+        <translation>अवधि: {0:.1f}s</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="430"/>
@@ -21035,12 +21035,12 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="438"/>
         <source>Warnings:</source>
-        <translation>Warnings:</translation>
+        <translation>चेतावनियाँ:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="440"/>
         <source>Push Complete</source>
-        <translation>Push Complete</translation>
+        <translation>भेजना पूरा हुआ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="450"/>
@@ -21050,14 +21050,14 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push Failed</source>
-        <translation>Push Failed</translation>
+        <translation>भेजना विफल</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/push_dialog.py" line="461"/>
         <source>Push failed:
 
 {0}</source>
-        <translation>Push failed:
+        <translation>भेजना विफल:
 
 {0}</translation>
     </message>
@@ -21067,12 +21067,12 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="53"/>
         <source>QFieldCloud Configuration</source>
-        <translation>QFieldCloud Configuration</translation>
+        <translation>QFieldCloud कॉन्फ़िगरेशन</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="66"/>
         <source>Server</source>
-        <translation>Server</translation>
+        <translation>सर्वर</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="71"/>
@@ -21082,47 +21082,47 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="77"/>
         <source>Credentials</source>
-        <translation>Credentials</translation>
+        <translation>क्रेडेंशियल</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="81"/>
         <source>username</source>
-        <translation>username</translation>
+        <translation>उपयोगकर्ता नाम</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="82"/>
         <source>Username:</source>
-        <translation>Username:</translation>
+        <translation>उपयोगकर्ता नाम:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="86"/>
         <source>password (for initial login)</source>
-        <translation>password (for initial login)</translation>
+        <translation>पासवर्ड (पहली बार लॉग इन के लिए)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="87"/>
         <source>Password:</source>
-        <translation>Password:</translation>
+        <translation>पासवर्ड:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="90"/>
         <source>JWT token (auto-filled after login)</source>
-        <translation>JWT token (auto-filled after login)</translation>
+        <translation>JWT टोकन (लॉगिन के बाद अपने-आप भरता है)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="95"/>
         <source>Login</source>
-        <translation>Login</translation>
+        <translation>लॉग इन</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="96"/>
         <source>Login with username/password to get a token</source>
-        <translation>Login with username/password to get a token</translation>
+        <translation>टोकन पाने के लिए उपयोगकर्ता नाम/पासवर्ड से लॉग इन करें</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="98"/>
         <source>Token:</source>
-        <translation>Token:</translation>
+        <translation>टोकन:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="102"/>
@@ -21132,87 +21132,87 @@ PDAL फ़ाइल को QGIS के बाहर पढ़ता है: प
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="105"/>
         <source>Test Connection</source>
-        <translation>Test Connection</translation>
+        <translation>कनेक्शन जाँचें</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="112"/>
         <source>Preferences</source>
-        <translation>Preferences</translation>
+        <translation>प्राथमिकताएँ</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="117"/>
         <source>Default project:</source>
-        <translation>Default project:</translation>
+        <translation>डिफ़ॉल्ट प्रोजेक्ट:</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="119"/>
         <source>Trigger packaging after upload</source>
-        <translation>Trigger packaging after upload</translation>
+        <translation>अपलोड के बाद पैकेजिंग शुरू करें</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="144"/>
         <source>Token stored</source>
-        <translation>Token stored</translation>
+        <translation>टोकन सहेजा गया</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Missing Fields</source>
-        <translation>Missing Fields</translation>
+        <translation>फ़ील्ड खाली हैं</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="168"/>
         <source>Please fill in URL, username, and password.</source>
-        <translation>Please fill in URL, username, and password.</translation>
+        <translation>कृपया URL, उपयोगकर्ता नाम और पासवर्ड भरें।</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="174"/>
         <source>Logging in...</source>
-        <translation>Logging in...</translation>
+        <translation>लॉग इन हो रहा है...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="191"/>
         <source>Logged in as {0}</source>
-        <translation>Logged in as {0}</translation>
+        <translation>{0} के रूप में लॉग इन किया गया</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="198"/>
         <source>Login failed: {0}</source>
-        <translation>Login failed: {0}</translation>
+        <translation>लॉग इन विफल: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Missing Configuration</source>
-        <translation>Missing Configuration</translation>
+        <translation>कॉन्फ़िगरेशन नहीं है</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="213"/>
         <source>Please configure URL and login first.</source>
-        <translation>Please configure URL and login first.</translation>
+        <translation>कृपया पहले URL कॉन्फ़िगर करें और लॉग इन करें।</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="219"/>
         <source>Testing connection...</source>
-        <translation>Testing connection...</translation>
+        <translation>कनेक्शन जाँचा जा रहा है...</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="229"/>
         <source>Connected! ({0} projects accessible)</source>
-        <translation>Connected! ({0} projects accessible)</translation>
+        <translation>कनेक्ट हो गया! ({0} प्रोजेक्ट उपलब्ध)</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="235"/>
         <source>Connection failed: {0}</source>
-        <translation>Connection failed: {0}</translation>
+        <translation>कनेक्शन विफल: {0}</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Missing URL</source>
-        <translation>Missing URL</translation>
+        <translation>URL नहीं है</translation>
     </message>
     <message>
         <location filename="../extensions/qfieldcloud/ui/settings_dialog.py" line="247"/>
         <source>Server URL is required.</source>
-        <translation>Server URL is required.</translation>
+        <translation>सर्वर URL आवश्यक है।</translation>
     </message>
 </context>
 <context>
@@ -23491,7 +23491,7 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
         <source>Dashboard</source>
-        <translation>Dashboard</translation>
+        <translation>डैशबोर्ड</translation>
     </message>
     <message>
         <location filename="../ui/layout/panels_window.py" line="320"/>
@@ -26221,7 +26221,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="664"/>
         <source>Language changed to &apos;{0}&apos;.</source>
-        <translation type="obsolete">Language changed to '{0}'.</translation>
+        <translation type="obsolete">भाषा बदलकर &apos;{0}&apos; कर दी गई है।</translation>
     </message>
 </context>
 <context>
@@ -26247,7 +26247,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="279"/>
         <source>Audio stays in memory and is discarded after transcription. The text is inserted in the draft; you review it and press Send yourself.</source>
-        <translation>ऑडियो मेमोरी में रहता है और लिप्यंतरण के बाद हटा दिया जाता है। पाठ मसौदे में डाला जाता है; उसकी समीक्षा करें और स्वयं भेजें दबाएँ।</translation>
+        <translation>ऑडियो मेमोरी में रहता है और ट्रांसक्रिप्शन के बाद हटा दिया जाता है। पाठ मसौदे में डाला जाता है; उसकी समीक्षा करें और स्वयं भेजें दबाएँ।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="41"/>
@@ -26264,7 +26264,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Choose whether to send recorded audio to this transcription service.</source>
-        <translation>इस ट्रांसक्रिप्शन सेवा को रिकॉर्ड ऑडियो भेजने का विकल्प चुनें।</translation>
+        <translation>चुनें कि रिकॉर्ड किया गया ऑडियो इस ट्रांसक्रिप्शन सेवा को भेजना है या नहीं।</translation>
     </message>
     <message>
         <source>Configure the microphone service before recording.</source>
@@ -26273,7 +26273,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="134"/>
         <source>Dictation added to the draft. Review it, then press Send.</source>
-        <translation>मसौदे में कहावत जोड़ी गई। इसे समीक्षा करें, फिर भेजें दबाएं।</translation>
+        <translation>डिक्टेशन मसौदे में जोड़ दिया गया है। इसकी समीक्षा करें, फिर भेजें दबाएँ।</translation>
     </message>
     <message>
         <source>Language is an ISO code such as fr or en, or empty for automatic detection.</source>
@@ -26291,7 +26291,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="39"/>
         <source>Microphone configured. Click the microphone to dictate.</source>
-        <translation>माइक्रोफोन कॉन्फ़िगर किया गया है। निर्देशित करने के लिए माइक्रोफ़ोन पर क्लिक करें।</translation>
+        <translation>माइक्रोफ़ोन कॉन्फ़िगर किया गया है। बोलकर लिखने के लिए माइक्रोफ़ोन पर क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="21"/>
@@ -26318,12 +26318,12 @@ Folder: {6}</source>
     </message>
     <message>
         <source>No speech was recognized. Try recording again.</source>
-        <translation>किसी भी भाषण की पहचान नहीं की गई। फिर से रिकॉर्ड करने की कोशिश करें।</translation>
+        <translation>कोई आवाज़ पहचानी नहीं गई। फिर से रिकॉर्ड करने की कोशिश करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="51"/>
         <source>Previously selected microphone (unavailable)</source>
-        <translation>पहले से चयनित माइक्रोफोन (नहीं उपलब्ध)</translation>
+        <translation>पहले से चयनित माइक्रोफ़ोन (अनुपलब्ध)</translation>
     </message>
     <message>
         <source>Qt Multimedia is unavailable in this QGIS installation.</source>
@@ -26332,18 +26332,18 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="95"/>
         <source>Recording… {} · {}</source>
-        <translation>रिकॉर्डिंग ... {} · {}</translation>
+        <translation>रिकॉर्डिंग… {} · {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="58"/>
         <source>Remove stored transcription key</source>
-        <translation>संग्रहीत प्रतिलिपि कुंजी को हटाएँ</translation>
+        <translation>संग्रहीत ट्रांसक्रिप्शन कुंजी हटाएँ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="75"/>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
-        <translation>माइक्रोफ़ोन एक्सेस का अनुरोध...</translation>
+        <translation>माइक्रोफ़ोन एक्सेस का अनुरोध किया जा रहा है…</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="117"/>
@@ -26358,12 +26358,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>
         <source>Send recorded audio to this service for transcription</source>
-        <translation>प्रतिलेखन के लिए इस सेवा को रिकॉर्ड ऑडियो भेजें</translation>
+        <translation>रिकॉर्ड किया गया ऑडियो ट्रांसक्रिप्शन के लिए इस सेवा को भेजें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="281"/>
         <source>Start your local OpenAI-compatible transcription server first. No audio leaves this computer.</source>
-        <translation>अपने स्थानीय शुरू करें OpenAI-compatible ट्रांसक्रिप्शन सर्वर पहले। इस कंप्यूटर से कोई ऑडियो नहीं निकलता है।</translation>
+        <translation>पहले अपना स्थानीय OpenAI-संगत ट्रांसक्रिप्शन सर्वर शुरू करें। कोई भी ऑडियो इस कंप्यूटर से बाहर नहीं जाता।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="55"/>
@@ -26385,7 +26385,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The local transcription service must run on this computer (localhost).</source>
-        <translation>स्थानीय प्रतिलेखन सेवा को इस कंप्यूटर (localhost) पर चलाना चाहिए।</translation>
+        <translation>स्थानीय ट्रांसक्रिप्शन सेवा इसी कंप्यूटर (localhost) पर चलनी चाहिए।</translation>
     </message>
     <message>
         <source>The microphone audio format is not supported.</source>
@@ -26401,20 +26401,20 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The recorded audio is empty or exceeds the dictation limit.</source>
-        <translation>रिकॉर्ड किए गए ऑडियो रिक्त है या डिक्टेशन सीमा से अधिक है।</translation>
+        <translation>रिकॉर्ड किया गया ऑडियो खाली है या डिक्टेशन सीमा से अधिक है।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="282"/>
         <source>The selected service receives the recorded audio and may charge for transcription. Keys are stored in the QGIS authentication database.</source>
-        <translation>चयनित सेवा रिकॉर्ड किए गए ऑडियो को प्राप्त करती है और प्रतिलेखन के लिए शुल्क ले सकती है। कुंजी QGIS प्रमाणीकरण डेटाबेस में संग्रहीत की जाती है।</translation>
+        <translation>चयनित सेवा रिकॉर्ड किया गया ऑडियो प्राप्त करती है और ट्रांसक्रिप्शन के लिए शुल्क ले सकती है। कुंजियाँ QGIS प्रमाणीकरण डेटाबेस में संग्रहीत की जाती हैं।</translation>
     </message>
     <message>
         <source>The stored transcription key belongs to another service address.</source>
-        <translation>संग्रहीत प्रतिलिपि कुंजी किसी अन्य सेवा पते से संबंधित है।</translation>
+        <translation>संग्रहीत ट्रांसक्रिप्शन कुंजी किसी अन्य सेवा पते की है।</translation>
     </message>
     <message>
         <source>The transcript is too long for a dictation.</source>
-        <translation>एक डिक्टेशन के लिए प्रतिलेख बहुत लंबा है।</translation>
+        <translation>यह ट्रांसक्रिप्ट एक डिक्टेशन के लिए बहुत लंबा है।</translation>
     </message>
     <message>
         <source>The transcription response is too large.</source>
@@ -26422,29 +26422,29 @@ Folder: {6}</source>
     </message>
     <message>
         <source>The transcription service could not be reached. Check its address and connection.</source>
-        <translation>प्रतिलिपि सेवा तक नहीं पहुंच सका। इसके पते और कनेक्शन की जांच करें।</translation>
+        <translation>ट्रांसक्रिप्शन सेवा तक नहीं पहुँचा जा सका। इसके पते और कनेक्शन की जाँच करें।</translation>
     </message>
     <message>
         <source>The transcription service did not return a JSON transcript.</source>
-        <translation>प्रतिलिपि सेवा ने JSON प्रतिलिपि नहीं लौटाई।</translation>
+        <translation>ट्रांसक्रिप्शन सेवा ने JSON ट्रांसक्रिप्ट नहीं लौटाया।</translation>
     </message>
     <message>
         <source>The transcription service redirected the request. Check its address in Microphone settings.</source>
-        <translation>प्रतिलिपि सेवा ने अनुरोध को पुनर्निर्देशित किया। माइक्रोफोन सेटिंग्स में उसका पता जांचें।</translation>
+        <translation>ट्रांसक्रिप्शन सेवा ने अनुरोध को पुनर्निर्देशित किया। माइक्रोफ़ोन सेटिंग्स में उसका पता जाँचें।</translation>
     </message>
     <message>
         <source>The transcription service took too long to answer.</source>
-        <translation>प्रतिलेखन सेवा को जवाब देने में बहुत समय लगा।</translation>
+        <translation>ट्रांसक्रिप्शन सेवा को जवाब देने में बहुत समय लगा।</translation>
     </message>
     <message>
         <source>This transcription service needs an API key.</source>
-        <translation>इस ट्रांसक्रिप्शन सेवा को एक API कुंजी।</translation>
+        <translation>इस ट्रांसक्रिप्शन सेवा के लिए API कुंजी चाहिए।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_speech.py" line="112"/>
         <location filename="../ui/widgets/agent_speech.py" line="233"/>
         <source>Transcribing…</source>
-        <translation>ट्रांसक्रिप्शन ...</translation>
+        <translation>ट्रांसक्राइब किया जा रहा है…</translation>
     </message>
     <message>
         <source>Use a service address without credentials, query or fragment.</source>
@@ -26461,7 +26461,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription service</source>
-        <translation>प्रतिलिपि सेवा</translation>
+        <translation>ट्रांसक्रिप्शन सेवा</translation>
     </message>
     <message>
         <source>Service address</source>
@@ -26469,7 +26469,7 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Transcription model</source>
-        <translation>प्रतिलेखन मॉडल</translation>
+        <translation>ट्रांसक्रिप्शन मॉडल</translation>
     </message>
     <message>
         <source>Language</source>
@@ -26488,12 +26488,12 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="70"/>
         <source>Test transcription</source>
-        <translation>लिप्यंतरण जाँचें</translation>
+        <translation>ट्रांसक्रिप्शन जाँचें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="76"/>
         <source>Microphone level: %p%</source>
-        <translation>माइक्रोफोन स्तरः %p%</translation>
+        <translation>माइक्रोफ़ोन स्तर: %p%</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="77"/>
@@ -26503,7 +26503,7 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="122"/>
         <source>Settings changed. Test transcription again.</source>
-        <translation>सेटिंग्स बदल गई। पुनः प्रतिलिपि परीक्षण करें।</translation>
+        <translation>सेटिंग्स बदल गई हैं। ट्रांसक्रिप्शन की फिर से जाँच करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="154"/>
@@ -26513,22 +26513,22 @@ Folder: {6}</source>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="169"/>
         <source>Stop microphone test</source>
-        <translation>स्टॉप माइक्रोफोन टेस्ट</translation>
+        <translation>माइक्रोफ़ोन परीक्षण रोकें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="190"/>
         <source>Speak into the microphone… {} / 10 s</source>
-        <translation>माइक्रोफ़ोन में बात करो ... {} / 10 सेकंड</translation>
+        <translation>माइक्रोफ़ोन में बोलें… {} / 10 सेकंड</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="203"/>
         <source>Recording ready. Click Test transcription to check the service.</source>
-        <translation>रिकॉर्डिंग तैयार है। सेवा की जांच करने के लिए परीक्षण प्रतिलिपि पर क्लिक करें।</translation>
+        <translation>रिकॉर्डिंग तैयार है। सेवा की जाँच करने के लिए “ट्रांसक्रिप्शन जाँचें” पर क्लिक करें।</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="232"/>
         <source>Cancel transcription</source>
-        <translation>प्रतिलिपि रद्द करना</translation>
+        <translation>ट्रांसक्रिप्शन रद्द करें</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="246"/>
@@ -26541,75 +26541,75 @@ Folder: {6}</source>
     </message>
     <message>
         <source>Cancel installation</source>
-        <translation>Cancel installation</translation>
+        <translation>इंस्टॉलेशन रद्द करें</translation>
     </message>
     <message>
         <source>Choose how to dictate. The recognized text stays in your draft until you send it.</source>
-        <translation>Choose how to dictate. The recognized text stays in your draft until you send it.</translation>
+        <translation>चुनें कि डिक्टेशन कैसे करें। पहचाना गया पाठ भेजने तक आपके मसौदे में रहता है।</translation>
     </message>
     <message>
         <source>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</source>
-        <translation>Click in the draft, then press Windows + H to dictate. Windows voice typing uses an online service; its microphone and privacy settings are managed by Windows.</translation>
+        <translation>मसौदे में क्लिक करें, फिर डिक्टेट करने के लिए Windows + H दबाएँ। Windows वॉइस टाइपिंग एक ऑनलाइन सेवा का उपयोग करती है; इसके माइक्रोफ़ोन और गोपनीयता की सेटिंग्स Windows में प्रबंधित होती हैं।</translation>
     </message>
     <message>
         <source>Could not start Python for Whisper. Use system dictation or configure a local server.</source>
-        <translation>Could not start Python for Whisper. Use system dictation or configure a local server.</translation>
+        <translation>Whisper के लिए Python शुरू नहीं हो सका। सिस्टम डिक्टेशन का उपयोग करें या स्थानीय सर्वर कॉन्फ़िगर करें।</translation>
     </message>
     <message>
         <source>Download and install Whisper for FilterMate?
 
 The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</source>
-        <translation>Download and install Whisper for FilterMate?
+        <translation>FilterMate के लिए Whisper डाउनलोड और इंस्टॉल करें?
 
-The engine is downloaded from PyPI and the multilingual base model from Hugging Face (about 150 MB for the model, plus engine packages). Files are kept in your QGIS profile, separately from QGIS Python packages. After installation, recognition runs locally on the CPU and no audio is uploaded. You can cancel the installation.</translation>
+इंजन PyPI से और बहुभाषी base मॉडल Hugging Face से डाउनलोड होता है (मॉडल के लिए लगभग 150 MB, साथ में इंजन पैकेज)। फ़ाइलें आपकी QGIS प्रोफ़ाइल में, QGIS के Python पैकेजों से अलग रखी जाती हैं। इंस्टॉलेशन के बाद पहचान आपके कंप्यूटर के CPU पर स्थानीय रूप से होती है और कोई ऑडियो अपलोड नहीं होता। आप इंस्टॉलेशन रद्द कर सकते हैं।</translation>
     </message>
     <message>
         <source>Downloading and checking the Whisper model…</source>
-        <translation>Downloading and checking the Whisper model…</translation>
+        <translation>Whisper मॉडल डाउनलोड और जाँचा जा रहा है…</translation>
     </message>
     <message>
         <source>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</source>
-        <translation>Enable Dictation in System Settings &gt; Keyboard, then click in the draft and use your Dictation shortcut or microphone key. macOS indicates whether recognition runs on this Mac or uses a server.</translation>
+        <translation>System Settings &gt; Keyboard में Dictation चालू करें, फिर मसौदे में क्लिक करें और अपना डिक्टेशन शॉर्टकट या माइक्रोफ़ोन कुंजी उपयोग करें। macOS बताता है कि पहचान इस Mac पर होती है या किसी सर्वर पर।</translation>
     </message>
     <message>
         <source>Existing local server (advanced)</source>
-        <translation>Existing local server (advanced)</translation>
+        <translation>मौजूदा स्थानीय सर्वर (उन्नत)</translation>
     </message>
     <message>
         <source>Install Whisper</source>
-        <translation>Install Whisper</translation>
+        <translation>Whisper इंस्टॉल करें</translation>
     </message>
     <message>
         <source>Install Whisper before selecting this dictation mode.</source>
-        <translation>Install Whisper before selecting this dictation mode.</translation>
+        <translation>यह डिक्टेशन मोड चुनने से पहले Whisper इंस्टॉल करें।</translation>
     </message>
     <message>
         <source>Install Whisper before testing transcription.</source>
-        <translation>Install Whisper before testing transcription.</translation>
+        <translation>ट्रांसक्रिप्शन का परीक्षण करने से पहले Whisper इंस्टॉल करें।</translation>
     </message>
     <message>
         <source>Install Whisper…</source>
-        <translation>Install Whisper…</translation>
+        <translation>Whisper इंस्टॉल करें…</translation>
     </message>
     <message>
         <source>Install or repair Whisper…</source>
-        <translation>Install or repair Whisper…</translation>
+        <translation>Whisper इंस्टॉल या ठीक करें…</translation>
     </message>
     <message>
         <source>Installation cancelled.</source>
-        <translation>Installation cancelled.</translation>
+        <translation>इंस्टॉलेशन रद्द किया गया।</translation>
     </message>
     <message>
         <source>Installing the Whisper engine…</source>
-        <translation>Installing the Whisper engine…</translation>
+        <translation>Whisper इंजन इंस्टॉल किया जा रहा है…</translation>
     </message>
     <message>
         <source>Installing the engine and downloading the model…</source>
-        <translation>Installing the engine and downloading the model…</translation>
+        <translation>इंजन इंस्टॉल और मॉडल डाउनलोड किया जा रहा है…</translation>
     </message>
     <message>
         <source>System dictation (no installation)</source>
-        <translation>System dictation (no installation)</translation>
+        <translation>सिस्टम डिक्टेशन (इंस्टॉलेशन के बिना)</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="49"/>
@@ -26653,39 +26653,39 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</source>
-        <translation>Use your desktop dictation tool in the draft if one is installed. There is no common system dictation shortcut on Linux. For dictation managed by FilterMate, choose Whisper on this computer.</translation>
+        <translation>यदि कोई डेस्कटॉप डिक्टेशन टूल इंस्टॉल है, तो उसे मसौदे में उपयोग करें। Linux पर सिस्टम डिक्टेशन का कोई सामान्य शॉर्टकट नहीं है। FilterMate द्वारा प्रबंधित डिक्टेशन के लिए “इस कंप्यूटर पर Whisper” चुनें।</translation>
     </message>
     <message>
         <source>Wait for installation to finish, or cancel it first.</source>
-        <translation>Wait for installation to finish, or cancel it first.</translation>
+        <translation>इंस्टॉलेशन पूरा होने की प्रतीक्षा करें, या पहले उसे रद्द करें।</translation>
     </message>
     <message>
         <source>Whisper could not finish. Check the connection and available disk space, or use system dictation.</source>
-        <translation>Whisper could not finish. Check the connection and available disk space, or use system dictation.</translation>
+        <translation>Whisper पूरा नहीं कर सका। कनेक्शन और डिस्क में खाली जगह जाँचें, या सिस्टम डिक्टेशन का उपयोग करें।</translation>
     </message>
     <message>
         <source>Whisper could not transcribe. Open Microphone settings to repair the installation.</source>
-        <translation>Whisper could not transcribe. Open Microphone settings to repair the installation.</translation>
+        <translation>Whisper ट्रांसक्राइब नहीं कर सका। इंस्टॉलेशन ठीक करने के लिए माइक्रोफ़ोन सेटिंग्स खोलें।</translation>
     </message>
     <message>
         <source>Whisper is ready. Test the microphone, then save.</source>
-        <translation>Whisper is ready. Test the microphone, then save.</translation>
+        <translation>Whisper तैयार है। माइक्रोफ़ोन का परीक्षण करें, फिर सहेजें।</translation>
     </message>
     <message>
         <source>Whisper on this computer</source>
-        <translation>Whisper on this computer</translation>
+        <translation>इस कंप्यूटर पर Whisper</translation>
     </message>
     <message>
         <source>Whisper on this computer (offline after installation)</source>
-        <translation>Whisper on this computer (offline after installation)</translation>
+        <translation>इस कंप्यूटर पर Whisper (इंस्टॉलेशन के बाद ऑफ़लाइन)</translation>
     </message>
     <message>
         <source>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</source>
-        <translation>Whisper recognizes speech on this computer, without an API key or a server. Installation downloads the engine and a multilingual model (about 150 MB for the model, plus engine packages). No recorded audio is sent to a service.</translation>
+        <translation>Whisper इसी कंप्यूटर पर, बिना API कुंजी या सर्वर के, आवाज़ पहचानता है। इंस्टॉलेशन में इंजन और एक बहुभाषी मॉडल डाउनलोड होता है (मॉडल के लिए लगभग 150 MB, साथ में इंजन पैकेज)। रिकॉर्ड किया गया कोई भी ऑडियो किसी सेवा को नहीं भेजा जाता।</translation>
     </message>
     <message>
         <source>Whisper took too long. Try again or use system dictation.</source>
-        <translation>Whisper took too long. Try again or use system dictation.</translation>
+        <translation>Whisper को बहुत अधिक समय लगा। फिर से प्रयास करें या सिस्टम डिक्टेशन का उपयोग करें।</translation>
     </message>
 </context>
 <context>
@@ -26814,7 +26814,7 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Finished — ready for a message</source>
-        <translation>समाप्त  ⁇  संदेश के लिए तैयार</translation>
+        <translation>समाप्त — संदेश के लिए तैयार</translation>
     </message>
     <message>
         <source>Thinking</source>
@@ -26890,11 +26890,11 @@ The engine is downloaded from PyPI and the multilingual base model from Hugging 
     </message>
     <message>
         <source>Recording your voice</source>
-        <translation>अपनी आवाज रिकॉर्डिंग</translation>
+        <translation>आपकी आवाज़ रिकॉर्ड की जा रही है</translation>
     </message>
     <message>
         <source>Transcribing your recording</source>
-        <translation>आपकी रिकॉर्डिंग को ट्रांसक्रिप्ट करना</translation>
+        <translation>आपकी रिकॉर्डिंग ट्रांसक्राइब की जा रही है</translation>
     </message>
 </context>
 </TS>
