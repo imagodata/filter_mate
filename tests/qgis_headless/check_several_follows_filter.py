@@ -612,7 +612,7 @@ def steps(dock, places, many):
               choice.several.toolTip())
 
     ticked_again("shown again by Undo, the two are ticked again")
-    check("shown again by Undo, the two are ticked again, and selected on the map again", until(lambda: selected() == two, 5), selected())
+    check("shown again by Undo, the two are ticked again, and selected on the map again", settle(1500) or selected() == two, selected())
     one_offers("« One » offers these two", two)
     act("redo_filter")
     check("excluded again by Redo: not shown, still what the next Filter starts from",
@@ -620,7 +620,7 @@ def steps(dock, places, many):
     said_hidden("the field and the band say the two are hidden")
     act("undo_filter")
     ticked_again("undone again: ticked again")
-    check("undone again: ticked again, and selected on the map again", until(lambda: selected() == two, 5), selected())
+    check("undone again: ticked again, and selected on the map again", settle(1500) or selected() == two, selected())
     act("filter")
     follows("filtered again: the others", left)
     said_hidden("filtered again: said too")
@@ -642,12 +642,12 @@ def steps(dock, places, many):
     require("Unfilter", until(lambda: not places.subsetString() and idle(), 30), places.subsetString())
     settle(1500)
     ticked_again("shown again by Unfilter, the list closed")
-    check("shown again by Unfilter, the list closed, and selected on the map again", until(lambda: selected() == two, 5), selected())
+    check("shown again by Unfilter, the list closed, and selected on the map again", settle(1500) or selected() == two, selected())
     act("filter")
     query("")
     settle(900)
     ticked_again("shown again by the Query Builder of QGIS")
-    check("shown again by the Query Builder of QGIS, and selected on the map again", until(lambda: selected() == two, 5), selected())
+    check("shown again by the Query Builder of QGIS, and selected on the map again", settle(1500) or selected() == two, selected())
     act("filter", shown=False)
     group("single_selection")
     act("undo_filter", shown=False)
@@ -686,7 +686,8 @@ def steps(dock, places, many):
     settle(900)
     check("one of the two ticked is hidden, greyed: Filter reads both",
           greyed() == ["Bastille"] and used() == ["Bastille", "Louvre"], (greyed(), used()))
-    check("and it stays selected on the map", selected() == ["Bastille", "Louvre"], selected())
+    check("only the one shown is selected on the map", selected() == ["Louvre"] and len(places.selectedFeatureIds()) == 1,
+          (selected(), places.selectedFeatureIds()))
     query("")
     tick(*two)
     act("filter")

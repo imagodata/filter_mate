@@ -573,3 +573,43 @@ def test_a_database_reads_what_it_shows(steps, monkeypatch, provider):  # noqa: 
     at = steps(Places(provider=provider), [1, 4], "multiple_selection")
     at.filtered("museum", wait=True)
     assert read_by_filter(at, [1, 4], monkeypatch)[0] == [4]
+
+
+def test_refine_leaves_what_its_filter_hides_out_of_the_layers_filtered(steps, monkeypatch):  # noqa: F811
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: True)
+    at = steps(Places(), [1, 4], "multiple_selection")
+    at.filtered("museum", wait=True)
+    at.follower.refines = lambda _layer: True
+    assert read_by_filter(at, [1, 4], monkeypatch)[0] == [4]
+
+
+@pytest.mark.parametrize("props, refines", [
+    ({}, False), ({"has_combine_operator": False}, False),
+    ({"has_combine_operator": True, "source_layer_combine_operator": "AND"}, True),
+    ({"has_combine_operator": True, "source_layer_combine_operator": "OR"}, False)])
+def test_which_word_refines(props, refines):
+    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
+    dock = SimpleNamespace(PROJECT_LAYERS={"places": {"filtering": props}},
+                           _combine_operator_to_index={"AND": 0, "OR": 2}.get)
+    assert whole.WholeChoices.refines(SimpleNamespace(_dock=dock), Places()) is refines
+
+
+@pytest.mark.parametrize("subset, keys, selected", [("museum", [1, 4], [104]), ("museum", [1, 2], [101, 102]),
+                                                    ("", [1, 4], [101, 104]), ("museum", [1], [101])])
+def test_one_read_beyond_the_filter_is_not_selected(steps, monkeypatch, subset, keys, selected):  # noqa: F811
+    """Read with the others, it would be selected unseen. All hidden, or one alone: as before."""
+    choice = importlib.import_module(PKG + ".adapters.native_filter.choice")
+    monkeypatch.setattr(choice, "ids_shown", lambda read, _infos, asked: [
+        row[0] + 100 for row in read.rows if read.lets_through(row) and row[0] in asked])
+    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+    controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
+    space = {"__package__": PKG + ".ui.controllers"}
+    found = [node for node in controller.body if getattr(node, "name", "") == "_ids_to_select"]
+    exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
+    layer = Places()
+    at = steps(layer, keys, "multiple_selection")
+    layer.subset = subset
+    link = at.dock._exploring_ctrl
+    features = [layer.feature(key + 100) for key in keys]
+    assert sorted(space["_ids_to_select"](link, features, {"infos": {}})) == selected

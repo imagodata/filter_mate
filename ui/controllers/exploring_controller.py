@@ -1970,7 +1970,8 @@ class ExploringController(BaseController, LayerSelectionMixin):
         (ui/controllers/whole_choices.py, ``without_filter``)."""
         from .whole_choices import whole_choices
         whole = whole_choices(self._dockwidget)
-        return whole.without_filter(self._dockwidget.current_layer) if whole is not None else None
+        layer = self._dockwidget.current_layer
+        return whole.without_filter(layer) if whole is not None and not whole.refines(layer) else None
 
     def get_current_features(self, use_cache: bool = True):
         """
@@ -2940,7 +2941,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # This prevents feedback loop where select() triggers selectionChanged
                 # which then resets the checkboxes via _sync_widgets_from_qgis_selection
                 try:
-                    select_quietly(dw.current_layer, [f.id() for f in features])
+                    select_quietly(dw.current_layer, self._ids_to_select(features, layer_props))
                     logger.debug(f"handle_exploring_features_result: Synced QGIS selection ({len(features)} features)")
                 except Exception as e:
                     logger.warning(f"handle_exploring_features_result: Error syncing selection: {e}")
@@ -2965,6 +2966,16 @@ class ExploringController(BaseController, LayerSelectionMixin):
         dw._update_exploring_buttons_state()
 
         return features
+
+    def _ids_to_select(self, features, layer_props):
+        """The ids of ``features``, without the ones the filter of the layer hides while it shows others: read with
+        them for Filter, they are not to be selected, where an edit of the selection would take them unseen."""
+        layer, ids = self._dockwidget.current_layer, [f.id() for f in features]
+        if len(ids) < 2 or not layer.subsetString():
+            return ids
+        from ...adapters.native_filter.choice import ids_shown
+        shown = ids_shown(layer, layer_props["infos"], self._keys_of(features))
+        return shown or ids
 
     def _has_the_map(self):
         """Whether EXPLORING may change what is selected on the map (ui/layout/native_duo.py, ``selects``)."""

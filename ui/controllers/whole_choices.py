@@ -37,6 +37,7 @@ from ..widgets.custom_widgets import clear_feature_picker_feature, feature_picke
 logger = logging.getLogger("FilterMate")
 
 ADD = 2  # the place of OR in the list of the operators
+REFINE = 0  # that of AND
 COMBINE_KEY = "pushButton_checkable_filtering_current_layer_combine_operator"
 SOURCE_OPERATOR = "comboBox_filtering_source_layer_combine_operator"
 PICKER = "mFeaturePickerWidget_exploring_single_selection"
@@ -99,6 +100,12 @@ class WholeChoices(QObject):
             return store.direct()
         return self._dock._combine_operator_to_index(props.get("source_layer_combine_operator")) == ADD
 
+    def refines(self, layer: Any) -> bool:
+        """The word of ``layer`` is « Refine »: what its filter hides stays out of it, and of the layers filtered."""
+        props = self._dock.PROJECT_LAYERS.get(layer.id(), {}).get("filtering", {})
+        return props.get("has_combine_operator") is True and self._dock._combine_operator_to_index(
+            props.get("source_layer_combine_operator")) == REFINE
+
     def wanted(self, layer: Any) -> bool:
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         return (isinstance(layer, QgsVectorLayer) and is_layer_valid(layer) and bool(layer.subsetString())
@@ -128,8 +135,8 @@ class WholeChoices(QObject):
         """``(how many, the names of the first ones)`` of what Filter starts from again while no row of « Several » is
         ticked and the filter of the layer hides all of it: the field said « Nothing chosen » (26/12/2026).
 
-        What the dock keeps, else what is selected on the map while « Several » is in use, as Filter: QGIS leaves what
-        a filter hides selected. The layer answers, once for a choice and a filter, not the list: its rows may be cut
+        What the dock keeps, else what is selected on the map while « Several » is in use, as Filter. The layer
+        answers, once for a choice and a filter, not the list: its rows may be cut
         at a limit, searched, or not read since. Read where Filter reads them (``without_filter``); nowhere for a web
         service or a database, where it does not start from them. Asked each time the band is written: without a
         choice nothing is opened nor read."""
@@ -197,13 +204,15 @@ class WholeChoices(QObject):
 
     def _layers_leave(self, layer_ids: Any) -> None:
         self._beyond = None
+        if self._reselect in layer_ids:
+            self._reselect = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped, self._filters):
             for layer_id in layer_ids:
                 kept.pop(layer_id, None)
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
-        self._hidden_by = self._beyond = None
+        self._hidden_by = self._beyond = self._reselect = None
         for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped, self._filters):
             kept.clear()
 
@@ -251,6 +260,10 @@ class WholeChoices(QObject):
         subset = layer.subsetString() or ""
         if self._filters.get(layer.id(), subset) != subset:
             self._reselect = layer.id()
+            cache = getattr(dock, "_exploring_cache", None)  # read with the filter before: Filter took it for 5 minutes
+            if cache is not None:
+                for group in GROUPS:
+                    cache.invalidate(layer.id(), group)
         self._filters[layer.id()] = subset
         another, hides = self._take_list(), self.hides(layer)
         try:
@@ -283,6 +296,7 @@ class WholeChoices(QObject):
         bare (27/12/2026). Not over a selection made since, nor while « Select » is off or another group is in use."""
         if self._reselect != layer.id():
             return
+        from ...adapters.native_filter.choice import ids_shown
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         from .selection_modes import select_quietly
         dock, several, controller = self._dock, self._several(), self._dock._exploring_ctrl
@@ -295,9 +309,9 @@ class WholeChoices(QObject):
         if several.awaitsRows():
             return  # as they come (``_rows_came``)
         self._reselect = None
-        ticked = several.checkedItems()
-        if ticked:
-            select_quietly(layer, [feature.id() for feature in controller.get_exploring_features(ticked, True)[0]])
+        keys = [row[1] for row in several.checkedItems()]
+        if keys:  # never one the filter hides: deleted with the selection, it would go unseen
+            select_quietly(layer, ids_shown(layer, dock.PROJECT_LAYERS[layer.id()]["infos"], keys))
 
     def _follow_filter(self, layer: Any) -> None:
         several, controller = self._several(), self._dock._exploring_ctrl
