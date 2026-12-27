@@ -284,9 +284,10 @@ def project_summary(layers: Iterable[Mapping[str, Any]], selections: Iterable[Ma
         before: ``project_state`` when the previous answer ended; what differs now is listed as changed since.
     """
     rows = list(layers)
-    if not rows:
-        return ""
     view = view or {}
+    if not rows:  # an empty project says nothing, but the units the instructions send the model to
+        units = _units(view)
+        return f"{HEADER}\nMap: measures shown to the user: {units}" if units else ""
     chosen = [item for item in selections if isinstance(item, Mapping)]
     lines: List[str] = [HEADER]
     map_line = _map_line(view)

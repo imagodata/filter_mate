@@ -60,6 +60,21 @@ def test_a_measure_kept_in_a_project_in_feet_is_put_in_metres(text, kept):
     assert measures.with_factors(kept, FEET) == kept
 
 
+@pytest.mark.parametrize("text", ["$area * 0.09290304 > 20000", "round($area*0.09290304, 1)",
+                                  "($area * 0.09290304 / 10000)"])
+def test_a_factor_written_another_way_is_not_applied_twice(text):
+    assert measures.with_factors(text, FEET) == text
+
+
+def test_a_factor_between_quotes_is_only_a_text():
+    assert measures.with_factors("'0.09290304' || $area", FEET) == "'0.09290304' || ($area * 0.09290304)"
+
+
+def test_an_expression_the_layer_already_holds_is_left_as_it_is():
+    held = "round($area / 43560, 2)"
+    assert measures.kept_in_metres(object(), held, {held}) == held
+
+
 def test_a_measure_with_no_factor_is_left_alone():
     metric = {"area": "", "length": "0.3048", "perimeter": "0.3048"}
     assert measures.with_factors("$area > 5 AND $length > 2", metric) == "$area > 5 AND ($length * 0.3048) > 2"

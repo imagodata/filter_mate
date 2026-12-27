@@ -348,6 +348,8 @@ def test_the_units_of_a_project_in_feet_are_said_and_so_is_a_change_of_them():
         "- measures shown to the user are now: distances in feet, areas in acres"]
     assert project_changes(imperial, metres) == ["- measures shown to the user are now: in metres and square metres"]
     assert project_changes(imperial, imperial) == []
+    assert "areas in acres" in project_summary([], view=feet)  # an empty project: the note refers to this line
+    assert project_summary([], view=VIEW) == ""
 
 
 def test_the_instructions_ask_for_the_units_of_the_project_while_it_has_some():

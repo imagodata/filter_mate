@@ -36,9 +36,12 @@ FILTERED_ZIP = (
 PROJECT_UNITS = (
     "The project shows its measures in the units named in the state of the project (measures shown to the user). "
     "Give the distances, lengths and areas of your answers in these units, or in the larger unit of the same system "
-    "for a long one (feet then miles, square feet then acres). Tools, $area, $length and $perimeter keep metres and "
-    "square metres: convert what the user says before a call, and what a tool answers before you write it. In a label "
-    "or a legend, convert in the expression and name the unit."
+    "for a long one (feet then miles, square feet then acres). Buffers, distances and what the tools measure are in "
+    "metres and square metres: convert what the user says before a call, and what a tool answers before you write it. "
+    "In run_algorithm, selections, statistics, field formulas, styles, labels and forms, $area, $length and "
+    "$perimeter are in square metres and metres too; in apply_filter, print layouts, atlases and the expressions of "
+    "widgets and EXPLORING they are read in the units of the project. In a label or a legend, convert in the "
+    "expression and name the unit."
 )
 SUMMARY_ONLY = ("Give a short answer in the user's language using the tool results already returned. "
                 "Report which actions succeeded, which failed, and what remains pending.")

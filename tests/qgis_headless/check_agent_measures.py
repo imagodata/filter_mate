@@ -215,6 +215,28 @@ def kept_default(layer):
     return as_qgis_reads(layer, layer.defaultValueDefinition(layer.fields().lookupField('a')).expression())
 
 
+def kept_as_it_is(project):
+    """A project in square feet: an expression the layer already holds is not converted, a layer with no CRS is
+    refused (QGIS measures it on the plane, in no unit)."""
+    from qgis.core import QgsCoordinateReferenceSystem, QgsPalLayerSettings, QgsVectorLayerSimpleLabeling
+    from filter_mate.adapters.public_api import layer_style
+    set_project(project, 'EPSG:2154', 'EPSG:7030', FEET, SQUARE_FEET)
+    layer = make_layer('polygon', 'EPSG:2154', project)
+    settings = QgsPalLayerSettings()
+    settings.fieldName, settings.isExpression = "round($area / 43560, 2) || ' ac'", True
+    layer.setLabeling(QgsVectorLayerSimpleLabeling(settings))
+    layer.setLabelsEnabled(True)
+    sent = layer_style.set_labels(layer.id(), expression=settings.fieldName, size=14)['expression']
+    check(f'a label the user wrote in feet is left as it is (got {sent})', sent == settings.fieldName)
+    layer.setCrs(QgsCoordinateReferenceSystem())
+    try:
+        refused = layer_style.set_labels(layer.id(), expression='$area')['expression'] and ''
+    except ValueError as exc:
+        refused = str(exc)
+    check(f'a layer with no CRS is refused in a project in square feet (got {refused!r})', 'no CRS' in refused)
+    project.removeMapLayer(layer.id())
+
+
 def others(project):
     """The other tools of the agent that evaluate $area, $length or a buffer: metres, or a refusal that says why."""
     from qgis.core import QgsCoordinateReferenceSystem as Crs, QgsField
@@ -450,6 +472,7 @@ def main():
         after = (project.ellipsoid(), project.distanceUnits(), project.areaUnits(), project.crs().authid())
         check(f'[{label}] the settings of the project are left as they were', before == after)
     others(project)
+    kept_as_it_is(project)
     distances(project)
     print('\nTABLE (project | layer CRS | case | expected | got | unit, or CRS gone to)')
     for row in ROWS:

@@ -439,7 +439,7 @@ def _too_heavy(text: str) -> str:
     return ""
 
 
-def _expression(layer, text: str, problem) -> str:
+def _expression(layer, text: str, problem, current=()) -> str:
     """An expression a model wrote, checked: a plain one of the list accepted, that QGIS parses, on fields of the layer.
 
     Raises:
@@ -457,7 +457,30 @@ def _expression(layer, text: str, problem) -> str:
                      if name != QgsFeatureRequest.ALL_ATTRIBUTES and layer.fields().lookupField(name) < 0)
     if unknown:
         raise ValueError(f"unknown field(s): {', '.join(unknown)[:200]}")
-    return measures.kept_in_metres(layer, text)  # drawn later, with the settings of the project
+    return measures.kept_in_metres(layer, text, current)  # drawn later, with the settings of the project
+
+
+def _rule_conditions(layer) -> set:
+    """The conditions of the rules that draw ``layer`` now, without what each leaves out of the rules before it."""
+    try:
+        found = set()
+        for child in layer.renderer().rootRule().children():
+            text = child.filterExpression()
+            found.add(text)
+            if text.startswith('(') and ') AND NOT coalesce((' in text:
+                found.add(text[1:text.index(') AND NOT coalesce((')])
+        return found
+    except AttributeError:  # not drawn by rules
+        return set()
+
+
+def _label_expression(layer) -> set:
+    """The expression that labels ``layer`` now, if one does."""
+    try:
+        settings = layer.labeling().settings()
+        return {settings.fieldName} if settings.isExpression else set()
+    except AttributeError:  # no labels
+        return set()
 
 
 def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
@@ -470,6 +493,7 @@ def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
     root = QgsRuleBasedRenderer.Rule(None)
     others = 0
     before: List[str] = []
+    held = _rule_conditions(layer)
     for number, rule in enumerate(rules, 1):
         if not isinstance(rule, dict) or not rule.get('color'):
             raise ValueError(f'rule {number} has no color')
@@ -478,7 +502,7 @@ def _rule_based(layer, rules: Optional[List[Dict[str, Any]]]):
         label = str(rule.get('label') or '')[:100]
         if condition:
             label = label or condition[:100]  # as the model wrote it
-            condition = _expression(layer, condition, expression_problem)
+            condition = _expression(layer, condition, expression_problem, held)
             # QGIS draws a feature with every rule it matches, one symbol over the other. Thresholds written one
             # after the other ("pop" > 1000, then "pop" > 10000) would stack: a feature is drawn by the first rule
             # it matches, so each rule leaves out what the rules before it took.
@@ -965,7 +989,7 @@ def set_labels(layer: str, field: str = '', enabled: bool = True, size: Optional
         raise ValueError('give a field or an expression, not both')
     settings = QgsPalLayerSettings()
     if expression:
-        settings.fieldName = _expression(found, expression, processing_expression_problem)
+        settings.fieldName = _expression(found, expression, processing_expression_problem, _label_expression(found))
         settings.isExpression = True
     else:
         settings.fieldName = found.fields().at(_field_index(found, field)).name()

@@ -11,7 +11,7 @@ to append last, which overrides them, without touching the settings of the proje
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Collection, Dict, Optional
 
 NO_ELLIPSOID = ('', 'NONE')
 # Web Mercator keeps no distance or area but at the equator (+87 % of an area at 43 degrees of latitude).
@@ -68,7 +68,8 @@ def square_metres():
 _MEASURED = re.compile(r"""'(?:[^'\\]|\\.|'')*'|"(?:[^"]|"")*"|\$(?P<measure>area|length|perimeter)\b""", re.IGNORECASE)
 # How QGIS writes a unit (QgsUnitTypes.encodeUnit), said in words; another one is said as QGIS writes it.
 _UNIT_WORDS = {'km': 'kilometres', 'mi': 'miles', 'yd': 'yards', 'ft2': 'square feet', 'y2': 'square yards',
-               'ac': 'acres', 'mi2': 'square miles', 'ha': 'hectares', 'km2': 'square kilometres'}
+               'ac': 'acres', 'mi2': 'square miles', 'ha': 'hectares', 'km2': 'square kilometres',
+               'nm2': 'square nautical miles', 'cm2': 'square centimetres', 'mm2': 'square millimetres'}
 
 
 def _measures_in(text: str) -> bool:
@@ -109,29 +110,34 @@ def project_measure_problem(layer, text: str) -> str:
 def with_factors(text: str, factors: Dict[str, str]) -> str:
     """``text`` with each measure of ``factors`` multiplied by its factor: ``$area`` becomes ``($area * 0.09290304)``.
 
-    A measure already written with that factor is left as it is: an expression read back from a style and sent again
-    must not be converted twice.
+    A measure whose factor the expression already holds as a number is left as it is, however it is written
+    (``$area * 0.09290304 / 10000``): read back from a style and sent again, it must not be converted twice.
     """
+    outside = _MEASURED.sub(lambda found: found.group(0) if found.group('measure') else ' ', text)
+    written = {factor for factor in factors.values()
+               if factor and re.search(rf'(?<![\d.]){re.escape(factor)}(?![\d.])', outside)}
+
     def one(found) -> str:
         factor = factors.get((found.group('measure') or '').lower())
-        if not factor:
+        if not factor or factor in written:
             return found.group(0)
-        by = f' * {factor})'
-        if text[:found.start()].endswith('(') and text.startswith(by, found.end()):
-            return found.group(0)
-        return f'({found.group(0)}{by}'
+        return f'({found.group(0)} * {factor})'
     return _MEASURED.sub(one, text)
 
 
-def kept_in_metres(layer, text: str) -> str:
+def kept_in_metres(layer, text: str, current: Collection[str] = ()) -> str:
     """``text``, an expression QGIS keeps (a rule, a label, a form), whose measures stay in metres and square metres.
 
     The project of someone who works in feet gives ``$area`` in square feet there: it was refused until 2026-12-26.
-    The factor is that of the units the project has now.
+    The factor is that of the units the project has now. An expression the layer already holds (``current``) is
+    left as it is: the user may have written it for their units, and the model only sends it again (a bigger label).
 
     Raises:
-        ValueError: The measures cannot be put in metres (:func:`project_measure_problem`).
+        ValueError: The measures cannot be put in metres (:func:`project_measure_problem`), or the layer has no CRS:
+            QGIS then measures on the plane, whatever the units, and no factor applies.
     """
+    if text in current:
+        return text
     problem = project_measure_problem(layer, text)
     if problem:
         raise ValueError(problem)
@@ -144,8 +150,11 @@ def kept_in_metres(layer, text: str) -> str:
         value = 1.0 if unit in (None, plain) else float(QgsUnitTypes.fromUnitToUnitFactor(unit, plain))
         return '' if value == 1.0 else format(value, '.9g')  # nine digits: longer numbers are refused in a style
     length = factor(_safe(project.distanceUnits, None), metres())
-    return with_factors(text, {'area': factor(_safe(project.areaUnits, None), square_metres()),
-                               'length': length, 'perimeter': length})
+    factors = {'area': factor(_safe(project.areaUnits, None), square_metres()), 'length': length, 'perimeter': length}
+    if any(factors.values()) and not layer.crs().isValid():
+        raise ValueError("the layer has no CRS: $area, $length and $perimeter cannot be put in metres. Give it its "
+                         "CRS first, or compute the value in a field")
+    return with_factors(text, factors)
 
 
 def measure_context(layer):

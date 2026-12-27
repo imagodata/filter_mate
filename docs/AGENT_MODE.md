@@ -1229,7 +1229,9 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
   distances and areas of the answers in them. What QGIS keeps and reads later with the settings of the project (a
   style rule, a label, a default or a constraint of a form) has its measures multiplied by their factor,
   `($area * 0.09290304)`, instead of being refused. With no ellipsoid, on a layer in degrees or in Web Mercator, it is
-  still refused.
+  still refused. An expression the layer already holds is not converted again. Known limit: the factor is that of the
+  units when it was written, so a style made in feet reads wrong if the project goes back to metres. Print layouts,
+  atlases, `apply_filter` and the expressions of widgets read `$area` in the units of the project.
 - The numbers are a model of a census and of the buildings seen on satellite images (2015 to 2020 by country): the
   note of the answer says to say so.
 - Checked by `tests/qgis_headless/check_agent_population.py` in QGIS 3.22, 3.28 (GDAL 3.4), LTR and latest (38
