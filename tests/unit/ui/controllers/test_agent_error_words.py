@@ -44,7 +44,7 @@ def test_a_timeout_says_how_long_and_does_not_open_the_settings():
 
 def test_a_timeout_without_its_wait_names_the_wait_of_the_plugin():
     answer = words(failure(messages.ERROR_NETWORK, "x", reason=messages.REASON_TIMEOUT))
-    assert "8 min" in answer.advice
+    assert "15 min" in answer.advice
 
 
 def test_a_refused_connection_to_a_service_sends_to_the_settings_not_to_a_new_try():
@@ -200,9 +200,9 @@ def transport(monkeypatch):
 
 
 def test_the_silence_of_the_longest_answer_is_waited_for(transport):
-    """FilterMate Cloud gives an answer 420 s at most (STREAM_SECONDS of the service), and a long parameter of a tool comes
+    """FilterMate Cloud gives an answer 900 s at most (STREAM_SECONDS of the service), and a long parameter of a tool comes
     in one piece at its end."""
-    assert transport.IDLE_TIMEOUT_MS > 420_000 and texts.DEFAULT_WAIT_SECONDS * 1000 == transport.IDLE_TIMEOUT_MS
+    assert transport.IDLE_TIMEOUT_MS > 900_000 and texts.DEFAULT_WAIT_SECONDS * 1000 == transport.IDLE_TIMEOUT_MS
 
 
 def test_a_request_waits_for_the_timer_of_the_plugin_and_the_timeout_of_qgis_is_put_back(transport):

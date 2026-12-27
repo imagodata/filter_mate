@@ -21,9 +21,9 @@ from ...core.agent.providers.base import HttpRequest, error_from_response
 
 logger = logging.getLogger("FilterMate.agent")
 MAX_ERROR_BODY = 64 * 1024
-# FilterMate Cloud gives an answer 420 s at most, and all of it may be one silence: the input of a tool comes once a whole
-# parameter is written. Shorter, this would cut an answer that is coming, and counted.
-IDLE_TIMEOUT_MS = 480_000
+# FilterMate Cloud gives an answer 800 s by default, 900 s at most (STREAM_SECONDS), and all of it may be one silence: the
+# input of a tool comes once a whole parameter is written. Shorter, this would cut an answer that is coming, and counted.
+IDLE_TIMEOUT_MS = 920_000
 # Failures of the network that may pass by themselves: the chat sends the request again (core/agent/chat_engine.py).
 # Not a refused connection (a local server not started), an unknown host or a TLS error: those wait for the user. By
 # name, so that one missing from a build of Qt is left out rather than breaking the import.
