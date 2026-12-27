@@ -9641,6 +9641,7 @@ def s_modules():
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
     store = importlib.import_module(f'{PACKAGE}.adapters.modules.store')
+    layout_store = importlib.import_module(f'{PACKAGE}.adapters.modules.layout_store')
     d = dock()
     controller, sections, panels = d._fm_modules, d._fm_sections, d._fm_panels
     original_theme = config_value('APP.DOCKWIDGET.COLORS.ACTIVE_THEME')
@@ -9707,9 +9708,10 @@ def s_modules():
     menu = panels.build_menu(key, d)
     names = [a.objectName() for a in menu.actions() if a.objectName()]
     # « Role ▸ » took the place of « Move to the top / bottom » (lot 3 of the proposal of 21/12/2026)
-    check('modules: the menu of its chip separates, gives its role, deletes and edits it, nothing else',
-          'action_section_edit_layout' in names and 'action_panel_roles' in names and 'action_section_delete' in names
-          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'duplicate', 'configure')]
+    # « Rename… » is in it again since 23/12/2026: a double click on the tab was not found
+    check('modules: the menu of its chip separates, gives its role, renames, deletes and edits it, nothing else',
+          {'action_section_edit_layout', 'action_panel_roles', 'action_section_rename', 'action_section_delete'}
+          <= set(names) and not [n for n in names if n.split('action_section_')[-1] in ('duplicate', 'configure')]
           and not menu.findChild(type(menu.menuAction()), 'action_section_layout_rows'), str(names))
     menu.deleteLater()
     session_command(key, 'rename')
@@ -9727,7 +9729,10 @@ def s_modules():
     check('modules: moved to the top', key in sections.top_rail.sections() and store.read_modules()[0]['place'] == 'top')
     controller.move('m2', 'top')
     sections.top_rail.move('module_m2', sections.top_rail.sections().index(key))
-    check('modules: chip order is in the project', [item['id'] for item in store.read_modules()] == ['m2', 'm1'])
+    # In the layout kept beside the panels, whose own order in the project is not that of their tabs
+    orders = [[name for name in line if name.startswith('module_')]
+              for line in (layout_store.read()[0]['rails']['top'], sections.top_rail.sections())]
+    check('modules: chip order is in the project', orders == [['module_m2', 'module_m1']] * 2, orders)
     session_command('module_m2', 'delete')
     popup = controller._menus[-1]
     check('modules: deletion waits for confirmation', controller.tab('m2') is not None)
@@ -9764,9 +9769,14 @@ def s_modules():
     pump(300)
     check('modules: its tab and row settings returned', controller.tab('m1') is not None
           and store.read_modules()[0]['title'] == 'Detached sites' and store.read_modules()[0]['rows'][1]['low'] == 3)
+    # The layout of the project says which panels were on their own: this one comes back so, a new panel of QGIS
+    check('modules: reopened in a panel of its own, as it was saved', panels.panel(key) is not None
+          and panels.panel(key).windowTitle() == 'Detached sites',
+          panels.panel(key) and panels.panel(key).windowTitle())
+    panels.attach(key)
     sections.open_section(key)
     pump(150)
-    check('modules: reopened as a tab, without an old panel', panels.panel(key) is None and sections.is_open(key))
+    check('modules: back in the dock as a tab', panels.panel(key) is None and sections.is_open(key))
     next_project = QgsProject()
     next_path = os.path.join(tempfile.mkdtemp(), 'other_tabs.qgz')
     missing = model.make_module([], 'Next project')
@@ -9811,10 +9821,13 @@ def s_modules_manual():
     editor = controller._editors[-1]
     layout_editor = d._fm_layout_editor
     check('manual tabs: the creation dialog opens no session', not layout_editor.editing)
-    check('manual tabs: the dialog asks a title, a model and an icon as pictures',
-          editor.widget_editor.isHidden() and editor.icon.count() > 20
-          and all(not editor.icon.item(n).icon().isNull() for n in range(editor.icon.count())),
-          (editor.icon.count(), editor.widget_editor.isHidden()))
+    # No icon is asked: the grid stays hidden, and holds the pictures of the themes, whose titles have none
+    icons = [editor.icon.item(n) for n in range(editor.icon.count())]
+    icons = [item for item in icons if item.data(Qt.ItemDataRole.UserRole)]
+    check('manual tabs: the dialog asks a title and a model, not an icon, which it holds as pictures',
+          editor.widget_editor.isHidden() and editor.icon.isHidden() and len(icons) > 20
+          and all(not item.icon().isNull() for item in icons),
+          (len(icons), editor.widget_editor.isHidden(), editor.icon.isHidden()))
     check('manual tabs: a panel needs a title',
           not editor.buttons.button(QDialogButtonBox.StandardButton.Save).isEnabled() and not controller.modules())
     editor.title.setText('Chambres')
@@ -9825,14 +9838,16 @@ def s_modules_manual():
           and d._fm_sections.is_open('module_m1') and not tab.widgets() and layout_editor.is_editing('module_m1'))
     tab.findChild(QPushButton, 'pushButton_module_start_values').click()
     pump(150)
-    fields = controller._editors[-1]
+    fields = controller._inline.draft('m1')  # its settings are in the panel, without a window nor a Save button
+    check('manual tabs: a new widget is set in the panel itself', fields is not None and not fields.isWindow()
+          and not controller._editors, (fields, controller._editors))
+    if fields is None:
+        return settled()
     fields.layer.setCurrentIndex(fields.layer.findData(source.id()))
     fields.kind.setCurrentIndex(fields.kind.findData('range'))
     fields.field.setField('fid')
     fields.title.setText('Identifiant')
-    fields.buttons.button(QDialogButtonBox.StandardButton.Save).click()
-    pump(150)
-    layout_editor.finish()
+    layout_editor.finish()  # Done keeps what was typed
     pump(150)
     check('manual tabs: its first widget is added from the panel itself', len(tab.widgets()) == 1
           and not layout_editor.editing, (len(tab.widgets()), layout_editor.editing))
@@ -9875,22 +9890,29 @@ def s_modules_manual():
     editor.kind.setCurrentIndex(editor.kind.findData('chart'))
     editor.layer.setCurrentIndex(editor.layer.findData(source.id()))
     editor.field.setField('name')
-    editor.buttons.button(QDialogButtonBox.StandardButton.Save).click()
-    d._fm_layout_editor.finish()  # the editor of a widget opened the session of its panel
-    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4', seconds=5)
+    d._fm_layout_editor.finish()  # the settings of a widget opened the session of its panel: Done keeps them
+    # A figure says what the choice keeps out of the whole layer, « 4 of 5 »: the range of « Chambres » is chosen
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5', seconds=5)
     controller.refresh_status()
     check('manual tabs: a separate dashboard reads the filtered layer', len(dashboard.widgets()) == 2
-          and dashboard.control(dashboard_id + '.w1').value.text() == '4'
-          and not dashboard.buttons['filter'].isEnabled(),
+          and dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5'
+          # Its chart filters the bars chosen in it: Filter may be offered, and nothing is applied by this panel
+          and not next(m for m in controller.modules() if m['id'] == dashboard_id)['applied'],
           (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
            d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
     grab('custom_tabs_dashboard')
     d._fm_sections.open_section('module_m1')
+    iface.setActiveLayer(source)  # Unfilter frees the active layer; another one active, it asks which
     tab.buttons['unfilter'].click()
     d._fm_sections.open_section(model.section_key(dashboard_id))
-    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '5', seconds=5)
+    pump(500)
     check('manual tabs: the originals own Unfilter releases its criteria', source.subsetString() == '')
-    check('manual tabs: dashboard counters follow another tabs filter',
+    check('manual tabs: Unfilter keeps the choice, which the dashboard goes on counting',
+          dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5',
+          dashboard.control(dashboard_id + '.w1').value.text())
+    controller.run('m1', 'reset')
+    settles(lambda: dashboard.control(dashboard_id + '.w1').value.text() == '5', seconds=5)
+    check('manual tabs: dashboard counters follow another tabs choice taken back',
           dashboard.control(dashboard_id + '.w1').value.text() == '5',
           (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
            d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
@@ -10113,21 +10135,28 @@ def s_modules_shared_actions():
     check('shared actions: original Filter runs the active first tab', source.featureCount() == 4)
     sections.open_section('module_m2')
     pump(100)
-    check('shared actions: Undo switches to the second tabs own history', not d.pushButton_action_undo_filter.isEnabled())
+    history = d._controller_integration.history_controller
+    # One history for every panel (17/12/2026): what the first tab filtered is undone from the second one too
+    check('shared actions: Undo walks the filter of the first tab from the second one',
+          d.pushButton_action_undo_filter.isEnabled() and history.focus().undo_left == 1, history.focus())
     d.pushButton_action_filter.click()
     pump(100)
     check('shared actions: original Filter now serves the second tab', source.featureCount() == 2)
-    history = d._controller_integration.history_controller
     compare = d._controller_integration.compare_controller
-    check('shared actions: history and Compare follow the same tab as Undo', history.focus().source == 'Câbles'
-          and d.pushButton_action_compare.isEnabled() and bool(compare.last_operation().states)
-          and compare.last_operation().states[0].subset == '"fid" >= 2')
+    states = compare.last_operation().states
+    check('shared actions: history and Compare follow the same step as Undo', history.focus().undo_left == 2
+          and d.pushButton_action_compare.isEnabled() and [state.subset for state in states] == ['"fid" >= 2'],
+          (history.focus(), states))
     d._on_undo_shortcut()
     check('shared actions: Ctrl+Z walks the active tabs history', source.featureCount() == 4)
     d._on_redo_shortcut()
     check('shared actions: Ctrl+Y restores that tabs filter', source.featureCount() == 2)
+    iface.setActiveLayer(source)  # Unfilter frees the active layer; another one active, it asks which
     d.pushButton_action_unfilter.click()
-    check('shared actions: original Unfilter releases only the active tabs criterion', source.featureCount() == 4)
+    pump(100)
+    check('shared actions: original Unfilter frees the layer of what both tabs hold there',
+          source.featureCount() == 5 and not any(module['applied'] for module in controller.modules()),
+          (source.featureCount(), source.subsetString()))
 
     check('shared actions: a custom tab can detach', panels.detach('module_m2'))
     sections.open_section('module_m2')
@@ -10136,7 +10165,9 @@ def s_modules_shared_actions():
     check('shared actions: a detached custom tab carries the original buttons', unique()
           and module_panel.isAncestorOf(d.pushButton_action_filter))
     d.pushButton_action_filter.click()
-    check('shared actions: detached buttons still filter that tab', source.featureCount() == 2)
+    pump(100)
+    check('shared actions: detached buttons still filter that tab', source.featureCount() == 3,
+          (source.featureCount(), source.subsetString()))
     sections.open_section('module_m1')
     pump(100)
     check('shared actions: choosing another tab transfers the buttons without a duplicate', unique()
@@ -10220,8 +10251,9 @@ def s_modules_workflow():
           and target.name() in tab._status.text(), tab._status.text())
     target.setSubsetString('')
     filtered()
+    iface.setActiveLayer(target)  # Unfilter frees the active layer; another one active, it asks which
     tab.buttons['unfilter'].click()
-    check('modules workflow: Unfilter restores the target', target.subsetString() == '')
+    check('modules workflow: Unfilter restores the target', target.subsetString() == '', target.subsetString())
     filtered()
     controller.delete('m1')
     check('modules workflow: deleting the tab releases its filter', not target.subsetString() and not controller.modules())
