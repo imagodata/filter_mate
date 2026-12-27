@@ -24,6 +24,9 @@ PLUGIN_MIN = "5.1.0"  # the first version that reads a skill of the profile
 # Names Windows keeps for its devices: no folder is made under them (nor under « con.txt », which no name here is)
 _DEVICES = {"con", "prn", "aux", "nul", *(f"{port}{number}" for port in ("com", "lpt") for number in range(1, 10))}
 _KEY = re.compile(r"[A-Za-z][\w.-]*[ \t]*:(?=\s|$)")
+# A line of a header that says nothing here: a key written otherwise (« date created: … », « étiquettes: … »), the end of
+# a list. A sentence is none: the text between two rules of a page of notes is kept.
+_OTHER_LINE = re.compile(r"[^\s:][^:]*:(?=\s|$)|[\]})]+\s*$")
 
 
 @dataclass(frozen=True)
@@ -127,7 +130,10 @@ def _header(lines: List[str]) -> Optional[Tuple[Dict[str, str], int]]:
                 top[key] = f"{top[key]} {line.strip()}"
             continue
         if not _KEY.match(line):
-            return None
+            if not _OTHER_LINE.match(line):
+                return None
+            key = ""
+            continue
         key, _colon, value = line.partition(":")
         key, value = key.strip(), value.strip()
         top[key] = "" if re.fullmatch(r"[>|][+\-0-9]{0,2}", value) else value

@@ -103,6 +103,11 @@ def test_what_the_agent_would_leave_out_is_refused_before_it_is_written(change, 
      sf.Draft("Notes", "", "---\nRemember the bridge.\n---\nThen the road.")),
     ("---\nNote: the bridge.\n---\nThen the road.", "notes",
      sf.Draft("Notes", "", "---\nNote: the bridge.\n---\nThen the road.")),
+    ("---\nname: x\nRemember the bridge.\n---\nThen the road.", "notes",
+     sf.Draft("Notes", "", "---\nname: x\nRemember the bridge.\n---\nThen the road.")),
+    # keys written otherwise, and a list closed at the start of a line: the header is read all the same
+    ("---\ntitle: Ours\ndate created: 2024-01-01\n\u00e9tiquettes: a\nallowed-tools: [\n  Bash\n]\ndescription: when\n---\nDo it.",
+     "", sf.Draft("Ours", "when", "Do it.")),
     # a heading is not looked for in code, and keeps its own #
     ("```\n# a comment\n```\n## Read C#\nDo it.", "x", sf.Draft("Read C#", "", "```\n# a comment\n```\n## Read C#\nDo it.")),
 ])

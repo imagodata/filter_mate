@@ -910,13 +910,17 @@ class AgentChatController(QObject):
         is told the recap of the thread, as before. Only into a session that sent nothing yet."""
         if not self._transcript_key and getattr(self, '_conversations', None) is None:
             return
+        from ...core.agent import skills as skill_registry
+        from ...core.agent.compaction import withdraw_skills
         try:
             text = self._stored_session()
             if not session_resumable(text, CLOUD_PRESET, values.model, context=self._session_context(values)):
                 return
             saved = session_parse(text)
             if saved is not None:
-                session.restore_history(saved.messages, saved.usage, saved.summarized)
+                # The skills of the user as ``tools_and_handlers`` read them just before
+                session.restore_history(withdraw_skills(saved.messages, skill_registry.EXTRA), saved.usage,
+                                        saved.summarized)
         except Exception:  # a kept conversation that cannot be read is simply not resumed
             logger.debug("Agent: the kept conversation could not be taken up again", exc_info=True)
 

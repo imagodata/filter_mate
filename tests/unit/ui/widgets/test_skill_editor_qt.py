@@ -213,6 +213,11 @@ def test_a_skill_is_read_again_before_it_is_changed(library, monkeypatch):
     monkeypatch.setattr(library.menu, "_changed", lambda _skill: setattr(library, "skill", None))
     library.menu.edit.trigger()  # its folder is there no more
     assert len(library.forms) == 1
+    _choose(library, MINE)
+    other = replace(MINE, name="other", title="Other")
+    monkeypatch.setattr(library.menu, "_changed", lambda _skill: setattr(library, "skill", other))
+    library.menu.edit.trigger()  # ... and the list stands on its first row, another skill of the user
+    assert len(library.forms) == 1
 
 
 def test_a_file_fills_the_form_and_is_not_allowed_by_its_saving(library, monkeypatch, tmp_path):

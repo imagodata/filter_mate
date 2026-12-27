@@ -1857,6 +1857,34 @@ def test_same_destination_resumes_after_tools_restart(ctrl_module, controller, s
     assert [message.text for message in next_engine.session.messages] == ["keep working on these communes"]
 
 
+@pytest.mark.parametrize("still_there", [True, False])
+def test_a_skill_of_the_user_turned_off_no_longer_guides_the_conversation_taken_up_again(
+        ctrl_module, controller, saved_conversations, monkeypatch, still_there):
+    """27/12/2026: the conversation is started again when the skills of the user changed (``_own_skills``), and took
+    up its history with the text of the skill turned off."""
+    skills = importlib.import_module(f"{_PKG}.core.agent.skills")
+    messages = sys.modules[f"{_PKG}.core.agent.messages"]
+    mine = skills.Skill("naming", "Naming", "how we name", "Theme first.", trust="user", folder=pathlib.Path("/p/naming"))
+    monkeypatch.setattr(skills, "EXTRA", {"naming": mine})
+    listed = ctrl_module._own_skills()
+    engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    engine.session.restore_history([
+        messages.Message(messages.ROLE_USER, (messages.TextPart("name my layers"),)),
+        messages.Message(messages.ROLE_ASSISTANT, (messages.ToolCallPart("c1", "load_skill", {"name": "naming"}),)),
+        messages.Message(messages.ROLE_USER, (messages.ToolResultPart("c1", json.dumps(skills.answer(mine))),)),
+        messages.Message(messages.ROLE_ASSISTANT, (messages.TextPart("done"),))])
+    controller._engine_model = SETTINGS.model
+    controller._engine_context = controller._session_context(SETTINGS)
+    if not still_there:
+        monkeypatch.setattr(skills, "EXTRA", {})
+    assert (ctrl_module._own_skills() == listed) is still_there
+    controller._restart_engine()
+    next_engine, _transport = _engine(ctrl_module, controller, lambda arguments: {})
+    controller._resume_session(next_engine.session, SETTINGS)
+    kept = next_engine.session.messages
+    assert len(kept) == 4 and ("Theme first." in kept[2].parts[0].content) is still_there
+
+
 @pytest.fixture
 def archive(ctrl_module, controller, saved_conversations, tmp_path, monkeypatch):
     from core.agent.conversations import ConversationStore

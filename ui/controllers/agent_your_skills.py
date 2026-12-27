@@ -150,9 +150,10 @@ class YourSkills:
         skill = self._current()
         if skill is None or skill.trust != "user":
             return
+        chosen = (skill.name, skill.trust)
         self._changed(skill)  # read again: the file may have been changed since the library opened
         skill = self._current()
-        if skill is None or skill.trust != "user":  # gone meanwhile: the list says so
+        if skill is None or (skill.name, skill.trust) != chosen:  # gone meanwhile: the list stands on another one
             return
         self._form(skill_files.of(skill), skill.title, base=skill, trusted=skill_sources.approved(skill))
 

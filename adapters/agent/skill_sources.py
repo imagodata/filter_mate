@@ -255,7 +255,7 @@ def remove(skill: "skills.Skill") -> bool:
     drive): nothing is deleted then. True too when its folder is there no more."""
     root, folder = user_folder(), skill.folder
     if skill.trust != "user" or root is None or folder is None or Path(folder).parent != root or _is_link(root) \
-            or _is_link(Path(folder)):
+            or _is_link(Path(folder)) or not root.is_dir():  # the drive of the profile away: nothing is known to be gone
         return False
     gone = not Path(folder).exists()
     if not gone:
