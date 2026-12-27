@@ -15,7 +15,8 @@ thresholds are those of ``profile`` and of the skill.
 
 Review of 27/12/2026: three words were false or led nowhere. « pop_insee » was a code (a measure comes first in the
 name); six communes of six populations were « six whole values, bars read better » (six bars of one); a date was sent to
-a list of names, never to a period. The number of a district or a year is a category, whatever its count.
+a list of names, never to a period. The number of a district or a year is a category, whatever its count. Its second
+review: a measure of a district (« pop_region », « water_level ») is none, and what the panel refuses is not advised.
 
 The bench of the agent says the same with the same function (``scripts/agent_eval_modules.py``).
 """
@@ -26,7 +27,7 @@ import unicodedata
 from typing import Any, Iterable, Mapping, Optional
 
 from . import kinds, profile
-from .ready_duos import is_code
+from .ready_duos import is_code, says_how_much
 from .widget_types import CHART, COMPARE, HISTOGRAM, MAX_BARS, MAX_VALUES, PIE, RANGE, STAT, VALUES, chart_format
 
 PIE_VALUES = 6  # the parts of a whole an eye compares; beyond, bars
@@ -34,8 +35,8 @@ BOXES = 12  # the boxes to tick read without looking for one; beyond, a list wit
 MANY_COUNTS = 3  # the ready-made dashboards count a layer and one linked to it: a third layer counted is one for each
 FEW_EACH = 3  # features for each value at least, for bars of whole numbers to say more than one of each
 
-AS_ASKED = (" Made as asked: keep it if the user named this widget or accepted it in a plan, else change it in its place "
-            "with set_widget.")
+AS_ASKED = " Made as asked: keep it if the user named this widget or accepted it in a plan"
+CHANGE, REMOVE = ", else change it in its place with set_widget.", ", else take it out."
 PIE_LONG = ("{field!r} has {values} values: a pie reads up to {most}. Bars read better (shape bars: the {bars} most "
             "frequent, the others in one bar).")
 CHART_LONG = ("{field!r} has {values} values: a chart shows the {bars} most frequent and puts all the others together. "
@@ -44,8 +45,9 @@ CHART_NAMES = ("{field!r} has {values} values for {features} features: it names 
                "ones. {find}")
 FIND = "To find one, a list to choose from (pick)."
 FOUND = "The panel has a widget that chooses by it already: this one can go (remove_widget)."
-CHART_DATES = ("{field!r} is a date of {values} values: a chart shows its {bars} most frequent days only. To narrow it, a "
-               "period (kind period); to see it in time, bars of its year or month (data_expression).")
+CHART_DATES = ("{field!r} is a date of {values} values: a chart shows its {bars} most frequent days only. {narrow}To see it "
+               "in time, a histogram of its year (shape histogram, data_expression).")
+NARROW = "To narrow it, a period (kind period). "
 CHART_NUMBER = ("{field!r} is a number of {values} values: bars show its {bars} most frequent ones only. A histogram "
                 "(shape histogram) shows how it spreads.")
 HISTOGRAM_FEW = "{field!r} has {values} whole values only: bars, one for each, read better than classes (shape bars)."
@@ -59,7 +61,7 @@ WHAT = {"sum": "its sum says nothing. Count the features, or take a measure.",
         "mean": "its mean says nothing. Count the features, or take a measure.",
         RANGE: "two bounds keep codes that only look close. To keep some, a pick that opens on Several (options.mode "
                "multiple_selection).",
-        HISTOGRAM: "how it spreads says nothing. To compare, a category; to find one, a list to choose from (pick)."}
+        HISTOGRAM: "how it spreads says nothing. To compare, a category. {find}"}
 COUNTS = ("The panel counts {count} layers now, and a count for each layer answers no question. Keep the count of what "
           "the panel is about, and of one layer linked to it; remove_widget takes the others out unless the user asked "
           "for them.")
@@ -67,7 +69,9 @@ COUNTS = ("The panel counts {count} layers now, and a count for each layer answe
 _WHICH_ONE = frozenset((
     "annee", "year", "an", "mois", "month", "arrondissement", "arr", "dept", "departement", "department", "dep", "region",
     "reg", "canton", "district", "quartier", "zone", "secteur", "sector", "section", "classe", "class", "categorie",
-    "category", "type", "groupe", "group", "num", "numero", "no", "lot", "phase", "rang", "rank", "niveau", "level"))
+    "category", "type", "groupe", "group", "num", "numero", "no", "lot", "phase", "rang", "rank", "etage", "floor",
+    "heure", "hour", "jour", "day", "semaine", "week", "trimestre", "quarter", "millesime", "iris"))
+_LEVELS = ("niveau", "level")  # « niveau » says which one, « niveau_eau » how much
 
 
 def reads_field(row: Mapping[str, Any]) -> bool:
@@ -90,8 +94,9 @@ def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], beside
     if layer is None or not reads_field(row):
         return ""
     field = next((item for item in layer.fields if item.name == row["field"]), None)
-    said = "" if field is None else _said(row, field, layer, FOUND if _chosen_by(row, beside) else FIND)
-    return said + AS_ASKED if said and made else said
+    chosen = _chosen_by(row, beside)
+    said = "" if field is None else _said(row, field, layer, chosen)
+    return said + AS_ASKED + (REMOVE if FOUND in said else CHANGE) if said and made else said
 
 
 def _chosen_by(row: Mapping[str, Any], beside: Iterable[Mapping[str, Any]]) -> bool:
@@ -101,24 +106,27 @@ def _chosen_by(row: Mapping[str, Any], beside: Iterable[Mapping[str, Any]]) -> b
                for other in beside)
 
 
-def _says_which(name: str) -> bool:
-    plain = "".join(char for char in unicodedata.normalize("NFKD", name.casefold()) if not unicodedata.combining(char))
-    return any(word in _WHICH_ONE for word in re.split(r"[^a-z]+", plain))
+def _says_which(field: profile.FieldProfile) -> bool:
+    """Whether a number says which one, by its name: a whole one, that no word says to be a measure (« pop_region »)."""
+    plain = "".join(char for char in unicodedata.normalize("NFKD", field.name.casefold()) if not unicodedata.combining(char))
+    return field.kind == profile.INTEGER and not says_how_much(plain) and (
+        plain in _LEVELS or any(word in _WHICH_ONE for word in re.split(r"[\W_]+|\d+$", plain)))
 
 
-def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.LayerProfile, find: str) -> str:
+def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.LayerProfile, chosen: bool) -> str:
+    find = FOUND if chosen else FIND
     kind, shape = row["kind"], chart_format(row) if row["kind"] == CHART else ""
     number = field.kind in (profile.INTEGER, profile.REAL)
     measure = row.get("aggregate") if kind == STAT else HISTOGRAM if shape == HISTOGRAM else kind
     code = number and is_code(field.name)
-    if code and measure in WHAT:
-        return CODE.format(field=field.name, what=WHAT[measure])
+    if measure in WHAT and (code or measure == "sum" and _says_which(field)):  # a sum of years, of districts
+        return CODE.format(field=field.name, what=WHAT[measure].format(find=find))
     if field.distinct is None or kind in (STAT, RANGE):
         return ""
     whole = profile._measured(layer)  # a filter that leaves two features makes names of any field
     words = dict(field=field.name, values=f"more than {field.distinct}" if field.capped else field.distinct,
-                 bars=MAX_BARS, features=layer.feature_count, find=find)
-    how_much = number and not code and not _says_which(field.name)
+                 bars=MAX_BARS, features=layer.feature_count, find=find, narrow="" if chosen else NARROW)
+    how_much = number and not code and not _says_which(field)
     if kind == VALUES:
         if field.distinct <= BOXES:
             return ""

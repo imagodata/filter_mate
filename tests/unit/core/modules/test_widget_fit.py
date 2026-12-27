@@ -50,7 +50,7 @@ def test_what_does_not_suit_a_field_is_said_with_what_does(row, words):
     found = said(row)
     for word in words:
         assert word in found, (word, found)
-    assert found.endswith(widget_fit.AS_ASKED)  # the user may have named it: made, never refused
+    assert found.endswith(widget_fit.AS_ASKED + widget_fit.CHANGE)  # the user may have named it: made, never refused
 
 
 @pytest.mark.parametrize("row", [
@@ -94,6 +94,44 @@ def test_six_places_of_six_populations_are_no_few_classes():
 def test_a_pie_of_as_many_names_as_features_is_not_sent_to_bars():
     small = profile.LayerProfile("L", "Communes", profile.POLYGON, 8, fields=(F("nom", T, distinct=8),))
     assert "names them" in said(chart("nom", "pie"), small) and "names them" in said(chart("nom", "bars"), small)
+
+
+@pytest.mark.parametrize("name", ["pop_region", "water_level", "niveau_eau", "surface_lot", "conso_an", "no2", "geocode_score"])
+def test_a_measure_named_with_a_place_or_a_time_stays_a_measure(name):
+    """Second review of 27/12/2026: « region » in « pop_region » sent 400 populations to a list to choose from."""
+    layer = profile.LayerProfile("L", "Places", profile.POINT, 1000, fields=(F(name, REAL, distinct=400),))
+    assert "shape histogram" in said(chart(name, "bars", numeric=True), layer)
+    assert "A range" in said(dict(kind="values", field=name), layer) and said(dict(kind="range", field=name), layer) == ""
+
+
+def test_a_postcode_read_as_a_real_is_a_code_everywhere():
+    layer = profile.LayerProfile("L", "Places", profile.POINT, 1000, fields=(
+        F("code_postal", REAL, distinct=400, minimum=1000.0, maximum=95000.0), F("hauteur", REAL, distinct=400, minimum=1.0, maximum=40.0)))
+    assert "reads as a code" in said(dict(kind="range", field="code_postal"), layer)
+    assert [item.name for item in ready_duos._Layer(layer, frozenset(), ready_duos.Hints()).numbers] == ["hauteur"]
+
+
+@pytest.mark.parametrize("name", ["annee", "dept", "etage"])
+def test_a_sum_of_what_says_which_one_says_nothing(name):
+    layer = profile.LayerProfile("L", "Places", profile.POINT, 1000, fields=(F(name, INT, distinct=20),))
+    assert "its sum says nothing" in said(dict(kind="stat", field=name, aggregate="sum"), layer)
+    assert said(dict(kind="stat", field=name, aggregate="mean"), layer) == ""  # the mean year of the buildings
+
+
+@pytest.mark.parametrize("row, there, advised", [
+    (chart("day", "bars"), dict(kind="period", field="day"), "a period"),
+    (chart("postcode", "histogram", numeric=True), dict(kind="pick", field="postcode"), "(pick)")])
+def test_nothing_the_panel_refuses_is_advised(row, there, advised):
+    there = dict(there, id="m1.w2", layer_id="L")
+    alone, beside = widget_fit.misfit(row, PLACES, [row]), widget_fit.misfit(row, PLACES, [row, there])
+    assert advised in alone and beside and advised not in beside
+
+
+def test_one_end_only_is_said_of_a_widget_that_can_go():
+    row, there = chart("name", "bars"), dict(id="m1.w2", kind="pick", layer_id="L", field="name")
+    told = widget_fit.misfit(row, PLACES, [row, there])
+    assert "remove_widget" in told and "set_widget" not in told
+    assert "set_widget" in widget_fit.misfit(row, PLACES, [row]) and "remove_widget" not in widget_fit.misfit(row, PLACES, [row])
 
 
 @pytest.mark.parametrize("kind", ["pick", "values"])
