@@ -7,7 +7,7 @@ All nine cells represent documented source → target combinations, matching the
 | Source | Output | Size | Use |
 | --- | --- | --- | --- |
 | `directions.html` | `website/img/share/directions.png` | 1200 × 630 | `og:image` of the home pages and the roadmap (link previews) |
-| `directions-4x5.html` | `website/img/share/directions-4x5.png` | 1080 × 1350 | LinkedIn post, English |
+| `directions-4x5.html` | not kept in the site (it named what FilterMate no longer offers: redraw before a render) | 1080 × 1350 | LinkedIn post, English |
 | `directions-4x5.fr.html` | `website/img/share/directions-4x5.fr.png` | 1080 × 1350 | LinkedIn post, French |
 
 The three pages read the identity tokens of the site (`website/assets/fm-tokens.css`) and its Barlow files

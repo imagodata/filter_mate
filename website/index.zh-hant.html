@@ -69,7 +69,8 @@
                 <button class="watch" type="button" data-watch data-video="video/hero.mp4" data-poster="video/hero.webp" aria-label="觀看所選影片"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>觀看影片</button>
                 <a class="home-text-link" href="guide.html" hreflang="en">閱讀指南 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
             </div>
-            <p class="home-version">FilterMate 5.1.1 · QGIS 3.22–4.x · Qt5 與 Qt6</p>
+            <p class="home-version">FilterMate 5.2.0 · QGIS 3.22–4.x · Qt5 與 Qt6</p>
+            <p class="home-version">5.2.0 新功能：自訂面板、專屬的面板視窗，以及具名版面配置。 <a class="home-text-link" href="#new-52">查看新功能 <span aria-hidden="true">→</span></a></p>
         </div>
     </div>
     <a class="hero-scroll" href="#workflow"><span>了解操作流程</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
@@ -101,9 +102,20 @@
     </div>
 </section>
 
+<section class="home-section fm5" id="new-52" aria-labelledby="new-52-title">
+    <div class="home-container">
+        <div class="section-heading section-heading-row"><div><p class="section-kicker">FilterMate 5.2.0 新功能</p><h2 id="new-52-title">打造自己的面板。</h2></div><p>在所篩選的圖層旁，做出專案需要的控制項。它們會隨專案一起儲存。</p></div>
+        <div class="capability-groups">
+            <div><h3 class="capability-group">自訂面板</h3><ul class="capability-list"><li><strong>元件</strong><span>在分頁列按 + 建立面板，加入數值範圍、值、選擇清單、空間篩選、統計數字與圖表。做出選擇即在地圖上選取，按「篩選」則依此篩選。</span></li><li><strong>直接篩選</strong><span>適用於整個停駐面板的一個選項，隨專案儲存：啟用後每次選擇都會立即篩選。</span></li><li><strong>面板專屬視窗</strong><span>「網格」將所有面板排在同一頁，旁邊附地圖。「關係」畫出由哪個元件選擇、哪些圖層跟著變化，並可拖曳編輯面板。</span></li><li><strong>網格圖層與點雲</strong><span>網格的數值範圍或分類、在地圖上繪製的區域、點雲剖面，以及正射影像中與所點選物件相似的物件。</span></li></ul></div>
+            <div><h3 class="capability-group">停駐面板與代理</h3><ul class="capability-list"><li><strong>具名版面配置</strong><span>「經典」（預設）、「混合」或「分離面板」。編輯面板時，列、按鈕與工具可拖曳移動。</span></li><li><strong>共用操作</strong><span>您的面板與停駐面板其他部分共用「篩選」、「復原」、「重做」、「清除篩選」與「比較」。</span></li><li><strong>代理</strong><span>搭配 FilterMate Cloud 帳戶，代理還能建立面板、撰寫由您決定是否安裝的 Processing 腳本，並顯示每次請求花費多少單位。</span></li><li><strong>無需帳戶</strong><span>篩選、探索、匯出以及手動建立的面板，維持免費且開放原始碼。</span></li></ul></div>
+        </div>
+        <a class="inline-cta" href="upgrade-5.2.html" hreflang="en">從 5.1.4 升級？看看有哪些變動 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
+    </div>
+</section>
+
 <section class="home-section fm5 layout" id="layout" aria-labelledby="layout-title">
     <div class="home-container">
-        <div class="section-heading section-heading-row"><div><p class="section-kicker">FilterMate 5.1.1 新功能</p><h2 id="layout-title">一個面板，照你的方式設定。</h2></div><p>FilterMate 開啟時是地圖旁的一個面板，所有區段都在裡面。關閉用不到的區段，其餘的照你的喜好配置。除非你自己選擇，否則什麼都不會移動。</p></div>
+        <div class="section-heading section-heading-row"><div><p class="section-kicker">自 FilterMate 5.1.1 起</p><h2 id="layout-title">一個面板，照你的方式設定。</h2></div><p>FilterMate 開啟時是地圖旁的一個面板，所有區段都在裡面。關閉用不到的區段，其餘的照你的喜好配置。除非你自己選擇，否則什麼都不會移動。</p></div>
         <div class="fm5-videos four">
             <button class="example-media" type="button" data-watch data-video="video/setup.mp4" data-poster="video/setup.webp" aria-label="觀看設定範例"><img src="video/setup.webp" alt="Set up FilterMate 以選項卡片詢問你使用哪些區段、資料與工具：取消勾選 EXPORTING 和 EXPLORING 的兩個按鈕後，它們就離開面板，而面板仍是完整的一個" loading="lazy" width="1280" height="720"><span class="case-number" aria-hidden="true">設定</span><span class="media-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>觀看</span></button>
             <button class="example-media" type="button" data-watch data-video="video/layout.mp4" data-poster="video/layout.webp" aria-label="觀看版面配置範例"><img src="video/layout.webp" alt="區段標籤列、堆疊的標題列，以及每個區段下方的按鈕" loading="lazy" width="1280" height="720"><span class="case-number" aria-hidden="true">版面配置</span><span class="media-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>觀看</span></button>
@@ -111,9 +123,10 @@
             <button class="example-media" type="button" data-watch data-video="video/exploring-panel.mp4" data-poster="video/exploring-panel.webp" aria-label="觀看 EXPLORING 面板範例"><img src="video/exploring-panel.webp" alt="EXPLORING 位於自己的面板，並有專屬的目前圖層選擇器" loading="lazy" width="1280" height="720"><span class="case-number" aria-hidden="true">EXPLORING</span><span class="media-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>觀看</span></button>
         </div>
         <p class="fm5-caption">使用 QGIS 4.2 與 FilterMate 5.1.1 錄製。BD TOPO® © IGN，上加龍省。</p>
+        <p class="fm5-caption">這些影片呈現的是 5.1.1 的成排標籤；現在預設是一列分頁。</p>
         <div class="capability-groups">
-            <div><h3 class="capability-group">只用你需要的</h3><ul class="capability-list"><li><strong>區段</strong><span>FILTERING、EXPORTING 與 AGENT 都可以各自關閉，連同它們的按鈕。EXPLORING 一定保留，Undo 與 Redo 也是。</span></li><li><strong>只用 EXPLORING</strong><span>關閉 FILTERING 後，EXPLORING 會自行選擇圖層：一個用來瀏覽圖層、選取圖徵並縮放到圖徵的面板。</span></li><li><strong>EXPLORING 的工具</strong><span>從下一個版本起，可依圖層類型選擇其工具列顯示的按鈕：在設定精靈中、在 CONFIGURATION 中，或對工具列按右鍵。</span></li><li><strong>你的資料</strong><span>只用向量圖層，或加上網格與點雲：你不使用的資料類型會從圖層清單中消失。</span></li><li><strong>用卡片詢問</strong><span>Set up FilterMate 以選項卡片詢問你使用哪些區段與資料，不需要任何 AI 模型。每個選擇也是 CONFIGURATION 中的一項設定。</span></li></ul></div>
-            <div><h3 class="capability-group">照你的喜好配置</h3><ul class="capability-list"><li><strong>一個面板</strong><span>預設：所有區段都在 FilterMate 面板中，以一排標籤列出，或改用上下堆疊的標題列。</span></li><li><strong>按鈕</strong><span>一條列放在底部、頂端或側邊，或讓每個區段的按鈕各自放在該區段之下。</span></li><li><strong>QGIS 面板</strong><span>對標籤按右鍵或把它拖出來：該區段就會變成 QGIS 面板，可停駐在地圖旁、與圖層面板併成分頁，或浮動在第二個螢幕上。多個區段可以共用一個面板，獨立出來的 EXPLORING 會有專屬的目前圖層選擇器。</span></li><li><strong>全部合回</strong><span>一個指令就能把所有區段合併回 FilterMate 面板。</span></li></ul></div>
+            <div><h3 class="capability-group">只用你需要的</h3><ul class="capability-list"><li><strong>區段</strong><span>FILTERING、EXPORTING 與 AGENT 都可以各自關閉，連同它們的按鈕。EXPLORING 一定保留，Undo 與 Redo 也是。</span></li><li><strong>只用 EXPLORING</strong><span>關閉 FILTERING 後，EXPLORING 會自行選擇圖層：一個用來瀏覽圖層、選取圖徵並縮放到圖徵的面板。</span></li><li><strong>EXPLORING 的工具</strong><span>可依圖層類型選擇其工具列顯示的按鈕：在設定精靈中、在 CONFIGURATION 中，或對工具列按右鍵。</span></li><li><strong>你的資料</strong><span>只用向量圖層，或加上網格與點雲：你不使用的資料類型會從圖層清單中消失。</span></li><li><strong>用卡片詢問</strong><span>Set up FilterMate 以選項卡片詢問你使用哪些區段與資料，不需要任何 AI 模型。每個選擇也是 CONFIGURATION 中的一項設定。</span></li></ul></div>
+            <div><h3 class="capability-group">照你的喜好配置</h3><ul class="capability-list"><li><strong>一個面板</strong><span>預設為「經典」：所有區段都在 FilterMate 面板中，位於一列分頁之下。仍可設定改用成排標籤，或上下堆疊的名稱。</span></li><li><strong>按鈕</strong><span>一條列放在底部、頂端或側邊，或讓每個區段的按鈕各自放在該區段之下。</span></li><li><strong>QGIS 面板</strong><span>對分頁按右鍵或把它拖到地圖上：該區段就會變成 QGIS 面板，可停駐在地圖旁、與圖層面板併成分頁，或浮動在第二個螢幕上。多個區段可以共用一個面板，獨立出來的 EXPLORING 會有專屬的目前圖層選擇器。</span></li><li><strong>全部合回</strong><span>一個指令就能把所有區段合併回 FilterMate 面板。</span></li></ul></div>
         </div>
         <a class="inline-cta" href="guide.html#panels" hreflang="en">在指南中閱讀面板說明 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
     </div>
@@ -127,7 +140,7 @@
             </div>
         </div>
         <div>
-            <div class="section-heading"><p class="section-kicker">FilterMate 5.1.1 新功能</p><h2 id="compare-title">看看篩選改變了什麼。</h2><p>Compare 會在一條線的左側顯示最後一次篩選之前的地圖，右側顯示目前的地圖，也就是 Undo 會還原的內容。再按一次即可離開。</p></div>
+            <div class="section-heading"><p class="section-kicker">自 FilterMate 5.1.1 起</p><h2 id="compare-title">看看篩選改變了什麼。</h2><p>Compare 會在一條線的左側顯示最後一次篩選之前的地圖，右側顯示目前的地圖，也就是 Undo 會還原的內容。再按一次即可離開。</p></div>
             <ul class="capability-list"><li><strong>釘選一個狀態</strong><span>對 Compare 按右鍵可釘選目前的狀態，之後再拿較晚的地圖與它比較。</span></li><li><strong>同一份歷程</strong><span>面板的篩選、每個網格與點雲的篩選，以及代理的請求，全都集中在同一份清單。</span></li><li><strong>回到任一步驟之前</strong><span>從這份清單中，之後被更動的每個圖層，都會回到所選步驟之前的樣子。</span></li><li><strong>來自代理</strong><span>AGENT 中每張更動了地圖的卡片，都在 Undo 旁邊有 Compare。</span></li></ul>
             <a class="inline-cta" href="guide.html#actions" hreflang="en">在指南中閱讀動作列說明 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
         </div>
@@ -159,7 +172,7 @@
             <div class="section-heading"><p class="section-kicker">需要 FilterMate Cloud 帳戶</p><h2 id="agent-title">用一句話要求篩選。</h2><p>AGENT 是面板頂端的聊天區。寫下你想要的內容，例如所選鄉鎮中海拔 1200 m 以上的建物，它就會篩選、選取、縮放或匯出。每一步都可以復原。</p></div>
             <a class="inline-cta" href="guide.html#agent" hreflang="en">閱讀 Agent 章節 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
         </div>
-        <ul class="capability-list"><li><strong>Cloud 帳戶</strong><span>代理需搭配 FilterMate Cloud 帳戶使用。新帳戶可獲得試用額度，無需信用卡。 <a href="cloud.html" hreflang="en">查看方案 <small lang="en">(EN)</small></a>.</span></li><li><strong>逐步復原</strong><span>篩選會立即套用。Undo 與 Redo 會逐一走過代理的請求，Undo back to here 則可回到任一步驟。</span></li><li><strong>QGIS 演算法</strong><span>它能搜尋並執行會產生圖層或統計值的 Processing 演算法，輸入為專案中的圖層。每個結果都是暫存圖層，Undo 會將它移除。</span></li><li><strong>由你確認</strong><span>匯出，以及新增或移除圖層，都會先詢問。篩選條件只是一句單純的 WHERE 子句，執行前會先檢查。</span></li><li><strong>由你勾選的來源</strong><span>開放資料入口網站、WFS 服務與 Sentinel-2 影像，在你勾選之前全部關閉。</span></li><li><strong>它帶來的資料</strong><span>當專案裡沒有時：某個區域的高程、OpenStreetMap 在該處標繪的內容、居住人口、法國的自然災害風險、網路底圖，以及你的 PostgreSQL 連線中的資料表。</span></li><li><strong>你的技能</strong><span>團隊可以為代理撰寫自己的指示，例如圖層的命名方式或交付的步驟，代理便會遵照執行。</span></li><li><strong>先取得你的同意</strong><span>在你登入並同意之前，不會傳送任何內容。請求經由 FilterMate Cloud 送往 Anthropic；指南列出了每次請求會一併送出的內容。</span></li><li><strong>不用代理即免費</strong><span>篩選、探索、匯出，以及你親手設定的面板，都不需要帳戶。</span></li></ul>
+        <ul class="capability-list"><li><strong>Cloud 帳戶</strong><span>代理需搭配 FilterMate Cloud 帳戶與月費方案。當服務提供試用時，新帳戶會獲得試用額度，無需信用卡。 <a href="cloud.html" hreflang="en">查看方案 <small lang="en">(EN)</small></a>.</span></li><li><strong>逐步復原</strong><span>篩選會立即套用。Undo 與 Redo 會逐一走過代理的請求，Undo back to here 則可回到任一步驟。</span></li><li><strong>QGIS 演算法</strong><span>它能搜尋並執行會產生圖層或統計值的 Processing 演算法，輸入為專案中的圖層。每個結果都是暫存圖層，Undo 會將它移除。</span></li><li><strong>由你確認</strong><span>匯出，以及新增或移除圖層，都會先詢問。篩選條件只是一句單純的 WHERE 子句，執行前會先檢查。</span></li><li><strong>由你勾選的來源</strong><span>開放資料入口網站、WFS 服務與 Sentinel-2 影像，在你勾選之前全部關閉。</span></li><li><strong>它帶來的資料</strong><span>當專案裡沒有時：某個區域的高程、OpenStreetMap 在該處標繪的內容、居住人口、法國的自然災害風險、網路底圖，以及你的 PostgreSQL 連線中的資料表。</span></li><li><strong>你的技能</strong><span>團隊可以為代理撰寫自己的指示，例如圖層的命名方式或交付的步驟，代理便會遵照執行。</span></li><li><strong>先取得你的同意</strong><span>在你登入並同意之前，不會傳送任何內容。請求經由 FilterMate Cloud 送往 Anthropic；指南列出了每次請求會一併送出的內容。</span></li><li><strong>不用代理即免費</strong><span>篩選、探索、匯出，以及你親手設定的面板，都不需要帳戶。</span></li></ul>
     </div>
 </section>
 
@@ -171,7 +184,7 @@
         </div>
         <div>
             <dl class="result-list"><div><dt>0.82</dt><dd>與 100 個建物輪廓的重疊度中位數，以框選產生</dd></div><div><dt>0.81</dt><dd>與 40 個 BD TOPO 建物範圍的重疊度中位數，由 Processing 產生</dd></div></dl>
-            <ul class="capability-list"><li><strong>繪製</strong><span>點一下；Shift+點擊可擴大，按右鍵可修減，或拖出一個框。按 G 會顯示 SAM 提出的下一個輪廓。</span></li><li><strong>相似物件</strong><span>以虛線框出的建議：點一下保留，按右鍵拒絕。其中約有一半是建物。</span></li><li><strong>只需安裝一次</strong><span>確認一次，就會把 onnxruntime 與 62 MB 的模型安裝到你的 QGIS 設定檔中。在此之前不會安裝任何東西。</span></li><li><strong>不只在面板中</strong><span>To layer 會把這些物件加入為多邊形圖層。Processing 會為圖層的每個點或多邊形畫出一個物件，多邊形也能從腳本進行篩選。</span></li><li><strong>限制</strong><span>最適合建物與邊界清楚的物件。地籍宗地與樹木尚未通過驗證。</span></li></ul>
+            <ul class="capability-list"><li><strong>繪製</strong><span>點一下；Shift+點擊可擴大，按右鍵可修減，或拖出一個框。按 G 會顯示 SAM 提出的下一個輪廓。</span></li><li><strong>相似物件</strong><span>以虛線框出的建議：點一下保留，按右鍵拒絕。其中約有一半是建物。</span></li><li><strong>只需安裝一次</strong><span>確認一次，就會把 onnxruntime 與 62 MB 的模型安裝到你的 QGIS 設定檔中。在此之前不會安裝任何東西。</span></li><li><strong>不只在面板中</strong><span>To layer 會把這些物件加入為多邊形圖層。Processing（需 Cloud 帳戶）會為圖層的每個點或多邊形畫出一個物件，多邊形也能從腳本進行篩選。</span></li><li><strong>限制</strong><span>最適合建物與邊界清楚的物件。地籍宗地與樹木尚未通過驗證。</span></li></ul>
         </div>
     </div>
 </section>
@@ -235,7 +248,7 @@
         <div class="product-shot"><img src="img/site/qgis-window.webp" alt="QGIS 中的 FilterMate 面板，同時顯示圖層選擇、篩選設定與地圖" loading="lazy" width="1536" height="864"><p>FilterMate 面板位於地圖與圖層面板旁，讓來源、規則與結果同時保持可見。</p></div>
         <div>
             <div class="section-heading"><p class="section-kicker">日常 QGIS 工作</p><h2 id="capabilities-title">從資料探索到成果交付。</h2><p>FilterMate 將從選取到匯出的完整流程整合於同一個面板。</p></div>
-            <ul class="capability-list"><li><strong>探索</strong><span>搜尋、在地圖上選取、追蹤並縮放至參考圖徵。</span></li><li><strong>篩選</strong><span>使用八種空間關係、固定距離或運算式環域，以及屬性篩選。</span></li><li><strong>復原</strong><span>復原或重做篩選狀態，即使重新開啟 QGIS 專案後也能操作，還能比較前後差異，並回到任何一步之前。</span></li><li><strong>重複使用</strong><span>將完整設定儲存為最愛，並與團隊分享。</span></li><li><strong>匯出</strong><span>將篩選後的圖層、樣式與內嵌專案寫入 GeoPackage，或使用其他 QGIS 格式。</span></li><li><strong>自動化</strong><span>透過 Processing、模型或 Python，將同一運算式套用至多個圖層。</span></li></ul>
+            <ul class="capability-list"><li><strong>探索</strong><span>搜尋、在地圖上選取、追蹤並縮放至參考圖徵。</span></li><li><strong>篩選</strong><span>使用八種空間關係、固定距離或運算式環域，以及屬性篩選。</span></li><li><strong>復原</strong><span>復原或重做篩選狀態，即使重新開啟 QGIS 專案後也能操作，還能比較前後差異，並回到任何一步之前。</span></li><li><strong>重複使用</strong><span>將完整設定儲存為最愛，並與團隊分享。</span></li><li><strong>匯出</strong><span>將篩選後的圖層、樣式與內嵌專案寫入 GeoPackage，或使用其他 QGIS 格式。</span></li><li><strong>自動化</strong><span>透過 Processing 或模型（需 Cloud 帳戶），或透過 Python，將同一運算式套用至多個圖層。</span></li></ul>
             <a class="inline-cta" href="guide.html" hreflang="en">開啟完整使用指南 <span aria-hidden="true">→</span> <small lang="en">(EN)</small></a>
         </div>
     </div>
@@ -273,7 +286,7 @@
             <li><a href="feedback.html?ref=site-footer" hreflang="en">意見回饋 <small lang="en">(EN)</small></a></li>
         </ul>
     </div>
-    <div class="footer-inner footer-note">FilterMate 5.1 · 影片與截圖地圖資料：BD TOPO® © IGN，Licence Ouverte 2.0。</div>
+    <div class="footer-inner footer-note">FilterMate 5.2 · 影片與截圖地圖資料：BD TOPO® © IGN，Licence Ouverte 2.0。</div>
 </footer>
 
 <dialog class="lightbox" id="lightbox" aria-label="影片"><video controls playsinline muted></video><form method="dialog"><button>關閉</button></form></dialog>
