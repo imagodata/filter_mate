@@ -38,7 +38,7 @@ CONNECT_TAB = "connect"  # the one of the two where what the agent lacks is give
 CLOUD_MISMATCH = frozenset(("agent_text_unknown", "agent_instructions_required", "plugin_update_required"))
 
 # The wait of the plugin when the transport does not say (core/agent: adapters/agent/qt_transport.IDLE_TIMEOUT_MS).
-DEFAULT_WAIT_SECONDS = 480
+DEFAULT_WAIT_SECONDS = 920
 
 
 def _tr(text: str) -> str:

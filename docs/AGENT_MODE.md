@@ -108,8 +108,8 @@ Rules worth keeping:
   and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
   may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
   asked for only where the public document of the service announces it.
-- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
-  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 920 s without a
+  byte of the answer: the service gives an answer 800 s by default and 900 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
   of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was

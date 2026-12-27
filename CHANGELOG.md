@@ -168,7 +168,7 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, « Haiku optimized for FilterMate »
   included, and **Reasoning effort** offers only the levels that leave room for an answer. An answer the service made
   shorter because few units are left says so.
-- AGENT waits up to 8 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
+- AGENT waits up to 15 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
   stopped before its end.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
