@@ -741,6 +741,7 @@ class ModuleTools:
             ToolFailure: No panel of that id or title; a project of a newer format, whose panels this version does
                 not read (told as the tools that write tell it, not as a project without a panel).
         """
+        from ..modules import project_profile
         modules = store.read_modules()
         if not modules and not store.writable():
             raise ToolFailure(NEWER_FORMAT)
@@ -773,7 +774,8 @@ class ModuleTools:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
         answer["remarks"] = panel_review.remarks(tab, read, states[store.GONE], states[store.UNREAD],
                                                  targets[store.GONE], targets[store.UNREAD],
-                                                 others[store.GONE], others[store.UNREAD])
+                                                 others[store.GONE], others[store.UNREAD],
+                                                 project_profile.widget_misfits(model.widget_rows(tab["rows"])))
         return answer
 
     def run(self, name, arguments, share_values=True):

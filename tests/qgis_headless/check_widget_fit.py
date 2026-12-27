@@ -115,7 +115,14 @@ def main():
     again = tools.run("set_widget", dict(widget_id=answer["widget"]["id"], kind="chart", layer="Places", field="type",
                                          shape="bars"))
     check("remade in bars as told, nothing more is said", answer.get("fit") and "fit" not in again, again.get("fit"))
-    tools.run("remove_widget", dict(widget_id=answer["widget"]["id"]))
+    there = answer["widget"]["id"]
+    tools.run("set_widget", dict(widget_id=there, kind="chart", layer="Places", field="type", shape="pie"))
+    remarks = tools.describe(dict(module_id=panel))["remarks"]
+    check("the review of the panel says it of a pie that is there", any(
+        text.startswith(f"{there}: ") and "14 values" in text and "Made as asked" not in text for text in remarks), remarks)
+    tools.run("set_widget", dict(widget_id=there, kind="chart", layer="Places", field="type", shape="bars"))
+    check("... and nothing of bars", not any("values" in text for text in tools.describe(dict(module_id=panel))["remarks"]))
+    tools.run("remove_widget", dict(widget_id=there))
 
     # Ten features left by a filter make names of any field: nothing false is said of the whole layer
     whole = made(layer="Shops", kind="chart", field="name", shape="bars")

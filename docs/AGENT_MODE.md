@@ -569,6 +569,8 @@ more than 12 boxes to tick: a pick on Several, a range for a number; a sum, a me
 and once at the third layer counted in a panel. The widget is made as asked: a user may have named it. The layer is read
 once for this and for the flaw of the field (`flaw`); for a figure nothing is read, the name of the field is enough.
 Nothing is said from values that were not all read, and no second widget is advised on a field the panel filters already.
+`describe_module` says the same of the widgets of a panel that is there, among its remarks, without « made as asked »
+(the layers are read for 1.5 s at most).
 
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it

@@ -8,7 +8,7 @@ gone, and the panels FilterMate makes get no remark.
 """
 import pytest
 
-from core.modules import model, panel_review as review, profile, ready_duos
+from core.modules import model, panel_review as review, profile, ready_duos, widget_fit
 from core.modules.map_choice import MAP_CHOICE
 
 from core.modules.facets import Link
@@ -79,8 +79,16 @@ def _rows(widgets, module):
     return [dict(id=f"{module}.w{rank}", kind=widget["kind"], field=widget.get("field", ""), on=True,
                  title=ready_duos.said(widget["title"]) if isinstance(widget.get("title"), tuple) else widget.get("title", ""),
                  layer_id=widget.get("layer", ""), layer_name=widget.get("layer", ""),
-                 **({"card": widget["card"]} if widget.get("card") else {}))
+                 **{name: widget[name] for name in ("card", "shape", "aggregate") if widget.get(name)},
+                 **({"mode": "histogram"} if widget.get("shape") == "histogram" else {}))
             for rank, widget in enumerate(widgets, 1)]
+
+
+def _misfits(rows, project):
+    """What describe_module tells of widgets whose field another one shows better (core/modules/widget_fit.py)."""
+    layers = {layer.layer_id: layer for layer in project.layers}
+    said = {item["id"]: widget_fit.misfit(item, layers.get(item["layer_id"]), made=False) for item in rows}
+    return {key: words for key, words in said.items() if words}
 
 
 REGIONS = L("r", "Régions", profile.POLYGON, 3, (0, 0, 1, 1), key="id", fields=(
@@ -100,7 +108,7 @@ def test_the_panels_filtermate_proposes_get_no_remark():
     for proposal in profile.propose(fibre(), limit=8).proposals:
         modules.append(profile.to_module(proposal, modules))
     assert len(modules) == 3
-    assert [review.remarks(tab, modules) for tab in modules] == [[], [], []]
+    assert [review.remarks(tab, modules, misfits=_misfits(tab["rows"], fibre())) for tab in modules] == [[], [], []]
     seen, most = 0, 0
     for project, links in ((EVERY, LINKS), (profile.ProjectProfile((TREES,)), ()),
                            (profile.ProjectProfile((STOPS, PLACES)), ()), (THREE_LEVELS, THREE_LINKS)):
@@ -109,7 +117,8 @@ def test_the_panels_filtermate_proposes_get_no_remark():
                 above, below = panel(*_rows(duo.above, "m1")), panel(*_rows(duo.below, "m2"), module="m2")
                 single = panel(*_rows(tuple(duo.above) + tuple(duo.below), "m3"), module="m3")
                 for tab in (above, below, single):
-                    assert review.remarks(tab, [above, below]) == [], (duo.named(), tab["id"])
+                    assert review.remarks(tab, [above, below], misfits=_misfits(tab["rows"], project)) == [], (
+                        duo.named(), tab["id"])
                 seen, most = seen + 1, max(most, len(single["rows"]))
     assert seen >= 8 and most >= 7, (seen, most)  # the single panel of the family of three levels: seven widgets
 
@@ -276,3 +285,16 @@ def test_a_remark_says_a_fact_and_leaves_what_to_do_to_the_skill():
                     if word in text], text
     for gone in ("ORDER", "NO_COUNT", "SAME_FIELD", "SAME_FIELD_ELSEWHERE"):
         assert not hasattr(review, gone)
+
+
+def test_a_widget_whose_field_another_shows_better_is_said_after_what_shows_nothing():
+    """27/12/2026: the same words as those of the widget the agent makes, without « made as asked »."""
+    layer = L("L_Sites", "Sites", profile.POINT, 100, (0, 0, 1, 1), fields=(F("usage", profile.TEXT, distinct=14),))
+    tab = panel(row(1, "chart", "usage", "Par usage", mode="categories", shape="pie"), row(2, "stat", title="Sites"),
+                row(3, "stat", title="Sites"))
+    misfits = _misfits(tab["rows"], profile.ProjectProfile((layer,)))
+    assert list(misfits) == ["m1.w1"] and "14 values" in misfits["m1.w1"]
+    assert not misfits["m1.w1"].endswith(widget_fit.AS_ASKED)
+    said = review.remarks(tab, [tab], gone={"m1.w2"}, misfits=misfits)
+    assert said == [review.GONE.format(ids="m1.w2"), "m1.w1: " + misfits["m1.w1"],
+                    review.SAME_NAME.format(ids="m1.w2, m1.w3", name="Sites")]

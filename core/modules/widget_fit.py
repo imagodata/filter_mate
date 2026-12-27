@@ -82,14 +82,16 @@ def reads_values(row: Mapping[str, Any]) -> bool:
     return reads_field(row) and row.get("kind") != STAT
 
 
-def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], beside: Iterable[Mapping[str, Any]] = ()) -> str:
+def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], beside: Iterable[Mapping[str, Any]] = (),
+           made: bool = True) -> str:
     """Why the widget ``row`` does not suit its field, as ``layer`` was read, and which one does; "" when it suits it
-    or when nothing can be told. ``beside``: the widgets of its panel, which takes one widget that filters a field."""
+    or when nothing can be told. ``beside``: the widgets of its panel, which takes one widget that filters a field.
+    ``made``: just made by the agent; else it is there already, read by describe_module."""
     if layer is None or not reads_field(row):
         return ""
     field = next((item for item in layer.fields if item.name == row["field"]), None)
     said = "" if field is None else _said(row, field, layer, FOUND if _chosen_by(row, beside) else FIND)
-    return said + AS_ASKED if said else ""
+    return said + AS_ASKED if said and made else said
 
 
 def _chosen_by(row: Mapping[str, Any], beside: Iterable[Mapping[str, Any]]) -> bool:

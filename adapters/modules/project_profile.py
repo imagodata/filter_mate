@@ -430,14 +430,33 @@ def widget_note(row, project=None, read=None):
     return field_note(layer, row.get("kind", ""), row.get("field") or "", project, read)
 
 
-def widget_fit(row, read, beside=()):
+def widget_fit(row, read, beside=(), made=True):
     """Whether the widget ``row`` the agent made suits its field (``core/modules/widget_fit.misfit``), its layer as
-    ``widget_reading`` read it, among the widgets ``beside`` it in its panel; "" when it does, or cannot be told."""
+    ``widget_reading`` read it, among the widgets ``beside`` it in its panel; "" when it does, or cannot be told.
+    ``made``: False for a widget that was there (``widget_misfits``)."""
     try:
-        return fitting.misfit(row, read, beside)
+        return fitting.misfit(row, read, beside, made)
     except Exception:  # a word for the model, never a failure of the widget
         logger.warning("Whether a widget suits its field could not be told", exc_info=True)
         return ""
+
+
+def widget_misfits(rows, project=None, budget=BUDGET, clock=time.monotonic):
+    """``{id: what widget_fit says}`` of the widgets of a panel that is there, for describe_module: the layers are read
+    on the main thread, once each, so the widgets left when ``budget`` seconds are spent are told nothing."""
+    found, readings, start = {}, {}, clock()
+    for row in rows:
+        if not fitting.reads_field(row):
+            continue
+        if clock() - start >= budget:
+            break
+        reading = (row.get("layer_id"), fitting.reads_values(row))  # of a figure, only the names of the fields are read
+        if reading not in readings:
+            readings[reading] = widget_reading(row, project)
+        said = widget_fit(row, readings[reading], rows, made=False)
+        if said:
+            found[row["id"]] = said
+    return found
 
 
 def propose_panels(project=None, limit=profile.DEFAULT_PROPOSALS, current_layer_id="", budget=BUDGET):
