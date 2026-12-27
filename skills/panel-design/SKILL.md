@@ -27,10 +27,10 @@ By what a choice in it does:
 - it filters other layers (a commune, then its buildings and roads): above FILTERING (set_module, place top and duo
   "filtering" in one call), with its choice alone or with its card; FILTERING below lists the layers to filter. A
   spatial that has its own layers to filter does it by itself: its panel opens on its own, never with FILTERING;
-- it filters and counts its own layer: up to five widgets, one panel on its own (duo "", place top or bottom), or
-  where it is, above FILTERING; more, a duo: what is chosen above (three widgets at most), what narrows and counts
-  below (four at most). One is place top, the other place bottom with duo set to the id of the first; same title.
-  A panel that reads well stays where it is;
+- it filters and counts its own layer: up to six widgets, one panel on its own (duo "", place top or bottom), or
+  where it is, above FILTERING; more, propose a duo (a split, see below): what is chosen above (three widgets at
+  most), what narrows and counts below (four at most). One is place top, the other place bottom with duo set to the
+  id of the first; same title. A panel that reads well stays where it is;
 - figures and charts to read beside the map, not to choose with: the dashboard page, which the user puts it on.
 
 ## One panel, one question

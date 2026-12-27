@@ -44,7 +44,7 @@ to adjust what the card made.
    layers), then one at the bottom with duo set to the id of the first, for what filters and counts (values, range,
    period, stats, charts); they open and filter together under one tab, so both bear the same title, their subject in
    two or three words ("Sites", never "Sites: list"). A panel above and one below: the same two, each with its place
-   and no duo, for two subjects (other layers above and below). A panel on its own: give place; five widgets at most.
+   and no duo, for two subjects (other layers above and below). A panel on its own: give place; six widgets at most.
    A choice selects the features on the map and Filter filters by them (module.auto false, the default: leave it);
    auto true only when the user says each choice must filter at once. The answer names the widget (widget.id, m1.w1).
 3. Start from the question, then the field: one widget for each thing the user wants, three or four in all.

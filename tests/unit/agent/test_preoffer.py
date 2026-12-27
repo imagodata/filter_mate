@@ -1532,6 +1532,67 @@ def test_a_widget_made_first_keeps_its_skill_and_the_tools_of_the_layout_come_to
     assert found.skills == ("modules",) and {"set_module", "set_widget"} <= set(found.tools), found
 
 
+@pytest.mark.parametrize("text", [
+    # Second review of 27/12/2026 (516 requests played): what its correction had taken back. The layout is what is made...
+    "Propose-moi une disposition pour mon panneau", "Propose une meilleure disposition pour mes panneaux",
+    "Donne-moi une disposition plus claire pour mon panneau", "Il faut une meilleure disposition pour mon panneau",
+    "Je veux une nouvelle disposition pour mon panneau", "Je veux une disposition plus claire dans mon panneau",
+    "I want a better layout for my panel", "I need a better layout for my panel", "I want a clearer layout for my dashboard",
+    # ... nothing is made, or something else is refused...
+    "N'ajoute rien et réorganise les widgets de mon panneau", "N'ajoute rien, réorganise juste mon panneau",
+    "Sans ajouter de widget, réorganise mon panneau", "Don't add widgets, just rearrange my panel",
+    "Add nothing, just reorganize my panel", "Sans rien supprimer réorganise les widgets de mon panneau",
+    "Ne change pas les widgets, réorganise juste le panneau",
+    # ... a complaint refuses nothing...
+    "Je n'aime pas la disposition de mon panneau", "I don't like the layout of my panel",
+    # ... EXPORTING is a section, not an export...
+    "Place mon panneau au-dessus de EXPORTING", "Place mon panneau Sites sous EXPORTING", "Move my panel above EXPORTING",
+    # ... the parts of a panel, its place, its name...
+    "Réorganise les graphiques du panneau Sites", "Range les graphiques de mon panneau", "Rearrange the charts of my panel",
+    "Mets le panneau Sites en haut et le panneau Zones en bas", "Je veux mon panneau en lignes",
+    "Mets les panneaux Sites et Zones côte à côte", "Place le panneau Zones et sites au-dessus de FILTERING",
+    "Je veux que tu réorganises mon panneau", "Mon panneau n'est pas bien rangé, réorganise-le",
+    "My panel is a mess, tidy it", "Améliore la mise en page de mon panneau", "Set my panel's layout to rows",
+    "Mets les widgets en lignes", "Réorganise mon panneau et trie la liste par nom",
+    # ... a widget is all that folds, comes first or stands beside another...
+    "Replie le graphique", "Fold the chart", "Mets les graphiques côte à côte", "Mets les chiffres côte à côte",
+    "Put the chart last",
+    # ... an id ends no sentence, and what another sentence says is its own
+    "Mets les widgets m1.w1 et m1.w2 côte à côte", "Déplace le widget m1.w3 tout en haut.",
+    "Mon projet a un MNT et des communes. Réorganise les widgets de mon panneau Sites.",
+    "Arrange my panel in the form of cards",
+])
+def test_a_layout_asked_in_these_words_too_brings_its_skill(text):
+    assert decide(text).skills == ("panel-design",), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    # ... and what is no layout of a panel that is there: one to make...
+    ("Monte-moi un panneau avec les widgets côte à côte", "modules"),
+    ("Mets en place un panneau avec les widgets côte à côte", "modules"),
+    ("Élabore un panneau avec les widgets côte à côte", "modules"),
+    ("Mets les widgets côte à côte dans un nouveau panneau", "modules"),
+    ("Un panneau pour les écoles avec deux graphiques côte à côte", None),
+    ("Nouveau panneau Écoles avec deux chiffres côte à côte", None), ("Give me a panel with two charts side by side", None),
+    ("Open a new panel with two charts side by side", None), ("Can you make me a panel with two charts side by side?", None),
+    # ... a page, a form, a style, the panels of QGIS or of a roof, a threshold, trees
+    ("Mets les graphiques du panneau côte à côte dans une mise en page A4", "modules"),
+    ("Place le graphique du panneau Sites en bas de la page A3", "modules"),
+    ("Mets la carte de chaleur en premier dans le panneau", "cartography"),
+    ("Réorganise les widgets de la table attributaire", "modules"),
+    ("Arrange the widgets of the attribute dialog", "modules"), ("Mets le panneau Explorateur en bas", None),
+    ("Move the Overview panel to the bottom", None), ("Arrange my panels on the roof", None),
+    ("Quelle disposition pour mes panneaux sur ce toit ?", None),
+    ("Mets le curseur au-dessus de la moyenne dans mon panneau", "modules"),
+    ("Put the slider in my panel below two hundred metres", "modules"),
+    ("Décris la disposition des arbres dans le tableau de bord", "modules"),
+    ("Affiche côte à côte les deux couches de mon panneau", "modules"), ("Descends la carte sous le panneau", None),
+])
+def test_what_only_looks_like_a_layout_brings_no_more(text, skill):
+    found = decide(text)
+    assert found.skills == (() if skill is None else (skill,)) and "panel_layout" not in found.why, found
+
+
 def test_a_form_keeps_its_tools():
     for text in ("Organise les widgets du formulaire de la couche communes", "Mets les widgets du formulaire côte à côte"):
         assert {"set_form", "relations"} <= set(decide(text).tools), decide(text)
@@ -1543,6 +1604,7 @@ def test_a_form_keeps_its_tools():
     ("Quel graphique est le meilleur pour les usages dans ce panneau ?", "panel-studio"),
     ("Dans mon panneau, quel graphique choisir pour les usages ?", "panel-studio"),
     ("Quel graphique est adapté à la population dans mon tableau de bord ?", "panel-studio"),
+    ("Quel graphique choisir pour mon panneau ?", "panel-studio"), ("Which charts for my dashboard?", "panel-studio"),
     # drawn in the thread, or a question on a chart that is there, or on the panels of a road
     ("Which chart is for the roads in my panel?", None), ("Quel graphique pour la population ?", None),
     ("Quel graphique du panneau Sites compte les maisons ?", None),

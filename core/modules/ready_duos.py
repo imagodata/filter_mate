@@ -232,8 +232,8 @@ class _Layer:
             item.name == hints.style or item.kind != profile.INTEGER or not is_code(item.name))]
         style = [item for item in kinds if item.name == hints.style]
         self.kinds = style + [item for item in kinds if item not in style]  # what the map is coloured by comes first
-        self.numbers = [item for item in profile._range_fields(read)
-                        if item.kind == profile.REAL or not is_code(item.name)]
+        # A postcode read as a real (a file imported) is no more a measure (second review of 27/12/2026)
+        self.numbers = [item for item in profile._range_fields(read) if not is_code(item.name)]
         self.days = [item for item in self.fields if item.kind == profile.DATE and profile._readable(item)]
 
     def _label(self, read: profile.LayerProfile) -> Optional[profile.FieldProfile]:
@@ -277,18 +277,26 @@ def _of_shape(name: str) -> bool:
     return lower in SHAPE_NAMES or lower.startswith(SHAPE_WORDS)
 
 
-# A name that starts with one of these says how much, whatever it holds next (« pop_insee », « nb_codes_postaux »)
+# A name with one of these words says how much, whatever it holds beside (« pop_insee », « nb_codes_postaux »)
 _HOW_MUCH = frozenset(("pop", "population", "nb", "nbre", "nombre", "count", "taux", "rate", "part", "pct", "share", "revenu",
                        "revenus", "income", "total", "somme", "sum", "moyenne", "mean", "avg", "mediane", "median", "densite",
-                       "density", "surface", "superficie", "area", "longueur", "length", "montant", "prix", "price"))
+                       "density", "surface", "superficie", "area", "longueur", "length", "montant", "prix", "price", "med", "tx",
+                       "conso", "consommation", "score", "volume", "hauteur", "height", "debit", "cout", "cost", "menages",
+                       "habitants", "logements", "emplois", "households"))
+_NAMES_ONE = ("code", "codes", "id", "fid", "gid")
+
+
+def says_how_much(name: str) -> bool:
+    """Whether a word of the name of a field is that of a measure (« pop_region », « insee_pop »)."""
+    return any(word in _HOW_MUCH for word in re.split(r"[\W_]+", name.casefold()))
 
 
 def is_code(name: str) -> bool:
     """A number that names something: a postcode, an INSEE or a LAS code, not a measure. « pop_insee » is one (review of
-    27/12/2026), « pop_code » the code of a point of presence."""
+    27/12/2026), as « geocode_score » and « insee_pop »; « pop_code » is the code of a point of presence."""
     lower = name.casefold()
     words = [word for word in re.split(r"[\W_]+", lower) if word]
-    if len(words) > 1 and words[0] in _HOW_MUCH and words[-1] not in ("code", "id", "fid", "gid"):
+    if len(words) > 1 and says_how_much(name) and words[0] not in _NAMES_ONE and words[-1] not in _NAMES_ONE:
         return False
     return any(word in lower for word in ("code", "insee", "siren", "siret", "postal")) or looks_like_key_name(
         name) or lower in ("cp", "id", "fid", "gid")

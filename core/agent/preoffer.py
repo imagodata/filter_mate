@@ -281,7 +281,7 @@ _WHAT_FOR = (r"(?:pour|for|fit|fits|suit|suits|conviennent|convient|adaptes?|rec
              r"choisir|choose)\b")
 _WHICH_CHART = (r"\b(?:quel(?:le)?s?|which|what)\s+(?:est le |sont les |is the |are the )?(?:(?:types?|genres?|sortes?|kinds?) "
                 r"(?:de |d'|of ))?(?:bons? |meilleure?s? |right |best )?(?:graphiques?|charts?|representations?|visuali[sz]ations?)\b")
-_HELD_PANEL = r"\b(?:dans|sur|in|on) (?:un |une |le |mon |ce |a |the |my |this )(?:[\w'-]+ )?(?:" + _PANEL + r"|(?:dashboard|tableau de bord)\b)"
+_HELD_PANEL = r"\b(?:dans|sur|in|on|pour|for) (?:un |une |le |mon |ce |a |the |my |this )(?:[\w'-]+ )?(?:" + _PANEL + r"|(?:dashboard|tableau de bord)\b)"
 _WHICH = (r"\b(?:quels?|which|what)\s+(?:sont les |are the |(?:types?|genres?|kinds?) (?:de|of) )?"
           r"(?:bons |meilleurs |right |best )?widgets?\b"
           r"(?! (?:does|do (?!you\b)|a|as|ont|has|have|y a|il y a|existe\w*|exist\w*|are (?:in|on|there|used|for)|"
@@ -293,6 +293,7 @@ _WHICH = (r"\b(?:quels?|which|what)\s+(?:sont les |are the |(?:types?|genres?|ki
           _WHICH_CHART + r"(?! (?:du|de|des|d'|of|in|on|dans|sur|has|have|a|ser[tv]\w*|"
           r"(?:is|est)(?! (?:the |le |la )?(?:best|better|right|good|bon(?:ne)?|meilleure?|mieux|adapte\w*|suited)\b))\b)"
           r"[^.;!?\n]{0,60}?(?:\b" + _WHAT_FOR + r"|\b(?:adapte\w* (?:a|au|aux)|suited to)\b)[^.;!?\n]{0,60}?" + _HELD_PANEL,
+          _WHICH_CHART + r" (?=(?:pour|for) )" + _HELD_PANEL,
           _HELD_PANEL + r"[^.;!?\n]{0,20}?,? " + _WHICH_CHART + r"[^.;!?\n]{0,40}?\b" + _WHAT_FOR)
 _DESIGNED_RE = tuple(re.compile(way) for way in _TOGETHER)
 _FITTING_RE = tuple(re.compile(way) for way in _WALKED + _FOR_ME + _READ_AFTER + _WHICH)
@@ -439,7 +440,8 @@ _PANEL_CONTENT = re.compile(
 # Its review (260 requests played): said of any panel and read alone, these words took a dashboard to make (« Crée un
 # tableau de bord avec deux graphiques côte à côte »), a review, a form, a print and the panels of a road from the skill
 # that knows them. The panel is one of the user (one alone, or « mes panneaux »), and ``_layout_place`` reads what
-# stands around the words.
+# stands around the words. The review of that correction (516 requests played) found that it took too much back: « propose
+# une meilleure disposition » made a panel, « n'ajoute rien » added a widget, and EXPORTING was an export.
 _THOSE = r"(?:tou(?:s|tes) |all )?(?:les?|la|mes|mon|ma|ces?|cet|cette|nos|notre|leurs?|the|my|these|this|our|its)\s+"
 _ONE_PANEL = (r"(?:" + _PANEL + r"|\bduos?\b|\b(?:dashboards?|tableaux? de bords?)\b" + _NOT_ELSEWHERE
               + r"|\b(?:mes|nos|ces|my|our|these)(?: [\w'-]+)? " + _SEVERAL_PANELS + r")")
@@ -447,64 +449,101 @@ _NAME_OF_IT = r"(?:(?!(?:du|de|des|dans|et|ou|of|in|on|and|or|la|les|the|pour|fo
 _THAT_PANEL = r"(?:" + _THOSE + _NAME_OF_IT + _PANEL + r"|" + _THOSE + _NAME_OF_IT + r"(?:duos?|dashboards?|tableaux? de bords?)\b|" \
     + r"\b(?:mes|nos|ces|my|our|these)(?: [\w'-]+)? " + _SEVERAL_PANELS + r")"
 _ITS_NAME = r"(?: (?!(?:et|and|puis|then|make|rend\w*|que|qui|that|en|in|as|to|into)\b)[^\s.;:!?,]+){0,4}?"  # « le panneau Sites (m1) »
-_LAID_OUT = r"(?:disposition|agencement|arrangement|(?<!print )(?<!page )(?<!the )layout(?! manager)|(?<=the )layout(?= (?:of|for)\b))"
-_ARRANGES = (r"\b(?:reorganis(?:e|er|ez|ons|ing)|reorgani[sz](?:e|ing)|reagenc\w+|agenc(?:e|er|ez|ons)|reordonn(?:e|er|ez|ons)|"
-             r"rearrang(?:e|er|ez|eons|ing)|reorder(?:ing)?|organi[sz](?:e|er|ez|ons|ing)|(?<!je )(?<!nous )dispos(?:e|er|ez|ons)|"
-             r"rang(?:e|er|ez|eons)|tidy(?: up)?|clean up|lay(?:ing)? out|arrang(?:e|er|ez|ing))(?:-(?:moi|nous))?"
-             r"(?: (?:mieux|bien|autrement|better))?\s+")
+_LAID_OUT = (r"(?:disposition|agencement|arrangement|(?<!print )(?<!page )(?<!the )layout(?! manager)|(?<=the )layout(?= (?:of|for)\b))\b"
+             # of the widgets or of the panel, not « des arbres dans le tableau de bord »
+             r"(?! (?:des?|du|d'|of) (?!(?:(?:la|l'|the|my|this|these|mon|mes|ma|ce|ces|cet|cette|nos|notre|our|both|deux|two) ?)*(?:[\w'-]+ )?"
+             r"(?:widgets?|panneaux?|panels?|duos?|tableaux? de bords?|dashboards?|graphiques?|charts?|chiffres?|figures?|"
+             r"elements?|docks?|filtermate)\b))")
+_ARRANGES = (r"\b(?:reorganis(?:e|es|er|ez|iez|ons|ing)|reorgani[sz](?:e|ing)|reagenc\w+|agenc(?:e|es|er|ez|ons)|reordonn(?:e|es|er|ez|ons)|"
+             r"rearrang(?:e|es|er|ez|eons|ing)|reorder(?:ing)?|organi[sz](?:e|es|er|ez|ons|ing)|(?<!je )(?<!nous )dispos(?:e|es|er|ez|ons)|"
+             r"rang(?:e|es|er|ez|eons)|tidy(?: up)?|clean up|lay(?:ing)? out|arrang(?:e|er|ez|ing))(?:-(?:moi|nous))?"
+             r"(?: (?:mieux|bien|autrement|better|juste|just|seulement|only))?")
 _PUTS = (r"\b(?:mets?|mettre|mettez|remets?|plac(?:e|er|ez)|deplac(?:e|er|ez)|pass(?:e|er|ez)|remont(?:e|er|ez)|descend(?:s|re|ez)?|"
          r"put|place|move|bring)(?:-(?:moi|nous))? ")
 _SHOWS_AS = (r"\b(?:mets?|mettre|mettez|remets?|pass(?:e|er|ez)|affich\w*|montr\w*|present\w*|bascul\w*|chang\w*|switch|put|show|"
-             r"display|set|turn)(?:-(?:moi|nous))? ")
+             r"display|set|turn|veux|voudrais|aimerais|prefere|want|prefer|like)(?:-(?:moi|nous))? ")
 _AS_ROWS = (r"(?:en|in|as|to|into) (?:a )?(?:lignes|rangees|groupes|cartes|rows|groups|cards|duo)\b"
             r"(?! (?:de|des|par|of|by|with (?:the|all)|sur|on)\b)")
 _BESIDE = r"\b(?:cote a cote|side by side)\b"
 _WHERE = (r"\b(?:en haut|en bas|tout en haut|au debut|en premier|en dernier|en tete|(?:to|at) the (?:top|bottom)|first|last|"
-          r"(?:au[- ]dessus|en dessous|sous|avant|apres|above|below|under|before|after)(?! (?:de |d'|of )?(?:\w+ )?\d))\b")
-_WIDGET_PART = r"(?:" + _KIND + r"|(?:chiffres?|figures?|totaux|total|choix|choice|carte|card)\b(?! de la carte)|widgets?\b)"
+          r"(?:au[- ]dessus|en dessous|sous|avant|apres|above|below|under|before|after)(?! (?:de |d'|of )?(?:\w+ )?"
+          # a threshold, not a place
+          r"(?:\d|(?:la |the )?(?:moyenne|mediane|average|mean|median|seuil|threshold)\b|(?:\w+ )?(?:cents?|mille|hundred|thousand)\b))"
+          r"(?! (?:de |du |d'|of )?(?:le |ce |the |this )?(?:panneau|panel|dock)\b))\b")
+_PART_SHOWN = r"(?:" + _KIND + r"|(?:chiffres?|figures?|totaux|total|choix|choice)\b(?! de la carte)|widgets?\b)"
+_WIDGET_PART = r"(?:" + _PART_SHOWN + r"|(?:carte|card)\b(?! de (?:la carte|chaleur|densite|situation|fond|base)\b))"
+_THEN_ALONE = r"(?=\s*(?:[.,;!?]|$|(?:et|and|puis|then|mais|but)\b))"  # nothing more is said of it
 _ARRANGED = "|".join((
-    r"\b" + _LAID_OUT + r"\b[^.;:!?\n]{0,40}?(?:" + _ONE_PANEL + r"|\bwidgets?\b)",
+    r"\b(?:(?:chang\w*|amelior\w*|modifi\w*|revoi[rs]|improve) (?:la |l'|the )?)?" + _LAID_OUT + r"[^.;:!?\n]{0,40}?(?:" + _ONE_PANEL + r"|\bwidgets?\b)",
     _ONE_PANEL + r"[^.;:!?\n]{0,30}?\b(?:disposition|agencement|arrangement)\b",
-    _ONE_PANEL + r" (?:layout|arrangement)\b",
+    _ONE_PANEL + r"(?:'s)? (?:layout|arrangement)\b",
+    r"\b(?:mise en page|organisation|presentation) (?:du |de (?:mon|ma|mes|ce|ces|la|notre) )" + _NAME_OF_IT + _ONE_PANEL,
     r"\bmet(?:s|tre|tez|tons)? en page " + _THAT_PANEL,
-    _ARRANGES + r"(?:" + _THAT_PANEL + r"|" + _THOSE + r"(?:(?!(?:couches?|layers?|fichiers?|files?|groupes?|et|and|puis|then|"
-    r"pour|to|dans|in|into)\b)[\w'-]+\s+){0,3}?widgets?\b)",
-    r"(?:\b(?:chang\w*|modifi\w*|invers\w*|revoi[rs]|swap) (?:l'|the ))?\b(?:ordre|order) (?:des|de mes|de ces|of (?:the|my|its|these)) widgets\b|\bwidgets? order\b|"
+    _ARRANGES + r"(?:-(?:le|la|les)\b| (?:it|them)\b|\s+(?:" + _THAT_PANEL + r"|" + _THOSE + r"(?:(?!(?:couches?|layers?|fichiers?|files?|groupes?|et|and|puis|then|"
+    r"pour|to|dans|in|into)\b)[\w'-]+\s+){0,3}?" + _PART_SHOWN + r"))",
+    r"(?:\b(?:chang\w*|modifi\w*|invers\w*|revoi[rs]|swap) (?:l'|the ))?\b(?:ordre|order) (?:des|de mes|de ces|of (?:the|my|its|these)) (?:widgets|graphiques|charts|chiffres|figures)\b|\bwidgets? order\b|"
     r"\b(?:quel|which|what) (?:ordre|order)\b[^.;:!?\n]{0,40}?\bwidgets?\b",
     _SHOWS_AS + _THAT_PANEL + _ITS_NAME + r" " + _AS_ROWS,
     _SHOWS_AS + _AS_ROWS + r" " + _THAT_PANEL,
-    _BESIDE + r"[^.;:!?\n]{0,40}?(?:\bwidgets?\b|" + _ONE_PANEL + r")",
+    _SHOWS_AS + _THOSE + r"widgets\b[^.;:!?,\n]{0,30}? " + _AS_ROWS,
+    _SHOWS_AS[:-1] + r"(?:-(?:le|la)| it) " + _AS_ROWS,
+    _BESIDE + r"(?:(?!\b(?:couches?|layers?|cartes|maps?|vues?|views?)\b)[^.;:!?\n]){0,40}?(?:\bwidgets?\b|" + _ONE_PANEL + r")",
     r"\b" + _WIDGET_PART + r"[^.;:!?\n]{0,40}?" + _BESIDE,
     r"\b(?:mes|les|ces|my|the|these)? ?(?:deux |two |both )" + _SEVERAL_PANELS + r"[^.;:!?\n]{0,20}?" + _BESIDE,
+    _PUTS + r"(?:mes|les|ces|my|the|these) " + _SEVERAL_PANELS + r"[^.;:!?,\n]{0,40}?" + _BESIDE,
+    # no panel said: only a widget is folded, comes first or last, or is put beside another
+    r"(?P<alone>" + _PUTS + _THOSE + r"(?:deux |trois |two |three )?" + _PART_SHOWN + r" (?:cote a cote|side by side|en premier|"
+    r"en dernier|first|last)\b" + _THEN_ALONE + r"|\b(?:repli(?:e|er|ez)|depli(?:e|er|ez)|fold|unfold|collapse) " + _THOSE
+    + r"(?:[^\s.;:!?,]+ ){0,2}?" + _PART_SHOWN + r")",
     r"\b(?:rend(?:s|re|ez)?|make|keep|gard(?:e|er|ez)) " + _THAT_PANEL + _ITS_NAME + r" (?:plus|more) compacte?s?\b",
     r"(?P<untidy>" + _THAT_PANEL + _ITS_NAME + r" (?:mal (?:agence|range|organise|dispose|presente)e?s?|en desordre|en vrac|"
     r"clutter\w*|messy|untidy|(?:badly|poorly) (?:laid out|arranged|organi[sz]ed)))\b",
     # where it opens: above a section of the dock, or at an end of its stack
+    r"(?:" + _PUTS + r"|\b(?:ouvr(?:e|ir|ez)|open|dock|veux|voudrais|want) )" + _THAT_PANEL + r"[^.;:!?,\n]{0,40}? (?:au[- ]dessus|en dessous|sous|above|below|under) "
+    r"(?:de |d'|of )?(?:la |the )?(?:section )?(?:filtering|exploring|exporting)\b",
     r"(?:" + _PUTS + r"|\b(?:ouvr(?:e|ir|ez)|open) )" + _THAT_PANEL + _ITS_NAME + r" (?:(?:au[- ]dessus|en dessous|sous|above|below|under) "
-    r"(?:de |d'|of )?(?:l'|la |the )?(?:filtering|exploring|exporting|agent|section \w+|panneau \w+|panel \w+|celui \w+)\b|"
+    r"(?:de |d'|of )?(?:l'|la |the )?(?:agent|section \w+|panneau \w+|panel \w+|celui \w+)\b|"
     r"(?:tout )?(?:en haut|en bas|(?:at|to) the (?:top|bottom))(?: (?:du dock|de la pile|de filtermate|of the dock|of the stack|"
-    r"of filtermate))?(?=\s*(?:[.,;!?]|$)))",
+    r"of filtermate))?" + _THEN_ALONE + r")",
     # where one of its widgets goes, and what is folded (the panel said in the same sentence: ``_layout_place``)
     _PUTS + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART + r"[^.;:!?\n]{0,40}?" + _WHERE,
     r"\b(?:repli(?:e|er|ez)|depli(?:e|er|ez)|fold|unfold|collapse) " + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _WIDGET_PART,
 ))
 _ARRANGED_RE = re.compile(_ARRANGED)
+_ROW_ID = re.compile(r"\b(m\d+)\.(w\d+)\b")
 # What stands around the words of a layout and says they are not one. In the same sentence before them: a panel or a
 # widget is made (« crée un tableau de bord avec… côte à côte »); done already, it is there (« j'ai ajouté un
 # graphique, réorganise le panneau »). In the same clause: what is printed or exported, a refusal.
+_SOME = r"(?:un|une|des|deux|trois|quatre|plusieurs|quelques|an?|two|three|some|several|\d+)\b"
 _MADE_BEFORE = re.compile(
-    r"(?<!j'ai )(?<!tu as )(?<!on a )(?<!viens de )(?<!viens d')\b(?:(?:cree[rsz]?|creons|creation|construi\w*|fabriqu\w*|genere\w*|"
-    r"generate|concev\w*|concois|ajout\w*|insere\w*|create|build|design|add|insert)\b|"
-    r"(?:fai(?:s|re|tes|sons)|prepar\w*|propos\w*|donne|make|set up|veux|voudrais|aimerais|want|need|like|faut)(?:[- ](?:moi|nous|me|us))? "
-    r"(?:un|une|des|deux|trois|quatre|plusieurs|quelques|an?|two|three|some|several|\d+)\b)")
+    r"\b(?:(?:cree[rsz]?|creons|creation|construi\w*|fabriqu\w*|genere\w*|generate|concev\w*|concois|elabor\w*|realis\w*|compos\w*|"
+    r"ajout\w*|insere\w*|create|build|design|add|insert)\b(?! (?:rien|nothing|no|aucune?|anything)\b)|"
+    r"(?:fai(?:s|re|tes|sons)|prepar\w*|propos\w*|sugger\w*|suggest|donne[rz]?|give|make|produce|start|open|ouvr\w*|lance[rz]?|mont(?:e|er|ez|ons)|"
+    r"met\w* en place|set up|put together|veux|voudrais|aimerais|want|need|like|faut)(?:[- ](?:moi|nous|me|us))? " + _SOME + r"|"
+    r"(?:fai(?:s|re|tes|sons)|make|build)\b[^.;:!?,\n]{0,40}?" + _PANELS + r")")
+# ... and what says of these words that nothing is made there: refused, or done already
+_NOT_MADE = re.compile(r"(?:\b(?:sans|without|ne|don't|do not|not|j'ai|as|(?:m'|l'|nous )a|avons|avez|ont|viens de|vient de|venons de|"
+                       r"panneaux?|panels?|widgets?|graphiques?|charts?|chiffres?|listes?|dashboards?|bord) |\bn'|\bd')$")
+# A panel that is new or named with no verb: « deux graphiques côte à côte dans un nouveau panneau », « Un panneau pour les
+# écoles avec deux graphiques côte à côte »
+_NEW_PANEL = re.compile(r"(?<!\ble )(?<!\bmon )(?<!\bce )(?<!\bthe )(?<!\bmy )(?<!\bthis )\b(?:nouveau|nouvel|new) (?:[\w'-]+ )?" + _PANELS
+                        + r"|^\W*" + _SOME + r" (?:[\w'-]+ ){0,2}?" + _PANELS)
+_LAYOUT_MADE = re.compile(r"^\S+(?:[- ](?:moi|nous|me|us))? (?:une?|an?) (?:[\w'-]+ ){0,2}$")  # « propose une meilleure (disposition) »
 _AFTERWARDS = re.compile(r"\b(?:puis|ensuite|then|apres quoi|et apres|afterwards)\b")
-_FORM_WORDS = re.compile(r"\b(?:formulaires?|saisie|forms?|entry form)\b")
-_NOT_ON_SCREEN = re.compile(r"\b(?:imprim\w*|print\w*|pdf|csv|exporte?\w*|export\w*|planches?|atlas|excel|de la mise en page|"
-                            r"trier|tri(?:e|ez)|sort|by name|par nom)\b")
+_FORM_WORDS = re.compile(r"\b(?:formulaires?|saisie|forms?(?! of (?:cards?|rows?|groups?)\b)|entry form|(?:tables?|fiches?) attributaires?|"
+                         r"(?:editeur|table|fenetre) d'attributs|attributes? (?:dialogs?|editor|tables?))\b")
+_NOT_ON_SCREEN = re.compile(r"\b(?:imprim\w*|print\w*|pdf|csv|export(?!ing\b)\w*|planches?|atlas|excel|(?:de la|dans (?:une?|la)) mise en page|"
+                            r"page a\d|a[0-5]|trier|tri(?:e|ez)|sort|by name|par nom)\b")
 _NOT_TOUCHED = re.compile(r"\b(?:sans|without|n'|ne|don't|do not|not|pas)\b[^.;:!?,\n]{0,25}$")
-_OTHER_PANEL_BEFORE = re.compile(r"\b(?:bookmarks?|legend|messages?|log|styling|statistics)\s+$")
+# « Je n'aime pas la disposition de mon panneau » is a complaint, and « sans rien supprimer réorganise… » refuses the
+# deletion alone: an order follows it
+_COMPLAINT = re.compile(r"\b(?:aim\w*|plai\w*|convien\w*|satisf\w*|content\w*|like|love|happy|bonne?|clair\w*|lisible\w*|right|good)\b")
+_ONLY_WITHOUT = re.compile(r"\b(?:sans|without)\b(?: [\w'-]+){0,2}? (?:[\w'-]{2,}(?:er|ir|re|ing))\b")
+_INFINITIVE = re.compile(r"[\w'-]+(?:er|ir|re|ing)\b")
+_ON_A_ROOF = re.compile(r"\b(?:sur|on) (?:le|la|ce|cette|mon|ma|the|my|this) (?:toits?|toitures?|roofs?|rooftops?)\b")
+_OTHER_PANEL_BEFORE = re.compile(r"\b(?:bookmarks?|legend|messages?|log|styling|statistics|overview|undo|python|results?)\s+$")
 _OTHER_PANEL_AFTER = re.compile(r"\s+(?:layers?\b|(?:de(?: la)?|des|d'|du) ?(?:legendes?|signets?|traitements?|outils?|messages?|"
-                                r"journal|styles?|statistiques|couches?|calques?)\b|traitements?\b|processing\b|bookmarks?\b|of contents\b)")
+                                r"journal|styles?|statistiques|couches?|calques?)\b|explorateur\b|boite a outils\b|python\b|apercu\b|traitements?\b|processing\b|bookmarks?\b|of contents\b)")
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
 _WIDGET_OR_PANEL = r"\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r")"
 _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:photos?|images?|imagery)|"
@@ -1347,28 +1386,54 @@ def _layout_place(clean: str, judged: bool) -> float:
     ``judged``: the request asks for a review (« Mon panneau est en vrac, relis-le »): what is wrong with the panel is
     then what the review starts from, not an order to lay it out. « Dans le panneau Sites, mets les chiffres côte à
     côte » speaks from the panel it names first: the rule of what a panel holds speaks there too, and says less."""
-    if _FORM_WORDS.search(clean) is not None or re.search(_COVERAGE, clean) is not None:
-        return -1  # the widgets of a raster and of a point cloud have a skill of their own (``panel_coverage``)
+    clean = _ROW_ID.sub(r"\1_\2", clean)  # « m1.w3 » ends no sentence (nothing moves: as many characters)
     for match in _ARRANGED_RE.finditer(clean):
         if judged and match.group("untidy") is not None:
             continue
         opened = max(clean.rfind(mark, 0, match.start()) for mark in ".;!?\n") + 1
         closed = min([place for place in (clean.find(mark, match.end()) for mark in ".;!?\n") if place >= 0] or [len(clean)])
         before, sentence = clean[opened:match.start()], clean[opened:closed]
-        made = _MADE_BEFORE.search(before)
-        if made is not None and _AFTERWARDS.search(before, made.end()) is None:
+        # The widgets of a form, of a raster and of a point cloud have a skill of their own (``panel_coverage``): said
+        # anywhere, unless the sentence names a custom panel, which then says whose widgets they are
+        around = sentence if _PANELS_RE.search(sentence) is not None else clean
+        if _FORM_WORDS.search(around) is not None or re.search(_COVERAGE, around) is not None:
             continue
-        if _NOT_TOUCHED.search(before) is not None:
+        if _makes_first(before, match.group()) or _NEW_PANEL.search(sentence) is not None or _refused(before, match.group()):
             continue
         after = max([0] + [cut.end() for cut in _AFTERWARDS.finditer(before)])
         clause = max([after] + [cut.end() for cut in re.finditer(r"[,:]", before)])
-        if _NOT_ON_SCREEN.search(sentence, clause, match.end() - opened + 40) is not None:
+        ends = match.end() - opened
+        following = re.search(r",|\b(?:et|and|puis|then)\b", sentence[ends:ends + 40])  # « … et trie la liste » is another order
+        if _NOT_ON_SCREEN.search(sentence, clause, ends + (following.start() if following is not None else 40)) is not None:
             continue
-        if not _of_filtermate(sentence):
+        if match.group("alone") is None and not _of_filtermate(sentence) or _ON_A_ROOF.search(sentence) is not None:
             continue
         named = re.search(_IN_PANEL + r"[^.;:!?,\n]{0,30},? (?:[^\s,]+ ){0,4}$", before[after:])
         return opened + after + named.start() if named is not None else match.start()
     return -1
+
+
+def _makes_first(before: str, arranged: str) -> bool:
+    """Whether ``before``, what stands in its sentence before the words ``arranged`` of a layout, makes a panel or a widget:
+    not when it is done already, refused, or when what is made is the layout itself (« propose une meilleure disposition »)."""
+    for made in _MADE_BEFORE.finditer(before):
+        if _NOT_MADE.search(before[:made.start()]) is not None or _AFTERWARDS.search(before, made.end()) is not None:
+            continue
+        if re.match(_LAID_OUT, arranged) is not None and _LAYOUT_MADE.match(before[made.start():]) is not None:
+            continue
+        return True
+    return False
+
+
+def _refused(before: str, arranged: str) -> bool:
+    """Whether ``before`` refuses what the words ``arranged`` say (« sans changer la disposition de mon panneau »)."""
+    refusal = _NOT_TOUCHED.search(before)
+    if refusal is None or _COMPLAINT.search(before, refusal.start()) is not None:
+        return False
+    # « N'ajoute rien et réorganise les widgets », « sans rien supprimer réorganise… »: an order of its own
+    ordered = re.match(_ARRANGES + "|" + _PUTS + "|" + _SHOWS_AS, arranged) is not None and _INFINITIVE.match(arranged) is None
+    return not (ordered and (_ONLY_WITHOUT.search(before, refusal.start()) is not None
+                             or re.search(r"\b(?:et|and|mais|but|just|juste)\b", before[refusal.start():]) is not None))
 
 
 def _of_filtermate(sentence: str) -> bool:
@@ -1446,10 +1511,10 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     for rule in RULES:
         if rule.key in NAMED:
             continue
-        position = -1 if rule in asked else _hit(rule, clean, text, facts.section)
+        position = -1 if rule in asked or rule.key == "panel_layout" else _hit(rule, clean, text, facts.section)
         if rule.key == "panel_review" and rule not in asked:
             position = _review_place(clean, position, bool(named))
-        elif rule.key == "panel_layout" and rule not in asked and position >= 0:
+        elif rule.key == "panel_layout" and rule not in asked:
             position = _layout_place(clean, any(other.key == "panel_review" for _place, other in spoken))
         if position > -1:  # the review may speak before everything
             spoken.append((position, rule))
