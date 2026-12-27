@@ -31,6 +31,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
+from .example_prompts import CATALOG as _EXAMPLES, DATA as _BRINGS_DATA
 from .postures import PROPOSE, RESPOND
 from .tool_catalog import PROPOSE_PROCESSING_MAP, SEARCH_DATASETS, SHOW_SETTINGS_LINK
 
@@ -539,6 +540,15 @@ _PLAN_ORDER = r"^\W*" + _any_of(_PLAN_ORDERS) + r"\s*[:፦]"
 _PLAN_ORDER_RE = re.compile(_PLAN_ORDER)
 _PLAN_TITLES = re.compile(r"“.*”(?: \((?:[^()]|\([^()]*\))*\))?", re.DOTALL)
 
+# 27/12/2026: a request of the welcome (core/agent/example_prompts.py) is known before it is read. It brings the tools and
+# the skill of its line of the catalog, whatever its language, by the key ``example:<its key>`` given to ``decide`` in
+# ``rules``: the words of the table are French and English, and even in English they missed the tools of half of them.
+EXAMPLE = "example:"
+_BY_EXAMPLE: Dict[str, Rule] = {
+    EXAMPLE + example.key: Rule(EXAMPLE + example.key, tools=example.tools, skill=example.skill,
+                                needs="source" if example.group == _BRINGS_DATA else "")
+    for example in _EXAMPLES}
+
 # Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
 RULES: Tuple[Rule, ...] = (
     # --- reading the project
@@ -564,7 +574,11 @@ RULES: Tuple[Rule, ...] = (
        r"ground points|intensite|intensity)", "point_cloud_filter", needs="point_cloud"),
     _r("select", r"\b(?:selectionn(?:e|er|ez)|select|surligne|highlight)\b", "select_features"),
     # --- the map and the layer tree
-    _r("tree", r"\b(?:group(?:e|er|ez|ement)?|range\w*|ordre des couches|layer order|reorder|reordonn\w*|au[- ]dessus|au[- ]dessous|"
+    _r("tree", r"\b(?:group(?:e|er|ez|es|s|ed|ing|ements?)?|range\w*|"
+       # 27/12/2026: the layers put in order, said without « range » nor « groupe » (« trie mes couches », « tidy up the layers »)
+       r"(?:organi[sz]\w*|reorgani[sz]\w*|class(?:e|er|ez)|tri(?:e|er|ez)|mets? de l'ordre dans|tidy(?: up)?|sort(?: out)?|arrange) "
+       r"(?:toutes |all )?(?:(?:les|mes|ces|the|my|these|of the|of my) )?(?:couches|layers)|"
+       r"ordre des couches|layer order|reorder|reordonn\w*|au[- ]dessus|au[- ]dessous|"
        r"en dessous|(?:sous|under|dessous|devant|derriere|behind|in front of) (?:celle|ceux|la couche|les couches|the layer|those|that)|"
        r"first position|premiere position|(?:above|below|on top of|underneath) the|arbre des couches|layer tree|"
        r"deplace\w* .{0,30}couche|move .{0,30}layer)\b", "group_layers",
@@ -1274,10 +1288,11 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
     reads, for the mode that only answers). ``skills``: the skills that may be joined (one from elsewhere is never among
     them). ``loaded``: those the conversation has. ``weigh``: the characters a tool adds to a request
     (``session.tool_weight``), None for no limit on them. ``rules``: the keys of rules the request calls for whatever
-    its words, in any language (« Try it on this project » of the welcome of AGENT asks for ``dashboard_asked``):
-    spoken first, their skill joined even to words that ask for advice."""
+    its words, in any language (« Try it on this project » of the welcome of AGENT asks for ``dashboard_asked``, a
+    request of its list for ``example:<key>``, given with ``text`` holding only what the user wrote around it): spoken
+    first, their skill joined even to words that ask for advice."""
     text = text[:MAX_TEXT]
-    asked = [rule for rule in RULES if rule.key in rules]
+    asked = [_BY_EXAMPLE[key] for key in rules if key in _BY_EXAMPLE] + [rule for rule in RULES if rule.key in rules]
     words = text.split()
     ordered = _PLAN_ORDER_RE.match(plain(text)) is not None  # « Build » on the card of a plan (``_PLAN_ORDERS``)
     if ordered:
@@ -1341,6 +1356,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Colle
         if mapped_review and rule.key in ("layout_make", "print_ready"):
             continue
         candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
+        if processing_review and rule.key in _BY_EXAMPLE:  # as for ``processing``: shown before it is run
+            candidates = tuple("propose_processing" if name == "run_algorithm" else name for name in candidates)
         if rule.key == "data_of_place" and not facts.prefers_osm:
             candidates = ("add_service_layer", "search_datasets")
         elif rule.key == "network_analysis" and re.search(_LAYOUT, clean):

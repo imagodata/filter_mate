@@ -36,6 +36,7 @@ def chat(ctrl_module, controller, monkeypatch):  # noqa: F811
     facts = preoffer.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"overpass_fr"}), posture="act")
     monkeypatch.setattr(controller, "_preoffer_facts", lambda values, posture: facts, raising=False)
     monkeypatch.setattr(module, "load_settings", lambda: types.SimpleNamespace())
+    controller.panel.example_in = lambda text: ("", text)  # typed by the user, no request of the welcome
     return types.SimpleNamespace(controller=controller, state=state, held=held)
 
 
@@ -190,3 +191,12 @@ def test_a_held_tool_called_is_not_offered_without_use_tools(chat, rule):
 def test_a_held_tool_called_is_offered_when_use_tools_runs_alone(chat):
     assert chat.controller._auto_offer_held("set_layer_style") is True
     assert chat.state.offered == ["set_layer_style"]
+
+
+def test_a_request_of_the_welcome_brings_its_line_of_the_catalog_in_any_language(chat, monkeypatch):
+    """27/12/2026: the words of the table are French and English; the panel says which request of the welcome this is."""
+    asked = "京都 (JP) の周辺 5 km: ここのカフェを OpenStreetMap から追加"
+    panel = types.SimpleNamespace(example_in=lambda text: ("osm_cafes", text.replace(asked, "").strip()))
+    monkeypatch.setattr(chat.controller, "panel", panel, raising=False)
+    assert chat.controller._preoffer(asked, "act") == ("openstreetmap",)
+    assert chat.state.offered == ["find_place", "add_osm_features"]
