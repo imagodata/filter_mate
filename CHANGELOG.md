@@ -6,6 +6,20 @@ All notable changes to FilterMate will be documented in this file.
 
 - **The plan of a dashboard is ticked widget by widget**: on the card AGENT shows before it builds, each widget is a line
   to tick under its panel. « Build » builds what is left ticked; a panel left with no widget is not built.
+- **Official data of more countries in AGENT**: seven services to tick in the Sources tab, the units of Germany
+  (BKG) and of the Netherlands (PDOK), the neighbourhoods of the Netherlands (CBS), the units of Spain (IGN, needs a
+  recent QGIS), the urban areas of Sweden (SCB), the large-scale plan of Flanders (GRB) and the departments of
+  Argentina (IGN), and the maps of the US Census (counties, tracts and more, as images). A background of aerial
+  photographs of the United States (USGS). The topographic background of the USGS stops at the zoom level its server
+  draws: closer in, the map went blank.
+- The welcome of AGENT suggests a request of your country in Spain, Sweden, Belgium (Flanders), Argentina and the
+  United States too, near the places it knows.
+- **Feet, miles and acres**: in a project that shows its measures in other units than metres, AGENT now gives its
+  distances and areas in them. A style rule, a label or a field of a form that measures (`$area`, `$length`,
+  `$perimeter`) is made and written in metres, with the factor in the expression, where it was refused until you
+  changed the settings of the project. Filters, buffers and tools still count in metres. With no ellipsoid chosen, on
+  a layer in degrees or in Web Mercator, the refusal stays: no factor makes such a measure right.
+
 - **A request picked on the welcome of AGENT starts at once, in every language of FilterMate**: it goes with the tools and
   the instructions it needs, where most of them made the model ask for these first, one or two turns more. The
   municipalities of Brazil or Poland are looked for at their official service, no longer in OpenStreetMap. « Organise the
@@ -231,6 +245,8 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several » with « Select » on: the ticked features the layer shows are selected on the map again after Undo,
+  Unfilter or a filter set in QGIS. The rows stayed ticked and the map showed no selection. Not for a web service.
 - EXPLORING, « Several »: once « Exclude » has hidden what was ticked in a file (GeoPackage, Shapefile…), its field and
   the band say « 2 hidden by the filter », and the tooltip names them. They said « Nothing chosen », while the next
   Filter starts from them again.

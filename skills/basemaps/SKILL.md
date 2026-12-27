@@ -3,7 +3,7 @@ name: basemaps
 title: Find a basemap for this place
 description: regional and offline basemaps
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.3
   tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_datasets, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link, agent_options, turn_on_agent_options
   trust: builtin
@@ -36,7 +36,7 @@ add_basemap takes a source id from the enabled list, never a URL. Regional choic
 | Austria | basemap_at, basemap_at_gray, basemap_at_ortho |
 | Netherlands | pdok_brt, pdok_brt_gray, pdok_brt_pastel, pdok_ortho |
 | Japan | gsi_map, gsi_pale, gsi_ortho |
-| United States | usgs_topo |
+| United States | usgs_topo, usgs_imagery |
 
 Worldwide: esri_light_gray, esri_dark_gray (neutral); esri_streets, osm_tiles (roads); esri_topo, opentopomap
 (topography); esri_imagery, google_satellite (photographs). Source terms and credits apply; public or keyless does

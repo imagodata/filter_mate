@@ -190,6 +190,12 @@ CATALOG: Tuple[Example, ...] = (
     _d("jp_shelters", "open_data", ("jp",), (), *_CATALOGUE, skill="datasets"),
     _d("br_municipalities", "reference", ("br",), (), *_SERVICE, skill="open-data"),
     _d("pl_municipalities", "reference", ("pl",), (), *_SERVICE, skill="open-data"),
+    _d("es_aerial", "imagery", ("es",), (), "add_basemap", skill="basemaps"),
+    _d("se_urban_areas", "reference", ("se",), (), *_SERVICE, skill="open-data"),
+    _d("be_buildings", "reference", ("be",), (), *_SERVICE, skill="open-data"),
+    _d("ar_departments", "reference", ("ar",), (), *_SERVICE, skill="open-data"),
+    _d("us_counties", "reference", ("us",), (), *_SERVICE, skill="open-data"),
+    _d("us_aerial", "imagery", ("us",), (), "add_basemap", skill="basemaps"),
 )
 KEYS: Tuple[str, ...] = tuple(example.key for example in CATALOG)
 
