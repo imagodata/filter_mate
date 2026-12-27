@@ -395,6 +395,10 @@ def main():
         check('closing settings aborts a pending upload and keeps no recording',
               pending._over and not dialog._test_wav and dialog.test_result.toPlainText() == '')
 
+        check('the test of the settings asks the service too, before it records or uploads',
+              '/.well-known/filtermate-agent' in Handler.asked)
+        Handler.asked.clear()
+
         cloud = SpeechSettings(service='cloud', accepted_target='cloud', language='fr')
         Handler.mode = 'success'
         with patch.object(controller, 'load_speech_settings', return_value=cloud), \
