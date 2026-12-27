@@ -15529,6 +15529,16 @@ Diselesaikan daripada: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>sumber berubah semasa penapis dijalankan: tiada apa-apa digunakan</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Fail model ini sudah wujud. Pilih nama penuhnya untuk mengesahkan penggantian.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Model tidak dapat disimpan.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Ia datang daripada {1}, disemak dengan SHA-256 dan disimpan dalam profil QGIS an
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} fitur</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} fitur</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

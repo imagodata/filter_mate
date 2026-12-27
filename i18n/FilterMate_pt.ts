@@ -15529,6 +15529,16 @@ Resolvido a partir de: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>A fonte mudou durante a filtragem: nada foi aplicado</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Este ficheiro de modelo já existe. Escolha o seu nome completo para confirmar a substituição.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Não foi possível guardar o modelo.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} elementos</translation>
     </message>
     <message>

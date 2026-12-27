@@ -15529,6 +15529,16 @@ Resolt des de: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>L'origen ha canviat durant el filtratge: no s'ha aplicat res</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Aquest fitxer de model ja existeix. Trieu-ne el nom complet per confirmar la sobreescriptura.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>No s'ha pogut desar el model.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} entitats</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} entitats</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

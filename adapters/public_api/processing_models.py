@@ -21,6 +21,25 @@ MAX_STEPS = 30
 logger = logging.getLogger('FilterMate.ProcessingModels')
 
 
+def _tr(text: str) -> str:
+    """One of FilterMate's own sentences in the designer of QGIS, from its catalogues; as written outside Qt.
+
+    Said through the ``tr`` of the designer, they were looked up under a class of QGIS, where no catalogue has
+    them: English in every language (found on 27/12/2026). Written in the call, for scripts/i18n_runtime_contexts.py.
+    """
+    try:
+        from qgis.PyQt.QtCore import QCoreApplication
+        translated = QCoreApplication.translate('FilterMateOperations', text)
+        return translated if isinstance(translated, str) else text
+    except ImportError:
+        return text
+
+
+def _exists() -> str:
+    """Said when ``name`` was typed and ``name.model3`` is there: the file dialog asked nothing about it."""
+    return _tr("This model file already exists. Choose its full name to confirm overwriting.")
+
+
 def _identifier(value, label):
     if not isinstance(value, str) or not _IDENTIFIER.fullmatch(value):
         raise ValueError(f'{label}: use a name starting with a letter, then letters, digits or underscores')
@@ -251,8 +270,7 @@ def open_model(algorithm_id: str = '', definition: Optional[Dict[str, Any]] = No
                 if not path.lower().endswith('.model3'):
                     path += '.model3'
                     if os.path.exists(path):
-                        self.messageBar().pushWarning(self.tr('Save Model'),
-                            self.tr('This model file already exists. Choose its full name to confirm overwriting.'))
+                        self.messageBar().pushWarning(self.tr('Save Model'), _exists())
                         return False
                 self.model().setSourceFilePath(path)
             return super().saveModel(False)
@@ -300,10 +318,10 @@ def _open_native_model(model, face, on_saved):
             if not path.lower().endswith('.model3'):
                 path += '.model3'
                 if os.path.exists(path):
-                    editor.messageBar().pushWarning(editor.tr('Save Model'), editor.tr('This model file already exists.'))
+                    editor.messageBar().pushWarning(editor.tr('Save Model'), _exists())
                     return False
         if not current.toFile(path):
-            editor.messageBar().pushWarning(editor.tr('Save Model'), editor.tr('The model could not be saved.'))
+            editor.messageBar().pushWarning(editor.tr('Save Model'), _tr("The model could not be saved."))
             return False
         # loadModel marks the native document clean; QGIS 4.4 keeps its dirty flag private.
         editor.loadModel(path)

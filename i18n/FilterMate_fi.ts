@@ -15529,6 +15529,16 @@ Selvitetty lähteestä: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>lähde muuttui suodatuksen aikana: mitään ei otettu käyttöön</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Tämä mallitiedosto on jo olemassa. Vahvista korvaaminen valitsemalla sen koko nimi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Mallia ei voitu tallentaa.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} kohdetta</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} kohdetta</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

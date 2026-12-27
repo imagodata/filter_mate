@@ -15529,6 +15529,16 @@ Løst fra: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>kilden endret seg mens filteret kjørte: ingenting ble brukt</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Denne modellfilen finnes allerede. Velg det fulle navnet for å bekrefte overskriving.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Modellen kunne ikke lagres.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Den kommer fra {1}, kontrolleres mot SHA-256 og legges i QGIS-profilen din. Den 
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} objekter</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} objekter</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

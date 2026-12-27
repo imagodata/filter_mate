@@ -15529,6 +15529,16 @@ Feloldva innen: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>a forrás megváltozott a szűrés közben: semmi sem lett alkalmazva</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Ez a modellfájl már létezik. A felülírás megerősítéséhez válassza a teljes nevét.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>A modellt nem sikerült menteni.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,8 +23025,8 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
-        <translation>{0} u2022 {1} elem</translation>
+        <source>{0} • {1} features</source>
+        <translation>{0} • {1} elem</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="571"/>

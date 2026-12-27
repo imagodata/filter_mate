@@ -15529,6 +15529,16 @@ Xác định từ: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>nguồn đã thay đổi trong khi bộ lọc đang chạy: chưa áp dụng gì cả</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Tệp mô hình này đã tồn tại. Hãy chọn tên đầy đủ của tệp để xác nhận ghi đè.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Không thể lưu mô hình.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ 
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} doi tuong</translation>
     </message>
     <message>

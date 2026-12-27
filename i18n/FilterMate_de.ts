@@ -15529,6 +15529,16 @@ Ermittelt aus: {1}</translation>
         <source>source changed while the filter was running: nothing was applied</source>
         <translation>Die Quelle hat sich während der Filterung geändert: nichts wurde angewendet</translation>
     </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="40"/>
+        <source>This model file already exists. Choose its full name to confirm overwriting.</source>
+        <translation>Diese Modelldatei existiert bereits. Wählen Sie ihren vollständigen Namen, um das Überschreiben zu bestätigen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_models.py" line="324"/>
+        <source>The model could not be saved.</source>
+        <translation>Das Modell konnte nicht gespeichert werden.</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateRepoManager</name>
@@ -23015,7 +23025,7 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     </message>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="533"/>
-        <source>{0} u2022 {1} features</source>
+        <source>{0} • {1} features</source>
         <translation>{0} • {1} Features</translation>
     </message>
     <message>
