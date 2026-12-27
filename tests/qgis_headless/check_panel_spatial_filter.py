@@ -33,7 +33,7 @@ of its own (``FM_ONLY=reads`` runs it alone).
 
 Then the passes a turn of the agent asks, with « Filter directly »: they wait for its end, run in it, and its Undo
 takes them back, gives the panels back in their order and leaves those the user made meanwhile (``FM_ONLY=turn`` runs
-them alone; ``FM_ONLY=single``, the picker of one feature).
+them alone; ``FM_ONLY=order``, a widget the agent moves in its panel; ``FM_ONLY=single``, the picker of one feature).
 
 On the GeoPackage store only: the use-time row with real widgets (a pick in the single picker with the mouse and
 the keyboard, a clear, a refill, typing; the ticks of the list; a typed expression), the list of a memory source
@@ -1331,6 +1331,61 @@ def s_agent_panel_order():
     yield settled(1.0)
 
 
+def s_agent_widget_order():
+    """A widget the agent moves (``set_widget``, ``options.position``) moves on the real dock, in the panel the project
+    keeps and in what the agent reads next; the Undo and the Redo of the turn follow; one the user moved since stays."""
+    bat = 'bat_gpkg'
+    layer(bat).setSubsetString('')
+    ToolCallPart = module('core.agent.messages').ToolCallPart
+    TurnCheckpoint = module('adapters.agent.turn_checkpoint').TurnCheckpoint
+    modules_tools = module('adapters.agent.modules_tools')
+    tools = modules_tools.ModuleTools(dock(), type('Protection', (), {'name_of': staticmethod(lambda key: None)})())
+    for layout in ('rows', 'groups'):
+        name = panel(f'Moves in {layout}', [('stat', bat, {}, {}), ('range', bat, dict(field='n'), {}),
+                                            ('stat', 'mro_gpkg', {}, {})])
+        tools.run('set_module', dict(module_id=name, layout=layout))
+        yield settled(1.0, over)
+        count, span, other = (row['id'] for row in stored(name)['rows'])
+
+        def order():
+            """(on the screen from the top, in the project, as the agent reads them)"""
+            tab = controller().tab(name)
+            seen = [row_id for row_id in (count, span, other) if tab.control(row_id).isVisibleTo(tab)]
+            read = next(item for item in modules_tools.as_read(dock(), controller().modules()) if item['id'] == name)
+            return (sorted(seen, key=lambda row_id: tab.control(row_id).mapTo(tab, QPoint(0, 0)).y()),
+                    [row['id'] for row in stored(name)['rows']], [row['id'] for row in read['rows']])
+        start, moved = [count, span, other], [other, count, span]
+        check(f'widget order, {layout}: control, as they were made', order() == (start,) * 3, order())
+        checkpoint = TurnCheckpoint()
+        checkpoint.label = 'moved'
+        checkpoint.begin(ToolCallPart('move0', 'set_widget', dict(widget_id=other, options=dict(position=0))))
+        answer = tools.run('set_widget', dict(widget_id=other, options=dict(position=0)))
+        checkpoint.end()
+        checkpoint.commit()
+        yield settled(1.0, over)
+        check(f'widget order, {layout}: the widget moved by the agent moves on the screen too', order() == (moved,) * 3,
+              (order(), answer.get('note')))
+        _names, left = checkpoint.undo()
+        yield settled(1.0, over)
+        check(f'widget order, {layout}: the Undo of the turn puts it back', order() == (start,) * 3 and not left,
+              (order(), left))
+        _names, left = checkpoint.redo()
+        yield settled(1.0, over)
+        check(f'widget order, {layout}: its Redo moves it again', order() == (moved,) * 3 and not left, (order(), left))
+        placed = dock()._fm_layout_editor.place_row(span, 0) if hasattr(dock(), '_fm_layout_editor') else None
+        if placed:  # as Move up of a session leaves it: on the screen
+            yield settled(1.0, over)
+            seen = order()[0]
+            _names, left = checkpoint.undo()
+            yield settled(1.0, over)
+            check(f'widget order, {layout}: moved by the user since, it stays where they put it, and it is said',
+                  seen[0] == span and order()[0] == seen and bool(left), (seen, order(), left))
+        else:
+            print(f'SKIP  widget order, {layout}: no session editor to move a widget by hand', flush=True)
+        remove(name)
+        yield settled(1.0, over)
+
+
 def s_agent_panel_meanwhile():
     """What the user does to the panels while a turn of the agent runs stays when the turn is undone, taken back to
     before a step, or done again: a panel made and filtered by hand, a widget merged into another panel."""
@@ -1643,13 +1698,15 @@ def s_plan():
     only = {'editor': [s_editor_height], 'switch': [s_project_changed_during_pass],
             'switch-filtering': [s_filtering_changed_during_task], 'targets': [s_targets_ticked],
             'reads': [s_reads_the_list], 'turn': [s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile],
+            'order': [s_agent_widget_order],
             'single': [s_single_picker]}
     steps = only.get(ONLY, [])
     if not ONLY:
         for label, (pop, mro, bat) in STATE['stores'].items():
             steps += store_steps(label, pop, mro, bat)
         steps += [s_single_picker, s_list_and_expression, s_memory_source, s_targets_ticked, s_reads_the_list,
-                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_agent_panel_meanwhile, s_runner_checks,
+                  s_agent_panel, s_agent_turn_passes, s_agent_panel_order, s_agent_widget_order,
+                  s_agent_panel_meanwhile, s_runner_checks,
                   s_editor_height]
         if not CRASHES_833 or os.environ.get('FM_SWITCH'):
             steps.append(s_project_changed_during_pass)
