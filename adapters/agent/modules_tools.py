@@ -5,7 +5,7 @@ from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
 from ...core.modules.similar_objects import LEAST, MOST, NEAR
 from ...core.modules import (duos, icon_choice, icons, kinds, model, panel_layout, panel_review, profile, roles, row_look,
-                             split, twins)
+                             split, twins, widget_fit)
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.ready_duos import ABOVE, DASHBOARD, DUO, FORMS, SINGLE, explained, there
@@ -663,6 +663,16 @@ class ModuleTools:
                  and "per" not in options and not old.get("per"))
         return bool(field) and same, same and shown
 
+    @staticmethod
+    def _suits(row, beside):
+        """``(flaw, fit)`` of a widget just made or remade in the panel of the rows ``beside`` it: its field is worth
+        none (``widget_note``), or another widget shows it better (``widget_fit``); each "" when there is nothing to
+        say. The layer is read once for the two."""
+        from ..modules import project_profile
+        read = project_profile.widget_reading(row)
+        flaw = project_profile.widget_note(row, read=read)
+        return flaw, "" if flaw else project_profile.widget_fit(row, read, beside)
+
     def _open_panel(self, modules):
         """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one. A
         panel that stands above FILTERING is open too, though the dock names no active panel then (the bar serves
@@ -797,7 +807,7 @@ class ModuleTools:
             module_id = self._panel(modules, module_id)
         if name in ("remove_widget", "set_widget") and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made, created, found, flaw, note, reason, saved = None, None, None, "", "", "", False
+        made, created, found, flaw, fit, note, reason, saved = None, None, None, "", "", "", "", False
         try:
             if new_panel:
                 # Above FILTERING, as a panel made by create_module without place nor duo: a panel that cannot be
@@ -878,8 +888,9 @@ class ModuleTools:
                         place = "own"
                     else:
                         note = OWN_FILTER
-                from ..modules.project_profile import widget_note
-                flaw = widget_note(row)
+                beside = model.find_row(modules, made)[0]["rows"]
+                flaw, fit = self._suits(row, beside)
+                fit = fit or widget_fit.piled(beside, row)
             elif name == "remove_widget":
                 module_id = arguments["widget_id"].split(".")[0]
                 modules = model.without_row(modules, arguments["widget_id"])
@@ -895,8 +906,7 @@ class ModuleTools:
                         note = NO_TARGETS
                     elif opened and module_id not in roles.explorers(modules):
                         note = OWN_FILTER  # it filters other layers by itself now: the panel opens on its own
-                    from ..modules.project_profile import widget_note
-                    flaw = widget_note(row)
+                    flaw, fit = self._suits(row, model.find_row(modules, row["id"])[0]["rows"])
                 note = " ".join(word for word in (note, left) if word)
             elif name == "split_module":
                 modules = as_shown(self.dock, modules)
@@ -948,6 +958,8 @@ class ModuleTools:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if flaw:
             answer["flaw"] = flaw
+        elif fit:
+            answer["fit"] = fit  # the field is worth a widget, another one shows it better (core/modules/widget_fit.py)
         if made is not None and name == "create_widget":
             row = next((item for tab in modules if tab["id"] == module_id for item in tab["rows"] if item["id"] == made),
                        {})

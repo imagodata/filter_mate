@@ -87,7 +87,7 @@ def test_the_skill_reads_first_says_little_and_changes_one_thing_at_a_time():
 
 
 def test_the_skill_asks_for_nothing_the_other_skills_or_the_panels_gainsay():
-    """Review of 26/12/2026. skills/modules puts the count first, skills/panel-design what chooses: an order is no
+    """Review of 26/12/2026. The skills say an order (what chooses, its figures, the charts): another one is no
     finding. The band of a panel counts. A widget moved is drawn again, and a spatial filter moved changes what the
     panel filters (row_look.STEPS_MOVED): « nothing else of it changes » was false."""
     body = SKILLS["panel-review"].body

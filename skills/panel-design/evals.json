@@ -92,6 +92,33 @@
       "expect": [],
       "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "control_qgis", "set_module", "create_module"],
       "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}, {"id": "m1.w5"}, {"id": "m1.w6"}, {"id": "m1.w7"}, {"id": "m1.w8"}]}], "filters": {}}
+    },
+    {
+      "id": "panel_in_rows",
+      "prompt": "Passe le panneau Explore en lignes, sans les cartes.",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"}, {"id": "m1.w4", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "layout": "rows"}, "call_args": {"module_id": "m1", "layout": "rows"}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_widget"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_figures_side_by_side",
+      "prompt": "Dans le panneau Explore, mets les deux chiffres côte à côte dans une même carte « Chiffres clés ».",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"}, {"id": "m1.w4", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
+      "expect": [[{"tool": "set_widget", "args": {"widget_id": "m1.w2", "options": {"card": "Chiffres clés"}}, "call_args": {"widget_id": "m1.w2", "options": {"card": "Chiffres clés"}}, "any": true}, {"tool": "set_widget", "args": {"widget_id": "m1.w3", "options": {"card": "Chiffres clés"}}, "call_args": {"widget_id": "m1.w3", "options": {"card": "Chiffres clés"}}, "any": true}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2", "card": "Chiffres clés"}, {"id": "m1.w3", "card": "Chiffres clés"}, {"id": "m1.w4"}]}], "filters": {}},
+      "max_model_calls": {"plain": 3, "families": 4}
+    },
+    {
+      "id": "panel_placed_above_filtering",
+      "prompt": "Place le panneau Explore au-dessus de FILTERING.",
+      "setup": {"modules": [{"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [{"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]}, {"id": "m1.w2", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"}, {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"}, {"id": "m1.w4", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"}]}]},
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "place": "top", "duo": "filtering"}, "call_args": {"module_id": "m1", "duo": "filtering", "place": "top"}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module", "set_widget"],
+      "project_after": {"modules": [{"id": "m1", "place": "top", "duo": "filtering", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
     }
   ]
 }

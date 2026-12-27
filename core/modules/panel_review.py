@@ -8,7 +8,8 @@ answer (its own, or the other one it counts with), a spatial filter whose layers
 a filter turned off, a name shown twice, more widgets or cards open than a dock shows, a widget named by its field.
 
 What it does not say (review of 26/12/2026: each was said of panels FilterMate makes itself, or was false):
-- the order of the widgets: skills/modules puts the count first, skills/panel-design what chooses; neither is a fact;
+- the order of the widgets: the skills put what chooses first, then its figures (the count first when nothing is
+  chosen, 27/12/2026); a panel laid out otherwise by its user is no mistake;
 - « nothing counts »: the band of a panel says how many features are kept, and a raster has none;
 - two filters of one field: no panel can hold two (rows.create_row), and two panels above FILTERING that start with
   the same choice are two duos, not a mistake.

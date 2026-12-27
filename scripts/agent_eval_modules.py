@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import duos, kinds, model, panel_review, roles, row_look, row_shape, split
+from modules import duos, kinds, model, panel_review, profile, roles, row_look, row_shape, split, widget_fit
 from modules.apply_plan import settings
 from modules.errors import WidgetError
 from modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
@@ -131,6 +131,23 @@ class SimulatedPanels:
         answer["remarks"] = panel_review.remarks(panel, self.modules)
         return answer
 
+    def _suits(self, module_id, row_id, added):
+        """What ModuleTools says in ``fit`` of a widget made or remade: the field read as the values of the case tell it,
+        nothing of one whose values are fewer than the features of the layer (a sample proves no count of values)."""
+        panel, row = model.find_row(self.modules, row_id)
+        layer = next((layer for layer in self.project.layers.values() if layer.get("id") == row.get("layer_id")), {})
+        fields = []
+        for name, values in (layer.get("fields") or {}).items():
+            known = [value for value in values if value is not None and value != ""]
+            number = bool(known) and all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in known)
+            kind = (profile.TEXT if not number else profile.INTEGER if all(isinstance(value, int) for value in known)
+                    else profile.REAL)
+            whole = len(values) >= (layer.get("count") or 0)
+            fields.append(profile.FieldProfile(name, kind, distinct=len(set(known)) if whole else None))
+        said = widget_fit.misfit(row, profile.LayerProfile(str(layer.get("id")), "", feature_count=layer.get("count"),
+                                                           fields=tuple(fields)), panel["rows"])
+        return said or (widget_fit.piled(panel["rows"], row) if added else "")
+
     def _unseen(self, module_id, row_id, look):
         """What ModuleTools says in its note of a look kept that shows nothing where the widget stands."""
         panel, row = model.find_row(self.modules, row_id)
@@ -156,7 +173,7 @@ class SimulatedPanels:
             raise ToolFailure(str(exc)) from None
 
     def _run(self, name, args):
-        made, created, note = None, None, ""
+        made, created, note, fit = None, None, "", ""
         if name == "create_module":
             # As ModuleTools: above FILTERING without a place nor a duo, an empty one being none; else with the panel
             # it opens with, in the other stack unless a place is given
@@ -214,6 +231,7 @@ class SimulatedPanels:
             # (``summary``); it was moved to the bottom until 21/12/2026
             self.modules = model.with_row(modules, module_id, row, args.get("position", place))
             note = self._unseen(module_id, made, look)
+            fit = self._suits(module_id, made, True)
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:
@@ -282,6 +300,8 @@ class SimulatedPanels:
                     row["title"] = old.get("title", "")
                 row, left = row_look.remade(row, look)
             self.modules = model.with_row(self.modules, module_id, row, place)
+            if not (set(given) <= {"title"} or row_look.alone(given)):
+                fit = self._suits(module_id, row_id, False)
             moved = ""
             if place is not None and (set(given) <= {"title"} or row_look.alone(given)) and self._applies_otherwise(
                     was, module_id):
@@ -307,6 +327,8 @@ class SimulatedPanels:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if created is not None:
             answer.update(created=list(created), how=found.how)
+        if fit:
+            answer["fit"] = fit
         if note:
             answer["note"] = note
         return answer

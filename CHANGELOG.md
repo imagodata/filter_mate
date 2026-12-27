@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
+  a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
+  just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that
+  widget. Asked to lay out a panel (« réorganise les widgets », « passe-le en lignes »), it now knows how.
 - **Your own skills, from FilterMate**: « Your skills », in the library of AGENT, writes a skill in a form (a title, when
   to use it, the instructions), reads one from a file, changes it, turns it off or puts it in the trash. Until now it was
   a file to write by hand in a folder of the profile. AGENT uses what you typed at once, and still asks before the first

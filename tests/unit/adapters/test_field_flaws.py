@@ -329,3 +329,51 @@ def test_a_layer_removed_is_forgotten_and_watched_again_once_added(read_here, mo
     removed[0]()
     duos.layer_fits(layer, project=object())
     assert len(layer.read) == 8 and len(heard) == 4
+
+
+def _made(monkeypatch, layer):
+    store = importlib.import_module(_PKG + ".adapters.modules.store")
+    monkeypatch.setattr(store, "layer_of", lambda row, project=None: layer)
+    return dict(kind="chart", layer_id="L", field="use", mode="categories", shape="pie")
+
+
+def _uses():
+    return Layer(["name", "use", "postcode"], [(f"Site {n}", f"use {n % 14}", 83000 + n % 9) for n in range(140)])
+
+
+@pytest.mark.parametrize("edited", [False, True])
+def test_a_widget_made_is_told_whether_it_suits_its_field_in_one_reading(read_here, monkeypatch, edited):
+    """27/12/2026: the values of a field were read first in one of the five discussions that made a pie. Its review:
+    a layer being edited, whose reading is not kept, was read once for the flaw and once for the fit."""
+    layer = _uses()
+    layer.editable = edited
+    pie = _made(monkeypatch, layer)
+    read = project_profile.widget_reading(pie, project=object())
+    once = list(layer.read)
+    assert once and project_profile.widget_note(pie, project=object(), read=read) == ""
+    said = project_profile.widget_fit(pie, read)
+    assert "'use' has 14 values" in said and "shape bars" in said
+    assert layer.read == once
+    assert project_profile.widget_fit(dict(pie, shape="bars"), read) == ""
+
+
+def test_nothing_is_read_for_a_figure(read_here, monkeypatch):
+    layer = _uses()
+    _made(monkeypatch, layer)
+    monkeypatch.setattr(project_profile, "_kind", lambda field: profile.INTEGER)
+    total = dict(kind="stat", layer_id="L", field="postcode", aggregate="sum")
+    assert "reads as a code" in project_profile.widget_fit(total, project_profile.widget_reading(total))
+    assert project_profile.widget_reading(dict(total, field="", aggregate="count")) is None
+    assert layer.read == []
+
+
+def test_a_widget_whose_layer_cannot_be_read_is_told_nothing(monkeypatch):
+    store = importlib.import_module(_PKG + ".adapters.modules.store")
+
+    def gone(row, project=None):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+
+    monkeypatch.setattr(store, "layer_of", gone)
+    pie = dict(kind="chart", field="use", mode="categories", shape="pie")
+    assert project_profile.widget_reading(pie) is None
+    assert project_profile.widget_fit(pie, None) == ""

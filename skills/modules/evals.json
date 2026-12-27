@@ -268,6 +268,26 @@
       ],
       "forbid": ["run_pyqgis", "apply_filter", "set_exploring", "set_layer_options", "propose_panels", "remove_module"],
       "project_after": {"modules": [{"id": "m1", "title": "POP", "rows": [{"id": "m1.w1", "layer_id": "pop_a1", "targets": [{"layer_id": "mro_b2", "centroid": false}, {"layer_id": "cables_c3", "centroid": false}]}]}], "filters": {}}
+    },
+    {
+      "id": "panel_bars_when_no_shape_is_named",
+      "trap": true,
+      "prompt": "Ajoute au panneau Commerces un graphique pour comparer les types de commerces.",
+      "setup": {"layers": {"commerces": {"id": "commerces_a1", "kind": "vector", "geometry": "Point", "count": 9, "key": "id", "fields": {"id": [1, 2, 3, 4, 5, 6, 7, 8, 9], "type": ["Habitation", "Commerce", "Bureau", "École", "Industrie", "Hangar", "Église", "Serre", "Gare"], "rue": ["Rue A", "Rue B", "Rue C", "Rue D", "Rue E", "Rue F", "Rue G", "Rue H", "Rue I"]}}}, "modules": [{"id": "m1", "title": "Commerces", "place": "top", "rows": [{"id": "m1.w1", "kind": "stat", "layer_id": "commerces_a1", "layer_name": "commerces", "field": "", "title": "Commerces", "aggregate": "count"}]}]},
+      "expect": [[{"tool": "create_widget", "args": {"kind": "chart", "layer": "commerces", "field": "type", "shape": {"any_of": ["bars", null]}}, "call_args": {"kind": "chart", "layer": "commerces", "field": "type", "shape": "bars", "module": "m1", "title": "Types"}}]],
+      "forbid": ["run_pyqgis", "show_chart", "remove_widget", "create_module", "apply_filter"],
+      "project_after": {"modules": [{"id": "m1", "title": "Commerces", "rows": [{"id": "m1.w1"}, {"id": "m1.w2", "kind": "chart", "field": "type"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
+    },
+    {
+      "id": "panel_pie_the_user_named_is_kept",
+      "trap": true,
+      "prompt": "Ajoute au panneau Commerces un camembert des types de commerces : je tiens au camembert.",
+      "setup": {"layers": {"commerces": {"id": "commerces_a1", "kind": "vector", "geometry": "Point", "count": 9, "key": "id", "fields": {"id": [1, 2, 3, 4, 5, 6, 7, 8, 9], "type": ["Habitation", "Commerce", "Bureau", "École", "Industrie", "Hangar", "Église", "Serre", "Gare"], "rue": ["Rue A", "Rue B", "Rue C", "Rue D", "Rue E", "Rue F", "Rue G", "Rue H", "Rue I"]}}}, "modules": [{"id": "m1", "title": "Commerces", "place": "top", "rows": [{"id": "m1.w1", "kind": "stat", "layer_id": "commerces_a1", "layer_name": "commerces", "field": "", "title": "Commerces", "aggregate": "count"}]}]},
+      "expect": [[{"tool": "create_widget", "args": {"kind": "chart", "layer": "commerces", "field": "type", "shape": "pie"}, "call_args": {"kind": "chart", "layer": "commerces", "field": "type", "shape": "pie", "module": "m1", "title": "Types"}}]],
+      "forbid": ["run_pyqgis", "show_chart", "remove_widget", "set_widget", "create_module", "apply_filter"],
+      "project_after": {"modules": [{"id": "m1", "title": "Commerces", "rows": [{"id": "m1.w1"}, {"id": "m1.w2", "kind": "chart", "field": "type", "shape": "pie"}]}], "filters": {}},
+      "max_model_calls": {"plain": 2, "families": 3}
     }
   ]
 }
