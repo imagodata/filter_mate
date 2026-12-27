@@ -37,7 +37,6 @@ from ..widgets.custom_widgets import clear_feature_picker_feature, feature_picke
 logger = logging.getLogger("FilterMate")
 
 ADD = 2  # the place of OR in the list of the operators
-REFINE = 0  # that of AND
 COMBINE_KEY = "pushButton_checkable_filtering_current_layer_combine_operator"
 SOURCE_OPERATOR = "comboBox_filtering_source_layer_combine_operator"
 PICKER = "mFeaturePickerWidget_exploring_single_selection"
@@ -99,12 +98,6 @@ class WholeChoices(QObject):
         if props.get("has_combine_operator") is not True:
             return store.direct()
         return self._dock._combine_operator_to_index(props.get("source_layer_combine_operator")) == ADD
-
-    def refines(self, layer: Any) -> bool:
-        """The word of ``layer`` is « Refine »: what its filter hides stays out of it, and of the layers filtered."""
-        props = self._dock.PROJECT_LAYERS.get(layer.id(), {}).get("filtering", {})
-        return props.get("has_combine_operator") is True and self._dock._combine_operator_to_index(
-            props.get("source_layer_combine_operator")) == REFINE
 
     def wanted(self, layer: Any) -> bool:
         from ...adapters.qgis.source_capability_probe import counts_cheaply

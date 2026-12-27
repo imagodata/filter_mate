@@ -19,7 +19,7 @@ What it holds:
 - a feature the filter hid, selected on the map right after Unfilter, is ticked in the list;
 - what « Exclude » hid is ticked again once it is shown again, by Undo, Unfilter or QGIS: it is what Filter uses;
 - while it is hidden, the field, the band and the line under the list say so, and only while Filter starts from it;
-- once the filter changes, the ticked rows are selected on the map again, those it hides are read with the others.
+- once the filter changes, the ticked rows it shows are selected on the map again, not those it hides.
 """
 import faulthandler
 import json
@@ -684,9 +684,8 @@ def steps(dock, places, many):
     tick("Bastille", "Louvre")
     query("\"kind\" = 'museum'")
     settle(900)
-    check("one of the two ticked is hidden, greyed: Filter reads both",
-          greyed() == ["Bastille"] and used() == ["Bastille", "Louvre"], (greyed(), used()))
-    check("only the one shown is selected on the map", selected() == ["Louvre"] and len(places.selectedFeatureIds()) == 1,
+    check("one of the two ticked is hidden: greyed, and only the other is selected on the map",
+          greyed() == ["Bastille"] and selected() == ["Louvre"] and len(places.selectedFeatureIds()) == 1,
           (selected(), places.selectedFeatureIds()))
     query("")
     tick(*two)

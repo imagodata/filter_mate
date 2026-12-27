@@ -4,17 +4,14 @@
 A Filter hides the features it was made from, which stay the choice: the next one starts from them again. After Undo,
 Unfilter or the Query Builder of QGIS their rows came back unticked, and Filter went on starting from them. The whole
 way in QGIS is tests/qgis_headless/check_several_follows_filter.py."""
-import ast
 import importlib
-import re
 from types import MethodType, SimpleNamespace
-from unittest.mock import MagicMock
 
 import pytest
 
 from .test_feature_list_follows_filter import (  # noqa: F401 - offers and canvas are fixtures
     MUSEUMS, NAMES, PLACES, TREES, canvas, chosen, click, greyed, offers, shown, ticked)
-from .test_linked_list_of_one_qt import SOURCE, Places, linked  # noqa: F401 - linked is a fixture
+from .test_linked_list_of_one_qt import Places, linked  # noqa: F401 - linked is a fixture
 from .test_module_tab_qt import PKG, real_qt  # noqa: F401 - real_qt is a fixture
 from .test_step_lets_ticks_go_qt import steps  # noqa: F401 - steps is a fixture
 
@@ -526,90 +523,3 @@ def test_what_was_taken_on_the_map_is_named_as_its_row_would_be(steps):  # noqa:
     layer.rows = [row for row in layer.rows if row[0] != 1]
     layer.subset = "4-5"
     assert said(at) == ("One hidden by the filter", ["One hidden by the filter", "2"])
-
-
-# --- ticked and greyed: what Filter reads (26/12/2026) ---
-
-def read_by_filter(at, keys, monkeypatch):
-    """``get_exploring_features`` of the rows ticked: what it gives Filter to filter the other layers with."""
-    choice = importlib.import_module(PKG + ".adapters.native_filter.choice")
-
-    def matching(layer, expression):
-        asked = {int(key) for key in re.findall(r"\d+", expression)}
-        return [layer.feature(row[0] + 100) for row in layer.rows if layer.lets_through(row) and row[0] in asked]
-    monkeypatch.setattr(choice, "features_matching", matching)
-    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
-    monkeypatch.setattr(whole, "whole_choices", lambda dock: dock._fm_whole)  # the follower stands for it
-    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
-    space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsFeature": type(None)}
-    names = ("get_exploring_features", "_beyond_filter")
-    found = [node for node in controller.body if getattr(node, "name", "") in names]
-    exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
-    link = at.dock._exploring_ctrl
-    for name in names:
-        setattr(link, name, MethodType(space[name], link))
-    features, expression = link.get_exploring_features([[str(key), key] for key in keys], True)
-    return [feature.attribute(0) for feature in features], expression
-
-
-@pytest.mark.parametrize("subset, keys, read", [("museum", [1, 4], [1, 4]), ("museum", [1, 2], [1, 2]),
-                                               ("", [1, 4], [1, 4])])
-def test_filter_reads_the_greyed_ones_too(steps, monkeypatch, subset, keys, read):  # noqa: F811
-    """A row ticked that the filter hides is greyed: left out of the features while another one was shown, the layers
-    to filter were read without it."""
-    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
-    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: True)
-    layer = Places()
-    at = steps(layer, keys, "multiple_selection")
-    at.filtered(subset, wait=True)
-    assert read_by_filter(at, keys, monkeypatch)[0] == read
-
-
-@pytest.mark.parametrize("provider", ["postgres", "spatialite", "memory"])
-def test_a_database_reads_what_it_shows(steps, monkeypatch, provider):  # noqa: F811
-    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
-    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: True)
-    at = steps(Places(provider=provider), [1, 4], "multiple_selection")
-    at.filtered("museum", wait=True)
-    assert read_by_filter(at, [1, 4], monkeypatch)[0] == [4]
-
-
-def test_refine_leaves_what_its_filter_hides_out_of_the_layers_filtered(steps, monkeypatch):  # noqa: F811
-    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
-    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: True)
-    at = steps(Places(), [1, 4], "multiple_selection")
-    at.filtered("museum", wait=True)
-    at.follower.refines = lambda _layer: True
-    assert read_by_filter(at, [1, 4], monkeypatch)[0] == [4]
-
-
-@pytest.mark.parametrize("props, refines", [
-    ({}, False), ({"has_combine_operator": False}, False),
-    ({"has_combine_operator": True, "source_layer_combine_operator": "AND"}, True),
-    ({"has_combine_operator": True, "source_layer_combine_operator": "OR"}, False)])
-def test_which_word_refines(props, refines):
-    whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
-    dock = SimpleNamespace(PROJECT_LAYERS={"places": {"filtering": props}},
-                           _combine_operator_to_index={"AND": 0, "OR": 2}.get)
-    assert whole.WholeChoices.refines(SimpleNamespace(_dock=dock), Places()) is refines
-
-
-@pytest.mark.parametrize("subset, keys, selected", [("museum", [1, 4], [104]), ("museum", [1, 2], [101, 102]),
-                                                    ("", [1, 4], [101, 104]), ("museum", [1], [101])])
-def test_one_read_beyond_the_filter_is_not_selected(steps, monkeypatch, subset, keys, selected):  # noqa: F811
-    """Read with the others, it would be selected unseen. All hidden, or one alone: as before."""
-    choice = importlib.import_module(PKG + ".adapters.native_filter.choice")
-    monkeypatch.setattr(choice, "ids_shown", lambda read, _infos, asked: [
-        row[0] + 100 for row in read.rows if read.lets_through(row) and row[0] in asked])
-    tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
-    space = {"__package__": PKG + ".ui.controllers"}
-    found = [node for node in controller.body if getattr(node, "name", "") == "_ids_to_select"]
-    exec(compile(ast.Module(body=found, type_ignores=[]), str(SOURCE), "exec"), space)
-    layer = Places()
-    at = steps(layer, keys, "multiple_selection")
-    layer.subset = subset
-    link = at.dock._exploring_ctrl
-    features = [layer.feature(key + 100) for key in keys]
-    assert sorted(space["_ids_to_select"](link, features, {"infos": {}})) == selected
