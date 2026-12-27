@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The texts added since 5.1.4 that 32 languages still showed in English are translated: the Cloud account, dictation,
+  the cards and menus of AGENT, the dialogs of QField Cloud (235 texts first, then 1 451 corrections around dictation
+  and 243 more found by a check). `scripts/i18n_check_same.py` and its test fail when a message that French translates
+  is left as its English source in 20 languages or more. These translations were written by the assistant and were
+  not reviewed by native speakers.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
