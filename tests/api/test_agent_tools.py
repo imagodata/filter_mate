@@ -130,7 +130,8 @@ class TestHandlers:
         assert run(accessor, root, "list_layers")[1]["layers"][0]["name"] == "communes"
         assert run(accessor, root, "filter_state")[1]["layers"][0]["subset"] == "a"
         assert run(accessor, root, "describe_layer", layer="communes")[1]["layer_id"] == "L1"
-        assert run(accessor, root, "map_context")[1]["available"] is True
+        context = run(accessor, root, "map_context")[1]
+        assert context["available"] is True and "project_units" not in context  # said only when they are not metres
 
     def test_wfs_area_check_forwards_only_to_an_enabled_platform(self, api):
         accessor, root = api

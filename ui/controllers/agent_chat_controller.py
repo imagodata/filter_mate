@@ -4288,6 +4288,8 @@ class AgentChatController(QObject):
         """
         full = full or self._context_memory.empty or self._seen is None
         read = self._read_project()
+        if self._engine is not None:
+            self._engine.session.other_units = read is not None and bool(read[2].get("project_units"))
         if read is None:
             summary = ""
         else:

@@ -336,3 +336,30 @@ def test_a_custom_order_of_drawing_is_not_called_the_order_of_the_map():
     custom = project_summary(rows, view={"custom_order": True}).splitlines()
     assert CUSTOM_ORDER_HEADER in custom and LAYERS_HEADER not in custom
     assert LAYERS_HEADER in project_summary(rows, view={"custom_order": False}).splitlines()
+
+
+def test_the_units_of_a_project_in_feet_are_said_and_so_is_a_change_of_them():
+    rows = [{"name": "communes", "layer_kind": "vector", "feature_count": 3, "crs_authid": "EPSG:2154"}]
+    feet = dict(VIEW, project_units="distances in feet, areas in acres")
+    assert "measures shown to the user: distances in feet, areas in acres" in project_summary(rows, view=feet)
+    assert "measures shown" not in project_summary(rows, view=dict(VIEW, project_units=""))
+    metres, imperial = project_state(rows, [], dict(VIEW, project_units="")), project_state(rows, [], feet)
+    assert project_changes(metres, imperial) == [
+        "- measures shown to the user are now: distances in feet, areas in acres"]
+    assert project_changes(imperial, metres) == ["- measures shown to the user are now: in metres and square metres"]
+    assert project_changes(imperial, imperial) == []
+    assert "areas in acres" in project_summary([], view=feet)  # an empty project: the note refers to this line
+    assert project_summary([], view=VIEW) == ""
+
+
+def test_the_instructions_ask_for_the_units_of_the_project_while_it_has_some():
+    session = AgentSession(AnthropicProvider(ProviderConfig("m")), [], "S")
+    session.add_user_text("quelle surface ?")
+
+    def instructions():
+        return json.dumps(json.loads(session.next_request().body)["system"])
+    assert "measures shown to the user" not in instructions()
+    session.other_units = True
+    assert "measures shown to the user" in instructions()
+    session.other_units = False
+    assert "measures shown to the user" not in instructions()
