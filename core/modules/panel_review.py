@@ -4,8 +4,8 @@
 With each request the agent is sent the custom tabs by their ids, kinds and titles (core/agent/request_context.py).
 To say what would make a panel better it needs more: the field of each widget, its settings, and what can be counted
 of the panel. This module counts it. Facts only, each true of any panel it is said of: a layer gone or that does not
-answer, a spatial filter whose layers to filter are gone or do not answer, a filter turned off, a name shown twice,
-more widgets or cards open than a dock shows, a widget named by its field.
+answer (its own, or the other one it counts with), a spatial filter whose layers to filter are gone or do not answer,
+a filter turned off, a name shown twice, more widgets or cards open than a dock shows, a widget named by its field.
 
 What it does not say (review of 26/12/2026: each was said of panels FilterMate makes itself, or was false):
 - the order of the widgets: skills/modules puts the count first, skills/panel-design what chooses; neither is a fact;
@@ -34,6 +34,10 @@ EMPTY = "The panel has no widget yet."
 GONE = "{ids}: the layer is no longer in the project, nothing shows."
 UNREAD = ("{ids}: a layer of the project bears its id or its name and cannot be read (a source that does not answer, "
           "several layers of that name), nothing shows.")
+# Follow-up of 26/12/2026: the other layer of a widget (the one a figure is counted per, the related one of a record
+# or of a list of results) was not looked at: gone, the panel was said to read well.
+OTHER_GONE = "{ids}: the other layer it reads is no longer in the project."
+OTHER_UNREAD = "{ids}: the other layer it reads is in the project and cannot be read."
 TARGETS_GONE = "{id}: none of its {count} layers to filter is in the project any more, it filters nothing."
 TARGETS_LESS = "{id}: {lost} of its {count} layers to filter are no longer in the project."
 TARGETS_UNREAD = "{id}: {lost} of its {count} layers to filter are in the project and cannot be read."
@@ -58,11 +62,19 @@ def _shows_name(tab: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 
 
 def _name(tab: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    """The name ``row`` shows: its title, else its field for the kinds named by it; "" when it shows none."""
+    """The name ``row`` shows: its title, else its field, else its layer, as the panel writes it for every kind
+    (ui/widgets/module_tab.py, shared_card.py); "" when it shows none.
+
+    Follow-up of 26/12/2026: the field was read for the kinds named by it only (``kinds.named_when_new``, which says
+    whether a new widget shows its name, not what the name is): two figures without a title of one layer show the
+    same name and nothing was said."""
     if not _shows_name(tab, row):
         return ""
-    title = " ".join(str(row.get("title") or "").split())
-    return title or (str(row.get("field") or "").strip() if kinds.named_when_new(row.get("kind")) else "")
+    for name in (row.get("title"), row.get("field"), row.get("layer_name")):
+        name = " ".join(str(name or "").split())
+        if name:
+            return name
+    return ""
 
 
 def _same_name(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> List[str]:
@@ -75,8 +87,9 @@ def _same_name(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> Lis
 
 
 def _untitled(tab: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> str:
-    """The widgets that show their name and are named by their field, for want of a title."""
-    found = [row for row in rows if kinds.named_when_new(row.get("kind")) and _shows_name(tab, row)
+    """The widgets that show their name and are named by their field, for want of a title (of any kind: a figure
+    without a title shows its field too)."""
+    found = [row for row in rows if _shows_name(tab, row)
              and not str(row.get("title") or "").strip() and str(row.get("field") or "").strip()]
     if not found:
         return ""
@@ -107,7 +120,8 @@ def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[
 
 def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), gone: Collection[str] = (),
             unread: Collection[str] = (), targets_gone: Optional[Mapping[str, int]] = None,
-            targets_unread: Optional[Mapping[str, int]] = None) -> List[str]:
+            targets_unread: Optional[Mapping[str, int]] = None, others_gone: Collection[str] = (),
+            others_unread: Collection[str] = ()) -> List[str]:
     """What FilterMate remarks of ``tab``, its widgets in the order they are shown; [] for a panel it finds nothing to
     say of. What shows or filters nothing first, then what reads badly.
 
@@ -117,12 +131,14 @@ def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), g
         unread: The ids of those whose layer is in the project and cannot be read.
         targets_gone: For a spatial filter, how many of its layers to filter are no longer in the project.
         targets_unread: ... and how many are there and cannot be read.
+        others_gone: The ids of the widgets whose other layer (``per``, ``related``) is no longer in the project.
+        others_unread: ... and of those whose other layer is there and cannot be read.
     """
     rows = model.widget_rows(tab.get("rows", ()))
     if not rows:
         return [EMPTY]
     out: List[str] = []
-    for words, ids in ((GONE, gone), (UNREAD, unread)):
+    for words, ids in ((GONE, gone), (UNREAD, unread), (OTHER_GONE, others_gone), (OTHER_UNREAD, others_unread)):
         found = [row for row in rows if row.get("id") in ids]
         if found:
             out.append(words.format(ids=_ids(found)))

@@ -3,9 +3,9 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.2.0
-  tools: ask_user, show_plan, propose_panels, describe_layer, field_values, layer_statistics, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
+  tools: ask_user, show_plan, propose_panels, local_copy, describe_layer, field_values, layer_statistics, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
   trust: builtin
 ---
@@ -26,9 +26,8 @@ Read before asking: the custom tabs sent with the request (what the project has 
 on the layers the request names or the map shows: widget_fields names the fields worth a widget, best first, as
 the + button chooses them: name (what the features are known by: a list to choose from, the results, a card),
 categories with their count of values, numbers, dates; avoid marks those worth none; style the field the layer
-is drawn by; relations its links. A layer without widget_fields was not read (a web service, too big): read the
-fields you plan with using field_values and layer_statistics; a web service filters no other layer. Plan from
-what was read, never from the name of a field. Never ask what the project says. When the request asks to
+is drawn by; relations its links. Without widget_fields, read the fields you plan with using field_values and
+layer_statistics. A web service takes no widget: propose local_copy. Plan from what was read, not from names. Never ask what the project says. When the request asks to
 analyse the project first, say what you read in three or four lines before the questions: the layers worth a
 dashboard, what each is chosen, counted and compared by, what links them.
 

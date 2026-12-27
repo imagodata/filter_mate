@@ -1007,7 +1007,7 @@ CHAT_ONLY = (
                     "multi_select": {"type": "boolean", "default": False},
                     "options": {"type": "array", "minItems": 2, "maxItems": 4, "items": {
                         "type": "object", "properties": {
-                            "label": {"type": "string", "minLength": 1, "maxLength": 60},
+                            "label": {"type": "string", "minLength": 1, "maxLength": 74},  # 60 and its mark
                             "description": {"type": "string", "maxLength": 200}},
                         "required": ["label"], "additionalProperties": False}}},
                 "required": ["question", "header", "options"], "additionalProperties": False}}},

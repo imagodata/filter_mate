@@ -18,6 +18,7 @@ from ...core.modules.duos import FILTERING
 from ...core.modules.errors import WidgetError
 from ...core.modules.facets import Link
 from . import links
+from . import project_profile
 from .project_profile import read_project
 from .rows import create_row
 from .store import read_modules, retired
@@ -256,6 +257,7 @@ def forget() -> None:
     map of the relations added to the last one is not taken back from this one (``era``)."""
     global _ERA
     _GUESSED.clear()
+    project_profile.forget()
     _ERA += 1
 
 

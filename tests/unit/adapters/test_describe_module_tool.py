@@ -106,6 +106,63 @@ def test_the_layers_to_filter_of_a_spatial_filter_that_are_gone_are_counted(proj
     assert describe(project)["remarks"] == [review.TARGETS_UNREAD.format(id="m1.w1", lost=2, count=2)]
 
 
+def test_the_other_layer_of_a_widget_is_looked_at_too(project, monkeypatch):
+    """Follow-up of 26/12/2026: a figure counted per a layer that is gone, a list whose related layer does not
+    answer. Only the layer of the widget was asked for: the panel was said to read well."""
+    rows = [dict(SITES, id="m1.w1", kind="stat", title="Per zone", field="", aggregate="per",
+                 per=dict(layer_id="zones_b2", layer_name="Zones")),
+            dict(SITES, id="m1.w2", kind="results", title="List", field="nom", key="id", fields=[],
+                 related=dict(layer_id="visits_c3", layer_name="Visits")),
+            dict(SITES, id="m1.w3", kind="stat", title="Sites", field="", aggregate="count")]
+    project.saved["modules"] = model.with_module([], panel(rows))
+    asked = []
+
+    def state(row, project=None):
+        asked.append(row.get("layer_id"))
+        return {"zones_b2": store.GONE, "visits_c3": store.UNREAD}.get(row.get("layer_id"), "")
+
+    monkeypatch.setattr(store, "layer_state", state)
+    review = modules_tools.panel_review
+    assert describe(project)["remarks"] == [review.OTHER_GONE.format(ids="m1.w1"),
+                                            review.OTHER_UNREAD.format(ids="m1.w2")]
+    assert asked == ["sites_a1", "zones_b2", "sites_a1", "visits_c3", "sites_a1"]  # a widget without one: not asked
+
+
+def test_the_widgets_and_what_is_remarked_follow_the_order_shown(project, monkeypatch):
+    """The order the panel shows (the layout of the dock keeps it once a widget was moved), not that of the project:
+    the agent counts ``options.position`` from it. Follow-up of 26/12/2026: no test held it."""
+    rows = [dict(SITES, id="m1.w1", kind="values", title="", field="usage", values=["a"], chosen=["a"]),
+            dict(SITES, id="m1.w2", kind="stat", title="Sites", field="", aggregate="count"),
+            dict(SITES, id="m1.w3", kind="values", title="", field="nature", values=["a"], chosen=["a"])]
+    project.saved["modules"] = model.with_module([], panel(rows))
+    review = modules_tools.panel_review
+    assert describe(project)["remarks"] == [review.NO_TITLE.format(ids="m1.w1, m1.w3", fields="usage, nature")]
+    monkeypatch.setattr(modules_tools, "row_lines",
+                        lambda shown_in: {model.section_key("m1"): ["m1.w3", "m1.w2", "m1.w1"]})
+    answer = describe(project)
+    assert [row["id"] for row in answer["module"]["rows"]] == ["m1.w3", "m1.w2", "m1.w1"]
+    assert answer["remarks"] == [review.NO_TITLE.format(ids="m1.w3, m1.w1", fields="nature, usage")]
+    assert [row["id"] for row in project.saved["modules"][0]["rows"]] == ["m1.w1", "m1.w2", "m1.w3"]  # not written
+
+
+def test_a_split_is_promised_only_while_the_project_has_room_for_one_more_panel(project):
+    """The panels of the project are told to the remarks (follow-up of 26/12/2026: left out, a project that is full
+    was promised a split split_module then refuses)."""
+    rows = ([dict(SITES, id=f"m1.w{n}", kind="values", title=f"T{n}", field=f"f{n}", values=["a"], chosen=["a"])
+             for n in range(1, 5)]
+            + [dict(layer_id="zones_b2", layer_name="Zones", id=f"m1.w{n}", kind="values", title=f"U{n}",
+                    field=f"g{n}", values=["a"], chosen=["a"]) for n in range(5, 9)])
+    modules = model.with_module([], panel(rows))
+    project.saved["modules"] = modules
+    review = modules_tools.panel_review
+    assert describe(project)["remarks"] == [review.LONG.format(count=8, most=6) + review.LONG_SPLIT]
+    for number in range(2, model.MAX_MODULES + 1):
+        modules = model.with_module(modules, panel([], id=f"m{number}", title=f"P{number}", place="bottom"))
+    assert len(modules) == model.MAX_MODULES
+    project.saved["modules"] = modules
+    assert describe(project)["remarks"] == [review.LONG.format(count=8, most=6)]
+
+
 class _Project:
     """The layers a project holds, by id and by name."""
 
@@ -123,12 +180,15 @@ class _Project:
     (dict(layer_id="a1", layer_name="Sites"), True, dict(a1="Sites"), ""),
     (dict(layer_id="a1", layer_name="Sites"), False, dict(a1="Sites"), "unread"),  # there by its id, not read: invalid
     (dict(layer_id="a1", layer_name="Sites"), False, dict(b2="Sites", c3="Sites"), "unread"),  # a name two layers bear
+    (dict(layer_id="a1", layer_name="Sites"), False, dict(a1="Renamed"), "unread"),  # there by its id alone
+    (dict(layer_id="a1", layer_name="Sites"), False, dict(b2="Sites"), "unread"),  # ... by its name alone
     (dict(layer_id="a1", layer_name="Sites"), False, dict(b2="Zones"), "gone"),
     (dict(layer_id="a1", layer_name="Sites"), False, {}, "gone"),
     (dict(layer_id="", layer_name=""), False, {}, ""),  # a widget that names no layer (a kind of a newer version)
     (dict(id="m1.w9", kind="later"), False, {}, ""),
     ("not a row", False, {}, ""),
-], ids=["read", "invalid", "two of that name", "another layer", "empty project", "no layer", "no key", "no row"])
+], ids=["read", "invalid", "two of that name", "by its id alone", "by its name alone", "another layer",
+        "empty project", "no layer", "no key", "no row"])
 def test_the_state_of_a_layer_tells_gone_from_there_and_not_read(monkeypatch, row, read, layers, state):
     """Review of 26/12/2026: a PostGIS that is down was told as a layer taken out of the project (``layer_of`` is None
     for both), and the user was told to put back a layer that was there."""

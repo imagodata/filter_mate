@@ -172,7 +172,7 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, output_limit=lambda values: None,
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
             account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
@@ -222,6 +222,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "wording", wording, raising=False)
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
+    _module(monkeypatch, ".ui.controllers.agent_former_keys")
     _load(monkeypatch, "ui.controllers.agent_cloud_cost", "ui/controllers/agent_cloud_cost.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
     skill_names = _load(monkeypatch, "ui.controllers.agent_skill_names", "ui/controllers/agent_skill_names.py")
@@ -707,6 +708,24 @@ def test_connect_opens_the_account_then_the_consent(ctrl_module, controller, mon
     assert controller.open_settings(tab="connect") is False
     assert opened == [tab]
     assert order == [("the page", True), ("given back", False), ("gone", False)]
+
+
+def test_the_keys_of_an_earlier_version_are_asked_about_before_the_settings_open(ctrl_module, controller, monkeypatch):
+    order = []
+    former_keys = sys.modules[f"{_PKG}.ui.controllers.agent_former_keys"]
+    monkeypatch.setattr(former_keys, "offer_to_delete",
+                        lambda ask, say: order.append((ask("title", "text"), say)), raising=False)
+    _module(monkeypatch, ".ui.styles", accent_color=MagicMock())
+    controller._welcome_cloud = types.SimpleNamespace(busy=False, account=lambda: None, settings_closed=lambda: None)
+    monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: types.SimpleNamespace(
+        exec=lambda: order.append("settings"), deleteLater=lambda: None))
+    assert controller.open_settings() is False
+    assert order == [(True, controller._say), "settings"]
+    controller._ask_user = controller._ask_yes_no  # without an injected one: a dialog, never a card of the thread
+    ctrl_module.ask_plain.return_value = "asked"
+    controller.open_settings()
+    assert order[2:] == [("asked", controller._say), "settings"]
+    ctrl_module.ask_plain.assert_called_once_with(controller._parent_widget, "title", "text")
 
 
 @pytest.mark.parametrize("asked_by", ["the user", "a request without consent"])

@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>ከ{} ጋር በመገናኘት ላይ…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>የQGIS የማረጋገጫ ዳታቤዝ አሁንም የእርስዎን ቁልፎች ይዟል፦ {}። ቀደም ያለ የFilterMate ስሪት እዚያ አስቀምጧቸው ነበር። ወኪሉ አሁን ከFilterMate Cloud መለያዎ ጋር ይሠራል እና ከእንግዲህ አይጠቀምባቸውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>ከQGIS ይሰረዙ? በእነዚህ አገልግሎቶች ላይ ያሉ መለያዎችዎ አይለወጡም። ይህ ጥያቄ የሚቀርበው አንድ ጊዜ ብቻ ነው፦ በኋላ በQGIS አማራጮች (ማረጋገጫ) ውስጥ ሊሰርዟቸው ይችላሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>ቁልፎቹ ከQGIS ተሰርዘዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>አንድ ቁልፍ ሊሰረዝ አልቻለም። በQGIS አማራጮች (ማረጋገጫ) ውስጥ ሊሰርዙት ይችላሉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>ቀዳሚ ውይይት: ወኪሉ ከዚህ ጀምሮ እንደገና ይጀምራል።</translation>
@@ -1159,6 +1179,11 @@ Run it?</source>
         <translation>ሳይመልስ ዝጋ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (የሚመከር)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>ለሁሉም ፕሮጀክቶች ይቆያሉ፤ ዙሩን መቀልበስ ወደ ቀድሞው ይመልሳቸዋል።</translation>
@@ -1671,6 +1696,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ውስጥ ዕቅድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ያለው Cloud account ትር መለያዎንና የሚያቀርበውን ያሳያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ካለው Cloud account ትር ሆነው በክፍያ መግቢያው ላይ ክፍያዎን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>የ FilterMate Cloud ምዝገባዎ ክፍያ የእርስዎን ትኩረት ይፈልጋል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4900,24 +4940,44 @@ Auto ይጠቀም?</translation>
         <translation>ከዚህ ማሽን የሚወጣው</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>ጥያቄዎችዎ በውሎቹ መሠረት ወደ FilterMate Cloud ይሄዳሉ። እሱም ወደ Anthropic ያስተላልፋቸዋል፤ የሚመልሰው የእሱ ሞዴል Claude ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>ከእያንዳንዱ ጥያቄ ጋር፦ ቃላትዎ እና እስካሁን ያለው ውይይት፤ የካርታው ወሰን እና ልኬት፤ የንብርብሮችዎ፣ የቡድኖችዎ እና የመስኮችዎ ስሞች፣ ማጣሪያዎችዎ፣ ቅጦችዎ እና ምርጫዎችዎ፣ እንዲሁም የሳሏቸው ነገሮች ብዛት፤ ማስታወሻዎችዎ፤ የፓነሎችዎ፣ የሬሲፒዎችዎ፣ የችሎታዎችዎ፣ የምንጮችዎ እና የተጠበቁ ንብርብሮችዎ ስሞች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>ወኪሉ በሚሠራበት ጊዜ፦ ለእርስዎ ለመመለስ በQGIS ውስጥ የሚያነበው፣ ለምሳሌ መስኮች፣ የባህሪዎች ብዛት፣ ተወዳጆች ወይም የህትመት አቀማመጦች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>በፍጹም አይላክም፦ የንብርብሮችዎ ፋይሎች እና የዳታቤዞችዎ የይለፍ ቃላት። ከዚህ በላይ ሊልክ የሚችለው የባለሙያ ሁነታ ብቻ ነው፦ እርስዎ የተቀበሉት የPython ኮድ የሚያትመው ወይም የሚመልሰው ነገር ምንም ይሁን ምን ይላካል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>ምልክት ሲደረግበት የካርታው ወይም የገበታ ምስልም ሊላክ ይችላል።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>ያለዚህ ወኪሉ የመስኮችዎን እሴቶች አያነብም። በማጣሪያዎችዎ እና በተወዳጆችዎ ውስጥ አስቀድመው የተጻፉት ግን ይላካሉ።</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>ምልክት ሲደረግበት የካርታው ምስልም ሊላክ ይችላል።</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>የሚቀጥለውን ጥያቄ አሁኑኑ መጻፍ ይችላሉ።</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>ጥያቄዎ፣ የንብርብሮችዎ እና የመስኮችዎ ስሞች፣ የማጣሪያ መግለጫዎችዎ እና የወኪሉ መሳሪያዎች ውጤቶች፣ ወደ FilterMate Cloud እና በውሎቹ መሠረት። ውይይቱ አዲስ እስኪጀምሩ ድረስ ለእያንዳንዱ ፕሮጀክት በዚህ ኮምፒውተር ላይ ይቀመጣል።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5832,6 +5892,16 @@ Auto ይጠቀም?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/ወር ያለ ግብር</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>ክፍሎቹ ከክፍያው ጋር ይከፈታሉ፣ አብዛኛውን ጊዜ በአንድ ሰዓት ውስጥ። ከዚያ መለያዎን ያድሱ።</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6299,10 +6369,6 @@ Auto ይጠቀም?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -26098,6 +26164,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>ማይክሮፎን መዳረሻ መጠየቅ...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>ከFilterMate Cloud ጋር በመገናኘት ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>FilterMate Cloudን ማግኘት አልተቻለም። ግንኙነትዎን ይፈትሹ፣ ከዚያ እንደገና ይሞክሩ።</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

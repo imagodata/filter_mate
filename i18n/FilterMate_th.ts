@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>กำลังเชื่อมต่อกับ {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>ฐานข้อมูลการยืนยันตัวตนของ QGIS ยังเก็บคีย์ของคุณอยู่: {} FilterMate เวอร์ชันก่อนหน้าเก็บไว้ที่นั่น ตอนนี้เอเจนต์ทำงานด้วยบัญชี FilterMate Cloud ของคุณ และไม่ใช้คีย์เหล่านี้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>ลบออกจาก QGIS หรือไม่ บัญชีของคุณกับบริการเหล่านี้จะไม่เปลี่ยนแปลง คำถามนี้จะถามเพียงครั้งเดียว ภายหลังคุณลบได้ในตัวเลือกของ QGIS (การยืนยันตัวตน)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>ลบคีย์ออกจาก QGIS แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>ลบคีย์บางรายการไม่ได้ คุณลบได้ในตัวเลือกของ QGIS (การยืนยันตัวตน)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>บทสนทนาก่อนหน้า: เอเจนต์จะเริ่มใหม่ตั้งแต่จุดนี้</translation>
@@ -1159,6 +1179,11 @@ Run it?</source>
         <translation>ปิดโดยไม่ตอบ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (แนะนำ)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>การตั้งค่าเหล่านี้มีผลกับทุกโครงการ การเลิกทำรอบนี้จะคืนค่าเดิม</translation>
@@ -1671,6 +1696,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>เลือกแพ็กเกจในแท็บ Cloud account ของการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>แท็บ Cloud account ในการตั้งค่าเอเจนต์แสดงบัญชีของคุณและสิ่งที่มีให้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>ตรวจสอบการชำระเงินในพอร์ทัลเรียกเก็บเงิน จากแท็บ Cloud account ในการตั้งค่าเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>การชำระเงินค่าสมัคร FilterMate Cloud ของคุณต้องได้รับการตรวจสอบ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4900,24 +4940,44 @@ Use Auto?</source>
         <translation>สิ่งที่ออกจากเครื่องนี้</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>คำขอของคุณถูกส่งไปยัง FilterMate Cloud ตามเงื่อนไขของบริการ จากนั้นบริการจะส่งต่อให้ Anthropic ซึ่งโมเดล Claude ของบริษัทเป็นผู้ตอบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>ในทุกคำขอ: ข้อความของคุณและบทสนทนาที่ผ่านมา ขอบเขตและมาตราส่วนของแผนที่ ชื่อเลเยอร์ กลุ่ม และฟิลด์ ตัวกรอง สไตล์ และการเลือก จำนวนวัตถุที่คุณวาด บันทึกของคุณ และชื่อแผง สูตร ทักษะ แหล่งข้อมูล และเลเยอร์ที่ป้องกันไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>ระหว่างทำงาน: สิ่งที่เอเจนต์อ่านใน QGIS เพื่อตอบคุณ เช่น ฟิลด์ จำนวนฟีเจอร์ รายการโปรด หรือเลย์เอาต์สำหรับพิมพ์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>ไม่ส่งเด็ดขาด: ไฟล์ของเลเยอร์และรหัสผ่านฐานข้อมูลของคุณ มีเพียงโหมดผู้เชี่ยวชาญที่ส่งได้มากกว่านี้: สิ่งที่โค้ด Python ที่คุณยอมรับพิมพ์ออกมาหรือส่งคืนจะถูกส่งไป ไม่ว่าจะมีอะไรอยู่ในนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>บทสนทนาจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้สำหรับแต่ละโปรเจกต์ จนกว่าคุณจะเริ่มบทสนทนาใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>เมื่อเลือกไว้ อาจส่งภาพของแผนที่หรือแผนภูมิไปด้วย</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>หากไม่เปิดใช้ เอเจนต์จะไม่อ่านค่าในฟิลด์ของคุณ ค่าที่เขียนไว้แล้วในตัวกรองและรายการโปรดของคุณจะยังถูกส่งไป</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>เมื่อเลือกไว้ อาจส่งภาพของแผนที่ไปด้วย</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>คุณพิมพ์คำขอถัดไปได้เลย</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>คำขอของคุณ ชื่อเลเยอร์และฟิลด์ นิพจน์ตัวกรอง และผลลัพธ์จากเครื่องมือของเอเจนต์ ไปยัง FilterMate Cloud และตามเงื่อนไขของ FilterMate Cloud บทสนทนาจะถูกเก็บไว้ในคอมพิวเตอร์เครื่องนี้สำหรับแต่ละโปรเจกต์ จนกว่าคุณจะเริ่มบทสนทนาใหม่</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5832,6 +5892,16 @@ Use Auto?</source>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/เดือน ไม่รวมภาษี</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>หน่วยจะเปิดให้ใช้เมื่อชำระเงินแล้ว โดยปกติภายในหนึ่งชั่วโมง จากนั้นให้รีเฟรชบัญชีของคุณ</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6299,10 +6369,6 @@ Use Auto?</source>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -26098,6 +26164,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>ขอให้มีไมโครโฟนเข้าถึง...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>กำลังเชื่อมต่อกับ FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>ติดต่อ FilterMate Cloud ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

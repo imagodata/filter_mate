@@ -633,6 +633,26 @@ Egyetért?</translation>
         <translation>Csatlakozás: {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>A QGIS hitelesítési adatbázisa még őrzi az Ön kulcsait: {}. A FilterMate egy korábbi verziója tárolta őket ott. Az ügynök most már az Ön FilterMate Cloud-fiókjával dolgozik, és nem használja őket.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Törli őket a QGIS-ből? Az ezeknél a szolgáltatásoknál lévő fiókjai nem változnak. Ez a kérdés csak egyszer jelenik meg: később a QGIS beállításaiban (Hitelesítés) törölheti őket.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>A kulcsok törölve lettek a QGIS-ből.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>Egy kulcsot nem sikerült törölni. A QGIS beállításaiban (Hitelesítés) törölheti.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Korábbi beszélgetés: az ügynök innen újrakezdi.</translation>
@@ -1159,6 +1179,11 @@ Futtatja?</translation>
         <translation>Bezárás válasz nélkül</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (ajánlott)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Minden projektre érvényesek; a kör visszavonása visszaállítja őket.</translation>
@@ -1671,6 +1696,21 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Válasszon csomagot az ügynök beállításainak Cloud account lapján.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Az ügynök beállításainak Cloud account lapja mutatja a fiókját és annak lehetőségeit.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Ellenőrizze a fizetést a számlázási portálon, az ügynök beállításainak Cloud account lapjáról.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>FilterMate Cloud-előfizetésének fizetése figyelmet igényel.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -4900,24 +4940,44 @@ Használja az Autót?</translation>
         <translation>AMI ELHAGYJA EZT A GÉPET</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>A kérései a FilterMate Cloud szolgáltatáshoz kerülnek, annak feltételei szerint. Az továbbítja őket az Anthropicnak, és a cég modellje, a Claude válaszol.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Minden kéréssel: a szavai és az eddigi beszélgetés; a térkép kivágata és méretaránya; a rétegek, csoportok és mezők nevei, a szűrők, stílusok és kijelölések, valamint a rajzolt objektumok száma; a jegyzetei; a paneljei, receptjei, készségei, forrásai és védett rétegei neve.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Munka közben: amit az ügynök a QGIS-ben olvas, hogy válaszolni tudjon, például mezők, elemszámok, kedvencek vagy nyomtatási elrendezések.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Soha nem kerül elküldésre: a rétegek fájljai és az adatbázisok jelszavai. Csak a szakértői mód küldhet többet: amit az Ön által elfogadott Python-kód kiír vagy visszaad, az elküldésre kerül, bármit tartalmazzon is.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>A beszélgetést projektenként ez a számítógép őrzi, amíg újat nem kezd.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Ha be van jelölve, a térkép vagy egy diagram képe is elküldhető.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Enélkül az ügynök nem olvassa a mezők értékeit. A szűrőkben és kedvencekben már szereplő értékek így is elküldésre kerülnek.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Ha be van jelölve, a térkép képe is elküldhető.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Már beírhatja a következő kérést.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>A kérése, a rétegek és mezők nevei, a szűrőkifejezések és az ügynök eszközeinek eredményei a FilterMate Cloud szolgáltatáshoz, annak feltételei szerint. A beszélgetést projektenként ez a számítógép őrzi, amíg újat nem kezd.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5832,6 +5892,16 @@ Használja az Autót?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/hó, adó nélkül</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Egységei a fizetéssel nyílnak meg, általában egy órán belül. Akkor frissítse a fiókját.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6299,10 +6369,6 @@ Használja az Autót?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -26098,6 +26164,16 @@ Mappa: {6}</translation>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Micrófon hozzáférését kérem...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Csatlakozás: FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>A FilterMate Cloud nem érhető el. Ellenőrizze a kapcsolatot, majd próbálja újra.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

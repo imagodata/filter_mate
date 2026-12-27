@@ -13,21 +13,44 @@ segmentation run locally in QGIS; connections to your remote data sources still 
   plugin holds no provider key: the key of the provider stays on the server.
 - **Nothing leaves before you agree.** The chat asks for consent the first time you use the service, and asks again
   when its address changes.
+- **You read what leaves before you agree.** The screen of the consent says it in five sentences, quoted below; this
+  page gives the detail.
 - **Dictation needs no cloud.** The dictation of your system or Whisper installed on this computer keep the audio on
   it; FilterMate Cloud receives a recording only if you choose it and allow it.
 
 ## What a request sends to FilterMate Cloud
 
+The consent (**⋯ → Settings… → Model → What leaves this machine**) says:
+
+- Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.
+- With each request: your words and the conversation so far; the extent and scale of the map; the names of your
+  layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names
+  of your panels, recipes, skills, sources and protected layers.
+- While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or
+  layouts.
+- Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a
+  Python code you accepted prints or returns is sent, whatever it holds.
+- The conversation is kept on this computer for each project, until you start a new one.
+
+Under the box « Allow attribute values to be sent »: Without it, the agent does not
+read the values of your fields. Those already written in your filters and favorites are still sent. When it is ticked,
+an image of the map or of a chart can be sent too.
+
+In detail:
+
 | Sent | When |
 | --- | --- |
 | Your message and the conversation so far (older turns summed up past a budget) | Every request |
-| The instructions and the list of tools of the chat (named by references the service puts back) | Every request |
-| A summary of the project: the map extent, the layer tree (names, types, fields, CRS), what changed since the last request | Every request |
+| The instructions and the list of tools of the chat (named by references the service puts back), with the names of your skills, of the sources and connectors you turned on and the ids of your database connections | Every request |
+| A summary of the project: the CRS, the scale and the extent of the map; for each layer, up to 30, its name, type, number of features, group, filter and style (the kind of style, its color, its field and how many classes, not their values); the names of the fields of the active layer; how many features are selected and how many objects you drew; what changed since the last request | Every request |
+| The titles of your panels and of their widgets, the names of your recipes and the tools they use, the names of the protected layers, what became of the cards of the agent (accepted, refused) and its mode | Every request |
 | Project notes you asked the agent to remember | Every request |
 | Notes you keep from one project to the next (the *Memory & history* tab of the AGENT settings): those for every project, and those of a layer whose source is in the open project. 3 000 characters at most | With the first request of a conversation, and again when they change. Never when the option is off |
-| Field values: statistics by group, a sample of features, what lies at a point, the values of a field | Only if attribute values are allowed: the consent dialog asks, with the box ticked at first |
-| An image of the map | Only if attribute values are allowed (a map shows its labels) |
-| Values already written in your filters and favorites | Every request: the consent dialog says so |
+| What the tools of the agent answer: fields and their types, extents, numbers of features, favorites, layouts and their texts, bookmarks, map themes, joins and relations, the results and the messages of Processing, the version of QGIS | When the agent reads them to answer you |
+| Field values: statistics by group, a sample of features (20 at most, with their center and their bounds when the agent asks), what lies at a point, the values of a field or of a chart | Only if attribute values are allowed: the consent asks, with the box ticked at first |
+| An image of the map or of a chart | Only if attribute values are allowed (a map shows its labels) |
+| Values already written in your filters and favorites | A filter with every request, a favorite when the agent reads it: the consent says so |
+| What a Python code prints and returns, and its error: 6 000 characters of each at most, your home folder written `~` | Only in the expert mode, off at first, and only for a code you accepted. Whatever it holds, even if attribute values are not allowed |
 | An identifier of your request, the same for all its calls, and its kind: one of twelve (a filter, a style, a layout…), read from the tools the agent used, never from your words | Every request, and a dictation through FilterMate Cloud |
 
 FilterMate Cloud sends each request on to Anthropic; the terms of Anthropic for its API apply to what it receives.
@@ -67,10 +90,19 @@ Connecting, refreshing the account and opening billing pages make explicit accou
 the implementation starts with sales closed.
 <!--/private-->See the [FilterMate Cloud page](https://www.filtermate.cloud/cloud.html).
 
+An earlier version of FilterMate could keep a key of yours for Anthropic, Mistral, OpenAI or another service in the
+authentication database of QGIS. The agent no longer uses it. If one is left, FilterMate names the services when you open
+the agent settings and asks, once, whether to delete the keys. It deletes nothing without your yes, and your accounts with
+these services do not change.
+
 ## What stays on your computer
 
 - **The memory of the agent** is one file, `agent_memory.json`, in the `FilterMate` folder of your QGIS profile. You write its notes yourself in the *Memory & history* tab of the AGENT settings, where you correct and remove them; you can open the file, copy it to another computer or delete it. A note goes to FilterMate Cloud only as the table above says.
 - **The conversation** of each project is kept in the settings of QGIS until you start a new one.
+- **The last reading of your account** is kept in the settings of QGIS, so that the gauge and the models show before any
+  request: your units (of the period and of the trial), when the period ends, whether a renewal is under way, the models
+  of your account, the state of your subscription, the date of the reading and the reference of the session in the QGIS
+  authentication database. Neither your e-mail address nor the list of your requests is kept there.
 - **Microphone recordings** stay in RAM for at most two minutes. After transcription or cancellation, the recording
   is discarded; FilterMate creates no audio file in the profile or a temporary folder. Recognized text is inserted
   into the draft and enters the conversation only when you press Send.
@@ -85,7 +117,8 @@ chooses the way, the device and the language, in this order of preference:
 - **Whisper on this computer**, installed from the same dialog after a confirmation: the audio is transcribed locally
   and never leaves the computer.
 - **FilterMate Cloud**, once you are signed in and have ticked *Send recorded audio to FilterMate Cloud for
-  transcription*: the recording (a WAV, at most two minutes) and the language hint go to FilterMate Cloud, which has
+  transcription*. Before it records, FilterMate renews the session of your account if it ended and asks the service
+  whether it offers dictation: if not, it says so and records nothing. The recording (a WAV, at most two minutes) and the language hint go to FilterMate Cloud, which has
   it transcribed by its transcription service and counts it in the units of your account. The recording and the text
   are kept nowhere on the server. The request contains no layers, project summary or conversation.
 - **A local OpenAI-compatible transcription server**, as an advanced choice: it must already run on this computer;
@@ -96,11 +129,16 @@ aborts its upload. Audio uploads never follow redirects.
 
 ## What is never sent
 
+The expert mode is the exception to all of this: a Python code you accept can read anything QGIS can, and what it prints
+or returns is sent. The question shows the code first; the mode is off until you turn it on.
+
 - Your FilterMate Cloud tokens, except to the service address they were issued for. They are kept in the QGIS
   authentication database, never in a settings file.
-- Database addresses and credentials: the model names a connection by an id, and the address stays in QGIS.
-- Whole GIS layers or datasets: the chat reads them through QGIS and sends what a tool returns. Microphone audio
-  uses the separate transcription flow described above.
+- The passwords of your databases: the model names a connection by an id, and its settings stay in QGIS. A password or
+  a token that a message of Processing quotes is masked; the name of the server or of the database can show in it.
+- The files of your layers and the vertices of their geometries: the chat reads the layers through QGIS and sends what
+  a tool returns. An extent, the center of a feature or an image of the map still tells where they are. Microphone
+  audio uses the separate transcription flow described above.
 
 ## Other network calls, only when you ask for them
 
@@ -109,6 +147,8 @@ aborts its upload. Audio uploads never follow redirects.
   your own data.
 - **Downloads after a confirmation:** the segmentation model and its runtime, Whisper and its model, and portable
   Git for sharing favorites.
+- **The connectors you turned on** (MCP servers) receive what the agent asks them, and what they answer is sent like
+  the answer of any tool.
 - **Your own remote layers** (PostgreSQL, WFS, WMS...) are reached by QGIS as usual when you filter them.
 
 ## Model in use

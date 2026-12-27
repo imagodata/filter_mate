@@ -4,6 +4,44 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **« Build » on the card of a plan goes straight to building**: AGENT now has what makes panels as soon as the order
+  leaves, in every language of FilterMate, and a panel named « 100 m buffer » or « Road styles » is only a name: it no
+  longer starts an analysis or a map style. « Build the panels of the plan », « create two panels », typed by hand, are
+  understood too.
+- Asking AGENT to work a dashboard out with you is understood when you say how you want it (« let's build a simple
+  dashboard », « make me a nice dashboard for my needs »), how you want to be helped (« walk me through how to build a
+  dashboard », « I need help to make a panel ») or what is wrong (« improve my dashboard: the chart is hard to read »).
+  It is no longer started by a refusal (« don't analyse my project, create a panel »), by a panel you already have
+  (« I made a panel for my work, rename it ») or by a precise order (« look at the roads layer and create a panel
+  Roads »), and what you ask first is done first (« read the layer, colour it, then create a panel »). « Which widgets
+  for this raster? » now gets the widgets that read a raster.
+- The card of the plan of a dashboard: a new plan closes the one before, as does a panel made from your answer in
+  words, so that « Build » cannot make panels twice. The widgets shown on the card now go with your order, so they are
+  built as shown after a long conversation too. Two panels of one title are told apart.
+- What AGENT reads of the fields of a layer is forgotten when another project is opened (it could tell the values of
+  the last one), a yes/no or a category field is no longer taken for the name of the features, and the row numbers of
+  an export are no measure. A web service is no longer planned with widgets it would refuse: a local copy is proposed.
+- The words about your FilterMate Cloud account are truer. A subscription whose period is not paid yet says that the
+  payment is awaited, no longer « New subscriptions are currently closed. ». A request refused while a payment is to be
+  settled sends to the billing portal instead of « Choose a plan… », and no plan is advised before the account has
+  been read. An error of the service says it is on its side, not to check your account. The prices of the offers follow
+  the language of QGIS (« 9,00 € »). A trial the service cannot answer for says the agent is out of service for now.
+  « Test transcription », in the microphone settings, asks FilterMate Cloud before recording, and sends nothing once
+  cancelled. docs/AI_AND_DATA.md says what of your account is kept on this computer.
+- In the questions AGENT asks you on a card, the choice it recommends is now marked in your language (it was
+  « (Recommended) » in every language), and the mark no longer counts in the 60 characters of a choice.
+- Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
+  « review it please », « give me your opinion », « tell me what is wrong », « can you review it? », « review it and
+  tell me what to fix », « any thoughts? »; these were read as an order to change the panel. A widget named by its
+  id (« review m1.w3 »), « what do you think of my Sites panel? » in its longer French form, « my new panel », « my
+  two panels », a name in quotation marks (« my “Sites” panel »). When what comes before asks for nothing (« I
+  coloured the towns, now review my Sites panel », « In my Sites panel, tell me what is wrong »), the review is no
+  longer set behind it. A panel of yours is reviewed whatever it is about or is named (« my panel of the roads », a
+  panel named « Election signs »), and when signs of the world are named in the same request.
+- What AGENT remarks of a panel it reviews follows the name the panel shows, for every kind of widget: two figures
+  without a title of one layer show the same name, and a figure of a field without a title is named by that field;
+  nothing was said of either. It now also says when the other layer of a widget is no longer in the project or
+  cannot be read: the layer a figure is counted per, the related layer of a record or of a list of results.
 - **AGENT shows the plan of a dashboard on a card**: when it works a dashboard out with you, the plan it proposes is
   no longer lines in the thread only. Each panel is a line to tick with its widgets under it, then « Build » and
   « Dismiss ». Build sends your order as your next request, with the panels ticked (« Build these panels of the plan:
@@ -53,6 +91,23 @@ All notable changes to FilterMate will be documented in this file.
 - The application of its own (without QGIS) keeps your FilterMate Cloud account from its first launch: until now
   nothing could be kept there before the authentication database had a master password, and signing in failed. It
   no longer opens the authentication database another QGIS names in its environment.
+- **The screen where you agree to use FilterMate Cloud says all that leaves**: your requests are passed on to Anthropic,
+  whose model answers; what goes with each request (the conversation, the extent and scale of the map, the names of
+  layers, groups and fields, filters, styles, selections, objects drawn, notes, panels, recipes, skills, sources and
+  protected layers); what the agent reads while it works; an image of the map or of a chart when the values are
+  allowed; what never leaves, and that the expert mode alone can send more. `docs/AI_AND_DATA.md` says the same
+  sentences, then the detail. The texts are shown whole: some were cut at their last line. On a small screen they scroll,
+  and the box to agree stays in sight.
+- Dictation by FilterMate Cloud: the session of the account is renewed, and the service asked whether it offers dictation,
+  before the microphone records. A refusal came after you had spoken.
+- The expert mode of AGENT writes your home folder `~` in what a Python code prints, returns or raises, before it is
+  sent: its path often holds your name. The messages of Processing are masked too, with the password of a database
+  that GDAL quotes when it cannot open it.
+- A personal key for Anthropic, Mistral, OpenAI or another service that an earlier version kept in the authentication
+  database of QGIS: when you open the settings of AGENT, FilterMate names the services and asks, once, whether to delete
+  the keys. Nothing is deleted without your yes.
+- The certificate authorities you added to QGIS hold for the first request of AGENT too: on QGIS 3.44 and 4, a request
+  sent before QGIS had read them was refused.
 - **Ask the agent about “…”**: the menu of a custom panel (a right click on its tab, under « Edit panel layout… »), a
   right click on one of its widgets in the dock, and the « ⋯ » of its tile on the page of the panels window open AGENT
   with the panel or the widget named in the request: its title, and the id AGENT knows it by (« Widget “Usages”
@@ -124,7 +179,7 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, « Haiku optimized for FilterMate »
   included, and **Reasoning effort** offers only the levels that leave room for an answer. An answer the service made
   shorter because few units are left says so.
-- AGENT waits up to 8 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
+- AGENT waits up to 15 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
   stopped before its end.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a

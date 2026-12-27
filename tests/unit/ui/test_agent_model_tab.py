@@ -149,3 +149,21 @@ def test_the_dialog_closes_at_once():
     dialog.show()
     dialog.reject()
     assert not dialog.isVisible()
+
+
+def test_what_leaves_is_shown_whole_and_its_box_stays_in_sight_on_a_small_screen():
+    """Each text was cut to its first line: Qt opened the dialog before it knew how many lines they take."""
+    dialog = _dialog()
+    dialog.show()
+    leaving = dialog.findChildren(QtWidgets.QLabel, "label_agent_settings_leaving")
+    assert [label.text() for label in leaving] == list(panel_module.leaving_texts())
+    for height in (0, 480):
+        if height:
+            dialog.resize(dialog.width(), height)
+        for _ in range(20):
+            _APP.processEvents()
+        assert [label.text()[:30] for label in leaving if label.height() < label.heightForWidth(label.width())] == []
+        box = QtCore.QRect(dialog.consent.mapTo(dialog, QtCore.QPoint(0, 0)), dialog.consent.size())
+        assert dialog.rect().contains(box)
+    dialog.close()
+    dialog.deleteLater()

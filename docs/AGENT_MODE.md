@@ -108,8 +108,8 @@ Rules worth keeping:
   and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
   may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
   asked for only where the public document of the service announces it.
-- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
-  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 920 s without a
+  byte of the answer: the service gives an answer 800 s by default and 900 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
   of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
@@ -564,15 +564,21 @@ that only when asked, or when the user says what each list filters (`skills/modu
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it
 opens with (`mate`), and `remarks`, what `core/modules/panel_review.py` counted: a layer gone, one that is in the
-project and cannot be read (`store.layer_state`), a spatial filter whose layers to filter are gone or cannot be
-read, a filter turned off, a name shown twice, more widgets or cards open than a dock shows (a card of several
-widgets is one; with the split `split_module` would make, when there is one), a widget named by its field; nine
-at most, then counted. A remark is a fact, true of any panel it is said of: the order
+project and cannot be read (`store.layer_state`; the layer of the widget, and the other one it reads: the one a
+figure is counted per, the related one of a record or of a list of results), a spatial filter whose layers to
+filter are gone or cannot be read, a filter turned off, a name shown twice (the name the panel writes: the title,
+else the field, else the layer, whatever the kind), more widgets or cards open than a dock shows (a card of
+several widgets is one; with the split `split_module` would make, when there is one), a widget named by its
+field; nine at most, then counted. A remark is a fact, true of any panel it is said of: the order
 of the widgets and a count that is missing are none (the panels FilterMate proposes get no remark). Its words are held by the published plugin; what to do of it is said by the skill `panel-review`,
 which FilterMate Cloud serves: read once, three findings at most, one change at a time with `ask_user`, in place.
 The pre-offer joins it (`panel_review`) to a verb that reads or judges with the panel for its object, where it is
-asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
-wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`, which
+asked in the request (what is asked before it keeps its skill; first of all when what stands before it asks for
+nothing: what was done, what is finished, where, `_ONLY_STATED`), or alone after the name « Ask the agent about … »
+wrote or an id typed (« Relis m1.w3 »), when the words of the user are nothing but the judgment, said as one says
+it (who is asked, what is to come of it, the politeness: `_REVIEW_ALONE`). A panel of QGIS or of the world (a sign,
+a board on a road) is no custom panel: read of the panel that is judged (`_reviewed`), never of the whole request,
+and what the user calls their own is custom whatever follows it; a verb of design stays with `panel-studio`, which
 is joined too to a user who asks to be walked through, to panels that must fit them, and to panels or widgets
 drawn from a reading of the project (26/12/2026; each of the four ways has its guards in `core/agent/preoffer.py`:
 `_WALKED`, `_FOR_ME`, `_READ`, `_WHICH`, and the conversation speaks where its words stand, after what is asked
@@ -1802,7 +1808,9 @@ Microphone dictation:
 - **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
   a fresh access token of that session and the language in the query. The service picks its transcription model and
   counts the recording in the units of the account, with the request the draft becomes (`AgentPanel.draft_request`);
-  its refusals (account, plan, month) are said as the agent says them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  its refusals (account, plan, month) are said as the agent says them. Before the microphone records, the session is
+  renewed and the public document of the service read (`speech`): one that does not offer dictation offers the two
+  other ways, as does one without the route. Sending audio there
   needs an explicit yes in the microphone settings;
 - **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
   (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost

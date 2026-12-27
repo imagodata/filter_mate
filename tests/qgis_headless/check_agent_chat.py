@@ -852,7 +852,7 @@ def check_ask_user(panel, provider, ask):
           "Principales (Recommended)" in given and "Noms" in given and "Zoom" in given, given)
     frozen = next(item.widget for item in reversed(panel.thread._items) if isinstance(item.widget, QuestionCard))
     check("ask_user: the card freezes with the choices, kept in the thread",
-          frozen.done and "Routes: Principales (Recommended)" in panel.thread.toPlainText(),
+          frozen.done and "Routes: Principales (recommended)" in panel.thread.toPlainText(),  # the card words the mark
           panel.thread.toPlainText()[-300:])
 
     # A request typed and sent while the card waits (2026-11-24): it waits in view, then goes once the turn ended. Enter

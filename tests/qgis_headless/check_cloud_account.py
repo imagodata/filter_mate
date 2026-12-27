@@ -191,6 +191,79 @@ def check_words(language, translated, origin, values, target_of):
     print('PASS the account says its trial, its plan and its models in ' + language)
 
 
+def check_after(language, translated, origin, values, target_of):
+    """What an account reads when its payment is awaited or the agent is out of service, its prices, and a refusal of a
+    request; and the test of the transcription, which asks the service before it records."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from filter_mate.adapters.agent import speech_settings
+    from filter_mate.adapters.agent.settings import cloud_ref
+    from filter_mate.core.agent.messages import ProviderError
+    from filter_mate.core.agent.speech import SpeechSettings
+    from filter_mate.ui.controllers.agent_error_texts import error_words
+    from filter_mate.ui.widgets.agent_panel import AgentSettingsDialog
+    from filter_mate.ui.widgets.agent_speech import SpeechSettingsDialog
+
+    def tr(text, context='AgentPanel'):
+        found = QCoreApplication.translate(context, text)
+        assert (found != text) == translated, (language, text, found)
+        return found
+
+    QLocale.setDefault(QLocale(language))
+    shots = os.environ.get('FM_SHOTS')
+    dialog = AgentSettingsDialog(replace(values, authcfg=cloud_ref(origin)), target_of)
+    dialog.select_tab('cloud')
+    dialog.resize(560, 720)
+    account = dialog.cloud_account
+
+    def said(name, status):
+        with patch.object(account, '_account_request', return_value=status):
+            assert account.refresh() is True, account.note.text()
+        dialog.show()
+        QgsApplication.processEvents()
+        if shots:
+            dialog.grab().save(f'{shots}/{name}_{language}.png')
+        return account.note.text()
+
+    plans = [{'code': 'essential', 'name': 'Essentiel', 'monthly_eur_cents_ex_tax': 900, 'models': []}]
+    awaited = said('unpaid', {'subscription_status': 'active', 'plan': None, 'checkout_available': False})
+    assert awaited == tr('The payment of this period of your subscription is not confirmed yet.', 'AgentChat') + '\n' + tr(
+        'Its units open with the payment, usually within an hour. Refresh your account then.'), awaited
+    out = said('out_of_service', {
+        'subscription_status': 'none', 'plan': None, 'checkout_available': True, 'plans': plans, 'trial_units': 0,
+        'trial_paused': False, 'trial_limit_micro_usd': 250_000, 'trial_remaining_micro_usd': 243_000})
+    assert tr('The agent of FilterMate Cloud is out of service for now.', 'AgentChat') in out, out
+    price = QLocale().toString(9.0, 'f', 2)
+    assert account.essential_button.text() == tr('{} · €{}/month excl. tax').format('Essentiel', price), \
+        account.essential_button.text()
+    dialog.close()
+
+    refused = ProviderError('bad_request', 'x', code='subscription_required')
+    unread = error_words(refused)
+    assert unread.advice == tr('The Cloud account tab of the agent settings shows your account and what it offers.',
+                               'AgentChat'), unread.advice
+    due = error_words(refused, sales_closed=False, subscription='past_due')
+    assert (due.title, due.advice) == (
+        tr('The payment of your FilterMate Cloud subscription needs your attention.', 'AgentChat'),
+        tr('Check your payment in the billing portal, from the Cloud account tab of the agent settings.', 'AgentChat'))
+
+    recorded = []
+    with patch.object(speech_settings, 'cloud_takes_dictation', return_value=False):
+        speech = SpeechSettingsDialog(SpeechSettings(service='cloud'), saver=lambda _values: None, signed_in=lambda: True,
+                                      capture_factory=lambda *args: recorded.append(args))
+        speech.consent.setChecked(True)
+        speech.show()
+        speech.test_microphone.click()
+        QgsApplication.processEvents()
+        assert not recorded and speech.test_status.text() == tr(
+            'FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper on this '
+            'computer (Microphone settings).', 'AgentSpeech'), speech.test_status.text()
+        if shots:
+            speech.grab().save(f'{shots}/speech_{language}.png')
+        speech.done(0)
+    print('PASS the account awaits a payment, is out of service, prices its offers and refuses in ' + language)
+
+
 def main():
     app = QgsApplication([], True)
     app.initQgis()
@@ -370,8 +443,10 @@ def main():
         print('PASS browser PKCE, callback, cancellation, AuthManager storage, refresh and Cloud controls')
         check_library(origin, None, values, target_of)
         check_words('fr_FR', True, origin, values, target_of)
+        check_after('fr_FR', True, origin, values, target_of)
         app.removeTranslator(translation)
         check_words('en_US', False, origin, values, target_of)
+        check_after('en_US', False, origin, values, target_of)
         print('PASS QGIS ' + Qgis.QGIS_VERSION)
     finally:
         login.cancel()

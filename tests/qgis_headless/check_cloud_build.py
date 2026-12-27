@@ -317,7 +317,7 @@ def check_cloud_only():
     dialog.deleteLater()
     QCoreApplication.processEvents()
     for name in ("preset", "model", "base_url", "consent", "consent_target", "authcfg", "key_target",
-                 "providers"):
+                 "providers", "former_provider"):
         stored.remove(prefix + name)
 
 
