@@ -44,7 +44,7 @@ def test_a_timeout_says_how_long_and_does_not_open_the_settings():
 
 def test_a_timeout_without_its_wait_names_the_wait_of_the_plugin():
     answer = words(failure(messages.ERROR_NETWORK, "x", reason=messages.REASON_TIMEOUT))
-    assert "8 min" in answer.advice
+    assert "15 min" in answer.advice
 
 
 def test_a_refused_connection_to_a_service_sends_to_the_settings_not_to_a_new_try():
