@@ -3530,6 +3530,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Σχέδιο των πάνελ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>Αυτό το σχέδιο δεν περιμένει πλέον.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>Κατασκευή</translation>
@@ -7658,6 +7663,11 @@ Use Auto?</source>
         <translation>{} (παραλείφθηκε)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (απενεργοποιημένο)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Μοντέλο έργου</translation>
@@ -8654,6 +8664,116 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>Τα skill σας</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>Πότε να χρησιμοποιείται</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>Οδηγίες</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>Αποθήκευση</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>Μία γραμμή: ο πράκτορας τη διαβάζει για να ξέρει πότε χρησιμεύει αυτό το skill</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>Τι να γίνει, βήμα προς βήμα: τα επίπεδα και τα πεδία με τα ονόματά τους, η σειρά των βημάτων, τι να ελεγχθεί στο τέλος.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>Ο πράκτορας το διαβάζει όταν το απαιτεί ένα αίτημα ή όταν πληκτρολογείτε / και το όνομά του· τότε το κείμενό του πηγαίνει στο FilterMate Cloud μαζί με το αίτημα. Δεν δίνει κανένα νέο δικαίωμα στον πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used} από {limit} χαρακτήρες</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>Κλείσιμο χωρίς αποθήκευση όσων γράψατε;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>Απενεργοποιημένο: ο πράκτορας δεν το βλέπει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>Επιτρέψατε στον πράκτορα να το χρησιμοποιεί.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>Ο πράκτορας θα σας το δείξει και θα ρωτήσει πριν το χρησιμοποιήσει για πρώτη φορά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>Νέο skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>Εισαγωγή skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>Απενεργοποίηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>Ενεργοποίηση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>Αφαίρεση…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>Δεν ήταν δυνατή η εγγραφή του skill: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>Αυτό το αρχείο δεν μπορεί να διαβαστεί ως skill: αρχείο κειμένου, έως {} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>Αυτό το κείμενο προέρχεται από αρχείο: διαβάστε το ολόκληρο. Ο πράκτορας θα σας ρωτήσει ξανά πριν το χρησιμοποιήσει για πρώτη φορά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>Να μεταφερθεί το skill «{}» στον κάδο;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>Δεν ήταν δυνατή η μεταφορά του στον κάδο και τίποτα δεν διαγράφηκε: αφαιρέστε μόνοι σας τον φάκελό του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>Ο φάκελος των skill σας δεν μπορεί να ανοίξει.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

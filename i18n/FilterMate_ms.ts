@@ -3530,6 +3530,11 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Pelan panel</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>Pelan ini tidak lagi menunggu.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>Bina</translation>
@@ -7658,6 +7663,11 @@ Gunakan Auto?</translation>
         <translation>{} (diketepikan)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (dimatikan)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Model projek</translation>
@@ -8654,6 +8664,116 @@ Gunakan Auto?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>Skill anda</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>Bila digunakan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>Arahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>Simpan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>Satu baris: ejen membacanya untuk mengetahui bila skill ini berguna</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>Apa yang perlu dibuat, langkah demi langkah: lapisan dan medan mengikut namanya, urutan langkah, apa yang disemak di akhir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>Ejen membacanya apabila permintaan memerlukannya, atau apabila anda menaip / dan namanya; teksnya kemudian dihantar ke FilterMate Cloud bersama permintaan. Ia tidak memberi ejen hak baharu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used} daripada {limit} aksara</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>Tutup tanpa menyimpan apa yang anda tulis?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>Dimatikan: ejen tidak melihatnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>Anda membenarkan ejen menggunakannya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>Ejen akan menunjukkannya kepada anda dan bertanya sebelum menggunakannya kali pertama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>Skill baharu…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>Import skill…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>Matikan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>Hidupkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>Buang…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>Skill tidak dapat ditulis: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>Fail ini tidak dapat dibaca sebagai skill: fail teks, paling besar {} KB.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>Teks ini datang daripada fail: baca semuanya. Ejen akan bertanya lagi sebelum menggunakannya kali pertama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>Pindahkan skill “{}” ke tong sampah?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>Ia tidak dapat dipindahkan ke tong sampah, dan tiada apa yang dipadamkan: buang sendiri foldernya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>Folder skill anda tidak dapat dibuka.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

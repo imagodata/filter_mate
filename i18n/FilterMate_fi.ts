@@ -3530,6 +3530,11 @@ Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviäv�
         <translation>Paneelien suunnitelma</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>Tämä suunnitelma ei enää odota.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>Rakenna</translation>
@@ -7658,6 +7663,11 @@ Käytetäänkö Autoa?</translation>
         <translation>{} (jätetty pois)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (pois päältä)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Projektin malli</translation>
@@ -8654,6 +8664,116 @@ Käytetäänkö Autoa?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>Omat skillisi</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>Milloin käyttää</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>Ohjeet</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>Tallenna</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>Yksi rivi: agentti lukee sen tietääkseen, milloin tästä skillistä on hyötyä</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>Mitä tehdään, vaihe vaiheelta: tasot ja kentät nimillään, vaiheiden järjestys, mitä lopuksi tarkistetaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>Agentti lukee sen, kun pyyntö sitä vaatii tai kun kirjoitat / ja sen nimen; sen teksti menee silloin pyynnön mukana FilterMate Cloudiin. Se ei anna agentille uusia oikeuksia.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used}/{limit} merkkiä</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>Suljetaanko tallentamatta kirjoittamaasi?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>Pois päältä: agentti ei näe sitä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>Olet sallinut agentin käyttää sitä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>Agentti näyttää sen sinulle ja kysyy ennen ensimmäistä käyttökertaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>Uusi skilli…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>Tuo skilli…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>Poista käytöstä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>Ota käyttöön</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>Poista…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>Skilliä ei voitu kirjoittaa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>Tätä tiedostoa ei voi lukea skillinä: tekstitiedosto, enintään {} kt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>Tämä teksti on peräisin tiedostosta: lue se kokonaan. Agentti kysyy sinulta uudelleen ennen ensimmäistä käyttökertaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>Siirretäänkö skilli ”{}” roskakoriin?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>Sitä ei voitu siirtää roskakoriin, eikä mitään poistettu: poista sen kansio itse.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>Skilliesi kansiota ei voi avata.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

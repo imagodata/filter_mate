@@ -17,8 +17,8 @@ from ...core.agent.skills import MAX_BODY, MAX_DESCRIPTION, MAX_TITLE
 MOST = MAX_BODY - 1  # the instructions of a file end with a line break
 
 
-def _tr(text: str, context: str = "AgentSkills") -> str:
-    return QCoreApplication.translate(context, text)
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("AgentSkills", text)
 
 
 class SkillEditor(QDialog):
@@ -42,8 +42,8 @@ class SkillEditor(QDialog):
         self.body.setPlaceholderText(_tr(
             "What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at "
             "the end."))
-        for label, widget in ((_tr("Title", "Modules"), self.title), (_tr("When to use it"), self.summary),
-                              (_tr("Instructions"), self.body)):
+        self._names = (QCoreApplication.translate("Modules", "Title"), _tr("When to use it"))
+        for label, widget in zip((*self._names, _tr("Instructions")), (self.title, self.summary, self.body)):
             form.addRow(label, widget)
             widget.setAccessibleName(label)
         self.count = self._words("")
@@ -56,7 +56,7 @@ class SkillEditor(QDialog):
         column.addWidget(self.problem)
         self.buttons = QDialogButtonBox(self)
         self.save_button = self.buttons.addButton(_tr("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
-        self.buttons.addButton(_tr("Cancel", "AgentPanel"), QDialogButtonBox.ButtonRole.RejectRole)
+        self.buttons.addButton(QCoreApplication.translate("AgentPanel", "Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         self.buttons.accepted.connect(self._write)
         self.buttons.rejected.connect(self.reject)
         column.addWidget(self.buttons)
@@ -80,8 +80,7 @@ class SkillEditor(QDialog):
         size = len(now.body.strip())
         said = _tr("{used} of {limit} characters").format(used=size, limit=MOST)
         # A line read from a file can be longer than a skill takes: said, never cut without a word
-        for text, limit, label in ((now.title, MAX_TITLE, _tr("Title", "Modules")),
-                                   (now.summary, MAX_DESCRIPTION, _tr("When to use it"))):
+        for text, limit, label in zip((now.title, now.summary), (MAX_TITLE, MAX_DESCRIPTION), self._names):
             if len(text) > limit:
                 said += f"\n{label}: " + _tr("{used} of {limit} characters").format(used=len(text), limit=limit)
         self.count.setText(said)

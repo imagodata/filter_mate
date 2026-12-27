@@ -19,8 +19,8 @@ from ..dialogs.skill_editor import edit_skill
 from . import agent_skill_names
 
 
-def _tr(text: str, context: str = "AgentSkills") -> str:
-    return QCoreApplication.translate(context, text)
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("AgentSkills", text)
 
 
 def _heading(action: str) -> str:
@@ -48,11 +48,11 @@ class YourSkills:
         self.new = menu.addAction(_tr("New skill…"))
         self.file = menu.addAction(_tr("Import a skill…"))
         menu.addSeparator()
-        self.edit = menu.addAction(_tr("Edit…", "FilterMateRepoManager"))
+        self.edit = menu.addAction(QCoreApplication.translate("FilterMateRepoManager", "Edit…"))
         self.switch = menu.addAction(_tr("Turn off"))
         self.gone = menu.addAction(_tr("Remove…"))
         menu.addSeparator()
-        self.folder = menu.addAction(_tr("Open folder", "AgentPanel"))
+        self.folder = menu.addAction(QCoreApplication.translate("AgentPanel", "Open folder"))
         for action, slot in ((self.new, self._new), (self.file, self._import), (self.edit, self._edit),
                              (self.switch, self._switch), (self.gone, self._remove), (self.folder, self._open)):
             action.triggered.connect(lambda _checked=False, run=slot: run())
