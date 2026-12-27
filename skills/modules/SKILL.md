@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 21
+  version: 22
   plugin_min: 5.2.0
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, set_widget, split_module, set_layer_options, apply_filter, describe_layer, field_values, layer_statistics
   trust: builtin
@@ -32,7 +32,7 @@ a question), or to adjust what the card made; Create is undone like a turn.
 ## Method
 
 1. Read the layers with describe_layer (widget_fields, best first: name, categories with their count of values,
-   numbers, dates; none: not read), field_values for the values of a field, layer_statistics for the range of a number. Never guess a field
+   numbers, dates; none: read them), field_values for the values of a field, layer_statistics for the range of a number. Never guess a field
    or a target layer. A field marked avoid gets no
    widget unless the user names it (technical: never); a url goes only in the options.fields of a record.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named

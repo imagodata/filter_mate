@@ -292,7 +292,10 @@ def _known_by(layer: _Layer) -> str:
     (the 300 street names of 1 000 segments): a list to choose from takes it, and chooses them all."""
     if layer.label is not None:
         return layer.label.name
-    texts = [item for item in layer.fields if item.kind == profile.TEXT and profile._readable(item)]
+    # A field of a few categories names nothing, whatever its own name holds (review of 26/12/2026: « libre »,
+    # « type_economie » were taken for names)
+    texts = [item for item in layer.fields if item.kind == profile.TEXT and profile._readable(item)
+             and item not in layer.kinds]
     found = next((item for item in texts if item.name == layer.hints.label), None) or next(
         (item for item in texts if any(hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
     return found.name if found is not None else ""
@@ -313,7 +316,8 @@ def fits(own: profile.LayerProfile, hints: Hints = Hints()) -> Dict[str, Any]:
     layer = _Layer(own, frozenset(), hints)
     flawed = profile.flaws(own)
     shaped = [item for item in own.fields if _of_shape(item.name) and item.name.casefold() not in COORDINATES
-              and item.name not in flawed]
+              and item.name not in flawed and not _is_code(item.name)
+              and not item.name.casefold().startswith(("objectid", "object_id"))]  # a row number of an export
     numbers = layer.numbers + profile._range_fields(replace(own, fields=tuple(shaped)))
     found = {"name": _known_by(layer),
              "categories": {item.name: item.distinct for item in layer.kinds[:MOST_FITS]},

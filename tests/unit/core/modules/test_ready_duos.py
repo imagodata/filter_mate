@@ -312,3 +312,15 @@ def test_no_more_than_the_best_fields_of_each_and_nothing_of_a_layer_not_read():
     assert ready.fits(many) == dict(numbers=["n6", "n5", "n4", "n3"])  # the most values first
     unread = L("w", "Flux", p.POINT, None, BOX, remote=True, fields=(F("gml_id", p.TEXT, technical=True), F("etat", p.TEXT)))
     assert ready.fits(unread) == {}
+
+
+def test_a_field_of_categories_names_nothing_and_a_row_number_of_an_export_measures_nothing():
+    """Review of 26/12/2026: « libre » (yes/no) and « type_economie » were told as the name of the features, and
+    OBJECTID_1 stood before the surface."""
+    own = L("p", "Parcelles", p.POLYGON, 500, (0, 0, 1, 1), fields=(
+        F("libre", p.TEXT, **few("oui", "non")),
+        F("OBJECTID_1", p.INTEGER, minimum=1, maximum=500, distinct=500),
+        F("Shape_Area", p.REAL, minimum=1.0, maximum=9.0, distinct=400)))
+    found = ready.fits(own)
+    assert "name" not in found
+    assert found["numbers"] == ["Shape_Area"]
