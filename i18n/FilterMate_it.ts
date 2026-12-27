@@ -1698,6 +1698,21 @@ I suoi strumenti vedranno del tuo progetto solo ciò che l'agente invia loro, e 
         <translation>Scegli un piano nella scheda Cloud account delle impostazioni dell'agente.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>La scheda Cloud account delle impostazioni dell'agente mostra il vostro account e ciò che offre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Controllate il pagamento nel portale di fatturazione, dalla scheda Cloud account delle impostazioni dell'agente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Il pagamento del vostro abbonamento a FilterMate Cloud richiede attenzione.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>FilterMate Cloud richiede un abbonamento o una prova per l'agente.</translation>
@@ -5877,6 +5892,16 @@ Usare Auto?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/mese IVA esclusa</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Le sue unità si aprono con il pagamento, di solito entro un'ora. Aggiornate allora l'account.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6344,10 +6369,6 @@ Usare Auto?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>

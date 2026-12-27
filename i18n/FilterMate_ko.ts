@@ -1698,6 +1698,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>에이전트 설정의 Cloud account 탭에서 요금제를 선택하세요.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>에이전트 설정의 Cloud account 탭에서 계정과 제공 내용을 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>에이전트 설정의 Cloud account 탭에서 결제 포털을 열어 결제를 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>FilterMate Cloud 구독 결제를 확인해야 합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>에이전트를 사용하려면 FilterMate Cloud 구독 또는 체험이 필요합니다.</translation>
@@ -5877,6 +5892,16 @@ Auto를 사용하시겠습니까?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/월 (세금 별도)</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>단위는 결제와 함께 열리며, 보통 한 시간 이내입니다. 그때 계정을 새로 고치세요.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6344,10 +6369,6 @@ Auto를 사용하시겠습니까?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>

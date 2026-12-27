@@ -304,3 +304,28 @@ def test_an_hour_alone_is_no_date_of_a_period():
                                                            isDateOrTime=lambda: True))
     assert kind(QMetaType.Type.QTime) == profile.OTHER
     assert kind(QMetaType.Type.QDate) == kind(QMetaType.Type.QDateTime) == profile.DATE
+
+
+def test_another_project_forgets_what_was_read_and_watched(read_here, monkeypatch):
+    """Review of 26/12/2026: a .qgz keeps the ids of its layers; opened again, its layers are others, which nothing
+    watched, and the values of the last reading were told."""
+    monkeypatch.setattr(project_profile, "_WATCHED", set())
+    layer = _forts()
+    heard = []
+    layer.dataChanged = layer.editingStopped = types.SimpleNamespace(connect=heard.append)
+    duos.layer_fits(layer, project=object())
+    duos.forget()
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == 8 and len(heard) == 4  # read again, and watched again
+
+
+def test_a_layer_removed_is_forgotten_and_watched_again_once_added(read_here, monkeypatch):
+    monkeypatch.setattr(project_profile, "_WATCHED", set())
+    layer = _forts()
+    heard, removed = [], []
+    layer.dataChanged = layer.editingStopped = types.SimpleNamespace(connect=heard.append)
+    layer.willBeDeleted = types.SimpleNamespace(connect=removed.append)
+    duos.layer_fits(layer, project=object())
+    removed[0]()
+    duos.layer_fits(layer, project=object())
+    assert len(layer.read) == 8 and len(heard) == 4

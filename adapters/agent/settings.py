@@ -222,9 +222,16 @@ def models_offered(values: AgentSettings, suggested: Sequence[str]) -> Tuple[Lis
                          values.model)
 
 
-def sales_are_closed(origin: str) -> bool:
-    """Whether the service last said it has no plan to sell to the account; False when it never said."""
-    return _announced(origin).get('sales_closed') is True
+def sales_are_closed(origin: str) -> Optional[bool]:
+    """Whether the service last said it has no plan to sell to the account; None when it never said."""
+    closed = _announced(origin).get('sales_closed')
+    return closed if isinstance(closed, bool) else None
+
+
+def account_state(values: AgentSettings) -> str:
+    """The state of the subscription of the account in use at the last reading; '' when it is not known."""
+    state = _account_kept(values).get('subscription_status')
+    return state if isinstance(state, str) else ''
 
 
 def load_settings() -> AgentSettings:

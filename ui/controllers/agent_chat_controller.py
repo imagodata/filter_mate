@@ -88,7 +88,7 @@ from ...core.agent.messages import (
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
 from ...adapters.agent.settings import (
-    account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+    account_state, account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
 )
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
@@ -2900,8 +2900,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
+        answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
+        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+            from . import agent_panels
+            agent_panels.close_plans(self)
+        return answer
 
     def _describe_module_tool(self, arguments, share_values=True):
         """describe_module: a custom panel read as it stands, with what FilterMate remarks of it; nothing changes."""
@@ -6696,7 +6700,7 @@ class AgentChatController(QObject):
         try:
             values = load_settings()
             return error_words(error, model=values.model, address=values.target,
-                               sales_closed=sales_are_closed(values.target))
+                               sales_closed=sales_are_closed(values.target), subscription=account_state(values))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

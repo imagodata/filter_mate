@@ -15,7 +15,7 @@ from qgis.PyQt.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QTre
 
 from ...core.agent import sign_in_page
 from ...core.agent.cloud_session import (
-    DEFAULT_URL, SIGN_IN_SECONDS, SUBSCRIBED, Discovery, Login, Session, SignInRefused, service_url, trial_units,
+    DEFAULT_URL, PAYMENT_DUE, SIGN_IN_SECONDS, SUBSCRIBED, Discovery, Login, Session, SignInRefused, service_url, trial_units,
 )
 from ...core.agent.cloud_usage import MICRO_USD_PER_UNIT, balance
 from .bounded_http import HttpFailure, _qgis_proxy_factory, fetch, fetch_later, on_abort, owned_by
@@ -77,6 +77,11 @@ def _json(reply):
             raise CloudAccountError(_tr('New subscriptions are currently closed.'))
         if code == 'account_suspended':
             raise CloudAccountError(_tr('This Cloud account has been suspended. Contact support.'))
+        if reply.status >= 500:  # the account has nothing to do with it
+            raise CloudAccountError('{} {}'.format(
+                QCoreApplication.translate('AgentChat', 'FilterMate Cloud has a problem on its side (error {}).').format(
+                    reply.status),
+                QCoreApplication.translate('AgentChat', 'Nothing is wrong on your side. Try again later.')))
         raise CloudAccountError(_tr('The service could not complete this request. Check your account and try again.'))
     try:
         value = json.loads(reply.content)
@@ -633,8 +638,9 @@ class CloudAccountWidget(QWidget):
             button.setEnabled(available and not self._busy)
             if visible:
                 try:
-                    button.setText(_tr('{} · €{:.2f}/month excl. tax').format(
-                        str(label['name'])[:32], int(label['monthly_eur_cents_ex_tax']) / 100))
+                    button.setText(_tr('{} · €{}/month excl. tax').format(
+                        str(label['name'])[:32],
+                        QLocale().toString(int(label['monthly_eur_cents_ex_tax']) / 100, 'f', 2)))
                 except (KeyError, ValueError, TypeError, OverflowError):  # OverflowError: a price no float holds
                     button.hide()
 
@@ -886,7 +892,9 @@ class CloudAccountWidget(QWidget):
                         self._date(value.get('free_ends_at') or value['period_ends_at']))
                 if value.get('renewal_pending'):
                     words += '\n' + self._renewal_words()
-            elif state in ('incomplete', 'past_due', 'unpaid', 'paused'):  # paused: time offered ended without a card
+            elif state in SUBSCRIBED:  # the period is not paid yet: no plan, and none to sell to it
+                words = self._unpaid_words()
+            elif state in PAYMENT_DUE:
                 words = _tr('Check your payment in the billing portal.')
             elif left is not None:
                 words = self._trial_words(value, left)
@@ -979,7 +987,21 @@ class CloudAccountWidget(QWidget):
                     'AgentChat', 'The trials of FilterMate Cloud are paused until next month; your credit is kept.')
         if status.get('checkout_pending'):
             after = _tr('Payment is being confirmed. Refresh your account after Checkout.')
+        # A trial with units left and none the agent answers for, though not paused: the service has no model to ask.
+        units = status.get('trial_units')
+        if left.left > 0 and type(units) in (int, float) and units == 0 and status.get('trial_paused') is not True:
+            after = '{} {}'.format(
+                QCoreApplication.translate('AgentChat', 'The agent of FilterMate Cloud is out of service for now.'),
+                QCoreApplication.translate('AgentChat', 'Nothing is wrong on your side. Try again later.'))
         return words + '\n' + after
+
+    @staticmethod
+    def _unpaid_words():
+        """A subscription in good standing whose period is not paid yet: the service names no plan until it is."""
+        return '{}\n{}'.format(
+            QCoreApplication.translate('AgentChat',
+                                       'The payment of this period of your subscription is not confirmed yet.'),
+            _tr('Its units open with the payment, usually within an hour. Refresh your account then.'))
 
     @staticmethod
     def _renewal_words():
@@ -1014,6 +1036,8 @@ class CloudAccountWidget(QWidget):
                     words += '\n' + _tr('You have used at least 90% of your quota.')
                 elif spent >= limit * 0.7:
                     words += '\n' + _tr('You have used at least 70% of your quota.')
+            elif usage.get('subscription_status') in SUBSCRIBED and not usage.get('plan'):
+                words = self._unpaid_words()
             elif left is not None:
                 words = self._trial_words(usage, left)
             else:

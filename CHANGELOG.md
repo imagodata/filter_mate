@@ -15,6 +15,19 @@ All notable changes to FilterMate will be documented in this file.
   (« I made a panel for my work, rename it ») or by a precise order (« look at the roads layer and create a panel
   Roads »), and what you ask first is done first (« read the layer, colour it, then create a panel »). « Which widgets
   for this raster? » now gets the widgets that read a raster.
+- The card of the plan of a dashboard: a new plan closes the one before, as does a panel made from your answer in
+  words, so that « Build » cannot make panels twice. The widgets shown on the card now go with your order, so they are
+  built as shown after a long conversation too. Two panels of one title are told apart.
+- What AGENT reads of the fields of a layer is forgotten when another project is opened (it could tell the values of
+  the last one), a yes/no or a category field is no longer taken for the name of the features, and the row numbers of
+  an export are no measure. A web service is no longer planned with widgets it would refuse: a local copy is proposed.
+- The words about your FilterMate Cloud account are truer. A subscription whose period is not paid yet says that the
+  payment is awaited, no longer « New subscriptions are currently closed. ». A request refused while a payment is to be
+  settled sends to the billing portal instead of « Choose a plan… », and no plan is advised before the account has
+  been read. An error of the service says it is on its side, not to check your account. The prices of the offers follow
+  the language of QGIS (« 9,00 € »). A trial the service cannot answer for says the agent is out of service for now.
+  « Test transcription », in the microphone settings, asks FilterMate Cloud before recording, and sends nothing once
+  cancelled. docs/AI_AND_DATA.md says what of your account is kept on this computer.
 - In the questions AGENT asks you on a card, the choice it recommends is now marked in your language (it was
   « (Recommended) » in every language), and the mark no longer counts in the 60 characters of a choice.
 - Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
@@ -166,7 +179,7 @@ All notable changes to FilterMate will be documented in this file.
 - AGENT asks FilterMate Cloud for answers as long as it gives with the model chosen, « Haiku optimized for FilterMate »
   included, and **Reasoning effort** offers only the levels that leave room for an answer. An answer the service made
   shorter because few units are left says so.
-- AGENT waits up to 8 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
+- AGENT waits up to 15 minutes for a service that says nothing, instead of 3: a long step is written in silence, and was
   stopped before its end.
 - AGENT knows five trades of a territory and three methods of data more. Urban planning (zoning, easements, land open
   to building), land and parcels (built share, land reserves, sale prices), environment (protected areas, wetlands, what a
