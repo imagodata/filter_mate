@@ -2900,8 +2900,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
+        answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
+        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+            from . import agent_panels
+            agent_panels.close_plans(self)
+        return answer
 
     def _describe_module_tool(self, arguments, share_values=True):
         """describe_module: a custom panel read as it stands, with what FilterMate remarks of it; nothing changes."""

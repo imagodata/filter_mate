@@ -262,6 +262,18 @@ _READ = {}
 _WATCHED = set()  # the ids of the layers whose changes forget their reading
 
 
+def forget():
+    """Another project is open: its layers may bear the ids of those of the last one (a .qgz keeps them), and they
+    are other layers, which nothing watches yet (review of 26/12/2026: the values of the last one were told)."""
+    _READ.clear()
+    _WATCHED.clear()
+
+
+def _gone(layer_id):
+    _READ.pop(layer_id, None)
+    _WATCHED.discard(layer_id)
+
+
 def _state(layer):
     """What a reading of ``layer`` holds for: its filter, its features and its fields by name and type (review of
     26/12/2026: by their count alone, a field renamed was told under its old name, which create_widget refuses)."""
@@ -285,6 +297,10 @@ def _watch(layer):
     try:
         for signal in (layer.dataChanged, layer.editingStopped):
             signal.connect(lambda *_args, layer_id=layer_id: _READ.pop(layer_id, None))
+        # removed, then added again under its id: the new one is watched in its turn
+        removed = getattr(layer, "willBeDeleted", None)
+        if removed is not None:
+            removed.connect(lambda *_args, layer_id=layer_id: _gone(layer_id))
         _WATCHED.add(layer_id)
     except (AttributeError, TypeError, RuntimeError):  # a stand-in, a layer deleted meanwhile: read again next time
         pass
