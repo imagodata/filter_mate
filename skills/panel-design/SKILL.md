@@ -24,11 +24,13 @@ An order that says what to change ("put the chart last", "in rows") is made at o
 ## Where a panel opens
 
 By what a choice in it does:
-- it filters other layers (a commune, then its buildings and roads): above FILTERING (set_module, duo "filtering"),
-  with its choice alone or with its card; FILTERING below lists the layers to filter;
-- it filters and counts its own layer: a duo, what is chosen above (three widgets at most), what narrows and counts
-  below (four at most); both bear the same title;
-- one subject, five widgets or fewer: one panel on its own (duo "", place top or bottom);
+- it filters other layers (a commune, then its buildings and roads): above FILTERING (set_module, place top and duo
+  "filtering" in one call), with its choice alone or with its card; FILTERING below lists the layers to filter. A
+  spatial that has its own layers to filter does it by itself: its panel opens on its own, never with FILTERING;
+- it filters and counts its own layer: up to five widgets, one panel on its own (duo "", place top or bottom), or
+  where it is, above FILTERING; more, a duo: what is chosen above (three widgets at most), what narrows and counts
+  below (four at most). One is place top, the other place bottom with duo set to the id of the first; same title.
+  A panel that reads well stays where it is;
 - figures and charts to read beside the map, not to choose with: the dashboard page, which the user puts it on.
 
 ## One panel, one question
@@ -37,16 +39,16 @@ By what a choice in it does:
   without scrolling: past that, fold or split rather than stack more.
 - Reading order, from the top: what chooses (lists of zones, names), its figures right under it, then the charts and
   what narrows (values, ranges, dates), then the results and the card of the one clicked. Without anything to choose
-  from, the count comes first. set_widget with options.position alone (0 is the top) moves a widget among those its
-  panel shows. Spatial filters apply in the order shown: say it before moving one.
+  from, the count comes first. The user may want another order: theirs wins. set_widget with options.position alone
+  (0 is the top) moves a widget among those its panel shows. Spatial filters apply in the order shown: say it before moving one.
 - Titles short (24 characters at most), in the words of the user; the same subject never named twice in a panel.
 
 ## Cards or rows
 
 - layout groups, the default: each widget is a card under its name, with its layer and an arrow that folds it. For
   three widgets or more, and for a panel read by someone else.
-- layout rows: one under the other, without cards; a name can be hidden (show_title false), only figures fold. For one
-  or two widgets, or a panel to keep low.
+- layout rows: one under the other, without cards; a name can be hidden (show_title false; not that of a figure), only
+  figures fold. For one or two widgets, or a panel to keep low.
 - In groups, neighbours of the same options.card share one card: two or three figures stand side by side in it
   ("Key figures"), and two lists of linked layers become a cascade, widest first. Move them next to each other
   first; "" takes one out. The card folds with its first widget.

@@ -128,7 +128,7 @@ class SimulatedPanels:
         answer = {"module": panel_review.with_fields(told[panel["id"]], panel)}
         if mate is not None:
             answer["mate"] = panel_review.with_fields(told[mate["id"]], mate)
-        misfits = {row["id"]: self._misfit(row, made=False) for row in model.widget_rows(panel["rows"])}
+        misfits = {row["id"]: self._misfit(row, panel["rows"], made=False) for row in model.widget_rows(panel["rows"])}
         answer["remarks"] = panel_review.remarks(panel, self.modules,
                                                  misfits={key: words for key, words in misfits.items() if words})
         return answer
@@ -137,9 +137,9 @@ class SimulatedPanels:
         """What ModuleTools says in ``fit`` of a widget made or remade: the field read as the values of the case tell it,
         nothing of one whose values are fewer than the features of the layer (a sample proves no count of values)."""
         panel, row = model.find_row(self.modules, row_id)
-        return self._misfit(row) or (widget_fit.piled(panel["rows"], row) if added else "")
+        return self._misfit(row, panel["rows"]) or (widget_fit.piled(panel["rows"], row) if added else "")
 
-    def _misfit(self, row, made=True):
+    def _misfit(self, row, beside, made=True):
         layer = next((layer for layer in self.project.layers.values() if layer.get("id") == row.get("layer_id")), {})
         fields = []
         for name, values in (layer.get("fields") or {}).items():
@@ -150,7 +150,7 @@ class SimulatedPanels:
             whole = len(values) >= (layer.get("count") or 0)
             fields.append(profile.FieldProfile(name, kind, distinct=len(set(known)) if whole else None))
         return widget_fit.misfit(row, profile.LayerProfile(str(layer.get("id")), "", feature_count=layer.get("count"),
-                                                           fields=tuple(fields)), made)
+                                                           fields=tuple(fields)), beside, made)
 
     def _unseen(self, module_id, row_id, look):
         """What ModuleTools says in its note of a look kept that shows nothing where the widget stands."""

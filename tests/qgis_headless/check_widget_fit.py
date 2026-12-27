@@ -124,16 +124,18 @@ def main():
     check("... and nothing of bars", not any("values" in text for text in tools.describe(dict(module_id=panel))["remarks"]))
     tools.run("remove_widget", dict(widget_id=there))
 
-    # Two features left by a filter make names of any field: nothing false is said of the whole layer
-    memory.setSubsetString("")
-    shops.setSubsetString("\"population\" < 25")
-    said = made(layer="Shops", kind="chart", field="use", shape="bars")
-    check("a filter that leaves two features makes no name of a category", said == "", said)
+    # Ten features left by a filter make names of any field: nothing false is said of the whole layer
+    whole = made(layer="Shops", kind="chart", field="name", shape="bars")
+    shops.setSubsetString("\"population\" < 130")
+    said = made(layer="Shops", kind="chart", field="type", shape="bars")
+    check("a filter that leaves ten features makes no name of a category", "names them" in whole and said == "",
+          f"{shops.featureCount()} left: {said}")
     shops.setSubsetString("")
 
     said = [made(remove=False, kind="stat", aggregate="count", title=f"Count {n}", layer=layer)
-            for n, layer in enumerate(("Places", "Shops", "Big", "Places"))]
-    check("the third count of a panel is said, once", [bool(words) for words in said] == [False, False, True, False], said)
+            for n, layer in enumerate(("Places", "Places", "Shops", "Big", "Places"))]
+    check("the third layer counted in a panel is said, once",
+          [bool(words) for words in said] == [False, False, False, True, False], said)
 
     start = time.monotonic()
     said = made(layer="Big", kind="chart", field="street", shape="pie")
@@ -141,7 +143,12 @@ def main():
     start = time.monotonic()
     made(layer="Big", kind="chart", field="type", shape="pie")
     second = time.monotonic() - start
-    print(f"INFO a widget of 40,000 features: {first * 1000:.0f} ms, the next one {second * 1000:.0f} ms", flush=True)
+    start = time.monotonic()
+    code = made(layer="Big", kind="stat", field="postcode", aggregate="mean")
+    figure = time.monotonic() - start
+    print(f"INFO a widget of 40,000 features: {first * 1000:.0f} ms, the next one {second * 1000:.0f} ms, a figure "
+          f"{figure * 1000:.0f} ms", flush=True)
+    check("a figure of a code is told by its name", "reads as a code" in code, code)
     check("a layer of 40,000 features is told in less than 3 s", bool(said) and first < 3, f"{first:.1f} s, {said}")
 
 

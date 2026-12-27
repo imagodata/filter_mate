@@ -125,7 +125,8 @@ advice, never a refusal: a widget the user named is kept. Change a threshold in 
 `panel-design` lays out the panels there are: where one opens, by what a choice in it does (above FILTERING, a duo, on
 its own, the dashboard page), the reading order, cards or rows, the figures side by side in one card, folds and heights,
 then the split. It is joined to a request that lays out a panel or asks how (« quelle disposition pour mon panneau ? »,
-« réorganise les widgets », « passe le panneau Sites en lignes »; rule `panel_layout` of `core/agent/preoffer.py`).
+« réorganise les widgets », « passe le panneau Sites en lignes »; rule `panel_layout` of `core/agent/preoffer.py`). `_layout_place` reads what stands around the words: a panel to make keeps
+`modules`, a review `panel-review`, a form its tools, and a page to print or the panels of a road are no custom panel.
 
 `panel-review` judges a panel there is: `describe_module` reads it as it stands (its widgets in the order shown, the
 field and the settings of each, the panel it opens with, and what FilterMate counted in it), the agent says three

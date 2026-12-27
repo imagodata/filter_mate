@@ -9,40 +9,65 @@ it is needed: in the answer of the widget just made, when what the field holds i
 
 A fact, then the widget that reads better; the widget is made as asked, for a user may have named it (« un camembert
 des usages »): the words say so, and nothing is refused here (``adapters/modules/project_profile.field_refusal``
-refuses what is worth no widget at all). Nothing is said of a field that was not read, nor what only a filter would
-make true (``profile._measured``). The thresholds are those of ``profile`` and of the skill.
+refuses what is worth no widget at all). What the values say is said of a field whose values were all read, and
+nothing a filter alone would make true (``profile._measured``); that a number is a code is read in its name. The
+thresholds are those of ``profile`` and of the skill.
+
+Review of 27/12/2026: three words were false or led nowhere. « pop_insee » was a code (a measure comes first in the
+name); six communes of six populations were « six whole values, bars read better » (six bars of one); a date was sent to
+a list of names, never to a period. The number of a district or a year is a category, whatever its count.
 
 The bench of the agent says the same with the same function (``scripts/agent_eval_modules.py``).
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Any, Iterable, Mapping, Optional
 
-from . import profile
+from . import kinds, profile
 from .ready_duos import is_code
 from .widget_types import CHART, COMPARE, HISTOGRAM, MAX_BARS, MAX_VALUES, PIE, RANGE, STAT, VALUES, chart_format
 
 PIE_VALUES = 6  # the parts of a whole an eye compares; beyond, bars
 BOXES = 12  # the boxes to tick read without looking for one; beyond, a list with a search
-MANY_COUNTS = 3  # the ready-made dashboards count a layer and one linked to it: a third count is one for each layer
+MANY_COUNTS = 3  # the ready-made dashboards count a layer and one linked to it: a third layer counted is one for each
+FEW_EACH = 3  # features for each value at least, for bars of whole numbers to say more than one of each
 
-AS_ASKED = " Made as asked: keep it if the user named this widget, else change it in its place with set_widget."
+AS_ASKED = (" Made as asked: keep it if the user named this widget or accepted it in a plan, else change it in its place "
+            "with set_widget.")
 PIE_LONG = ("{field!r} has {values} values: a pie reads up to {most}. Bars read better (shape bars: the {bars} most "
             "frequent, the others in one bar).")
 CHART_LONG = ("{field!r} has {values} values: a chart shows the {bars} most frequent and puts all the others together. "
-              "To find one of them, a list to choose from (pick); to compare, a field of fewer values.")
+              "To compare, a field of fewer values. {find}")
 CHART_NAMES = ("{field!r} has {values} values for {features} features: it names them, and a chart of names counts "
-               "ones. A list to choose from (pick) or the results show them.")
+               "ones. {find}")
+FIND = "To find one, a list to choose from (pick)."
+FOUND = "The panel has a widget that chooses by it already: this one can go (remove_widget)."
+CHART_DATES = ("{field!r} is a date of {values} values: a chart shows its {bars} most frequent days only. To narrow it, a "
+               "period (kind period); to see it in time, bars of its year or month (data_expression).")
 CHART_NUMBER = ("{field!r} is a number of {values} values: bars show its {bars} most frequent ones only. A histogram "
                 "(shape histogram) shows how it spreads.")
 HISTOGRAM_FEW = "{field!r} has {values} whole values only: bars, one for each, read better than classes (shape bars)."
 BOXES_LONG = ("{field!r} has {values} values: that many boxes to tick are longer than a dock shows at once. Past "
               "{most}, a pick that opens on Several (options.mode multiple_selection) searches them.")
-CODE = "{field!r} reads as a code, not a measure: its {what} says nothing. Count the features, or take a measure."
-WHAT = {"sum": "sum", "mean": "mean", RANGE: "range", HISTOGRAM: "spread"}
-COUNTS = ("The panel holds {count} counts now, and a count for each layer answers no question. Keep the count of the "
-          "layer the panel is about, and of one linked to it; remove_widget takes the others out unless the user asked "
+BOXES_NUMBER = ("{field!r} is a number of {values} values: a box for each reads as nothing. A range (two bounds over its "
+                "histogram) narrows it.")
+BOXES_DATES = "{field!r} is a date of {values} values: a period (kind period: two dates, with shortcuts) narrows it."
+CODE = "{field!r} reads as a code, not a measure: {what}"
+WHAT = {"sum": "its sum says nothing. Count the features, or take a measure.",
+        "mean": "its mean says nothing. Count the features, or take a measure.",
+        RANGE: "two bounds keep codes that only look close. To keep some, a pick that opens on Several (options.mode "
+               "multiple_selection).",
+        HISTOGRAM: "how it spreads says nothing. To compare, a category; to find one, a list to choose from (pick)."}
+COUNTS = ("The panel counts {count} layers now, and a count for each layer answers no question. Keep the count of what "
+          "the panel is about, and of one layer linked to it; remove_widget takes the others out unless the user asked "
           "for them.")
+# Whole numbers that say which one, not how much: their place in a chart is a bar, whatever how many there are
+_WHICH_ONE = frozenset((
+    "annee", "year", "an", "mois", "month", "arrondissement", "arr", "dept", "departement", "department", "dep", "region",
+    "reg", "canton", "district", "quartier", "zone", "secteur", "sector", "section", "classe", "class", "categorie",
+    "category", "type", "groupe", "group", "num", "numero", "no", "lot", "phase", "rang", "rank", "niveau", "level"))
 
 
 def reads_field(row: Mapping[str, Any]) -> bool:
@@ -52,35 +77,62 @@ def reads_field(row: Mapping[str, Any]) -> bool:
         row.get("kind") in (CHART, VALUES, RANGE) or row.get("kind") == STAT and row.get("aggregate") in ("sum", "mean"))
 
 
-def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], made: bool = True) -> str:
+def reads_values(row: Mapping[str, Any]) -> bool:
+    """Whether the values of its field say it too: of a figure, its name and its kind alone do."""
+    return reads_field(row) and row.get("kind") != STAT
+
+
+def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], beside: Iterable[Mapping[str, Any]] = (),
+           made: bool = True) -> str:
     """Why the widget ``row`` does not suit its field, as ``layer`` was read, and which one does; "" when it suits it
-    or when nothing can be told. ``made``: just made by the agent; else it is there already, read by describe_module."""
+    or when nothing can be told. ``beside``: the widgets of its panel, which takes one widget that filters a field.
+    ``made``: just made by the agent; else it is there already, read by describe_module."""
     if layer is None or not reads_field(row):
         return ""
     field = next((item for item in layer.fields if item.name == row["field"]), None)
-    said = "" if field is None else _said(row, field, layer)
+    said = "" if field is None else _said(row, field, layer, FOUND if _chosen_by(row, beside) else FIND)
     return said + AS_ASKED if said and made else said
 
 
-def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.LayerProfile) -> str:
+def _chosen_by(row: Mapping[str, Any], beside: Iterable[Mapping[str, Any]]) -> bool:
+    """Whether another widget of the panel filters by the field of ``row`` (``model``: a second one is refused)."""
+    return any(other.get("id") != row.get("id") and other.get("layer_id") == row.get("layer_id")
+               and other.get("field") == row.get("field") and getattr(kinds.get(other.get("kind")), "role", "") == kinds.FIELD
+               for other in beside)
+
+
+def _says_which(name: str) -> bool:
+    plain = "".join(char for char in unicodedata.normalize("NFKD", name.casefold()) if not unicodedata.combining(char))
+    return any(word in _WHICH_ONE for word in re.split(r"[^a-z]+", plain))
+
+
+def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.LayerProfile, find: str) -> str:
     kind, shape = row["kind"], chart_format(row) if row["kind"] == CHART else ""
     number = field.kind in (profile.INTEGER, profile.REAL)
     measure = row.get("aggregate") if kind == STAT else HISTOGRAM if shape == HISTOGRAM else kind
-    if field.kind == profile.INTEGER and measure in WHAT and is_code(field.name):
+    code = number and is_code(field.name)
+    if code and measure in WHAT:
         return CODE.format(field=field.name, what=WHAT[measure])
     if field.distinct is None or kind in (STAT, RANGE):
         return ""
     whole = profile._measured(layer)  # a filter that leaves two features makes names of any field
     words = dict(field=field.name, values=f"more than {field.distinct}" if field.capped else field.distinct,
-                 bars=MAX_BARS, features=layer.feature_count)
+                 bars=MAX_BARS, features=layer.feature_count, find=find)
+    how_much = number and not code and not _says_which(field.name)
     if kind == VALUES:
-        return BOXES_LONG.format(most=BOXES, **words) if field.distinct > BOXES else ""
+        if field.distinct <= BOXES:
+            return ""
+        return (BOXES_DATES if field.kind == profile.DATE else BOXES_NUMBER if how_much else BOXES_LONG).format(
+            most=BOXES, **words)
     if shape == HISTOGRAM:
-        return HISTOGRAM_FEW.format(**words) if (whole and field.kind == profile.INTEGER and not field.capped
-                                                 and field.distinct <= MAX_BARS) else ""
-    if number and field.distinct > MAX_BARS and not is_code(field.name):
+        return HISTOGRAM_FEW.format(**words) if (
+            whole and field.kind == profile.INTEGER and not field.capped and field.distinct <= MAX_BARS
+            and (layer.feature_count or 0) >= FEW_EACH * field.distinct) else ""
+    if field.kind == profile.DATE:
+        return CHART_DATES.format(**words) if field.distinct > MAX_BARS else ""
+    if how_much and field.distinct > MAX_BARS:
         return CHART_NUMBER.format(**words)
-    if whole and field.distinct > MAX_BARS and not field.capped and (
+    if whole and field.kind == profile.TEXT and not field.capped and field.distinct > PIE_VALUES and (
             field.distinct >= profile.LABEL_UNIQUE * (layer.feature_count or 0)):
         return CHART_NAMES.format(**words)
     if field.distinct > MAX_VALUES:
@@ -89,13 +141,15 @@ def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.La
 
 
 def piled(rows: Iterable[Mapping[str, Any]], made: Mapping[str, Any]) -> str:
-    """What is said when ``made``, a count just added to the panel of ``rows`` (itself among them), is one count too
-    many: said at the third one, once; "" otherwise. A share, a count for each feature of another layer and a figure
-    set against the whole layer each say more than how many there are."""
+    """What is said when ``made``, a count just added to the panel of ``rows`` (itself among them), counts one layer
+    too many: said at the third one, once; "" otherwise. A share, a count for each feature of another layer and a figure
+    set against the whole layer each say more than how many there are, and so do two counts of one layer (what is
+    selected, what the map shows)."""
     if not _counts(made):
         return ""
-    count = sum(1 for row in rows if _counts(row))
-    return COUNTS.format(count=count) if count == MANY_COUNTS else ""
+    others = {row.get("layer_id") for row in rows if _counts(row) and row.get("id") != made.get("id")}
+    return COUNTS.format(count=len(others) + 1) if (
+        made.get("layer_id") not in others and len(others) + 1 == MANY_COUNTS) else ""
 
 
 def _counts(row: Mapping[str, Any]) -> bool:

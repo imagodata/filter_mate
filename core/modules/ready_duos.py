@@ -26,6 +26,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 import math
+import re
 from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from . import profile
@@ -276,9 +277,19 @@ def _of_shape(name: str) -> bool:
     return lower in SHAPE_NAMES or lower.startswith(SHAPE_WORDS)
 
 
+# A name that starts with one of these says how much, whatever it holds next (« pop_insee », « nb_codes_postaux »)
+_HOW_MUCH = frozenset(("pop", "population", "nb", "nbre", "nombre", "count", "taux", "rate", "part", "pct", "share", "revenu",
+                       "revenus", "income", "total", "somme", "sum", "moyenne", "mean", "avg", "mediane", "median", "densite",
+                       "density", "surface", "superficie", "area", "longueur", "length", "montant", "prix", "price"))
+
+
 def is_code(name: str) -> bool:
-    """A number that names something: a postcode, an INSEE or a LAS code, not a measure."""
+    """A number that names something: a postcode, an INSEE or a LAS code, not a measure. « pop_insee » is one (review of
+    27/12/2026), « pop_code » the code of a point of presence."""
     lower = name.casefold()
+    words = [word for word in re.split(r"[\W_]+", lower) if word]
+    if len(words) > 1 and words[0] in _HOW_MUCH and words[-1] not in ("code", "id", "fid", "gid"):
+        return False
     return any(word in lower for word in ("code", "insee", "siren", "siret", "postal")) or looks_like_key_name(
         name) or lower in ("cp", "id", "fid", "gid")
 

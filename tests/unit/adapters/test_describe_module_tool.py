@@ -225,20 +225,23 @@ def test_the_values_of_the_user_are_left_out_when_they_are_not_shared(project):
 def test_a_widget_whose_field_another_shows_better_is_remarked(project, monkeypatch):
     """27/12/2026: what create_widget says of the widget it makes, said of those that are there."""
     project_profile = importlib.import_module(modules_tools.__name__.rsplit(".", 2)[0] + ".modules.project_profile")
-    asked = []
+    asked, read = [], []
 
-    def fit(row, project=None, made=True):
-        asked.append((row["id"], made))
+    def fit(row, reading, beside=(), made=True):
+        asked.append((row["id"], reading, len(beside), made))
         return "a pie reads up to 6 values" if row["id"] == "m1.w2" else ""
 
+    monkeypatch.setattr(project_profile, "widget_reading", lambda row, project=None: read.append(row["id"]) or "read")
     monkeypatch.setattr(project_profile, "widget_fit", fit)
     assert describe(project)["remarks"][0] == "m1.w2: a pie reads up to 6 values"
-    assert asked == [(f"m1.w{rank}", False) for rank in range(1, 5)]
+    # The count reads no field, and the layer of the three others is read once
+    assert asked == [(f"m1.w{rank}", "read", 4, False) for rank in (2, 3, 4)] and read == ["m1.w2"]
 
 
 def test_the_layers_of_a_panel_are_read_for_a_time_only(monkeypatch):
     project_profile = importlib.import_module(modules_tools.__name__.rsplit(".", 2)[0] + ".modules.project_profile")
-    monkeypatch.setattr(project_profile, "widget_fit", lambda row, project=None, made=True: "said")
+    monkeypatch.setattr(project_profile, "widget_reading", lambda row, project=None: None)
+    monkeypatch.setattr(project_profile, "widget_fit", lambda row, read, beside=(), made=True: "said")
     ticks = iter([0.0, 0.0, 1.0, 9.0])  # the start, then before each widget: the third one is past the budget
-    assert project_profile.widget_misfits([{"id": "a"}, {"id": "b"}, {"id": "c"}], clock=lambda: next(ticks)) == {
-        "a": "said", "b": "said"}
+    rows = [dict(id=name, kind="values", field="usage", layer_id=name) for name in "abc"]
+    assert project_profile.widget_misfits(rows, clock=lambda: next(ticks)) == {"a": "said", "b": "said"}

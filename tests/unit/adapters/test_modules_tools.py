@@ -1472,7 +1472,8 @@ def test_a_widget_made_tells_when_another_shows_its_field_better(dock, rows, tol
     asked = told(fit="a pie reads up to 6")
     made = run(dock, "create_widget", module="m1", **RANGE)
     assert made["fit"] == "a pie reads up to 6" and "flaw" not in made
-    assert asked.call_args[0][0]["field"] == "pop"
+    row, _read, beside = asked.call_args[0]
+    assert row["field"] == "pop" and row["id"] in [item["id"] for item in beside]
     assert made["widget"]["id"] == "m1.w1", "made as asked"
     told()
     assert "fit" not in run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
@@ -1494,13 +1495,13 @@ def test_a_widget_remade_is_told_again_and_one_renamed_is_not(dock, rows, told):
     assert run(dock, "set_widget", widget_id="m1.w1", **dict(RANGE, field="area"))["fit"] == "reads as a code"
 
 
-def test_the_third_count_of_a_panel_is_said_once(dock, monkeypatch, told):  # noqa: F811
+def test_the_third_layer_counted_in_a_panel_is_said_once(dock, monkeypatch, told):  # noqa: F811
     """32 of the 81 widgets of a real profile were counts, up to one for each layer of the project."""
     told()
     monkeypatch.setattr(modules_tools.rows, "create_row", lambda modules, module_id, **arguments: dict(
-        id=model.new_row_id(next(tab for tab in modules if tab["id"] == module_id)), kind="stat", layer_id="L",
-        layer_name=arguments["layer"], field="", aggregate="count", title=arguments["title"]))
-    said = [run(dock, "create_widget", module="m1", kind="stat", layer="communes", title=f"Count {rank}").get("fit", "")
-            for rank in range(4)]
-    assert [bool(words) for words in said] == [False, False, True, False]
-    assert "3 counts" in said[2] and "remove_widget" in said[2]
+        id=model.new_row_id(next(tab for tab in modules if tab["id"] == module_id)), kind="stat",
+        layer_id=arguments["layer"], layer_name=arguments["layer"], field="", aggregate="count", title=arguments["title"]))
+    said = [run(dock, "create_widget", module="m1", kind="stat", layer=layer, title=f"Count {layer}").get("fit", "")
+            for layer in ("communes", "communes", "roads", "rivers", "trees")]
+    assert [bool(words) for words in said] == [False, False, False, True, False]
+    assert "counts 3 layers" in said[3] and "remove_widget" in said[3]
