@@ -160,3 +160,66 @@ def test_the_thread_keeps_a_plain_text_of_the_card():
     plain = thread.toPlainText()
     assert "Panels proposed for this project" in plain and "   Zones: NRO → SRO → 4 network layers." in plain
     thread.deleteLater()
+
+
+# --- the plan of the agent: its widgets ticked one by one (27/12/2026) ----------------------------------------------------
+
+PLAN = [("Communes", "above FILTERING", ("a list to choose from (nom)",)),
+        ("R&D", "below", ("how many are left", "bars of the use (usage)", "a range of the height, long enough to wrap "
+                          "on a second line of a narrow dock (hauteur)")),
+        ("Notes", "", ())]
+
+
+@pytest.fixture
+def plan():
+    shown = thread_module.PanelsCard(dict(TEXTS, create="Build"), PLAN)
+    shown.restyle(design.tokens(False), False)
+    shown.resize(320, shown.heightForWidth(320))  # as the thread sets it
+    shown.show()
+    _APP.processEvents()
+    yield shown
+    shown.close()
+    shown.deleteLater()
+
+
+def test_each_widget_of_a_plan_is_a_line_to_tick_under_its_panel(plan):
+    assert [[part.text() for part in parts] for parts in plan.parts] == [list(widgets) for _t, _w, widgets in PLAN]
+    assert all(part.isChecked() and part.isEnabled() and part.isVisible() for parts in plan.parts for part in parts)
+    assert plan.kept() == {0: [0], 1: [0, 1, 2]} and plan.chosen() == [0, 1, 2]  # a panel with no widget keeps nothing
+    first, second = plan.choices[1], plan.parts[1][0]
+    assert second.geometry().left() > first.geometry().left() and second.geometry().top() > first.geometry().bottom()
+    assert plan.parts[1][2].height() > plan.parts[1][0].height(), "a long line wraps, it does not widen the dock"
+    assert plan.parts[1][0].accessibleName() == "R&D: how many are left"
+
+
+def test_a_widget_unticked_is_not_kept_and_its_panel_stays(plan):
+    heard = _signals(plan)
+    plan.parts[1][1].click()
+    plan.create_button.click()
+    assert heard["create"] == [[0, 1, 2]] and plan.kept() == {0: [0], 1: [0, 2]}
+
+
+def test_a_panel_left_with_no_widget_is_unticked_and_ticked_again_it_takes_them_back(plan):
+    plan.parts[0][0].click()
+    assert not plan.choices[0].isChecked() and plan.chosen() == [1, 2] and 0 not in plan.kept()
+    plan.choices[0].click()
+    assert plan.kept()[0] == [0] and plan.parts[0][0].isEnabled()
+
+
+def test_a_panel_unticked_greys_its_widgets_and_keeps_what_was_left_of_them(plan):
+    plan.parts[1][0].click()
+    plan.choices[1].click()
+    assert not any(part.isEnabled() for part in plan.parts[1]) and 1 not in plan.kept()
+    plan.choices[1].click()
+    assert all(part.isEnabled() for part in plan.parts[1]) and plan.kept()[1] == [1, 2]
+
+
+def test_a_plan_finished_freezes_its_widgets_as_they_were(plan):
+    plan.parts[1][0].click()
+    plan.finish("Build these panels of the plan: “Communes”.")
+    assert not any(part.isEnabled() for parts in plan.parts for part in parts)
+    assert [part.isChecked() for part in plan.parts[1]] == [False, True, True]
+
+
+def test_the_panels_proposed_keep_their_widgets_on_one_line(card):
+    assert card.parts == [[], [], []] and card.kept() == {}

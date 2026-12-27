@@ -78,10 +78,10 @@ def test_a_dashboard_asked_with_no_more_words_is_not_offered_the_plan():
     assert SHOW_PLAN not in found.tools and PROPOSE_PANELS in found.tools, found
 
 
-def test_the_card_shows_each_panel_where_it_opens_and_its_widgets_on_one_line():
+def test_the_card_shows_each_panel_where_it_opens_and_its_widgets_one_by_one():
     assert plan_card.shown(PLAN) == [
-        ("Communes", "above FILTERING", "a list of the communes to choose from (nom)"),
-        ("Bâti", "a duo, below", "how many buildings are left · bars of the use (usage) · a range of the height (hauteur)")]
+        ("Communes", "above FILTERING", ("a list of the communes to choose from (nom)",)),
+        ("Bâti", "a duo, below", ("how many buildings are left", "bars of the use (usage)", "a range of the height (hauteur)"))]
     assert plan_card.answer(plan_card.shown(PLAN)) == {"shown": ["Communes", "Bâti"], "note": plan_card.SHOWN}
     assert "Nothing is built until then" in plan_card.SHOWN
 
@@ -89,12 +89,23 @@ def test_the_card_shows_each_panel_where_it_opens_and_its_widgets_on_one_line():
 def test_blanks_are_cleaned_and_a_panel_without_a_title_is_left_out():
     plan = {"panels": [{"title": "  Sites \n", "widgets": ["  bars of\tthe type ", ""]},
                        {"title": " ", "widgets": ["a count"]}]}
-    assert plan_card.shown(plan) == [("Sites", "", "bars of the type")]
+    assert plan_card.shown(plan) == [("Sites", "", ("bars of the type",))]
     assert plan_card.shown({}) == [] and plan_card.shown({"panels": None}) == []
 
 
 def test_the_order_names_the_panels_ticked_in_quotation_marks():
-    assert plan_card.quoted([("Sites", "", ""), ("Bâti (2024)", "", "")], [0, 1]) == "“Sites”, “Bâti (2024)”"
+    assert plan_card.quoted([("Sites", "", ()), ("Bâti (2024)", "", ())], [0, 1]) == "“Sites”, “Bâti (2024)”"
+
+
+def test_what_goes_with_the_order_says_the_widgets_ticked_and_those_left_out():
+    shown = plan_card.shown(PLAN)
+    whole = ("the user accepted these panels of the plan shown on the card: “Bâti” (a duo, below): how many buildings are "
+             "left · bars of the use (usage) · a range of the height (hauteur)")
+    assert plan_card.accepted(shown, [1]) == plan_card.accepted(shown, [1], {1: [0, 1, 2]}) == whole
+    assert plan_card.accepted(shown, [0, 1], {1: [0, 2]}) == (
+        "the user accepted these panels of the plan shown on the card: “Communes” (above FILTERING): a list of the "
+        "communes to choose from (nom) | “Bâti” (a duo, below): how many buildings are left · a range of the height "
+        "(hauteur) [unticked by the user, do not build: bars of the use (usage)]")
 
 
 @pytest.mark.parametrize("arguments, problem", [

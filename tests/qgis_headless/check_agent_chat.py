@@ -1189,6 +1189,7 @@ def check_chat(provider, layer, work):
     if os.environ.get("FM_ONLY") == "modules":
         check_modules(chat, provider, settings, ask, layer)
         check_propose_panels(chat, provider, settings, ask, layer)
+        check_plan_card(chat, provider, settings, ask, layer)
         host.close()
         return
     wait(lambda: False, 0.05)
@@ -2044,6 +2045,7 @@ def check_chat(provider, layer, work):
     check_undo_leftovers(chat, provider, settings, ask, layer)
     check_modules(chat, provider, settings, ask, layer)
     check_propose_panels(chat, provider, settings, ask, layer)
+    check_plan_card(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2822,6 +2824,69 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         store.write_modules([])
         host._fm_modules = old_controller
         project.removeMapLayers([layer_id for layer_id in added if project.mapLayer(layer_id) is not None])
+        chat.panel.clear_thread()
+
+
+def check_plan_card(chat, provider, settings, ask, layer):
+    """The plan of the panels the agent would build (show_plan, 27/12/2026): a card, each panel and each widget ticked;
+    nothing made before Build; Build sends the order of the user with what is ticked and what is not, the tools that
+    build go with it, and what the agent makes is undone with its turn; a card used or replaced sends nothing."""
+    from filter_mate.adapters.modules import store
+    from filter_mate.ui.widgets.agent_thread import PanelsCard
+    import types
+    host = chat._parent_widget
+    old_controller = getattr(host, "_fm_modules", None)
+    host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs))
+    settings()
+    layer.setSubsetString("")
+    store.write_modules([])
+    plan = {"panels": [{"title": "Communes", "where": "above FILTERING", "widgets": ["a list to choose from (nom)"]},
+                       {"title": "Figures", "widgets": ["a range (pop)", "how many are left"]}]}
+
+    def asked(words):
+        provider.reset((200, {}, tool_turn("show_plan", plan)), (200, {}, text_turn("Here is the plan.")))
+        ask(words)
+        return chat.panel.findChildren(PanelsCard)[-1]
+
+    try:
+        card = asked("Accompagne-moi pour créer un tableau de bord")
+        result = provider.requests[1]["body"]["messages"][-1]["content"][0]
+        check("plan: the card shows each panel and each of its widgets, ticked", not card.done
+              and [box.text() for box in card.choices] == ["Communes", "Figures"]
+              and [[box.text() for box in parts] for parts in card.parts] == [one["widgets"] for one in plan["panels"]]
+              and card.kept() == {0: [0], 1: [0, 1]}, [[box.text() for box in parts] for parts in card.parts])
+        check("plan: the model reads that nothing is built", not result.get("is_error")
+              and "Nothing is built until then" in result["content"] and store.read_modules() == [], result)
+        card.parts[0][0].click()
+        check("plan: a panel left with no widget is unticked", card.chosen() == [1] and not card.choices[0].isChecked())
+        card.parts[1][1].click()
+        provider.reset((200, {}, tool_turn("create_module", {"title": "Figures"})),
+                       (200, {}, text_turn("Built.")))
+        card.create_button.click()
+        wait(lambda: not chat.panel._working)
+        body = provider.requests[0]["body"]
+        said = json.dumps(body["messages"][-1], ensure_ascii=False)
+        made = store.read_modules()
+        check("plan: Build sends the order with what is ticked and what is not", "“Figures”: a range (pop)" in said
+              and "unticked by the user, do not build: how many are left" in said and "“Communes”" not in said, said)
+        check("plan: the tools that build go with the order", {"create_module", "create_widget"} <= {
+            tool.get("name") for tool in body.get("tools", ())}, [tool.get("name") for tool in body.get("tools", ())])
+        check("plan: the agent builds from the order, the card is frozen", [tab["title"] for tab in made] == ["Figures"]
+              and card.done and not card.create_button.isVisible() and not card.parts[1][0].isEnabled(),
+              ([tab["title"] for tab in made], card.done))
+        provider.reset((200, {}, text_turn("No.")))
+        card.create_button.click()
+        check("plan: a card used sends nothing again", not provider.requests and not chat.panel._working)
+        chat._on_undo()
+        check("plan: the undo takes back what was built", store.read_modules() == [], store.read_modules())
+        first = asked("Accompagne-moi pour créer un tableau de bord")
+        second = asked("Accompagne-moi pour créer un autre tableau de bord")
+        check("plan: a new plan closes the one that waited", first is not second and first.done and not second.done)
+        second.dismiss_button.click()
+        check("plan: Dismiss closes the card, nothing made", second.done and store.read_modules() == [])
+    finally:
+        store.write_modules([])
+        host._fm_modules = old_controller
         chat.panel.clear_thread()
 
 

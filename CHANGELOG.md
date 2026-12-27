@@ -4,6 +4,8 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **The plan of a dashboard is ticked widget by widget**: on the card AGENT shows before it builds, each widget is a line
+  to tick under its panel. « Build » builds what is left ticked; a panel left with no widget is not built.
 - **A request picked on the welcome of AGENT starts at once, in every language of FilterMate**: it goes with the tools and
   the instructions it needs, where most of them made the model ask for these first, one or two turns more. The
   municipalities of Brazil or Poland are looked for at their official service, no longer in OpenStreetMap. « Organise the
