@@ -9896,7 +9896,8 @@ def s_modules_manual():
     controller.refresh_status()
     check('manual tabs: a separate dashboard reads the filtered layer', len(dashboard.widgets()) == 2
           and dashboard.control(dashboard_id + '.w1').value.text() == '4 of 5'
-          and not dashboard.buttons['filter'].isEnabled(),
+          # Its chart filters the bars chosen in it: Filter may be offered, and nothing is applied by this panel
+          and not next(m for m in controller.modules() if m['id'] == dashboard_id)['applied'],
           (dashboard.control(dashboard_id + '.w1').value.text(), dashboard.in_view(),
            d._fm_widgets_driver._stat_timer.interval(), source.featureCount()))
     grab('custom_tabs_dashboard')
