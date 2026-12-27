@@ -258,6 +258,12 @@ def example_text(key: str, facts: Optional[Facts] = None, place: Optional[Place]
         "jp_shelters": _tr("Search G-Spatial for evacuation shelters"),
         "br_municipalities": _tr("Add the municipalities of Brazil from IBGE"),
         "pl_municipalities": _tr("Add the municipalities of Poland from PRG"),
+        "es_aerial": _tr("Add the PNOA aerial photos as a basemap"),
+        "se_urban_areas": _tr("Add the urban areas of Sweden from SCB"),
+        "be_buildings": _tr("Add the buildings of Flanders from the GRB"),
+        "ar_departments": _tr("Add the departments of Argentina from the IGN"),
+        "us_counties": _tr("Show the county boundaries from the US Census"),
+        "us_aerial": _tr("Add the USGS aerial photos as a basemap"),
     }
     text = texts.get(key, "")
     if not text:

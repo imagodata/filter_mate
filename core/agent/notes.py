@@ -32,6 +32,17 @@ FILTERED_ZIP = (
     "applies the filter before export with the usual permissions for both steps. Preview the expression separately "
     "when it is uncertain or the user requests a preview. Use styles qml for QGIS styles."
 )
+# Joined to every turn while the project shows its measures in other units than metres (AgentSession.other_units).
+PROJECT_UNITS = (
+    "The project shows its measures in the units named in the state of the project (measures shown to the user). "
+    "Give the distances, lengths and areas of your answers in these units, or in the larger unit of the same system "
+    "for a long one (feet then miles, square feet then acres). Buffers, distances and what the tools measure are in "
+    "metres and square metres: convert what the user says before a call, and what a tool answers before you write it. "
+    "In run_algorithm, selections, statistics, field formulas, styles, labels and forms, $area, $length and "
+    "$perimeter are in square metres and metres too; in apply_filter, print layouts, atlases and the expressions of "
+    "widgets and EXPLORING they are read in the units of the project. In a label or a legend, convert in the "
+    "expression and name the unit."
+)
 SUMMARY_ONLY = ("Give a short answer in the user's language using the tool results already returned. "
                 "Report which actions succeeded, which failed, and what remains pending.")
 
@@ -89,6 +100,6 @@ REPORT_STEPS = "If asked how to share or export this report, end with these step
 KEEP_UNCERTAIN = ("The unavailable catalogue could still have an edition for that year. "
                   "Keep this uncertainty in any overall conclusion.")
 
-IN_INSTRUCTIONS = (*READ_GUIDANCE.values(), FILTERED_ZIP, SUMMARY_ONLY)
+IN_INSTRUCTIONS = (*READ_GUIDANCE.values(), FILTERED_ZIP, PROJECT_UNITS, SUMMARY_ONLY)
 BESIDE_ANSWERS = (FINDINGS, *dict.fromkeys(RESULT_GUIDANCE.values()), ZIP_DUE, NO_REPORT, CAUSE_UNKNOWN, REPORT_STEPS,
                   KEEP_UNCERTAIN)

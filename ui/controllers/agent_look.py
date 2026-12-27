@@ -175,7 +175,7 @@ class LookTurn:
             return True
         read = host._read_project()
         summary = project_summary(*read) if read is not None else ""
-        if not summary:  # nothing on the map: there is nothing to look at
+        if not summary or not read[0]:  # nothing on the map: there is nothing to look at
             return False
         context = "\n\n".join((summary, self._context(read, values)))
         self._round += 1
@@ -188,6 +188,7 @@ class LookTurn:
         policy.set_posture(RESPOND)  # the rules of the Answer mode for this turn: the mode of the user is not touched
         session = AgentSession(provider, specs, look_turn.look_prompt(language, with_image),
                                AgentLimits(max_model_turns=MAX_LOOK_TURNS, warn_turns_left=1), kind=SUGGESTIONS)
+        session.other_units = bool(read[2].get("project_units"))
         executor = ToolExecutor(specs, host._chat_owned(wired))
         self._proposed, self._seen_proposals = [], False
         engine = ChatEngine(session, executor, QtTransport(host), self, _NoUndoPoint(),

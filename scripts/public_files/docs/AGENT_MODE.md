@@ -62,7 +62,7 @@ terms and the attribution are those of their producers.
 | [Austria, basemap.at](https://basemap.at/en/) | Standard, grey, orthophotography | `basemap_at`, `basemap_at_gray`, `basemap_at_ortho` |
 | [Netherlands, PDOK](https://www.pdok.nl/achtergrondkaarten1) | BRT standard, grey, pastel, current orthophotography | `pdok_brt`, `pdok_brt_gray`, `pdok_brt_pastel`, `pdok_ortho` |
 | [Japan, GSI](https://maps.gsi.go.jp/development/ichiran.html) | Standard, pale, seamless orthophotography | `gsi_map`, `gsi_pale`, `gsi_ortho` |
-| [United States, USGS](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | The National Map topographic background | `usgs_topo` |
+| [United States, USGS](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) | The National Map topographic background, aerial photographs | `usgs_topo`, `usgs_imagery` |
 
 A raster already on your disk (GeoTIFF, MBTiles, GeoPackage) works as a background too.
 

@@ -480,6 +480,9 @@ class MapContext:
     """What the user is looking at. ``available`` is False without a map canvas (headless QGIS)."""
     available: bool = False
     project_crs: str = ""
+    # The units the project shows its measures in ("distances in feet, areas in acres"); "" in metres. The tools
+    # take and give metres whatever they are.
+    project_units: str = ""
     canvas_crs: str = ""
     extent_wkt: str = ""
     scale: Optional[float] = None

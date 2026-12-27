@@ -56,9 +56,10 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # Distinguish instructions from reviewed skills from project values or other data in a tool result.
     # The all-source prompt also lists the Copernicus Data Space catalogue.
     # 2026-12-13: distinguish layer counts from the checks of a recorded Processing run.
+    # 2026-12-26: the sources of more countries and the aerial photographs of the USGS, by their ids (+93).
     "default": (4135, "fd0cdfee3113f472a40e70c2c1bb8dc9a06245feec7a1bf71063ad77f604780b"),
     "no_values": (4371, "1751bdce7190dcd4a9e24a78293ace9f81322a1ecaf5993ed3a1d1a7296f0931"),
-    "every_source": (7044, "ee5fc506b1c1b61ddd594a6a43075a97927b6d3215baa89bf9c84d234712478e"),
+    "every_source": (7137, "dfe575f1df43c9d4e05012220d53760579d812b56db014c667a541f2912b852d"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {
