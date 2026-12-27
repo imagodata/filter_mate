@@ -1698,6 +1698,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>በወኪሉ ቅንብሮች ውስጥ ባለው Cloud account ትር ውስጥ ዕቅድ ይምረጡ።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ያለው Cloud account ትር መለያዎንና የሚያቀርበውን ያሳያል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>በወኪሉ ቅንብሮች ውስጥ ካለው Cloud account ትር ሆነው በክፍያ መግቢያው ላይ ክፍያዎን ያረጋግጡ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>የ FilterMate Cloud ምዝገባዎ ክፍያ የእርስዎን ትኩረት ይፈልጋል።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>FilterMate Cloud ለወኪሉ የደንበኝነት ምዝገባ ወይም የሙከራ ጊዜ ያስፈልገዋል።</translation>
@@ -5877,6 +5892,16 @@ Auto ይጠቀም?</translation>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/ወር ያለ ግብር</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>ክፍሎቹ ከክፍያው ጋር ይከፈታሉ፣ አብዛኛውን ጊዜ በአንድ ሰዓት ውስጥ። ከዚያ መለያዎን ያድሱ።</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -6344,10 +6369,6 @@ Auto ይጠቀም?</translation>
     <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>

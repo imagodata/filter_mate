@@ -1120,3 +1120,61 @@ def test_the_account_read_is_kept_and_told_to_the_agent(monkeypatch):
     page._usage()
     assert kept == [(ORIGIN, answer, "cloud-session")] * 2 and told == [1, 2]  # kept first: they read what is kept
     page.deleteLater()
+
+
+@pytest.mark.parametrize("state", ["active", "trialing"])
+def test_a_subscription_whose_period_is_not_paid_yet_says_the_payment_is_awaited(monkeypatch, state):
+    """The service names no plan until the period is paid: never « New subscriptions are currently closed. »."""
+    assert _said(monkeypatch, {"subscription_status": state, "plan": None, "checkout_available": False}) == (
+        "The payment of this period of your subscription is not confirmed yet.\n"
+        "Its units open with the payment, usually within an hour. Refresh your account then.")
+
+
+def test_the_usage_window_says_the_same_of_a_period_not_paid_yet(monkeypatch, numbers_of):
+    usage = {"subscription_status": "active", "plan": None, "limit_micro_usd": 0, "spent_micro_usd": 0,
+             "reserved_micro_usd": 0, "remaining_micro_usd": 0, "calls": []}
+    assert _usage_said(monkeypatch, usage)[0][0] == "The payment of this period of your subscription is not confirmed yet."
+
+
+OUT_OF_SERVICE = ("The agent of FilterMate Cloud is out of service for now. Nothing is wrong on your side. "
+                  "Try again later.")
+
+
+@pytest.mark.parametrize("says", [{}, {"checkout_available": True}, {"checkout_pending": True}])
+def test_a_trial_the_service_has_no_model_for_is_said_out_of_service(monkeypatch, numbers_of, says):
+    """Without the key of its provider the service announces no unit to answer with, beside a balance that is there."""
+    status = _trial(trial_units=0, **says)
+    assert _said(monkeypatch, status).splitlines()[-2:] == [LEFT, OUT_OF_SERVICE]
+    usage = dict(status, limit_micro_usd=0, spent_micro_usd=0, reserved_micro_usd=0, remaining_micro_usd=0, calls=[])
+    assert _usage_said(monkeypatch, usage)[0] == [LEFT, OUT_OF_SERVICE]
+
+
+def test_a_service_that_announces_no_trial_units_is_not_said_out_of_service(monkeypatch, numbers_of):
+    status = _trial()
+    del status["trial_units"]
+    assert "out of service" not in _said(monkeypatch, status)
+
+
+@pytest.mark.parametrize("code", [500, 502, 503])
+def test_an_error_of_the_service_is_not_put_on_the_account(code):
+    reply = types.SimpleNamespace(status=code, content=b"<html>Bad gateway</html>")
+    with pytest.raises(account_module.CloudAccountError) as raised:
+        account_module._json(reply)
+    assert str(raised.value) == ("FilterMate Cloud has a problem on its side (error {}). Nothing is wrong on your side. "
+                                 "Try again later.").format(code)
+
+
+@pytest.mark.parametrize("language, price", [("fr_FR", "9,50"), ("en_US", "9.50")])
+def test_the_price_of_an_offer_is_written_in_the_language_of_qgis(monkeypatch, language, price):
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    before = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale(language))
+    try:
+        page = account_module.CloudAccountWidget(lambda: ORIGIN)
+        page._status = {"checkout_available": True,
+                        "plans": [{"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": 950}]}
+        page._actions()
+        assert page.essential_button.text() == f"Essential · €{price}/month excl. tax"
+        page.deleteLater()
+    finally:
+        QtCore.QLocale.setDefault(before)

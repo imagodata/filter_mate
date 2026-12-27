@@ -154,3 +154,109 @@ def test_guided_modes_keep_visible_form_fields_readable_and_save_accessible(serv
     assert dialog._buttons.isVisibleTo(dialog)
     assert dialog._buttons.geometry().bottom() <= dialog.height()
     dialog.done(0)
+
+
+class _Capture:
+    """A microphone that records at once."""
+    level = 0.0
+
+    def __init__(self, listening, *_):
+        self._listening = listening
+
+    def start(self, _device):
+        self._listening()
+
+    def stop(self):
+        return b'RIFF\0\0\0\0WAVE' + bytes(100)
+
+    def cancel(self):
+        pass
+
+    def deleteLater(self):
+        pass
+
+
+@pytest.fixture
+def cloud(monkeypatch):
+    """The dialog set on FilterMate Cloud with a yes; what the service answers, and what left for it."""
+    service = types.SimpleNamespace(takes=True, asked=0, sent=[], meanwhile=lambda: None, token=lambda: None)
+
+    def takes():
+        service.asked += 1
+        service.meanwhile()
+        if isinstance(service.takes, Exception):
+            raise service.takes
+        return service.takes
+
+    def token():
+        service.token()
+        return 'token'
+
+    settings = types.ModuleType(f'{_PKG}.adapters.agent.speech_settings')
+    settings.cloud_takes_dictation = takes
+    settings.cloud_account = lambda: ('https://cloud.example', token)
+    monkeypatch.setitem(sys.modules, settings.__name__, settings)
+    captures = []
+
+    def capture(*args):
+        captures.append(_Capture(*args))
+        return captures[-1]
+
+    dialog = speech.SpeechSettingsDialog(speech.SpeechSettings(service='cloud'), saver=MagicMock(), signed_in=lambda: True,
+                                         capture_factory=capture,
+                                         request_factory=lambda request, done, parent, **_: service.sent.append(request))
+    dialog.consent.setChecked(True)
+    service.dialog, service.captures = dialog, captures
+    yield service
+    dialog.done(0)
+
+
+@pytest.mark.parametrize('answer, said', [
+    (False, 'does not transcribe dictation yet'),
+    (ValueError('FilterMate Cloud could not be reached. Check your connection, then try again.'), 'could not be reached')])
+def test_a_test_of_the_transcription_asks_the_cloud_before_it_records(cloud, answer, said):
+    """It recorded first: the refusal came after the user had spoken."""
+    cloud.takes = answer
+    cloud.dialog._toggle_test()
+    assert cloud.asked == 1 and not cloud.captures
+    assert said in cloud.dialog.test_status.text() and not cloud.dialog.test_transcription.isEnabled()
+    assert cloud.dialog.test_microphone.text() == 'Test microphone'
+
+
+def test_without_the_yes_the_microphone_is_tried_without_asking_anything(cloud):
+    cloud.dialog.consent.setChecked(False)
+    cloud.dialog._toggle_test()
+    assert cloud.captures and cloud.asked == 0
+
+
+def test_the_recording_is_sent_to_a_cloud_that_takes_it(cloud):
+    cloud.dialog._toggle_test()
+    cloud.dialog._stop_test()
+    cloud.dialog._transcribe_test()
+    assert cloud.asked == 2 and len(cloud.sent) == 1
+
+
+def test_a_recording_made_before_the_yes_is_not_sent_to_a_cloud_that_takes_none(cloud):
+    cloud.dialog.consent.setChecked(False)
+    cloud.dialog._toggle_test()
+    cloud.dialog._stop_test()
+    cloud.dialog.consent.setChecked(True)
+    cloud.takes = False
+    cloud.dialog._transcribe_test()
+    assert cloud.asked == 1 and not cloud.sent and 'does not transcribe' in cloud.dialog.test_status.text()
+    assert cloud.dialog.test_transcription.isEnabled()  # the recording is kept, for another service
+
+
+@pytest.mark.parametrize('when', ['meanwhile', 'token'])
+def test_a_test_cancelled_while_the_cloud_is_waited_for_sends_nothing(cloud, when):
+    cloud.dialog._toggle_test()
+    cloud.dialog._stop_test()
+    setattr(cloud, when, cloud.dialog._toggle_test)  # « Cancel transcription », clicked during the wait
+    cloud.dialog._transcribe_test()
+    assert not cloud.sent and cloud.dialog.test_status.text() == 'Test cancelled.'
+
+
+def test_unticked_while_the_cloud_is_asked_nothing_is_recorded(cloud):
+    cloud.meanwhile = lambda: cloud.dialog.consent.setChecked(False)
+    cloud.dialog._toggle_test()
+    assert not cloud.captures

@@ -10,10 +10,12 @@ No QGIS here but the translation function: ``error_words`` takes what it needs t
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 from urllib.parse import urlsplit
 
 from qgis.PyQt.QtCore import QCoreApplication
 
+from ...core.agent.cloud_session import PAYMENT_DUE
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM,
@@ -90,11 +92,13 @@ def retry_words(error: ProviderError, seconds: int) -> str:
     return _tr("FilterMate Cloud is busy, trying again in {} s…").format(seconds)
 
 
-def error_words(error: ProviderError, model: str = "", address: str = "", sales_closed: bool = False) -> ErrorWords:
+def error_words(error: ProviderError, model: str = "", address: str = "", sales_closed: Optional[bool] = None,
+                subscription: str = "") -> ErrorWords:
     """The words and the button for a failure of FilterMate Cloud.
 
-    ``model``: the model chosen; ``address``: where the service is, as the settings hold it; ``sales_closed``: the
-    service last said it has no plan to sell to this account.
+    ``model``: the model chosen; ``address``: where the service is, as the settings hold it; ``sales_closed``: whether
+    the service last said it has no plan to sell to this account, None when it never said; ``subscription``: the state
+    of the subscription of the account at its last reading, "" when it is not known.
     """
     kind, reason = error.kind, error.reason
     model = (model or "").strip()
@@ -111,7 +115,7 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
         return ErrorWords(_tr("FilterMate Cloud and this version of FilterMate do not match."),
                           _tr("Update FilterMate in the plugin manager of QGIS, then send the request again."),
                           SETTINGS)
-    refused = _refusal_words(code, sales_closed)
+    refused = _refusal_words(code, sales_closed, subscription)
     if refused is not None:
         return refused
     # The service refuses a name it does not hold with a 403, which is not about the session
@@ -151,12 +155,21 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
     return ErrorWords(_tr("FilterMate Cloud reported a problem: {}").format(error.message), "", RETRY)
 
 
-def _refusal_words(code: str, sales_closed: bool = False):
+def _refusal_words(code: str, sales_closed: Optional[bool] = None, subscription: str = ""):
     """What FilterMate Cloud refuses a request for, in words (the table « Refus de l'agent » of its README): the
     account, the plan or the month, which sending the request again does not change. None for another code."""
-    plan = _tr("New subscriptions are closed for now. The Cloud account tab of the agent settings will show the plans "
-               "once they open.") if sales_closed else _tr(
-                   "Choose a plan in the Cloud account tab of the agent settings.")
+    if code == "subscription_required" and subscription in PAYMENT_DUE:  # it has one: paying it is what to do
+        return ErrorWords(_tr("The payment of your FilterMate Cloud subscription needs your attention."),
+                          _tr("Check your payment in the billing portal, from the Cloud account tab of the agent "
+                              "settings."), SETTINGS, tab=ACCOUNT_TAB)
+    # A plan is advised only to an account read without a subscription, or never read, once the sales are known.
+    if sales_closed is None or subscription not in ("", "none", "canceled", "incomplete_expired"):
+        plan = _tr("The Cloud account tab of the agent settings shows your account and what it offers.")
+    elif sales_closed:
+        plan = _tr("New subscriptions are closed for now. The Cloud account tab of the agent settings will show the "
+                   "plans once they open.")
+    else:
+        plan = _tr("Choose a plan in the Cloud account tab of the agent settings.")
     if code == "subscription_required":
         return ErrorWords(_tr("FilterMate Cloud needs a subscription or a trial for the agent."), plan, SETTINGS,
                           tab=ACCOUNT_TAB)

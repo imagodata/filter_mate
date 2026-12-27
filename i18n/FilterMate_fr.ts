@@ -2130,6 +2130,21 @@ Acceptez-vous ?</translation>
         <translation>Choisissez une offre dans l’onglet Compte Cloud des réglages de l’agent.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>L’onglet Compte Cloud des réglages de l’agent montre votre compte et ce qu’il propose.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Vérifiez votre paiement dans le portail de facturation, depuis l’onglet Compte Cloud des réglages de l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Le paiement de votre abonnement FilterMate Cloud est à régler.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
         <source>FilterMate Cloud needs a subscription or a trial for the agent.</source>
         <translation>FilterMate Cloud demande un abonnement ou un essai pour l’agent.</translation>
@@ -3283,10 +3298,6 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Changer de compte</translation>
     </message>
     <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · {:.2f} €/mois HT</translation>
-    </message>
-    <message>
         <source>Cloud session saved. Refresh your account.</source>
         <translation>Session Cloud enregistrée. Actualisez le compte.</translation>
     </message>
@@ -3350,6 +3361,16 @@ Do you agree to all of them? No runs none of them.</source>
     <message>
         <source>Check your payment in the billing portal.</source>
         <translation>Vérifiez votre paiement dans le portail de facturation.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · {} €/mois HT</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Ses unités s’ouvrent avec le paiement, en général dans l’heure. Actualisez alors votre compte.</translation>
     </message>
     <message>
         <source>Payment is being confirmed. Refresh your account after Checkout.</source>

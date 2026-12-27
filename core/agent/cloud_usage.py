@@ -13,9 +13,10 @@ USAGE_ROUTE = "/v1/usage"
 MICRO_USD_PER_UNIT = 10_000
 # The thresholds of the usage window of the account (adapters/agent/cloud_account.py).
 WARNED, NEARLY_OUT = 0.7, 0.9
-# What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read.
+# What is kept of an account from one reading to the next: what ``balance_kept`` and ``account_models`` read, and the state
+# of its subscription for the words of a refusal. docs/AI_AND_DATA.md says each (tests/unit/agent/test_what_leaves.py).
 KEPT = ("limit_micro_usd", "remaining_micro_usd", "trial_limit_micro_usd", "trial_remaining_micro_usd", "renewal_pending",
-        "period_ends_at", "models")
+        "period_ends_at", "models", "subscription_status")
 # A model the service still takes under its name of before, and the one it goes by now: never proposed beside it.
 RENAMED = {"claude-sonnet-5-5": "claude-sonnet-5-6"}
 

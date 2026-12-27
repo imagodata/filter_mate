@@ -36,6 +36,7 @@ class SpeechSettingsDialog(QDialog):
         self._test_capture = self._test_request = None
         self._test_wav = b''
         self._test_started = None
+        self._test_asking = False  # FilterMate Cloud is asked whether it transcribes: before the recording, or the sending
         self._test_generation = 0
         self._test_timer = QTimer(self)
         self._test_timer.setInterval(100)
@@ -146,7 +147,7 @@ class SpeechSettingsDialog(QDialog):
         self.consent.toggled.connect(self._test_settings_changed)
 
     def _test_settings_changed(self, *_):
-        if self._test_request is not None or not self.test_result.isHidden():
+        if self._test_request is not None or self._test_asking or not self.test_result.isHidden():
             self._reset_test(discard=False)
             self.test_result.clear()
             self.test_result.hide()
@@ -156,6 +157,7 @@ class SpeechSettingsDialog(QDialog):
         self._test_generation += 1
         self._test_timer.stop()
         self._test_started = None
+        self._test_asking = False
         capture, request = self._test_capture, self._test_request
         self._test_capture = self._test_request = None
         if capture is not None:
@@ -182,7 +184,7 @@ class SpeechSettingsDialog(QDialog):
         if self._test_capture is not None:
             self._stop_test()
             return
-        if self._test_request is not None:
+        if self._test_request is not None or self._test_asking:
             self._reset_test()
             self.test_status.setText(_tr('Test cancelled.'))
             return
@@ -191,6 +193,11 @@ class SpeechSettingsDialog(QDialog):
         self.test_result.hide()
         generation = self._test_generation
         try:
+            # A recording to be sent to FilterMate Cloud: a refusal is said before the user speaks.
+            if self.service.currentData() == CLOUD and self.consent.isChecked():
+                if not self._cloud_takes_test(generation):
+                    return
+                self._cloud_answered()
             factory = self._capture_factory
             if factory is None:
                 from ...adapters.agent.speech_audio import AudioCapture
@@ -204,6 +211,27 @@ class SpeechSettingsDialog(QDialog):
             self._test_capture.start(self.device.currentData() or '')
         except (ValueError, RuntimeError, ImportError) as exc:
             self._test_error(generation, str(exc))
+
+    def _cloud_takes_test(self, generation):
+        """As before a dictation (ui/controllers/agent_speech.py): the session is renewed, then the service says whether it
+        transcribes. False once cancelled meanwhile; a refusal is raised. The test stays under way, to cancel, until
+        ``_cloud_answered``."""
+        from ...adapters.agent.speech_settings import cloud_takes_dictation
+        from ..controllers.agent_speech import _not_offered
+        self._test_asking = True
+        self.test_transcription.setEnabled(False)
+        self.test_microphone.setText(_tr('Cancel transcription'))
+        self.test_status.setText(_tr('Connecting to FilterMate Cloud…'))
+        offered = cloud_takes_dictation()
+        if generation != self._test_generation:
+            return False
+        if not offered:
+            raise ValueError(_not_offered())
+        return True
+
+    def _cloud_answered(self):
+        self._test_asking = False
+        self.test_microphone.setText(_tr('Test microphone'))
 
     def _test_listening(self, generation):
         if generation != self._test_generation:
@@ -241,7 +269,7 @@ class SpeechSettingsDialog(QDialog):
             capture.deleteLater()
 
     def _transcribe_test(self):
-        if not self._test_wav or self._test_request is not None:
+        if not self._test_wav or self._test_request is not None or self._test_asking:
             return
         generation = self._test_generation
         try:
@@ -264,8 +292,14 @@ class SpeechSettingsDialog(QDialog):
             if values.service == CLOUD:
                 from ...adapters.agent.speech_settings import cloud_account
                 from ..controllers.agent_speech import cloud_refusal
+                if not self._cloud_takes_test(generation):
+                    return
                 origin, token = cloud_account()
-                request = cloud_transcription_request(origin, self._test_wav, token(), values.language)
+                bearer = token()  # the session may be renewed first, in an event loop
+                if generation != self._test_generation:  # cancelled meanwhile: nothing is sent
+                    return
+                self._cloud_answered()
+                request = cloud_transcription_request(origin, self._test_wav, bearer, values.language)
                 describe = cloud_refusal
             else:
                 request = transcription_request(values, self._test_wav)
@@ -282,6 +316,8 @@ class SpeechSettingsDialog(QDialog):
             self._test_request = (factory(request, done, self, describe=describe) if describe is not None
                                   else factory(request, done, self))
         except (ValueError, RuntimeError, ImportError) as exc:
+            if generation != self._test_generation:  # cancelled meanwhile: nothing to say
+                return
             # Keep the recording so the user can correct the settings and retry.
             self._reset_test(discard=False)
             self.test_status.setText(_tr(str(exc)))
