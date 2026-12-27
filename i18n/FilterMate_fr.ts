@@ -2045,6 +2045,16 @@ Acceptez-vous ?</translation>
         <translation>Raccourcissez-la, ou demandez moins à la fois : moins d’images de la carte, moins de lignes.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Le modèle n’a pas pris cette demande.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Elle est peut-être trop longue pour le modèle, ou contient une image qu’il ne sait pas lire. Demandez moins à la fois, ou commencez une nouvelle conversation.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud n’a pas pu lire cette demande ({}).</translation>

@@ -1613,6 +1613,16 @@ Uning vositalari loyihangizdan faqat agent o'zlariga yuborganini ko'radi, ularni
         <translation>Uni qisqartiring yoki bir martada kamroq so'rang: xaritaning kamroq tasviri, kamroq qator.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Model bu so'rovni qabul qilmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>U model uchun juda uzun bo'lishi yoki model o'qiy olmaydigan tasvirni o'z ichiga olishi mumkin. Bir martada kamroq so'rang yoki yangi suhbat boshlang.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud bu so'rovni o'qiy olmadi ({}).</translation>

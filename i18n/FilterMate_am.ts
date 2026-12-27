@@ -1613,6 +1613,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ያሳጥሩት፣ ወይም በአንድ ጊዜ ያነሰ ይጠይቁ፦ ያነሱ የካርታ ምስሎች፣ ያነሱ ረድፎች።</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>ሞዴሉ ይህን ጥያቄ አልተቀበለውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>ለሞዴሉ በጣም ረጅም ሊሆን ይችላል፣ ወይም ሊያነበው የማይችል ምስል ይዞ ሊሆን ይችላል። በአንድ ጊዜ ያነሰ ይጠይቁ፣ ወይም አዲስ ውይይት ይጀምሩ።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud ይህን ጥያቄ ማንበብ አልቻለም ({})።</translation>

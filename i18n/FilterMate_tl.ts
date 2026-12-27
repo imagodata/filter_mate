@@ -1613,6 +1613,16 @@ Makikita lang ng mga tool nito sa proyekto mo ang ipinapadala ng agent sa kanila
         <translation>Paikliin ito, o humiling ng mas kaunti sa isang beses: mas kaunting larawan ng mapa, mas kaunting hilera.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Hindi tinanggap ng model ang kahilingang ito.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Maaaring masyado itong mahaba para sa model, o may larawang hindi nito mabasa. Humiling ng mas kaunti sa isang beses, o magsimula ng bagong usapan.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>Hindi nabasa ng FilterMate Cloud ang kahilingang ito ({}).</translation>

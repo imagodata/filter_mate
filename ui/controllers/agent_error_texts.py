@@ -125,6 +125,12 @@ def error_words(error: ProviderError, model: str = "", address: str = "", sales_
     if error.status == 413:
         return ErrorWords(_tr("This request is too large for FilterMate Cloud."),
                           _tr("Make it shorter, or ask for less at once: fewer images of the map, fewer rows."), RETRY)
+    if code == "inference_refused":
+        # The provider of the model refused the request itself (the service answers 422, or 413 above): nothing the
+        # plugin or the service wrote wrong, and no outage. The conversation has forgotten it (about_content).
+        return ErrorWords(_tr("The model did not take this request."),
+                          _tr("It may be too long for the model, or hold an image it cannot read. Ask for less at "
+                              "once, or start a new conversation."), RETRY)
     if kind == ERROR_BAD_REQUEST and error.status:
         return ErrorWords(_tr("FilterMate Cloud could not read this request ({}).").format(code),
                           _tr("Send it again. If this comes back, start a new conversation, or update FilterMate in "

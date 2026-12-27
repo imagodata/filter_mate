@@ -1613,6 +1613,16 @@ De hulpmiddelen ervan zien van uw project alleen wat de agent hun stuurt, en wat
         <translation>Maak het korter, of vraag minder tegelijk: minder afbeeldingen van de kaart, minder rijen.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Het model heeft dit verzoek niet aangenomen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Het is misschien te lang voor het model, of bevat een afbeelding die het niet kan lezen. Vraag minder tegelijk, of begin een nieuw gesprek.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud kon dit verzoek niet lezen ({}).</translation>
