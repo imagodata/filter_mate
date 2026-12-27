@@ -3530,6 +3530,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>План панелей</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>Этот план больше не ожидает.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>Построить</translation>
@@ -7658,6 +7663,11 @@ Use Auto?</source>
         <translation>{} (пропущен)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (выключен)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>Модель проекта</translation>
@@ -8654,6 +8664,126 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>Ваши скиллы</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>Когда его использовать</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>Инструкции</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>Одна строка: по ней агент понимает, когда этот скилл полезен</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>Что делать, шаг за шагом: слои и поля по их именам, порядок шагов, что проверить в конце.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>Агент читает его, когда этого требует запрос или когда вы вводите / и его имя; тогда его текст уходит в FilterMate Cloud вместе с запросом. Он не даёт агенту новых прав.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used} из {limit} символов</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>Закрыть, не сохраняя написанное?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>Выключен: агент его не видит.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>Вы разрешили агенту его использовать.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>Агент покажет его вам и спросит, прежде чем использовать в первый раз.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>Вы ответили «нет»: агент его не использует и спросит снова после перезапуска QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>Новый скилл…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>Импортировать скилл…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>Выключить</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>Убрать…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>Не удалось записать скилл: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>Его файл был изменён в другом месте после открытия и не был перезаписан. Скопируйте свой текст, закройте это окно и снова откройте скилл.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>Этот файл нельзя прочитать как скилл: текстовый файл, не более {} КБ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>Этот текст взят из файла: прочитайте его целиком. Агент спросит вас ещё раз, прежде чем использовать его впервые.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>Переместить скилл «{}» в корзину?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>Его не удалось переместить в корзину, и ничего не удалено: уберите его папку сами.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>Не удаётся открыть папку ваших скиллов.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

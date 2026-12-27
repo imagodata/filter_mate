@@ -1717,8 +1717,9 @@ Mixed workflows can be saved as FilterMate recipes.
 
 An extension proposal can open QGIS Plugin Manager or the resource documentation. Use **Recheck Processing
 availability** after configuring QGIS to see which algorithms are now registered and eligible. To add an Agent
-skill, copy the [example folder](examples/skills/local-network-access/) into `FilterMate/skills` in your QGIS
-profile or `filtermate_skills` beside your project. Its optional `requirements.json` declares Processing
+skill, choose **Your skills** in the Agent library, then **New skill…** or **Import a skill…**. By hand, copy the
+[example folder](examples/skills/local-network-access/) into `FilterMate/skills` in your QGIS profile or
+`filtermate_skills` beside your project. Its optional `requirements.json` declares Processing
 providers, algorithms, compatibility and documentation. FilterMate asks for review when its content changes.
 
 ### Agent library
@@ -1732,6 +1733,11 @@ Select a skill to see its declared Processing requirements and what QGIS current
 shows the native algorithm for reachable lines and the QNEAT3 and QNEAT providers for polygon isochrones, with their
 declared QGIS version ranges. The imagery skill reports whether `filtermate:ndvi` is available. You can also search by
 algorithm ID. Profile and project skills can use the same optional `requirements.json` manifest.
+
+**Your skills** holds the skills you write: a title, one line that says when to use it, and the instructions. The Agent
+can use what you type there as soon as you save it; it asks before the first use of a text imported from a file. **Turn
+off** keeps a skill without the Agent seeing it, **Remove…** puts it in the trash, and **Open folder** shows the files.
+The text of a skill goes to FilterMate Cloud with the request that uses it.
 
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The picker identifies layers with the same name and shows

@@ -412,15 +412,20 @@ def _read_skill_file(source: str, elsewhere: bool, label: str = "SKILL.md", maxi
     return text
 
 
-@lru_cache(maxsize=2 * MAX_EXTRA)
-def _checked_skill(text: str, folder: Path, trust: str) -> Skill:
-    """Validate unchanged content once, separately for each origin. File/link checks still run at every refresh."""
+def check_text(text: str, folder: Path, trust: str) -> Skill:
+    """The skill a text makes, by the rules of where it comes from; ``SkillError`` with the reason it is left out."""
     if trust != "builtin":
         text = readable(text.lstrip("\ufeff").replace("\r\n", "\n"))
         hidden = hidden_character(text)
         if hidden:
             raise SkillError(f"SKILL.md holds a character that does not show ({hidden})", HIDDEN, where=hidden)
     return parse(text, folder, trust)
+
+
+@lru_cache(maxsize=2 * MAX_EXTRA)
+def _checked_skill(text: str, folder: Path, trust: str) -> Skill:
+    """Validate unchanged content once, separately for each origin. File/link checks still run at every refresh."""
+    return check_text(text, folder, trust)
 
 
 def _numbers(version: str) -> Tuple[int, ...]:

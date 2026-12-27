@@ -3530,6 +3530,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>የፓነሎች ዕቅድ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>ይህ ዕቅድ ከእንግዲህ አይጠብቅም።</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>ገንባ</translation>
@@ -7658,6 +7663,11 @@ Auto ይጠቀም?</translation>
         <translation>{} (የተተወ)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (ጠፍቷል)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>የፕሮጀክት ሞዴል</translation>
@@ -8654,6 +8664,126 @@ Auto ይጠቀም?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>የእርስዎ ክህሎቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>መቼ እንደሚጠቀሙበት</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>መመሪያዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>አስቀምጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>አንድ መስመር፦ ወኪሉ ይህ ክህሎት መቼ እንደሚጠቅም ለማወቅ ያነበዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>ምን እንደሚደረግ፣ ደረጃ በደረጃ፦ ንብርብሮቹና መስኮቹ በስማቸው፣ የደረጃዎቹ ቅደም ተከተል፣ በመጨረሻ ምን እንደሚረጋገጥ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>ጥያቄ ሲያስፈልገው ወይም / እና ስሙን ሲጽፉ ወኪሉ ያነበዋል፤ ጽሑፉም ከጥያቄው ጋር ወደ FilterMate Cloud ይሄዳል። ለወኪሉ አዲስ መብት አይሰጥም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used} ከ{limit} ቁምፊዎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>የጻፉትን ሳያስቀምጡ ይዘጋ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>ጠፍቷል፦ ወኪሉ አያየውም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>ወኪሉ እንዲጠቀምበት ፈቅደዋል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>ወኪሉ ለመጀመሪያ ጊዜ ከመጠቀሙ በፊት ያሳይዎታል እና ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>አይሆንም ብለዋል፦ ወኪሉ አይጠቀምበትም፣ QGIS እንደገና ሲጀምር ዳግም ይጠይቃል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>አዲስ ክህሎት…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>ክህሎት አስገባ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>አጥፋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>አብራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>አስወግድ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>ክህሎቱን መጻፍ አልተቻለም፦ {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>ከከፈቱት በኋላ ፋይሉ በሌላ ቦታ ተቀይሯል፣ አልተተካም። ጽሑፍዎን ይቅዱ፣ ይህን መስኮት ይዝጉ፣ ከዚያ ክህሎቱን እንደገና ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>ይህ ፋይል እንደ ክህሎት ሊነበብ አይችልም፦ ቢበዛ {} KB የሆነ የጽሑፍ ፋይል መሆን አለበት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>ይህ ጽሑፍ ከፋይል የመጣ ነው፦ ሙሉውን ያንብቡት። ወኪሉ ለመጀመሪያ ጊዜ ከመጠቀሙ በፊት እንደገና ይጠይቅዎታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>ክህሎቱ “{}” ወደ መጣያ ይሂድ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>ወደ መጣያ ማስገባት አልተቻለም፣ ምንም አልተሰረዘም፦ አቃፊውን ራስዎ ያስወግዱ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>የክህሎቶችዎ አቃፊ ሊከፈት አይችልም።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

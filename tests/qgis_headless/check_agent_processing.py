@@ -482,6 +482,81 @@ def library_recipe_check(project, proposal, collection, buildings):
         host.close()
 
 
+def your_skills_check():
+    """« Your skills » of the library: the real form writes a skill the agent then reads, and nothing is lost."""
+    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtWidgets import QApplication, QMessageBox
+    from filter_mate.adapters.agent import skill_sources
+    from filter_mate.core.agent import skills
+    from filter_mate.ui.controllers import agent_your_skills
+    from filter_mate.ui.controllers.agent_library import LibraryDialog
+    from filter_mate.ui.dialogs.skill_editor import SkillEditor
+
+    folder = work / 'your skills' / 'skills'  # missing at first, with a space
+    missing = work / 'no-project-skills'
+    met = []
+
+    def fill(**texts):
+        def act():
+            form = QApplication.activeModalWidget()
+            met.append(type(form))
+            for field, text in texts.items():
+                widget = getattr(form, field)
+                (widget.setPlainText if field == 'body' else widget.setText)(text)
+            form.save_button.click()
+            if form.isVisible():  # refused: what it says is kept, and the bench does not hang
+                met.append(form.problem.text())
+                with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                    form.reject()
+        QTimer.singleShot(0, act)
+
+    with patch.object(skill_sources, 'user_folder', return_value=folder), \
+            patch.object(skill_sources, 'project_folder', return_value=missing):
+        dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+        yours = dialog.yours
+        fill(title='Été : zones "à risque"', summary='When I ask for: the flooded parcels #1',
+             body='1. Filter `Parcelles`.\n\n---\n2. Count them.')
+        yours.new.trigger()
+        path = folder / 'ete-zones-a-risque' / 'SKILL.md'
+        made = skills.all_skills().get('ete-zones-a-risque')
+        check('your skills: the form writes the file in the folder of the profile, made when missing',
+              met == [SkillEditor] and path.is_file() and [entry.name for entry in path.parent.iterdir()] == ['SKILL.md'])
+        check('your skills: what was typed is read back as typed, and the agent is not to ask for it',
+              made is not None and (made.title, made.summary) == ('Été : zones "à risque"',
+                                                                 'When I ask for: the flooded parcels #1')
+              and made.body.strip() == '1. Filter `Parcelles`.\n\n---\n2. Count them.' and skill_sources.approved(made))
+        check('your skills: the library stands on the skill just written, all of its text shown',
+              dialog._entry()[0].get('skill') == made.name and '2. Count them.' in dialog.details.toPlainText())
+        yours.refresh()
+        yours.switch.trigger()
+        check('your skills: turned off, the agent no longer sees it and the library still shows it',
+              made.name not in skills.all_skills() and path.is_file() and '(turned off)' in dialog.rows.currentItem().text()
+              and not dialog.draft.isEnabled())
+        yours.refresh()
+        yours.switch.trigger()
+        check('your skills: turned on, the agent sees it again', made.name in skills.all_skills())
+
+        elsewhere = work / 'from a colleague.md'
+        elsewhere.write_text('# Count the trees\n\nCount the trees of each street.\n', encoding='utf-8')
+        fill(summary='When I ask for the trees of a street')
+        with patch.object(agent_your_skills.QFileDialog, 'getOpenFileName', return_value=(str(elsewhere), '')):
+            yours.file.trigger()
+        taken = skills.all_skills().get('count-the-trees')
+        check('your skills: a text from a file is written too, and asked for at its first use',
+              taken is not None and 'Count the trees of each street.' in taken.body and not skill_sources.approved(taken))
+
+        with patch.object(yours, '_asked', return_value=True), patch.object(yours, '_say') as said, \
+                patch.object(yours, '_open'):
+            yours.refresh()
+            yours.gone.trigger()
+        gone = not (folder / 'count-the-trees').exists()
+        check('your skills: removed, it is in the trash, or it is still there and the user is told',
+              gone != bool(said.call_count) and gone != ('count-the-trees' in skills.all_skills()))
+        print('INFO the skill removed went to the trash: ' + str(gone), flush=True)
+        dialog.deleteLater()
+    skills.set_extra({})
+
+
 def library_model_check(registry, spec, face):
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication
@@ -2304,6 +2379,7 @@ def main():
           and len(set(all_ids)) == len(all_ids))
     service_area_check()
     library_check()
+    your_skills_check()
     catalogue_file_check()
     catalogue_fallback_check()
     zonal_statistics_check()

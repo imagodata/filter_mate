@@ -102,6 +102,7 @@ SOURCES = \
     ../ui/widgets/height_grip.py \
     ../ui/widgets/scroll_cues.py \
     ../ui/dialogs/module_editor.py \
+    ../ui/dialogs/skill_editor.py \
     ../ui/widgets/icon_grid.py \
     ../ui/widgets/spatial_row.py \
     ../ui/widgets/end_caps.py \
@@ -114,6 +115,7 @@ SOURCES = \
     ../ui/controllers/agent_exports.py \
     ../ui/controllers/agent_former_keys.py \
     ../ui/controllers/agent_skill_names.py \
+    ../ui/controllers/agent_your_skills.py \
     ../ui/controllers/agent_speech.py \
     ../ui/controllers/agent_charts.py \
     ../adapters/agent/turn_effects.py \

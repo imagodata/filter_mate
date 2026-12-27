@@ -10,11 +10,11 @@ roles keep alternating, as every provider wants.
 from __future__ import annotations
 
 import json
-from typing import Any, List, Sequence, Tuple
+from typing import Any, List, Mapping, Sequence, Tuple
 
 from . import served
 from .messages import ROLE_ASSISTANT, ROLE_USER, Message, TextPart, ToolCallPart, ToolResultPart
-from .skills import MAX_ACTIVE_SKILLS, loaded_skills
+from .skills import MAX_ACTIVE_SKILLS, Skill, answer, loaded_skill_key, loaded_skills
 
 SUMMARY_HEADER = ("Earlier in this conversation, shortened to keep it short (the project state sent with the "
                   "request below is what holds now):")
@@ -135,6 +135,41 @@ def compact(messages: Sequence[Message], budget: int, writes: Sequence[str] = ()
     summary = TextPart("\n".join([SUMMARY_HEADER] + lines))
     # Only the first request can hold a summary, and it is among the dropped ones: the request kept has none.
     return [Message(ROLE_USER, (summary,) + messages[keep_from].parts)] + messages[keep_from + 1:], len(dropped)
+
+
+WITHDRAWN = ("(The user changed, turned off or removed the skill {!r} since it was loaded: its instructions no longer hold. "
+             "Load it again when load_skill lists it.)")
+
+
+def withdraw_skills(messages: Sequence[Message], held: Mapping[str, Skill]) -> List[Message]:
+    """``messages``, of a conversation taken up again, without the instructions of the skills of the user or of the
+    project that no longer stand among ``held`` as they were loaded: changed, turned off or removed since.
+
+    The library says « Turned off: the agent does not see it » (review of 27/12/2026: the conversation started again
+    listed the skill no more, and still sent its text, which the trimming of the results keeps on purpose). The skills
+    of FilterMate stay: they change with the plugin only."""
+    messages = list(messages)
+    for index, message in enumerate(messages):
+        if not index or messages[index - 1].role != ROLE_ASSISTANT:
+            continue
+        calls = messages[index - 1].tool_calls
+        if not any(call.name == "load_skill" for call in calls):
+            continue
+        ids, rank, parts = [call.call_id for call in calls], 0, []
+        for part in message.parts:
+            if isinstance(part, ToolResultPart):  # the call it answers, as ``loaded_skills`` finds it
+                call = calls[ids.index(part.call_id)] if ids.count(part.call_id) == 1 else (
+                    calls[rank] if rank < len(calls) else None)
+                rank += 1
+                key = loaded_skill_key(call, part) if call is not None else None
+                if key is not None and key[2] != "builtin":
+                    skill = held.get(key[0])
+                    now = answer(skill) if skill is not None else {}
+                    if (now.get("from"), now.get("instructions")) != (key[2], key[3]):
+                        part = ToolResultPart(part.call_id, WITHDRAWN.format(key[0]), part.is_error)
+            parts.append(part)
+        messages[index] = Message(message.role, tuple(parts))
+    return messages
 
 
 # --- Token diet, lot 3: the first stage, before any request is summed up ---------------------------------------------

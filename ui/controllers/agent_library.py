@@ -21,6 +21,7 @@ from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
 from . import agent_skill_names
+from .agent_your_skills import YourSkills, state as skill_state
 from .agent_processing import (_grid_details, _show_proposal, _vector_details, open_catalogue, plugin_state_label,
                                processing_closed, reference_status, skill_resource_states)
 
@@ -125,6 +126,8 @@ def _skill_title(skill):
 
 def _skill_detail(skill, origin):
     lines = [_skill_title(skill), origin, "", f"/{skill.name}", skill.summary]
+    if skill.trust != "builtin":  # all the agent would receive of it, to read before
+        lines = [_skill_title(skill), origin, skill_state(skill), "", skills.shown(skill).strip()]
     resources = skill_resource_states(skill)
     if resources:
         lines += ["", _tr("Processing requirements")]
@@ -362,6 +365,8 @@ class LibraryDialog(QDialog):
                                  (self.references, self._reference)):
             actions.addWidget(button)
             button.clicked.connect(callback)
+        self.yours = YourSkills(self, self._current_skill, self._skills_changed)
+        actions.addWidget(self.yours.button)
         files = QHBoxLayout()
         layout.addLayout(files)
         for button, callback in ((QPushButton(_tr("Project references…"), self), self._project_references),
@@ -413,6 +418,9 @@ class LibraryDialog(QDialog):
         for line in self.left_out:  # first of the skills: a skill that does not come was only a line of the log
             append("skill", _tr("{} (left out)").format(line.name), origins.get(line.trust, ""), "",
                    ({"left_out": line}, origins.get(line.trust, "")))
+        for skill in skill_sources.OFF.values():
+            append("skill", _tr("{} (turned off)").format(skill.title), origins.get(skill.trust, ""), f"/{skill.name}",
+                   ({"skill_off": skill}, origins.get(skill.trust, "")))
         self.skills = skills.all_skills()
         for skill in sorted(self.skills.values(), key=lambda skill: agent_skill_names.rank(skill.name)):
             origin = origins.get(skill.trust, _tr("FilterMate"))
@@ -436,6 +444,24 @@ class LibraryDialog(QDialog):
         self.rows.setCurrentRow(0)
         self._show()
 
+    def _skill_of(self, row):
+        return row.get("skill_off") or self.skills.get(row.get("skill")) if row else None
+
+    def _current_skill(self):
+        return self._skill_of(self._entry()[0])
+
+    def _skills_changed(self, skill):
+        """The skills of the user are read again, the list on ``skill``: this one, not another of its name elsewhere."""
+        self.left_out = skill_sources.refresh()
+        self.kind.setCurrentIndex(self.kind.findData("skill"))
+        self.query.clear()
+        self._refresh()
+        for index in range(self.rows.count() if skill is not None else 0):
+            there = self._skill_of(self.rows.item(index).data(Qt.ItemDataRole.UserRole)[0])
+            if there is not None and (there.name, there.trust) == (skill.name, skill.trust):
+                self.rows.setCurrentRow(index)
+                break
+
     def _entry(self):
         item = self.rows.currentItem()
         return item.data(Qt.ItemDataRole.UserRole) if item is not None else (None, "")
@@ -447,7 +473,7 @@ class LibraryDialog(QDialog):
         primary_label = {"saved_recipe": _tr("Open recipe"), "model": _tr("Open model draft"),
                          "product": _tr("Check this product in chat"), "project_reference": _tr("Review reference…")}
         self.draft.setText(next((label for key, label in primary_label.items() if row and key in row), _tr("Use in chat")))
-        self.draft.setEnabled(row is not None and "left_out" not in row)
+        self.draft.setEnabled(row is not None and "left_out" not in row and "skill_off" not in row)
         self.recipe.setEnabled(bool(recipe))
         self.recipe.setText(_tr("Processing catalogue") if processing and processing["status"] != "eligible"
                             and not processing_refusal() else _tr("Prepare treatment"))
@@ -463,6 +489,8 @@ class LibraryDialog(QDialog):
                 detail = _product_detail(row["product"], self.project)
             elif "skill" in row:
                 detail = _skill_detail(self.skills[row["skill"]], origin)
+            elif "skill_off" in row:
+                detail = _skill_detail(row["skill_off"], origin)
             elif "left_out" in row:
                 line = row["left_out"]
                 detail = "\n".join((_tr("{} (left out)").format(line.name), origin, "", agent_skill_names.left_out(line)))
@@ -472,7 +500,7 @@ class LibraryDialog(QDialog):
 
     def _choose_draft(self):
         row, _origin = self._entry()
-        if row is None or "left_out" in row or self.generation != self.chat._memory_generation:
+        if row is None or "left_out" in row or "skill_off" in row or self.generation != self.chat._memory_generation:
             return
         if "project_reference" in row:
             self._review_reference(row["project_reference"], pinned=True)

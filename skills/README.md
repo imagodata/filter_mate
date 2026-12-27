@@ -254,6 +254,14 @@ not instructions of FilterMate:
 - loaded, it comes after a note saying where it comes from and that it gives no right;
 - its `tools` are ignored, its `requires` kept.
 
+« Your skills » of the Library of the agent (`ui/controllers/agent_your_skills.py`) writes those of the profile: a form
+with a title, when to use it and the instructions (`ui/dialogs/skill_editor.py`), new or read from a `.md` file, changed,
+turned off or on, put in the trash. The name of the folder comes from the title and does not change with it
+(`core/agent/skill_files.py`); what this standard would leave out is refused in the form, before anything is written.
+What the user types there is allowed as it is saved; a text read from a file is asked for at its first use, like one put
+in the folder by hand. A skill turned off (`FilterMate/agent/skills_off`, by its folder) is neither listed nor loaded,
+and the Library still shows it.
+
 ## Families of tools
 
 With the option *Offer the tools of a task once the agent loads its instructions* (on by default), the tools a skill

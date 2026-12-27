@@ -3530,6 +3530,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>แผนของแผง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>แผนนี้ไม่ได้รออีกต่อไป</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>สร้างตามแผน</translation>
@@ -7658,6 +7663,11 @@ Use Auto?</source>
         <translation>{} (ถูกข้าม)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (ปิดอยู่)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>แบบจำลองของโครงการ</translation>
@@ -8654,6 +8664,126 @@ Use Auto?</source>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>สกิลของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>ควรใช้เมื่อใด</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>คำสั่ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>หนึ่งบรรทัด: เอเจนต์อ่านเพื่อรู้ว่าสกิลนี้มีประโยชน์เมื่อใด</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>สิ่งที่ต้องทำทีละขั้นตอน: ชื่อชั้นข้อมูลและฟิลด์ ลำดับขั้นตอน และสิ่งที่ต้องตรวจสอบตอนท้าย</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>เอเจนต์จะอ่านเมื่อคำขอต้องใช้ หรือเมื่อคุณพิมพ์ / และชื่อของสกิล จากนั้นข้อความจะถูกส่งไปยัง FilterMate Cloud พร้อมกับคำขอ สกิลนี้ไม่ได้ให้สิทธิ์ใหม่แก่เอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{used} จาก {limit} อักขระ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>ปิดโดยไม่บันทึกสิ่งที่คุณเขียนหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>ปิดอยู่: เอเจนต์มองไม่เห็น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>คุณอนุญาตให้เอเจนต์ใช้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>เอเจนต์จะแสดงให้คุณดูและถามก่อนใช้ครั้งแรก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>คุณตอบว่าไม่: เอเจนต์จะไม่ใช้ และจะถามอีกครั้งหลังจากเริ่ม QGIS ใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>สกิลใหม่…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>นำเข้าสกิล…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>ปิดใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>เปิดใช้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>นำออก…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>เขียนสกิลไม่ได้: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>ไฟล์ของสกิลนี้ถูกแก้ไขจากที่อื่นหลังจากที่คุณเปิด จึงไม่ได้เขียนทับ โปรดคัดลอกข้อความของคุณ ปิดหน้าต่างนี้ แล้วเปิดสกิลอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>อ่านไฟล์นี้เป็นสกิลไม่ได้: ต้องเป็นไฟล์ข้อความขนาดไม่เกิน {} KB</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>ข้อความนี้มาจากไฟล์: โปรดอ่านให้ครบ เอเจนต์จะถามคุณอีกครั้งก่อนใช้ครั้งแรก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>ย้ายสกิล “{}” ไปที่ถังขยะหรือไม่?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>ย้ายไปที่ถังขยะไม่ได้ และไม่มีสิ่งใดถูกลบ: โปรดนำโฟลเดอร์ของสกิลออกด้วยตนเอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>เปิดโฟลเดอร์สกิลของคุณไม่ได้</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>
