@@ -1,0 +1,89 @@
+# -*- coding: utf-8 -*-
+"""A skill of the user written by the form of the library, and what the form reads of a file (core/agent/skill_files.py)."""
+from pathlib import Path
+
+import pytest
+
+from core.agent import skill_files as sf
+from core.agent import skills
+
+pytestmark = pytest.mark.unit
+FOLDER = Path("/profile/skills/any")
+DRAFT = sf.Draft("Nommage : nos règles", "how this team names its layers", "# Naming\n\nThe theme comes first.\n---\nThen the year.")
+
+
+@pytest.mark.parametrize("title, name", [
+    ("Suivi des zones humides", "suivi-des-zones-humides"),
+    ("Œuvres d'art & ponts", "oeuvres-d-art-ponts"),
+    ("2024 : bilan", "bilan"),
+    ("湿地の調査", "my-skill"),
+    ("", "my-skill"),
+    ("Cartography", "cartography-2"),  # a skill of FilterMate has it
+    ("Connector Notion", "my-connector-notion"),
+    ("Un titre vraiment très long qui dépasse largement la place d'un nom de dossier", "un-titre-vraiment-tres-long-qui-depa"),
+])
+def test_the_name_of_the_folder_comes_from_the_title(title, name):
+    assert sf.name_for(title) == name and skills.NAME.fullmatch(name)
+
+
+def test_a_name_already_there_takes_a_number_whatever_its_case():
+    assert sf.name_for("Naming", ["Naming", "naming-2"]) == "naming-3"
+
+
+def test_what_is_written_is_read_back_as_it_was_typed():
+    skill = sf.checked(sf.written(DRAFT, "naming"), FOLDER)
+    assert (skill.name, skill.title, skill.summary) == ("naming", DRAFT.title, DRAFT.summary)
+    assert skill.body.strip() == DRAFT.body and skill.version == 1 and skill.trust == "user"
+
+
+def test_a_line_break_in_a_field_cannot_write_a_line_of_the_header():
+    skill = sf.checked(sf.written(sf.Draft("Naming\nrequires: x", "when\n---\nname: other", "Do it."), "naming"), FOLDER)
+    assert skill.name == "naming" and skill.title == "Naming requires: x" and skill.requires == ()
+
+
+def test_a_skill_changed_keeps_the_keys_the_form_does_not_show():
+    base = skills.Skill("naming", "Old", "old", "Old.", version=4, plugin_min="5.2.0", tools=("list_layers",),
+                        requires=("run_pyqgis",), trust="user")
+    skill = sf.checked(sf.written(DRAFT, "naming", base), FOLDER)
+    assert (skill.version, skill.plugin_min, skill.tools, skill.requires) == (5, "5.2.0", ("list_layers",), ("run_pyqgis",))
+
+
+@pytest.mark.parametrize("change, code", [
+    (dict(body="x" * skills.MAX_BODY), skills.TOO_LONG),
+    (dict(body="é" * skills.MAX_FILE), skills.TOO_BIG),
+    (dict(body="Read\u200b this."), skills.HIDDEN),
+    (dict(body="  \n "), skills.HEADER),
+    (dict(title=""), skills.HEADER),
+    (dict(summary="s" * (skills.MAX_DESCRIPTION + 1)), skills.HEADER),
+])
+def test_what_the_agent_would_leave_out_is_refused_before_it_is_written(change, code):
+    values = dict(title="Naming", summary="when", body="Do it.")
+    values.update(change)
+    with pytest.raises(skills.SkillError) as refused:
+        sf.checked(sf.written(sf.Draft(**values), "naming"), FOLDER)
+    assert refused.value.code == code
+
+
+@pytest.mark.parametrize("text, name, expected", [
+    # a skill of FilterMate
+    ("---\nname: naming\ntitle: Our names\ndescription: how we name\nmetadata:\n  version: 3\n---\n\nDo it.\n", "",
+     sf.Draft("Our names", "how we name", "Do it.")),
+    # a skill of another tool: no title, keys FilterMate does not know, a description on several lines
+    ("---\nname: pdf-tools\ndescription: >-\n  Use it when\n  a PDF comes.\nlicense: MIT\nallowed-tools: Bash\n---\n# PDF tools\n\nRead it.", "",
+     sf.Draft("PDF tools", "Use it when a PDF comes.", "# PDF tools\n\nRead it.")),
+    ("\ufeff---\r\nname: field-notes\r\ndescription: \"quoted: yes\"\r\n---\r\nJust do it.", "",
+     sf.Draft("Field notes", "quoted: yes", "Just do it.")),
+    # a page of notes
+    ("Order the layers, then name them.", "my_notes", sf.Draft("My notes", "", "Order the layers, then name them.")),
+    ("## Steps ##\nOne.", "x", sf.Draft("Steps", "", "## Steps ##\nOne.")),
+    ("---\nno end of a header", "odd", sf.Draft("Odd", "", "---\nno end of a header")),
+    ("", "", sf.Draft()),
+])
+def test_a_file_fills_the_form_whatever_its_header(text, name, expected):
+    assert sf.draft(text, name) == expected
+
+
+def test_the_built_in_skills_go_through_the_form_unchanged():
+    for name, skill in skills.SKILLS.items():
+        found = sf.draft((skills.SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8"))
+        assert (found.title, found.summary, found.body) == (skill.title, skill.summary, skill.body.strip()), name
