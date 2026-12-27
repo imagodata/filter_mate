@@ -229,6 +229,8 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several » with « Select » on: the ticked features the layer shows are selected on the map again after Undo,
+  Unfilter or a filter set in QGIS. The rows stayed ticked and the map showed no selection. Not for a web service.
 - EXPLORING, « Several »: once « Exclude » has hidden what was ticked in a file (GeoPackage, Shapefile…), its field and
   the band say « 2 hidden by the filter », and the tooltip names them. They said « Nothing chosen », while the next
   Filter starts from them again.

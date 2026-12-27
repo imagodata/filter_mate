@@ -127,6 +127,18 @@ def read_for_key(layer, infos: Mapping, ids: Sequence) -> List:
     return list(layer.getFeatures(request))
 
 
+def ids_shown(layer, infos: Mapping, keys: Sequence) -> List:
+    """The ids in QGIS of the features of ``keys`` that ``layer`` shows: not those its filter hides."""
+    expression = key_expression(_key_name(layer, infos), keys, infos.get("primary_key_is_numeric", True),
+                                in_list_max=_in_list_max(layer))
+    if expression is None:
+        return []
+    request = _with_layer_context(QgsFeatureRequest().setFilterExpression(expression), layer)
+    request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    request.setNoAttributes()
+    return [feature.id() for feature in layer.getFeatures(request)]
+
+
 @dataclass(frozen=True)
 class ChoiceReading:
     """A choice read: its features and selection expression; ``empty`` (nothing chosen: the filter is skipped);
