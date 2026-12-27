@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>正在连接 {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>QGIS 认证数据库中仍保存着您的密钥：{}。这些密钥是早期版本的 FilterMate 保存的。智能体现在使用您的 FilterMate Cloud 账户，不再使用它们。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>要从 QGIS 中删除它们吗？您在这些服务中的账户不会改变。此问题只询问一次：以后您可以在 QGIS 的选项（认证）中删除它们。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>已从 QGIS 中删除密钥。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>有一个密钥无法删除。您可以在 QGIS 的选项（认证）中删除它。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>之前的对话：智能体将从此处重新开始。</translation>
@@ -1159,6 +1179,11 @@ Run it?</source>
         <translation>不回答并关闭</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{}（推荐）</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>这些设置对所有项目生效；撤销本轮操作会将其恢复原样。</translation>
@@ -1671,6 +1696,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>请在智能体设置的 Cloud account 选项卡中选择套餐。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>代理设置中的 Cloud account 选项卡显示您的账户及其提供的内容。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>请在代理设置的 Cloud account 选项卡中打开账单门户，检查您的付款。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>您的 FilterMate Cloud 订阅付款需要处理。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -2519,6 +2559,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
         <source>Proposing panels for the project</source>
         <translation>正在为项目建议面板</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>正在显示面板计划</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
@@ -3478,6 +3523,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>为此项目建议的面板</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>面板计划</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>构建</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>“回答”模式不会更改任何内容：请选择其他模式，然后再次点击“构建”。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>构建计划中的这些面板：{}。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
@@ -4875,24 +4940,44 @@ Use Auto?</source>
         <translation>离开本机的内容</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>您的请求会按其条款发送给 FilterMate Cloud。FilterMate Cloud 再转交给 Anthropic，由其模型 Claude 作答。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>每次请求都会发送：您输入的文字和此前的对话；地图的范围和比例尺；图层、分组和字段的名称，筛选、样式和选择，以及您绘制的对象数量；您的备注；面板、配方、技能、来源和受保护图层的名称。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>工作过程中还会发送：智能体为回答您而在 QGIS 中读取的内容，例如字段、要素数量、收藏或打印布局。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>绝不会发送：图层的文件和数据库的密码。只有专家模式可能发送更多内容：您接受的 Python 代码所打印或返回的内容都会发送，无论其中包含什么。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>对话按项目保存在本计算机上，直到您开始新的对话。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>勾选后，地图或图表的图像也可能被发送。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>不勾选时，智能体不会读取您字段中的值。已写在筛选和收藏中的值仍会发送。</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>勾选后，地图的图像也可能被发送。</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>您现在就可以输入下一个请求。</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>您的请求、图层和字段的名称、筛选表达式以及智能体工具的结果，发送给 FilterMate Cloud 并遵守其条款。对话按项目保存在本计算机上，直到您开始新的对话。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5212,6 +5297,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="804"/>
         <source>Reasoning effort</source>
         <translation>推理强度</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · {} 套餐</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
@@ -5802,6 +5892,16 @@ Use Auto?</source>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/月（不含税）</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>付款后即可使用相应单元，通常在一小时内。届时请刷新您的账户。</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -5922,8 +6022,23 @@ Use Auto?</source>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>可用 {} / {} 单位 · 已用 {} · 已预留 {}</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>您是否已在其他设备上确认了电子邮件？请取消，然后重新连接。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>智能体正在工作：完成后将切换账户。</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
@@ -5998,6 +6113,26 @@ Use Auto?</source>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>试用：剩余 {} / {} 单位。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>用完后，智能体将停止，直到您选择套餐。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>用完后，智能体将停止，直到开放新订阅。</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>请选择套餐以继续使用智能体。</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6232,16 +6367,8 @@ Use Auto?</source>
         <translation>Your current plan has no space for this item.</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
-    </message>
-    <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -8214,6 +8341,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>上一个请求：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>上次读取：{}</translation>
     </message>
 </context>
 <context>
@@ -26032,6 +26164,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>要求电话接入...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>正在连接 FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>无法连接 FilterMate Cloud。请检查您的网络连接，然后重试。</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

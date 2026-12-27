@@ -124,6 +124,7 @@ class FakeLogin(QtCore.QObject):
 class FakeAccount(QtCore.QObject):
     """What the welcome reads of ``CloudAccountWidget``: the service is a dict, the browser a flag."""
     account_changed = QtCore.pyqtSignal()
+    account_read = QtCore.pyqtSignal()
     sign_in_cancelled = QtCore.pyqtSignal()
 
     def __init__(self, signed_in=False, status=None, words="", expired=False, session_over=False):
@@ -231,6 +232,9 @@ class FakeChat:
         self.sent.append(text)
         self.requests += 1
         return True, ""
+
+    def chat_busy(self):
+        return self.busy
 
     def _refresh_ready(self):
         self.refreshed += 1
@@ -597,16 +601,17 @@ def test_a_sign_in_that_ends_in_another_moment_sends_nothing_and_says_the_accoun
     assert panel.account_words.text() == SIGNED_IN  # not « Finish signing in… » any more: the button tries again
 
 
-def test_stopped_while_the_browser_waits_the_sign_in_is_cancelled_and_its_end_goes_nowhere():
-    """The dock closed or another project (AgentChatController calls ``stop``)."""
+def test_stopped_while_the_browser_waits_the_sign_in_goes_on_and_nothing_is_sent_at_its_end():
+    """The dock closed or another project (AgentChatController calls ``stop``): the account may be being created."""
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
     panel.try_button.click()
     welcome.stop()
-    assert account.cancels == 1 and panel.account_words.isHidden()
+    assert account.cancels == 0 and account.login.active
+    assert not panel.account_words.isHidden() and panel.plans_button.text() == "Cancel"  # still to be cancelled
     account.finish_sign_in(ACTIVE, SIGNED_IN)
     _settle()
-    assert chat.sent == [] and chat.destinations == []
+    assert chat.sent == [] and chat.destinations == [] and panel.account_words.text() == SIGNED_IN
     account.answer = ACTIVE  # a click again is a click of its own
     panel.try_button.click()
     assert chat.sent == [REQUEST]
@@ -874,6 +879,38 @@ def test_the_line_that_says_something_else_since_is_left_as_it_is():
     assert panel.status.text() == "Working…"
 
 
+def test_signed_out_in_the_settings_the_welcome_never_says_signed_in():
+    """A sign-in cancelled there, then « Sign out »: the panel still waited for the browser, and said the contrary."""
+    account = FakeAccount(signed_in=True, session_over=True)
+    panel, chat, welcome = _wired(account)
+    panel.try_button.click()
+    assert account.login.active and panel.plans_button.text() == "Cancel"
+    chat._settings_open = True
+    account.cancel_sign_in()
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+    account.signed_in = False
+    account.account_changed.emit()
+    chat._settings_open = False
+    welcome.settings_closed()
+    assert panel.account_words.isHidden() and panel.plans_button.isHidden()
+
+
+def test_a_sign_in_that_ends_during_a_request_leaves_its_line_alone():
+    account = FakeAccount()
+    panel, chat, welcome = _wired(account, ready=True)
+    welcome.account().sign_in()
+    welcome.settings_closed()
+    chat.busy = True
+    panel.set_status("Working…")
+    account.login.active = False
+    account.note.setText("Sign-in timed out.")
+    account.login.failed.emit("Sign-in timed out.")
+    assert panel.status.text() == "Working…" and panel.fix_button.isHidden()
+    chat.busy = False  # the same end, nothing running: it is said
+    account.login.failed.emit("Sign-in timed out.")
+    assert panel.status.text() == "Sign-in timed out." and not panel.fix_button.isHidden()
+
+
 def test_signed_in_the_welcome_says_so_while_the_account_is_read():
     account = FakeAccount()
     panel, chat, welcome = _wired(account)
@@ -967,7 +1004,7 @@ RENEWAL = "Renewal under way: part of the units of the month are open, the rest 
 def test_a_renewal_that_waits_for_its_payment_is_said(monkeypatch, pending):
     words = _said(monkeypatch, {"subscription_status": "active", "plan": "essential", "remaining_units": 20,
                                 **({} if pending is None else {"renewal_pending": pending})})
-    assert words.splitlines() == ["Subscription: essential · 20.0 units remaining"] + [RENEWAL] * bool(pending)
+    assert words.splitlines() == ["Subscription: essential · 20 units remaining"] + [RENEWAL] * bool(pending)
 
 
 @pytest.mark.parametrize("pending, said", [(True, RENEWAL), (False, "You have used at least 90% of your quota.")])
@@ -983,3 +1020,161 @@ def test_the_usage_never_takes_the_part_opened_for_the_quota_of_the_month(monkey
     page._usage()
     page.deleteLater()
     assert [text.splitlines()[-1] for text in shown] == [said]
+
+
+# --- the account said as it is: a trial, a plan by its name, the numbers of the language ------------------------------
+
+PLANS = [{"code": "essential", "name": "Essentiel", "models": ["claude-haiku-5-5"]},
+         {"code": "pro", "name": "Pro", "models": ["claude-haiku-5-5", "claude-sonnet-5-6"]}]
+
+
+@pytest.fixture
+def numbers_of():
+    """Choose the language of the numbers of QGIS."""
+    before = QtCore.QLocale()
+    yield lambda name: QtCore.QLocale.setDefault(QtCore.QLocale(name))
+    QtCore.QLocale.setDefault(before)
+
+
+def _trial(remaining=243_000, **says):
+    """``GET /v1/me`` of an account created and never paid for: 25 units given once."""
+    return {"subscription_status": "none", "plan": None, "limit_micro_usd": 0, "spent_micro_usd": 0,
+            "reserved_micro_usd": 0, "remaining_micro_usd": 0, "remaining_units": 0, "period_ends_at": None,
+            "trial_limit_micro_usd": 250_000, "trial_spent_micro_usd": 250_000 - remaining,
+            "trial_remaining_micro_usd": remaining, "trial_paused": False, "trial_units": remaining / 10_000,
+            "checkout_available": False, "checkout_pending": False, "plans": PLANS, "calls": [], **says}
+
+
+LEFT, USED_UP = "Trial: 24.3 units left of 25.", "The trial credit of this account is used up."
+CLOSED, CONFIRMING = ("New subscriptions are currently closed.",
+                      "Payment is being confirmed. Refresh your account after Checkout.")
+TRIALS = [(_trial(), [LEFT, "Once they are used, the agent stops until new subscriptions open."]),
+          (_trial(checkout_available=True), [LEFT, "Once they are used, the agent stops until you choose a plan."]),
+          (_trial(trial_paused=True, trial_units=0),
+           [LEFT, "The trials of FilterMate Cloud are paused until next month; your credit is kept."]),
+          (_trial(checkout_pending=True), [LEFT, CONFIRMING]),
+          (_trial(0, trial_units=0), [USED_UP, CLOSED]),
+          (_trial(0, trial_units=0, checkout_available=True), [USED_UP, "Choose a plan to go on with the agent."])]
+
+
+def _usage_said(monkeypatch, usage):
+    """What « View usage… » says of ``usage``: the words above the calls, then the units of each call."""
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    page, shown, rows = account_module.CloudAccountWidget(lambda: ORIGIN), [], []
+    monkeypatch.setattr(page, "_account_request", lambda path: usage)
+    monkeypatch.setattr(account_module, "QTreeWidgetItem", lambda _table, columns: rows.append(columns))
+    monkeypatch.setattr(account_module.QDialog, "exec", lambda dialog: shown.extend(
+        label.text() for label in dialog.findChildren(account_module.QLabel)))
+    page._usage()
+    page.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    assert len(shown) == 1, page.note.text()
+    return shown[0].splitlines(), [columns[2] for columns in rows]
+
+
+@pytest.mark.parametrize("status, words", TRIALS)
+def test_an_account_on_trial_reads_its_trial(monkeypatch, numbers_of, status, words):
+    """It read « New subscriptions are currently closed. », then « There is no current paid quota. »: that it had nothing,
+    while its trial answered (audit of 26/12/2026). The page and the window of the usage say the same."""
+    numbers_of("en_US")
+    assert _said(monkeypatch, status).splitlines() == words
+    assert _usage_said(monkeypatch, status) == (words, [])
+
+
+def test_an_account_without_a_trial_reads_as_before(monkeypatch):
+    """A service of before the trials, or an account whose subscription ended: no trial to speak of."""
+    for status in ({"subscription_status": "none", "checkout_available": False, "limit_micro_usd": 0},
+                   _trial(0, subscription_status="canceled", trial_limit_micro_usd=None, trial_remaining_micro_usd=0)):
+        assert _said(monkeypatch, status) == CLOSED
+    assert _said(monkeypatch, dict(status, checkout_available=True)) == "Connected. Choose an offer to activate the hosted agent."
+    assert _said(monkeypatch, dict(status, checkout_pending=True)) == CONFIRMING
+
+
+@pytest.mark.parametrize("language, left, amounts, call", [
+    ("en_US", "42.5", ("412.50", "500.00", "85.25", "2.25"), "1.2345"),
+    ("fr_FR", "42,5", ("412,50", "500,00", "85,25", "2,25"), "1,2345")])
+def test_the_plan_goes_by_its_name_and_the_units_by_the_language(monkeypatch, numbers_of, language, left, amounts, call):
+    """« essential · 42.5 » was read in French too (audit of 26/12/2026)."""
+    numbers_of(language)
+    status = {"subscription_status": "active", "plan": "essential", "plans": PLANS, "remaining_units": 42.5}
+    assert _said(monkeypatch, status) == f"Subscription: Essentiel · {left} units remaining"
+    assert _said(monkeypatch, dict(status, plans=[None, {"code": "pro"}])).startswith("Subscription: essential · ")
+    words, calls = _usage_said(monkeypatch, {
+        "limit_micro_usd": 5_000_000, "remaining_micro_usd": 4_125_000, "spent_micro_usd": 852_500,
+        "reserved_micro_usd": 22_500, "period_ends_at": 1799582400,
+        "calls": [{"state": "settled", "charged_amount": 12_345, "reserved_amount": 0, "usage_confirmed": True,
+                   "created_at": 1799000000, "model": "claude-haiku-5-5"}]})
+    assert words[0] == "{} units available out of {} · {} used · {} reserved".format(*amounts) and calls == [call]
+
+
+def test_the_account_read_is_kept_and_told_to_the_agent(monkeypatch):
+    """The gauge and the menu of the models follow the page of the account, whatever the user read it for."""
+    kept, told = [], []
+    monkeypatch.setattr(account_module, "remember_service", lambda *said: kept.append(said))
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    monkeypatch.setattr(account_module.QDialog, "exec", lambda dialog: None)
+    page, answer = account_module.CloudAccountWidget(lambda: ORIGIN), _trial()
+    page.account_read.connect(lambda: told.append(len(kept)))
+    monkeypatch.setattr(page, "_account_request", lambda path: answer)
+    page.refresh()
+    page._usage()
+    assert kept == [(ORIGIN, answer, "cloud-session")] * 2 and told == [1, 2]  # kept first: they read what is kept
+    page.deleteLater()
+
+
+@pytest.mark.parametrize("state", ["active", "trialing"])
+def test_a_subscription_whose_period_is_not_paid_yet_says_the_payment_is_awaited(monkeypatch, state):
+    """The service names no plan until the period is paid: never « New subscriptions are currently closed. »."""
+    assert _said(monkeypatch, {"subscription_status": state, "plan": None, "checkout_available": False}) == (
+        "The payment of this period of your subscription is not confirmed yet.\n"
+        "Its units open with the payment, usually within an hour. Refresh your account then.")
+
+
+def test_the_usage_window_says_the_same_of_a_period_not_paid_yet(monkeypatch, numbers_of):
+    usage = {"subscription_status": "active", "plan": None, "limit_micro_usd": 0, "spent_micro_usd": 0,
+             "reserved_micro_usd": 0, "remaining_micro_usd": 0, "calls": []}
+    assert _usage_said(monkeypatch, usage)[0][0] == "The payment of this period of your subscription is not confirmed yet."
+
+
+OUT_OF_SERVICE = ("The agent of FilterMate Cloud is out of service for now. Nothing is wrong on your side. "
+                  "Try again later.")
+
+
+@pytest.mark.parametrize("says", [{}, {"checkout_available": True}, {"checkout_pending": True}])
+def test_a_trial_the_service_has_no_model_for_is_said_out_of_service(monkeypatch, numbers_of, says):
+    """Without the key of its provider the service announces no unit to answer with, beside a balance that is there."""
+    status = _trial(trial_units=0, **says)
+    assert _said(monkeypatch, status).splitlines()[-2:] == [LEFT, OUT_OF_SERVICE]
+    usage = dict(status, limit_micro_usd=0, spent_micro_usd=0, reserved_micro_usd=0, remaining_micro_usd=0, calls=[])
+    assert _usage_said(monkeypatch, usage)[0] == [LEFT, OUT_OF_SERVICE]
+
+
+def test_a_service_that_announces_no_trial_units_is_not_said_out_of_service(monkeypatch, numbers_of):
+    status = _trial()
+    del status["trial_units"]
+    assert "out of service" not in _said(monkeypatch, status)
+
+
+@pytest.mark.parametrize("code", [500, 502, 503])
+def test_an_error_of_the_service_is_not_put_on_the_account(code):
+    reply = types.SimpleNamespace(status=code, content=b"<html>Bad gateway</html>")
+    with pytest.raises(account_module.CloudAccountError) as raised:
+        account_module._json(reply)
+    assert str(raised.value) == ("FilterMate Cloud has a problem on its side (error {}). Nothing is wrong on your side. "
+                                 "Try again later.").format(code)
+
+
+@pytest.mark.parametrize("language, price", [("fr_FR", "9,50"), ("en_US", "9.50")])
+def test_the_price_of_an_offer_is_written_in_the_language_of_qgis(monkeypatch, language, price):
+    monkeypatch.setattr(account_module, "cloud_ref", lambda origin: "cloud-session")
+    before = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale(language))
+    try:
+        page = account_module.CloudAccountWidget(lambda: ORIGIN)
+        page._status = {"checkout_available": True,
+                        "plans": [{"code": "essential", "name": "Essential", "monthly_eur_cents_ex_tax": 950}]}
+        page._actions()
+        assert page.essential_button.text() == f"Essential · €{price}/month excl. tax"
+        page.deleteLater()
+    finally:
+        QtCore.QLocale.setDefault(before)

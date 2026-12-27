@@ -104,9 +104,12 @@ Rules worth keeping:
   (`ui/controllers/agent_welcome_cloud.py`) and lent to the settings while they are open: a sign-in goes on once they are
   closed. The same account (`Session.same_account`, the `sub` of its token) keeps its reference in the database, and with
   it the conversation; a session renewed is waited for by all who need it (`_Renewal`), the service taking each refresh
-  token once.
-- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 480 s without a
-  byte of the answer: the service gives an answer 420 s at most, and a long parameter of a tool comes in one piece), not
+  token once. Another account signed in to while the agent works is held in memory (`CloudLogin.hold`) until the request
+  and those queued behind it are done. A session opened and not kept in QGIS is closed at the service, unless the one kept
+  may be the same there (the `sid` of their tokens, equal or unknown). A session that lasts for weeks (`offline_access`) is
+  asked for only where the public document of the service announces it.
+- **Timeouts.** A request of the chat waits as long as the timer of the plugin does (`IDLE_TIMEOUT_MS`, 920 s without a
+  byte of the answer: the service gives an answer 800 s by default and 900 s at most, and a long parameter of a tool comes in one piece), not
   the 60 s QGIS gives a request by default: QGIS reads its network timeout when the request is made and ignores the one
   of the request itself, so `adapters/agent/qt_transport.py` raises it for that one call
   (`QgsNetworkAccessManager.setTimeout`) and puts it back at once; `setTimeout` writes the option too, so one that was
@@ -333,7 +336,12 @@ Rules worth keeping:
   service, read from the tools that answered), and `GET /v1/usage` gives what they cost together. It is read a moment
   after the end, from the event loop (`ui/controllers/agent_cloud_cost.py`), again while a call is still counted
   (*≈* before an estimate), and never renews the session. Beside it, a thin bar and *412 left of 1,500* (the bar alone
-  under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
+  under 480 px), rounded down and with a decimal under a hundred (*99.8 left of 100*): never more than there is. The gauge shows as soon as
+  an account is signed in, before any request: `settings.remember_service` keeps the units and the models of the last reading
+  of the account (its page, *View usage…*, the end of a request) under the reference of its session, and `account_units` gives them
+  back when QGIS opens, with their date in the tooltip (*Last reading: …*). Nothing is asked at the opening: a reading would
+  renew the session, whose store asks for the master password. Units of a period that is over are not shown, nor those of an
+  account last read by an earlier version (its page opened once, or a request, reads them). A service that does not count by request leaves the tokens. While a request runs, the line at the foot of the
   thread says what Enter and Ctrl+Shift+Enter do (*Enter: tell the agent now…*); the longer sentence is its tooltip.
 - **Accent color of the conversation** (`ui/styles/accent_color.py`, setting `filter_mate/agent/accent_source`, Model tab,
   under the choice of what Enter does): *FilterMate color* (default: an update changes nobody's look) or *System accent color*. The tokens of the
@@ -556,19 +564,35 @@ that only when asked, or when the user says what each list filters (`skills/modu
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it
 opens with (`mate`), and `remarks`, what `core/modules/panel_review.py` counted: a layer gone, one that is in the
-project and cannot be read (`store.layer_state`), a spatial filter whose layers to filter are gone or cannot be
-read, a filter turned off, a name shown twice, more widgets or cards open than a dock shows (a card of several
-widgets is one; with the split `split_module` would make, when there is one), a widget named by its field; nine
-at most, then counted. A remark is a fact, true of any panel it is said of: the order
+project and cannot be read (`store.layer_state`; the layer of the widget, and the other one it reads: the one a
+figure is counted per, the related one of a record or of a list of results), a spatial filter whose layers to
+filter are gone or cannot be read, a filter turned off, a name shown twice (the name the panel writes: the title,
+else the field, else the layer, whatever the kind), more widgets or cards open than a dock shows (a card of
+several widgets is one; with the split `split_module` would make, when there is one), a widget named by its
+field; nine at most, then counted. A remark is a fact, true of any panel it is said of: the order
 of the widgets and a count that is missing are none (the panels FilterMate proposes get no remark). Its words are held by the published plugin; what to do of it is said by the skill `panel-review`,
 which FilterMate Cloud serves: read once, three findings at most, one change at a time with `ask_user`, in place.
 The pre-offer joins it (`panel_review`) to a verb that reads or judges with the panel for its object, where it is
-asked in the request (what is asked before it keeps its skill), or alone after the name « Ask the agent about … »
-wrote, when the words of the user are nothing but the judgment; a verb of design stays with `panel-studio`, which
+asked in the request (what is asked before it keeps its skill; first of all when what stands before it asks for
+nothing: what was done, what is finished, where, `_ONLY_STATED`), or alone after the name « Ask the agent about … »
+wrote or an id typed (« Relis m1.w3 »), when the words of the user are nothing but the judgment, said as one says
+it (who is asked, what is to come of it, the politeness: `_REVIEW_ALONE`). A panel of QGIS or of the world (a sign,
+a board on a road) is no custom panel: read of the panel that is judged (`_reviewed`), never of the whole request,
+and what the user calls their own is custom whatever follows it; a verb of design stays with `panel-studio`, which
 is joined too to a user who asks to be walked through, to panels that must fit them, and to panels or widgets
-drawn from a reading of the project (26/12/2026). `describe_layer` tells of a vector layer whose values were read
-the fields each widget of a panel is made for, best first (`widget_fields`: name, chart, values, range, period), as
-the + button chooses them: the same reading as `avoid`, kept until the layer changes. In
+drawn from a reading of the project (26/12/2026; each of the four ways has its guards in `core/agent/preoffer.py`:
+`_WALKED`, `_FOR_ME`, `_READ`, `_WHICH`, and the conversation speaks where its words stand, after what is asked
+first and never where a rule says more of the panel: split, raster, review). `describe_layer` tells of a vector
+layer whose values were all read the fields worth a widget, by what they hold, best first (`widget_fields`: `name`,
+`categories` with their count of values, `numbers`, `dates`), as the + button chooses them: one reading for it and
+for `avoid`, kept until the layer changes (its filter, its features, its fields by name and type, an edit, its
+data). A web service, a layer too big or one the time ran out on has no `widget_fields`: the skill then reads the
+fields it plans with (`field_values`, `layer_statistics`). Of a filtered layer the key `read` says the fields are
+those the filter left. `show_plan` (26/12/2026, `core/agent/plan_card.py`) shows the plan of `panel-studio` on a
+card: four panels at most, each a line to tick with its widgets under it, then Build and Dismiss. The tool makes
+nothing and only reads; Build sends the order of the user as their next request (« Build these panels of the plan:
+“Sites”, “Bâti”. »), which the agent builds as any order, in the mode chosen (the Answer mode says to choose
+another, a request that runs to wait). In
 English the name of the panel may stand before the noun after a possessive only (« my Sites panel »). A review
 asked as a question, and nothing after it, is offered nothing that changes.
 
@@ -703,11 +727,13 @@ and the agent's tools use the same project descriptions, controls and layer driv
   of History and New, they keep their icon and their accessible name. The network mark above the line only shows what
   the agent does (it has no menu); **⋯** works during a request.
 - **The menu ⋯** (seven entries, two levels): **Sources** ▸ (the sources ticked, to untick; *Choose sources…* opens the
-  Sources tab), **Model** ▸ (the models of FilterMate Cloud, *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
+  Sources tab), **Model** ▸ (the models of the account, as the service says them, and the model of another plan
+  greyed with its name: `cloud_usage.model_choices`; all those of FilterMate Cloud while the service has not said them; *Reasoning effort* ▸ when the model has it, the settings), **Save project and layers…** (enabled when layers of the agent live
   in the temporary folder), **Settings…**, **Cloud account…** (its tab of the settings), **Help** ▸ (How FilterMate works, Set up FilterMate…, Give feedback…).
 - **Settings, six tabs**: **Model** (the model, the consent, what leaves the machine; *Advanced*: the tools sent, the
   Designer workspace, what Enter does while the agent works: guide the running request (Push, the default) or queue
-  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan, units), **Sources** (the catalog, with a search), **Permissions** (expert mode,
+  it; Ctrl+Shift+Enter does the other; the **accent color of the conversation**: FilterMate's own, the default, or the accent color of the system, see below), **Cloud account** (sign-in, plan or trial, units: a trial reads
+  what is left of it and what comes after, there and in *View usage…*), **Sources** (the catalog, with a search), **Permissions** (expert mode,
   protected layers, the folder of the exports, the exceptions by tool, folded), **Memory & history**, **Integrations**
   (the microphone). The tab names of before 5.1.4 (`autonomy`, `tools`, `other_applications`) still lead
   to Permissions and Integrations for a link of the agent (`show_settings_link` now says `permissions` and
@@ -1782,7 +1808,9 @@ Microphone dictation:
 - **FilterMate Cloud** sends the WAV to `POST /v1/audio/transcriptions` of the service the agent signed in to, with
   a fresh access token of that session and the language in the query. The service picks its transcription model and
   counts the recording in the units of the account, with the request the draft becomes (`AgentPanel.draft_request`);
-  its refusals (account, plan, month) are said as the agent says them. A service without the route, or without a speech provider, offers the two other ways. Sending audio there
+  its refusals (account, plan, month) are said as the agent says them. Before the microphone records, the session is
+  renewed and the public document of the service read (`speech`): one that does not offer dictation offers the two
+  other ways, as does one without the route. Sending audio there
   needs an explicit yes in the microphone settings;
 - **Settings > Integrations > Set up the microphone…** chooses the input device, the way to dictate and the language
   (empty: automatic). **Existing local server** (advanced) requires an OpenAI-compatible server on localhost

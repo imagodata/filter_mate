@@ -115,7 +115,8 @@ class FakeCheckpoint:
 
 SETTINGS = types.SimpleNamespace(rules={}, model="m", target="https://filtermate.cloud", ready=True,
                                  has_consent=True, send_values=True, expert_python=False, custom_sources="[]",
-                                 enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False)
+                                 enabled_sources=[], memory=True, haiku_optimized=False, optimized_haiku=False,
+                                 has_key=True)
 
 
 def _module(monkeypatch, name, **attrs):
@@ -171,7 +172,8 @@ def ctrl_module(monkeypatch):
                  ".adapters.qgis.coverage_layers", ".filtermate_api", ".ui", ".ui.controllers", ".ui.widgets"):
         _module(monkeypatch, name)
     _module(monkeypatch, ".adapters.agent.settings", load_settings=lambda: SETTINGS, CLOUD_PRESET="filtermate_cloud",
-            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, output_limit=lambda values: None)
+            KeyStoreError=type("KeyStoreError", (Exception,), {}), sales_are_closed=lambda origin: False, account_state=lambda values: '', output_limit=lambda values: None,
+            account_units=lambda values: (None, None), models_offered=lambda values, suggested: (list(suggested), []))
     _module(monkeypatch, '.adapters.agent.conversation_store', open_store=lambda: None)
     _module(monkeypatch, '.adapters.public_api.qgis_interface', chat_handlers=lambda schedule=None: {
         'qgis_capabilities': lambda arguments: {'available': False},
@@ -220,6 +222,7 @@ def ctrl_module(monkeypatch):
     monkeypatch.setattr(sys.modules[f"{_PKG}.infrastructure"], "wording", wording, raising=False)
     _load(monkeypatch, "ui.controllers.history_tips", "ui/controllers/history_tips.py")
     _load(monkeypatch, "ui.controllers.agent_error_texts", "ui/controllers/agent_error_texts.py")
+    _module(monkeypatch, ".ui.controllers.agent_former_keys")
     _load(monkeypatch, "ui.controllers.agent_cloud_cost", "ui/controllers/agent_cloud_cost.py")
     # The words of the cards and the facts they read are the real modules: a stub package would answer a mock.
     skill_names = _load(monkeypatch, "ui.controllers.agent_skill_names", "ui/controllers/agent_skill_names.py")
@@ -705,6 +708,24 @@ def test_connect_opens_the_account_then_the_consent(ctrl_module, controller, mon
     assert controller.open_settings(tab="connect") is False
     assert opened == [tab]
     assert order == [("the page", True), ("given back", False), ("gone", False)]
+
+
+def test_the_keys_of_an_earlier_version_are_asked_about_before_the_settings_open(ctrl_module, controller, monkeypatch):
+    order = []
+    former_keys = sys.modules[f"{_PKG}.ui.controllers.agent_former_keys"]
+    monkeypatch.setattr(former_keys, "offer_to_delete",
+                        lambda ask, say: order.append((ask("title", "text"), say)), raising=False)
+    _module(monkeypatch, ".ui.styles", accent_color=MagicMock())
+    controller._welcome_cloud = types.SimpleNamespace(busy=False, account=lambda: None, settings_closed=lambda: None)
+    monkeypatch.setattr(ctrl_module, "AgentSettingsDialog", lambda *args, **kwargs: types.SimpleNamespace(
+        exec=lambda: order.append("settings"), deleteLater=lambda: None))
+    assert controller.open_settings() is False
+    assert order == [(True, controller._say), "settings"]
+    controller._ask_user = controller._ask_yes_no  # without an injected one: a dialog, never a card of the thread
+    ctrl_module.ask_plain.return_value = "asked"
+    controller.open_settings()
+    assert order[2:] == [("asked", controller._say), "settings"]
+    ctrl_module.ask_plain.assert_called_once_with(controller._parent_widget, "title", "text")
 
 
 @pytest.mark.parametrize("asked_by", ["the user", "a request without consent"])
@@ -2843,6 +2864,7 @@ def test_a_request_that_fails_tells_the_units_left_and_goes_back_to_the_line_wit
 
 def test_the_units_of_an_account_leave_with_it(ctrl_module, controller, monkeypatch):
     controller._cloud_cost = _Costs()
+    controller.panel.units_gauge.left = None
     cloud = types.SimpleNamespace(**dict(vars(SETTINGS), target="https://cloud.example"))
     monkeypatch.setattr(ctrl_module, "load_settings", lambda: cloud)
     monkeypatch.setattr(controller, "_reset_view", lambda: None)
@@ -2852,9 +2874,44 @@ def test_the_units_of_an_account_leave_with_it(ctrl_module, controller, monkeypa
     assert controller._cloud_cost.stopped == 1
     controller._refresh_ready()  # signed in: the gauge stays until the account says more
     controller.panel.set_units.assert_called_once()
-    cloud.ready = False  # signed out
+    controller.panel.units_gauge.left = "the units of the account"
+    cloud.ready = cloud.has_key = False  # signed out
     controller._refresh_ready()
     assert controller._cloud_cost.stopped == 2 and controller.panel.set_units.call_count == 2
+    assert controller.panel.set_units.call_args == ((None,), {"read_at": None})
+
+
+def test_the_units_of_the_account_are_told_before_any_request(ctrl_module, controller, monkeypatch):
+    """The gauge stayed hidden until a first request had been paid for (audit of 26/12/2026): what the last reading said
+    is enough, whoever made it. Said once only: it would take the cost of the last request off the gauge."""
+    controller._cloud_cost, gauge, told = _Costs(), controller.panel.units_gauge, []
+    controller.panel.set_units.side_effect = lambda left, cost=None, read_at=None: (
+        told.append((left, read_at)), setattr(gauge, "left", left))
+    known = {"said": (None, None)}
+    monkeypatch.setattr(ctrl_module, "account_units", lambda values: known["said"])
+    gauge.left = None
+    controller._refresh_ready()  # connected with a version that kept no reading: nothing is known yet
+    assert told == []
+    known["said"] = ("25 units", 1_800_000_000)
+    for _again in range(2):
+        controller._refresh_ready()
+    assert told == [("25 units", 1_800_000_000)] and controller._cloud_cost.stopped == 0
+    known["said"] = ("20 units", 1_800_000_600)  # read again: another request, or the page of the account
+    controller._refresh_ready()
+    assert told[1:] == [("20 units", 1_800_000_600)]
+
+
+def test_the_gauge_does_not_wait_for_the_agreement_to_send(ctrl_module, controller, monkeypatch):
+    """Signed in, the agreement not given yet: the account has its units all the same."""
+    monkeypatch.setattr(ctrl_module, "load_settings",
+                        lambda: types.SimpleNamespace(**dict(vars(SETTINGS), ready=False, has_consent=False)))
+    monkeypatch.setattr(ctrl_module, "account_units", lambda values: ("25 units", 1))
+    controller._cloud_cost = _Costs()
+    controller.panel.units_gauge.left = None
+    controller.panel.set_units.reset_mock()
+    controller._refresh_ready()
+    controller.panel.set_units.assert_called_once_with("25 units", read_at=1)
+    assert controller._cloud_cost.stopped == 0
 
 
 def test_nothing_is_read_once_the_plugin_unloads(controller):

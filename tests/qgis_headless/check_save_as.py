@@ -841,7 +841,16 @@ def steps(plugin, dock, layers, shot):
     opens(plain)
     set_distance(60)  # in the settings of a layer, which the project carries too: that of its backup is of before
     held_then = int(backup.stat().st_mtime), backup.stat().st_size
-    require("the backup of before opens", project.read(str(backup)) and saves() and project.read(str(plain)))
+
+    def loaded(path):
+        """Read, and every layer registered: a third project read before that leaves the second half loaded."""
+        require(f"{path.name} opens", project.read(str(path)), project.error())
+        until(lambda: dock.current_layer is not None and idle(), 60)
+        settle(2500)
+
+    loaded(backup)
+    require("the backup of before is saved", saves())
+    require("the file opens after it", project.read(str(plain)), project.error())
     aside = Path(f"{backup}~")  # what tells that the user saved the backup itself (DatabaseManager._kept_of)
     check("QGIS keeps a backup of the backup saved, with its time and its size", aside.exists() and (
         int(aside.stat().st_mtime), aside.stat().st_size) == held_then, held_then)

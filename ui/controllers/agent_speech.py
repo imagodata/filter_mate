@@ -13,7 +13,7 @@ from dataclasses import replace
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 from qgis.PyQt.QtWidgets import QDialog
 
-from ...adapters.agent.speech_settings import cloud_signed_in, load_speech_settings
+from ...adapters.agent.speech_settings import cloud_signed_in, cloud_takes_dictation, load_speech_settings
 from ...core.agent.speech import (CLOUD, LOCAL, MAX_SECONDS, SYSTEM, WHISPER, cloud_transcription_request,
                                   default_service, system_dictation_hint, transcription_request, validate_settings)
 
@@ -96,6 +96,8 @@ class AgentSpeechController(QObject):
             self._generation += 1
             generation = self._generation
             self._settings = values
+            if values.service == CLOUD and not self._cloud_ready(generation):
+                return
             if self._capture_factory is None:
                 from ...adapters.agent.speech_audio import AudioCapture
                 factory = AudioCapture
@@ -108,6 +110,22 @@ class AgentSpeechController(QObject):
             self._capture.start(values.device)
         except (ValueError, RuntimeError, ImportError) as exc:
             self._fail(str(exc))
+
+    def _cloud_ready(self, generation):
+        """Whether to record for FilterMate Cloud: the session is renewed and the service asked first, so that a refusal
+        comes before the user speaks. False once cancelled meanwhile: nothing to say, nor to stop in what started since."""
+        self.host.panel.set_speech_state('recording', _tr('Connecting to FilterMate Cloud…'), can_transcribe=False)
+        refusal = None
+        try:
+            if not cloud_takes_dictation():
+                refusal = _not_offered()
+        except (ValueError, RuntimeError) as exc:
+            refusal = str(exc)
+        if self._closed or generation != self._generation:
+            return False
+        if refusal:
+            raise ValueError(refusal)
+        return True
 
     def _listening(self, generation):
         if self._closed or generation != self._generation:
@@ -153,7 +171,10 @@ class AgentSpeechController(QObject):
                 origin, token = cloud_account()
                 # Counted with the request this draft becomes, dictated in one go or in several
                 self._opens = self.host.panel.draft_request or str(uuid.uuid4())
-                request = cloud_transcription_request(origin, wav, token(), self._settings.language, opens=self._opens)
+                bearer = token()  # the session may be renewed first, in an event loop
+                if self._closed or generation != self._generation:  # cancelled meanwhile
+                    return
+                request = cloud_transcription_request(origin, wav, bearer, self._settings.language, opens=self._opens)
                 describe = cloud_refusal
             else:
                 request = transcription_request(self._settings, wav)
@@ -168,7 +189,8 @@ class AgentSpeechController(QObject):
         except (ValueError, RuntimeError, ImportError) as exc:
             capture.cancel()
             capture.deleteLater()
-            self._fail(str(exc))
+            if generation == self._generation:  # else cancelled meanwhile: nothing to say, nor to stop in one started since
+                self._fail(str(exc))
 
     def _done(self, generation, text, error):
         if self._closed or generation != self._generation:
@@ -210,18 +232,23 @@ class AgentSpeechController(QObject):
         self.cancel(update=False)
 
 
+def _not_offered():
+    return _tr('FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper '
+               'on this computer (Microphone settings).')
+
+
 def cloud_refusal(error):
     """What FilterMate Cloud's refusal of a dictation says, in the words of the agent's (its account, its plan, its
     month: ui/controllers/agent_error_texts.py). A service without the route, or without a provider for speech, offers
     the two other ways."""
     code = error.code or error.message
     if error.status == 404 or code == 'speech_not_configured':
-        return _tr('FilterMate Cloud does not transcribe dictation yet. Use the dictation of your system or Whisper '
-                   'on this computer (Microphone settings).')
+        return _not_offered()
     if code in ('invalid_audio', 'invalid_language'):
         return _tr('FilterMate Cloud could not read this recording. Dictate it again, or check the language in the '
                    'Microphone settings.')
-    from ...adapters.agent.settings import load_settings, sales_are_closed
+    from ...adapters.agent.settings import account_state, load_settings, sales_are_closed
     from .agent_error_texts import error_words
-    words = error_words(error, sales_closed=sales_are_closed(load_settings().target))
+    values = load_settings()
+    words = error_words(error, sales_closed=sales_are_closed(values.target), subscription=account_state(values))
     return ' '.join(part for part in (words.title, words.advice) if part)

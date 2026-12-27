@@ -53,7 +53,7 @@ def _kind(field):
     if field.isNumeric():
         return profile.INTEGER if kind in _INTEGERS else profile.REAL
     if field.isDateOrTime():
-        return profile.DATE
+        return profile.OTHER if kind == QMetaType.Type.QTime else profile.DATE  # an hour alone is no day of a period
     return profile.TEXT if kind == QMetaType.Type.QString else profile.OTHER
 
 
@@ -255,34 +255,75 @@ def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.
     return profile.ProjectProfile(tuple(profiles), tuple(relations))
 
 
-# The fields of the layers read for the agent (``_read_fields``): {layer id: (what the layer was, its profile)}. One
+# The fields of the layers read for the agent (``_read_layer``): {layer id: (what the layer was, its profile)}. One
 # describe_layer and the create_widget calls after it read a layer once; a filter, features or fields that changed
-# read it again.
+# read it again, and so does a layer that is edited or whose data changed (``_watch``).
 _READ = {}
+_WATCHED = set()  # the ids of the layers whose changes forget their reading
+
+
+def forget():
+    """Another project is open: its layers may bear the ids of those of the last one (a .qgz keeps them), and they
+    are other layers, which nothing watches yet (review of 26/12/2026: the values of the last one were told)."""
+    _READ.clear()
+    _WATCHED.clear()
+
+
+def _gone(layer_id):
+    _READ.pop(layer_id, None)
+    _WATCHED.discard(layer_id)
 
 
 def _state(layer):
-    return layer.id(), layer.subsetString(), layer.featureCount(), layer.fields().count()
+    """What a reading of ``layer`` holds for: its filter, its features and its fields by name and type (review of
+    26/12/2026: by their count alone, a field renamed was told under its old name, which create_widget refuses)."""
+    return (layer.id(), layer.subsetString(), layer.featureCount(),
+            tuple((field.name(), field.type()) for field in layer.fields()))
 
 
-def _read_fields(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
-    """The ``profile.LayerProfile`` of a valid vector layer, its fields read as ``read_project`` reads them within
-    ``budget`` seconds; None for another layer. A web service, or a layer of more than ``FLAW_FEATURES`` features, is
-    not read: its fields are technical by their names only (fid, osm_id). Kept until the layer changes, when it was
-    read whole."""
+def _edited(layer):
+    try:
+        return bool(layer.isEditable())
+    except AttributeError:  # a stand-in
+        return False
+
+
+def _watch(layer):
+    """Forget the reading of ``layer`` when its data changes or an edit ends: values change with the same count of
+    features and the same fields."""
+    layer_id = layer.id()
+    if layer_id in _WATCHED:
+        return
+    try:
+        for signal in (layer.dataChanged, layer.editingStopped):
+            signal.connect(lambda *_args, layer_id=layer_id: _READ.pop(layer_id, None))
+        # removed, then added again under its id: the new one is watched in its turn
+        removed = getattr(layer, "willBeDeleted", None)
+        if removed is not None:
+            removed.connect(lambda *_args, layer_id=layer_id: _gone(layer_id))
+        _WATCHED.add(layer_id)
+    except (AttributeError, TypeError, RuntimeError):  # a stand-in, a layer deleted meanwhile: read again next time
+        pass
+
+
+def _read_layer(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
+    """(the ``profile.LayerProfile`` of a valid vector layer, whether its values were all read), its fields read as
+    ``read_project`` reads them within ``budget`` seconds; (None, False) for another layer. A web service, or a layer
+    of more than ``FLAW_FEATURES`` features, is not read: its fields are technical by their names only (fid,
+    osm_id). Kept until the layer changes, when it was read whole and is not being edited."""
     if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
-        return None
-    state = _state(layer)
-    kept = _READ.get(state[0])
-    if kept is not None and kept[0] == state:
-        return kept[1]
+        return None, False
+    state, edited = _state(layer), _edited(layer)
+    kept = _READ.pop(state[0], None) if edited else _READ.get(state[0])
+    if kept is not None and not edited and kept[0] == state:
+        return kept[1], True
     project = QgsProject.instance() if project is None else project
     deadline = clock() + budget
     facts = _facts(layer, project, (), late=False)
     if facts["remote"] or not facts["feature_count"] or facts["feature_count"] > FLAW_FEATURES:
         unread = _profiled(facts)
         return dataclasses.replace(unread, fields=tuple(dataclasses.replace(
-            field, technical=field.name.casefold() in _TECHNICAL_NAMES) for field in unread.fields))
+            field, technical=field.name.casefold() in _TECHNICAL_NAMES) for field in unread.fields)), False
     names, whole = layer.fields(), True
     for field in facts["fields"]:
         if clock() > deadline:
@@ -291,9 +332,15 @@ def _read_fields(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
         _read_values(layer, names.lookupField(field["name"]), field)
     whole = _read_empties(layer, facts, deadline, clock) and whole
     read = _profiled(facts)
-    if whole:
+    if whole and not edited:
         _READ[state[0]] = (state, read)
-    return read
+        _watch(layer)
+    return read, whole
+
+
+def _read_fields(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
+    """The profile of ``_read_layer`` alone: None for what is no valid vector layer."""
+    return _read_layer(layer, project, budget, clock)[0]
 
 
 def layer_flaws(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):

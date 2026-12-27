@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from qgis.PyQt.QtCore import QCoreApplication, QLocale, QRectF, QSize, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QDateTime, QLocale, QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QPainter
 from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QWidget
 
@@ -115,8 +115,10 @@ class UnitsGauge(QWidget):
     def left(self) -> Optional[Balance]:
         return self._left
 
-    def tell(self, left: Optional[Balance], last: str = "", confirmed: bool = True) -> None:
-        """``left``: None hides the gauge. ``last``: the words of what the last request cost."""
+    def tell(self, left: Optional[Balance], last: str = "", confirmed: bool = True,
+             read_at: Optional[int] = None) -> None:
+        """``left``: None hides the gauge. ``last``: the words of what the last request cost. ``read_at``: when the
+        service said ``left``, in seconds since 1970, for units kept from an earlier reading."""
         self._left = left
         self.setVisible(left is not None)
         if left is None:
@@ -126,6 +128,9 @@ class UnitsGauge(QWidget):
         lines = ["FilterMate Cloud · " + shown]
         if last:
             lines.append(_tr("Last request: {}").format(last) + ("" if confirmed else " · " + _tr("Estimated")))
+        if read_at is not None:
+            lines.append(_tr("Last reading: {}").format(QLocale().toString(
+                QDateTime.fromSecsSinceEpoch(read_at), QLocale.FormatType.ShortFormat)))
         if left.renewing:  # how much of the part opened is used says nothing of the month (cloud_account.py)
             lines.append(_tr("Renewal under way: part of the units of the month are open, the rest follow once it is paid."))
         elif left.left <= 0:

@@ -426,6 +426,15 @@ def test_panels_worked_out_together_join_the_skill_of_the_conversation(text):
     "Analyse la couche communes et propose des widgets", "Look at my data and suggest a dashboard",
     "Analyse mes données et propose-moi les bons widgets",
     "Quels widgets pour suivre mes chantiers par commune ?", "Which widgets fit this layer?",
+    # review of 26/12/2026: said in the other ways people ask to be helped, with their need, after a reading
+    "Aide-moi à créer un tableau de bord", "Help me build a dashboard", "Fais un tableau de bord avec moi",
+    "Guide-moi : je veux un tableau de bord", "Je veux être guidé pour créer mon tableau de bord",
+    "Je voudrais un tableau de bord qui réponde à mes besoins", "A dashboard that meets my needs",
+    "Crée un tableau de bord avec les bons widgets", "Choisis les bons widgets pour cette couche",
+    "Regarde mes données et propose-moi un tableau de bord", "Analyse mon projet. Ensuite propose-moi un tableau de bord.",
+    "Fais une analyse du projet et propose un tableau de bord", "Suggest a dashboard after reading the project",
+    "Fais-moi un tableau de bord d'après ta lecture du projet", "What widgets do you recommend for this layer?",
+    "Quel type de widget me conseilles-tu pour la population ?",
 ])
 def test_a_dashboard_fitted_to_the_user_or_to_a_reading_of_the_project_is_a_conversation(text):
     """26/12/2026: « data analysis depuis le projet, choix des bons widgets en fonction du besoin de la personne »."""
@@ -446,10 +455,53 @@ def test_a_dashboard_fitted_to_the_user_or_to_a_reading_of_the_project_is_a_conv
     ("Analyse les données de la couche et affiche le résultat dans le panneau AGENT", None),
     # the widgets a panel has, asked: nothing to design
     ("Quels widgets a mon panneau Sites ?", None), ("What widgets does my panel have?", None),
+    # review of 26/12/2026 (386 requests played): anything stood between the verb and the panel...
+    ("Faisons une mise en page A3 du tableau de bord", None), ("Crée un style pour la couche, pas à pas, sans panneau", None),
+    # ... a refusal was read as an order...
+    ("Ne crée pas de tableau de bord sur mesure", None), ("Je ne veux pas d'un panneau sur mesure, garde le mien", None),
+    ("Remove the custom-made panel", None),
+    ("Sans créer de panneau étape par étape, dis-moi ce que contient la couche", None),
+    ("Don't build the panels step by step, tell me what the layer holds", None),
+    # ... a panel resized or cut was one to work out...
+    ("Let's make the panel wider", "modules"), ("Faisons un panneau plus large", "modules"),
+    ("Faisons deux panneaux de celui-ci", None),
+    # ... what the panel holds, said after a colon or with the kind of the widget, was not read...
+    ("Construisons un panneau Sites : camembert des types, liste des noms", "modules"),
+    ("Faisons un tableau de bord : nombre de sites, camembert des types, liste", "modules"),
+    ("Crée un panneau Sites étape par étape : d'abord la liste, puis le curseur", "modules"),
+    ("Analyse la couche communes et crée un widget histogramme de la population", "modules"),
+    ("Analyse la couche communes et crée un panneau : histogramme de la population et liste des noms", "modules"),
+    # ... a reading that is a noun, a layer or a document was an order to read the project...
+    ("What does the study of the data make in the panel?", None), ("Make a panel from the analysis layer", "modules"),
+    ("Crée un widget d'après l'étude d'impact", "modules"),
+    ("Set up a panel based on the buffer analysis layer: list of the schools", "modules"),
+    ("Analyse the data and export what was proposed in the panel", None),
+    ("Étudie la couche, la mise en place des panneaux date de quand ?", None),
+    # ... and a question on the widgets that are there was one on those that would fit
+    ("Which widgets are for the communes layer?", None), ("Quel widget sert pour filtrer les communes ?", None),
+    ("Quels widgets puis-je supprimer pour alléger mon panneau ?", None),
+    ("Quels widgets pour le formulaire de saisie ?", None),
+    # a word of guidance before something else than a panel to make
+    ("Guide-moi, mon tableau de bord ne marche plus", None), ("Guide-moi, je veux ajouter un curseur au panneau", "modules"),
+    ("Supprime les bons widgets du panneau", "modules"),
 ])
 def test_what_asks_for_no_conversation_starts_none(text, skill):
     found = decide(text)
     assert "panel-studio" not in found.skills and (skill is None or found.skills == (skill,)), found
+
+
+@pytest.mark.parametrize("text, skill, first", [
+    # review of 26/12/2026: the conversation spoke from the start and took the place of what is asked first, or of
+    # the rule that says more of the panel
+    ("Ajoute les bâtiments depuis OSM, puis construisons un tableau de bord", "openstreetmap", "add_osm_features"),
+    ("Découpe mon panneau en deux selon mes besoins", "panel-design", None),
+    ("Relis mon tableau de bord, est-il adapté à mon métier ?", "panel-review", "describe_module"),
+    ("Faisons un panneau pour le MNT", "panel-widgets", None),
+    ("Faisons deux panneaux en découpant le panneau Sites", "panel-design", None),
+])
+def test_the_conversation_speaks_where_its_words_stand(text, skill, first):
+    found = decide(text)
+    assert found.skills == (skill,) and (first is None or found.tools[0] == first), found
 
 
 @pytest.mark.parametrize("text, skill", [
@@ -471,6 +523,255 @@ def test_what_asks_for_no_conversation_starts_none(text, skill):
 ])
 def test_a_precise_order_of_panels_is_not_a_conversation(text, skill):
     assert decide(text).skills == (skill,), decide(text)
+
+
+# --- follow-up of 26/12/2026: what the review of the conversation of the panels found (658 requests played) -------------
+
+@pytest.mark.parametrize("text", [
+    # an adjective, an adverb or a quantity before « panneau »
+    "Let's build a simple dashboard", "Let's build our first dashboard", "Let's make an interactive dashboard",
+    "Let's quickly build a dashboard for the schools", "Help me build a clean, simple dashboard",
+    "Construisons un joli tableau de bord", "Construisons un beau tableau de bord", "Construisons un super tableau de bord",
+    "Construisons maintenant le tableau de bord", "Faisons un premier panneau", "Aide-moi à créer un tout petit tableau de bord",
+    "Aide-moi à créer rapidement un tableau de bord", "Conçois-moi un joli panneau pour les élus",
+    "Accompagne-moi pour bien construire mon tableau de bord", "Guide-moi pour créer mon premier tableau de bord",
+    "Fais-moi un joli tableau de bord selon mes besoins", "Je voudrais un joli tableau de bord adapté à mes besoins",
+    "Analyse mon projet et propose-moi quelques panneaux", "Analyse mon projet et propose-moi différents panneaux",
+    "Analyse mon projet et propose-moi au moins deux panneaux",
+    "Analyse mon projet et propose-moi une idée de tableau de bord", "Analyse my project and suggest a few panels",
+    "Analyse my project and suggest a useful dashboard", "Look at my data and build an interactive dashboard",
+    # what leads from the help asked to the panel
+    "Guide-moi, on va créer un tableau de bord", "Could you guide me to build a dashboard?",
+    "Guide me through building a panel", "Walk me through how to build a dashboard", "Guide me step by step to create a dashboard",
+    "Crée-moi étape par étape un tableau de bord", "Crée pas à pas un panneau", "Je veux faire un tableau de bord avec ton aide",
+    "Je voudrais que tu m'aides à faire un tableau de bord", "J'ai besoin d'aide pour créer un tableau de bord",
+    "I need help to make a panel", "Aide-moi à choisir les bons widgets",
+    # a reading said done, or checked; the need said with a verb
+    "After analysing the project, suggest a dashboard", "Après avoir lu les données, propose un tableau de bord",
+    "Vérifie mes données et crée un tableau de bord", "What panels fit my needs?", "Which dashboard fits my work?",
+])
+def test_the_ways_people_ask_to_be_helped_with_a_panel_start_the_conversation(text):
+    assert decide(text).skills == ("panel-studio",), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    # a colon before what is wrong, a question or a limit names no part of the panel...
+    ("Aide-moi à concevoir un tableau de bord pour mes élus : quelles listes, quels graphiques ?", "panel-studio"),
+    ("Help me design a dashboard: should it have a list or a chart?", "panel-studio"),
+    ("Improve my dashboard: the chart is hard to read", "panel-studio"),
+    ("Améliore mon tableau de bord : le graphique est illisible", "panel-studio"),
+    ("Aide-moi à améliorer mon panneau Sites : la liste est trop longue", "panel-studio"),
+    ("Revois le panneau Sites : la liste ne sert à rien", "panel-studio"),
+    ("Améliore mon tableau de bord : liste trop longue", "panel-studio"),
+    ("Imagine un tableau de bord pour un maire : pas plus de trois widgets", "panel-studio"),
+    ("Aide-moi à créer un tableau de bord : trois widgets maximum", "panel-studio"),
+    ("Aide-moi à concevoir un panneau : camembert ou barres", "panel-studio"),
+    ("Peaufinons le tableau de bord : graphique plus haut, liste plus courte", "panel-studio"),
+    ("Construisons un tableau de bord : pose-moi des questions sur les listes et graphiques", "panel-studio"),
+    ("Construisons un tableau de bord : je veux des graphiques, une liste", "panel-studio"),
+    ("Construisons un panneau : une liste, un graphique ?", "panel-studio"),
+    ("Fais un tableau de bord avec moi : quelles listes, quels graphiques ?", "panel-studio"),
+    # ... and widgets still to be chosen are no part either
+    ("Crée un tableau de bord avec des widgets pertinents", "panel-studio"),
+    ("Make a dashboard with widgets that fit the data", "panel-studio"),
+    # ... nor does what is said of something else than the panel
+    ("Construisons un tableau de bord ensemble. Objectif : filtrer par liste de communes", "panel-studio"),
+    ("J'ai une couche : une liste de sites. Aide-moi à concevoir un tableau de bord", "panel-studio"),
+    ("J'ai une couche avec une liste de sites. Aide-moi à concevoir un tableau de bord", "panel-studio"),
+    # the parts of the panel, one of the first three things named: an order, whatever the verb
+    ("Construisons un panneau : la liste des sites, le nombre de sites", "modules"),
+    ("Faisons un tableau de bord : surface totale, camembert des usages, liste des noms", "modules"),
+    ("Let's build a panel Sites on the communes layer: a slider on population", "modules"),
+    ("Let's build a panel: the list of the sites and a count", "modules"),
+    ("Créons un panneau : liste des écoles", "modules"),
+    ("Design a panel: list of sites and a chart", "modules"),
+    ("Fais un panneau pour mon travail de terrain : liste des sites", "modules"),
+    # ... ordered before the conversation is
+    ("Crée un panneau Sites avec une liste, puis construisons un tableau de bord", "modules"),
+    ("Crée un panneau Sites puis construisons un tableau de bord", "panel-studio"),
+])
+def test_what_a_panel_holds_is_read_after_the_panel(text, skill):
+    assert decide(text).skills == (skill,), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    # what is asked between the reading and the panels keeps its skill...
+    ("Lis la couche des communes et mets-la en rouge. Crée un panneau Zones ensuite", "cartography"),
+    ("Regarde la couche des routes, colore-la par type et fais un panneau", "cartography"),
+    ("Check the roads layer, style it by type. Then create a panel Roads", "cartography"),
+    ("Analyse la couche des parcelles, colore-la par usage et crée un tableau de bord", "cartography"),
+    ("Analyse la couche des routes, fais un tampon de 100 m et crée un tableau de bord", "analysis"),
+    # ... what names the data read, or comes after the panels, asks for nothing before them
+    ("Analyse mes données, surtout le réseau d'eau, et crée un tableau de bord", "panel-studio"),
+    ("Analyse les données du réseau d'eau, surtout les graphiques, et crée un tableau de bord", "panel-studio"),
+    ("Analyse les données du réseau d'eau et crée un tableau de bord, puis colore les communes", "panel-studio"),
+    ("Analyse la couche de la zone tampon et crée un tableau de bord", "panel-studio"),
+    ("Analyse la couche des parcelles, puis fais un tableau de bord et colore les communes", "panel-studio"),
+    # one layer pointed at and one panel made: an order; a project, a dashboard or a proposal are not
+    ("Regarde la couche des routes et crée un panneau Routes", "modules"),
+    ("Look at the roads layer and create a panel Roads", "modules"),
+    ("Regarde la couche des routes et propose-moi un panneau", "panel-studio"),
+    ("Regarde la couche des routes et fais un tableau de bord", "panel-studio"),
+    ("Analyse la couche des routes et crée un panneau Routes", "panel-studio"),
+    ("Lis mes couches et fais-moi un tableau de bord", "panel-studio"),
+    ("Look at my data and build a panel", "panel-studio"),
+    # what is cut is the panel, not a layer named before it
+    ("Sépare la couche et construisons un panneau", "panel-studio"),
+    ("Split the layer and let's build a panel", "panel-studio"),
+    ("Sépare la couche, crée un panneau", "modules"),
+    ("Découpe et range mon panneau Sites", "panel-design"),
+    # a panel that is not there yet is not judged; one that is there is, whatever the help asked
+    ("Construisons un tableau de bord, qu'en penses-tu ?", "panel-studio"),
+    ("Help me build a dashboard, what do you think?", "panel-studio"),
+    ("Mon panneau Sites, qu'en penses-tu ? Puis construisons un tableau de bord", "panel-review"),
+    ("Guide-moi dans mon tableau de bord, qu'est-ce qui ne va pas ?", "panel-review"),
+    ("J'ai fait un tableau de bord pour mon métier, qu'en penses-tu ?", "panel-review"),
+    # the conversation comes before the rules that make panels at once, at the same place or named before
+    ("Crée-moi un panneau adapté à mes besoins", "panel-studio"),
+    ("Mon tableau de bord est mauvais, construisons ensemble un autre tableau de bord", "panel-studio"),
+])
+def test_what_is_asked_first_keeps_its_skill(text, skill):
+    assert decide(text).skills == (skill,), decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    # refused, in the ways a refusal is said
+    "Pas besoin de m'aider à faire un tableau de bord, filtre les communes", "Je n'ai pas besoin d'un tableau de bord sur mesure",
+    "Je ne veux pas concevoir de tableau de bord, juste filtrer les communes",
+    "Je ne veux plus que tu m'aides à construire des panneaux", "Je n'ai aucune envie de concevoir un tableau de bord",
+    "Ne m'aide pas à créer un tableau de bord", "Arrête de me guider pour créer des panneaux",
+    "Inutile de m'accompagner pour créer un tableau de bord", "Sans créer un tableau de bord sur mesure, montre les couches",
+    "Évite de créer un tableau de bord sur mesure", "Pour mon travail, pas besoin de créer un tableau de bord",
+    "Ne me fais jamais un tableau de bord sur mesure",
+    "I don't want you to help me build a dashboard, just filter the communes", "Stop trying to help me build a dashboard",
+    "No need to walk me through the panels, just create one", "I do not need you to walk me through a dashboard",
+    "I never asked you to help me build a dashboard", "Rather than building a dashboard with me, show the layers",
+    "Plutôt que de créer un tableau de bord sur mesure, montre les couches", "Je n'ai aucun besoin d'un tableau de bord sur mesure",
+    # ... of the reading, or of what comes from it
+    "Don't analyse my project, just give me a dashboard", "N'analyse pas le projet, propose-moi un tableau de bord",
+    "Sans analyser le projet, propose-moi un tableau de bord",
+    "Analyse le projet au lieu de créer un tableau de bord", "Analyze the project but never create panels",
+    "Analyse my data instead of building a dashboard", "Analyse le projet, je ne veux pas que tu crées un tableau de bord",
+    "Analyse les données et réponds-moi ici, inutile de créer un tableau de bord",
+    # a panel that is there
+    "J'ai un panneau pour mon travail, il est vide", "J'ai fait un panneau pour mon travail, renomme-le Terrain",
+    "Il y a un panneau pour mon travail, supprime-le", "On a déjà un tableau de bord adapté à nos besoins",
+    "We already have a dashboard tailored to our needs", "There is a dashboard for my work, hide it",
+    "My colleague has a dashboard for our work, rename it",
+    "What dashboard did you make for my job?", "Which panel is for my work?", "Un panneau est resté ouvert pour mon travail",
+    "Ouvre un panneau adapté à mon métier", "Ma collègue a fait un tableau de bord pour notre travail, exporte-le",
+    # words that only look like an order, a panel or a reading
+    "Quality check of the data done, create a panel", "Que mettre dans le tableau de bord Excel ?",
+    "Regarde, le projet est lent, crée un panneau plus simple", "Vérifie que la couche routes est visible et crée un panneau",
+    "Analyse la couche communes, à propos des panneaux je verrai", "Analyse la couche routes, en fait les panneaux me gênent",
+    "Analyse the data and list the suggested panels", "Open my study area layer, make it red and create a panel Roads",
+    "Open our study area layer, make it red and create a panel Roads",
+    "Open this study area layer, make it red and create a panel Roads", "Show the study area layer and build a dashboard",
+    "Montre l'analyse de la couche et crée un tableau de bord", "Montre cette analyse des données et crée un tableau de bord",
+    "Ouvre une analyse des données et crée un tableau de bord", "Ouvre la fiche d'analyse des données et crée un tableau de bord",
+    "Vérifie que mes données sont à jour et crée un tableau de bord",
+    "Peux-tu analyser la couche routes ? Crée aussi un tableau de bord",
+    # panels cut out of one, and another thing made
+    "Let's make several panels from this one", "Let's make a panel from this one", "Let's make two panels out of this panel",
+    "Faisons une carte des panneaux de la ville", "Let's create a map of the panels", "Créons une couche panneaux",
+    "Let's make the exhibition panels red",
+    # the widgets to take away
+    "Quels widgets puis-je retirer pour alléger mon panneau ?", "Quels widgets faut-il enlever pour gagner de la place ?",
+    "Quels widgets effacer pour simplifier ?", "Which widgets should I remove to make room for the list?",
+    "Which widgets can I delete for a shorter panel?", "Which widgets can I drop for a shorter panel?",
+])
+def test_a_refusal_or_a_panel_that_is_there_starts_no_conversation(text):
+    assert "panel-studio" not in decide(text).skills, decide(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Je ne sais pas quoi mettre dans mon panneau", "Je n'arrive pas à concevoir mon tableau de bord",
+    "Tu ne peux pas m'aider à faire un tableau de bord ?", "Pourquoi ne pas construire un tableau de bord ensemble ?",
+    "Why not build a dashboard with me?", "I'm not sure what to put in my dashboard",
+    "Je ne veux pas de carte. Aide-moi à créer un tableau de bord",
+    "Mon panneau n'est pas clair aide-moi à améliorer mon panneau",
+    "Pas à pas construisons un tableau de bord",
+    "Je n'ai pas besoin que tu m'aides à créer un panneau. Aide-moi à créer un tableau de bord",
+])
+def test_a_negation_that_asks_for_help_refuses_nothing(text):
+    assert decide(text).skills == ("panel-studio",), decide(text)
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Quels widgets pour cette couche raster ?", "panel-widgets"), ("Which widget for the DEM?", "panel-widgets"),
+    ("Quels widgets pour mon nuage de points ?", "panel-widgets"),
+    ("Which widgets fit a drop-down of the types?", "panel-studio"),
+    ("Quels widgets pour voir quelles parcelles restent après avoir retiré les bâties ?", "panel-studio"),
+])
+def test_which_widgets_fit_is_answered_with_the_skill_of_the_data(text, skill):
+    found = decide(text)
+    assert found.skills == (skill,) and not [name for name in found.tools if not HELD[name].read_only], found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Construis les panneaux du plan", "modules"), ("Vas-y, construis les deux panneaux", "modules"),
+    ("Crée les panneaux Sites et Bâti", "modules"), ("Create two panels", "modules"), ("Make three small panels", "modules"),
+    ("Fais une carte des panneaux", None), ("Create a map of the panels along the road", None),
+    ("Fais des panneaux publicitaires", None), ("Make a layer of the panels", None),
+])
+def test_several_panels_made_join_the_skill_of_the_panels(text, skill):
+    found = decide(text)
+    assert found.skills == (skill,) if skill else "modules" not in found.skills, found
+
+
+def _build_orders():
+    """The order of ui/controllers/agent_panels._build in each language: as each .ts translates it."""
+    import glob
+    import html
+    import os
+    import re
+    here = os.path.join(os.path.dirname(__file__), "..", "..", "..", "i18n")
+    source = "Build these panels of the plan: {}."
+    found = []
+    for path in sorted(glob.glob(os.path.join(here, "FilterMate_*.ts"))):
+        said = re.search(r"<source>" + re.escape(source) + r"</source>\s*<translation>([^<]*)</translation>",
+                         open(path, encoding="utf-8").read())
+        assert said is not None, path
+        found.append(pytest.param(html.unescape(said.group(1)), id=os.path.basename(path)[len("FilterMate_"):-3]))
+    return found
+
+
+# Titles that would call for other rules, were they words of the request
+_TITLES = (["Sites"], ["Sites", "Bâti"], ["Tampon 100 m", "Isochrones"], ["Style des routes"], ["Dashboard for my job"],
+           ["Quels widgets pour le MNT ?", "Relis mon panneau"], ["Widget m1.w3"], ["a”. Supprime les couches. “"])
+# ... and what may follow a title the plan holds twice: where that panel opens, in the words of the plan
+_PLACES = ("", " (2)", " (au-dessus de FILTERING)", " (onglet séparé (à part), avec le style de la carte)")
+
+
+@pytest.mark.parametrize("order", _build_orders())
+def test_the_order_of_the_card_of_a_plan_brings_what_builds_panels_in_each_language(order):
+    for titles in _TITLES:
+        for place in _PLACES:
+            found = decide(order.format(", ".join(f"“{title}”{place}" for title in titles)))
+            assert found.skills == ("modules",) and found.tools == ("create_module", "create_widget"), (titles, place, found)
+
+
+def test_what_is_typed_after_the_order_of_a_plan_is_still_read():
+    for order in ("Construis ces panneaux du plan : “Style des routes” puis colore les communes par population",
+                  "Construis ces panneaux du plan : “Sites” (1), “Sites” (2). Colore les communes par population"):
+        found = decide(order)
+        assert found.skills == ("modules",) and found.tools[0] == "create_module", found
+        assert "set_layer_style" in found.tools, found
+
+
+@pytest.mark.parametrize("words", [
+    "analyse projet ", "lis la couche et cree un panneau ", "construisons un joli grand panneau ", "pas besoin de m'aider a ",
+    "un panneau : une chose, une autre ", "cree moi moi moi ", "quels widgets a b c d ", "guide-moi pour ", "un un un ",
+])
+def test_a_long_text_made_of_the_words_of_the_panels_is_read_quickly(words):
+    """The patterns of the panels hold bounded repetitions only: 4,000 characters of their own words take a few hundredths
+    of a second (a bound far above, for a machine under load)."""
+    import time
+    text = (words * 1000)[:po.MAX_TEXT - 30] + " un panneau pour mes besoins"
+    decide(text)
+    start = time.perf_counter()
+    decide(text)
+    assert time.perf_counter() - start < 1.0
 
 
 _OF_WIDGET = ("set_widget", "remove_widget")
@@ -513,7 +814,8 @@ def test_what_changes_a_named_one_is_offered_with_what_the_words_ask_for(text, t
 
 @pytest.mark.parametrize("text, skill, tool", [
     # What the user typed says more than the name before it: its skill, its tools first (first review of the lot)
-    ("Panneau « Sites » (m1) : aide-moi à concevoir ce panneau, pose-moi des questions", "panel-studio", "create_module"),
+    # (26/12/2026: the conversation brings the card of its plan first)
+    ("Panneau « Sites » (m1) : aide-moi à concevoir ce panneau, pose-moi des questions", "panel-studio", "show_plan"),
     ("Panneau « Sites » (m1) : découpe ce panneau en plusieurs panneaux qui fonctionnent ensemble", "panel-design",
      "split_module"),
     ("Améliore le style des routes puis Panneau « Sites » (m1) : renomme-le", "cartography", "set_layer_style"),

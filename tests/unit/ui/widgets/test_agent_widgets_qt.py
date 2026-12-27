@@ -464,6 +464,19 @@ class TestQuestionCard:
         main.click()  # frozen: a click changes nothing, and nothing is emitted again
         assert len(answered) == 1 and card.selections()[0] == (["Main only (Recommended)"], "")
 
+    def test_the_recommended_choice_is_said_in_the_language_of_the_user(self, thread):
+        """26/12/2026: the model ends it with « (Recommended) », in English; the card said it so in every language."""
+        card = thread.add_question_card(dict(_TEXTS, recommended="{} (recommandé)"), _questions())
+        main = card._groups[0][0][0][0]
+        assert main.text().replace("\n", " ") == "Main only (recommandé)"
+        answered = []
+        card.answered.connect(answered.append)
+        main.click()
+        card._groups[1][0][0][0].click()
+        card.answer_button.click()
+        assert answered[0][0] == (["Main only (Recommended)"], "")  # the model reads its own label
+        assert "Roads: Main only (recommandé)" in card.result.text() and "(Recommended)" not in card.result.text()
+
     def test_what_was_chosen_is_joined_as_the_language_writes_it(self, thread, monkeypatch):
         """« Sections: FILTERING » in a French dock (seen on 25/12/2026): the colon is the one of the catalogue."""
         monkeypatch.setattr(thread_module, "labelled", lambda label, text: f"{label}\u00a0: {text}")

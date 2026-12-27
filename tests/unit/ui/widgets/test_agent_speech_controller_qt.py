@@ -34,6 +34,7 @@ class Capture:
 def _voice(monkeypatch, values, *, default='system', signed_in=False, factory=None):
     monkeypatch.setattr(controller, 'load_speech_settings', lambda: values)
     monkeypatch.setattr(controller, 'cloud_signed_in', lambda: signed_in)
+    monkeypatch.setattr(controller, 'cloud_takes_dictation', lambda: True)
     monkeypatch.setattr(controller.AgentSpeechController, '_default_service', staticmethod(lambda: default))
     panel = Panel()
     capture = MagicMock(side_effect=Capture)
@@ -103,6 +104,75 @@ def test_the_cloud_receives_the_recording_with_a_fresh_token_and_the_text_goes_t
     panel.close()
 
 
+def _said_without_recording(voice, panel, capture):
+    capture.assert_not_called()
+    assert voice._capture is None and panel._speech_state == 'idle' and panel.set_status.call_args.kwargs.get('error')
+    voice.close()
+    panel.close()
+    return panel.set_status.call_args.args[0]
+
+
+def test_a_cloud_without_dictation_says_so_before_recording(monkeypatch):
+    """The user spoke for up to two minutes before the service said it transcribed nothing."""
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, capture = _voice(monkeypatch, values, signed_in=True)
+    monkeypatch.setattr(controller, 'cloud_takes_dictation', lambda: False)
+    voice.toggle()
+    said = _said_without_recording(voice, panel, capture)
+    assert 'does not transcribe dictation yet' in said and 'Whisper' in said
+
+
+def test_a_session_that_is_over_says_so_before_recording(monkeypatch):
+    def ended():
+        raise ValueError('Your Cloud session expired. Sign in again.')
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, capture = _voice(monkeypatch, values, signed_in=True)
+    monkeypatch.setattr(controller, 'cloud_takes_dictation', ended)
+    voice.toggle()
+    assert 'session expired' in _said_without_recording(voice, panel, capture)
+
+
+@pytest.mark.parametrize('ends', ['offered', 'refused', 'unreachable'])
+def test_cancelled_while_the_service_is_asked_the_microphone_stays_closed(monkeypatch, ends):
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, capture = _voice(monkeypatch, values, signed_in=True)
+
+    def asked():  # Cancel is clicked in the event loop of the wait
+        assert panel._speech_state == 'recording'
+        voice.cancel()
+        if ends == 'unreachable':
+            raise ValueError('FilterMate Cloud could not be reached. Check your connection, then try again.')
+        return ends == 'offered'
+    monkeypatch.setattr(controller, 'cloud_takes_dictation', asked)
+    voice.toggle()
+    capture.assert_not_called()
+    panel.set_status.assert_not_called()
+    assert panel._speech_state == 'idle'
+    voice.close()
+    panel.close()
+
+
+def test_a_late_answer_of_the_service_leaves_the_recording_started_since(monkeypatch):
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, capture = _voice(monkeypatch, values, signed_in=True)
+    calls = []
+
+    def asked():
+        calls.append(1)
+        if len(calls) == 1:  # cancelled, then asked again, before the first answer comes
+            voice.cancel()
+            voice.toggle()
+            raise ValueError('FilterMate Cloud could not be reached. Check your connection, then try again.')
+        return True
+    monkeypatch.setattr(controller, 'cloud_takes_dictation', asked)
+    voice.toggle()
+    capture.assert_called_once()
+    assert panel._speech_state == 'recording' and voice._capture is not None and not voice._capture.cancelled
+    panel.set_status.assert_not_called()
+    voice.close()
+    panel.close()
+
+
 def test_a_session_that_ended_keeps_the_recording_from_leaving(monkeypatch):
     factory = MagicMock()
     values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
@@ -115,6 +185,32 @@ def test_a_session_that_ended_keeps_the_recording_from_leaving(monkeypatch):
     voice.toggle()
     factory.assert_not_called()
     assert 'session expired' in panel.set_status.call_args.args[0] and panel._speech_state == 'idle'
+    voice.close()
+    panel.close()
+
+
+@pytest.mark.parametrize('ended', [False, True])
+@pytest.mark.parametrize('again', [False, True])
+def test_a_dictation_cancelled_while_its_session_is_renewed_sends_and_says_nothing(monkeypatch, ended, again):
+    """The renewal lets the event loop run: « Cancel » there, then another recording, which goes on."""
+    factory = MagicMock()
+    values = speech.SpeechSettings(service='cloud', accepted_target='cloud')
+    voice, panel, _capture = _voice(monkeypatch, values, signed_in=True, factory=factory)
+
+    def token():
+        assert panel._speech_state == 'transcribing'
+        voice.toggle()
+        if again:
+            voice.toggle()
+        if ended:
+            raise ValueError('Your Cloud session expired. Sign in again.')
+        return 'token'
+    monkeypatch.setattr(settings_module, 'cloud_account', lambda: ('https://api.filtermate.cloud', token))
+    voice.toggle()
+    voice.toggle()
+    factory.assert_not_called()
+    assert panel._speech_state == ('recording' if again else 'idle') and (voice._capture is not None) is again
+    assert not [call for call in panel.set_status.call_args_list if call.kwargs.get('error')]
     voice.close()
     panel.close()
 

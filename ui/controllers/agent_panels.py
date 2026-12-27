@@ -6,6 +6,9 @@ before it builds one, and what it makes has its upper panel (18/12/2026). The to
 duos of those ticked through the checks of the agent's tools (``ModuleTools``), as a step of the history of its own,
 as Apply of a card of the settings does (``AgentChatController._apply_settings_card``): the undo of the turns takes
 them back. A link only guessed is confirmed in « + »: the card makes the duos without it.
+
+The plan of the panels the agent would build (show_plan, 26/12/2026, core/agent/plan_card.py) is the same card: Build
+on it makes nothing, it sends the order of the user as their next request, with the panels ticked.
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from qgis.core import QgsProject
 from ...adapters.agent import modules_tools
 from ...infrastructure.wording import labelled
 from ...adapters.agent.turn_checkpoint import TurnCheckpoint
+from ...core.agent import plan_card
 from ...core.agent.messages import ToolCallPart
 from ...core.agent.postures import RESPOND
 from ...core.agent.tool_catalog import CREATE_MODULE
@@ -75,6 +79,74 @@ def propose(chat, arguments):
     if offers:
         _show(chat, offers, board)
     return modules_tools.offers_answer(offers, duo_words, board)  # the titles the card shows, to speak of them
+
+
+def plan(chat, arguments):
+    """show_plan: the plan of the panels the agent would build, on a card; Build sends the order of the user.
+
+    Raises:
+        ToolFailure: The plan names no panel.
+    """
+    panels = plan_card.shown(arguments)
+    if not panels:
+        raise ToolFailure("The plan names no panel: give each one a title and its widgets.")
+    # A new plan replaces the one before: two cards with Build made the panels twice (review of 26/12/2026)
+    close_plans(chat)
+    heading = _tr("Plan of the panels")
+    texts = {"heading": heading, "create": _tr("Build"), "dismiss": _tr("Dismiss")}
+    chat._flush_answer()
+    card = chat.panel.add_panels_card(texts, panels)
+    generation = chat._memory_generation
+    titles = [title for title, _where, _widgets in panels]
+    chat._plan_cards = getattr(chat, "_plan_cards", []) + [card]
+    card.create_requested.connect(lambda ranks: _build(chat, card, panels, list(ranks), generation))
+    card.dismiss_requested.connect(lambda: _dismiss_plan(chat, card, titles))
+    chat._record("note", labelled(heading, ", ".join(titles)))
+    return plan_card.answer(panels)
+
+
+def close_plans(chat):
+    """The plans still waiting on their cards: replaced by a new one, or built by the request that just made a panel
+    (the user answered in words). They can be clicked no more."""
+    waiting, chat._plan_cards = getattr(chat, "_plan_cards", []), []
+    for card in waiting:
+        try:
+            if not card.done:
+                card.finish(_tr("This plan is no longer waiting."))
+        except RuntimeError:  # it went with the thread
+            pass
+
+
+def _build(chat, card, panels, ranks, generation):
+    """Build on the card of a plan: the order of the user, sent as their next request with the panels ticked. The
+    agent builds them with its tools, in the mode chosen, as for an order typed."""
+    if card.done:
+        return
+    if generation != chat._memory_generation:
+        card.finish(_tr("These panels were proposed for another project or conversation: ask the agent again."))
+        return
+    if chat._posture == RESPOND:
+        card.say(_tr("The Answer mode changes nothing: choose another mode, then click Build again."))
+        return
+    if chat.chat_busy():
+        card.say(QCoreApplication.translate("AgentChat", "Wait for the end of the request, then click again."))
+        return
+    order = _tr("Build these panels of the plan: {}.").format(plan_card.quoted(panels, ranks))
+    card.say("")  # a « wait » of an earlier click says nothing of this one
+    told = plan_card.accepted(panels, ranks)
+    chat._settings_outcomes.append(told)  # read with the order, by ``_on_send``
+    if chat._on_send(order):
+        card.finish(order)
+        return
+    for held in (chat._settings_outcomes, getattr(chat, "_outcomes_sent", [])):
+        if told in held:
+            held.remove(told)
+    # refused (no connection, a settings dialog open): the line under the thread says why, the card stays open
+
+
+def _dismiss_plan(chat, card, titles):
+    card.finish(_tr("Dismissed: no panel was created."))
+    chat._settings_outcomes.append("the user dismissed the plan shown on the card: " + ", ".join(titles))
 
 
 def _window_takes(dock):

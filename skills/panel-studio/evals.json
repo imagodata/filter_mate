@@ -188,6 +188,29 @@
             "call_args": {
               "layer": "batiments"
             }
+          },
+          {
+            "tool": "show_plan",
+            "args": {},
+            "call_args": {
+              "panels": [
+                {
+                  "title": "Bâtiments par usage",
+                  "where": "au-dessus de FILTERING",
+                  "widgets": [
+                    "Choix par usage (usage)"
+                  ]
+                },
+                {
+                  "title": "Chiffres et liste",
+                  "where": "en dessous",
+                  "widgets": [
+                    "Nombre de bâtiments",
+                    "Liste des résultats (nom)"
+                  ]
+                }
+              ]
+            }
           }
         ]
       ],

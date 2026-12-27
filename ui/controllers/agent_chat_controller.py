@@ -87,7 +87,9 @@ from ...core.agent.messages import (
 )
 from ...core.agent.cloud_usage import WARNED
 from ...core.agent.providers import create_provider
-from ...adapters.agent.settings import effort_choices, output_limit, read_effort, sales_are_closed, write_effort
+from ...adapters.agent.settings import (
+    account_state, account_units, effort_choices, models_offered, output_limit, read_effort, sales_are_closed, write_effort,
+)
 from ...core.agent.providers.base import without_credentials
 from ...core.agent.providers.filtermate_cloud import MAX_IMAGE_CHARS
 from ...core.agent.project_summary import project_state, project_summary, project_update
@@ -113,7 +115,7 @@ from ...core.agent.tool_catalog import (
     PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     DESCRIBE_MODULE,
-    PROPOSE_PANELS,
+    PROPOSE_PANELS, SHOW_PLAN,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -686,9 +688,16 @@ class AgentChatController(QObject):
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination)
         self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_choices(values) if values.ready else (), read_effort(values))
-        if not values.ready:
+        self._show_units(values)
+
+    def _show_units(self, values) -> None:
+        """The units of the account signed in to, before any request: those of the last reading, whoever made it (the page
+        of the account, the request before). Nothing is asked of the service, whose session may need the master password."""
+        if not values.has_key:
             self._cloud_cost.stop()
-            self.panel.set_units(None)  # signed out: the units of an account no longer in use
+        left, read_at = account_units(values)
+        if left != self.panel.units_gauge.left:  # else it is in sight, with what the last request cost
+            self.panel.set_units(left, read_at=read_at)
 
     def _on_effort_changed(self, value: str) -> None:
         """Apply to the next request, preserving the conversation and any turn already under way."""
@@ -726,7 +735,7 @@ class AgentChatController(QObject):
         self._recipe_after = None  # a recipe the agent was asked to run does not start either
         welcome = getattr(self, "_welcome_cloud", None)
         if welcome is not None:
-            welcome.stop()  # a sign-in of « Try it on this project » ends with the dock: nothing is sent behind it
+            welcome.stop()  # « Try it on this project »: nothing is sent behind a closed dock
         try:
             self.panel.pause_queued()  # the dock closes: a request waiting does not go by itself
         except RuntimeError:  # the panel is gone
@@ -1661,6 +1670,10 @@ class AgentChatController(QObject):
         from .agent_panels import propose
         return propose(self, arguments)
 
+    def _show_plan_tool(self, arguments) -> dict:
+        from .agent_panels import plan
+        return plan(self, arguments)
+
     def _propose_processing_extension_tool(self, arguments) -> dict:
         from .agent_processing import propose_extension
         return propose_extension(self, arguments)
@@ -1773,6 +1786,10 @@ class AgentChatController(QObject):
         if self.welcome_cloud().busy:
             self._say(_tr("Stop the request, or wait for its end, to open the settings."), error=True)
             return False
+        from .agent_former_keys import offer_to_delete  # here: used once, and the tests load this file alone
+        # A dialog, as the settings that follow, never a card of the thread
+        offer_to_delete((lambda title, text: ask_plain(self._parent_widget, title, text))
+                        if self._ask_user == self._ask_yes_no else self._ask_user, self._say)
         values = load_settings()
         protected = set(read_protected())
         project_layers = sorted(((layer.id(), layer.name(), layer.id() in protected)
@@ -1870,13 +1887,20 @@ class AgentChatController(QObject):
     def _cloud_before_change(self, origin: str) -> bool:
         """Archive the old account's conversation before activating a new credential."""
         if load_settings().target == origin:
-            if self._replaying or (self._engine is not None and self._engine.busy) or self._look.busy:
+            if self._cloud_account_in_use(origin):
                 return False
             if self._reset_view() is False:
                 return False
             self._cloud_cost.stop()
             self.panel.set_units(None)  # those of the account left
         return True
+
+    def _cloud_account_in_use(self, origin: str) -> bool:
+        """Something runs under the account of ``origin``: its conversation cannot be put away before the end. Not a
+        request that opened the settings: it waits for them, and goes with what they leave."""
+        return load_settings().target == origin and (
+            self._replaying or self._look.busy or (self._engine is not None and self._engine.busy)
+            or (self._building and not self._settings_open))
 
     def apply_agent_options(self, change) -> None:
         """Make ``change`` (core/agent/agent_options.Change) to the settings as the settings dialog would: other sources
@@ -1939,10 +1963,8 @@ class AgentChatController(QObject):
         sources = [(source.id, source.title)
                    for source in list(all_sources(custom_from_json(values.custom_sources))) + list(qgis_databases())
                    if source.id in values.enabled_sources]
-        models = []
-        if values.ready:  # one the user typed in the settings comes after those proposed
-            models = list(MODEL_SUGGESTIONS) + ([values.model] if values.model not in MODEL_SUGGESTIONS else [])
-        self.panel.fill_options(sources, [(model, model == values.model) for model in models])
+        models, elsewhere = models_offered(values, MODEL_SUGGESTIONS) if values.ready else ([], [])
+        self.panel.fill_options(sources, [(model, model == values.model) for model in models], elsewhere=elsewhere)
         try:
             from ...adapters.agent import data_store
             pending = bool(data_store.pending_layers(QgsProject.instance()))
@@ -2210,6 +2232,7 @@ class AgentChatController(QObject):
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
         handlers[PROPOSE_PANELS] = self._propose_panels_tool
+        handlers[SHOW_PLAN] = self._show_plan_tool
         handlers[DESCRIBE_MODULE] = lambda arguments: self._describe_module_tool(arguments, values.send_values)
         handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
@@ -2765,7 +2788,7 @@ class AgentChatController(QObject):
         except ValueError as exc:
             raise ToolFailure(str(exc)) from None
         texts = {"other": _tr("Other"), "answer": _tr("Answer"), "no_answer": _tr("No answer"),
-                 "close": _tr("Close without answering")}
+                 "close": _tr("Close without answering"), "recommended": _tr("{} (recommended)")}
         try:
             self._show_agent()  # a question nobody sees would hold the turn until Stop
             card = self.panel.add_question_card(texts, questions)
@@ -2877,8 +2900,12 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
+        answer = ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
             name, arguments, share_values)
+        if name == "create_module":  # a plan still on its card is being built: its Build would make it twice
+            from . import agent_panels
+            agent_panels.close_plans(self)
+        return answer
 
     def _describe_module_tool(self, arguments, share_values=True):
         """describe_module: a custom panel read as it stands, with what FilterMate remarks of it; nothing changes."""
@@ -3633,7 +3660,10 @@ class AgentChatController(QObject):
             provider = create_provider(config)
             provider.set_access_token_source(access_token_source(values))
         except (KeyStoreError, ValueError) as exc:
-            self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
+            if getattr(exc, "stopped", False):  # Stop, while the session was renewed: nothing failed
+                self._say(str(exc))
+            else:
+                self._say(str(exc), error=True, offer_settings=ACCOUNT_TAB)
             return None
         tools, handlers, active = self.tools_and_handlers(values)
         self._opens_web = getattr(self, "_last_opens_web", False)  # what the checks before a question read (adapters/agent/call_checks.py)
@@ -4571,6 +4601,7 @@ class AgentChatController(QObject):
                                               args.get("module_id", "")),
             "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
+            SHOW_PLAN: lambda: _tr("Showing the plan of the panels"),
             DESCRIBE_MODULE: lambda: _tr("Reading the panel {}").format(self._panel_title(args.get("module_id", ""))),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
@@ -6669,7 +6700,7 @@ class AgentChatController(QObject):
         try:
             values = load_settings()
             return error_words(error, model=values.model, address=values.target,
-                               sales_closed=sales_are_closed(values.target))
+                               sales_closed=sales_are_closed(values.target), subscription=account_state(values))
         except Exception:  # words for a failure must never fail themselves: the failure is shown without the context
             logger.exception("Agent: settings not read for the words of a failure")
             return error_words(error)

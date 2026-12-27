@@ -633,6 +633,26 @@ Do you agree?</source>
         <translation>Σύνδεση με {}…</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="26"/>
+        <source>The authentication database of QGIS still holds keys of yours: {}. An earlier version of FilterMate kept them there. The agent now works with your FilterMate Cloud account and no longer uses them.</source>
+        <translation>Η βάση δεδομένων ταυτοποίησης του QGIS περιέχει ακόμη δικά σας κλειδιά: {}. Τα είχε φυλάξει εκεί μια παλαιότερη έκδοση του FilterMate. Ο πράκτορας εργάζεται πλέον με τον λογαριασμό σας FilterMate Cloud και δεν τα χρησιμοποιεί.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="29"/>
+        <source>Delete them from QGIS? Your accounts with these services do not change. This question is asked only once: later, you can delete them in the options of QGIS (Authentication).</source>
+        <translation>Να διαγραφούν από το QGIS; Οι λογαριασμοί σας σε αυτές τις υπηρεσίες δεν αλλάζουν. Αυτή η ερώτηση γίνεται μόνο μία φορά: αργότερα μπορείτε να τα διαγράψετε από τις επιλογές του QGIS (Ταυτοποίηση).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="35"/>
+        <source>The keys were deleted from QGIS.</source>
+        <translation>Τα κλειδιά διαγράφηκαν από το QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_former_keys.py" line="37"/>
+        <source>A key could not be deleted. You can delete it in the options of QGIS (Authentication).</source>
+        <translation>Ένα κλειδί δεν μπόρεσε να διαγραφεί. Μπορείτε να το διαγράψετε από τις επιλογές του QGIS (Ταυτοποίηση).</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="206"/>
         <source>Earlier conversation: the agent starts afresh from here.</source>
         <translation>Προηγούμενη συνομιλία: ο πράκτορας ξεκινά από την αρχή από εδώ.</translation>
@@ -1159,6 +1179,11 @@ Run it?</source>
         <translation>Κλείσιμο χωρίς απάντηση</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="2787"/>
+        <source>{} (recommended)</source>
+        <translation>{} (προτείνεται)</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1720"/>
         <source>They stay for every project; undoing the turn puts them back.</source>
         <translation>Ισχύουν για όλα τα έργα· η αναίρεση του γύρου τις επαναφέρει.</translation>
@@ -1671,6 +1696,21 @@ Its tools will see of your project only what the agent sends them, and what they
         <location filename="../ui/controllers/agent_error_texts.py" line="146"/>
         <source>Choose a plan in the Cloud account tab of the agent settings.</source>
         <translation>Επιλέξτε ένα πακέτο στην καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="167"/>
+        <source>The Cloud account tab of the agent settings shows your account and what it offers.</source>
+        <translation>Η καρτέλα Cloud account των ρυθμίσεων του πράκτορα δείχνει τον λογαριασμό σας και τι προσφέρει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="163"/>
+        <source>Check your payment in the billing portal, from the Cloud account tab of the agent settings.</source>
+        <translation>Ελέγξτε την πληρωμή σας στην πύλη χρέωσης, από την καρτέλα Cloud account των ρυθμίσεων του πράκτορα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="162"/>
+        <source>The payment of your FilterMate Cloud subscription needs your attention.</source>
+        <translation>Η πληρωμή της συνδρομής σας στο FilterMate Cloud χρειάζεται την προσοχή σας.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="148"/>
@@ -2519,6 +2559,11 @@ Do you agree?</source>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
         <source>Proposing panels for the project</source>
         <translation>Πρόταση πάνελ για το έργο</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4579"/>
+        <source>Showing the plan of the panels</source>
+        <translation>Εμφάνιση του σχεδίου των πάνελ</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4546"/>
@@ -3478,6 +3523,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
         <source>Panels proposed for this project</source>
         <translation>Προτεινόμενα πάνελ για αυτό το έργο</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="93"/>
+        <source>Plan of the panels</source>
+        <translation>Σχέδιο των πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="94"/>
+        <source>Build</source>
+        <translation>Κατασκευή</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="114"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Build again.</source>
+        <translation>Η λειτουργία Απάντηση δεν αλλάζει τίποτα: επιλέξτε άλλη λειτουργία και πατήστε ξανά Κατασκευή.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="119"/>
+        <source>Build these panels of the plan: {}.</source>
+        <translation>Κατασκεύασε αυτά τα πάνελ του σχεδίου: {}.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="100"/>
@@ -4875,24 +4940,44 @@ Use Auto?</source>
         <translation>ΤΙ ΦΕΥΓΕΙ ΑΠΟ ΑΥΤΟΝ ΤΟΝ ΥΠΟΛΟΓΙΣΤΗ</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/agent_panel.py" line="729"/>
+        <source>Your requests go to FilterMate Cloud, under its terms. It passes them on to Anthropic, whose model, Claude, answers.</source>
+        <translation>Τα αιτήματά σας πηγαίνουν στο FilterMate Cloud, με τους όρους του. Αυτό τα διαβιβάζει στην Anthropic, και απαντά το μοντέλο της, το Claude.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="731"/>
+        <source>With each request: your words and the conversation so far; the extent and scale of the map; the names of your layers, groups and fields, your filters, styles and selections, and how many objects you drew; your notes; the names of your panels, recipes, skills, sources and protected layers.</source>
+        <translation>Με κάθε αίτημα: τα λόγια σας και η συνομιλία ως τώρα· η έκταση και η κλίμακα του χάρτη· τα ονόματα των επιπέδων, των ομάδων και των πεδίων σας, τα φίλτρα, τα στυλ και οι επιλογές σας, και πόσα αντικείμενα σχεδιάσατε· οι σημειώσεις σας· τα ονόματα των πινάκων, των συνταγών, των δεξιοτήτων, των πηγών και των προστατευμένων επιπέδων σας.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="734"/>
+        <source>While it works: what the agent reads in QGIS to answer you, such as fields, numbers of features, favorites or layouts.</source>
+        <translation>Όσο εργάζεται: ό,τι διαβάζει ο πράκτορας στο QGIS για να σας απαντήσει, όπως πεδία, πλήθος οντοτήτων, αγαπημένα ή διατάξεις εκτύπωσης.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="736"/>
+        <source>Never sent: the files of your layers and the passwords of your databases. The expert mode alone can send more: what a Python code you accepted prints or returns is sent, whatever it holds.</source>
+        <translation>Δεν στέλνονται ποτέ: τα αρχεία των επιπέδων σας και οι κωδικοί των βάσεων δεδομένων σας. Μόνο η λειτουργία ειδικού μπορεί να στείλει περισσότερα: ό,τι τυπώνει ή επιστρέφει κώδικας Python που αποδεχτήκατε στέλνεται, ό,τι κι αν περιέχει.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="738"/>
+        <source>The conversation is kept on this computer for each project, until you start a new one.</source>
+        <translation>Η συνομιλία φυλάσσεται σε αυτόν τον υπολογιστή για κάθε έργο, μέχρι να ξεκινήσετε νέα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="3454"/>
+        <source>When it is ticked, an image of the map or of a chart can be sent too.</source>
+        <translation>Όταν είναι επιλεγμένο, μπορεί να σταλεί και μια εικόνα του χάρτη ή ενός γραφήματος.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="739"/>
         <source>Without it, the agent does not read the values of your fields. Those already written in your filters and favorites are still sent.</source>
         <translation>Χωρίς αυτό, ο πράκτορας δεν διαβάζει τις τιμές των πεδίων σας. Όσες είναι ήδη γραμμένες στα φίλτρα και στα αγαπημένα σας στέλνονται ούτως ή άλλως.</translation>
     </message>
     <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3428"/>
-        <source>When it is ticked, an image of the map can be sent too.</source>
-        <translation>Όταν είναι επιλεγμένο, μπορεί να σταλεί και μια εικόνα του χάρτη.</translation>
-    </message>
-    <message>
         <location filename="../ui/widgets/agent_panel.py" line="590"/>
         <source>You can already type the next request.</source>
         <translation>Μπορείτε ήδη να γράψετε το επόμενο αίτημα.</translation>
-    </message>
-    <message>
-        <location filename="../ui/widgets/agent_panel.py" line="3441"/>
-        <source>Your request, the names of your layers and fields, your filter expressions and the results of the tools of the agent, to FilterMate Cloud and under its terms. The conversation is kept on this computer for each project, until you start a new one.</source>
-        <translation>Το αίτημά σας, τα ονόματα των επιπέδων και των πεδίων σας, οι εκφράσεις φίλτρων και τα αποτελέσματα των εργαλείων του πράκτορα, προς το FilterMate Cloud και με τους όρους του. Η συνομιλία φυλάσσεται σε αυτόν τον υπολογιστή για κάθε έργο, μέχρι να ξεκινήσετε νέα.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="349"/>
@@ -5212,6 +5297,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_panel.py" line="804"/>
         <source>Reasoning effort</source>
         <translation>Προσπάθεια συλλογισμού</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2398"/>
+        <source>{} · {} plan</source>
+        <translation>{} · πακέτο {}</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="1500"/>
@@ -5802,6 +5892,16 @@ Use Auto?</source>
         <translation>Check your payment in the billing portal.</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="641"/>
+        <source>{} · €{}/month excl. tax</source>
+        <translation>{} · €{}/μήνα χωρίς φόρο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1004"/>
+        <source>Its units open with the payment, usually within an hour. Refresh your account then.</source>
+        <translation>Οι μονάδες της ανοίγουν με την πληρωμή, συνήθως μέσα σε μία ώρα. Ανανεώστε τότε τον λογαριασμό σας.</translation>
+    </message>
+    <message>
         <source>Choose a version</source>
         <translation>Choose a version</translation>
     </message>
@@ -5922,8 +6022,23 @@ Use Auto?</source>
         <translation>FilterMate Cloud usage</translation>
     </message>
     <message>
+        <location filename="../adapters/agent/cloud_account.py" line="1005"/>
+        <source>{} units available out of {} · {} used · {} reserved</source>
+        <translation>{} διαθέσιμες μονάδες από {} · {} χρησιμοποιημένες · {} δεσμευμένες</translation>
+    </message>
+    <message>
         <source>Finish signing in in your browser, then return to QGIS.</source>
         <translation>Finish signing in in your browser, then return to QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="697"/>
+        <source>Did you confirm your e-mail on another device? Cancel, then connect again.</source>
+        <translation>Επιβεβαιώσατε το email σας σε άλλη συσκευή; Ακυρώστε και συνδεθείτε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="714"/>
+        <source>The agent is working: the account changes when it is done.</source>
+        <translation>Ο πράκτορας εργάζεται: ο λογαριασμός θα αλλάξει μόλις ολοκληρώσει.</translation>
     </message>
     <message>
         <location filename="../adapters/agent/cloud_account.py" line="195"/>
@@ -5998,6 +6113,26 @@ Use Auto?</source>
     <message>
         <source>New subscriptions are currently closed.</source>
         <translation>New subscriptions are currently closed.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="974"/>
+        <source>Trial: {} units left of {}.</source>
+        <translation>Δοκιμή: απομένουν {} μονάδες από {}.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="975"/>
+        <source>Once they are used, the agent stops until you choose a plan.</source>
+        <translation>Μόλις εξαντληθούν, ο πράκτορας σταματά μέχρι να επιλέξετε πακέτο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="976"/>
+        <source>Once they are used, the agent stops until new subscriptions open.</source>
+        <translation>Μόλις εξαντληθούν, ο πράκτορας σταματά μέχρι να ανοίξουν οι νέες συνδρομές.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/cloud_account.py" line="971"/>
+        <source>Choose a plan to go on with the agent.</source>
+        <translation>Επιλέξτε ένα πακέτο για να συνεχίσετε με τον πράκτορα.</translation>
     </message>
     <message>
         <source>No charge</source>
@@ -6232,16 +6367,8 @@ Use Auto?</source>
         <translation>Your current plan has no space for this item.</translation>
     </message>
     <message>
-        <source>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</source>
-        <translation>{:.2f} units available out of {:.2f} · {:.2f} used · {:.2f} reserved</translation>
-    </message>
-    <message>
         <source>{} · {} · v{}</source>
         <translation>{} · {} · v{}</translation>
-    </message>
-    <message>
-        <source>{} · €{:.2f}/month excl. tax</source>
-        <translation>{} · €{:.2f}/month excl. tax</translation>
     </message>
     <message>
         <location filename="../core/agent/library.py" line="129"/>
@@ -8214,6 +8341,11 @@ Use Auto?</source>
         <location filename="../ui/widgets/agent_units_gauge.py" line="97"/>
         <source>Last request: {}</source>
         <translation>Τελευταίο αίτημα: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_units_gauge.py" line="132"/>
+        <source>Last reading: {}</source>
+        <translation>Τελευταία ανάγνωση: {}</translation>
     </message>
 </context>
 <context>
@@ -26032,6 +26164,16 @@ Folder: {6}</source>
         <location filename="../ui/widgets/agent_speech.py" line="170"/>
         <source>Requesting microphone access…</source>
         <translation>Ζητώ πρόσβαση στο μικρόφωνο...</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_speech.py" line="117"/>
+        <source>Connecting to FilterMate Cloud…</source>
+        <translation>Σύνδεση με FilterMate Cloud…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/speech_settings.py" line="98"/>
+        <source>FilterMate Cloud could not be reached. Check your connection, then try again.</source>
+        <translation>Δεν ήταν δυνατή η επικοινωνία με το FilterMate Cloud. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_speech.py" line="61"/>

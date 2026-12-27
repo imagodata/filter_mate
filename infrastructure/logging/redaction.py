@@ -97,19 +97,31 @@ def _home_folders() -> list:
     return [folder for folder in folders if folder and folder not in (os.path.sep, "", ".")]
 
 
+def _folder_pattern(folder: str, windows: bool) -> 're.Pattern':
+    """``folder`` as texts write it: a path, a quoted string, a URL (``%20``) or JSON (``\\u00e9``).
+
+    What follows must end its name: "/home/ana" is neither in "/home/anabel" nor in "/home/ana.old", but it is in
+    "/home/ana'" and in "/home/ana: not found". On Windows, a separator is a "\\", a "/", or the "\\\\" of a
+    ``repr``.
+    """
+    from json import dumps
+    from urllib.parse import quote
+    separator = r"[\\/]+" if windows else "/"
+    names = ["|".join(sorted({re.escape(name), re.escape(quote(name)), re.escape(dumps(name)[1:-1])}))
+             for name in re.split(separator, folder.rstrip("\\/"))]
+    return re.compile(separator.join(f"(?:{name})" for name in names) + r"(?!\w|[.\-]\w)",
+                      re.IGNORECASE if windows else 0)
+
+
 def mask_home_dir(text: Any) -> Any:
     """Replace the home folder with ``~``: failure messages reach the model, usernames must not (audit of
     2026-11-24: the messages of a failed export sent the absolute path of the machine). Pure (unit tests)."""
     import os
-    import re
     if not isinstance(text, str):
         return text
     for folder in _home_folders():
-        pattern = re.escape(folder.rstrip(os.path.sep))
-        if not pattern:
-            continue
-        flags = re.IGNORECASE if os.name == "nt" else 0
-        text = re.sub(pattern + r"(?=[\\/]|$)", "~", text, flags=flags)
+        if folder.strip("\\/"):
+            text = _folder_pattern(folder, os.name == "nt").sub("~", text)
     return text
 
 

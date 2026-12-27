@@ -259,35 +259,68 @@ def test_the_count_of_panels_follows_the_form():
 # --- the fields each widget is made for (``fits``, 26/12/2026) -----------------------------------------------------
 
 
-def test_the_fields_each_widget_is_made_for_are_those_the_duos_take():
+def test_the_fields_worth_a_widget_are_those_the_duos_take():
     """What « + » puts in the duos of Lieux: a list by the name, bars of the type, boxes of « ouvert », a range of the
-    note, a period of the update; never the keys."""
-    assert ready.fits(PLACES) == dict(name="nom", chart=["type", "ouvert"], values=["ouvert"], range=["note"],
-                                      period=["maj"])
+    note, a period of the update; never the keys. Told by what they hold, the categories with their count of values."""
+    assert ready.fits(PLACES) == dict(name="nom", categories={"type": 8, "ouvert": 2}, numbers=["note"], dates=["maj"])
     made = [widget for duo in ready.offers(p.ProjectProfile((PLACES,)), keys=dict(l="id"))[0].duos
             for widget in duo.above + duo.below]
-    for kind, names in ready.fits(PLACES).items():
-        if kind != "name":
-            assert names[0] in [widget.get("field") for widget in made if widget["kind"] == kind]
+    taken = {kind: [widget.get("field") for widget in made if widget["kind"] == kind]
+             for kind in ("chart", "values", "range", "period")}
+    found = ready.fits(PLACES)
+    assert list(found["categories"])[0] in taken["chart"] and "ouvert" in taken["values"]
+    assert found["numbers"][0] in taken["range"] and found["dates"][0] in taken["period"]
 
 
 def test_the_field_the_map_is_coloured_by_comes_first_among_the_categories():
-    assert ready.fits(PLACES, ready.Hints(style="ouvert"))["chart"] == ["ouvert", "type"]
+    assert list(ready.fits(PLACES, ready.Hints(style="ouvert"))["categories"]) == ["ouvert", "type"]
 
 
-def test_a_code_a_coordinate_and_a_field_worth_nothing_fit_no_widget():
+def test_a_code_a_coordinate_and_a_field_worth_nothing_are_worth_no_widget():
     layer = L("c", "Communes", p.POLYGON, 400, BOX, fields=(
         F("fid", p.INTEGER, technical=True, distinct=400, minimum=1, maximum=400),
         F("nom", p.TEXT, distinct=400), F("code_insee", p.INTEGER, distinct=400, minimum=31001, maximum=31999),
         F("x", p.REAL, distinct=400, minimum=0, maximum=9), F("population", p.INTEGER, distinct=390, minimum=12, maximum=9e5),
         F("photo", p.TEXT, distinct=3, null_share=0.97, values=("a", "b", "c")),
         F("pays", p.TEXT, **few("France"))))
-    assert ready.fits(layer) == dict(name="nom", range=["population"])
+    assert ready.fits(layer) == dict(name="nom", numbers=["population"])
+
+
+def test_a_surface_typed_in_is_a_number_named_after_the_others():
+    """Review of 26/12/2026: « surface » and « longueur » were left out by their name, as what a GIS writes of the
+    shape: a farmed surface typed in is what its user filters by. A coordinate is still worth nothing."""
+    layer = L("p", "Parcelles", p.POLYGON, 300, BOX, fields=(
+        F("nom", p.TEXT, distinct=300), F("surface", p.REAL, distinct=280, minimum=0.1, maximum=42.0),
+        F("rendement", p.REAL, distinct=120, minimum=1, maximum=9), F("lat", p.REAL, distinct=300, minimum=43, maximum=44)))
+    assert ready.fits(layer)["numbers"] == ["rendement", "surface"]
+
+
+def test_a_name_several_features_share_is_still_what_they_are_known_by():
+    """Review of 26/12/2026: 300 street names for 1 000 segments gave no name, and « find a street » was said to be
+    impossible, where a list to choose from takes the field."""
+    streets = L("r", "Rues", p.LINE, 1000, BOX, fields=(
+        F("fid", p.INTEGER, technical=True, distinct=1000, minimum=1, maximum=1000),
+        F("nom_voie", p.TEXT, distinct=300), F("sens", p.TEXT, **few("double", "unique"))))
+    assert ready.fits(streets) == dict(name="nom_voie", categories={"sens": 2})
+    shown = L("r", "Rues", p.LINE, 1000, BOX, fields=(F("voie", p.TEXT, distinct=300), F("sens", p.TEXT, **few("a", "b"))))
+    assert "name" not in ready.fits(shown) and ready.fits(shown, ready.Hints(label="voie"))["name"] == "voie"
 
 
 def test_no_more_than_the_best_fields_of_each_and_nothing_of_a_layer_not_read():
     many = L("m", "Mesures", p.POINT, 900, BOX, fields=tuple(
         F(f"n{rank}", p.REAL, distinct=100 + rank, minimum=0, maximum=9) for rank in range(7)))
-    assert ready.fits(many) == dict(range=["n6", "n5", "n4", "n3"])  # the most values first
+    assert ready.fits(many) == dict(numbers=["n6", "n5", "n4", "n3"])  # the most values first
     unread = L("w", "Flux", p.POINT, None, BOX, remote=True, fields=(F("gml_id", p.TEXT, technical=True), F("etat", p.TEXT)))
     assert ready.fits(unread) == {}
+
+
+def test_a_field_of_categories_names_nothing_and_a_row_number_of_an_export_measures_nothing():
+    """Review of 26/12/2026: « libre » (yes/no) and « type_economie » were told as the name of the features, and
+    OBJECTID_1 stood before the surface."""
+    own = L("p", "Parcelles", p.POLYGON, 500, (0, 0, 1, 1), fields=(
+        F("libre", p.TEXT, **few("oui", "non")),
+        F("OBJECTID_1", p.INTEGER, minimum=1, maximum=500, distinct=500),
+        F("Shape_Area", p.REAL, minimum=1.0, maximum=9.0, distinct=400)))
+    found = ready.fits(own)
+    assert "name" not in found
+    assert found["numbers"] == ["Shape_Area"]

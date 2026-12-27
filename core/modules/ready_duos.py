@@ -58,8 +58,8 @@ MOST_FITS = 4  # the fields ``fits`` names for a widget: the best ones, a line t
 CARD_FIELDS = 4  # of the card of a feature
 # Numbers no one compares: coordinates, and what a GIS writes of the shape by itself.
 SHAPE_WORDS = ("shape_", "st_area", "st_length", "st_perimeter", "objectid")
-SHAPE_NAMES = frozenset(("x", "y", "z", "lon", "lat", "long", "longitude", "latitude", "area", "perimeter", "length",
-                         "surface", "perimetre", "longueur", "coord_x", "coord_y"))
+COORDINATES = frozenset(("x", "y", "z", "lon", "lat", "long", "longitude", "latitude", "coord_x", "coord_y"))
+SHAPE_NAMES = COORDINATES | frozenset(("area", "perimeter", "length", "surface", "perimetre", "longueur"))
 
 # The words, for the translation files: each goes through ``words`` (context « Modules »).
 CHOOSE, FIGURES, COMPARED = "Choose", "In figures", "Against the whole"
@@ -287,23 +287,43 @@ def _titled(item: profile.FieldProfile) -> str:
     return profile._name(item)
 
 
+def _known_by(layer: _Layer) -> str:
+    """The field the features of ``layer`` are known by, "" for none: its label, else a name several features share
+    (the 300 street names of 1 000 segments): a list to choose from takes it, and chooses them all."""
+    if layer.label is not None:
+        return layer.label.name
+    # A field of a few categories names nothing, whatever its own name holds (review of 26/12/2026: « libre »,
+    # « type_economie » were taken for names)
+    texts = [item for item in layer.fields if item.kind == profile.TEXT and profile._readable(item)
+             and item not in layer.kinds]
+    found = next((item for item in texts if item.name == layer.hints.label), None) or next(
+        (item for item in texts if any(hint in item.name.casefold() for hint in profile.NAME_HINTS)), None)
+    return found.name if found is not None else ""
+
+
 def fits(own: profile.LayerProfile, hints: Hints = Hints()) -> Dict[str, Any]:
-    """The fields of a layer each widget of a panel is made for, best first, as the dashboards of « + » choose them
+    """The fields of a layer worth a widget, by what they hold, best first, as the dashboards of « + » choose them
     (``_Layer``): ``name`` the field its features are known by (what a list to choose from, the results and a card
-    show), ``chart`` its categories (the one the map is coloured by first, then 3 to 8 values, then more), ``values``
-    those of few enough values for boxes to tick (``FEW``), ``range`` its numbers that measure (no code, no
-    coordinate), ``period`` its dates. ``MOST_FITS`` of each; a widget without a field is left out, {} for a layer
-    whose values were not read and that has neither a name nor a date.
+    show), ``categories`` its fields of few values with how many each has (the one the map is coloured by first,
+    then 3 to 8 values, then more: bars, a pie, boxes to tick), ``numbers`` those that measure (no code, no
+    coordinate; a surface or a length of the shape last: a range, a histogram, a sum), ``dates`` its dates.
+    ``MOST_FITS`` of each; what has no field is left out, {} for a layer with none of them.
 
     Asked on 26/12/2026 (« choix des bons widgets »): the model chose a field by its name, « + » by its values; this
-    tells the model what « + » knows."""
+    tells the model what « + » knows. By what the fields hold, not by widget (review of 26/12/2026): boxes to tick
+    take up to ``profile.MAX_VALUES`` values where the duos stop at ``FEW``, a histogram takes a number; the model
+    reads the count of values and chooses."""
     layer = _Layer(own, frozenset(), hints)
-    found = {"name": layer.label.name if layer.label is not None else "",
-             "chart": [item.name for item in layer.kinds],
-             "values": [item.name for item in layer.kinds if item.distinct is not None and item.distinct <= FEW],
-             "range": [item.name for item in layer.numbers],
-             "period": [item.name for item in layer.days]}
-    return {kind: names if kind == "name" else names[:MOST_FITS] for kind, names in found.items() if names}
+    flawed = profile.flaws(own)
+    shaped = [item for item in own.fields if _of_shape(item.name) and item.name.casefold() not in COORDINATES
+              and item.name not in flawed and not _is_code(item.name)
+              and not item.name.casefold().startswith(("objectid", "object_id"))]  # a row number of an export
+    numbers = layer.numbers + profile._range_fields(replace(own, fields=tuple(shaped)))
+    found = {"name": _known_by(layer),
+             "categories": {item.name: item.distinct for item in layer.kinds[:MOST_FITS]},
+             "numbers": [item.name for item in numbers[:MOST_FITS]],
+             "dates": [item.name for item in layer.days[:MOST_FITS]]}
+    return {kind: fields for kind, fields in found.items() if fields}
 
 
 # --- the widgets --------------------------------------------------------------------------------------------------
