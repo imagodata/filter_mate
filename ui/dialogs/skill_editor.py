@@ -6,6 +6,7 @@ What the agent would leave out is said here, before anything is written, and the
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Callable, Optional
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt
@@ -26,7 +27,7 @@ class SkillEditor(QDialog):
 
     def __init__(self, draft: Draft, save: Callable[[Draft], str], heading: str, note: str = "", parent=None) -> None:
         super().__init__(parent)
-        self._save = save
+        self._save, self._given = save, draft
         self.setWindowTitle(heading)
         self.resize(620, 560)
         column = QVBoxLayout(self)
@@ -76,7 +77,10 @@ class SkillEditor(QDialog):
         return label
 
     def draft(self) -> Draft:
-        return Draft(self.title.text().strip(), self.summary.text().strip(), self.body.toPlainText())
+        """What the form holds, with the keys of the skill it does not show. The text as typed: ``toPlainText`` writes a
+        plain space where the user typed one that holds two words together (French punctuation)."""
+        typed = self.body.document().toRawText().replace("\u2029", "\n").replace("\u2028", "\n")
+        return replace(self._given, title=self.title.text().strip(), summary=self.summary.text().strip(), body=typed)
 
     def _refresh(self) -> None:
         now = self.draft()

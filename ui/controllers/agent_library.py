@@ -126,9 +126,8 @@ def _skill_title(skill):
 
 def _skill_detail(skill, origin):
     lines = [_skill_title(skill), origin, "", f"/{skill.name}", skill.summary]
-    if skill.trust != "builtin":  # all of it, to read before the agent does
-        lines[2:2] = [skill_state(skill)]
-        lines += ["", skill.body.strip()]
+    if skill.trust != "builtin":  # all the agent would receive of it, to read before
+        lines = [_skill_title(skill), origin, skill_state(skill), "", skills.shown(skill).strip()]
     resources = skill_resource_states(skill)
     if resources:
         lines += ["", _tr("Processing requirements")]
@@ -445,19 +444,21 @@ class LibraryDialog(QDialog):
         self.rows.setCurrentRow(0)
         self._show()
 
-    def _current_skill(self):
-        row, _origin = self._entry()
+    def _skill_of(self, row):
         return row.get("skill_off") or self.skills.get(row.get("skill")) if row else None
 
-    def _skills_changed(self, name):
-        """A skill of the user was written, turned off or removed: read again, the list on it."""
+    def _current_skill(self):
+        return self._skill_of(self._entry()[0])
+
+    def _skills_changed(self, skill):
+        """The skills of the user are read again, the list on ``skill``: this one, not another of its name elsewhere."""
         self.left_out = skill_sources.refresh()
         self.kind.setCurrentIndex(self.kind.findData("skill"))
         self.query.clear()
         self._refresh()
-        for index in range(self.rows.count()):
-            skill = self.rows.item(index).data(Qt.ItemDataRole.UserRole)[0]
-            if name and (skill.get("skill") == name or getattr(skill.get("skill_off"), "name", "") == name):
+        for index in range(self.rows.count() if skill is not None else 0):
+            there = self._skill_of(self.rows.item(index).data(Qt.ItemDataRole.UserRole)[0])
+            if there is not None and (there.name, there.trust) == (skill.name, skill.trust):
                 self.rows.setCurrentRow(index)
                 break
 

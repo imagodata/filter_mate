@@ -340,6 +340,12 @@ def _holds_web_service_layers() -> bool:
         return False
 
 
+def _own_skills() -> tuple:
+    """What tells the skills of the user apart, as last read: a conversation lists them as they were when it was made."""
+    from ...core.agent import skills
+    return tuple(sorted(skills.fingerprint(skill) for skill in skills.EXTRA.values()))
+
+
 def _consent_words() -> str:
     """What is missing before a request can go: the account may be connected already (one that is not is said by
     ``_build_engine``)."""
@@ -4143,11 +4149,14 @@ class AgentChatController(QObject):
         self._policy.standing = self._standing_of(values)
         # "The rest of this request" ends with its request; a Continue or a Send it again goes on with the same one.
         self._policy.begin_request(continues)
+        if self._engine is not None and getattr(self, "_engine_skills", None) not in (None, _own_skills()):
+            self._restart_engine()  # a skill of the user written, changed or turned off since: it lists them as they are
         if self._engine is None:
             self._building = True
             try:
                 with owned_by(CHAT_WAITS):
                     self._engine = self._build_engine()
+                self._engine_skills = _own_skills()
                 # A conversation taken up again remembers: no recap of the thread. One that starts with a thread
                 # already shown is told what it asked and did.
                 self._recap = "" if self._engine is None or self._engine.session.messages else transcript_recap(

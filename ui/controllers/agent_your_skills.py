@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QCoreApplication, QUrl
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import QFileDialog, QMenu, QMessageBox, QPushButton
 
@@ -30,16 +30,33 @@ def _heading(action: str) -> str:
 
 def state(skill: skills.Skill) -> str:
     """What the library says of a skill from elsewhere, under its name."""
-    if skill.name in skill_sources.OFF and skill_sources.OFF[skill.name] == skill:
+    if skill_sources.is_off(skill):
         return _tr("Turned off: the agent does not see it.")
     if skill_sources.approved(skill):
         return _tr("You allowed the agent to use it.")
+    if skill_sources.declined(skill):
+        return _tr("You said no: the agent does not use it, and asks again once QGIS has restarted.")
     return _tr("The agent will show it to you and ask before using it the first time.")
+
+
+def _decoded(data: bytes) -> str:
+    """The text of a file: UTF-8, UTF-16 when it says so, else the code page of Windows (the user reads it whole
+    before it is saved). ``ValueError`` for what is no text."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = data.decode("utf-16")
+    else:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = data.decode("cp1252")
+    if "\0" in text:
+        raise ValueError("not a text")
+    return text
 
 
 class YourSkills:
     """The button of the library and its menu. ``current()``: the skill of the row chosen, None for another row;
-    ``changed(name)``: what the library does once the skills changed, ``name`` the one to show."""
+    ``changed(skill)``: the library reads the skills again and stands on this one (None: on the first)."""
 
     def __init__(self, dialog, current, changed) -> None:
         self._dialog, self._current, self._changed = dialog, current, changed
@@ -67,14 +84,25 @@ class YourSkills:
         self.edit.setEnabled(own)
         self.gone.setEnabled(own)
         self.switch.setEnabled(elsewhere)
-        self.switch.setText(_tr("Turn on") if elsewhere and self._off(skill) else _tr("Turn off"))
+        self.switch.setText(_tr("Turn on") if elsewhere and skill_sources.is_off(skill) else _tr("Turn off"))
 
-    @staticmethod
-    def _off(skill) -> bool:
-        return skill_sources.OFF.get(skill.name) == skill
+    def _box(self, icon, text: str, buttons) -> int:
+        """A question or a word about a skill. Plain text: its title may come from a file, and Qt would read a page in
+        it, its images with it."""
+        box = QMessageBox(icon, self._dialog.windowTitle(), "", buttons, self._dialog)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(text)
+        try:
+            return box.exec()
+        finally:
+            box.deleteLater()
 
     def _say(self, text: str) -> None:
-        QMessageBox.warning(self._dialog, self._dialog.windowTitle(), text)
+        self._box(QMessageBox.Icon.Warning, text, QMessageBox.StandardButton.Ok)
+
+    def _asked(self, text: str) -> bool:
+        yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+        return self._box(QMessageBox.Icon.Question, text, yes | no) == yes
 
     def _saver(self, base=None, trusted=False):
         """What the form calls to write: "" or, in the words of the user, why it could not."""
@@ -83,6 +111,9 @@ class YourSkills:
                 self._made = skill_sources.save(draft, base, trusted=trusted)
                 return ""
             except skills.SkillError as exc:
+                if exc.code == skill_sources.CHANGED:
+                    return _tr("Its file was changed elsewhere since you opened it, and was not written over. Copy your "
+                               "text, close this window, then open the skill again.")
                 return agent_skill_names.left_out(skills.LeftOut("", str(exc), exc.code, "user", **exc.values))
             except OSError as exc:
                 return _tr("The skill could not be written: {}").format(exc.strerror or type(exc).__name__)
@@ -90,7 +121,7 @@ class YourSkills:
 
     def _form(self, draft, heading, note="", **saving) -> None:
         if edit_skill(self._dialog, draft, self._saver(**saving), heading, note) is not None:
-            self._changed(self._made.name)
+            self._changed(self._made)
 
     def _new(self) -> None:
         self._form(skill_files.Draft(), _heading(_tr("New skill…")), trusted=True)
@@ -105,7 +136,7 @@ class YourSkills:
                 data = stream.read(skills.MAX_FILE + 1)
             if len(data) > skills.MAX_FILE:
                 raise ValueError
-            text = data.decode("utf-8")
+            text = _decoded(data)
         except (OSError, ValueError):
             self._say(_tr("This file cannot be read as a skill: a text file, {} KB at most.").format(
                 skills.MAX_FILE // 1024))
@@ -119,33 +150,37 @@ class YourSkills:
         skill = self._current()
         if skill is None or skill.trust != "user":
             return
-        self._form(skill_files.Draft(skill.title, skill.summary, skill.body.strip()), skill.title,
-                   base=skill, trusted=skill_sources.approved(skill))
+        self._changed(skill)  # read again: the file may have been changed since the library opened
+        skill = self._current()
+        if skill is None or skill.trust != "user":  # gone meanwhile: the list says so
+            return
+        self._form(skill_files.of(skill), skill.title, base=skill, trusted=skill_sources.approved(skill))
 
     def _switch(self) -> None:
         skill = self._current()
         if skill is None or skill.trust == "builtin":
             return
-        skill_sources.turn(skill, self._off(skill))
-        self._changed(skill.name)
+        skill_sources.turn(skill, skill_sources.is_off(skill))
+        self._changed(skill)
 
     def _remove(self) -> None:
         skill = self._current()
         if skill is None or skill.trust != "user":
             return
-        yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
-        asked = _tr("Put the skill “{}” in the trash?").format(skill.title)
-        if QMessageBox.question(self._dialog, self._dialog.windowTitle(), asked, yes | no, no) != yes:
+        if not self._asked(_tr("Put the skill “{}” in the trash?").format(skill.title)):
             return
         if skill_sources.remove(skill):
-            self._changed("")
+            self._changed(None)
         else:
             self._say(_tr("It could not be put in the trash, and nothing was deleted: remove its folder yourself."))
             self._open()
 
     def _open(self) -> None:
+        """The folder of the skill chosen, among those of the project; else that of the profile."""
+        skill = self._current()
         try:
-            folder = skill_sources.own_folder()
+            folder = (Path(skill.folder).parent if skill is not None and skill.trust == "project" and skill.folder
+                      else skill_sources.own_folder())
         except (OSError, skills.SkillError):
             self._say(_tr("The folder of your skills cannot be opened."))
             return

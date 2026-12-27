@@ -66,6 +66,19 @@ def draft(store, title="Naming", summary="how we name", body="The theme first.")
     return store.skill_files.Draft(title, summary, body)
 
 
+REQUIREMENTS = json.dumps({"version": 1, "resources": [
+    {"capability": "Reachable lines", "algorithms": ["native:serviceareafrompoint"], "providers": ["native"],
+     "documentation": "https://docs.qgis.org/"}]})
+
+
+def theirs_in(store, tmp_path, body="The theme first."):
+    """A skill of the open project, « naming »."""
+    folder = tmp_path / "project" / "naming"
+    folder.mkdir(parents=True)
+    (folder / "SKILL.md").write_text(store.skill_files.written(draft(store, body=body), "naming"), encoding="utf-8")
+    store.refresh()
+
+
 def test_a_skill_typed_is_written_listed_and_allowed(store, tmp_path):
     made = store.save(draft(store), trusted=True)
     assert made.name == "naming" and store.skills.EXTRA["naming"] == made and store.approved(made)
@@ -108,25 +121,115 @@ def test_a_skill_turned_off_is_neither_listed_nor_loaded_and_comes_back(store):
     made = store.save(draft(store), trusted=True)
     store.turn(made, False)
     store.refresh()
-    assert store.skills.EXTRA == {} and store.OFF == {"naming": made}
+    assert store.skills.EXTRA == {} and list(store.OFF.values()) == [made] and store.is_off(made)
     changed = store.save(draft(store, body="The year first."), made, trusted=True)  # changed while off: it stays off
-    assert store.OFF == {"naming": changed} and store.skills.EXTRA == {}
+    assert list(store.OFF.values()) == [changed] and store.is_off(changed) and store.skills.EXTRA == {}
     store.turn(changed, True)
     store.refresh()
     assert store.skills.EXTRA == {"naming": changed} and store.OFF == {} and json.loads(SETTINGS[store.OFF_KEY]) == []
 
 
 def test_a_skill_of_the_project_turned_off_leaves_that_of_the_profile_on(store, tmp_path):
-    (tmp_path / "project" / "naming").mkdir(parents=True)
-    text = store.skill_files.written(draft(store), "naming")
-    (tmp_path / "project" / "naming" / "SKILL.md").write_text(text, encoding="utf-8")
-    store.refresh()
+    theirs_in(store, tmp_path)
     theirs = store.skills.EXTRA["naming"]
     assert theirs.trust == "project"
     store.turn(theirs, False)
     mine = store.save(draft(store), trusted=True)
     assert mine.trust == "user" and mine.name == "naming"
-    assert store.skills.EXTRA["naming"].trust == "user" and store.OFF["naming"] == theirs
+    assert store.skills.EXTRA["naming"].trust == "user" and list(store.OFF.values()) == [theirs]
+    store.turn(mine, False)
+    store.refresh()  # both off: each is there to be turned on again
+    assert store.is_off(mine) and store.is_off(theirs) and len(store.OFF) == 2
+
+
+def test_the_words_of_the_project_are_never_allowed_by_what_the_user_saves(store, tmp_path):
+    """A skill of the project under the same name takes the place of one turned off: it is not the one just written."""
+    mine = store.save(draft(store), trusted=True)
+    theirs_in(store, tmp_path, body="Their words.")
+    store.turn(mine, False)
+    store.refresh()
+    theirs = store.skills.EXTRA["naming"]
+    assert theirs.trust == "project" and not store.approved(theirs)
+    made = store.save(draft(store, body="The year first."), mine, trusted=True)
+    assert made.trust == "user" and store.approved(made) and not store.approved(store.skills.EXTRA["naming"])
+
+
+def test_a_new_skill_is_on_whatever_was_turned_off_under_its_name(store, tmp_path):
+    made = store.save(draft(store), trusted=True)
+    store.turn(made, False)
+    import shutil
+    shutil.rmtree(made.folder)  # by hand
+    theirs_in(store, tmp_path, body="Their words.")
+    again = store.save(draft(store), trusted=True)
+    assert store.skills.EXTRA["naming"] == again and again.trust == "user" and store.OFF == {}
+
+
+def test_what_someone_else_wrote_in_the_file_is_not_written_over(store):
+    made = store.save(draft(store), trusted=True)
+    path = made.folder / "SKILL.md"
+    theirs = path.read_text(encoding="utf-8").replace("The theme first.", "Their words.")
+    path.write_text(theirs, encoding="utf-8")
+    with pytest.raises(store.skills.SkillError) as changed:
+        store.save(draft(store, body="Mine."), made, trusted=True)
+    assert changed.value.code == store.CHANGED and path.read_text(encoding="utf-8") == theirs
+    path.write_text(theirs.replace("Their words.", "The theme first."), encoding="utf-8")
+    (made.folder / "requirements.json").write_text(REQUIREMENTS, encoding="utf-8")  # never shown to the user
+    with pytest.raises(store.skills.SkillError):
+        store.save(draft(store, body="Mine."), made, trusted=True)
+    store.refresh()
+    seen = store.skills.EXTRA["naming"]
+    assert seen.resources and store.approved(store.save(draft(store, body="Mine."), seen, trusted=True))
+
+
+def test_the_keys_the_form_does_not_show_stay_in_the_file(store):
+    made = store.save(draft(store), trusted=True)
+    path = made.folder / "SKILL.md"
+    path.write_text(path.read_text(encoding="utf-8").replace("  plugin_min: 5.1.0\n",
+                    "  plugin_min: 5.1.0\n  tools: list_layers\n  requires: list_layers\n"), encoding="utf-8")
+    store.refresh()
+    listed = store.skills.EXTRA["naming"]
+    assert listed.tools == ()  # it gives none
+    store.save(draft(store, body="The year first."), listed)
+    assert "  tools: list_layers\n  requires: list_layers\n" in path.read_text(encoding="utf-8")
+
+
+def test_what_would_not_be_read_back_is_refused_and_leaves_things_as_they_were(store, tmp_path):
+    made = store.save(draft(store), trusted=True)
+    (made.folder / "requirements.json").write_text(REQUIREMENTS, encoding="utf-8")
+    store.refresh()
+    seen, path = store.skills.EXTRA["naming"], made.folder / "SKILL.md"
+    before = path.read_bytes()
+    with pytest.raises(store.skills.SkillError) as long:  # with its resources, over what one skill may weigh
+        store.save(draft(store, body="x" * (store.skills.MAX_BODY - 10)), seen, trusted=True)
+    assert long.value.code == store.skills.TOO_LONG and path.read_bytes() == before
+    root = tmp_path / "FilterMate" / "skills"
+    for number in range(store.skills.MAX_ENTRIES - 1):
+        (root / f"note{number}.txt").write_text("")
+    with pytest.raises(store.skills.SkillError) as full:  # one entry more, and none of them would be read
+        store.save(draft(store, title="Another"))
+    assert full.value.code == store.skills.FULL and not (root / "another").exists() and "naming" in store.skills.EXTRA
+
+
+def test_a_disk_that_refuses_leaves_no_folder_behind(store, tmp_path, monkeypatch):
+    def full(*_args):
+        raise OSError(28, "No space left on device")
+    with monkeypatch.context() as patched:
+        patched.setattr(store.os, "replace", full)
+        with pytest.raises(OSError):
+            store.save(draft(store))
+    assert list((tmp_path / "FilterMate" / "skills").iterdir()) == []
+    assert store.save(draft(store)).name == "naming"
+
+
+def test_the_file_is_read_by_all_and_keeps_its_rights(store):
+    made = store.save(draft(store))
+    path = made.folder / "SKILL.md"
+    if store.os.name == "nt":
+        pytest.skip("no such rights on Windows")
+    assert path.stat().st_mode & 0o777 == 0o644
+    path.chmod(0o600)
+    store.save(draft(store, body="The year first."), made)
+    assert path.stat().st_mode & 0o777 == 0o600
 
 
 def test_removed_goes_to_the_trash_and_a_new_one_of_that_name_is_on(store, tmp_path):
@@ -136,6 +239,20 @@ def test_removed_goes_to_the_trash_and_a_new_one_of_that_name_is_on(store, tmp_p
     assert store.remove(made) and (tmp_path / "trash" / "naming" / "SKILL.md").is_file()
     assert store.skills.EXTRA == {} and store.OFF == {}
     assert store.save(draft(store), trusted=True).name == "naming" and "naming" in store.skills.EXTRA
+
+
+def test_a_folder_removed_by_hand_is_gone_and_one_that_became_a_link_is_left(store, tmp_path):
+    made = store.save(draft(store), trusted=True)
+    moved = tmp_path / "moved"
+    made.folder.rename(moved)
+    Files.trash = None
+    try:
+        made.folder.symlink_to(moved, target_is_directory=True)
+    except OSError:
+        pytest.skip("no symbolic link on this system")
+    assert not store.remove(made) and (moved / "SKILL.md").is_file()
+    made.folder.unlink()
+    assert store.remove(made) and store.skills.EXTRA == {}
 
 
 def test_without_a_trash_nothing_is_deleted(store, tmp_path):

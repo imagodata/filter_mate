@@ -116,8 +116,10 @@ def test_a_text_typed_is_not_lost_without_a_question(form, monkeypatch):
 class Store:
     """adapters/agent/skill_sources, in memory."""
 
+    CHANGED = "changed"
+
     def __init__(self):
-        self.OFF, self.saved, self.removed, self.trash, self.allowed = {}, [], [], True, set()
+        self.OFF, self.saved, self.removed, self.trash, self.allowed, self.refused = {}, [], [], True, set(), set()
 
     def save(self, draft, base=None, trusted=False):
         self.saved.append((draft, base, trusted))
@@ -125,6 +127,12 @@ class Store:
 
     def approved(self, skill):
         return skill.name in self.allowed
+
+    def declined(self, skill):
+        return skill.name in self.refused
+
+    def is_off(self, skill):
+        return skill.name in self.OFF
 
     def turn(self, skill, on):
         self.OFF.pop(skill.name, None) if on else self.OFF.update({skill.name: skill})
@@ -181,7 +189,7 @@ def test_the_menu_offers_what_the_row_allows(library):
 def test_new_is_allowed_as_it_is_saved_and_shown(library):
     library.fill = lambda draft: FULL
     library.menu.new.trigger()
-    assert library.store.saved == [(FULL, None, True)] and library.shown == ["naming"]
+    assert library.store.saved == [(FULL, None, True)] and [skill.name for skill in library.shown] == ["naming"]
 
 
 def test_a_skill_changed_is_allowed_only_if_it_was(library):
@@ -190,7 +198,21 @@ def test_a_skill_changed_is_allowed_only_if_it_was(library):
     library.store.allowed = {"naming"}
     library.menu.edit.trigger()
     assert [(base, trusted) for _draft, base, trusted in library.store.saved] == [(MINE, False), (MINE, True)]
-    assert library.forms[0][0] == FULL
+    assert library.forms[0][0] == files.of(MINE)
+
+
+def test_a_skill_is_read_again_before_it_is_changed(library, monkeypatch):
+    """The file may have been changed in another window since the library opened."""
+    from dataclasses import replace
+    now = replace(MINE, body="Their words.\n")
+    _choose(library, MINE)
+    monkeypatch.setattr(library.menu, "_changed", lambda _skill: setattr(library, "skill", now))
+    library.menu.edit.trigger()
+    assert library.forms[0][0].body == "Their words." and library.store.saved[0][1] == now
+    _choose(library, MINE)
+    monkeypatch.setattr(library.menu, "_changed", lambda _skill: setattr(library, "skill", None))
+    library.menu.edit.trigger()  # its folder is there no more
+    assert len(library.forms) == 1
 
 
 def test_a_file_fills_the_form_and_is_not_allowed_by_its_saving(library, monkeypatch, tmp_path):
@@ -207,10 +229,19 @@ def test_a_file_fills_the_form_and_is_not_allowed_by_its_saving(library, monkeyp
     library.menu.file.trigger()  # a file that is not there
     assert len(library.store.saved) == 1 and len(library.said) == 1 and "64 KB" in library.said[0]
     binary = tmp_path / "binary.md"
-    binary.write_bytes(b"\xff\xfe\x00")
+    binary.write_bytes(b"\x89PNG\x00\x00")
     chosen.append(str(binary))
     library.menu.file.trigger()
     assert len(library.store.saved) == 1 and len(library.said) == 2
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16", "cp1252"])
+def test_a_file_is_read_whatever_windows_wrote_it_in(library, monkeypatch, tmp_path, encoding):
+    path = tmp_path / "relevé.md"
+    path.write_bytes("# Relevé d'été\n\nNoter l'heure.".encode(encoding))
+    monkeypatch.setattr(yours.QFileDialog, "getOpenFileName", lambda *_args: (str(path), ""))
+    library.menu.file.trigger()
+    assert library.forms[0][0].title == "Relevé d'été" and library.said == []
 
 
 def test_turned_off_then_on_again(library):
@@ -220,20 +251,21 @@ def test_turned_off_then_on_again(library):
     library.menu.refresh()
     assert library.menu.switch.text() == "Turn on"
     library.menu.switch.trigger()
-    assert library.store.OFF == {} and library.shown == ["naming", "naming"]
+    assert library.store.OFF == {} and library.shown == [MINE, MINE]
+    library.store.refused = {"naming"}
+    assert "You said no" in yours.state(MINE)
 
 
 def test_removed_only_after_a_yes_and_never_deleted_without_a_trash(library, monkeypatch):
-    box = QtWidgets.QMessageBox.StandardButton
-    answers = [box.No, box.Yes, box.Yes]
-    monkeypatch.setattr(yours.QMessageBox, "question", lambda *_args: answers.pop(0))
+    answers = [False, True, True]
+    monkeypatch.setattr(library.menu, "_asked", lambda _text: answers.pop(0))
     opened = []
     monkeypatch.setattr(library.menu, "_open", lambda: opened.append(True))
     _choose(library, MINE)
     library.menu.gone.trigger()
     assert library.store.removed == []
     library.menu.gone.trigger()
-    assert library.store.removed == ["naming"] and library.shown == [""] and opened == []
+    assert library.store.removed == ["naming"] and library.shown == [None] and opened == []
     library.store.trash = False
     library.menu.gone.trigger()
     assert opened == [True] and "nothing was deleted" in library.said[0]
@@ -248,3 +280,23 @@ def test_what_the_store_refuses_is_said_in_the_words_of_the_user(library):
     assert refuse(skills.SkillError("full", skills.TOO_MANY, limit=20)) == (
         "There are too many of them: 20 at most are read.")
     assert "could not be written" in refuse(PermissionError(13, "Permission denied"))
+    assert "not written over" in refuse(skills.SkillError("changed", "changed"))
+
+
+def test_a_title_from_a_file_is_never_read_as_a_page(library, monkeypatch):
+    boxes = []
+    monkeypatch.setattr(yours.QMessageBox, "exec", lambda box: boxes.append((box.textFormat(), box.text()))
+                        or QtWidgets.QMessageBox.StandardButton.No)
+    title = "<img src='file:///x.png'><b>Naming</b>"
+    _choose(library, skills.Skill("naming", title, "s", "b", trust="user"))
+    library.menu.gone.trigger()
+    assert boxes == [(QtCore.Qt.TextFormat.PlainText, f"Put the skill “{title}” in the trash?")]
+    assert library.store.removed == []
+
+
+def test_the_text_keeps_its_spaces_that_hold(form):
+    """toPlainText writes a plain space for the one that comes before a French colon."""
+    from dataclasses import replace
+    kept = replace(FULL, body="Zones\u00a0:\nune, « deux\u202f»", tools=("list_layers",))
+    dialog = form(kept)
+    assert dialog.draft() == kept
