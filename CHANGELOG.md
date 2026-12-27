@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
+  reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
+  cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
+  no longer twice a second for ever.
 - **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
   a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
   just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that
