@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **A request picked on the welcome of AGENT starts at once, in every language of FilterMate**: it goes with the tools and
+  the instructions it needs, where most of them made the model ask for these first, one or two turns more. The
+  municipalities of Brazil or Poland are looked for at their official service, no longer in OpenStreetMap. « Organise the
+  layers into groups », « tidy up the layers », « trie mes couches » go straight to the layer tree.
 - **« Build » on the card of a plan goes straight to building**: AGENT now has what makes panels as soon as the order
   leaves, in every language of FilterMate, and a panel named « 100 m buffer » or « Road styles » is only a name: it no
   longer starts an analysis or a map style. « Build the panels of the plan », « create two panels », typed by hand, are

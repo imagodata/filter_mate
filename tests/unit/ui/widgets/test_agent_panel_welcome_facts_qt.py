@@ -372,3 +372,19 @@ def test_with_a_model_the_welcome_keeps_to_the_requests_and_a_dock_without_panel
     assert panel.hand_button.isHidden() and panel.hand_text.isHidden() and panel.hand_title.isHidden()
     panel.set_ready(True, "Test")
     assert panel.hand_button.isHidden()
+
+
+def test_the_panel_says_which_request_of_the_welcome_a_text_holds():
+    """27/12/2026: whole, with or without words around it; changed inside, it is another request, read by its words."""
+    panel = _panel(Project(facts()))
+    button = panel.example_buttons[1]
+    words, key = button.request(), panel.example_keys[1]
+    assert panel.example_in(words) == ("", words), "nothing clicked: typed by the user"
+    button.click()
+    assert panel.input.text() == words
+    assert panel.example_in(words) == (key, "")
+    assert panel.example_in(words + ", puis colore-les") == (key, ", puis colore-les")
+    changed = words[:-3] + "xyz"
+    assert panel.example_in(changed) == ("", changed)
+    panel.shuffle_examples(force=True)  # other requests on the buttons: the one taken stays the one asked
+    assert panel.example_in(words) == (key, "")
