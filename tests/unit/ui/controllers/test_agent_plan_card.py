@@ -54,6 +54,11 @@ class Card:
         self.done, self.said = False, []
         self.create_requested, self.dismiss_requested = MagicMock(), MagicMock()
 
+        self.widgets = {}  # rank of a panel: the ranks of its widgets ticked (all when it is not there)
+
+    def kept(self):
+        return self.widgets
+
     def say(self, text):
         self.said.append(text)
 
@@ -112,3 +117,15 @@ def test_two_panels_of_one_title_and_one_place_are_told_by_their_rank(panels):
     from core.agent import plan_card
     shown = plan_card.shown({"panels": [{"title": "Sites", "widgets": ["a"]}, {"title": "Sites", "widgets": ["b"]}]})
     assert plan_card.quoted(shown, [0, 1]) == "“Sites” (1), “Sites” (2)"
+
+
+def test_the_widgets_unticked_are_told_as_not_to_build(panels):
+    """27/12/2026: the plan the model wrote still holds them: left unsaid, it would build them."""
+    held = chat(panels)
+    panels.plan(held, PLAN)
+    card = held._plan_cards[-1]
+    card.widgets = {1: [1]}
+    card.create_requested.connect.call_args[0][0]([1])
+    order, told = held._sent[0]
+    assert order == "Build these panels of the plan: “Sites” (below)."
+    assert "“Sites” (below): bars (usage) [unticked by the user, do not build: a count]" in told[0]

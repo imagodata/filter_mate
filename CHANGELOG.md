@@ -8,6 +8,8 @@ All notable changes to FilterMate will be documented in this file.
   to use it, the instructions), reads one from a file, changes it, turns it off or puts it in the trash. Until now it was
   a file to write by hand in a folder of the profile. AGENT uses what you typed at once, and still asks before the first
   use of a text that comes from a file.
+- **The plan of a dashboard is ticked widget by widget**: on the card AGENT shows before it builds, each widget is a line
+  to tick under its panel. « Build » builds what is left ticked; a panel left with no widget is not built.
 - **Official data of more countries in AGENT**: seven services to tick in the Sources tab, the units of Germany
   (BKG) and of the Netherlands (PDOK), the neighbourhoods of the Netherlands (CBS), the units of Spain (IGN, needs a
   recent QGIS), the urban areas of Sweden (SCB), the large-scale plan of Flanders (GRB) and the departments of

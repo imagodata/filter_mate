@@ -8,7 +8,7 @@ as Apply of a card of the settings does (``AgentChatController._apply_settings_c
 them back. A link only guessed is confirmed in « + »: the card makes the duos without it.
 
 The plan of the panels the agent would build (show_plan, 26/12/2026, core/agent/plan_card.py) is the same card: Build
-on it makes nothing, it sends the order of the user as their next request, with the panels ticked.
+on it makes nothing, it sends the order of the user as their next request, with the panels and the widgets ticked.
 """
 from __future__ import annotations
 
@@ -133,7 +133,7 @@ def _build(chat, card, panels, ranks, generation):
         return
     order = _tr("Build these panels of the plan: {}.").format(plan_card.quoted(panels, ranks))
     card.say("")  # a « wait » of an earlier click says nothing of this one
-    told = plan_card.accepted(panels, ranks)
+    told = plan_card.accepted(panels, ranks, card.kept())
     chat._settings_outcomes.append(told)  # read with the order, by ``_on_send``
     if chat._on_send(order):
         card.finish(order)
