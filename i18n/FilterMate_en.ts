@@ -1358,6 +1358,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Make it shorter, or ask for less at once: fewer images of the map, fewer rows.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>The model did not take this request.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud could not read this request ({}).</translation>

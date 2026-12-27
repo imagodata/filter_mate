@@ -1613,6 +1613,16 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>Rövidítse le, vagy kérjen egyszerre kevesebbet: kevesebb térképképet, kevesebb sort.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>A modell nem fogadta el ezt a kérést.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Lehet, hogy túl hosszú a modellnek, vagy olyan képet tartalmaz, amelyet nem tud beolvasni. Kérjen egyszerre kevesebbet, vagy kezdjen új beszélgetést.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>A FilterMate Cloud nem tudta elolvasni ezt a kérést ({}).</translation>

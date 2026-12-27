@@ -1613,6 +1613,16 @@ Instrumentele sale vor vedea din proiectul dumneavoastră doar ceea ce le trimit
         <translation>Scurtați-o sau cereți mai puțin odată: mai puține imagini ale hărții, mai puține rânduri.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Modelul nu a acceptat această cerere.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Poate fi prea lungă pentru model sau poate conține o imagine pe care nu o poate citi. Cereți mai puțin odată sau începeți o conversație nouă.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud nu a putut citi această cerere ({}).</translation>
