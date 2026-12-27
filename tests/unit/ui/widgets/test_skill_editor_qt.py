@@ -79,7 +79,7 @@ def test_save_waits_for_the_three_fields(form):
 def test_a_field_too_long_is_said_not_cut(form):
     dialog = form(files.Draft("Naming", "s" * 301, "x" * 9000))
     assert not dialog.save_button.isEnabled()
-    assert "When to use it: 301 characters, 300 at most" in dialog.count.text() and len(dialog.summary.text()) == 301
+    assert "When to use it: 301 of 300 characters" in dialog.count.text() and len(dialog.summary.text()) == 301
     dialog.summary.setText("short")
     dialog.body.setPlainText("x" * 8999)
     assert dialog.save_button.isEnabled()

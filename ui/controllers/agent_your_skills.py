@@ -19,8 +19,13 @@ from ..dialogs.skill_editor import edit_skill
 from . import agent_skill_names
 
 
-def _tr(text: str) -> str:
-    return QCoreApplication.translate("AgentSkills", text)
+def _tr(text: str, context: str = "AgentSkills") -> str:
+    return QCoreApplication.translate(context, text)
+
+
+def _heading(action: str) -> str:
+    """The words of an action of the menu as a title: without the dots that announce a window."""
+    return action.rstrip("… .")
 
 
 def state(skill: skills.Skill) -> str:
@@ -43,11 +48,11 @@ class YourSkills:
         self.new = menu.addAction(_tr("New skill…"))
         self.file = menu.addAction(_tr("Import a skill…"))
         menu.addSeparator()
-        self.edit = menu.addAction(_tr("Edit…"))
+        self.edit = menu.addAction(_tr("Edit…", "FilterMateRepoManager"))
         self.switch = menu.addAction(_tr("Turn off"))
         self.gone = menu.addAction(_tr("Remove…"))
         menu.addSeparator()
-        self.folder = menu.addAction(_tr("Open their folder"))
+        self.folder = menu.addAction(_tr("Open folder", "AgentPanel"))
         for action, slot in ((self.new, self._new), (self.file, self._import), (self.edit, self._edit),
                              (self.switch, self._switch), (self.gone, self._remove), (self.folder, self._open)):
             action.triggered.connect(lambda _checked=False, run=slot: run())
@@ -88,10 +93,10 @@ class YourSkills:
             self._changed(self._made.name)
 
     def _new(self) -> None:
-        self._form(skill_files.Draft(), _tr("New skill"), trusted=True)
+        self._form(skill_files.Draft(), _heading(_tr("New skill…")), trusted=True)
 
     def _import(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self._dialog, _tr("Import a skill"), "", _tr("Skills (*.md)"))
+        path, _ = QFileDialog.getOpenFileName(self._dialog, _heading(_tr("Import a skill…")), "", "Markdown (*.md)")
         if not path:
             return
         source = Path(path)
@@ -102,10 +107,11 @@ class YourSkills:
                 raise ValueError
             text = data.decode("utf-8")
         except (OSError, ValueError):
-            self._say(_tr("This file cannot be read as a skill: a text file, {} KB at most.").format(skills.MAX_FILE // 1024))
+            self._say(_tr("This file cannot be read as a skill: a text file, {} KB at most.").format(
+                skills.MAX_FILE // 1024))
             return
         name = source.parent.name if source.stem.lower() == "skill" else source.stem
-        self._form(skill_files.draft(text, name), _tr("New skill"),
+        self._form(skill_files.draft(text, name), _heading(_tr("New skill…")),
                    _tr("This text comes from a file: read it whole. The agent will ask you again before using it the "
                        "first time."))
 
@@ -113,7 +119,7 @@ class YourSkills:
         skill = self._current()
         if skill is None or skill.trust != "user":
             return
-        self._form(skill_files.Draft(skill.title, skill.summary, skill.body.strip()), _tr("Edit the skill"),
+        self._form(skill_files.Draft(skill.title, skill.summary, skill.body.strip()), skill.title,
                    base=skill, trusted=skill_sources.approved(skill))
 
     def _switch(self) -> None:
@@ -128,8 +134,8 @@ class YourSkills:
         if skill is None or skill.trust != "user":
             return
         yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
-        if QMessageBox.question(self._dialog, self._dialog.windowTitle(), _tr("Put the skill “{}” in the trash?").format(
-                skill.title), yes | no, no) != yes:
+        asked = _tr("Put the skill “{}” in the trash?").format(skill.title)
+        if QMessageBox.question(self._dialog, self._dialog.windowTitle(), asked, yes | no, no) != yes:
             return
         if skill_sources.remove(skill):
             self._changed("")

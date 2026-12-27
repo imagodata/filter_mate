@@ -17,8 +17,8 @@ from ...core.agent.skills import MAX_BODY, MAX_DESCRIPTION, MAX_TITLE
 MOST = MAX_BODY - 1  # the instructions of a file end with a line break
 
 
-def _tr(text: str) -> str:
-    return QCoreApplication.translate("AgentSkills", text)
+def _tr(text: str, context: str = "AgentSkills") -> str:
+    return QCoreApplication.translate(context, text)
 
 
 class SkillEditor(QDialog):
@@ -39,9 +39,10 @@ class SkillEditor(QDialog):
         self.body = QPlainTextEdit(self)
         self.body.setPlainText(draft.body)
         self.body.setTabChangesFocus(True)
-        self.body.setPlaceholderText(_tr("What to do, step by step: the layers and the fields by their names, the order "
-                                         "of the steps, what to check at the end."))
-        for label, widget in ((_tr("Title"), self.title), (_tr("When to use it"), self.summary),
+        self.body.setPlaceholderText(_tr(
+            "What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at "
+            "the end."))
+        for label, widget in ((_tr("Title", "Modules"), self.title), (_tr("When to use it"), self.summary),
                               (_tr("Instructions"), self.body)):
             form.addRow(label, widget)
             widget.setAccessibleName(label)
@@ -55,7 +56,7 @@ class SkillEditor(QDialog):
         column.addWidget(self.problem)
         self.buttons = QDialogButtonBox(self)
         self.save_button = self.buttons.addButton(_tr("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
-        self.buttons.addButton(_tr("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
+        self.buttons.addButton(_tr("Cancel", "AgentPanel"), QDialogButtonBox.ButtonRole.RejectRole)
         self.buttons.accepted.connect(self._write)
         self.buttons.rejected.connect(self.reject)
         column.addWidget(self.buttons)
@@ -79,10 +80,10 @@ class SkillEditor(QDialog):
         size = len(now.body.strip())
         said = _tr("{used} of {limit} characters").format(used=size, limit=MOST)
         # A line read from a file can be longer than a skill takes: said, never cut without a word
-        for text, limit, label in ((now.title, MAX_TITLE, _tr("Title")), (now.summary, MAX_DESCRIPTION, _tr("When to use it"))):
+        for text, limit, label in ((now.title, MAX_TITLE, _tr("Title", "Modules")),
+                                   (now.summary, MAX_DESCRIPTION, _tr("When to use it"))):
             if len(text) > limit:
-                said += "\n" + _tr("{field}: {used} characters, {limit} at most").format(
-                    field=label, used=len(text), limit=limit)
+                said += f"\n{label}: " + _tr("{used} of {limit} characters").format(used=len(text), limit=limit)
         self.count.setText(said)
         self.save_button.setEnabled(bool(now.title and now.summary and size) and size <= MOST
                                     and len(now.title) <= MAX_TITLE and len(now.summary) <= MAX_DESCRIPTION)
