@@ -41,9 +41,10 @@ Then one ask_user call, three questions at most, only those the request left ope
 - the layer it is about, when several could be;
 - its form: a panel above FILTERING (above, a choice; below, FILTERING and its list of the layers to filter), first
   when what is chosen filters other layers; that list under the choice itself, in the panel; a duo (above, what is
-  chosen; below, what filters and counts); or one panel on its own. Put first the choice you would make, marked as
-  recommended. When the user answers "you choose" or declines, choose, and say what and why in one line. Never ask the
-  same thing twice in a conversation.
+  chosen; below, what filters and counts); or one panel on its own.
+
+Put first the choice you would make, marked as recommended. When the user answers "you choose" or declines, choose,
+and say what and why in one line. Never ask the same thing twice in a conversation.
 
 ## 2. The plan: shown, short, before anything is made
 
@@ -61,9 +62,10 @@ Choose each widget by what the user wants to do, then its field in widget_fields
 - follow an amount: a figure (stat: one count, of what the choice keeps; a sum, a mean, a share), a range on a
   number to narrow it, a histogram to see how it spreads; never of a code (a postcode);
 - follow in time: a period on one of the dates;
-- see which ones are left: the results. In each panel, what chooses first, its figures next, then the charts and what
-  narrows; the count first when nothing is chosen there. A need with no field for it in a layer that was read is said,
-  never filled with another widget.
+- see which ones are left: the results.
+
+In each panel, what chooses first, its figures next, then the charts and what narrows; the count first when nothing is
+chosen there. A need with no field for it in a layer that was read is said, never filled with another widget.
 
 Keep panels short: a question each, three widgets above and four below at most, several short duos rather than one
 long panel. A chart counts features, a figure computes: never plan a chart of sums. When two designs are truly
@@ -105,7 +107,9 @@ Adjust in place, never by removing and making again (a choice made in a widget w
   other), its place, the panel it opens with (duo), its rank among the tabs and zoom (the map follows what its last
   spatial filter chooses, as it is chosen and after Filter; a duo follows while either of its panels says so);
   split_module only when the user asks to split it; remove_widget and remove_module only for what the user no longer
-  wants. Each change is undone with the turn: say so once.
+  wants.
+
+Each change is undone with the turn: say so once.
 
 ## What the user sets themselves
 
