@@ -46,6 +46,7 @@ OFF = "{ids}: turned off, filters nothing until the user turns it on."
 SAME_NAME = "{ids}: the same name shown ({name})."
 LONG = "{count} widgets or cards open: a dock shows about {most} without scrolling."
 LONG_SPLIT = " FilterMate has a split to propose for it."
+SUITS = "{id}: {words}"  # core/modules/widget_fit.py, what create_widget says of a widget the agent makes
 NO_TITLE = "{ids}: no title, named by the field ({fields})."
 MORE = "{count} more remarks were left out."
 
@@ -122,7 +123,7 @@ def with_fields(description: Mapping[str, Any], tab: Mapping[str, Any]) -> Dict[
 def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), gone: Collection[str] = (),
             unread: Collection[str] = (), targets_gone: Optional[Mapping[str, int]] = None,
             targets_unread: Optional[Mapping[str, int]] = None, others_gone: Collection[str] = (),
-            others_unread: Collection[str] = ()) -> List[str]:
+            others_unread: Collection[str] = (), misfits: Optional[Mapping[str, str]] = None) -> List[str]:
     """What FilterMate remarks of ``tab``, its widgets in the order they are shown; [] for a panel it finds nothing to
     say of. What shows or filters nothing first, then what reads badly.
 
@@ -134,6 +135,7 @@ def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), g
         targets_unread: ... and how many are there and cannot be read.
         others_gone: The ids of the widgets whose other layer (``per``, ``related``) is no longer in the project.
         others_unread: ... and of those whose other layer is there and cannot be read.
+        misfits: For a widget whose field another one shows better, why and which one (``widget_fit.misfit``).
     """
     rows = model.widget_rows(tab.get("rows", ()))
     if not rows:
@@ -153,6 +155,8 @@ def remarks(tab: Mapping[str, Any], modules: Sequence[Mapping[str, Any]] = (), g
     off = [row for row in rows if kinds.switched(row.get("kind")) and row.get("on", True) is False]
     if off:
         out.append(OFF.format(ids=_ids(off)))
+    out.extend(SUITS.format(id=row.get("id"), words=misfits[row.get("id")]) for row in rows
+               if row.get("id") in (misfits or {}))
     out.extend(_same_name(tab, rows))
     opened = _open(tab, rows)
     if opened > DOCK_SHOWS:

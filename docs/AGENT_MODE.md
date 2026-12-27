@@ -567,7 +567,8 @@ the widget that reads better (a pie of more than 6 values: bars; bars of a numbe
 whole numbers: bars; a chart of names or of more than 50 values: a list to choose from; more than 12 boxes to tick: a
 pick on Several; a sum, a mean, a range or a histogram of a code), and once at the third plain count of a panel. The
 widget is made as asked: a user may have named it. The words come from the reading of the layer the flaw of the field
-(`flaw`) already made, and nothing is said of a field that was not read whole.
+(`flaw`) already made, and nothing is said of a field that was not read whole. `describe_module` says the same of the
+widgets of a panel that is there, among its remarks, without « made as asked » (the layers are read for 1.5 s at most).
 
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it

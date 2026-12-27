@@ -52,14 +52,14 @@ def reads_field(row: Mapping[str, Any]) -> bool:
         row.get("kind") in (CHART, VALUES, RANGE) or row.get("kind") == STAT and row.get("aggregate") in ("sum", "mean"))
 
 
-def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile]) -> str:
+def misfit(row: Mapping[str, Any], layer: Optional[profile.LayerProfile], made: bool = True) -> str:
     """Why the widget ``row`` does not suit its field, as ``layer`` was read, and which one does; "" when it suits it
-    or when nothing can be told."""
+    or when nothing can be told. ``made``: just made by the agent; else it is there already, read by describe_module."""
     if layer is None or not reads_field(row):
         return ""
     field = next((item for item in layer.fields if item.name == row["field"]), None)
     said = "" if field is None else _said(row, field, layer)
-    return said + AS_ASKED if said else ""
+    return said + AS_ASKED if said and made else said
 
 
 def _said(row: Mapping[str, Any], field: profile.FieldProfile, layer: profile.LayerProfile) -> str:

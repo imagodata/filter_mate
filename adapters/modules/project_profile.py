@@ -414,17 +414,31 @@ def widget_note(row, project=None):
     return field_note(layer, row.get("kind", ""), row.get("field") or "", project)
 
 
-def widget_fit(row, project=None):
+def widget_fit(row, project=None, made=True):
     """Whether the widget ``row`` the agent made suits its field (``core/modules/widget_fit.misfit``), from the reading
-    of its layer ``widget_note`` made just before; "" when it does, or when it cannot be told."""
+    of its layer ``widget_note`` made just before; "" when it does, or when it cannot be told. ``made``: False for a
+    widget that was there (``widget_misfits``)."""
     if not fitting.reads_field(row):
         return ""
     try:
         from .store import layer_of
-        return fitting.misfit(row, _read_fields(layer_of(row, project), project))
+        return fitting.misfit(row, _read_fields(layer_of(row, project), project), made)
     except Exception:  # a word for the model, never a failure of the widget
         logger.warning("Whether a widget suits its field could not be told", exc_info=True)
         return ""
+
+
+def widget_misfits(rows, project=None, budget=BUDGET, clock=time.monotonic):
+    """``{id: what widget_fit says}`` of the widgets of a panel that is there, for describe_module: the layers are read
+    on the main thread, so those left when ``budget`` seconds are spent are told nothing."""
+    found, start = {}, clock()
+    for row in rows:
+        if clock() - start >= budget:
+            break
+        said = widget_fit(row, project, made=False)
+        if said:
+            found[row["id"]] = said
+    return found
 
 
 def propose_panels(project=None, limit=profile.DEFAULT_PROPOSALS, current_layer_id="", budget=BUDGET):
