@@ -13,7 +13,7 @@ from __future__ import annotations
 import ast
 import os
 import re
-from typing import Iterator, Tuple
+from typing import Iterator, Set, Tuple
 
 PROJECT_ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SKIP_DIRS = {"tests", "_bmad", "_bmad-output", "dist", "knowledge", ".claude", "docs",
@@ -88,10 +88,31 @@ def _named(node: ast.AST) -> ast.AST:
     return found if isinstance(found, ast.Assign) else node
 
 
+def _names(node: ast.AST) -> Set[str]:
+    return {found.id for found in ast.walk(node) if isinstance(found, ast.Name)}
+
+
+def _formatted_names(tree: ast.AST) -> Set[str]:
+    """The names of a module that something fills: ``NAME.format(…)``, ``NAME % …``, one of several
+    (``(ONE if … else OTHER).format(…)``), or each in turn (``for words, found in ((ONE, …), (OTHER, …)):`` then
+    ``words.format(…)``)."""
+    filled: Set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "format":
+            filled |= _names(node.func.value)
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            filled |= _names(node.left)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.For, ast.comprehension)) and _names(node.target) & filled:
+            filled |= _names(node.iter)
+    return filled
+
+
 def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
     src = open(path, encoding="utf-8").read()
     tree = ast.parse(src)
     _add_parents(tree)
+    filled = _formatted_names(tree)
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)):
             continue
@@ -136,7 +157,13 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
             rel = os.path.relpath(path, PROJECT_ROOT).replace(os.sep, "/")
             if (rel, name) in ALLOWLIST:
                 continue
-            fn_src = ast.get_source_segment(src, _enclosing_function(parent)) or ""
+            scope = _enclosing_function(parent)
+            # A sentence of the module (``OFF = "{ids}: turned off…"``), filled by a function further down: a module
+            # has no source segment of its own, so every such sentence was reported (red from 26/12/2026 on
+            # core/modules/panel_review.py, whose sentences are all filled).
+            if isinstance(scope, ast.Module) and name in filled:
+                continue
+            fn_src = ast.get_source_segment(src, scope) or ""
             if re.search(rf"\b{re.escape(name)}\.format\(", fn_src) or re.search(rf"\b{re.escape(name)}\s*%\s", fn_src):
                 continue
         yield node.lineno, node.value.strip().splitlines()[0][:80]
@@ -153,3 +180,33 @@ def test_no_template_left_unformatted():
     assert not offenders, (
         "Placeholders never formatted (missing f prefix or .format()):\n  " + "\n  ".join(offenders)
     )
+
+
+def _reported(tmp_path, source: str):
+    path = tmp_path / "sentences.py"
+    path.write_text(source, encoding="utf-8")
+    return [preview for _line, preview in _unformatted_templates(str(path))]
+
+
+def test_a_sentence_of_the_module_filled_further_down_is_not_reported(tmp_path):
+    assert _reported(tmp_path, (
+        'OFF = "{ids}: turned off."\n'
+        'GONE = "{ids}: gone."\n'
+        'LESS = "{ids}: fewer."\n'
+        'ONE = "{ids}: one."\n'
+        'OTHER = "{ids}: other."\n'
+        'OLD = "%s of {ids}"\n'
+        'def remarks(rows, lost):\n'
+        '    out = [OFF.format(ids=rows), (GONE if lost else LESS).format(ids=rows), OLD % rows]\n'
+        '    for words, found in ((ONE, rows), (OTHER, lost)):\n'
+        '        out.append(words.format(ids=found))\n'
+        '    return out\n')) == []
+
+
+def test_a_sentence_of_the_module_nothing_fills_is_still_reported(tmp_path):
+    assert _reported(tmp_path, (
+        'VIEW = "CREATE MATERIALIZED VIEW {full_name} AS"\n'
+        'OFF = "{ids}: turned off."\n'
+        'def remarks(rows, cursor):\n'
+        '    cursor.execute(VIEW)\n'
+        '    return OFF.format(ids=rows)\n')) == ["CREATE MATERIALIZED VIEW {full_name} AS"]
