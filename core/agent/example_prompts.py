@@ -92,7 +92,9 @@ class Facts:
 @dataclass(frozen=True)
 class Example:
     """One request: its key, what it is about (``PROJECT`` or ``DATA``), its kind, what it supposes, the countries it
-    needs, and the tools of the agent that carry it out (names of core/agent/tool_catalog.json).
+    needs, the tools of the agent that carry it out (names of core/agent/tool_catalog.json) and the skill that says how
+    to, "" when the tools are enough. Both go with the request, whatever its language (core/agent/preoffer.py,
+    ``example:<key>``, 27/12/2026: of 36 requests sent from the welcome, 28 paid a turn or more to add them).
 
     ``needs`` are words of ``Facts.tokens``: layers, no_layers, data (a vector, raster or point cloud layer: not a
     basemap), no_data, no_basemap, several (two data layers), vector, many_vectors, raster, point_cloud, polygons,
@@ -106,14 +108,20 @@ class Example:
     regions: Tuple[str, ...] = ()  # empty: anywhere
     needs: Tuple[str, ...] = ()
     tools: Tuple[str, ...] = ()
+    skill: str = ""
 
 
-def _p(key: str, kind: str, needs: Tuple[str, ...], *tools: str) -> Example:
-    return Example(key, PROJECT, kind, needs=needs, tools=tools)
+def _p(key: str, kind: str, needs: Tuple[str, ...], *tools: str, skill: str = "") -> Example:
+    return Example(key, PROJECT, kind, needs=needs, tools=tools, skill=skill)
 
 
-def _d(key: str, kind: str, regions: Tuple[str, ...] = (), needs: Tuple[str, ...] = (), *tools: str) -> Example:
-    return Example(key, DATA, kind, regions, needs, tools)
+def _d(key: str, kind: str, regions: Tuple[str, ...] = (), needs: Tuple[str, ...] = (), *tools: str,
+       skill: str = "") -> Example:
+    return Example(key, DATA, kind, regions, needs, tools, skill)
+
+
+_CATALOGUE = ("search_datasets", "search_open_data", "add_layer")  # a dataset of a portal, found then added
+_SERVICE = ("find_place", "search_open_data", "add_service_layer")  # a layer of an official service, over a place
 
 
 CATALOG: Tuple[Example, ...] = (
@@ -132,62 +140,62 @@ CATALOG: Tuple[Example, ...] = (
     _p("stats_active", "stats", ("active_vector", "active_local", "text_field"), "layer_statistics"),
     _p("filter_state", "filters", ("filter",), "filter_state", "layer_statistics"),
     _p("clear_all", "unfilter", ("filter",), "clear_filters"),
-    _p("color_by", "style", ("active_vector", "style_field"), "set_layer_style"),
-    _p("raster_ramp", "style", ("active_raster",), "set_layer_style"),
+    _p("color_by", "style", ("active_vector", "style_field"), "set_layer_style", skill="cartography"),
+    _p("raster_ramp", "style", ("active_raster",), "set_layer_style", skill="cartography"),
     _p("labels", "labels", ("active_vector", "text_field"), "set_labels"),
     _p("export_gpkg", "export", ("filter",), "export_layers"),
     _p("export_active", "export", ("active_vector",), "export_layers"),
     _p("export_remote", "export", ("remote",), "export_layers"),
     _p("lidar_export", "export", ("point_cloud",), "export_layers"),
-    _p("slope", "terrain", ("active_elevation",), "run_algorithm"),
-    _p("hillshade", "shade", ("active_elevation",), "duplicate_layer", "set_layer_style"),
-    _p("contours", "contours", ("active_elevation",), "contour_lines"),
-    _p("raster_stats", "raster_stats", ("active_raster",), "run_algorithm"),
+    _p("slope", "terrain", ("active_elevation",), "describe_algorithm", "run_algorithm", skill="terrain"),
+    _p("hillshade", "shade", ("active_elevation",), "duplicate_layer", "set_layer_style", skill="terrain"),
+    _p("contours", "contours", ("active_elevation",), "contour_lines", skill="terrain"),
+    _p("raster_stats", "raster_stats", ("active_raster",), "describe_algorithm", "run_algorithm"),
     _p("slope_filter", "terrain_filter", ("elevation", "vector"), "cross_filter"),
-    _p("zonal", "zonal", ("raster", "polygons"), "run_algorithm"),
+    _p("zonal", "zonal", ("raster", "polygons"), "describe_algorithm", "run_algorithm", skill="analysis"),
     _p("lidar_ground", "cloud_filter", ("point_cloud",), "point_cloud_filter"),
     _p("lidar_inside", "cloud_cross", ("point_cloud", "selection"), "cross_filter"),
     _p("join", "join", ("many_vectors",), "join_layers"),
-    _p("buffer_zone", "buffer", ("active_vector",), "run_algorithm"),
+    _p("buffer_zone", "buffer", ("active_vector",), "describe_algorithm", "run_algorithm", skill="analysis"),
     # EXPLORING driven or a slider made for the user, who then works with them (set_exploring, 2026-11-22).
     _p("pick_on_map", "explore", ("active_vector",), "set_exploring"),
-    _p("slider_histogram", "widget", ("active_vector", "active_local", "numeric_field"), "create_widget"),
-    _p("raster_pipette", "explore", ("active_raster",), "set_exploring"),
-    _p("layout", "layout", ("data",), "create_layout"),
-    _d("relief", "elevation", (), (), "find_place", "add_elevation", "set_layer_style", "contour_lines"),
-    _d("elevation_view", "elevation", (), (), "add_elevation"),
-    _d("people_selected", "population", (), ("selection",), "add_population", "run_algorithm"),
-    _d("population_grid", "population", (), (), "add_population"),
-    _d("osm_cafes", "osm", (), (), "add_osm_features"),
-    _d("osm_cycle", "osm", (), (), "add_osm_features"),
-    _d("osm_trees", "osm", (), (), "add_osm_features"),
+    _p("slider_histogram", "widget", ("active_vector", "active_local", "numeric_field"), "create_widget", skill="modules"),
+    _p("raster_pipette", "explore", ("active_raster",), "set_exploring", skill="panels"),
+    _p("layout", "layout", ("data",), "create_layout", skill="layouts"),
+    _d("relief", "elevation", (), (), "find_place", "add_elevation", "set_layer_style", "contour_lines", skill="terrain"),
+    _d("elevation_view", "elevation", (), (), "find_place", "add_elevation", skill="terrain"),
+    _d("people_selected", "population", (), ("selection",), "add_population", "describe_algorithm", "run_algorithm"),
+    _d("population_grid", "population", (), (), "find_place", "add_population"),
+    _d("osm_cafes", "osm", (), (), "find_place", "add_osm_features", skill="openstreetmap"),
+    _d("osm_cycle", "osm", (), (), "find_place", "add_osm_features", skill="openstreetmap"),
+    _d("osm_trees", "osm", (), (), "find_place", "add_osm_features", skill="openstreetmap"),
     _d("dark_basemap", "basemap", (), ("data",), "add_basemap"),
-    _d("add_basemap", "basemap", (), ("no_data", "no_basemap"), "add_basemap"),
-    _d("sentinel", "satellite", (), (), "search_imagery", "add_layer"),
+    _d("add_basemap", "basemap", (), ("no_data", "no_basemap"), "find_place", "add_basemap"),
+    _d("sentinel", "satellite", (), (), "find_place", "search_imagery", "add_layer", skill="open-data"),
     _d("zoom_place", "places", (), (), "find_place", "zoom_to"),
-    _d("ods_toilets", "open_data", (), (), "search_open_data", "add_layer"),
-    _d("eurostat", "statistics", ("fr", "de", "it", "nl", "pl", "es"), (), "search_open_data", "add_layer"),
-    _d("fr_communes", "open_data", ("fr",), (), "search_open_data", "add_layer"),
-    _d("fr_bikes", "open_data", ("fr",), (), "search_open_data", "add_layer"),
-    _d("fr_buildings", "reference", ("fr",), (), "search_open_data", "add_service_layer"),
-    _d("fr_photos_1950", "imagery", ("fr",), (), "search_open_data", "add_service_layer"),
-    _d("fr_flood", "risks", ("fr",), (), "search_open_data", "add_service_layer"),
-    _d("fr_clay", "risks", ("fr",), (), "search_open_data", "add_service_layer"),
-    _d("gb_flood", "open_data", ("gb",), (), "search_open_data", "add_layer"),
-    _d("ca_parks", "open_data", ("ca",), (), "search_open_data", "add_layer"),
-    _d("au_bushfire", "open_data", ("au",), (), "search_open_data", "add_layer"),
-    _d("de_charging", "open_data", ("de",), (), "search_open_data", "add_layer"),
-    _d("it_schools", "open_data", ("it",), (), "search_open_data", "add_layer"),
-    _d("nl_bike_parking", "open_data", ("nl",), (), "search_open_data", "add_layer"),
-    _d("jp_shelters", "open_data", ("jp",), (), "search_open_data", "add_layer"),
-    _d("br_municipalities", "reference", ("br",), (), "search_open_data", "add_service_layer"),
-    _d("pl_municipalities", "reference", ("pl",), (), "search_open_data", "add_service_layer"),
-    _d("es_aerial", "imagery", ("es",), (), "add_basemap"),
-    _d("se_urban_areas", "reference", ("se",), (), "search_open_data", "add_service_layer"),
-    _d("be_buildings", "reference", ("be",), (), "search_open_data", "add_service_layer"),
-    _d("ar_departments", "reference", ("ar",), (), "search_open_data", "add_service_layer"),
-    _d("us_counties", "reference", ("us",), (), "search_open_data", "add_service_layer"),
-    _d("us_aerial", "imagery", ("us",), (), "add_basemap"),
+    _d("ods_toilets", "open_data", (), (), *_CATALOGUE, skill="datasets"),
+    _d("eurostat", "statistics", ("fr", "de", "it", "nl", "pl", "es"), (), *_CATALOGUE, skill="datasets"),
+    _d("fr_communes", "open_data", ("fr",), (), *_CATALOGUE, skill="open-data"),
+    _d("fr_bikes", "open_data", ("fr",), (), *_CATALOGUE, skill="datasets"),
+    _d("fr_buildings", "reference", ("fr",), (), *_SERVICE, skill="open-data"),
+    _d("fr_photos_1950", "imagery", ("fr",), (), *_SERVICE, skill="open-data"),
+    _d("fr_flood", "risks", ("fr",), (), *_SERVICE, skill="open-data"),
+    _d("fr_clay", "risks", ("fr",), (), *_SERVICE, skill="open-data"),
+    _d("gb_flood", "open_data", ("gb",), (), *_CATALOGUE, skill="datasets"),
+    _d("ca_parks", "open_data", ("ca",), (), *_CATALOGUE, skill="datasets"),
+    _d("au_bushfire", "open_data", ("au",), (), *_CATALOGUE, skill="datasets"),
+    _d("de_charging", "open_data", ("de",), (), *_CATALOGUE, skill="datasets"),
+    _d("it_schools", "open_data", ("it",), (), *_CATALOGUE, skill="datasets"),
+    _d("nl_bike_parking", "open_data", ("nl",), (), *_CATALOGUE, skill="datasets"),
+    _d("jp_shelters", "open_data", ("jp",), (), *_CATALOGUE, skill="datasets"),
+    _d("br_municipalities", "reference", ("br",), (), *_SERVICE, skill="open-data"),
+    _d("pl_municipalities", "reference", ("pl",), (), *_SERVICE, skill="open-data"),
+    _d("es_aerial", "imagery", ("es",), (), "add_basemap", skill="basemaps"),
+    _d("se_urban_areas", "reference", ("se",), (), *_SERVICE, skill="open-data"),
+    _d("be_buildings", "reference", ("be",), (), *_SERVICE, skill="open-data"),
+    _d("ar_departments", "reference", ("ar",), (), *_SERVICE, skill="open-data"),
+    _d("us_counties", "reference", ("us",), (), *_SERVICE, skill="open-data"),
+    _d("us_aerial", "imagery", ("us",), (), "add_basemap", skill="basemaps"),
 )
 KEYS: Tuple[str, ...] = tuple(example.key for example in CATALOG)
 

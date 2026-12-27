@@ -18,6 +18,10 @@ All notable changes to FilterMate will be documented in this file.
   changed the settings of the project. Filters, buffers and tools still count in metres. With no ellipsoid chosen, on
   a layer in degrees or in Web Mercator, the refusal stays: no factor makes such a measure right.
 
+- **A request picked on the welcome of AGENT starts at once, in every language of FilterMate**: it goes with the tools and
+  the instructions it needs, where most of them made the model ask for these first, one or two turns more. The
+  municipalities of Brazil or Poland are looked for at their official service, no longer in OpenStreetMap. « Organise the
+  layers into groups », « tidy up the layers », « trie mes couches » go straight to the layer tree.
 - **« Build » on the card of a plan goes straight to building**: AGENT now has what makes panels as soon as the order
   leaves, in every language of FilterMate, and a panel named « 100 m buffer » or « Road styles » is only a name: it no
   longer starts an analysis or a map style. « Build the panels of the plan », « create two panels », typed by hand, are
@@ -239,6 +243,8 @@ All notable changes to FilterMate will be documented in this file.
   them as chosen, yet Filter started from them, they came back when the layer was left and opened again, and « One »
   offered them alone once the filter was taken off in QGIS. What « Exclude » hides stays what the next Filter starts
   from.
+- EXPLORING, « Several » with « Select » on: the ticked features the layer shows are selected on the map again after Undo,
+  Unfilter or a filter set in QGIS. The rows stayed ticked and the map showed no selection. Not for a web service.
 - EXPLORING, « Several »: once « Exclude » has hidden what was ticked in a file (GeoPackage, Shapefile…), its field and
   the band say « 2 hidden by the filter », and the tooltip names them. They said « Nothing chosen », while the next
   Filter starts from them again.

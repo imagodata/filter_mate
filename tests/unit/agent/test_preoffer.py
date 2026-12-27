@@ -1369,3 +1369,56 @@ def test_the_id_of_a_joined_skill_is_nine_letters_and_digits_and_never_repeats()
             assert len(call.call_id) == 9 and call.call_id.isalnum() and call.call_id not in seen
             seen.add(call.call_id)
         session.accept_turn(TurnComplete(Message(ROLE_ASSISTANT, (TextPart("ok"),)), STOP_END))
+
+
+# --- a request of the welcome (27/12/2026) -------------------------------------------------------------------------------
+
+EXAMPLES = {example.key: example for example in po._EXAMPLES}
+EVERYTHING = po.Facts(kinds=frozenset({"vector", "raster", "point_cloud"}), layers=3,
+                      sources=frozenset({"overpass_fr", "ign_wfs"}), posture="act")
+
+
+@pytest.mark.parametrize("key", sorted(EXAMPLES))
+def test_a_request_of_the_welcome_brings_all_its_tools_and_its_skill_whatever_its_language(key):
+    """Only what the user wrote around it is read (here nothing): the language of the request says nothing."""
+    example = EXAMPLES[key]
+    offer = decide("", EVERYTHING, rules=(po.EXAMPLE + key,))
+    assert set(offer.tools) == set(example.tools) & set(HELD)
+    assert offer.skills == ((example.skill,) if example.skill else ())
+    assert not example.skill or example.skill in SKILL_SIZES
+
+
+def test_what_the_user_adds_to_a_request_of_the_welcome_is_read_after_it():
+    offer = decide("puis colore-les par type", EVERYTHING, rules=(po.EXAMPLE + "osm_cafes",))
+    assert offer.tools == ("find_place", "add_osm_features", "set_layer_style")
+    assert offer.skills == ("openstreetmap",)  # one skill, that of the example
+
+
+def test_a_request_of_the_welcome_keeps_to_the_mode_and_to_the_sources():
+    respond = po.Facts(kinds=EVERYTHING.kinds, layers=3, sources=EVERYTHING.sources, posture=po.RESPOND)
+    answered = decide("", respond, rules=(po.EXAMPLE + "relief",))
+    assert not answered.skills and all(HELD[name].read_only for name in answered.tools)
+    propose = po.Facts(kinds=EVERYTHING.kinds, layers=3, sources=EVERYTHING.sources, posture=po.PROPOSE)
+    assert decide("", propose, rules=(po.EXAMPLE + "buffer_zone",)).tools == ("describe_algorithm", "propose_processing")
+    no_source = po.Facts(kinds=EVERYTHING.kinds, layers=3, posture="act")
+    assert decide("", no_source, rules=(po.EXAMPLE + "osm_cafes",)).skills == ()
+
+
+def test_an_unknown_key_of_the_welcome_brings_nothing():
+    assert not decide("", EVERYTHING, rules=(po.EXAMPLE + "no_such_key",))
+
+
+@pytest.mark.parametrize("text", [
+    "Range les couches par groupe", "Organise les couches en groupes", "Trie mes couches", "Tidy up the layers",
+    "Mets de l'ordre dans les couches", "Organize the layers into groups", "Classe les couches par thème",
+])
+def test_layers_put_in_order_offer_the_tool_of_the_tree(text):
+    offer = decide(text)
+    assert "group_layers" in offer.tools and offer.skills == (), text
+
+
+@pytest.mark.parametrize("text", [
+    "Trie les communes par population", "Sort the buildings by height", "Classe les bâtiments par usage",
+])
+def test_features_put_in_order_are_not_the_layer_tree(text):
+    assert "group_layers" not in decide(text).tools, text
