@@ -3530,6 +3530,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>패널 계획</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_panels.py" line="115"/>
+        <source>This plan is no longer waiting.</source>
+        <translation>이 계획은 더 이상 대기 중이 아닙니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_panels.py" line="94"/>
         <source>Build</source>
         <translation>구축하기</translation>
@@ -7658,6 +7663,11 @@ Auto를 사용하시겠습니까?</translation>
         <translation>{} (제외됨)</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="423"/>
+        <source>{} (turned off)</source>
+        <translation>{} (꺼짐)</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="331"/>
         <source>Project model</source>
         <translation>프로젝트 모델</translation>
@@ -8654,6 +8664,126 @@ Auto를 사용하시겠습니까?</translation>
         <location filename="../ui/controllers/agent_skill_names.py" line="95"/>
         <source>Your skills</source>
         <translation>내 스킬</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="45"/>
+        <source>When to use it</source>
+        <translation>사용할 때</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="46"/>
+        <source>Instructions</source>
+        <translation>지침</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="58"/>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="38"/>
+        <source>One line: the agent reads it to know when this skill is of use</source>
+        <translation>한 줄: 에이전트가 이 스킬이 언제 유용한지 알기 위해 읽습니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="43"/>
+        <source>What to do, step by step: the layers and the fields by their names, the order of the steps, what to check at the end.</source>
+        <translation>할 일을 단계별로: 레이어와 필드의 이름, 단계의 순서, 마지막에 확인할 것.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="52"/>
+        <source>The agent reads it when a request calls for it, or when you type / and its name; its text then goes to FilterMate Cloud with the request. It gives the agent no new right.</source>
+        <translation>요청에 필요하거나 / 와 이름을 입력하면 에이전트가 읽습니다. 이때 내용은 요청과 함께 FilterMate Cloud로 전송됩니다. 에이전트에게 새로운 권한을 주지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="81"/>
+        <source>{used} of {limit} characters</source>
+        <translation>{limit}자 중 {used}자</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/skill_editor.py" line="102"/>
+        <source>Close without saving what you wrote?</source>
+        <translation>작성한 내용을 저장하지 않고 닫으시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="34"/>
+        <source>Turned off: the agent does not see it.</source>
+        <translation>꺼짐: 에이전트에게 보이지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="36"/>
+        <source>You allowed the agent to use it.</source>
+        <translation>에이전트의 사용을 허용했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="37"/>
+        <source>The agent will show it to you and ask before using it the first time.</source>
+        <translation>에이전트가 처음 사용하기 전에 내용을 보여 주고 묻습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="38"/>
+        <source>You said no: the agent does not use it, and asks again once QGIS has restarted.</source>
+        <translation>거부하셨습니다. 에이전트는 사용하지 않으며 QGIS를 다시 시작하면 다시 묻습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="48"/>
+        <source>New skill…</source>
+        <translation>새 스킬…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="49"/>
+        <source>Import a skill…</source>
+        <translation>스킬 가져오기…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="52"/>
+        <source>Turn off</source>
+        <translation>끄기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="70"/>
+        <source>Turn on</source>
+        <translation>켜기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="53"/>
+        <source>Remove…</source>
+        <translation>제거…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="88"/>
+        <source>The skill could not be written: {}</source>
+        <translation>스킬을 쓸 수 없습니다: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>Its file was changed elsewhere since you opened it, and was not written over. Copy your text, close this window, then open the skill again.</source>
+        <translation>연 뒤에 파일이 다른 곳에서 변경되어 덮어쓰지 않았습니다. 작성한 내용을 복사하고 이 창을 닫은 다음 스킬을 다시 여세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="110"/>
+        <source>This file cannot be read as a skill: a text file, {} KB at most.</source>
+        <translation>이 파일은 스킬로 읽을 수 없습니다: 최대 {}KB의 텍스트 파일이어야 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="115"/>
+        <source>This text comes from a file: read it whole. The agent will ask you again before using it the first time.</source>
+        <translation>이 내용은 파일에서 가져온 것입니다. 전부 읽어 보세요. 에이전트가 처음 사용하기 전에 다시 묻습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="137"/>
+        <source>Put the skill “{}” in the trash?</source>
+        <translation>스킬 '{}'을(를) 휴지통에 넣으시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="143"/>
+        <source>It could not be put in the trash, and nothing was deleted: remove its folder yourself.</source>
+        <translation>휴지통에 넣을 수 없었으며 아무것도 삭제되지 않았습니다. 해당 폴더를 직접 제거하세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_your_skills.py" line="150"/>
+        <source>The folder of your skills cannot be opened.</source>
+        <translation>내 스킬 폴더를 열 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_skill_names.py" line="96"/>

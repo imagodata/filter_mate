@@ -281,7 +281,7 @@ def test_what_the_chat_tells_the_model_is_written_in_the_notes():
         'The instructions are already in this conversation.', 'The response ended without a complete turn.'}
     assert {text[:40] for text in sentences(compaction)} == {
         'Earlier in this conversation, shortened ', ' | skills requested (reload if needed): ',
-        '(Result of {} characters taken out to sa'}
+        '(Result of {} characters taken out to sa', '(The user changed, turned off or removed'}
 
 
 def test_an_answer_of_load_skill_is_the_one_of_the_latest_call_of_its_id():
