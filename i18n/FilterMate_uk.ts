@@ -1613,6 +1613,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Скоротіть його або просіть менше за один раз: менше зображень карти, менше рядків.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Модель не прийняла цей запит.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Можливо, він задовгий для моделі або містить зображення, яке вона не може прочитати. Просіть менше за один раз або почніть нову розмову.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud не зміг прочитати цей запит ({}).</translation>

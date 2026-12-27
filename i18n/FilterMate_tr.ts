@@ -1613,6 +1613,16 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>Kısaltın veya bir seferde daha azını isteyin: daha az harita görüntüsü, daha az satır.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Model bu isteği kabul etmedi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>İstek model için çok uzun olabilir veya modelin okuyamadığı bir görüntü içerebilir. Bir seferde daha azını isteyin veya yeni bir konuşma başlatın.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud bu isteği okuyamadı ({}).</translation>

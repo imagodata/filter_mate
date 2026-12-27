@@ -1613,6 +1613,16 @@ Jeho nástroje uvidí z vašeho projektu jen to, co jim agent pošle, a jejich o
         <translation>Zkraťte jej, nebo žádejte o méně najednou: méně obrázků mapy, méně řádků.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Model tento požadavek nepřijal.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Může být pro model příliš dlouhý, nebo obsahovat obrázek, který model nedokáže přečíst. Žádejte o méně najednou, nebo začněte novou konverzaci.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud nedokázal tento požadavek přečíst ({}).</translation>

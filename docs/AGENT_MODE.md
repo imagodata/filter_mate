@@ -148,7 +148,10 @@ Rules worth keeping:
   not come back in the line: sent again whole, it would do them twice; the user asks the agent to go on. Steps are
   the calls that changed something: readings do not count. A request that changed nothing (nothing ran, readings
   only, calls refused or failed) is forgotten and comes back in the line, to be sent again. So is a request the
-  server refused for what it holds (`ProviderError.about_content`), which would fail again with every later one, and a
+  server refused for what it holds (`ProviderError.about_content`), which would fail again with every later one (a
+  request the provider of the model itself refuses, too long for it or with an image it cannot read, is one of them
+  since 27/12/2026: FilterMate Cloud answers it 422 with the code `inference_refused`, not 502 as an outage, and the
+  thread reads « The model did not take this request. »; a 413 makes the conversation shorter), and a
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
   thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
   messages of the user in a row as one.

@@ -1613,6 +1613,16 @@ Các công cụ của nó chỉ thấy từ dự án của bạn những gì tá
         <translation>Hãy rút ngắn yêu cầu, hoặc yêu cầu ít hơn mỗi lần: ít hình ảnh bản đồ hơn, ít hàng hơn.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Mô hình đã không nhận yêu cầu này.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Yêu cầu có thể quá dài đối với mô hình, hoặc chứa một hình ảnh mà mô hình không đọc được. Hãy yêu cầu ít hơn mỗi lần, hoặc bắt đầu cuộc trò chuyện mới.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud không đọc được yêu cầu này ({}).</translation>

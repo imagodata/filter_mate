@@ -1613,6 +1613,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ทำให้สั้นลง หรือขอให้น้อยลงในแต่ละครั้ง: ภาพแผนที่น้อยลง แถวน้อยลง</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>โมเดลไม่รับคำขอนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>คำขออาจยาวเกินไปสำหรับโมเดล หรือมีภาพที่โมเดลอ่านไม่ได้ ขอให้น้อยลงในแต่ละครั้ง หรือเริ่มการสนทนาใหม่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud อ่านคำขอนี้ไม่ได้ ({})</translation>
