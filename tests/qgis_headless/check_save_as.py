@@ -841,6 +841,7 @@ def steps(plugin, dock, layers, shot):
     opens(plain)
     set_distance(60)  # in the settings of a layer, which the project carries too: that of its backup is of before
     held_then = int(backup.stat().st_mtime), backup.stat().st_size
+
     def loaded(path):
         """Read, and every layer registered: a third project read before that leaves the second half loaded."""
         require(f"{path.name} opens", project.read(str(path)), project.error())
