@@ -55,6 +55,8 @@ class WholeChoices(QObject):
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._stepped: Dict[str, str] = {}  # {layer id: the filter Undo or Redo put back, its list not read since}
         self._hidden_by: Any = None  # (layer id, its filter, what is chosen): this filter hides all that is chosen
+        self._filters: Dict[str, str] = {}  # {layer id: its filter, as last followed}
+        self._reselect: Any = None  # the layer id whose ticked rows are still to be selected on the map again
         self._beyond: Any = None  # (what was asked, the answer): ``hidden_choice``
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
@@ -195,18 +197,18 @@ class WholeChoices(QObject):
 
     def _layers_leave(self, layer_ids: Any) -> None:
         self._beyond = None
-        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped, self._filters):
             for layer_id in layer_ids:
                 kept.pop(layer_id, None)
 
     def forget(self) -> None:
         """Another project, or the dock closes: no copy is kept, no file left open."""
         self._hidden_by = self._beyond = None
-        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped, self._filters):
             kept.clear()
 
     def forget_layers(self) -> None:
-        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped):
+        for kept in (self._copies, self._followed, self._heard, self._listed, self._stepped, self._filters):
             for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
                 del kept[layer_id]
 
@@ -246,6 +248,10 @@ class WholeChoices(QObject):
             return
         self._timer.setInterval(0)
         self.forget_layers()
+        subset = layer.subsetString() or ""
+        if self._filters.get(layer.id(), subset) != subset:
+            self._reselect = layer.id()
+        self._filters[layer.id()] = subset
         another, hides = self._take_list(), self.hides(layer)
         try:
             self.let_go(layer)
@@ -254,6 +260,7 @@ class WholeChoices(QObject):
         if hides == self._listed.get(layer.id(), False) and not (another and hides):
             try:
                 self._follow_filter(layer)
+                self._select_again(layer)
             except (RuntimeError, KeyError, AttributeError):  # as below
                 logger.debug("The lists of EXPLORING did not follow the filter", exc_info=True)
             return
@@ -266,8 +273,31 @@ class WholeChoices(QObject):
         try:
             self._read_one_again(layer)
             self._read_several_again()
+            self._select_again(layer)
         except (RuntimeError, KeyError, AttributeError):  # a layer change in between: it reads them itself
             logger.debug("The lists of EXPLORING were not read again", exc_info=True)
+
+    def _select_again(self, layer: Any) -> None:
+        """The rows ticked in « Several » are selected on the map again once its filter changed: QGIS empties the
+        selection then, and only Filter put it back. Undo, Unfilter and the Query Builder left the rows ticked and the map
+        bare (27/12/2026). Not over a selection made since, nor while « Select » is off or another group is in use."""
+        if self._reselect != layer.id():
+            return
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        from .selection_modes import select_quietly
+        dock, several, controller = self._dock, self._several(), self._dock._exploring_ctrl
+        button = getattr(dock, "pushButton_checkable_exploring_selecting", None)
+        if (controller is None or several.layer is not layer or button is None or not button.isChecked()
+                or dock.current_exploring_groupbox != "multiple_selection" or not controller._has_the_map()
+                or not counts_cheaply(layer) or layer.selectedFeatureIds()):
+            self._reselect = None
+            return
+        if several.awaitsRows():
+            return  # as they come (``_rows_came``)
+        self._reselect = None
+        ticked = several.checkedItems()
+        if ticked:
+            select_quietly(layer, [feature.id() for feature in controller.get_exploring_features(ticked, True)[0]])
 
     def _follow_filter(self, layer: Any) -> None:
         several, controller = self._several(), self._dock._exploring_ctrl
@@ -317,7 +347,7 @@ class WholeChoices(QObject):
             listed.taken_away = set()
 
     def _rows_came(self) -> None:
-        if self._stepped:  # a list of a service, or of PostgreSQL, comes later than the step
+        if self._stepped or self._reselect:  # a list of a service, or of PostgreSQL, comes later than the step
             self._changed()
 
     def let_go(self, layer: Any) -> None:

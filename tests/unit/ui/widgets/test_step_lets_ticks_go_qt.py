@@ -39,11 +39,11 @@ def steps(linked, monkeypatch):  # noqa: F811
         dock._exploring_ctrl.exploring_features_changed = lambda ticks, _by_key: told.append(
             ([row[1] for row in ticks], dock._suppress_tracking_zoom))
         follower = Follower(_dock=dock, _several=lambda: several, _stepped={}, _heard={}, _listed={}, _list=None,
-                            _hidden_by=None, _beyond=None, _copy=lambda read: Places(read.rows),
+                            _hidden_by=None, _beyond=None, _filters={}, _reselect=None, _copy=lambda read: Places(read.rows),
                             _timer=MagicMock(), _changed=lambda *_args: due.append(1), of=lambda read: read,
                             hides=lambda _layer: False, forget_layers=lambda: None)
         for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came",
-                     "_shows_choice_again", "without_filter", "hidden_choice"):
+                     "_shows_choice_again", "_select_again", "without_filter", "hidden_choice"):
             setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))
         follower._take_list()
         dock._fm_whole = follower
@@ -256,3 +256,70 @@ def test_the_step_of_a_layer_left_meanwhile_waits_for_it(steps):
     at.dock.current_layer = layer
     at.follower.follow()
     assert not chosen(at.several) and at.kept() is None and "places" not in at.follower._stepped
+
+
+# --- selected on the map again once the filter changed (27/12/2026) ---
+
+def on_map(at, monkeypatch, layer, checked=True, selected=(), group="multiple_selection", mine=True, cheap=True):
+    """What ``_select_again`` selects, once a filter was followed."""
+    probe = importlib.import_module(PKG + ".adapters.qgis.source_capability_probe")
+    monkeypatch.setattr(probe, "counts_cheaply", lambda _layer: cheap)
+    modes = importlib.import_module(PKG + ".ui.controllers.selection_modes")
+    taken = []
+    monkeypatch.setattr(modes, "select_quietly", lambda _layer, ids: taken.append(sorted(ids)))
+    layer.selectedFeatureIds = lambda: list(selected)
+    at.dock.current_exploring_groupbox = group
+    at.dock.pushButton_checkable_exploring_selecting = SimpleNamespace(isChecked=lambda: checked)
+    at.dock._exploring_ctrl._has_the_map = lambda: mine
+    at.dock._exploring_ctrl.get_exploring_features = lambda items, _by_key: (
+        [layer.feature(row[1] + 100) for row in items], "")
+    at.follower._select_again(layer)
+    return taken
+
+
+def test_the_ticked_rows_are_selected_again_once_the_filter_changed(steps, monkeypatch):
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.follower._reselect = layer.id()
+    assert on_map(at, monkeypatch, layer) == [[101, 102]]
+    assert at.follower._reselect is None
+
+
+@pytest.mark.parametrize("without", [{"checked": False}, {"selected": (104,)}, {"group": "single_selection"},
+                                     {"mine": False}, {"cheap": False}])
+def test_the_map_is_left_as_it_is(steps, monkeypatch, without):
+    """« Select » off, a selection made since, another group, a map that is not EXPLORING's, a web service."""
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.follower._reselect = layer.id()
+    assert on_map(at, monkeypatch, layer, **without) == []
+    assert at.follower._reselect is None
+
+
+def test_nothing_is_selected_without_a_change_of_filter(steps, monkeypatch):
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    assert on_map(at, monkeypatch, layer) == []
+
+
+def test_rows_on_their_way_are_selected_as_they_come(steps, monkeypatch):
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.follower._reselect = layer.id()
+    at.several.awaitsRows = lambda: True
+    assert on_map(at, monkeypatch, layer) == [] and at.follower._reselect == layer.id()
+    at.several.awaitsRows = lambda: False
+    assert on_map(at, monkeypatch, layer) == [[101, 102]]
+
+
+def test_the_filter_that_changed_is_noted(steps):
+    """As ``follow`` reads it: the first one of a layer is no change."""
+    layer = Places()
+    at = steps(layer, [1, 2], "multiple_selection")
+    at.follower.follow()
+    assert at.follower._reselect is None
+    selected = []
+    at.follower._select_again = lambda read: selected.append(at.follower._reselect)
+    layer.subset = "museum"
+    at.follower.follow()
+    assert selected == [layer.id()]
