@@ -11,7 +11,7 @@ import html
 import re
 import sys
 import time
-from typing import TYPE_CHECKING, Any, Callable, List, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics, QKeyEvent
@@ -318,7 +318,9 @@ class PanelsCard(QFrame):
     """Custom panels proposed for the project (propose_panels): one per line, ticked, with its reason and its widgets
     under it, then Create and Dismiss. Nothing is made until Create: the controller makes the panels ticked
     (``create_requested``, their ranks) and freezes the card with ``finish``; ``say`` writes on the card and leaves it
-    open (a refusal the user can lift, such as a request under way). ``proposals``: ``(title, reason, widgets)``.
+    open (a refusal the user can lift, such as a request under way). ``proposals``: ``(title, reason, widgets)``;
+    widgets given as a sequence, not as one line, are ticked one by one under their panel (``kept``: the plan of the
+    agent, 27/12/2026): a panel left with none is unticked, and ticked again it takes them all back.
     ``texts["forms"]``, when given: ``(key, words)`` of what Create makes them as, one chosen (``form``)."""
 
     create_requested = pyqtSignal(list)
@@ -334,21 +336,36 @@ class PanelsCard(QFrame):
         self.heading = _plain_label(texts["heading"], self)
         column.addWidget(self.heading)
         self.choices: List[QCheckBox] = []
+        self.parts: List[List[QCheckBox]] = []  # the widgets of each panel; none when they are one line of words
         self._muted: List[QLabel] = []
-        for title, reason, widgets in proposals:
+        for rank, (title, reason, widgets) in enumerate(proposals):
             choice = WrappedCheckBox(title.replace("&", "&&"), self)  # a lone & would make a shortcut and vanish
             choice.setObjectName("checkBox_agent_panels_choice")
             choice.setCursor(Qt.CursorShape.PointingHandCursor)
             choice.setChecked(True)
-            choice.toggled.connect(lambda _checked: self._refresh())
+            choice.toggled.connect(lambda checked, panel=rank: self._panel_ticked(panel, checked))
             self.choices.append(choice)
             column.addWidget(choice)
-            for line in (reason, widgets):
+            lines = (reason, widgets) if isinstance(widgets, str) else (reason,)
+            self.parts.append([])
+            for line in lines:
                 if line:
                     note = _plain_label(line, self)
                     note.setContentsMargins(22, 0, 0, 0)  # under the title of its panel, not under its box
                     self._muted.append(note)
                     column.addWidget(note)
+            for line in () if isinstance(widgets, str) else widgets:
+                part = WrappedCheckBox(line.replace("&", "&&"), self)
+                part.setObjectName("checkBox_agent_panels_widget")
+                part.setCursor(Qt.CursorShape.PointingHandCursor)
+                part.setAccessibleName(labelled(title, line))  # read alone, a widget says whose it is
+                part.setChecked(True)
+                part.toggled.connect(lambda _checked, panel=rank: self._part_ticked(panel))
+                self.parts[rank].append(part)
+                row = QHBoxLayout()
+                row.setContentsMargins(22, 0, 0, 0)  # under the title of its panel
+                row.addWidget(part, 1)
+                column.addLayout(row)
         self.forms: List[QRadioButton] = []
         self._forms = QButtonGroup(self)
         for key, words in texts.get("forms") or ():
@@ -388,6 +405,24 @@ class PanelsCard(QFrame):
         """The ranks of the panels ticked."""
         return [rank for rank, choice in enumerate(self.choices) if choice.isChecked()]
 
+    def kept(self) -> Dict[int, List[int]]:
+        """The ranks of the widgets ticked of each panel ticked whose widgets are ticked one by one."""
+        return {rank: [place for place, part in enumerate(self.parts[rank]) if part.isChecked()]
+                for rank in self.chosen() if self.parts[rank]}
+
+    def _panel_ticked(self, rank: int, checked: bool) -> None:
+        parts = self.parts[rank]
+        if checked and parts and not any(part.isChecked() for part in parts):
+            for part in parts:
+                part.setChecked(True)
+        for part in parts:  # left as they were, for a panel ticked again
+            part.setEnabled(checked and not self._done)
+        self._refresh()
+
+    def _part_ticked(self, rank: int) -> None:
+        if self.choices[rank].isChecked() and not any(part.isChecked() for part in self.parts[rank]):
+            self.choices[rank].setChecked(False)
+
     def form(self) -> str:
         """The key of the form chosen; "" when none was offered."""
         return next((str(radio.property("fm_form")) for radio in self.forms if radio.isChecked()), "")
@@ -404,7 +439,7 @@ class PanelsCard(QFrame):
     def finish(self, text: str) -> None:
         """Made, dismissed or no longer valid: the boxes freeze as they were left, the buttons go, ``text`` stays."""
         self._done = True
-        for choice in self.choices + self.forms:
+        for choice in self.choices + self.forms + [part for parts in self.parts for part in parts]:
             choice.setEnabled(False)
         for button in (self.create_button, self.dismiss_button):
             button.setEnabled(False)
@@ -416,6 +451,8 @@ class PanelsCard(QFrame):
         _sheet(self.heading, look_of.text("title", palette, dark))
         for choice in self.choices + self.forms:
             _sheet(choice, f"font-size: {look_of.FONT_BODY}px; color: {palette['fm_text']}; spacing: {look_of.GAP}px;")
+        for part in (part for parts in self.parts for part in parts):  # quieter than the panel they are in
+            _sheet(part, look_of.text("consequence", palette, dark) + f" spacing: {look_of.GAP}px;")
         for label in self._muted + [self.result]:
             _sheet(label, look_of.text("consequence", palette, dark))
         _sheet(self.create_button, look_of.button(look_of.PRIMARY, palette, dark))
