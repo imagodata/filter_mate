@@ -94,7 +94,7 @@ def test_blanks_are_cleaned_and_a_panel_without_a_title_is_left_out():
 
 
 def test_the_order_names_the_panels_ticked_in_quotation_marks():
-    assert plan_card.quoted(["Sites", "Bâti (2024)"]) == "“Sites”, “Bâti (2024)”"
+    assert plan_card.quoted([("Sites", "", ""), ("Bâti (2024)", "", "")], [0, 1]) == "“Sites”, “Bâti (2024)”"
 
 
 @pytest.mark.parametrize("arguments, problem", [

@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The card of the plan of a dashboard: a new plan closes the one before, as does a panel made from your answer in
+  words, so that « Build » cannot make panels twice. The widgets shown on the card now go with your order, so they are
+  built as shown after a long conversation too. Two panels of one title are told apart.
+- What AGENT reads of the fields of a layer is forgotten when another project is opened (it could tell the values of
+  the last one), a yes/no or a category field is no longer taken for the name of the features, and the row numbers of
+  an export are no measure. A web service is no longer planned with widgets it would refuse: a local copy is proposed.
 - In the questions AGENT asks you on a card, the choice it recommends is now marked in your language (it was
   « (Recommended) » in every language), and the mark no longer counts in the 60 characters of a choice.
 - Asking AGENT to review a panel is understood in more of the ways it is said. After « Ask the agent about … »:
