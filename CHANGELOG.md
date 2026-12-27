@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The texts added since 5.1.4 that 32 languages still showed in English are translated: the Cloud account, dictation,
+  the cards and menus of AGENT, the dialogs of QField Cloud (235 texts first, then 1 451 corrections around dictation
+  and 243 more found by a check). `scripts/i18n_check_same.py` and its test fail when a message that French translates
+  is left as its English source in 20 languages or more. These translations were written by the assistant and were
+  not reviewed by native speakers.
 - The listing of the plugin, the README, the notes of 5.2.0 and `docs/AI_AND_DATA.md` promise only what FilterMate Cloud
   gives on the day: trial credit and dictation by the service are said « when the service offers it ». The notes list what
   changes for those who used 5.1.4 (Unfilter, AND NOT, the row of tabs, the dashboard of the agent, a project kept in a
