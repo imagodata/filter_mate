@@ -39,7 +39,8 @@ def steps(linked, monkeypatch):  # noqa: F811
         dock._exploring_ctrl.exploring_features_changed = lambda ticks, _by_key: told.append(
             ([row[1] for row in ticks], dock._suppress_tracking_zoom))
         follower = Follower(_dock=dock, _several=lambda: several, _stepped={}, _heard={}, _listed={}, _list=None,
-                            _hidden_by=None, _beyond=None, _filters={}, _reselect=None, _copy=lambda read: Places(read.rows),
+                            _hidden_by=None, _beyond=None, _filters={}, _reselect=None,
+                            _copy=lambda read: Places(read.rows),
                             _timer=MagicMock(), _changed=lambda *_args: due.append(1), of=lambda read: read,
                             hides=lambda _layer: False, forget_layers=lambda: None)
         for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came",

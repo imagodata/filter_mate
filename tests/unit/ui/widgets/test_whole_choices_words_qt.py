@@ -74,7 +74,8 @@ def lists(real_qt, monkeypatch):  # noqa: F811
                               _exploring_ctrl=MagicMock()),
         _heard={}, _listed={}, _timer=MagicMock(), _changed=MagicMock(), forget_layers=lambda: None,
         hides=lambda _layer: False, _several=lambda: several, _read_one_again=MagicMock(),
-        _read_several_again=MagicMock(), of=MagicMock(), _list=several, _stepped={}, _copies={}, _followed={}, _filters={}, _reselect=None, _select_again=MagicMock())
+        _read_several_again=MagicMock(), of=MagicMock(), _list=several, _stepped={}, _copies={},
+        _followed={}, _filters={}, _reselect=None, _select_again=MagicMock())
     for name in ("follow", "_follow_filter", "_take_list", "step_taken", "let_go", "_rows_came", "_layers_leave",
                  "_shows_choice_again"):
         setattr(follower, name, MethodType(getattr(whole.WholeChoices, name), follower))

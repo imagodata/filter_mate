@@ -279,7 +279,7 @@ class WholeChoices(QObject):
 
     def _select_again(self, layer: Any) -> None:
         """The rows ticked in « Several » are selected on the map again once its filter changed: QGIS empties the
-        selection then, and only Filter put it back. Undo, Unfilter and the Query Builder left the rows ticked and the map
+        selection then, and only Filter put it back. Undo, Unfilter and the Query Builder left the rows ticked, the map
         bare (27/12/2026). Not over a selection made since, nor while « Select » is off or another group is in use."""
         if self._reselect != layer.id():
             return

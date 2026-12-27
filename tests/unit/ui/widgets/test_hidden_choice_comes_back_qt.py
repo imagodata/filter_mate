@@ -539,7 +539,7 @@ def read_by_filter(at, keys, monkeypatch):
         return [layer.feature(row[0] + 100) for row in layer.rows if layer.lets_through(row) and row[0] in asked]
     monkeypatch.setattr(choice, "features_matching", matching)
     whole = importlib.import_module(PKG + ".ui.controllers.whole_choices")
-    monkeypatch.setattr(whole, "whole_choices", lambda dock: dock._fm_whole)  # the follower of these tests stands for it
+    monkeypatch.setattr(whole, "whole_choices", lambda dock: dock._fm_whole)  # the follower stands for it
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
     controller = next(node for node in tree.body if getattr(node, "name", "") == "ExploringController")
     space = {"__package__": PKG + ".ui.controllers", "logger": MagicMock(), "QgsFeature": type(None)}
