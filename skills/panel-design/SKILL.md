@@ -1,34 +1,60 @@
 ---
 name: panel-design
 title: Arrange or split your custom panels
-description: Order, group or split custom panels
+description: Lay out or split custom panels
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.2.0
   tools: split_module, set_module, set_widget, ask_user
   trust: builtin
 ---
 
-# Design custom panels that work together
+# Lay out custom panels that work together
 
 This skill arranges the custom panels there are. It does not make a panel nor a widget (see modules), nor set EXPLORING,
 FILTERING or EXPORTING (see panels).
 
-Use it to lay out the custom panels of the project in the FilterMate dock: what goes in which panel, in which order,
-and when a panel of many widgets becomes several. The custom tabs sent with the request list each panel and its
-widgets by id (m1.w3): read them first, never guess an id.
+Use it to lay out the custom panels of the project in the FilterMate dock: where each opens, what goes in which panel,
+in which order, in cards or in rows, and when a panel of many widgets becomes several. The custom tabs sent with the
+request list each panel and its widgets by id (m1.w3): read them first, never guess an id.
+
+An order that says what to change ("put the chart last", "in rows") is made at once. An open one ("tidy my panel",
+"which layout?") starts with what you would change, in one or two lines, and ask_user.
+
+## Where a panel opens
+
+By what a choice in it does:
+- it filters other layers (a commune, then its buildings and roads): above FILTERING (set_module, duo "filtering"),
+  with its choice alone or with its card; FILTERING below lists the layers to filter;
+- it filters and counts its own layer: a duo, what is chosen above (three widgets at most), what narrows and counts
+  below (four at most); both bear the same title;
+- one subject, five widgets or fewer: one panel on its own (duo "", place top or bottom);
+- figures and charts to read beside the map, not to choose with: the dashboard page, which the user puts it on.
 
 ## One panel, one question
 
 - A panel answers one question: which zones, how many features, how a value spreads. A dock shows about six widgets
-  without scrolling: past that, split the panel rather than stack more.
-- Reading order, from the top: what chooses (lists of zones, values, ranges), then the numbers, then the charts.
-  set_widget with options.position alone (0 is the top) moves a widget among those its panel shows; with
-  options.folded true a card starts folded (any widget laid out in groups, a figure anywhere): what is read less
-  often takes one line.
-- Each widget is a card with its name, its layer and an arrow that folds it, in the order of the panel (layout groups,
-  the default); layout rows shows them one under the other, without cards. No widget has a button to turn it on. place top or bottom says on which side of the splitter it opens. Titles short (24 characters at most), in the words
-  of the user. set_module changes the layout, the place and the title.
+  without scrolling: past that, fold or split rather than stack more.
+- Reading order, from the top: what chooses (lists of zones, names), its figures right under it, then the charts and
+  what narrows (values, ranges, dates), then the results and the card of the one clicked. Without anything to choose
+  from, the count comes first. set_widget with options.position alone (0 is the top) moves a widget among those its
+  panel shows. Spatial filters apply in the order shown: say it before moving one.
+- Titles short (24 characters at most), in the words of the user; the same subject never named twice in a panel.
+
+## Cards or rows
+
+- layout groups, the default: each widget is a card under its name, with its layer and an arrow that folds it. For
+  three widgets or more, and for a panel read by someone else.
+- layout rows: one under the other, without cards; a name can be hidden (show_title false), only figures fold. For one
+  or two widgets, or a panel to keep low.
+- In groups, neighbours of the same options.card share one card: two or three figures stand side by side in it
+  ("Key figures"), and two lists of linked layers become a cascade, widest first. Move them next to each other
+  first; "" takes one out. The card folds with its first widget.
+- options.folded true: what is read less often takes one line. options.height (pixels beyond its own, 320 at most,
+  40 is one step): only a histogram, columns, a pie or a range with its histogram; the results take options.lines
+  (3 to 50, 5 by default).
+- The note of the answer says what is kept and shows nothing where the widget stands: change the layout or say it.
+- set_module also sets the title, the icon, the rank among the tabs and zoom (the map follows the last spatial filter).
 
 ## Panels that work together
 

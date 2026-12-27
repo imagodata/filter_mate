@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **AGENT chooses the widgets of a panel from what a field holds**: a pie for a few values, bars for more, a histogram for
+  a number, a list to search for names; what you choose with comes first, its figures right under it. When a widget it
+  just made is not the one that shows its field best, FilterMate tells it, and it corrects it unless you named that
+  widget. Asked to lay out a panel (« réorganise les widgets », « passe-le en lignes »), it now knows how.
 - **The plan of a dashboard is ticked widget by widget**: on the card AGENT shows before it builds, each widget is a line
   to tick under its panel. « Build » builds what is left ticked; a panel left with no widget is not built.
 - **Official data of more countries in AGENT**: seven services to tick in the Sources tab, the units of Germany

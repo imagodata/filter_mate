@@ -329,3 +329,28 @@ def test_a_layer_removed_is_forgotten_and_watched_again_once_added(read_here, mo
     removed[0]()
     duos.layer_fits(layer, project=object())
     assert len(layer.read) == 8 and len(heard) == 4
+
+
+def test_a_widget_made_is_told_whether_it_suits_its_field_without_reading_the_layer_again(read_here, monkeypatch):
+    """27/12/2026: the values of a field were read first in one of the five discussions that made a pie."""
+    store = importlib.import_module(_PKG + ".adapters.modules.store")
+    layer = Layer(["name", "use"], [(f"Site {n}", f"use {n % 14}") for n in range(140)])
+    monkeypatch.setattr(store, "layer_of", lambda row, project=None: layer)
+    pie = dict(kind="chart", layer_id="L", field="use", mode="categories", shape="pie")
+    assert project_profile.widget_note(pie, project=object()) == ""
+    read = list(layer.read)
+    said = project_profile.widget_fit(pie, project=object())
+    assert "'use' has 14 values" in said and "shape bars" in said
+    assert layer.read == read  # the reading of widget_note, kept
+    assert project_profile.widget_fit(dict(pie, shape="bars"), project=object()) == ""
+    assert project_profile.widget_fit(dict(kind="stat", field="", aggregate="count"), project=object()) == ""
+
+
+def test_a_widget_whose_layer_cannot_be_read_is_told_nothing(monkeypatch):
+    store = importlib.import_module(_PKG + ".adapters.modules.store")
+
+    def gone(row, project=None):
+        raise RuntimeError("wrapped C/C++ object has been deleted")
+
+    monkeypatch.setattr(store, "layer_of", gone)
+    assert project_profile.widget_fit(dict(kind="chart", field="use", mode="categories", shape="pie")) == ""

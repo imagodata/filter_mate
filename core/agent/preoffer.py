@@ -284,7 +284,14 @@ _WHICH = (r"\b(?:quels?|which|what)\s+(?:sont les |are the |(?:types?|genres?|ki
           r"(?! (?:does|do (?!you\b)|a|as|ont|has|have|y a|il y a|existe\w*|exist\w*|are (?:in|on|there|used|for)|"
           r"sont (?:dans|sur)|ser[tv]\w*|serves?)\b)(?![^.;!?\n]*\b(?:formulaires?|saisie|forms?|mnt|dem|rasters?|"
           r"nuages?|lidar)\b)(?!(?: (?!" + _WHAT_FOR + r")[\w'-]+){0,8}? (?:supprim\w*|retir\w*|enlev\w*|efface\w*|remov\w*|"
-          r"delet\w*|drop)\b)[^.;!?\n]{0,60}?\b" + _WHAT_FOR,)
+          r"delet\w*|drop)\b)[^.;!?\n]{0,60}?\b" + _WHAT_FOR,
+          # 27/12/2026: the same of a chart, when it is said to be for a panel (« quel graphique choisir pour les types
+          # de commerces dans mon panneau ? »): alone, a chart is drawn in the thread
+          r"\b(?:quel(?:le)?s?|which|what)\s+(?:est le |sont les |is the |are the )?(?:(?:types?|genres?|sortes?|kinds?) "
+          r"(?:de |d'|of ))?(?:bons? |meilleure?s? |right |best )?(?:graphiques?|charts?|representations?|"
+          r"visuali[sz]ations?|affichages?|displays?)\b(?! (?:du|de|des|d'|of|in|on|dans|sur|has|have|a|ser[tv]\w*|"
+          r"(?:is|est)(?! (?:the |le |la )?(?:best|better|right|good|bon(?:ne)?|meilleure?|mieux)\b))\b)"
+          r"[^.;!?\n]{0,60}?\b" + _WHAT_FOR + r"[^.;!?\n]{0,60}?" + _PANELS)
 _DESIGNED_RE = tuple(re.compile(way) for way in _TOGETHER)
 _FITTING_RE = tuple(re.compile(way) for way in _WALKED + _FOR_ME + _READ_AFTER + _WHICH)
 # What is asked not to be done (« pas besoin de m'aider à faire un tableau de bord », « I don't want you to help me
@@ -422,6 +429,33 @@ _PANEL_CONTENT = re.compile(
     r"{0,2}(?:(?:d'abord|first|puis|then|juste|just)\s+)?(?:(?:le|la|les|mon|ma|mes|the|my)\s+" + _PART + r"(?!(?: [\w'-]+){0,6}? "
     + _NOT_A_PART + r")|(?:(?:une?|des|deux|trois|\d{1,2}|an?|some|two|three)\s+){0,2}" + _PART + r"(?!(?: [\w'-]+)? "
     + _NOT_A_PART + r"))")
+# 27/12/2026: how the panels that are there are laid out (skills/panel-design): asked in these words, a request brought
+# no skill at all (« quelle disposition pour mon panneau ? », « passe le panneau Sites en lignes ») or the one that makes
+# panels. The layout itself named; a verb that arranges, its object said to be there (« range les widgets du panneau »,
+# not « a range widget », nor « range les couches »); the order of the widgets; cards or rows; side by side; what is
+# wrong with it; where it opens. A panel made with a layout (« crée un panneau Zones en groupes ») is made first: the
+# rule that makes it speaks before.
+_THOSE = (r"(?:tou(?:s|tes) |all )?(?:les?|la|mes|mon|ma|ces?|cet|cette|nos|notre|leurs?|the|my|these|this|our|its)\s+")
+_LAID_OUT = r"(?:disposition|agencement|arrangement|(?<!print )(?<!page )(?<!the )layout(?! manager)|(?<=the )layout(?= (?:of|for)\b))"
+_ARRANGED = "|".join((
+    r"\b" + _LAID_OUT + r"\b[^.;:!?\n]{0,40}?" + _PANELS_OR_WIDGETS,
+    _PANELS + r"[^.;:!?\n]{0,30}?\b" + r"(?:disposition|agencement|arrangement)\b",
+    _PANELS + r" (?:layout|arrangement)\b",
+    r"\bmet(?:s|tre|tez|tons)? en page " + _THOSE + _PANELS,
+    r"\b(?:reorganis(?:e|er|ez|ons|ing)|reorgani[sz](?:e|ing)|reagenc\w+|agenc(?:e|er|ez|ons)|reordonn(?:e|er|ez|ons)|"
+    r"rearrang(?:e|er|ez|eons|ing)|reorder(?:ing)?|organi[sz](?:e|er|ez|ons|ing)|(?<!je )(?<!nous )dispos(?:e|er|ez|ons)|rang(?:e|er|ez|eons)|"
+    r"tidy(?: up)?|lay(?:ing)? out|arrang(?:e|er|ez|ing))(?:-(?:moi|nous))?(?: (?:mieux|bien|autrement|better))?\s+" + _THOSE
+    + r"(?:(?!(?:couches?|layers?|fichiers?|files?|groupes?|et|and|puis|then|pour|to)\b)[\w'-]+\s+){0,4}?" + _PANELS_OR_WIDGETS,
+    r"(?<!in )(?<!par )\b(?:ordre|order)\b(?! to\b| de\b)[^.;:!?\n]{0,40}?\bwidgets?\b[^.;:!?\n]{0,40}?" + _PANELS,
+    _PANELS + r"(?: [^\s.;:!?,]+){0,3}? (?:en|in|as) (?:lignes|rangees|groupes|rows|groups|cards)\b",
+    r"\b(?:cote a cote|side by side)\b[^.;:!?\n]{0,40}?" + _PANELS_OR_WIDGETS,
+    r"(?:" + _PANELS_OR_WIDGETS + r"|\b(?:chiffres|compteurs|figures|counts)\b)[^.;:!?\n]{0,40}?\b(?:cote a cote|side by side)\b",
+    r"(?:\b(?:rend(?:s|re|ez)?|make|keep|gard(?:e|er|ez)) )?" + _THOSE + r"(?:[^\s.;:!?,]+ ){0,2}?" + _PANELS
+    + r"[^.;:!?\n]{0,30}?\b(?:mal (?:agence|range|organise|dispose|presente)e?s?|en desordre|en vrac|(?:plus|more) compacte?s?|"
+    r"clutter\w*|messy|(?:badly|poorly) (?:laid out|arranged|organi[sz]ed))\b",
+    r"\b(?:mets?|mettre|mettez|plac(?:e|er|ez)|deplac(?:e|er|ez)|pass(?:e|er|ez)|put|place|move) " + _THOSE
+    + r"(?:[^\s.;:!?,]+ ){0,2}?" + _PANEL + r"[^.;:!?\n]{0,30}?\b(?:au[- ]dessus|en dessous|sous|above|below|under|en haut|en bas|"
+    r"at the (?:top|bottom)|to the (?:top|bottom))\b"))
 _IN_PANEL = r"\b(?:(?:dans|sur|in|into|to|on|of|du|de) (?:le |mon |ce |the |my |this )?|au )" + _PANEL
 _WIDGET_OR_PANEL = r"\b(?:widgets?|curseurs?|sliders?|" + _PANEL + r")"
 _COVERAGE = (r"\b(?:rasters?|mnt|dem|orthophotos?|photos? aeriennes?|aerial (?:photos?|images?|imagery)|"
@@ -477,7 +511,7 @@ _ASKING = (r"\?\s*$|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
 # (26/12/2026: panel-widgets says which widgets read a raster or a point cloud, « quels widgets pour ce MNT ? »)
 ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis", "workflows", "panel-studio", "panel-review", "panel-widgets"})
+                      "imagery-analysis", "workflows", "panel-studio", "panel-review", "panel-widgets", "panel-design"})
 # A request that studies: it counts, measures, looks for, checks. What the rules of a trade ask for beside its words.
 _STUDY = (r"\b(?:calcul\w*|compt\w*|combien|analys\w*|etudi\w*|etudes?|crois\w*|reper\w*|cherch\w*|trouv\w*|identifi\w*|"
           r"recens\w*|inventori\w*|evalu\w*|estim\w*|mesur\w*|quantifi\w*|bilan|diagnosti\w*|verifi\w*|control\w*|"
@@ -665,6 +699,8 @@ RULES: Tuple[Rule, ...] = (
        r"(?:de|from|of|with) (?:celui-ci|ce panneau|this one|this panel|it)\b|\btrop de widgets\b|\btoo many widgets\b|"
        + _PANEL + r".{0,30}\b(?:trop (?:long|charge|plein|grand)|too (?:long|crowded|full|busy|big))\b",
        "split_module", skill="panel-design", needs="vector"),
+    # 27/12/2026: the panels that are there, laid out (above ``_ARRANGED``)
+    _r("panel_layout", _ARRANGED, "set_module set_widget", skill="panel-design", needs="vector"),
     # 24/12/2026: what reads a raster, a point cloud or a photo in a panel, and the table of one field, have a skill of
     # their own. Read from the start of the request, so that it comes before the rule of panels below: only when the
     # widget is said to be of one (« un curseur sur le MNT »), or of what was said before (« J'ai un MNT. Ajoute un

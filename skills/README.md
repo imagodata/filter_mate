@@ -114,10 +114,23 @@ It shows its plan with `show_plan`, a card to tick with Build and Dismiss: Build
 their next request, and nothing is built in the turn that showed the plan. « Fais-moi un tableau de bord », alone,
 stays the card of `propose_panels`.
 
+The four skills of the panels say the same thing of which widget suits what (27/12/2026): `modules`, step 3, is a grid
+read by the need first, then by the field and how many values it has (choose, read one, see those left, compare, keep,
+narrow, follow an amount, follow in time); the order is what chooses, its figures, then the charts and what narrows, the
+count first when nothing is chosen. The thresholds of the skills (a pie up to 6 values, boxes to tick up to a dozen,
+eight bars) are those `core/modules/widget_fit.py` counts with: the answer of `create_widget` and `set_widget` has a
+`fit` when the field of the widget just made is better shown by another, and at the third plain count of a panel. It is
+advice, never a refusal: a widget the user named is kept. Change a threshold in both places.
+
+`panel-design` lays out the panels there are: where one opens, by what a choice in it does (above FILTERING, a duo, on
+its own, the dashboard page), the reading order, cards or rows, the figures side by side in one card, folds and heights,
+then the split. It is joined to a request that lays out a panel or asks how (« quelle disposition pour mon panneau ? »,
+« réorganise les widgets », « passe le panneau Sites en lignes »; rule `panel_layout` of `core/agent/preoffer.py`).
+
 `panel-review` judges a panel there is: `describe_module` reads it as it stands (its widgets in the order shown, the
 field and the settings of each, the panel it opens with, and what FilterMate counted in it), the agent says three
 findings at most, the gravest first, then proposes one change at a time with `ask_user` and makes it in place once
-accepted. The order of the widgets is no finding (`modules` puts the count first, `panel-design` what chooses). It
+accepted. The order of the widgets is no finding (the skills say one, the user may prefer another). It
 is joined to a request whose verb reads or judges with the panel for its object (« relis mon panneau Sites »,
 « what's wrong with my Sites panel? », « qu'en penses-tu ? » after « Ask the agent about … »), not to a verb of
 design (« améliore », « revois »: `panel-studio`), and a request that asks for something else first keeps the skill

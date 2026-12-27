@@ -561,6 +561,14 @@ that this list can stand under the choice itself instead (a `spatial`, whose pan
 that only when asked, or when the user says what each list filters (`skills/modules`, `skills/panel-studio`,
 `tests/unit/agent/test_choice_by_default.py`).
 
+The widget the agent makes is checked against its field (27/12/2026, `core/modules/widget_fit.py`): when what the field
+holds is better shown by another widget, the answer of `create_widget` and `set_widget` says so in `fit`, a fact then
+the widget that reads better (a pie of more than 6 values: bars; bars of a number: a histogram; a histogram of a few
+whole numbers: bars; a chart of names or of more than 50 values: a list to choose from; more than 12 boxes to tick: a
+pick on Several; a sum, a mean, a range or a histogram of a code), and once at the third plain count of a panel. The
+widget is made as asked: a user may have named it. The words come from the reading of the layer the flaw of the field
+(`flaw`) already made, and nothing is said of a field that was not read whole.
+
 A panel there is is read whole before it is judged (26/12/2026): `describe_module` (reads only, runs in every mode,
 during a layout session too) gives its widgets in the order shown, each with its field and its settings, the panel it
 opens with (`mate`), and `remarks`, what `core/modules/panel_review.py` counted: a layer gone, one that is in the

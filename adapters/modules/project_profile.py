@@ -17,7 +17,7 @@ import time
 from qgis.core import QgsCoordinateTransform, QgsFeatureRequest, QgsGeometry, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
-from ...core.modules import profile
+from ...core.modules import profile, widget_fit as fitting
 from ..agent.agent_widgets import _plain
 from ..agent.protected_layers import read_ids
 from ..public_api.introspection import MAX_STAT_FEATURES, _rectangle
@@ -412,6 +412,19 @@ def widget_note(row, project=None):
         logger.debug("The layer of a widget made could not be found", exc_info=True)
         return ""
     return field_note(layer, row.get("kind", ""), row.get("field") or "", project)
+
+
+def widget_fit(row, project=None):
+    """Whether the widget ``row`` the agent made suits its field (``core/modules/widget_fit.misfit``), from the reading
+    of its layer ``widget_note`` made just before; "" when it does, or when it cannot be told."""
+    if not fitting.reads_field(row):
+        return ""
+    try:
+        from .store import layer_of
+        return fitting.misfit(row, _read_fields(layer_of(row, project), project))
+    except Exception:  # a word for the model, never a failure of the widget
+        logger.warning("Whether a widget suits its field could not be told", exc_info=True)
+        return ""
 
 
 def propose_panels(project=None, limit=profile.DEFAULT_PROPOSALS, current_layer_id="", budget=BUDGET):

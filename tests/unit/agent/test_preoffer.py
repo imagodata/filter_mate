@@ -1422,3 +1422,55 @@ def test_layers_put_in_order_offer_the_tool_of_the_tree(text):
 ])
 def test_features_put_in_order_are_not_the_layer_tree(text):
     assert "group_layers" not in decide(text).tools, text
+
+
+# --- 27/12/2026: how the panels that are there are laid out, and which chart suits a panel -----------------------------
+
+@pytest.mark.parametrize("text", [
+    "Quelle disposition pour mon panneau Sites ?", "Which layout suits my panel?", "What is the best layout for my dashboard?",
+    "Améliore la disposition du panneau Sites", "Improve the layout of my dashboard", "Réorganise les widgets du panneau Sites",
+    "Range mieux les widgets de mon panneau", "Rearrange the widgets of my Sites panel",
+    "Mets les chiffres du panneau Sites côte à côte", "Passe le panneau Sites en lignes", "Affiche le panneau Sites en groupes",
+    "Mon panneau est mal agencé", "Rends le panneau Sites plus compact", "Make my Sites panel more compact",
+    "Mets en page mon tableau de bord", "Dans quel ordre mettre les widgets de mon panneau ?",
+    "Place mon panneau Sites au-dessus de FILTERING",
+])
+def test_a_panel_to_lay_out_brings_the_skill_that_says_how(text):
+    """On 30 requests of this kind, most brought no skill, or the one that makes panels."""
+    assert decide(text).skills == ("panel-design",), decide(text)
+
+
+def test_an_order_to_lay_out_brings_what_changes_a_panel_and_its_widgets():
+    found = decide("Réorganise les widgets du panneau Sites")
+    assert found.tools[:2] == ("set_module", "set_widget"), found
+
+
+@pytest.mark.parametrize("text, skill", [
+    # a panel made with a layout, or a widget added first, is made first
+    ("Crée un panneau Zones en groupes avec une liste des communes", "modules"),
+    ("Ajoute un graphique au panneau Sites puis réorganise les widgets", "modules"),
+    ("Aide-moi à concevoir un tableau de bord avec une bonne disposition", "panel-studio"),
+    # words of a layout said of something else: a page to print, the layers, two maps, a roof
+    ("Fais une mise en page A3 de la carte", "layouts"), ("Fais une mise en page avec la carte et une légende", "layouts"),
+    ("Add a range widget to my panel", "modules"), ("Je dispose d'un panneau Sites avec des widgets", "modules"),
+    ("In order to filter the communes, create a panel", "modules"),
+    ("Colore les couches par ordre d'importance", "cartography"),
+    ("Open the layout manager", None), ("Range les couches par groupe", None), ("Range les couches du projet par thème", None),
+    ("Organise mes couches", None), ("Affiche deux cartes côte à côte", None),
+    ("Mets le panneau solaire au-dessus du toit", None), ("Filtre les bâtiments dans l'ordre des communes", None),
+])
+def test_the_words_of_a_layout_said_of_something_else_bring_nothing_more(text, skill):
+    found = decide(text)
+    assert found.skills == (() if skill is None else (skill,)), found
+
+
+@pytest.mark.parametrize("text, skill", [
+    ("Quel graphique choisir pour les types de commerces dans mon panneau ?", "panel-studio"),
+    ("Which chart is best for the road types in my dashboard?", "panel-studio"),
+    ("Quel graphique est le meilleur pour les usages dans ce panneau ?", "panel-studio"),
+    # drawn in the thread, or a question on a chart that is there
+    ("Which chart is for the roads in my panel?", None), ("Quel graphique pour la population ?", None), ("Quel graphique du panneau Sites compte les maisons ?", None),
+])
+def test_the_chart_that_suits_a_panel_is_advised_from_its_fields(text, skill):
+    found = decide(text)
+    assert found.skills == (() if skill is None else (skill,)), found

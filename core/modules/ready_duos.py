@@ -228,11 +228,11 @@ class _Layer:
         read = replace(own, fields=tuple(self.fields))
         self.label = self._label(read)
         kinds = [item for item in profile._chart_fields(read) if item is not self.label and (
-            item.name == hints.style or item.kind != profile.INTEGER or not _is_code(item.name))]
+            item.name == hints.style or item.kind != profile.INTEGER or not is_code(item.name))]
         style = [item for item in kinds if item.name == hints.style]
         self.kinds = style + [item for item in kinds if item not in style]  # what the map is coloured by comes first
         self.numbers = [item for item in profile._range_fields(read)
-                        if item.kind == profile.REAL or not _is_code(item.name)]
+                        if item.kind == profile.REAL or not is_code(item.name)]
         self.days = [item for item in self.fields if item.kind == profile.DATE and profile._readable(item)]
 
     def _label(self, read: profile.LayerProfile) -> Optional[profile.FieldProfile]:
@@ -276,7 +276,7 @@ def _of_shape(name: str) -> bool:
     return lower in SHAPE_NAMES or lower.startswith(SHAPE_WORDS)
 
 
-def _is_code(name: str) -> bool:
+def is_code(name: str) -> bool:
     """A number that names something: a postcode, an INSEE or a LAS code, not a measure."""
     lower = name.casefold()
     return any(word in lower for word in ("code", "insee", "siren", "siret", "postal")) or looks_like_key_name(
@@ -316,7 +316,7 @@ def fits(own: profile.LayerProfile, hints: Hints = Hints()) -> Dict[str, Any]:
     layer = _Layer(own, frozenset(), hints)
     flawed = profile.flaws(own)
     shaped = [item for item in own.fields if _of_shape(item.name) and item.name.casefold() not in COORDINATES
-              and item.name not in flawed and not _is_code(item.name)
+              and item.name not in flawed and not is_code(item.name)
               and not item.name.casefold().startswith(("objectid", "object_id"))]  # a row number of an export
     numbers = layer.numbers + profile._range_fields(replace(own, fields=tuple(shaped)))
     found = {"name": _known_by(layer),

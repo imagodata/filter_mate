@@ -3,7 +3,7 @@ name: panel-studio
 title: Design panels and dashboards together
 description: plan a dashboard with the user, refine it
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.2.0
   tools: ask_user, show_plan, propose_panels, local_copy, describe_layer, field_values, layer_statistics, create_module, set_module, remove_module, create_widget, set_widget, remove_widget, split_module
   requires: ask_user
@@ -52,20 +52,22 @@ choice selects, what Filter filters, which layers follow. Then show the plan wit
 - each panel: its title (two or three words) and where it opens;
 - under it, one line per widget, in the order it will have: what it is in plain words (a list to choose from, a
   count, bars to click, a range, a card of the feature, the list of results), the field it reads, what it is for.
-Choose each widget by what the user wants to do, then its field in widget_fields:
+Choose each widget by what the user wants to do, then its field in widget_fields and how many values it has:
 - find one feature and read it: a list to choose from (pick, on name) and its card (record);
-- choose a zone that filters other layers: a pick above FILTERING;
-- compare categories: bars (chart) of one of the categories; a pie only for the parts of a whole, six values at
-  most; boxes to tick (values) to keep some of them, a dozen values at most;
-- follow an amount: a figure (stat: count, sum, mean, share), a range on one of the numbers to narrow it, a
-  histogram of one to see how it spreads;
+- choose a zone that filters other layers: a pick above FILTERING, at the level the user names (the commune, not the
+  department);
+- compare a category: bars (chart); a pie only for the parts of a whole, six values at most;
+- keep some values: boxes to tick (values), a dozen at most; past it, a list opened on Several;
+- follow an amount: a figure (stat: one count, of the layer the panel is about; a sum, a mean, a share), a range on
+  a number to narrow it, a histogram to see how it spreads; never of a code (a postcode);
 - follow in time: a period on one of the dates;
 - see which ones are left: the results.
+In each panel, what chooses first, its figures next, then the charts and what narrows; the count first when nothing
+is chosen there.
 A need with no field for it in a layer that was read is said, never filled with another widget.
 
 Keep panels short: a question each, three widgets above and four below at most, several short duos rather
-than one long panel. A chart counts features and a figure computes (count, sum, mean, share): never plan a chart
-of sums. When two designs are truly different (by type or by zone, one duo or two), give the second in two
+than one long panel. A chart counts features, a figure computes: never plan a chart of sums. When two designs are truly different (by type or by zone, one duo or two), give the second in two
 lines as a variant; never invent a variant to have one.
 
 End the turn there, with one sentence: Build on the card builds the panels ticked, or say what to change. Build
@@ -91,15 +93,13 @@ order, a taller chart, a widget folded or less. One round at a time, until the u
 
 Adjust in place, never by removing and making again (a choice made in a widget would be lost):
 - a widget: set_widget. A title alone renames it. Its options alone change how and where it shows without
-  remaking it (its settings stay; it is drawn again, so a value clicked there and not filtered yet is dropped;
-  spatial filters apply in the order shown, so one moved changes what the panel filters next): position (0 is
-  the top) moves it among the widgets its panel shows, folded true folds it, show_title false hides its name,
-  height (pixels, 320 at most) draws taller a histogram, columns, a pie or a range, card names the card it
-  shares, laid out in groups, with its neighbours of the same card (move it next to them first; "" takes it
-  out; a list under another one in a card only lists what that one chose). Not all of it shows everywhere:
-  laid out in groups each widget is a card under its name, that folds; laid out in rows a name hides and only
-  figures fold; a card of several widgets folds with its first one. The note of the answer says what is kept
-  and shows nothing, or what did not move: say it, or offer the other layout. Anything else is given whole
+  remaking it (its settings stay; a value clicked there and not filtered yet is dropped; spatial filters apply
+  in the order shown, so one moved changes what the panel filters next): position (0 is the top) moves it,
+  folded true folds it, show_title false hides its name, height (pixels, 320 at most) draws taller a histogram,
+  columns, a pie or a range, card names the card it shares, laid out in groups, with its neighbours of the same
+  card (move it next to them first; "" takes it out). Laid out in groups each widget is a card under its name,
+  that folds; laid out in rows a name hides and only figures fold. The note of the answer says what is kept and
+  shows nothing, or what did not move: say it, or offer the other layout. Anything else is given whole
   (kind, layer and its settings): another field, the shape of a chart (bars, columns, pie, histogram), what a
   figure computes (count, sum, mean, share), the scope it follows (layer, selection, extent), the sort and the
   lines of the results, the fields of a card;

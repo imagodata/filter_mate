@@ -1450,3 +1450,57 @@ def test_a_height_is_refused_to_a_kind_that_never_grows_before_anything_is_made(
     with pytest.raises(ToolFailure, match="draws larger"):
         run(dock, name, options={"height": 80}, **arguments)
     assert not calls and dock.saved["modules"] == before
+
+
+# --- the widget that suits the field (27/12/2026, core/modules/widget_fit.py) -------------------------------------------
+
+@pytest.fixture
+def told(monkeypatch):
+    """What is said of the field and of the widget just made: ``told(flaw, fit)``, the rows they were asked of kept."""
+    project_profile = importlib.import_module(modules_tools.__name__.rsplit(".", 2)[0] + ".modules.project_profile")
+
+    def say(flaw="", fit=""):
+        asked = MagicMock(return_value=fit)
+        monkeypatch.setattr(project_profile, "widget_note", MagicMock(return_value=flaw))
+        monkeypatch.setattr(project_profile, "widget_fit", asked)
+        return asked
+
+    return say
+
+
+def test_a_widget_made_tells_when_another_shows_its_field_better(dock, rows, told):  # noqa: F811
+    asked = told(fit="a pie reads up to 6")
+    made = run(dock, "create_widget", module="m1", **RANGE)
+    assert made["fit"] == "a pie reads up to 6" and "flaw" not in made
+    assert asked.call_args[0][0]["field"] == "pop"
+    assert made["widget"]["id"] == "m1.w1", "made as asked"
+    told()
+    assert "fit" not in run(dock, "create_widget", module="m1", kind="range", layer="communes", field="area")
+
+
+def test_a_field_worth_no_widget_is_said_alone(dock, rows, told):  # noqa: F811
+    asked = told(flaw="has one value for every feature", fit="another widget")
+    made = run(dock, "create_widget", module="m1", **RANGE)
+    assert made["flaw"] == "has one value for every feature" and "fit" not in made
+    asked.assert_not_called()
+
+
+def test_a_widget_remade_is_told_again_and_one_renamed_is_not(dock, rows, told):  # noqa: F811
+    told()
+    run(dock, "create_widget", module="m1", **RANGE)
+    asked = told(fit="reads as a code")
+    assert "fit" not in run(dock, "set_widget", widget_id="m1.w1", title="Inhabitants")
+    asked.assert_not_called()
+    assert run(dock, "set_widget", widget_id="m1.w1", **dict(RANGE, field="area"))["fit"] == "reads as a code"
+
+
+def test_the_third_count_of_a_panel_is_said_once(dock, monkeypatch, told):  # noqa: F811
+    """32 of the 81 widgets of a real profile were counts, up to one for each layer of the project."""
+    told()
+    monkeypatch.setattr(modules_tools.rows, "create_row", lambda modules, module_id, **arguments: dict(
+        id=model.new_row_id(next(tab for tab in modules if tab["id"] == module_id)), kind="stat", layer_id="L",
+        layer_name=arguments["layer"], field="", aggregate="count", title=arguments["title"]))
+    said = [run(dock, "create_widget", module="m1", kind="stat", layer="communes", title=f"Count {rank}").get("fit", "")
+            for rank in range(4)]
+    assert [bool(words) for words in said] == [False, False, True, False]
+    assert "3 counts" in said[2] and "remove_widget" in said[2]

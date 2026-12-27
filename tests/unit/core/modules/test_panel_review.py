@@ -44,7 +44,7 @@ def test_an_empty_panel_is_said_empty_and_nothing_else():
 # --- what the review of 26/12/2026 took out
 
 @pytest.mark.parametrize("rows", [
-    # the order skills/modules gives: the count first, the chart, then what chooses
+    # an order the user may prefer: the count first, the chart, then what chooses
     (row(1, "stat", title="Total"), row(2, "chart", "usage", "Par usage"), row(3, "range", "surface", "Surface"),
      row(4, "values", "usage", "Usages")),
     # the order skills/panel-design gives: what chooses, the figures, the charts
