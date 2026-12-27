@@ -2008,11 +2008,12 @@ class AgentPanel(QFrame):
         self.example_buttons = []
         self.example_keys = ()
         self.example_places = {}
+        self._example_taken = ("", "")  # (key, words) of the last one clicked, for ``example_in``
         self._examples_seen = False
         for _index in range(EXAMPLES_SHOWN):
             button = ExampleButton(page)
             button.setObjectName("pushButton_agent_example")
-            button.clicked.connect(lambda _checked=False, shown=button: self.use_example(shown.request()))
+            button.clicked.connect(lambda _checked=False, shown=button: self._example_clicked(shown))
             layout.addWidget(button)
             self.example_buttons.append(button)
         self.shuffle_examples()
@@ -2677,6 +2678,21 @@ class AgentPanel(QFrame):
             button.setVisible(bool(self._ready and button.property("fm_example_drawn")))
         if hasattr(self, 'more_examples_button'):
             self.more_examples_button.setVisible(bool(self._ready))
+
+    def _example_clicked(self, button: ExampleButton) -> None:
+        rank = self.example_buttons.index(button)
+        key = self.example_keys[rank] if rank < len(self.example_keys) else ""
+        self._example_taken = (key, button.request())
+        self.use_example(button.request())
+
+    def example_in(self, text: str) -> Tuple[str, str]:
+        """``(key, the rest of the text)`` when ``text`` still holds, whole, the request of the welcome last clicked
+        (the user may have written before or after it); ``("", text)`` otherwise: a request changed inside is another
+        one, read by its words."""
+        key, words = self._example_taken
+        if not key or not words or words not in text:
+            return "", text
+        return key, text.replace(words, " ", 1).strip()
 
     def use_example(self, text: str) -> None:
         self.input.setText(text)
