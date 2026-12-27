@@ -3731,7 +3731,9 @@ class AgentChatController(QObject):
         """The tools and the skill the words of ``text`` and the project call for, offered before the first request of
         the model (``core/agent/preoffer.py``): the tools now, the skill returned to be joined by the engine. ()
         when the families are off, use_tools is turned off or set to ask (what it offers is then asked first), or the
-        words say nothing. ``rules``: those the request calls for whatever its words (``preoffer.decide``)."""
+        words say nothing. ``rules``: those the request calls for whatever its words (``preoffer.decide``). A request
+        of the welcome (``AgentPanel.example_in``) brings what its line of the catalog says, in any language: the words
+        read are those the user wrote around it."""
         later = getattr(self, "_later", None)
         engine = self._engine
         if not later or engine is None or self._needs_a_question(USE_TOOLS):
@@ -3747,7 +3749,9 @@ class AgentChatController(QObject):
                         and set(skill.requires) <= set(self._by_name)} if not self._skill_needs_a_question() else set()
             loaded = set(skill_registry.loaded_skills(engine.session.messages))
             held = {name: spec for name, spec in later.items() if not self._policy.turned_off(name)}
-            offer = preoffer.decide(text, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight, rules=rules)
+            example, words = self.panel.example_in(text)
+            asked = tuple(rules) + ((preoffer.EXAMPLE + example,) if example else ())
+            offer = preoffer.decide(words, facts, held, skills=joinable, loaded=loaded, weigh=tool_weight, rules=asked)
             if not offer:
                 return ()
             now = [later.pop(name) for name in offer.tools if name in later]
