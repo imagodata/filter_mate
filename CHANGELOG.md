@@ -4,6 +4,17 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- **« Build » on the card of a plan goes straight to building**: AGENT now has what makes panels as soon as the order
+  leaves, in every language of FilterMate, and a panel named « 100 m buffer » or « Road styles » is only a name: it no
+  longer starts an analysis or a map style. « Build the panels of the plan », « create two panels », typed by hand, are
+  understood too.
+- Asking AGENT to work a dashboard out with you is understood when you say how you want it (« let's build a simple
+  dashboard », « make me a nice dashboard for my needs »), how you want to be helped (« walk me through how to build a
+  dashboard », « I need help to make a panel ») or what is wrong (« improve my dashboard: the chart is hard to read »).
+  It is no longer started by a refusal (« don't analyse my project, create a panel »), by a panel you already have
+  (« I made a panel for my work, rename it ») or by a precise order (« look at the roads layer and create a panel
+  Roads »), and what you ask first is done first (« read the layer, colour it, then create a panel »). « Which widgets
+  for this raster? » now gets the widgets that read a raster.
 - The card of the plan of a dashboard: a new plan closes the one before, as does a panel made from your answer in
   words, so that « Build » cannot make panels twice. The widgets shown on the card now go with your order, so they are
   built as shown after a long conversation too. Two panels of one title are told apart.
