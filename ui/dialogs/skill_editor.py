@@ -46,7 +46,10 @@ class SkillEditor(QDialog):
         for label, widget in zip((*self._names, _tr("Instructions")), (self.title, self.summary, self.body)):
             form.addRow(label, widget)
             widget.setAccessibleName(label)
+        for line in (self.title, self.summary):
+            line.setCursorPosition(0)  # a long line is read from its start
         self.count = self._words("")
+        self.count.setWordWrap(False)
         form.addRow("", self.count)
         column.addWidget(self._words("\n".join(line for line in (note, _tr(
             "The agent reads it when a request calls for it, or when you type / and its name; its text then goes to "
