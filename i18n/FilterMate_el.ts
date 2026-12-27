@@ -1613,6 +1613,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>Συντομεύστε το ή ζητήστε λιγότερα κάθε φορά: λιγότερες εικόνες του χάρτη, λιγότερες γραμμές.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Το μοντέλο δεν δέχτηκε αυτό το αίτημα.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Ίσως είναι πολύ μεγάλο για το μοντέλο ή περιέχει εικόνα που δεν μπορεί να διαβάσει. Ζητήστε λιγότερα κάθε φορά ή ξεκινήστε νέα συνομιλία.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>Το FilterMate Cloud δεν μπόρεσε να διαβάσει αυτό το αίτημα ({}).</translation>

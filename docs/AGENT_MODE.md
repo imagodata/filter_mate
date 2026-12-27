@@ -148,7 +148,10 @@ Rules worth keeping:
   not come back in the line: sent again whole, it would do them twice; the user asks the agent to go on. Steps are
   the calls that changed something: readings do not count. A request that changed nothing (nothing ran, readings
   only, calls refused or failed) is forgotten and comes back in the line, to be sent again. So is a request the
-  server refused for what it holds (`ProviderError.about_content`), which would fail again with every later one, and a
+  server refused for what it holds (`ProviderError.about_content`), which would fail again with every later one (a
+  request the provider of the model itself refuses, too long for it or with an image it cannot read, is one of them
+  since 27/12/2026: FilterMate Cloud answers it 422 with the code `inference_refused`, not 502 as an outage, and the
+  thread reads « The model did not take this request. »; a 413 makes the conversation shorter), and a
   request stopped by a session that ended or units used up, since fixing the settings starts another conversation: the
   thread then says which steps stay. The next request follows a message of tool results: each adapter sends two
   messages of the user in a row as one.
@@ -1240,7 +1243,11 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
   distances and areas of the answers in them. What QGIS keeps and reads later with the settings of the project (a
   style rule, a label, a default or a constraint of a form) has its measures multiplied by their factor,
   `($area * 0.09290304)`, instead of being refused. With no ellipsoid, on a layer in degrees or in Web Mercator, it is
-  still refused. An expression the layer already holds is not converted again. Known limit: the factor is that of the
+  still refused. An expression the layer already holds is not converted again, nor a measure that is itself
+  multiplied by its factor (`$area * 10000`, `10000 * $area`); the factor read elsewhere in the expression says
+  nothing: `$area > 10000` in a project in hectares is a threshold in metres, `"pop" / $area * 10000` a density
+  (2026-12-27: both were kept as written, and read in hectares). A conversion written by hand in another shape
+  (`round($area, 2) * 10000`) is not recognised, and is converted again if it is sent changed. Known limit: the factor is that of the
   units when it was written, so a style made in feet reads wrong if the project goes back to metres. Print layouts,
   atlases, `apply_filter` and the expressions of widgets read `$area` in the units of the project.
 - The numbers are a model of a census and of the buildings seen on satellite images (2015 to 2020 by country): the

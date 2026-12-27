@@ -1613,6 +1613,16 @@ Njegova orodja bodo od vašega projekta videla le tisto, kar jim pošlje agent, 
         <translation>Skrajšajte jo ali zahtevajte manj naenkrat: manj slik zemljevida, manj vrstic.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Model te zahteve ni sprejel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Morda je predolga za model ali vsebuje sliko, ki je model ne more prebrati. Zahtevajte manj naenkrat ali začnite nov pogovor.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>Storitev FilterMate Cloud ni mogla prebrati te zahteve ({}).</translation>

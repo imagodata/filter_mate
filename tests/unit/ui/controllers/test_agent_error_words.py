@@ -350,6 +350,20 @@ def test_a_request_the_service_cannot_read_says_what_to_do_and_names_the_code_fo
     assert "start a new conversation" in answer.advice and answer.action == texts.RETRY
 
 
+def test_a_request_the_model_refuses_is_said_of_the_model_and_forgotten():
+    """27/12/2026: the service answered an outage (502) when the provider of the model refused the request itself, too
+    long for the model or with an image it cannot read. The plugin tried again twice, then kept the request in the
+    conversation, where every later one carried it. The service now answers 422 or 413 with a code of its own."""
+    refused = base.error_from_response(422, b'{"error": {"code": "inference_refused"}}')
+    answer = words(refused)
+    assert answer.title == "The model did not take this request." and answer.action == texts.RETRY
+    assert "new conversation" in answer.advice and "inference_refused" not in answer.title + answer.advice
+    assert refused.about_content  # forgotten: sent again with the next request, it would be refused again
+    too_long = base.error_from_response(413, b'{"error": {"code": "inference_refused"}}')
+    assert words(too_long).title == "This request is too large for FilterMate Cloud."
+    assert not too_long.about_content  # made shorter instead (AgentSession.shorten)
+
+
 @pytest.mark.parametrize("detail", ("Sign in to FilterMate", "Session expired or invalid"))
 def test_a_session_the_service_refuses_is_to_open_again(detail):
     """A 401 read « Check your FilterMate session, subscription and selected model »: it is the session, and nothing

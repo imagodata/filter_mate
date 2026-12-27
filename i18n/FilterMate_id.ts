@@ -1613,6 +1613,16 @@ Alat-alatnya hanya akan melihat dari proyek Anda apa yang dikirim agen kepadanya
         <translation>Persingkat, atau minta lebih sedikit sekaligus: lebih sedikit gambar peta, lebih sedikit baris.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="131"/>
+        <source>The model did not take this request.</source>
+        <translation>Model tidak menerima permintaan ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_error_texts.py" line="132"/>
+        <source>It may be too long for the model, or hold an image it cannot read. Ask for less at once, or start a new conversation.</source>
+        <translation>Permintaan ini mungkin terlalu panjang untuk model, atau memuat gambar yang tidak dapat dibacanya. Minta lebih sedikit sekaligus, atau mulai percakapan baru.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="125"/>
         <source>FilterMate Cloud could not read this request ({}).</source>
         <translation>FilterMate Cloud tidak dapat membaca permintaan ini ({}).</translation>

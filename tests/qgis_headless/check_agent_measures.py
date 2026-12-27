@@ -237,6 +237,41 @@ def kept_as_it_is(project):
     project.removeMapLayer(layer.id())
 
 
+def kept_when_the_threshold_is_the_factor(project):
+    """A threshold in metres worth the factor of the units of the project: one hectare (10000), one kilometre (1000),
+    one square kilometre (1000000). From #289 to 27/12/2026 the factor read in the expression was taken for a
+    conversion already made: the rule and the label were kept as written and read in the units of the project."""
+    from filter_mate.adapters.public_api import layer_style
+
+    def rule(layer, expression):
+        layer_style.set_layer_style(layer.id(), 'rules', rules=[
+            {'expression': expression, 'color': '#ff0000', 'label': 'large'}, {'color': '#cccccc'}])
+        return layer.renderer().rootRule().children()[0].filterExpression()
+
+    configs = [('feet/hectares', FEET, HECTARES, 'polygon', '$area >= 10000', 'area', 10000, '$area / 10000'),
+               ('km/km2', KILOMETRES, SQUARE_KILOMETRES, 'line', '$length >= 1000', 'length', 1000, '$length / 1000'),
+               ('km/km2', KILOMETRES, SQUARE_KILOMETRES, 'polygon', '$area >= 20000', 'area', 20000, '$area / 1000000'),
+               ('km/km2', KILOMETRES, SQUARE_KILOMETRES, 'polygon', '$perimeter >= 1000', 'perimeter', 1000,
+                '$perimeter / 1000')]
+    for label, distance_unit, area_unit, kind, expression, measure, threshold, ratio in configs:
+        set_project(project, 'EPSG:2154', 'EPSG:7030', distance_unit, area_unit)
+        layer = make_layer(kind, 'EPSG:2154', project)
+        wanted = truth(layer, measure)
+        # sent twice: the second time as it was read back from the style, with a word more (sent as it is, the layer
+        # already holds it and nothing reads it again)
+        kept = rule(layer, rule(layer, expression) + ' AND "name" IS NOT NULL')
+        drawn = {name: bool(value) for name, value in as_qgis_reads(layer, kept).items()}
+        check(f'[{label}] the rule {expression} is kept as {kept} and draws the features of {threshold} and more '
+              f'(got {sorted(name for name, shown in drawn.items() if shown)})',
+              drawn == {name: value >= threshold for name, value in wanted.items()})
+        divisor = float(ratio.split(' / ')[1])
+        sent = layer_style.set_labels(layer.id(), expression=ratio, enabled=True)['expression']
+        read = as_qgis_reads(layer, sent)
+        check(f'[{label}] the label {ratio} is kept as {sent} and reads the measure in metres divided by {divisor:g}',
+              all(abs(read.get(name, -1) - value / divisor) < value / divisor * 0.005 for name, value in wanted.items()))
+        project.removeMapLayer(layer.id())
+
+
 def others(project):
     """The other tools of the agent that evaluate $area, $length or a buffer: metres, or a refusal that says why."""
     from qgis.core import QgsCoordinateReferenceSystem as Crs, QgsField
@@ -473,6 +508,7 @@ def main():
         check(f'[{label}] the settings of the project are left as they were', before == after)
     others(project)
     kept_as_it_is(project)
+    kept_when_the_threshold_is_the_factor(project)
     distances(project)
     print('\nTABLE (project | layer CRS | case | expected | got | unit, or CRS gone to)')
     for row in ROWS:
