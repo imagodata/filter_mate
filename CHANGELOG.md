@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The listing of the plugin, the README, the notes of 5.2.0 and `docs/AI_AND_DATA.md` promise only what FilterMate Cloud
+  gives on the day: trial credit and dictation by the service are said « when the service offers it ». The notes list what
+  changes for those who used 5.1.4 (Unfilter, AND NOT, the row of tabs, the dashboard of the agent, a project kept in a
+  database, the keys of earlier versions). The listing no longer says that psycopg2 and PDAL are installed on consent:
+  onnxruntime and Whisper are. The README no longer shows the card « Set up FilterMate? », gone since December.
 - A layer removed from the project while FilterMate reads the layers just added costs only itself. QGIS stopped the whole
   reading, and the other layers added with it, or during it, stayed unknown to FilterMate until F5. In a project it
   cannot read at all (a file another program holds), FilterMate tries ten more times in a row, then every 30 seconds,
@@ -1638,8 +1643,8 @@ All notable changes to FilterMate will be documented in this file.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area or an extent written without commas between its points is read when its ring closes.
-- Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
-  alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
+- After a response with reasoning alone, the Agent can continue with reduced reasoning if the request has attempted only
+  reads.
 - New Processing algorithm `filtermate:terrain_buildings_trees`: the terrain and the heights as rasters of 0.5 m, one polygon per
   building and per tree, from a LiDAR file. The classes of the file are used when it has them; without classes the
   ground, the roofs and the crowns are found by their shape. No model and nothing to install: the PDAL shipped with QGIS reads the
@@ -1754,7 +1759,7 @@ All notable changes to FilterMate will be documented in this file.
 - Code cards: scripts and models the agent writes are shown in a card with **Install in the toolbox**, **Save as…** and **Copy**; every run of a script the agent wrote is asked, in every mode.
 - Agent: contextual suggestions with *Other ideas* and *Guide me step by step*; every change of settings, enabling a source included, is asked with its values; the map zooms on the place of the first layer added; data tools take `area`; a service filter is validated over the work area.
 - Dictation: system dictation, or a local Whisper downloaded only on consent and run in a separate process.
-- FilterMate Cloud (optional): an account tab with browser sign-in (cancellable), plan, usage and private library; an expired session says so, and a request the service may have charged is not sent twice. A compact profile for Claude Haiku.
+- FilterMate Cloud: an account tab with browser sign-in (cancellable), plan, usage and private library; an expired session says so, and a request the service may have charged is not sent twice. A compact profile for Claude Haiku.
 - Fixes: a layer removed while it is saved no longer stops the other layers of the batch; agent tools called before being offered run at once.
 
 Detailed entries:

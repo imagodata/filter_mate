@@ -93,7 +93,8 @@ the implementation starts with sales closed.
 An earlier version of FilterMate could keep a key of yours for Anthropic, Mistral, OpenAI or another service in the
 authentication database of QGIS. The agent no longer uses it. If one is left, FilterMate names the services when you open
 the agent settings and asks, once, whether to delete the keys. It deletes nothing without your yes, and your accounts with
-these services do not change.
+these services do not change. One exception: a key an earlier version kept for transcription alone, which nothing reads any
+more, is deleted the first time the microphone settings are read.
 
 ## What stays on your computer
 

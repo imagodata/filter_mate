@@ -176,7 +176,7 @@
           "rails",
           "stacked"
         ],
-        "description": "How the panel lists its sections: 'rail' (one row of tabs at the top: AGENT, a tab for each pair of panels that open together, EXPORTING, the list of all the panels), 'rails' (one row of chips per stack, as until 5.1.5: a click on a chip opens its section, a chip is dragged to another place), 'stacked' (the name of each section on its own line, one above the other)"
+        "description": "How the panel lists its sections: 'rail' (one row of tabs at the top: AGENT, a tab for each pair of panels that open together, EXPORTING, the list of all the panels), 'rails' (one row of chips per stack, as until 5.1.4: a click on a chip opens its section, a chip is dragged to another place), 'stacked' (the name of each section on its own line, one above the other)"
       },
       "SECTION_HEIGHT": {
         "value": "fill",
